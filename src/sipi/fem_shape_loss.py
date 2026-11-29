@@ -23,6 +23,9 @@ def fem_shape_conductor_loss_by_boundary(section, frequency, *, conductors,
     Check mesh, outer domain and the metal law separately. Existing current
     APIs, loss APIs and saved-line defaults are unchanged. Typed current errors
     retain their original evidence; cancellation propagates.
+
+    Units: frequency in Hz; ground_thickness in m; mesh options in m (grade is
+    dimensionless). The returned R is in ohm/m and L_internal in H/m.
     """
     if not isinstance(section, CrossSection):
         raise TypeError('section must be a CrossSection')

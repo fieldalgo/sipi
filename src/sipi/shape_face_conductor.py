@@ -44,6 +44,9 @@ class ShapeFaceConductorLoss:
     Ordered boundaries are four faces per signal, the bottom plane, then each
     grounded trace's whole perimeter or four faces, as explicitly requested.
     These energies do not provide signed face current integrals.
+
+    Units: frequency in Hz; R in ohm/m; L_internal in H/m; skin_depth in m;
+    surface_impedance in ohm per square; roughness_factor is dimensionless.
     """
     frequency: np.ndarray
     R: np.ndarray
@@ -113,6 +116,10 @@ def panel_shape_conductor_loss_by_face(section,frequency,*,conductors,reference,
     whole perimeter. Their agreement retains the existing 1e-4 face-sum gate.
     No rescaling, signed face flux, finite metal interior, coating corners,
     new default or automatic field-method fallback is introduced.
+
+    Units: frequency in Hz; ground_thickness in m; step_fraction is dimensionless;
+    panels_per_edge, ground_modes and interpolation_degree are counts. The returned R is
+    in ohm/m, L_internal in H/m and skin depths in m.
     """
     names,labels,f,metals,depth,correction,zs=_shape_face_samples(
         section,frequency,conductors,reference,ground_thickness)

@@ -28,6 +28,9 @@ class ShapeReferenceConductorLoss:
     The original factors retain grouped reference currents and all shape
     samples. boundary_parts retains the ungrouped energy matrices in the
     same order as metals, labels, depth, roughness and surface impedance.
+
+    Units: frequency in Hz; R in ohm/m; L_internal in H/m; skin_depth in m;
+    surface_impedance in ohm per square; roughness_factor is dimensionless.
     """
     frequency: np.ndarray
     R: np.ndarray
@@ -117,6 +120,10 @@ def panel_shape_conductor_loss_with_reference_metals(section, frequency, *, cond
     provide the ungrouped matrices. R=sum(Re(Zs_b)*Q_b), and internal inductance
     is sum(Im(Zs_b)*Q_b/omega). Geometry, two-step and finite-domain limitations
     remain; local coatings do not resolve metal corners or interior diffusion.
+
+    Units: frequency in Hz; ground_thickness in m; step_fraction is dimensionless;
+    panels_per_edge, ground_modes and interpolation_degree are counts. The returned R is
+    in ohm/m, L_internal in H/m and skin depths in m.
     """
     names,metals,labels,f,depth,correction,zs=_shape_reference_samples(
         section,frequency,conductors,reference,ground_thickness)

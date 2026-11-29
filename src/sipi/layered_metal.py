@@ -74,6 +74,10 @@ def layered_surface_impedance(frequency, *, conductivity, relative_permeability=
     No exterior-air field is included: the reference plane is the outer metal
     surface. This standalone local law does not mesh coatings or automatically
     attach a half-space approximation to finite/cornered 2D conductors.
+
+    Units: frequency in Hz; conductivity in S/m; relative_permeability is dimensionless;
+    each layer's thickness_m in m and conductivity in S/m. The returned impedance is in
+    ohm per square and skin depths in m.
     """
     f = _frequencies(frequency)
     if not 1 <= len(f) <= 1024 or f[0] <= 0:

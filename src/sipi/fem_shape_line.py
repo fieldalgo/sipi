@@ -113,6 +113,10 @@ class FEMShapeTransmissionLineDocument:
     One explicit whole-boundary metal per signal and one common reference
     metal. The current method retains its strict derivative/PSD gates and the
     original gradient flux gate. Normalization performs no fields or meshing.
+
+    Units: frequency in Hz; ground_thickness and length in m; z_ref in ohm;
+    cross-section lengths in m and material values as in the transmission-line
+    documents.
     """
     def __init__(self, cross_section, frequency, *, materials, conductors, reference,
                  ground_thickness, length, z_ref=50.):

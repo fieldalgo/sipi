@@ -42,7 +42,11 @@ COPPER_CONDUCTIVITY = 5.8e7
 
 
 def circle(center, radius: float, n: int = 32) -> Circle:
-    """A circular pad or hole (meshine keeps refined nodes on the true circle)."""
+    """A circular pad or hole (meshine keeps refined nodes on the true circle).
+
+    Units: center and radius in m, like every power-plane coordinate; n is a count of
+    polygon vertices.
+    """
     if not (np.isfinite(radius) and radius > 0):
         raise ValueError("radius must be > 0")
     return Circle((float(center[0]), float(center[1])), float(radius), n=n)

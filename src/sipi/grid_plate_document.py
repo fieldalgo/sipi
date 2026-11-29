@@ -26,6 +26,10 @@ class GridPlateCapacitanceDocument:
     Canonicalization validates scalars, alignment and mesh budgets without
     generating a mesh or solving a field. The solve budget counts one actual
     field evaluation, separately from the declared cell/node/tetrahedron limits.
+
+    Units: pitch, width, height and backside_depth are in m (saved as *_m keys); eps_r
+    is a dimensionless relative permittivity; cells_xy, cells_above and cells_below are
+    counts.
     """
     def __init__(self, *, pitch, width, height, backside_depth, eps_r,
                  cells_xy, cells_above, cells_below):

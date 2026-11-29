@@ -23,6 +23,11 @@ class StripGridCapacitanceDocument:
     Canonicalization checks the original geometry, alignment and resource
     limits without generating a mesh or solving a field. Direct solve budgets
     count one field evaluation separately from cell/node/tetrahedron limits.
+
+    Units: pitch, grid_width, trace_width, height, top_clearance and backside_depth are
+    in m (saved as *_m keys); eps_substrate, eps_above and eps_below are dimensionless
+    relative permittivities; transverse_periods, cells_per_pitch, cells_substrate,
+    cells_above and cells_below are counts.
     """
     def __init__(self, *, pitch, grid_width, trace_width, height, top_clearance,
                  backside_depth, eps_substrate, eps_above, eps_below,
