@@ -177,13 +177,19 @@ class NodeResult:
                             ('consumed', tuple(json.loads(_canonical(row)) for row in consumed)),
                             ('_request_id', data['receipt']['request']['request_id']),
                             ('_run_id', data['run_id']), ('_artifacts', _canonical(data['artifacts']['items'])),
-                            ('_execution', data['receipt']['execution'])):
+                            ('_execution', data['receipt']['execution']),
+                            ('_network_sha256', _sha256(_canonical(_network_of(data['receipt']['execution']))))):
             object.__setattr__(out, name, value)
         return out
 
     @property
     def request_id(self):
         return self._request_id
+
+
+def _network_of(execution):
+    result = execution.get('result')
+    return result.get('network') if isinstance(result, dict) else None
 
 
 class _Unavailable(Exception):
@@ -376,10 +382,7 @@ class ProjectGraph:
     def _export(self, target, context):
         """The cache key and network-result input of an upstream's current result."""
         bound, status = context.selected[target], context.status[target]
-        execution = bound._execution
-        network = execution.get('result', {}).get('network') if isinstance(execution.get('result'), dict) else None
-        key = (target, status.definition_sha256, bound.request_id, bound._run_id,
-               _sha256(_canonical(network)))
+        key = (target, status.definition_sha256, bound.request_id, bound._run_id, bound._network_sha256)
         if key not in self._exports:
             self._exports[key] = json.dumps(_result_network(target, status, bound), ensure_ascii=False)
         return key, self._exports[key]
