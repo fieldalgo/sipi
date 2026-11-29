@@ -2,7 +2,7 @@
 
 [Documentation](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/overview.md)
 
-[Tutorials](docs/packages/sipi/tutorials/README.md) ([한국어](docs/locales/ko/pages/packages/sipi/tutorials/README.md)): six short, tested walk-throughs for engineers new to SIPI.
+[Tutorials](docs/packages/sipi/tutorials/README.md) ([한국어](docs/locales/ko/pages/packages/sipi/tutorials/README.md)): short, tested walk-throughs for engineers new to SIPI, from a first microstrip to channel loss, crosstalk and time responses.
 
 [Suite documentation](https://github.com/fieldalgo/openphysics/blob/main/docs/README.md)
 
