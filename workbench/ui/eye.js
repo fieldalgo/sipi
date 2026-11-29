@@ -4,6 +4,8 @@
 // map and its bathtub slices, and lists the engine's diagnostics and warnings. Every number
 // comes from the engine; the bathtubs are rows and columns of the engine's BER map.
 
+import {dcOptionsHtml, chooseDc, dcChoiceText, dcNoteKind, DC_GUIDANCE} from './dc.js';
+
 export const EYE_SCHEMA = 'sipi.eye/1';
 
 // Drive and observation for the ports of a channel: a near/far pair is driven and observed
@@ -28,7 +30,7 @@ export function defaultState() {
     signal: {gbps: '10', modulation: 'nrz', inner_level: '0.333333333333', samples_per_ui: '16', pattern: 'prbs', prbs_order: '7', prbs_bits: '', bits: '', swing_v: '0.8'},
     tx: {rise_ps: '30', ffe: false, ffe_taps: '-0.1, 0.9', ffe_main: '1'},
     rx: {ctle: false, dc_gain_db: '-3', fz_ghz: '2', fp1_ghz: '8', fp2_ghz: '20', dfe: false, dfe_taps: '2'},
-    time: {window_ui: '64', pre_ui: '4', post_cursors: '50', dc: 'extrapolate', band_taper: '0.1'},
+    time: {window_ui: '64', pre_ui: '4', post_cursors: '50', dc: 'auto', band_taper: '0.1'},
     bit: {on: true, voltage_bins: '128', block_bits: '4096'},
     stat: {on: true, target_ber: '1e-12', noise_mv: '1', rj_ui: '0.01', dj_ui: '0.05', sj_ui: '0', voltage_bins: '256', isi_oversample: '16'},
     budgets: {max_waveform_samples: String(2 ** 20), max_seconds: '30'},
@@ -126,7 +128,7 @@ export function eyeDocument(network, link, s) {
       fp1_hz: num(s.rx.fp1_ghz, 'the first CTLE pole') * 1e9, fp2_hz: num(s.rx.fp2_ghz, 'the second CTLE pole') * 1e9} : null,
     dfe: s.rx.dfe ? {taps: int(s.rx.dfe_taps, 'the DFE taps'), phase: 'main-cursor'} : null},
     time_domain: {window_ui: int(s.time.window_ui, 'the window'), pre_ui: int(s.time.pre_ui, 'the pre-window'), post_cursors: int(s.time.post_cursors, 'post-cursors'),
-      dc: s.time.dc, band_taper: num(s.time.band_taper, 'the band taper'), causality: 'report', passivity: 'report'},
+      dc: s.time.dc === 'auto' ? 'extrapolate' : s.time.dc, band_taper: num(s.time.band_taper, 'the band taper'), causality: 'report', passivity: 'report'},
     analysis: {
       bit_eye: s.bit.on ? {voltage_bins: int(s.bit.voltage_bins, 'bit-eye voltage bins'), block_bits: int(s.bit.block_bits, 'the block length')} : null,
       statistical_eye: s.stat.on ? {target_ber: num(s.stat.target_ber, 'the target BER'), noise_sigma_v: num(s.stat.noise_mv, 'the noise') * 1e-3,
@@ -194,7 +196,7 @@ export function warningKind(text) {
   if (/^precursor area fraction/.test(text)) return 'causality';
   if (/^window tail energy fraction/.test(text)) return 'window';
   if (/^the shaped transfer is still/.test(text)) return 'band-edge';
-  return 'other';
+  return dcNoteKind(text) ?? 'other';
 }
 export const WARNING_GUIDANCE = {
   passivity: 'Passivity: the sampled network gains energy at some frequency. Check the file or the model; the engine does not repair it.',
@@ -202,6 +204,7 @@ export const WARNING_GUIDANCE = {
   window: 'Window length: the response has not decayed at the end of the window. Lengthen the window.',
   'band-edge': 'Band edge: the data end while the shaped signal is still significant. Extend the data band or slow the transmitter rise.',
   other: 'Engine warning: read it before relying on the result.',
+  ...DC_GUIDANCE,
 };
 // Cost of an eye run for the device hand-off: simulated waveform samples and statistical
 // grid size, and channels that solve fields again. Thresholds are for the browser engine.
@@ -292,7 +295,7 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
       <p class="hint">The engine terminates the channel, forms the pulse response with the transmitter rise and equalization, then simulates the bit eye and the statistical eye (sipi.eye/1); PAM4 has a lower, middle and upper eye with Gray-coded levels. Causality and passivity are reported, never repaired. Check the warnings below every result.</p>
       <p id="eye-status" class="status" role="status" aria-live="polite">Calculate a line, open a Touchstone file or build a cascade in Loss &amp; channel, then choose it here.</p>
       <h2>Channel &amp; link</h2>
-      <div class="fields"><label>Channel<select id="eye-source"></select></label><label>Low-frequency data<select id="eye-dc"><option value="extrapolate">Extrapolate to 0 Hz</option><option value="given">Given at 0 Hz</option></select></label></div>
+      <div class="fields"><label>Channel<select id="eye-source"></select></label><label>Low-frequency data<select id="eye-dc">${dcOptionsHtml()}</select></label></div><div id="eye-dc-info" class="hint"></div>
       <div class="table-scroll"><table class="eye-link"><thead><tr><th scope="col">Port</th><th scope="col">Drive · V/V</th><th scope="col">Observe weight</th><th scope="col">Termination · Ω</th></tr></thead><tbody id="eye-link"></tbody></table></div>
       <p class="hint">Drive weights scale the source EMF at each port; the observed voltage is the weighted sum of port voltages. Every port is terminated, also as the source impedance.</p>
       <h2>Aggressors</h2><div id="eye-aggr-rows" class="cmp-rows"></div><button id="eye-aggr-add" type="button">Add aggressor</button>
@@ -410,7 +413,8 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
   function selectSource() {
     const s = chosen(); sourceId = s?.id ?? '';
     link = s ? (s.link ? structuredClone(s.link) : linkPreset(s.ports)) : {};
-    if (s?.frequency_hz) $('eye-dc').value = dcMode(s.frequency_hz);
+    // A new choice of channel starts from the automatic rule; an opened document then sets its own value.
+    $('eye-dc').value = 'auto'; dcInfo(null);
     renderLink(); stale(); controls();
   }
   // Called by the shell when module 2's network list changes.
@@ -432,10 +436,22 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
     if (!result) return;
     $('eye-result').classList.add('stale'); $('eye-stale').hidden = false; $('eye-export').disabled = true;
   }
+  // Automatic low-frequency handling: the engine's rule for this network, shown with its reason.
   async function documentText() {
     const s = chosen();
-    const network = await s.network();
-    return transport.run({action: 'eye-document', document: eyeDocument(network, link, readForm())});
+    const network = await s.network(), form = readForm();
+    if (form.time.dc === 'auto') { const choice = await chooseDc(transport, network); dcInfo(choice); form.time = {...form.time, dc: choice.dc}; } else dcInfo(null);
+    return transport.run({action: 'eye-document', document: eyeDocument(network, link, form)});
+  }
+  function dcInfo(choice) {
+    const lines = [];
+    if (choice) lines.push(Object.assign(document.createElement('p'), {textContent: dcChoiceText(choice)}));
+    if (choice?.refused) {
+      const original = Object.assign(document.createElement('p'), {textContent: choice.refused}); original.setAttribute('data-i18n-skip', ''); original.lang = 'en';
+      lines.push(original, Object.assign(document.createElement('p'), {className: 'eye-guidance', textContent: DC_GUIDANCE['model-refused']}));
+    }
+    if (!choice && $('eye-dc').value === 'auto') lines.push(Object.assign(document.createElement('p'), {textContent: 'Automatic: chosen by the engine’s rules when you calculate or save.'}));
+    $('eye-dc-info').replaceChildren(...lines);
   }
   async function task(label, work) {
     if (busy) return; busy = true; controls(); say(label, 'busy');
@@ -553,7 +569,12 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
       tr.append(Object.assign(document.createElement('th'), {scope: 'row', textContent: k}), Object.assign(document.createElement('td'), {textContent: typeof v === 'number' ? v.toPrecision(6) : v === null ? '—' : String(v)}));
       return tr;
     }));
-    $('eye-notes').replaceChildren(...(d.notes ?? []).map(n => Object.assign(document.createElement('li'), {textContent: n})));
+    // Engine notes in the engine's words; DC notes get a guidance line in the interface language.
+    $('eye-notes').replaceChildren(...(d.notes ?? []).flatMap(n => {
+      const li = Object.assign(document.createElement('li'), {textContent: n}); li.setAttribute('data-i18n-skip', ''); li.lang = 'en';
+      const kind = dcNoteKind(n);
+      return kind ? [li, Object.assign(document.createElement('li'), {className: 'eye-guidance', textContent: DC_GUIDANCE[kind]})] : [li];
+    }));
     controls();
   }
   function renderAggressors() {
@@ -597,6 +618,7 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
   }
 
   $('eye-source').addEventListener('change', selectSource);
+  $('eye-dc').addEventListener('change', () => dcInfo(null));
   $('eye-which').addEventListener('change', drawStatistical);
   $('eye-aggr-add').addEventListener('click', () => {
     const victim = Object.entries(link).filter(([, w]) => Number(w.drive)).map(([p, w]) => `${p}=${w.drive}`).join(', ');
