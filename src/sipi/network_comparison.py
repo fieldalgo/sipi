@@ -28,7 +28,7 @@ __all__ = ['NetworkComparisonDocument', 'NetworkComparisonResult']
 
 _SCHEMA = 'sipi.network-comparison/1'
 _MEASURED_KINDS = ('touchstone', 'rlgc', 'lumped-network')
-_KINDS = {'complex': '1', 'magnitude_db': 'dB', 'phase_deg': 'deg'}
+_KINDS = {'complex': '1', 'magnitude_db': 'dB', 'phase_deg': 'deg', 'group_delay_s': 's'}
 _PROVENANCE = ('label', 'file_name', 'sha256', 'instrument', 'date', 'notes')
 _MIXED = ('d_near', 'd_far', 'c_near', 'c_far')
 
@@ -174,13 +174,23 @@ def _quantities(value, ports):
         raise ValueError('quantities must contain 1..64 explicit entries')
     out, names = [], set()
     for q in value:
-        _keys(q, ('name', 'kind', 'output_port', 'input_port', 'limit'), where='quantity')
+        _keys(q, ('name', 'kind', 'output_port', 'input_port', 'limit'), ('magnitude_floor',), where='quantity')
         name = _text(q['name'], 'quantity name')
         if name in names:
             raise ValueError('quantity names must be unique')
         names.add(name)
         if q['kind'] not in _KINDS:
-            raise ValueError('quantity kind must be complex, magnitude_db or phase_deg')
+            raise ValueError('quantity kind must be complex, magnitude_db, phase_deg or group_delay_s')
+        floor = None
+        if q['kind'] == 'group_delay_s':
+            if 'magnitude_floor' not in q:
+                raise ValueError('group_delay_s needs an explicit magnitude_floor (0 marks only exact zeros)')
+            floor = _real('magnitude_floor', q['magnitude_floor'])
+            if floor.ndim or floor < 0:
+                raise ValueError('magnitude_floor must be a nonnegative finite scalar')
+            floor = float(floor)
+        elif 'magnitude_floor' in q:
+            raise ValueError('magnitude_floor applies to group_delay_s only')
         for key in ('output_port', 'input_port'):
             if q[key] not in ports:
                 raise ValueError(f'quantity {name!r} {key} must be one of {", ".join(ports)}')
@@ -190,8 +200,11 @@ def _quantities(value, ports):
             if limit.ndim or limit < 0:
                 raise ValueError('quantity limit must be a nonnegative finite scalar or null')
             limit = float(limit)
-        out.append(dict(name=name, kind=q['kind'], output_port=q['output_port'],
-                        input_port=q['input_port'], limit=limit))
+        entry = dict(name=name, kind=q['kind'], output_port=q['output_port'],
+                     input_port=q['input_port'], limit=limit)
+        if floor is not None:
+            entry['magnitude_floor'] = floor
+        out.append(entry)
     return out
 
 
@@ -286,7 +299,8 @@ class NetworkComparisonDocument:
     frequency (grid model|measured, interpolation none|linear on real/imag
     against Hz, outside reject|drop; no extrapolation); basis single-ended or
     mixed-mode (four pairs ordered near+, near-, far+, far-); quantities
-    (complex, magnitude_db or phase_deg of S[output, input], optional limit on
+    (complex, magnitude_db, phase_deg or group_delay_s of S[output, input],
+    group delay with an explicit magnitude_floor; optional limit on
     the absolute difference); bands (named ranges for summaries).
 
     Validation never meshes or solves. analyze() evaluates both networks.
@@ -394,7 +408,23 @@ class NetworkComparisonDocument:
             a, b = aligned_measured.s[:, o, i], aligned_model.s[:, o, i]
             entry = dict(name=q['name'], kind=q['kind'], unit=_KINDS[q['kind']],
                          output_port=q['output_port'], input_port=q['input_port'], limit=q['limit'])
-            if q['kind'] == 'complex':
+            defined = np.ones(len(kept), dtype=bool)
+            if q['kind'] == 'group_delay_s':
+                from .group_delay import group_delay
+                ga = group_delay(aligned_measured, q['output_port'], q['input_port'],
+                                 magnitude_floor=q['magnitude_floor']).group_delay_s
+                gb = group_delay(aligned_model, q['output_port'], q['input_port'],
+                                 magnitude_floor=q['magnitude_floor']).group_delay_s
+                defined = np.isfinite(ga) & np.isfinite(gb)
+                if not defined.any():
+                    raise ValueError(f'quantity {q["name"]!r}: group delay is undefined at every aligned sample')
+                delta = np.where(defined, gb - ga, 0.)
+                metric = np.abs(delta)
+                listed = lambda v: [float(x) if ok else None for x, ok in zip(v, defined)]  # noqa: E731
+                entry.update(measured=listed(ga), model=listed(gb), difference=listed(delta),
+                             magnitude_floor=q['magnitude_floor'],
+                             undefined_frequency_hz=kept[~defined].tolist())
+            elif q['kind'] == 'complex':
                 delta = b - a
                 metric = np.abs(delta)
                 entry.update(measured=dict(real=a.real.tolist(), imag=a.imag.tolist()),
@@ -417,23 +447,28 @@ class NetworkComparisonDocument:
                 entry.update(measured=ma.tolist(), model=mb.tolist(), difference=delta.tolist())
             if not np.all(np.isfinite(metric)):
                 raise ValueError(f'quantity {q["name"]!r} difference is not finite')
-            worst = int(np.argmax(metric))
-            entry.update(abs_difference=metric.tolist(), max_abs_difference=float(metric[worst]),
-                         rms_difference=float(math.sqrt(float(np.mean(metric**2)))),
-                         worst_frequency_hz=float(kept[worst]))
+            # Summaries and limits use the samples where the quantity is defined.
+            worst = int(np.argmax(np.where(defined, metric, -1.)))
+            entry.update(abs_difference=[float(x) if ok else None for x, ok in zip(metric, defined)],
+                         max_abs_difference=float(metric[worst]),
+                         rms_difference=float(math.sqrt(float(np.mean(metric[defined]**2)))),
+                         worst_frequency_hz=float(kept[worst]), defined_samples=int(defined.sum()))
             bands = []
             for band in data['bands']:
                 low, high = band['frequency_hz']
                 inside = (kept >= low) & (kept <= high)
                 if not inside.any():
                     raise ValueError(f'band {band["name"]!r} contains no aligned frequency sample')
+                inside &= defined
+                if not inside.any():
+                    raise ValueError(f'quantity {q["name"]!r} is undefined at every sample of band {band["name"]!r}')
                 values = metric[inside]
                 bands.append(dict(name=band['name'], frequency_hz=[low, high], samples=int(inside.sum()),
                                   max_abs_difference=float(values.max()),
                                   rms_difference=float(math.sqrt(float(np.mean(values**2))))))
             entry['bands'] = bands
             if q['limit'] is not None:
-                entry['passed'] = bool(np.all(metric <= q['limit']))
+                entry['passed'] = bool(np.all(metric[defined] <= q['limit']))
                 entry['minimum_margin'] = float(q['limit'] - metric[worst])
                 passed = entry['passed'] if passed is None else passed and entry['passed']
             else:

@@ -8,6 +8,8 @@
 
 [Network connection and known-fixture removal](connection.md)
 
+[Group delay of S entries](group_delay.md)
+
 [Cross-section overview](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/overview.md) · [Validation](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/network_validation.md)
 
 `rlgc_network` converts supplied per-unit-length RLGC into a uniform line's
