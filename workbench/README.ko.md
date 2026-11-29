@@ -9,6 +9,7 @@
 [설치 파일 helper](ARTIFACTS.ko.md)는 호스트 출처용 실제 배포물 파일을 수집한다.
 [계산 기록](RECORDING.ko.md)은 설치 wheel 또는 staged 브라우저의 **Saved analysis → Run and keep record**에서 원문 결과 기록과 실행환경 목록을 내보낸다.
 [Windows 후보 기록](FROZEN_RECORDING.ko.md)은 풀린 실행파일·번들을 식별하며 해당 정확 Windows 빌드와 smoke 통과가 수락 조건이다.
+[브라우저 런타임 기준 실측](WEB_BASELINE.ko.md)은 스테이징한 브라우저 작업 공간의 적재·계산·취소 시간을 잰다.
 [브라우저 기록](BROWSER_RECORDING.ko.md)은 같은 기록 전달에 검사된 staged 배포 원본을 사용한다.
 
 독립 설치한 SIPI 엔진을 기본 브라우저의 로컬 화면 또는 브라우저 Worker에서
