@@ -59,6 +59,26 @@ export function maskShape(m) {
   });
   return {kind: 'polygon', points};
 }
+// Aggressors: form rows (drive as "port=weight, …"; an empty bit rate is synchronous with
+// the victim, a bit rate makes the aggressor asynchronous) and their engine objects.
+export function aggressorDoc(row) {
+  const name = String(row.name).trim();
+  const drive = Object.fromEntries(String(row.drive).split(',').map(t => t.trim()).filter(Boolean).map(pair => {
+    const [port, weight] = pair.split('=').map(t => t.trim());
+    if (!port || weight === undefined) throw new Error(`Enter the drive of aggressor ${name} as “port=weight” pairs.`);
+    return [port, num(weight, `the drive of aggressor ${name}`)];
+  }));
+  const pattern = row.pattern === 'bits' ? {kind: 'bits', bits: String(row.bits).replace(/\s+/g, '')}
+    : {kind: 'prbs', order: int(row.order, `the PRBS order of aggressor ${name}`), bits: String(row.length).trim() === '' ? null : int(row.length, `the pattern length of aggressor ${name}`)};
+  return {name, drive, pattern, offset_ui: num(row.offset_ui, `the offset of aggressor ${name}`), swing_v: num(row.swing_v, `the swing of aggressor ${name}`),
+    ...(String(row.gbps).trim() === '' ? {} : {bit_rate_bps: num(row.gbps, `the bit rate of aggressor ${name}`) * 1e9})};
+}
+export function aggressorRow(a) {
+  const g = v => String(Number(Number(v).toPrecision(12)));
+  return {name: a.name, drive: Object.entries(a.drive).map(([p, w]) => `${p}=${g(w)}`).join(', '), pattern: a.pattern.kind,
+    order: a.pattern.kind === 'prbs' ? String(a.pattern.order) : '9', length: a.pattern.kind === 'prbs' && a.pattern.bits !== null ? String(a.pattern.bits) : '',
+    bits: a.pattern.kind === 'bits' ? a.pattern.bits : '', offset_ui: g(a.offset_ui), swing_v: g(a.swing_v), gbps: a.bit_rate_bps === undefined ? '' : g(a.bit_rate_bps / 1e9)};
+}
 // Mask outline for drawing, in UI and mV around an engine mask result's centre;
 // the hexagon has the engine's EyeMask.hexagon vertices.
 export function maskOutline(shape, result) {
@@ -96,7 +116,7 @@ export function eyeDocument(network, link, s) {
     signal: {bit_rate_bps: num(s.signal.gbps, 'the bit rate') * 1e9, modulation: s.signal.modulation, samples_per_ui: int(s.signal.samples_per_ui, 'samples per UI'), pattern, swing_v: num(s.signal.swing_v, 'the swing'),
       // The pam4 block exists only for PAM4 (an NRZ document keeps the engine's NRZ bytes).
       ...(s.signal.modulation === 'pam4' ? {pam4: {inner_level: s.signal.inner_level === '0.333333333333' ? 1 / 3 : num(s.signal.inner_level, 'the inner level')}} : {})},
-    link: {drive, observe, terminations_ohms: Object.fromEntries(ports.map(p => [p, num(link[p].termination, `the termination of ${p}`)])), aggressors: s.aggressors},
+    link: {drive, observe, terminations_ohms: Object.fromEntries(ports.map(p => [p, num(link[p].termination, `the termination of ${p}`)])), aggressors: s.aggressors.map(aggressorDoc)},
     tx: {model: 'builtin', rise: {kind: 'gaussian', t20_80_s: num(s.tx.rise_ps, 'the rise time') * 1e-12},
       ffe: s.tx.ffe ? {taps: String(s.tx.ffe_taps).split(',').map(t => num(t, 'the FFE taps')), main: int(s.tx.ffe_main, 'the FFE main tap')} : null,
       // Optional engine blocks are absent unless used, so other documents keep their bytes.
@@ -140,7 +160,7 @@ export function stateFromDocument(doc) {
     stat: a.statistical_eye ? {on: true, target_ber: String(a.statistical_eye.target_ber), noise_mv: g(a.statistical_eye.noise_sigma_v * 1e3), rj_ui: g(a.statistical_eye.rj_ui),
       dj_ui: g(a.statistical_eye.dj_ui), sj_ui: g(a.statistical_eye.sj_ui), voltage_bins: String(a.statistical_eye.voltage_bins), isi_oversample: String(a.statistical_eye.isi_oversample)} : {...d.stat, on: false},
     budgets: {max_waveform_samples: String(doc.budgets.max_waveform_samples), max_seconds: g(doc.budgets.max_seconds)},
-    aggressors: doc.link.aggressors,
+    aggressors: doc.link.aggressors.map(aggressorRow),
     edge: doc.tx.edge_jitter ? {on: true, rj_ui: g(doc.tx.edge_jitter.rj_ui), dj_ui: g(doc.tx.edge_jitter.dj_ui), sj_ui: g(doc.tx.edge_jitter.sj_ui),
       sj_mhz: g(doc.tx.edge_jitter.sj_frequency_hz / 1e6), seed: String(doc.tx.edge_jitter.seed)} : {...d.edge},
     mask: a.mask ? {on: true, centre_ui: g(a.mask.centre_ui), kind: a.mask.shape.kind,
@@ -190,7 +210,9 @@ export function eyeCost(doc) {
   const p = doc?.signal?.pattern, spu = doc?.signal?.samples_per_ui ?? 0;
   const bits = p?.kind === 'bits' ? String(p.bits).length : p?.kind === 'prbs' ? (p.bits ?? 2 ** p.order - 1) : Infinity;
   const stat = doc?.analysis?.statistical_eye;
-  const solves = ['transmission-line', 'volume-line', 'network-assembly', 'network-transform'].includes(doc?.network?.kind);
+  // Only line extractions (also nested in assemblies or transforms) solve fields again.
+  const fields = v => Array.isArray(v) ? v.some(fields) : v && typeof v === 'object' ? ['transmission-line', 'volume-line'].includes(v.kind) || Object.values(v).some(fields) : false;
+  const solves = fields(doc?.network);
   // A search repeats the work per candidate; edge jitter costs symbols × samples per pattern.
   const q = doc?.analysis?.equalization_search;
   const candidates = q ? (q.ctle_dc_gain_db?.length ?? 1) * (q.ffe?.length ?? 1) : 1;
@@ -272,7 +294,9 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
       <h2>Channel &amp; link</h2>
       <div class="fields"><label>Channel<select id="eye-source"></select></label><label>Low-frequency data<select id="eye-dc"><option value="extrapolate">Extrapolate to 0 Hz</option><option value="given">Given at 0 Hz</option></select></label></div>
       <div class="table-scroll"><table class="eye-link"><thead><tr><th scope="col">Port</th><th scope="col">Drive · V/V</th><th scope="col">Observe weight</th><th scope="col">Termination · Ω</th></tr></thead><tbody id="eye-link"></tbody></table></div>
-      <p class="hint">Drive weights scale the source EMF at each port; the observed voltage is the weighted sum of port voltages. Every port is terminated, also as the source impedance. <span id="eye-aggressors"></span></p>
+      <p class="hint">Drive weights scale the source EMF at each port; the observed voltage is the weighted sum of port voltages. Every port is terminated, also as the source impedance.</p>
+      <h2>Aggressors</h2><div id="eye-aggr-rows" class="cmp-rows"></div><button id="eye-aggr-add" type="button">Add aggressor</button>
+      <p class="hint">Each aggressor drives its ports (“port=weight”, separated by commas) with its own pattern, swing and offset in victim UI. Without a bit rate it is synchronous and its offset must be a whole number of samples; with a bit rate it runs asynchronously. The engine refuses combinations it does not support yet and says why.</p>
       <h2>Signal</h2>
       <div class="fields">${field('Bit rate · Gb/s', 'eye-gbps')}<label>Modulation<select id="eye-modulation"><option value="nrz">NRZ</option><option value="pam4">PAM4</option></select></label>
         ${field('PAM4 inner level', 'eye-inner')}${field('Samples per UI', 'eye-spu')}
@@ -343,8 +367,7 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
     for (const [group, ids] of Object.entries(IDS)) for (const [key, id] of Object.entries(ids)) {
       const el = $(id); if (el.type === 'checkbox') el.checked = Boolean(state[group][key]); else el.value = state[group][key];
     }
-    aggressors = state.aggressors ?? [];
-    $('eye-aggressors').textContent = aggressors.length ? `${aggressors.length} aggressors from the opened file are kept unchanged.` : '';
+    aggressors = (state.aggressors ?? []).map(r => ({...r})); renderAggressors();
     toggles();
   }
   function readForm() {
@@ -533,6 +556,27 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
     $('eye-notes').replaceChildren(...(d.notes ?? []).map(n => Object.assign(document.createElement('li'), {textContent: n})));
     controls();
   }
+  function renderAggressors() {
+    $('eye-aggr-rows').replaceChildren(...aggressors.map((a, k) => {
+      const row = document.createElement('div'); row.className = 'fields cmp-row';
+      const field = (label, key, attrs = {}) => {
+        const l = document.createElement('label'), input = Object.assign(document.createElement('input'), {type: 'text', value: a[key], autocomplete: 'off', ...attrs});
+        input.addEventListener('input', () => { a[key] = input.value; stale(); }); l.append(label, input); return l;
+      };
+      const kind = document.createElement('select');
+      kind.replaceChildren(...[['prbs', 'PRBS'], ['bits', 'Explicit bits']].map(([v, t]) => Object.assign(document.createElement('option'), {value: v, textContent: t})));
+      kind.value = a.pattern; kind.addEventListener('change', () => { a.pattern = kind.value; stale(); renderAggressors(); });
+      const pattern = document.createElement('label'); pattern.append('Pattern', kind);
+      const remove = Object.assign(document.createElement('button'), {type: 'button', textContent: 'Remove'});
+      remove.addEventListener('click', () => { aggressors.splice(k, 1); stale(); renderAggressors(); });
+      row.append(field('Name', 'name'), field('Drive · port=weight', 'drive'), pattern,
+        ...(a.pattern === 'bits' ? [field('Bits', 'bits')] : [field('PRBS order', 'order', {inputMode: 'numeric'}), field('Pattern length · bits', 'length', {placeholder: 'one period'})]),
+        field('Offset · UI', 'offset_ui', {inputMode: 'decimal'}), field('Swing · V peak-to-peak', 'swing_v', {inputMode: 'decimal'}),
+        field('Own bit rate · Gb/s', 'gbps', {inputMode: 'decimal', placeholder: 'synchronous'}), remove);
+      for (const el of row.querySelectorAll('input, select, button')) el.disabled = busy;
+      return row;
+    }));
+  }
   // A search candidate becomes the form's CTLE gain and FFE; the result is then out of date.
   function applyCandidate(c) {
     // Only the searched parts change: a fixed CTLE or FFE keeps the form's own values.
@@ -554,6 +598,11 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
 
   $('eye-source').addEventListener('change', selectSource);
   $('eye-which').addEventListener('change', drawStatistical);
+  $('eye-aggr-add').addEventListener('click', () => {
+    const victim = Object.entries(link).filter(([, w]) => Number(w.drive)).map(([p, w]) => `${p}=${w.drive}`).join(', ');
+    aggressors.push({name: `aggressor ${aggressors.length + 1}`, drive: victim, pattern: 'prbs', order: '9', length: '', bits: '', offset_ui: '0.5', swing_v: $('eye-swing').value, gbps: ''});
+    stale(); renderAggressors();
+  });
   for (const el of root.querySelectorAll('section:first-child input:not([type=file]), section:first-child select'))
     if (el.id !== 'eye-source') el.addEventListener(el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input', () => { stale(); toggles(); });
   $('eye-run').addEventListener('click', () => task('Calculating the eye in the engine…', async () => {
