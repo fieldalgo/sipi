@@ -37,8 +37,9 @@ between them, `ring_radius` from that centre, with ground vias at
 Antipads are circular per barrel and must not overlap (`pitch` larger than
 every pad, antipad and backdrill diameter); every ground via must clear every
 pad, antipad and backdrill hole of both barrels. The plane-pair rule of the
-single via applies: fewer than three ground vias are rejected when the barrels
-enter a cavity between two planes.
+single via applies: fewer than four ground vias are rejected when the barrels
+enter a cavity between two planes, and results carry the same
+[`warnings`](via.md#limits).
 
 ## Model
 
@@ -99,6 +100,7 @@ impedances, `f_max` and its basis).
   unitary to 1e-10, lossy ones passive; section diagonals equal the single
   barrel's axisymmetric sections; swapping entry and exit reverses the ports
   exactly.
-- **V6 independent propagation (planned, not run)**, as for the single via.
+- **V6 independent propagation:** the full-wave comparisons of the single via
+  did not include pairs; the pair is not compared yet.
 
 [한국어](../../locales/ko/pages/packages/sipi/via_pair.md)

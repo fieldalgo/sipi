@@ -139,11 +139,12 @@ dielectric:
 
 A ground via 10 mm away in FR-4 gives `f_max` of a few hundred MHz, where
 plane-pair resonance already invalidates a lumped return. When the barrel
-enters a cavity between two planes and fewer than three ground vias surround
-it, the input is **rejected**: the return path is then set by board-level
-cavity resonances that depend on the board outline, which is not part of the
-input. One or two ground vias are accepted when the barrel crosses at most
-one plane.
+enters a cavity between two planes and fewer than **four** ground (return)
+vias surround it, the input is **rejected** before any mesh: with three or
+fewer, the board's plane-pair cavity resonances, which depend on its outline
+(not part of the input), are not suppressed and govern the return path even
+below `f_max` (see [Limits](#limits)). One to three ground vias are accepted
+when the barrel crosses at most one plane, where there is no cavity.
 This rule is deliberately conservative: rejecting an input whose return path
 the model cannot bound is preferred to returning an unqualified network.
 
@@ -183,15 +184,35 @@ with line extractions; older containers refuse it.
   total; S is reciprocal; lossless vias are unitary to 1e-10 and lossy ones
   passive; mirror-symmetric boards give equal port reflections; swapping
   entry and exit reverses the ports bit for bit.
-- **V6 independent propagation (planned, not run).** A full-wave reference of
-  the same vias (S-parameters to and beyond `f_max`) is planned with an
-  independent solver run only as a separate process, comparing results and
-  never reading or linking its source. Until then the model's accuracy near
-  `f_max` is not established.
+- **V6 independent propagation.** An independent finite-element full-wave
+  analysis, run only as a separate process and compared by results, checked
+  four vias (one plane with four ground vias, a plane pair with four and with
+  eight, a backdrilled stub) against `|ΔS11|, |ΔS21| ≤ 0.05` and 3° up to
+  `f_max` (10.34 GHz there): all passed, worst 0.033 and 1.95°, with the
+  model usable to 19–20.7 GHz and the stub's first resonance within +1.2 %.
+
+## Limits
+
+Every result records `warnings` (also in `record()`):
+
+- **Always:** plane-pair cavity resonances of the board outline are outside
+  the model; on low-loss dielectrics they can cause large errors in narrow
+  bands (about 0.02–0.05 GHz wide) even below `f_max`. In a second
+  independent full-wave comparison on an 8 mm board, three return vias gave
+  `|ΔS21|` 0.60 and 38° at 9.35–9.39 GHz (`f_max` 10.34 GHz); it still failed
+  at tanδ 0.003 (0.066) and passed at tanδ 0.02. Four return vias gave
+  `|ΔS11|` 0.073 at 9.49–9.50 GHz without loss and passed below `f_max` at
+  tanδ 0.003 (0.036). An infinite plane pair (no cavity) passed up to `f_max`
+  with three and four. Hence the four-via rule above; `f_max` is unchanged.
+- **Ring radius ≥ 1.0 mm:** the coaxial-wall return underestimates the
+  inductance; the same comparison found −5.5 to −8 % at a 1.0 mm ring and
+  −13.9 to −18 % at 1.5 mm. The threshold is that measured 1.0 mm; the
+  geometries compared are those above, so other drills may differ.
 
 Not modelled: metal thickness, conductor loss, trace-to-pad transitions,
-non-functional pads on ground vias, plane-pair resonances (rejected or
-excluded by `f_max`), and power planes at a potential other than ground.
+non-functional pads on ground vias, board-outline cavity resonances (warned
+about; open rings in a cavity are rejected), and power planes at a potential
+other than ground.
 
 A coupled pair of signal vias is modelled by [`DifferentialVia`](via_pair.md).
 

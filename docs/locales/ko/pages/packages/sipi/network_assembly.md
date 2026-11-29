@@ -91,6 +91,7 @@ transmission-line/8 구성 요소를 거절합니다. 버전 2 조립은 `sipi.c
 실행하므로 원본 네트워크와 `extractions` 항목(`ViaResult` 또는 `DifferentialViaResult`)이
 비아 단독 결과와 비트 단위로 같습니다.
 
+<!-- example: not run, fragment; examples/sipi/via_channel.py runs the full channel -->
 ```python
 channel = NetworkAssemblyDocument(line_near, schema='sipi.network-assembly/4', connections=[
     dict(network={'kind': 'via', 'document': via_document.to_dict()}, ports=[['far:signal', 'entry']]),
