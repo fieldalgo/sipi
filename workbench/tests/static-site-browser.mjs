@@ -82,7 +82,8 @@ try {
   const counts = Object.fromEntries(Object.keys(listed).map(n => [n, enginePaths.filter(p => p === engine + n).length]));
   assert.deepEqual(Object.entries(counts).filter(([, c]) => c !== 1), [], 'each listed engine file fetched exactly once');
   assert.equal(enginePaths.filter(p => p === engine + 'runtime-manifest.json').length, 1);
-  assert.deepEqual(local.filter(p => !(p === '' || p.startsWith(app) || p.startsWith(engine))), [], 'only the entry, the app and the engine paths');
+  // favicon.ico is requested by the browser itself during navigation; pages declare an empty icon.
+  assert.deepEqual(local.filter(p => !(p === '' || p === 'favicon.ico' || p.startsWith(app) || p.startsWith(engine))), [], 'only the entry, the app and the engine paths');
   assert.deepEqual(enginePaths.filter(p => !(p.slice(engine.length) in listed) && p !== engine + 'runtime-manifest.json'), [], 'no unlisted engine request');
   assert.deepEqual(s.seen.csp, [], 'no CSP violation in the page or Worker');
   assert.deepEqual(s.seen.errors, []);
