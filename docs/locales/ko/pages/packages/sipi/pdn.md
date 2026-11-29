@@ -107,7 +107,8 @@ text = document.dumps()  # sipi.pdn/1; PdnDocument.loads(text) reads it back
   `widest_gap`(대역 안 표본 사이의 가장 큰 상대 간격), `minimum_ohms`, `dips`를
   적습니다. `dips`는 최소 세분이 끝까지 되었으면 `"refined"`, 아니면
   `"unsearched"`입니다. 어느 쪽이든 `widest_gap`보다 좁고 표본에 드러나지 않은
-  골은 배제하지 못합니다.
+  골은 배제하지 못합니다. 세부를 적을 때는 결과의 `target.notes`에도 이 점이
+  들어갑니다.
 
 `"modal"`과 `"cavity"`에서 더한 표본 하나의 비용은 모드 합 한 번이고,
 `"direct"`에서는 분해 한 번입니다.
