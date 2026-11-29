@@ -27,7 +27,7 @@ restored = CrossSectionDocument.loads(saved)
 층 순서는 lower_air·substrate·coating·air입니다. coating_height는 기판 표면부터
 구리 높이를 포함하며 thickness보다 커야 합니다. 위쪽 air_height는 **코팅 위**에서
 시작하므로 구리 두께보다 작을 수 있습니다. 기본값은 기판 높이 10배와 구리
-두께의 합, 아래 공기 기본값은 기판 높이 10배입니다. 두 공기 높이와 상자 폭의
+두께의 합, 아래 공기 기본값은 기판 높이 10배입니다. 이는 v1 규칙의 항이며, 기본 [상자 규칙](design.md) v2는 상자 폭과 두 공기 높이를 2배로 합니다. 두 공기 높이와 상자 폭의
 외곽 수렴을 확인해야 합니다. 기판과 코팅은 상자 전체 폭을 차지합니다. 측면
 기판 끝·conformal/meniscus 마스크·3차원 귀환 전류 전이는 모델링하지 않습니다.
 

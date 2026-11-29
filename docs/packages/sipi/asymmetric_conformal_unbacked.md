@@ -22,7 +22,7 @@ This is not a meniscus, rounded-corner or measured deposition profile. The
 film has independent coating_eps_r/coating_tan_delta; metal takes priority.
 
 Layers are lower_air/substrate/air. Conductor bottoms and the local film are
-translated together by lower_air_height (default ten substrate heights).
+translated together by lower_air_height (default ten substrate heights). These are the v1 rule's terms; the default [box rule](design.md) v2 doubles the box width and both air heights.
 Upper air begins above the highest coated signal or ground. Set box and both
 air heights explicitly when sampling manufactured dimensions. Each truncation
 requires independent convergence; ground width is a physical dimension.
