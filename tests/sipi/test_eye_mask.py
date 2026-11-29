@@ -93,3 +93,63 @@ def test_pam4_masks_centre_on_level_midpoints():
         assert abs(bit.masks[i].centre_v-c0*(levels[i]+levels[i+1])/2) < 1e-15
         assert bit.masks[i].passed and stat.masks[i].passed
         assert abs(stat.masks[i].margin_v-bit.masks[i].margin_v) <= step
+
+
+def ibeam(scale):
+    """Non-convex I-beam: two bars joined by a web through the centre; beside
+    the web a phase crosses the mask in two intervals."""
+    p = [(-.3, .2), (.3, .2), (.3, .15), (.05, .15), (.05, -.15), (.3, -.15), (.3, -.2),
+         (-.3, -.2), (-.3, -.15), (-.05, -.15), (-.05, .15), (-.3, .15)]
+    return EyeMask([[x, y*scale] for x, y in p])
+
+
+def ray_inside(points, x, y):
+    """Independent horizontal ray-casting point-in-polygon (even-odd)."""
+    inside = False
+    for (x1, y1), (x2, y2) in zip(points, np.roll(points, -1, axis=0)):
+        if (y1 > y) != (y2 > y) and x < x1+(y-y1)*(x2-x1)/(y2-y1):
+            inside = not inside
+    return inside
+
+
+@pytest.mark.parametrize('scale', [1., 5.], ids=['clear', 'intruding'])
+def test_non_convex_mask_matches_brute_force(scale):
+    # Violations by ray casting on every sample; margin = signed vertical
+    # distance to the nearest boundary crossing at the sample's phase.
+    bits = prbs(9)
+    mask = ibeam(scale)
+    assert not mask.convex
+    centre = middle(bit_eye(rc_pulse(TAU), bits).metrics)
+    eye = bit_eye(rc_pulse(TAU), bits, mask=mask, mask_centre_ui=centre)
+    phases = np.arange(-32, 32)/32
+    y = brute(bits, phases)
+    pts = mask.points
+    count, best = 0, np.inf
+    for row, phase in enumerate(phases):
+        t = phase-centre
+        cuts = [y1+(t-x1)*(y2-y1)/(x2-x1) for (x1, y1), (x2, y2) in zip(pts, np.roll(pts, -1, axis=0))
+                if min(x1, x2) <= t < max(x1, x2)]
+        if not cuts:
+            continue
+        for v in y[row]:
+            inside = ray_inside(pts, t, v)
+            count += inside
+            d = min(abs(v-c) for c in cuts)
+            best = min(best, -d if inside else d)
+    assert eye.mask.violations == count
+    assert abs(eye.mask.margin_v-best) < 1e-12
+    assert (count == 0) == (scale == 1.)
+    low, high = mask.intervals([.2])
+    assert np.isfinite(low).sum() == 2                         # two intervals beside the web
+    stat = statistical_eye(rc_pulse(TAU), target_ber=1e-300, voltage_bins=1024, mask=mask,
+                           mask_centre_ui=centre)
+    assert stat.mask.passed == eye.mask.passed
+    assert abs(stat.mask.margin_v-eye.mask.margin_v) <= stat.voltage[1]-stat.voltage[0]
+
+
+def test_simple_polygon_rules():
+    with pytest.raises(ValueError, match='simple polygon'):
+        EyeMask([[-1, -1], [1, 1], [1, -1], [-1, 1]])             # bow tie crosses itself
+    with pytest.raises(ValueError, match='simple polygon'):        # centre in the notch
+        EyeMask([[-1, -1], [1, -1], [1, 1], [.2, 1], [0, -.5], [-.2, 1], [-1, 1]])
+    assert EyeMask.hexagon(.5, .4).convex
