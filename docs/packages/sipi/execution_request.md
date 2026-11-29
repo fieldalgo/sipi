@@ -9,6 +9,9 @@ generic controls `max_input_bytes`, `max_evaluations`, and `diagnostics`. It
 validates through the existing strict document loader without running fields.
 Some existing validators perform small algebraic calculations. Diagnostics are
 limited to the existing top-level line contracts and stored as a sorted tuple.
+The `accuracy` diagnostic (cross-section and template-section documents only,
+alone) needs an engine that includes it; earlier engines refuse such a request
+rather than run it without the estimate, and the schema stays `/1`.
 Per-model budget admission still happens when running; preparation is not a
 promise that a model fits its budget, time, memory or a particular platform.
 
