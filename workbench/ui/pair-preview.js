@@ -2,8 +2,8 @@ import {LocalTransport} from './transport.js';
 import {BrowserTransport} from './browser-transport.js';
 
 const $ = id => document.getElementById(id);
-const browser = document.documentElement.dataset.runtime === 'browser';
-const transport = browser ? new BrowserTransport() : new LocalTransport();
+// Set by mountPairPreview(); the standalone page mounts with the defaults.
+let browser = false, transport = null, staleMode = false;
 const supported = ['coupled_microstrip', 'coupled_stripline'];
 const fields = ['width', 'gap', 'height', 'thickness', 'eps_r', 'box_width', 'air_height'];
 let parameters = null, mesh = null, latest = null, latestLoss = null, baseline = null, busy = false, generation = 0, activeArea = 'analysis';
@@ -55,7 +55,6 @@ function dimensionState() {
   }
   for (const id of fields) $(id).closest('label').classList.toggle('field-active',id===focusedDimension);
 }
-$('runtime-note').textContent = browser ? 'Calculations run in this browser. Design files are not uploaded. The first calculation loads the local engine assets.' : 'Local review build: calculations run on this computer through the SIPI engine. Design files are not uploaded.';
 // tone: '' (neutral), 'busy' (task running) or 'success' (task completed); errors use `error`.
 function status(message, error = false, area = activeArea, tone = '') {
   const element = $(area === 'design' ? 'design-status' : area === 'file' ? 'file-status' : area === 'loss' ? 'loss-status' : 'status');
@@ -63,8 +62,16 @@ function status(message, error = false, area = activeArea, tone = '') {
   element.classList.toggle('busy', !error && tone === 'busy'); element.classList.toggle('success', !error && tone === 'success');
   element.closest('.panel')?.setAttribute('aria-busy', String(!error && tone === 'busy'));
 }
+// In stale mode (the application shell) an outdated result stays visible, marked and
+// not exportable; otherwise it is hidden. Either way it is no longer the current result.
+function setStale(id, stale) {
+  const element = $(id); element.classList.toggle('stale', stale);
+  element.querySelector(':scope > .stale-note')?.toggleAttribute('hidden', !stale);
+  for (const button of element.querySelectorAll('[data-current-only]')) button.disabled = stale;
+}
 function invalidate() {
-  latest = null; $('result').hidden = true; $('failure').hidden = true; $('range-feedback').hidden = true;
+  if (staleMode && latest) setStale('result', true); else $('result').hidden = true;
+  latest = null; $('failure').hidden = true; $('range-feedback').hidden = true;
   status('Calculate impedance to check the current dimensions.', false, 'analysis');
   status('Set a target and width range, then find width.', false, 'design');
   status('', false, 'file'); clearLoss(); comparison();
@@ -72,7 +79,8 @@ function invalidate() {
 // Conductor loss depends on the geometry and on its own copper and frequency
 // inputs; it is cleared with every geometry edit and on its own input edits.
 function clearLoss() {
-  latestLoss = null; $('loss-result').hidden = true;
+  if (staleMode && latestLoss) setStale('loss-result', true); else $('loss-result').hidden = true;
+  latestLoss = null;
   status('Set the copper and frequencies, then calculate conductor loss.', false, 'loss');
 }
 function frequencies() {
@@ -146,7 +154,7 @@ async function runLoss() {
     if (version !== generation) return;
     const record = {geometry_request: request, loss: settings, line_text: text, result,
       material: {label: $('material-label').value, note: $('material-note').value}};
-    showLoss(record); latestLoss = record;
+    showLoss(record); latestLoss = record; setStale('loss-result', false);
     status(`Conductor loss calculated at ${count} frequenc${count === 1 ? 'y' : 'ies'} in ${((performance.now() - started) / 1000).toFixed(1)} s.`, false, 'loss', 'success');
   } catch (error) {
     if (version !== generation) return;
@@ -386,7 +394,7 @@ async function run(action, extra={}) {
       $('details').textContent=JSON.stringify({engine:result.engine,mesh:result.document.mesh,line:result.line,design:result.design},null,2);
       $('width-result').hidden = !result.design;
       if (result.design) $('chosen-width').textContent = String(Number((result.design.width * 1e3).toPrecision(10)));
-      $('result').hidden=false;
+      $('result').hidden=false; setStale('result', false);
       status(result.design ? 'Width found. Initial and refined target checks passed.' : 'Impedance calculated for the current dimensions.', false, activeArea, 'success');
       if (result.design) status('Selected width applied. See the result in Find trace width.', false, 'analysis');
     }
@@ -396,6 +404,13 @@ async function run(action, extra={}) {
     if(error.history) {$('failure-data').textContent=JSON.stringify(error.history,null,2);$('failure').hidden=false;}
   } finally {if(version===generation) lock(false);}
 }
+// Mount the preview on the page's existing markup. Options: transport (default: a
+// browser Worker or the local server, from <html data-runtime>) and staleResults.
+export function mountPairPreview({transport: given = null, staleResults = false} = {}) {
+browser = document.documentElement.dataset.runtime === 'browser';
+transport = given ?? (browser ? new BrowserTransport() : new LocalTransport());
+staleMode = staleResults;
+$('runtime-note').textContent = browser ? 'Calculations run in this browser. Design files are not uploaded. The first calculation loads the local engine assets.' : 'Local review build: calculations run on this computer through the SIPI engine. Design files are not uploaded.';
 $('inputs').addEventListener('invalid',event=>{const details=event.target.closest('details');if(details)details.open=true;},true);
 $('inputs').addEventListener('submit',event=>{event.preventDefault();run('analyze');});
 $('goal').addEventListener('submit',event=>{event.preventDefault();run('design');});
@@ -437,3 +452,5 @@ for(const id of fields) {
 let lastDrawingWidth=0;
 new ResizeObserver(entries=>{const width=entries[0].contentRect.width;if(width!==lastDrawingWidth){lastDrawingWidth=width;draw();}}).observe($('section').parentElement);
 numberControls(); presetControls(); controls(); draw(); comparison();
+return {transport};
+}
