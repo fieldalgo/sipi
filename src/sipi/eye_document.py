@@ -323,11 +323,6 @@ class EyeDocument:
             objective = _choice(q['objective'], ('peak-distortion', 'statistical'), 'objective')
             if objective == 'statistical' and analysis['statistical_eye'] is None:
                 raise ValueError('the statistical objective needs analysis.statistical_eye')
-            if link['aggressors']:
-                raise ValueError('equalization_search with aggressors is not supported yet: every '
-                                 'candidate would need re-equalized aggressor pulses. Search '
-                                 'without aggressors, then write the chosen ctle dc_gain_db and '
-                                 'ffe into a document that has the aggressors')
             total = len(gains or [None])*len(candidates or [None])
             if total > MAX_SEARCH_CANDIDATES:
                 raise ValueError(f'{total} equalization candidates exceed {MAX_SEARCH_CANDIDATES}')
@@ -453,24 +448,7 @@ class EyeDocument:
         causality = causality_report(impulse_response(grid, spectrum))
         pam4 = s['modulation'] == 'pam4'
         inner = s['pam4']['inner_level'] if pam4 else 1/3
-        aggressors = []
-        for item in link['aggressors']:
-            if 'bit_rate_bps' in item:
-                ratio = item['bit_rate_bps']/s['bit_rate_bps']
-                window = max(2, int(np.ceil(td['window_ui']*ratio)))
-                agg_grid = TimeGrid.from_bit_rate(item['bit_rate_bps'], s['samples_per_ui'], window,
-                                                  min(int(np.ceil(td['pre_ui']*ratio)), window-1))
-                agg_pulse = pulse_of(item['drive'], agg_grid, _shaping(data, agg_grid))[3]
-                aggressors.append(AsyncAggressor(agg_pulse, _pattern_bits(item['pattern']),
-                                                 start=item['offset_ui']/s['bit_rate_bps'],
-                                                 amplitude=item['swing_v']/2,
-                                                 modulation=s['modulation'], inner_level=inner))
-                continue
-            agg_pulse = pulse_of(item['drive'])[3]
-            aggressors.append(Aggressor(agg_pulse, _pattern_bits(item['pattern']),
-                                        offset=int(round(item['offset_ui']*s['samples_per_ui'])),
-                                        amplitude=item['swing_v']/2, modulation=s['modulation'],
-                                        inner_level=inner))
+        aggressors = _build_aggressors(network, grid, data)
         diagnostics = network_diagnostics(network)
         names = network.port_names
         pair = (len(names) == 4 and names[0].startswith('near:') and names[1].startswith('near:')
@@ -526,11 +504,20 @@ class EyeDocument:
                                  band_taper=td['band_taper']).transfer
         current = data['tx']['ffe'] or dict(taps=[1.], main=0)
 
-        def make_pulse(gain):
+        def trial_data(gain, taps=None, main=None):
             trial = copy.deepcopy(data)
             if gain is not None:
                 trial['rx']['ctle']['dc_gain_db'] = gain
-            return pulse_response(grid, base*_shaping(trial, grid))
+            if taps is not None:
+                trial['tx']['ffe'] = dict(taps=list(taps), main=main)
+            return trial
+
+        def make_pulse(gain):
+            return pulse_response(grid, base*_shaping(trial_data(gain), grid))
+
+        def make_aggressors(gain, taps, main):
+            # Every lane shares the receiver CTLE and the transmitter FFE.
+            return _build_aggressors(network, grid, trial_data(gain, taps, main))
         pam4 = s['modulation'] == 'pam4'
         o = data['analysis']['statistical_eye']
         statistical = None if o is None else dict(
@@ -543,7 +530,8 @@ class EyeDocument:
             objective=q['objective'], modulation=s['modulation'],
             inner_level=s['pam4']['inner_level'] if pam4 else 1/3, amplitude=s['swing_v']/2,
             dfe_taps=0 if data['rx']['dfe'] is None else data['rx']['dfe']['taps'],
-            post_cursors=td['post_cursors'], statistical=statistical, max_seconds=remaining())
+            post_cursors=td['post_cursors'], statistical=statistical, max_seconds=remaining(),
+            make_aggressors=make_aggressors if link['aggressors'] else None)
         best = result.best_candidate
         chosen = copy.deepcopy(data)
         if best.ctle_dc_gain_db is not None:
@@ -613,6 +601,43 @@ class EyeDocument:
         eyes = waveform_eye(wave, index, peak, dfe=(weights, levels) if len(weights) else None,
                             crosstalk=crosstalk)
         return dict(eyes=eyes, jitter=jitter, symbols=n)
+
+
+def _aggressor_pulse(network, data, drive, grid):
+    """An aggressor's received pulse on ``grid`` with the document's shaping and FFE."""
+    link, td, ffe = data['link'], data['time_domain'], data['tx']['ffe']
+    h = terminated_transfer(network, drive=drive, observe=link['observe'],
+                            terminations=link['terminations_ohms'])
+    resampled = resample_transfer(network.frequency, h.transfer, grid, dc=td['dc'],
+                                  band_taper=td['band_taper'])
+    pulse = pulse_response(grid, resampled.transfer*_shaping(data, grid))
+    return pulse if ffe is None else tx_ffe(pulse, ffe['taps'], ffe['main'])
+
+
+def _build_aggressors(network, grid, data):
+    """Aggressor objects of a document (its CTLE and FFE apply to every lane)."""
+    s, td = data['signal'], data['time_domain']
+    pam4 = s['modulation'] == 'pam4'
+    inner = s['pam4']['inner_level'] if pam4 else 1/3
+    out = []
+    for item in data['link']['aggressors']:
+        if 'bit_rate_bps' in item:
+            ratio = item['bit_rate_bps']/s['bit_rate_bps']
+            window = max(2, int(np.ceil(td['window_ui']*ratio)))
+            agg_grid = TimeGrid.from_bit_rate(item['bit_rate_bps'], s['samples_per_ui'], window,
+                                              min(int(np.ceil(td['pre_ui']*ratio)), window-1))
+            out.append(AsyncAggressor(_aggressor_pulse(network, data, item['drive'], agg_grid),
+                                      _pattern_bits(item['pattern']),
+                                      start=item['offset_ui']/s['bit_rate_bps'],
+                                      amplitude=item['swing_v']/2, modulation=s['modulation'],
+                                      inner_level=inner))
+            continue
+        out.append(Aggressor(_aggressor_pulse(network, data, item['drive'], grid),
+                             _pattern_bits(item['pattern']),
+                             offset=int(round(item['offset_ui']*s['samples_per_ui'])),
+                             amplitude=item['swing_v']/2, modulation=s['modulation'],
+                             inner_level=inner))
+    return out
 
 
 def _shaping(data, grid):
