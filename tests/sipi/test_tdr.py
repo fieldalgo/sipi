@@ -159,3 +159,103 @@ def test_a_window_shorter_than_one_over_the_data_spacing_wraps_and_is_noted():
         noted = any('shorter than 1/(data spacing)' in note for note in result.notes)
         assert noted == (duration < 10e-9)
     assert errors[4e-9] > .5 and errors[10e-9] < 1e-5 and errors[20e-9] < 1e-5
+
+
+# --- layer peeling (lossless assumption) -----------------------------------------
+# Tolerances below come from measurements on these exact cases (values in comments),
+# with a margin of about three.
+
+def chain(segments, frequency, end):
+    net = None
+    for z0, delay in segments:
+        piece = line(z0, delay, frequency)
+        net = piece if net is None else cascade_networks(net, piece, port_names=('near', 'far'))
+    return net.renormalized([50., end])
+
+
+F150 = np.arange(0, 150e9 + 1, .05e9)
+
+
+def test_peeling_returns_to_50_ohm_behind_a_section():
+    section = chain([(50., .2e-9), (75., 50e-12), (50., .5e-9)], F150, 50.)
+    result = tdr(section, 'near', t20_80=10e-12, dt=1e-12, duration=20e-9, peel_until=1.2e-9)
+    t = result.time
+    def window(a, b):
+        return (t > a) & (t < b)
+    # Inside the section: measured 0.0022 ohm.
+    assert np.max(np.abs(result.peeled_impedance[window(.43e-9, .47e-9)] - 75)) < .01
+    # Right behind it the first-order reading is 50.806 ohm (lattice 50*1.008/0.992);
+    # peeled measured 0.006 ohm, and 7.6e-5 ohm further on (first-order 1.3e-3).
+    assert np.max(np.abs(result.impedance[window(.53e-9, .57e-9)] - 50)) > .8
+    assert np.max(np.abs(result.peeled_impedance[window(.53e-9, .57e-9)] - 50)) < .02
+    assert np.max(np.abs(result.peeled_impedance[window(.75e-9, 1.1e-9)] - 50)) < 5e-4
+    assert np.all(np.isnan(result.peeled_impedance[t > 1.2e-9 + 1e-12]))
+    assert 'peeled_impedance_ohms' in result.to_dict() and any('layer-peeled' in n for n in result.notes)
+
+
+def test_peeling_recovers_each_step_of_a_four_step_line():
+    steps = [(65., .3e-9), (40., .3e-9), (80., .3e-9), (55., .3e-9)]
+    net = chain([(50., .1e-9)] + steps[:-1] + [(55., 1e-9)], F150, 55.)
+    errors = {}
+    for rise in (10e-12, 20e-12):
+        result = tdr(net, 'near', t20_80=rise, dt=1e-12, duration=20e-9, peel_until=2.6e-9)
+        start, peeled, first = .2e-9, [], []
+        for z0, delay in steps:
+            m = (result.time > start + .05e-9) & (result.time < start + 2*delay - .05e-9)
+            peeled.append(np.max(np.abs(result.peeled_impedance[m] - z0)))
+            first.append(np.max(np.abs(result.impedance[m] - z0)))
+            start += 2*delay
+        errors[rise] = peeled
+        # First-order errors grow along the line: measured 0.0003, 0.61, 5.28, 4.78 ohm.
+        assert first[2] > 4 and first[3] > 4
+    # Peeled, measured: 10 ps edge <= 0.0035 ohm; 20 ps edge 0.002, 0.015, 0.20, 0.24 ohm.
+    assert max(errors[10e-12]) < .01
+    assert max(errors[20e-12]) < .75 and errors[20e-12][-1] > errors[20e-12][0]
+
+
+@pytest.mark.parametrize('R,G', [(10., 0.), (40., 0.), (0., 2e-3)])
+def test_peeling_a_lossy_line_reads_loss_as_impedance_drift(R, G):
+    lead = line(50., .2e-9, F150)
+    lossy = rlgc_network(F150, R=[[R]], L=[[75/V]], G=[[G]], C=[[1/(75*V)]], length=1e-9*V, names=['s'])
+    net = cascade_networks(lead, lossy, port_names=('near', 'far')).renormalized([50., 75.])
+    result = tdr(net, 'near', t20_80=20e-12, dt=1e-12, duration=20e-9, peel_until=2.3e-9)
+    early = result.peeled_impedance[(result.time > .5e-9) & (result.time < .6e-9)].mean()
+    late = result.peeled_impedance[(result.time > 2.1e-9) & (result.time < 2.2e-9)].mean()
+    # Small-loss estimate of the apparent drift over the distance v*(1.6 ns)/2 = 0.12 m:
+    # +R*dx (series loss) and -G*Z0^2*dx (shunt loss). Measured +1.20, +4.80, -1.32 ohm.
+    dx = V*1.6e-9/2
+    assert late - early == pytest.approx(R*dx - G*75**2*dx, rel=.05)
+    assert any('assumes a lossless line' in note for note in result.notes)
+
+
+def test_peeling_noise_and_resolution_limits():
+    section = chain([(50., .2e-9), (75., 50e-12), (50., .5e-9)], F150, 50.)
+    rng = np.random.default_rng(1)
+    s = np.array(section.s)
+    noise = 1e-4*(rng.normal(size=len(F150)) + 1j*rng.normal(size=len(F150)))/np.sqrt(2)
+    noise[0] = noise[0].real
+    s[:, 0, 0] += noise
+    from sipi import LineNetwork
+    noisy = LineNetwork(section.frequency, s, section.z_ref, section.port_names)
+    result = tdr(noisy, 'near', t20_80=10e-12, dt=1e-12, duration=20e-9, peel_until=1.2e-9)
+    behind = (result.time > .75e-9) & (result.time < 1.1e-9)
+    # S11 noise 1e-4 per sample: peeled measured 0.0041 ohm, first-order 0.0041 ohm.
+    assert np.max(np.abs(result.peeled_impedance[behind] - 50)) < .015
+    # Peeling does not sharpen the edge: a section whose round trip equals the 20 ps rise
+    # peaks at 63.8 ohm (true 75); four rise times reach 74.95 ohm.
+    peaks = {}
+    for ratio in (1, 4):
+        short = chain([(50., .2e-9), (75., ratio*20e-12/2), (50., .5e-9)], F150, 50.)
+        r = tdr(short, 'near', t20_80=20e-12, dt=.5e-12, duration=20e-9, peel_until=1e-9)
+        peaks[ratio] = np.nanmax(r.peeled_impedance[(r.time > .3e-9) & (r.time < .6e-9)])
+    assert 62 < peaks[1] < 66 and peaks[4] > 74.5
+
+
+def test_peeling_limits_and_stop():
+    f = np.arange(0, 50e9 + 1, .1e9)
+    network = line(50., .5e-9, f)
+    with pytest.raises(ValueError, match='layer peeling up to'):
+        tdr(network, 'near:s', t20_80=30e-12, dt=.1e-12, duration=10e-9, peel_until=5e-9)
+    from sipi.tdr import _peel
+    out, stop = _peel(np.array([0., 1., 0., 0.]), 50., 4)       # |k| = 1 at the second layer
+    assert stop == 1 and out[0] == 50. and np.isnan(out[1])

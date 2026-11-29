@@ -140,3 +140,32 @@ def test_request_receipt_cli_and_time_budget(tmp_path, capsys):
     slow['budgets']['max_seconds'] = 1e-12
     out = execute_saved(json.dumps(slow))
     assert out['status'] == 'failed' and out['result'] is None and out['error']['type'] == 'TdrCancelled'
+
+
+def test_optional_layer_peeling_field():
+    plain = document().dumps()
+    assert 'layer_peeling' not in plain                      # absent: bytes unchanged
+    data = document().to_dict()
+    data['layer_peeling'] = dict(peel_until_s=1e-9)
+    peeled = TdrDocument.from_dict(data)
+    assert TdrDocument.loads(peeled.dumps()).dumps() == peeled.dumps()
+    result = execute_saved(peeled.dumps())['result']
+    net = rlgc_network(FREQUENCY, length=.15, names=['p', 'n'], **PAIR)
+    direct = tdr(net, 'd_near', t20_80=30e-12, dt=2e-12, duration=4e-9, pre_time=.2e-9, mixed_mode=True,
+                 eps_eff=4., peel_until=1e-9)
+    assert result['peeled_impedance_ohms'] == [None if np.isnan(x) else x for x in direct.peeled_impedance]
+    assert 'peeled_impedance_ohms' not in execute_saved(plain)['result']
+    for bad in (dict(peel_until_s=0.), dict(peel_until_s=10e-9), dict(until=1e-9)):
+        with pytest.raises(ValueError):
+            normalize_saved(json.dumps(dict(data, layer_peeling=bad)))
+    tdt_doc = document(measurement=dict(kind='tdt', basis='single-ended', input_port='near:p',
+                                        output_port='far:p')).to_dict()
+    tdt_doc['layer_peeling'] = dict(peel_until_s=1e-9)
+    with pytest.raises(ValueError, match='tdr measurements only'):
+        normalize_saved(json.dumps(tdt_doc))
+    fine = document(time_domain=dict(dt_s=.05e-12, duration_s=4e-9, pre_time_s=.2e-9, dc='given',
+                                      band_taper=.1),
+                    budgets=dict(max_waveform_samples=2**18, max_seconds=30.)).to_dict()
+    fine['layer_peeling'] = dict(peel_until_s=3e-9)
+    with pytest.raises(ValueError, match='layer peeling needs about'):
+        normalize_saved(json.dumps(fine))
