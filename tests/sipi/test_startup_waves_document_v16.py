@@ -12,6 +12,7 @@ from test_startup_waves_document_v15 import source as previous_source
 from test_multiconductor_boundary_startup_waves import arguments
 import sipi.startup_waves_document as module
 import sipi.multiconductor_boundary_startup as api
+import scipy.signal
 
 
 def source(kind='boundary_multi3',pulse=False):
@@ -54,7 +55,7 @@ def test_twenty_one_schemas_twenty_nine_variants_replay_exactly_and_preserve_pri
 
 @pytest.mark.parametrize('signals',[3,4])
 def test_canonical_copies_without_propagation_and_unchanged_default(signals,monkeypatch):
-    monkeypatch.setattr(api,'lsim',forbidden);monkeypatch.setattr(module,'startup_port_waves',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden);monkeypatch.setattr(module,'startup_port_waves',forbidden)
     nested=source(f'boundary_multi{signals}');z=np.array(references(nested));d=StartupPortWavesDocument(nested,z_ref=z,version=16);text=d.dumps()
     assert normalize_saved(text)==text and 'sipi.startup-port-waves/16' in saved_schemas()
     assert set(d.to_dict())=={'schema','startup','z_ref_ohm'}
@@ -81,7 +82,7 @@ def test_old_versions_reject_multiconductor_without_upgrade(signals,version):
 @pytest.mark.parametrize('version',range(1,17))
 def test_every_recursive_wave_kind_rejected(version,monkeypatch):
     data=document().to_dict();data['startup']=dict(schema=f'sipi.startup-port-waves/{version}',startup=data['startup'],z_ref_ohm=data['z_ref_ohm'])
-    monkeypatch.setattr(api,'lsim',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises(ValueError):normalize_saved(json.dumps(data))
 
 
@@ -93,7 +94,7 @@ def test_every_recursive_wave_kind_rejected(version,monkeypatch):
     ('cells',0),('cells',129),('source_shunt_conductance_s',25.),('load_resistance_ohm',None),
     ('source_currents_a',[0.,1.,1.]),('time_s',[0.,1.,3.])])
 def test_nested_signals_units_and_physical_inputs_reject_before_propagation(signals,key,value,monkeypatch):
-    data=document(f'boundary_multi{signals}').to_dict();data['startup'][key]=value;monkeypatch.setattr(api,'lsim',forbidden)
+    data=document(f'boundary_multi{signals}').to_dict();data['startup'][key]=value;monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises((ValueError,TypeError)):StartupPortWavesDocument.from_dict(data)
     with pytest.raises((ValueError,TypeError)):normalize_saved(json.dumps(data))
 
@@ -117,7 +118,7 @@ def test_reference_count_comes_from_explicit_validated_signals(signals,kind):
     lambda d:d.update(startup=None),lambda d:d['startup'].pop('signals'),
     lambda d:d['startup'].update(schema=[]),lambda d:d['startup'].update(source_values=d['startup'].pop('source_voltages_v'))])
 def test_closed_root_and_nested_contract(mutate,monkeypatch):
-    data=document().to_dict();mutate(data);monkeypatch.setattr(api,'lsim',forbidden)
+    data=document().to_dict();mutate(data);monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises((ValueError,TypeError)):normalize_saved(json.dumps(data))
 
 
@@ -151,7 +152,7 @@ def test_actual_time_budget_separate_from_cells_signals_and_lossless_terms(signa
     out=execute_saved(d.dumps(),max_evaluations=3);assert out['input']['startup']['cells']==64 and len(out['result']['time_s'])==3
     lossless=LosslessStartupDocument(np.linspace(0,10e-9,1001),source_times=[0.,1e-9],source_voltages=[0.,1.],z0_ohm=50.,delay_s=1e-9,source_resistance=50.,load_resistance=None,max_terms=100)
     old=StartupPortWavesDocument(lossless,z_ref=[50.,50.],version=16);assert len(execute_saved(old.dumps(),max_evaluations=2)['result']['time_s'])==1001
-    monkeypatch.setattr(api,'lsim',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises(ValueError,match='time samples exceed'):execute_saved(d.dumps(),max_evaluations=2)
     with pytest.raises(ValueError,match='max_input_bytes'):execute_saved(d.dumps(),max_input_bytes=2)
     with pytest.raises(ValueError,match='diagnostics'):execute_saved(d.dumps(),diagnostics=['modes'])
@@ -205,7 +206,7 @@ def test_uniform_boundary_values_and_terminal_power_replay(signals,rs,rl,pulse):
 @pytest.mark.parametrize('signals',[3,4])
 def test_every_boundary_mask_normalizes_without_propagation(signals,monkeypatch):
     from itertools import product
-    monkeypatch.setattr(api,'lsim',forbidden);monkeypatch.setattr(module,'startup_port_waves',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden);monkeypatch.setattr(module,'startup_port_waves',forbidden)
     data=document(f'boundary_multi{signals}').to_dict();count=0
     for near in product([0.,25.],repeat=signals):
         for far in product([None,0.,100.],repeat=signals):
@@ -242,7 +243,7 @@ def test_closed_boundary_vectors_reject_before_propagation(signals,key,bad,monke
     elif bad=='scalar':data['startup'][key]=25.
     elif bad=='length':data['startup'][key]=[25.]*(signals+1)
     else:data['startup'][key]=[{'negative':-1.,'boolean':True,'inf':np.inf,'complex':25.+0j,'string':'25'}[bad]]*signals
-    monkeypatch.setattr(api,'lsim',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises((ValueError,TypeError)):StartupPortWavesDocument.from_dict(data)
 
 

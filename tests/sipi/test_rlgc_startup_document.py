@@ -10,6 +10,7 @@ from sipi import RLGCLadderDocument, rlgc_ladder_response
 from sipi.execution import execute_saved, normalize_saved, saved_schemas
 import sipi.rlgc_startup as api
 import sipi.rlgc_startup_document as module
+import scipy.signal
 
 
 def document(**changes):
@@ -23,7 +24,7 @@ def forbidden(*args,**kwargs):pytest.fail('validation or budget reached state pr
 
 
 def test_canonical_registry_and_copies_without_propagation(monkeypatch):
-    monkeypatch.setattr(api,'lsim',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     monkeypatch.setattr(module,'rlgc_ladder_response',forbidden)
     t=np.array([0.,1e-9,2e-9]);v=np.array([0.,1.,1.])
     d=document(time=t,source_voltages=v);text=d.dumps()
@@ -52,7 +53,7 @@ def test_canonical_registry_and_copies_without_propagation(monkeypatch):
 ])
 def test_strict_inputs_reject_without_propagation(mutate,monkeypatch):
     data=document().to_dict();mutate(data)
-    monkeypatch.setattr(api,'lsim',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises((ValueError,TypeError)):RLGCLadderDocument.from_dict(data)
     with pytest.raises((ValueError,TypeError)):normalize_saved(json.dumps(data))
 

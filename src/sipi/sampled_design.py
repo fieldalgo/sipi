@@ -5,7 +5,6 @@ from dataclasses import dataclass
 import json
 
 import numpy as np
-from scipy.optimize import least_squares
 
 from .document import CrossSectionDocument, _mesh
 from .dielectric import dispersive_line
@@ -150,6 +149,7 @@ def seek_sampled_impedance(factory, bounds, frequencies, targets, *, tolerances,
     material identification or physical accuracy guarantee follows. Callbacks
     must be deterministic; inputs and per-batch model snapshots permit replay.
     """
+    from scipy.optimize import least_squares
     if not callable(factory):
         raise TypeError('factory must be callable')
     ranges = _numbers(bounds)

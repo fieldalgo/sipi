@@ -11,6 +11,7 @@ from sipi.dielectric import DebyeDielectric, dielectric_from_dict
 from sipi.dielectric_fit import DebyeFitDocument, fit_debye
 from sipi.execution import normalize_saved, execute_saved
 from sipi.line_model import TransmissionLineDocument
+import scipy.optimize
 
 F = np.geomspace(1e6, 1e12, 61)
 POLES = [1e8, 1e9, 1e10]
@@ -54,7 +55,7 @@ def test_valid_normalization_never_runs_matrix_factorization_optimizer_or_fields
     raw = document().to_dict()
     def forbidden(*args, **kwargs): pytest.fail('normalization reached numerical fitting or fields')
     monkeypatch.setattr(implementation.np.linalg, 'svd', forbidden)
-    monkeypatch.setattr(implementation, 'nnls', forbidden)
+    monkeypatch.setattr(scipy.optimize, 'nnls', forbidden)
     monkeypatch.setattr(CrossSection, 'mesh', forbidden)
     doc = DebyeFitDocument.from_dict(raw)
     assert normalize_saved(doc.dumps()) == doc.dumps()
@@ -62,14 +63,14 @@ def test_valid_normalization_never_runs_matrix_factorization_optimizer_or_fields
 
 def test_caller_budget_rejects_before_matrix_work_and_accepts_exact_sample_count(monkeypatch):
     import sipi.dielectric_fit as implementation
-    doc = document(); original = implementation.nnls; calls = []
+    doc = document(); original = scipy.optimize.nnls; calls = []
     with monkeypatch.context() as context:
         def forbidden(*args, **kwargs): pytest.fail('over-budget fit reached numerical work')
         context.setattr(implementation.np.linalg, 'svd', forbidden)
-        context.setattr(implementation, 'nnls', forbidden)
+        context.setattr(scipy.optimize, 'nnls', forbidden)
         with pytest.raises(ValueError, match='frequency count'): execute_saved(doc.dumps(), max_evaluations=len(F)-1)
     def counted(*args, **kwargs): calls.append(kwargs['maxiter']); return original(*args, **kwargs)
-    monkeypatch.setattr(implementation, 'nnls', counted)
+    monkeypatch.setattr(scipy.optimize, 'nnls', counted)
     result = execute_saved(doc.dumps(), max_evaluations=len(F))
     assert calls == [10*(len(POLES)+1)] and result['result']['accepted']
 
@@ -80,7 +81,7 @@ def test_numerical_identifiability_and_optimizer_failures_keep_original_exceptio
     nonidentifiable = DebyeFitDocument.from_dict(raw)
     assert normalize_saved(nonidentifiable.dumps()) == nonidentifiable.dumps()
     def failed(*args, **kwargs): raise RuntimeError('retained optimizer failure')
-    monkeypatch.setattr(implementation, 'nnls', failed)
+    monkeypatch.setattr(scipy.optimize, 'nnls', failed)
     with pytest.raises(ValueError, match='full rank'): execute_saved(nonidentifiable.dumps())
     with pytest.raises(RuntimeError, match='retained optimizer failure'): execute_saved(document().dumps())
 
@@ -129,7 +130,7 @@ def test_strict_saved_input_rejects_without_fitting(monkeypatch, case):
     if case == 'nonfinite_pole': raw['relaxation_hz'][0] = float('nan')
     if case == 'zero_limit': raw['max_error'] = 0
     def forbidden(*args, **kwargs): pytest.fail('invalid saved input reached fitting')
-    monkeypatch.setattr(implementation, 'nnls', forbidden)
+    monkeypatch.setattr(scipy.optimize, 'nnls', forbidden)
     with pytest.raises(ValueError): DebyeFitDocument.from_dict(raw)
     with pytest.raises(ValueError): normalize_saved(json.dumps(raw))
 
@@ -147,6 +148,6 @@ def test_line_diagnostics_and_input_byte_limit_reject_before_optimizer(monkeypat
     import sipi.dielectric_fit as implementation
     doc = document()
     def forbidden(*args, **kwargs): pytest.fail('rejected transport request reached optimizer')
-    monkeypatch.setattr(implementation, 'nnls', forbidden)
+    monkeypatch.setattr(scipy.optimize, 'nnls', forbidden)
     with pytest.raises(ValueError, match='diagnostics'): execute_saved(doc.dumps(), diagnostics=['modes'])
     with pytest.raises(ValueError): execute_saved(doc.dumps(), max_input_bytes=10)

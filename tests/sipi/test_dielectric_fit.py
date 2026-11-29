@@ -10,6 +10,7 @@ import pytest
 from sipi.dielectric import DebyeDielectric, dielectric_from_dict
 from sipi.dielectric_fit import fit_debye
 from crosscheck import require_tool, Stopwatch, emit, make_record, observable
+import scipy.optimize
 
 F = np.geomspace(1e6, 1e12, 61)
 POLES = np.array([1e8, 1e9, 1e10])
@@ -200,7 +201,7 @@ def test_invalid_inputs_and_nonidentifiable_basis_reject_before_optimizer(monkey
     if case == 'rank_deficient': args['relaxation_hz'] = [1e-300, 2e-300]
     if case == 'ill_conditioned': args['relaxation_hz'] = [1e9, 1e9*(1+1e-12)]
     def forbidden(*args, **kwargs): pytest.fail('invalid or ill-conditioned fit reached optimizer')
-    monkeypatch.setattr(implementation, 'nnls', forbidden)
+    monkeypatch.setattr(scipy.optimize, 'nnls', forbidden)
     with pytest.raises(ValueError): fit_debye(f, **args)
 
 
@@ -214,5 +215,5 @@ def test_optimizer_failure_or_invalid_certificate_never_returns_accepted_fit(mon
         if kind == 'negative': coefficients[0] = -1.
         if kind == 'nonfinite': coefficients[0] = np.nan
         return coefficients, 0.
-    monkeypatch.setattr(implementation, 'nnls', fake)
+    monkeypatch.setattr(scipy.optimize, 'nnls', fake)
     with pytest.raises(RuntimeError): fit()

@@ -8,6 +8,7 @@ import pytest
 from crosscheck import Stopwatch, emit, make_record, observable, require_tool
 from sipi import (coupled_mixed_source_ladder_response, coupled_reactive_ladder_response,
                   coupled_norton_reactive_ladder_response)
+import scipy.signal
 R=np.array([[20.,3.],[3.,20.]])
 L=np.array([[500.,100.],[100.,500.]])*1e-9
 G=np.array([[.002,-.0003],[-.0003,.002]])
@@ -214,7 +215,7 @@ def test_homogeneous_source_kinds_match_existing_qualified_physical_apis(kind):
 def test_strict_sources_and_shared_passive_controls_reject_before_propagation(mutate,monkeypatch):
     import sipi.coupled_boundary_startup as core
     def forbidden(*a,**kw):pytest.fail('invalid input reached propagation')
-    monkeypatch.setattr(core,'lsim',forbidden);a=arguments();mutate(a)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden);a=arguments();mutate(a)
     with pytest.raises((ValueError,TypeError)):coupled_mixed_source_ladder_response(**a)
 
 

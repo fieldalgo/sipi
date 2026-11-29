@@ -15,6 +15,7 @@ from sipi import CrossSection, CrossSectionDocument, PairImpedanceGoalError, see
 from sipi.dielectric import ConstantDielectric, PrincipalAxisDielectric
 from sipi.impedance_material import _analyze_material, _material_input
 from sipi.templates import coupled_stripline
+import scipy.optimize
 
 MESH = dict(edge_size=5e-6, far_size=.125e-3, grade=.15)
 BOUNDS = ((2., 6.), (2., 6.))
@@ -62,7 +63,7 @@ def choose_known_point(monkeypatch):
         first = objective(chosen)
         np.testing.assert_array_equal(objective(chosen), first)
         return SimpleNamespace(success=True, x=chosen)
-    monkeypatch.setattr(module, 'least_squares', optimize)
+    monkeypatch.setattr(scipy.optimize, 'least_squares', optimize)
 
 
 def test_actual_tensor_pair_search_reuses_mesh_and_refines_in_each_call(targets, monkeypatch):

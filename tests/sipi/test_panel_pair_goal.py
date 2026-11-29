@@ -58,6 +58,7 @@ from sipi.panel_line import PanelTransmissionLineDocument
 
 import json
 from types import SimpleNamespace
+import scipy.optimize
 import numpy as np
 import pytest
 import sipi.panel_pair_goal as module
@@ -150,7 +151,7 @@ def test_cache_copies(monkeypatch):
         first=fun(initial);saved=first.copy();first[:]=999
         for _ in range(5):np.testing.assert_array_equal(fun(initial),saved);fun(u)
         return SimpleNamespace(success=True,x=u)
-    monkeypatch.setattr(module,'least_squares',optimizer)
+    monkeypatch.setattr(scipy.optimize,'least_squares',optimizer)
     result=seek(factory,BOUNDS,quantities(*ROOT),tolerances=[1e-6]*2,max_evaluations=5)
     assert len(calls)==len(result.history)==5
 
@@ -191,8 +192,8 @@ def test_search_failures_retained(monkeypatch,kind):
     chosen=factory
     if kind=='factory':chosen=fail
     if kind=='wrong_type':chosen=lambda *a:object()
-    if kind=='optimizer':monkeypatch.setattr(module,'least_squares',fail)
-    if kind=='unsuccessful':monkeypatch.setattr(module,'least_squares',lambda f,x,**k:SimpleNamespace(success=False,x=x,message='not converged'))
+    if kind=='optimizer':monkeypatch.setattr(scipy.optimize,'least_squares',fail)
+    if kind=='unsuccessful':monkeypatch.setattr(scipy.optimize,'least_squares',lambda f,x,**k:SimpleNamespace(success=False,x=x,message='not converged'))
     with pytest.raises(ForwardPairGoalError) as caught:seek(chosen,BOUNDS,quantities(*ROOT),tolerances=[1e-8]*2)
     e=caught.value
     assert e.attempts==1

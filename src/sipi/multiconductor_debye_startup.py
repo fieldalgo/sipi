@@ -3,7 +3,6 @@
 """Explicit three/four-signal positive-strength Debye finite circuits."""
 from dataclasses import dataclass
 import numpy as np
-from scipy.signal import lsim
 from .network import _real
 from .multiconductor_startup import _multiconductor_input, _multiconductor_matrix
 from .debye_startup import DebyeRLGCLadderResponse
@@ -111,6 +110,7 @@ def multiconductor_debye_rlgc_ladder_response(time, source_voltages, *, signals,
     or measurement accuracy is inferred. Resource bounds are not accuracy
     guarantees: check source/time/space convergence for each use.
     """
+    from scipy.signal import lsim
     data, signals = _multiconductor_debye_input(time, source_voltages,
         signals=signals, R=R, L=L, G=G, C_inf=C_inf, delta_C=delta_C,
         relaxation_hz=relaxation_hz, length=length, cells=cells,

@@ -11,6 +11,7 @@ from test_startup_waves_document_v5 import source as previous_source
 from test_psd_debye_startup_waves import arguments
 import sipi.startup_waves_document as module
 import sipi.psd_debye_startup as api
+import scipy.signal
 
 
 def source(kind='psd_debye',pulse=False):
@@ -46,7 +47,7 @@ def test_eleven_nested_schemas_and_prior_versions_replay_exactly(kind,pulse):
 
 
 def test_no_propagation_canonical_copies_and_unchanged_default(monkeypatch):
-    monkeypatch.setattr(api,'lsim',forbidden);monkeypatch.setattr(module,'startup_port_waves',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden);monkeypatch.setattr(module,'startup_port_waves',forbidden)
     nested=source();z=np.array([35.,45.,55.,65.]);d=StartupPortWavesDocument(nested,z_ref=z,version=6);text=d.dumps()
     assert normalize_saved(text)==text and 'sipi.startup-port-waves/6' in saved_schemas()
     nested._data['delta_C_f_per_m'].clear();z[:]=9;data=d.to_dict();loaded=StartupPortWavesDocument.from_dict(data);data['startup']['relaxation_hz'].clear()
@@ -82,7 +83,7 @@ def test_old_versions_reject_psd_debye_without_upgrade(version):
     lambda d:d.update(z_ref_ohm=[35.,75.]),lambda d:d.update(z_ref_ohm=[True,75.]),
 ])
 def test_recursion_wrong_units_and_shapes_reject_before_propagation(mutate,monkeypatch):
-    data=document().to_dict();mutate(data);monkeypatch.setattr(api,'lsim',forbidden)
+    data=document().to_dict();mutate(data);monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises((ValueError,TypeError)):StartupPortWavesDocument.from_dict(data)
     with pytest.raises((ValueError,TypeError)):normalize_saved(json.dumps(data))
 
@@ -106,7 +107,7 @@ def test_actual_time_budget_is_separate_from_cells_poles_and_lossless_terms(monk
     out=execute_saved(d.dumps(),max_evaluations=3);assert out['input']['startup']['cells']==128 and len(out['result']['time_s'])==3
     lossless=LosslessStartupDocument(np.linspace(0,10e-9,1001),source_times=[0.,1e-9],source_voltages=[0.,1.],z0_ohm=50.,delay_s=1e-9,source_resistance=50.,load_resistance=None,max_terms=100)
     old=StartupPortWavesDocument(lossless,z_ref=[50.,50.],version=6);assert len(execute_saved(old.dumps(),max_evaluations=2)['result']['time_s'])==1001
-    monkeypatch.setattr(api,'lsim',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises(ValueError,match='time samples exceed'):execute_saved(d.dumps(),max_evaluations=2)
     with pytest.raises(ValueError,match='max_input_bytes'):execute_saved(d.dumps(),max_input_bytes=2)
     with pytest.raises(ValueError,match='diagnostics'):execute_saved(d.dumps(),diagnostics=['modes'])

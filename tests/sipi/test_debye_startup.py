@@ -10,6 +10,7 @@ from crosscheck import Stopwatch, emit, make_record, observable, require_tool
 from sipi import debye_rlgc_ladder_response, rlgc_ladder_response, startup_port_waves
 from sipi.dielectric import DebyeDielectric
 import sipi.debye_startup as module
+import scipy.signal
 
 
 def run(t=None,drive=None,**changes):
@@ -219,18 +220,18 @@ def test_strict_time_and_drive(t,d):
 
 @pytest.mark.parametrize('bad',['shape','nan','initial-state'])
 def test_propagation_failures_are_rejected(monkeypatch,bad):
-    original=module.lsim
+    original=scipy.signal.lsim
     def corrupt(*args,**kwargs):
         t,y,x=original(*args,**kwargs)
         if bad=='shape':x=x[:-1]
         elif bad=='nan':x[:]=np.nan
         else:x[:]=0.;x[0]=1.
         return t,y,x
-    monkeypatch.setattr(module,'lsim',corrupt)
+    monkeypatch.setattr(scipy.signal,'lsim',corrupt)
     with pytest.raises(ValueError):run()
 
 
 def test_propagation_exception_is_not_replaced(monkeypatch):
     def fail(*args,**kwargs):raise RuntimeError('propagation failed')
-    monkeypatch.setattr(module,'lsim',fail)
+    monkeypatch.setattr(scipy.signal,'lsim',fail)
     with pytest.raises(RuntimeError,match='propagation failed'):run()

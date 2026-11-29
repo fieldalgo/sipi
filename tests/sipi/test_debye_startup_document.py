@@ -10,6 +10,7 @@ from sipi import DebyeRLGCLadderDocument, debye_rlgc_ladder_response
 from sipi.execution import execute_saved, normalize_saved, saved_schemas
 import sipi.debye_startup as api
 import sipi.debye_startup_document as module
+import scipy.signal
 
 
 def document(**changes):
@@ -23,7 +24,7 @@ def forbidden(*args,**kwargs):pytest.fail('validation or budget reached state pr
 
 
 def test_canonical_registry_and_copies_without_propagation(monkeypatch):
-    monkeypatch.setattr(api,'lsim',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     monkeypatch.setattr(module,'debye_rlgc_ladder_response',forbidden)
     t=np.array([0.,1e-9,2e-9]);v=np.array([0.,1.,1.])
     d=document(time=t,source_voltages=v);text=d.dumps()
@@ -52,7 +53,7 @@ def test_canonical_registry_and_copies_without_propagation(monkeypatch):
 ])
 def test_strict_inputs_reject_without_propagation(mutate,monkeypatch):
     data=document().to_dict();mutate(data)
-    monkeypatch.setattr(api,'lsim',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises((ValueError,TypeError)):DebyeRLGCLadderDocument.from_dict(data)
     with pytest.raises((ValueError,TypeError)):normalize_saved(json.dumps(data))
 
@@ -126,7 +127,7 @@ def test_runtime_finite_scale_failure_keeps_original_exception_without_partial_s
 
 @pytest.mark.parametrize('key', ['schema',*module._NAMES])
 def test_every_root_key_is_required(key,monkeypatch):
-    data=document().to_dict();data.pop(key);monkeypatch.setattr(api,'lsim',forbidden)
+    data=document().to_dict();data.pop(key);monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises(ValueError):DebyeRLGCLadderDocument.from_dict(data)
 
 
@@ -142,7 +143,7 @@ def test_every_root_key_is_required(key,monkeypatch):
     lambda d:d.update(schema='sipi.rlgc-startup/1'),
 ])
 def test_strict_pole_units_shapes_and_version(mutate,monkeypatch):
-    data=document().to_dict();mutate(data);monkeypatch.setattr(api,'lsim',forbidden)
+    data=document().to_dict();mutate(data);monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises((ValueError,TypeError)):DebyeRLGCLadderDocument.from_dict(data)
     with pytest.raises((ValueError,TypeError)):normalize_saved(json.dumps(data))
 
@@ -183,7 +184,7 @@ def test_existing_wave_schemas_do_not_implicitly_accept_debye(version):
 def test_pole_arrays_and_canonical_inputs_are_detached(monkeypatch):
     strengths=np.array([150e-12,50e-12]);poles=np.array([1e9,1e8]);d=document(delta_C=strengths,relaxation_hz=poles)
     text=d.dumps();strengths[:]=0.;poles[:]=1.;data=d.to_dict();data['delta_C_f_per_m'][0]=7
-    assert d.dumps()==text;monkeypatch.setattr(api,'lsim',forbidden)
+    assert d.dumps()==text;monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     assert normalize_saved(text)==text
 
 

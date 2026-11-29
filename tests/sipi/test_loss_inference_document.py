@@ -7,6 +7,7 @@ import pytest
 from sipi import infer_shunt_loss, rlgc_network, rlgc_propagation
 from sipi.execution import execute_saved, normalize_saved
 from sipi.loss_inference_document import ShuntLossInferenceDocument
+import scipy.optimize
 
 
 def document(alpha=None):
@@ -17,7 +18,7 @@ def document(alpha=None):
 def test_roundtrip_normalization_has_no_solver_and_copies_inputs(monkeypatch):
     import sipi.loss_inference as implementation
     def fail(*a, **k): pytest.fail('normalization solved')
-    monkeypatch.setattr(implementation, 'brentq', fail)
+    monkeypatch.setattr(scipy.optimize, 'brentq', fail)
     monkeypatch.setattr(implementation, 'rlgc_propagation', fail)
     data = document().to_dict()
     doc = ShuntLossInferenceDocument.from_dict(data)

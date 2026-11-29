@@ -13,6 +13,7 @@ from sipi.execution import normalize_saved, saved_schemas
 from sipi.execution_request import SavedExecutionRequest
 from sipi.execution_record import SavedExecutionRecord
 from sipi.project import SavedProject
+import scipy.optimize
 
 # Synthetic test metadata, not a claim about installed artifacts.
 ARTIFACTS = [dict(component='sipi', version='example-only', kind='wheel', sha256='1'*64)]
@@ -141,7 +142,7 @@ def test_load_edit_and_prepare_do_not_execute_mesh_optimize_or_access_files(monk
         pytest.fail('project operation executed computation or file I/O')
     monkeypatch.setattr(SavedExecutionRequest, 'run', forbidden)
     monkeypatch.setattr(CrossSection, 'mesh', forbidden)
-    monkeypatch.setattr(fitting, 'nnls', forbidden)
+    monkeypatch.setattr(scipy.optimize, 'nnls', forbidden)
     monkeypatch.setattr(np.linalg, 'svd', forbidden)
     monkeypatch.setattr('builtins.open', forbidden)
     restored = SavedProject.loads(text)

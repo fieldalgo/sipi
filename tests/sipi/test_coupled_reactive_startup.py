@@ -9,6 +9,7 @@ import pytest
 from crosscheck import Stopwatch, emit, make_record, observable, require_tool
 from sipi import coupled_reactive_ladder_response, coupled_capacitive_ladder_response
 import sipi.coupled_boundary_startup as engine
+import scipy.signal
 
 R=np.array([[20.,3.],[3.,20.]])
 L=np.array([[500.,100.],[100.,500.]])*1e-9
@@ -224,13 +225,13 @@ def test_nested_copies_read_only_states_and_finite_json():
 ])
 def test_invalid_external_matrix_rejected_before_propagation(field,value,monkeypatch):
     def forbidden(*a,**k):pytest.fail('invalid matrix reached propagation')
-    monkeypatch.setattr(engine,'lsim',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises((ValueError,TypeError)):run(**{field:value})
 
 
 def test_runtime_state_shape_and_nonfinite_guard(monkeypatch):
     for bad in [np.zeros((121,2)),np.full((121,68),np.nan)]:
-        monkeypatch.setattr(engine,'lsim',lambda *a,**k:(None,None,bad))
+        monkeypatch.setattr(scipy.signal,'lsim',lambda *a,**k:(None,None,bad))
         with pytest.raises(ValueError,match='state propagation'):run()
 
 

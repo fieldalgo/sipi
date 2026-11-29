@@ -4,7 +4,6 @@
 from dataclasses import dataclass
 
 import numpy as np
-from scipy.optimize import linear_sum_assignment
 
 from .characteristic import rlgc_characteristic, _freeze, _relative_error, _scale
 from .network import _frequencies, _matrix
@@ -78,6 +77,7 @@ class LineModes:
 
 def _assign(previous, current, metric, *, index, hz):
     """Power-metric overlap and a unique globally optimal one-to-one assignment."""
+    from scipy.optimize import linear_sum_assignment
     h = metric/_scale(metric)
     a = previous/np.linalg.norm(previous, axis=0)
     b = current/np.linalg.norm(current, axis=0)

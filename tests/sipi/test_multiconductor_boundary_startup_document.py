@@ -12,6 +12,7 @@ from sipi.execution import execute_saved, normalize_saved, saved_schemas
 from test_multiconductor_boundary_startup import fixture
 import sipi.multiconductor_boundary_startup as api
 import sipi.multiconductor_boundary_startup_document as module
+import scipy.signal
 
 
 def arguments(signals=3,kind='coupled',pulse=False,**changes):
@@ -29,7 +30,7 @@ def forbidden(*args,**kwargs):pytest.fail('validation or budget reached propagat
 
 @pytest.mark.parametrize('signals',[3,4])
 def test_canonical_twelve_keys_and_copies_without_propagation(monkeypatch,signals):
-    monkeypatch.setattr(api,'lsim',forbidden);monkeypatch.setattr(module,'multiconductor_boundary_ladder_response',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden);monkeypatch.setattr(module,'multiconductor_boundary_ladder_response',forbidden)
     args=arguments(signals);d=MixedBoundaryMulticonductorRLGCLadderDocument(**args);text=d.dumps()
     assert normalize_saved(text)==text and MixedBoundaryMulticonductorRLGCLadderDocument.loads(text).dumps()==text
     assert 'sipi.multiconductor-boundary-startup/1' in saved_schemas() and d.samples==121
@@ -42,7 +43,7 @@ def test_canonical_twelve_keys_and_copies_without_propagation(monkeypatch,signal
 @pytest.mark.parametrize('signals',[3,4])
 @pytest.mark.parametrize('key',['schema','signals','time_s','source_voltages_v','R_ohm_per_m','L_h_per_m','G_s_per_m','C_f_per_m','length_m','cells','source_resistance_ohm','load_resistance_ohm'])
 def test_every_key_required(signals,key,monkeypatch):
-    data=document(signals).to_dict();data.pop(key);monkeypatch.setattr(api,'lsim',forbidden)
+    data=document(signals).to_dict();data.pop(key);monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises(ValueError):MixedBoundaryMulticonductorRLGCLadderDocument.from_dict(data)
     with pytest.raises(ValueError):normalize_saved(json.dumps(data))
 
@@ -58,7 +59,7 @@ def test_every_key_required(signals,key,monkeypatch):
     ('source_resistance_ohm',25.),('source_resistance_ohm',[-1.,25.,25.]),('source_resistance_ohm',[25.,25.]),
     ('load_resistance_ohm',None),('load_resistance_ohm',[100.,-1.,100.]),('load_resistance_ohm',[True]*4)])
 def test_strict_saved_inputs_reject_without_propagation(signals,key,value,monkeypatch):
-    data=document(signals).to_dict();data[key]=value;monkeypatch.setattr(api,'lsim',forbidden)
+    data=document(signals).to_dict();data[key]=value;monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises((ValueError,TypeError)):MixedBoundaryMulticonductorRLGCLadderDocument.from_dict(data)
     with pytest.raises((ValueError,TypeError)):normalize_saved(json.dumps(data))
 
@@ -100,7 +101,7 @@ def test_actual_time_budget_independent_of_cells_and_signal_count(signals,monkey
 
 
 def test_row_limit_and_source_initial_validation_without_propagation(monkeypatch):
-    monkeypatch.setattr(api,'lsim',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     for rows in [1,10001]:
         with pytest.raises(ValueError):document(time=np.linspace(0,1,rows),source_voltages=np.zeros((rows,3)))
     data=document().to_dict();data['source_voltages_v'][0][0]=1e-15
@@ -186,7 +187,7 @@ def test_six_uniform_boundaries_preserve_full_state_and_original_entries(signals
 @pytest.mark.parametrize('signals',[3,4])
 def test_all_boundary_masks_normalize_without_propagation(signals,monkeypatch):
     from itertools import product
-    monkeypatch.setattr(api,'lsim',forbidden);monkeypatch.setattr(module,'multiconductor_boundary_ladder_response',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden);monkeypatch.setattr(module,'multiconductor_boundary_ladder_response',forbidden)
     a=arguments(signals,cells=1,time=[0.,1e-9,2e-9],source_voltages=np.array([[0.]*signals,[1.]*signals,[1.]*signals]));count=0
     for near in product([0.,25.],repeat=signals):
         for far in product([None,0.,100.],repeat=signals):
@@ -209,7 +210,7 @@ def test_explicit_boundary_entries_rejected_before_solve(signals,key,bad,monkeyp
         elif bad=='scalar':v=25.
         else:v[0]={'boolean':True,'negative':-1.,'tinynegative':-1e-300,'nonfinite':float('inf'),'complex':25+0j}[bad]
         data[key]=v
-    monkeypatch.setattr(api,'lsim',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises((ValueError,TypeError)):MixedBoundaryMulticonductorRLGCLadderDocument.from_dict(data)
     if bad!='complex':
         with pytest.raises((ValueError,TypeError)):normalize_saved(json.dumps(data))

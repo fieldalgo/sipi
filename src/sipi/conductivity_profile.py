@@ -12,8 +12,6 @@ from dataclasses import dataclass
 import math
 
 import numpy as np
-from scipy.integrate import solve_ivp
-from scipy.special import ndtr
 
 from .constants import epsilon_0, mu_0
 from .network import _frequencies, _scalar
@@ -98,6 +96,8 @@ class GaussianConductivityProfile:
         The exterior impedance may have negative reactance; it is not a
         nonnegative internal-inductance correction or a roughness multiplier.
         """
+        from scipy.integrate import solve_ivp
+        from scipy.special import ndtr
         cutoff = _cutoff(cutoff_rms)
         f, _, rs, xi, ratio = _samples(self, frequency, cutoff)
         values = np.empty(f.shape, dtype=complex)

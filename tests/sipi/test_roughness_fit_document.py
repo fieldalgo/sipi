@@ -7,6 +7,7 @@ import pytest
 from sipi.execution import execute_saved, normalize_saved
 from sipi.roughness_fit_document import HurayFitDocument
 from test_roughness_fit import F, RADII, SIGMA, RATIOS, independent, fit
+import scipy.optimize
 
 
 def document(values=None):
@@ -17,7 +18,7 @@ def document(values=None):
 
 def test_roundtrip_normalization_never_optimizes(monkeypatch):
     import sipi.roughness_fit as implementation
-    monkeypatch.setattr(implementation,'nnls',lambda *a,**k:pytest.fail('Normalization optimized'))
+    monkeypatch.setattr(scipy.optimize,'nnls',lambda *a,**k:pytest.fail('Normalization optimized'))
     monkeypatch.setattr(np.linalg,'svd',lambda *a,**k:pytest.fail('Normalization checked rank'))
     raw=document().to_dict()
     doc=HurayFitDocument.from_dict(raw)

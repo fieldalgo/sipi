@@ -11,6 +11,7 @@ from sipi.tensor_dielectric_fit_document import TensorDebyeFitDocument
 from sipi.execution import execute_saved,normalize_saved,saved_schemas
 from sipi.execution_request import SavedExecutionRequest
 from sipi.line_model import TransmissionLineDocument
+import scipy.optimize
 
 F=np.geomspace(1e6,1e12,17)
 MODEL=TensorDebyeDielectric([2,3],[[4,.5],[.25,3]],[1e8,1e10],[0,.7],.31)
@@ -61,7 +62,7 @@ def test_normalize_and_prepare_do_not_fit_or_mesh(monkeypatch):
     raw=document().to_dict()
     def forbidden(*a,**k):pytest.fail('parsing/preparation reached SVD, optimizer or fields')
     monkeypatch.setattr(implementation.np.linalg,'svd',forbidden)
-    monkeypatch.setattr(implementation,'nnls',forbidden)
+    monkeypatch.setattr(scipy.optimize,'nnls',forbidden)
     monkeypatch.setattr(CrossSection,'mesh',forbidden)
     doc=TensorDebyeFitDocument.from_dict(raw)
     assert normalize_saved(doc.dumps())==doc.dumps()
@@ -70,14 +71,14 @@ def test_normalize_and_prepare_do_not_fit_or_mesh(monkeypatch):
 
 def test_frequency_budget_boundary_precedes_svd_optimizer_and_calls_once(monkeypatch):
     import sipi.tensor_dielectric_fit as implementation
-    doc=document();original=implementation.nnls;calls=[]
+    doc=document();original=scipy.optimize.nnls;calls=[]
     with monkeypatch.context() as context:
         def forbidden(*a,**k):pytest.fail('over-budget fit reached numerical work')
-        context.setattr(implementation.np.linalg,'svd',forbidden);context.setattr(implementation,'nnls',forbidden)
+        context.setattr(implementation.np.linalg,'svd',forbidden);context.setattr(scipy.optimize,'nnls',forbidden)
         with pytest.raises(ValueError,match='frequency count'):execute_saved(doc.dumps(),max_evaluations=len(F)-1)
         with pytest.raises(ValueError,match='frequency count'):SavedExecutionRequest(doc.dumps(),max_evaluations=len(F)-1).run()
     def counted(*a,**k):calls.append(k['maxiter']);return original(*a,**k)
-    monkeypatch.setattr(implementation,'nnls',counted)
+    monkeypatch.setattr(scipy.optimize,'nnls',counted)
     result=execute_saved(doc.dumps(),max_evaluations=len(F))
     assert result['result']['accepted'] and calls==[10*2*(len(MODEL.relaxation_hz)+1)]
 
@@ -91,7 +92,7 @@ def test_input_byte_cap_and_controls_preserve_exact_request_identity(monkeypatch
     assert SavedExecutionRequest(text,max_input_bytes=size+1,max_evaluations=len(F)).request_id!=request.request_id
     assert request.run()['execution']['status']=='complete'
     def forbidden(*a,**k):pytest.fail('oversized input reached optimizer')
-    monkeypatch.setattr(implementation,'nnls',forbidden)
+    monkeypatch.setattr(scipy.optimize,'nnls',forbidden)
     with pytest.raises(ValueError):execute_saved(text,max_input_bytes=size-1)
     with pytest.raises(ValueError):SavedExecutionRequest(text,max_input_bytes=size-1)
     with pytest.raises(ValueError,match='diagnostics'):SavedExecutionRequest(text,diagnostics=['modes'])
@@ -102,7 +103,7 @@ def test_unidentifiable_and_optimizer_failures_keep_exceptions(monkeypatch):
     raw=document().to_dict();raw['relaxation_hz']=[1e-300,2e-300];raw['angles_rad']=[0,0]
     doc=TensorDebyeFitDocument.from_dict(raw);assert normalize_saved(doc.dumps())==doc.dumps()
     def failed(*a,**k):raise RuntimeError('retained tensor optimizer failure')
-    monkeypatch.setattr(implementation,'nnls',failed)
+    monkeypatch.setattr(scipy.optimize,'nnls',failed)
     with pytest.raises(ValueError,match='full rank'):execute_saved(doc.dumps())
     with pytest.raises(RuntimeError,match='retained tensor optimizer failure'):execute_saved(document().dumps())
     with pytest.raises(RuntimeError,match='retained tensor optimizer failure'):SavedExecutionRequest(document().dumps()).run()
@@ -160,7 +161,7 @@ def test_strict_saved_input_rejects_before_fitting(monkeypatch,kind):
     if kind=='nonfinite_real':raw['eps_real'][0][0][0]=float('inf')
     if kind=='extra_nested':raw['eps_real'][0]=dict(xx=1,yy=1)
     def forbidden(*a,**k):pytest.fail('invalid input reached optimizer')
-    monkeypatch.setattr(implementation,'nnls',forbidden)
+    monkeypatch.setattr(scipy.optimize,'nnls',forbidden)
     with pytest.raises(ValueError):TensorDebyeFitDocument.from_dict(raw)
 
 

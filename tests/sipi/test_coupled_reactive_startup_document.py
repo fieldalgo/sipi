@@ -11,6 +11,7 @@ from sipi import ReactiveRLGCLadderDocument, coupled_reactive_ladder_response
 from sipi.execution import execute_saved, normalize_saved, saved_schemas
 import sipi.coupled_boundary_startup as api
 import sipi.coupled_reactive_startup_document as module
+import scipy.signal
 
 
 def arguments(**changes):
@@ -29,7 +30,7 @@ def forbidden(*args,**kwargs):pytest.fail('validation or budget reached propagat
 
 
 def test_canonical_registry_and_nested_copies_without_propagation(monkeypatch):
-    monkeypatch.setattr(api,'lsim',forbidden);monkeypatch.setattr(module,'coupled_reactive_ladder_response',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden);monkeypatch.setattr(module,'coupled_reactive_ladder_response',forbidden)
     args=arguments();d=ReactiveRLGCLadderDocument(**args);text=d.dumps()
     assert normalize_saved(text)==text and ReactiveRLGCLadderDocument.loads(text).dumps()==text
     assert 'sipi.coupled-rlgc-startup/4' in saved_schemas() and d.samples==3
@@ -72,7 +73,7 @@ def test_canonical_registry_and_nested_copies_without_propagation(monkeypatch):
     lambda d:d.update(time_s=np.linspace(0.,1.,10001).tolist(),source_voltages_v=[[0.,0.]]*10001),
 ])
 def test_strict_matrix_and_waveform_inputs_reject_without_propagation(mutate,monkeypatch):
-    data=document().to_dict();mutate(data);monkeypatch.setattr(api,'lsim',forbidden)
+    data=document().to_dict();mutate(data);monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises((ValueError,TypeError)):ReactiveRLGCLadderDocument.from_dict(data)
     with pytest.raises((ValueError,TypeError)):normalize_saved(json.dumps(data))
 

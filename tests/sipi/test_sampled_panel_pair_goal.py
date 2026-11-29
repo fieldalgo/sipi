@@ -13,6 +13,7 @@ from sipi.line_model import TransmissionLineDocument
 from sipi.panel_line import PanelTransmissionLineDocument
 from sipi.panel_pair_goal import seek_panel_forward_pair_impedances
 from test_pair_line_goal import document as single_document,T
+import scipy.optimize
 
 F=np.array([.2e9,1e9,3e9]);BOUNDS=np.array([[.5,2.],[.5,1.5]]);A=np.array([[1.,-1.],[.5,.5]])
 
@@ -179,7 +180,7 @@ def test_frequency_first_flat_residual_and_jacobian_cache_copies(monkeypatch):
         first[:]=1e99;np.testing.assert_allclose(fun(x0),expected,rtol=1e-12,atol=1e-8)
         jac=kwargs['jac'](x0);assert jac.shape==(6,2)
         return SimpleNamespace(success=True,x=(np.array([1.35,.8])-BOUNDS[:,0])/(BOUNDS[:,1]-BOUNDS[:,0]),message='fixed solution')
-    monkeypatch.setattr(implementation,'least_squares',optimizer)
+    monkeypatch.setattr(scipy.optimize,'least_squares',optimizer)
     result=seek(factory,BOUNDS,F,requested,tolerances=tolerance)
     assert len(calls)==len(result.history)==9
 
@@ -220,7 +221,7 @@ def test_joint_refinement_checks_both_single_axis_results(monkeypatch):
 
 def test_optimizer_success_does_not_certify_stationary_misses(monkeypatch):
     calls=synthetic(monkeypatch)
-    monkeypatch.setattr(implementation,'least_squares',lambda fun,x0,**kwargs:SimpleNamespace(success=True,x=x0,message='stationary'))
+    monkeypatch.setattr(scipy.optimize,'least_squares',lambda fun,x0,**kwargs:SimpleNamespace(success=True,x=x0,message='stationary'))
     with pytest.raises(SampledPanelForwardPairGoalError) as caught:
         seek(factory,BOUNDS,F,targets(),tolerances=np.full((3,2),1e-8))
     assert caught.value.stage=='convergence' and caught.value.attempts==len(calls)==1
@@ -262,7 +263,7 @@ def test_optimizer_failures_preserve_completed_batches(monkeypatch,kind):
     def optimizer(fun,x0,**kwargs):
         if kind=='exception':raise ArithmeticError('optimizer cause')
         return SimpleNamespace(success=False,x=x0,message='iteration limit')
-    monkeypatch.setattr(implementation,'least_squares',optimizer)
+    monkeypatch.setattr(scipy.optimize,'least_squares',optimizer)
     with pytest.raises(SampledPanelForwardPairGoalError) as caught:
         seek(factory,BOUNDS,F,targets(),tolerances=np.full((3,2),1e-8))
     error=caught.value
