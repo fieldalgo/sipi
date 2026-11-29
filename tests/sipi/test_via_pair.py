@@ -186,6 +186,7 @@ def test_record_and_f_max_include_the_pair_pitch(lossless):
     criteria = {rule['criterion'] for rule in record['f_max_basis']}
     assert criteria == {'return_loop', 'section_length', 'pair_pitch'}
     assert record['end_capacitance_f']['top'] > 0 and 'pad layer' in record['port_reference']
+    assert len(record['warnings']) == 2 and 'cavity resonances' in record['warnings'][0]
     assert record['f_max_hz'] == min(rule['limit_hz'] for rule in record['f_max_basis'])
     assert isinstance(lossless.network, LineNetwork)
     with pytest.raises(ValueError, match='f_max'):
@@ -200,7 +201,8 @@ def test_record_and_f_max_include_the_pair_pitch(lossless):
     (dict(pitch=True), 'finite real'),
     (dict(ring=GroundViaRing(6, .8*MM, .25*MM)), 'both barrels'),
     (dict(ring=GroundViaRing(2, 2.*MM, .25*MM)), 'plane-pair cavity'),
-], ids=['overlap', 'zero', 'bool', 'ground-too-close', 'open-ring'])
+    (dict(ring=GroundViaRing(3, 2.*MM, .25*MM)), 'fewer than four'),
+], ids=['overlap', 'zero', 'bool', 'ground-too-close', 'open-ring', 'three-vias'])
 def test_invalid_pairs_are_rejected(changes, message):
     with pytest.raises(ValueError, match=message):
         pair(**changes)
