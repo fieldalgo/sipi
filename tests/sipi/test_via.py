@@ -86,6 +86,43 @@ def test_uniform_middle_section_is_the_exact_coaxial_capacitance():
         assert value == pytest.approx(exact, rel=1e-3)
     assert result.sections[0] > exact and result.sections[3] > exact
     assert result.sections[0] == pytest.approx(result.sections[3], rel=1e-3)
+    # The coaxial baseline is the same formula, so the middle excess vanishes.
+    assert result.coaxial[1] == pytest.approx(exact, rel=1e-14)
+    assert max(abs(x) for x in result.excess[1:3]) < 1e-3*exact
+    assert min(result.excess[0], result.excess[3]) > 0
+
+
+def pad_stack(pad, h, antipad=.6*MM):
+    """Pad on L1 over a thin dielectric h to the L2 plane; antipad under the pad."""
+    return Via([ViaMetal('L1', 'signal'), ViaMetal('L2', 'plane'), ViaMetal('L3', 'signal')],
+               [ViaDielectric(h, 4.), ViaDielectric(.5*MM, 4.)], .2*MM, {'L1': pad, 'L3': .4*MM},
+               {'L2': antipad}, GroundViaRing(8, 3.*MM, .2*MM), 'L1', 'L3')
+
+
+def test_pad_and_antipad_excess_approach_the_parallel_plate_limit():
+    # Growing the pad radius from 0.6 to 0.8 mm, or the antipad from 0.3 to
+    # 0.45 mm, changes the overlap area A; the excess changes by eps A / h plus
+    # the field above the pad, a relative term proportional to h. Measured:
+    # pad ratio 1.0604 (h = 50 um), 1.0321 (25 um); extrapolated 1.0037.
+    # Only the pad case has a clean area limit; see the antipad note below.
+    wall, eps = 2.*MM, 4.*epsilon_0
+    ratios = []
+    for h in (.05*MM, .025*MM):
+        small, large = (pad_stack(d, h).capacitance(wall) for d in (1.2*MM, 1.6*MM))
+        plate = eps*np.pi*((.8*MM)**2-(.6*MM)**2)/h
+        ratios.append((large.excess[0]-small.excess[0])/plate)
+        assert large.sections[1] == pytest.approx(small.sections[1], rel=1e-3)
+    print('pad excess / parallel plate by h', ratios)
+    assert 0 < ratios[1]-1 < .6*(ratios[0]-1)
+    assert abs(2*ratios[1]-ratios[0]-1) < 1e-2
+    wide = pad_stack(1.2*MM, .05*MM, antipad=.9*MM).capacitance(wall)
+    narrow = pad_stack(1.2*MM, .05*MM).capacitance(wall)
+    plate = eps*np.pi*((.45*MM)**2-(.3*MM)**2)/(.05*MM)
+    ratio = (narrow.excess[0]-wide.excess[0])/plate
+    print('antipad excess / parallel plate', ratio)
+    # Opening the antipad removes plate area but adds hole perimeter, whose
+    # edge fringing returns part of it: measured 0.80 of the plate term here.
+    assert .7 < ratio < 1
 
 
 def test_low_frequency_limit_is_series_inductance_and_total_shunt_capacitance(through, stub):
@@ -130,10 +167,13 @@ def test_capacitance_matches_the_independent_p2_reference(row):
 def test_refinement_converges_towards_the_reference():
     row = next(r for r in RECORD['cases'] if r['case']['name'] == 'four_layer_pads')
     via = _reference_via(row['case'])
-    errors = [abs(via.capacitance(row['case']['wall_radius'], refinement=k).capacitance/row['capacitance_f']-1)
-              for k in (0, 1)]
-    print('four_layer_pads error by refinement', errors)
+    results = [via.capacitance(row['case']['wall_radius'], refinement=k) for k in (0, 1)]
+    errors = [abs(r.capacitance/row['capacitance_f']-1) for r in results]
+    excess = np.array([r.excess for r in results])
+    change = np.max(abs(excess[1]/excess[0]-1))
+    print('four_layer_pads error by refinement', errors, 'pad/antipad excess change', change)
     assert errors[1] < errors[0]/2
+    assert np.all(excess > 0) and change < 1e-2
 
 
 def test_reference_generator_replays_the_stored_value():
