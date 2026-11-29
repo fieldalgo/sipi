@@ -416,3 +416,6 @@ __all__ += ["CornerFEMShapeLineQuantityDesignDocument"]
 from .corner_fem_resolution import assess_corner_fem_shape_line_resolution
 from .corner_fem_resolution_document import CornerFEMShapeResolutionDocument
 __all__ += ["assess_corner_fem_shape_line_resolution", "CornerFEMShapeResolutionDocument"]
+
+from .group_delay import GroupDelay, group_delay
+__all__ += ["GroupDelay", "group_delay"]

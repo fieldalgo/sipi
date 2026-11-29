@@ -274,7 +274,7 @@ def mutated(path, value):
     (('frequency', 'outside'), 'extrapolate', 'extrapolation is never performed'),
     (('basis',), 'modal', 'basis must be single-ended or mixed-mode'),
     (('quantities',), [], 'quantities must contain 1..64'),
-    (('quantities', 0, 'kind'), 'group_delay', 'quantity kind must be complex, magnitude_db or phase_deg'),
+    (('quantities', 0, 'kind'), 'group_delay', 'quantity kind must be complex, magnitude_db, phase_deg or group_delay_s'),
     (('quantities', 0, 'output_port'), 'P2', "output_port must be one of near:sig, far:sig"),
     (('quantities', 0, 'limit'), -1., 'nonnegative finite scalar or null'),
     (('quantities', 1, 'name'), 's21_db', 'quantity names must be unique'),
