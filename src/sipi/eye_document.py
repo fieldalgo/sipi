@@ -14,6 +14,7 @@ functions, which this document calls unchanged.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import copy
 import json
 import math
 import time as _time
@@ -28,7 +29,8 @@ from .eye_engine import (TimeGrid, terminated_transfer, resample_transfer, gauss
                          causality_report, mode_conversion)
 from .eye_edge_jitter import edge_jitter_waveform, waveform_eye, MAX_EXACT_TERMS
 from .eye_diagram import (pam4_symbols, prbs, tx_ffe, ctle_spectrum, bit_eye, peak_distortion,
-                          statistical_eye, cursors, Aggressor, AsyncAggressor, EyeCancelled, EyeMask, pam4_bit_eye,
+                          statistical_eye, cursors, Aggressor, AsyncAggressor, EyeCancelled, EyeMask,
+                          search_equalization, MAX_SEARCH_CANDIDATES, pam4_bit_eye,
                           pam4_peak_distortion, pam4_statistical_eye, pam4_levels,
                           MAX_SAMPLES_PER_UI, MAX_BITS, MAX_POST_CURSORS, MAX_VOLTAGE_BINS)
 
@@ -248,7 +250,7 @@ class EyeDocument:
             raise ValueError('the network needs at least two frequencies')
 
         a = data['analysis']
-        _keys(a, ('bit_eye', 'statistical_eye'), ('mask',), where='analysis')
+        _keys(a, ('bit_eye', 'statistical_eye'), ('mask', 'equalization_search'), where='analysis')
 
         def bit(value):
             _keys(value, ('voltage_bins', 'block_bits'), where='bit_eye')
@@ -291,6 +293,31 @@ class EyeDocument:
             if analysis['bit_eye'] is None and analysis['statistical_eye'] is None:
                 raise ValueError('mask needs a bit_eye or statistical_eye')
             analysis['mask'] = dict(shape=shape, centre_ui=centre)
+        if 'equalization_search' in a:     # optional: absent documents keep their bytes
+            q = a['equalization_search']
+            _keys(q, ('ctle_dc_gain_db', 'ffe', 'objective'), where='equalization_search')
+            gains = q['ctle_dc_gain_db']
+            if gains is not None:
+                if rx['ctle'] is None:
+                    raise ValueError('searching ctle_dc_gain_db needs rx.ctle for fz/fp1/fp2')
+                if not isinstance(gains, list) or not gains:
+                    raise ValueError('ctle_dc_gain_db must be null or a nonempty array')
+                gains = [_real(g, 'ctle_dc_gain_db', low=-60, high=60) for g in gains]
+            candidates = q['ffe']
+            if candidates is not None:
+                if not isinstance(candidates, list) or not candidates:
+                    raise ValueError('equalization_search ffe must be null or a nonempty array')
+                candidates = [ffe(c) for c in candidates]
+            objective = _choice(q['objective'], ('peak-distortion', 'statistical'), 'objective')
+            if objective == 'statistical' and analysis['statistical_eye'] is None:
+                raise ValueError('the statistical objective needs analysis.statistical_eye')
+            if link['aggressors']:
+                raise ValueError('equalization_search does not support aggressors yet')
+            total = len(gains or [None])*len(candidates or [None])
+            if total > MAX_SEARCH_CANDIDATES:
+                raise ValueError(f'{total} equalization candidates exceed {MAX_SEARCH_CANDIDATES}')
+            analysis['equalization_search'] = dict(ctle_dc_gain_db=gains, ffe=candidates,
+                                                   objective=objective)
 
         b = data['budgets']
         _keys(b, ('max_waveform_samples', 'max_seconds'), where='budgets')
@@ -375,6 +402,9 @@ class EyeDocument:
         grid = TimeGrid.from_bit_rate(s['bit_rate_bps'], s['samples_per_ui'], td['window_ui'],
                                       td['pre_ui'])
         f = grid.frequency
+        search = None
+        if 'equalization_search' in data['analysis']:
+            search, data = self._search(network, grid, data, remaining)
         shaping = _shaping(data, grid)
         ffe = data['tx']['ffe']
 
@@ -453,15 +483,52 @@ class EyeDocument:
                 **mask_options, **common)
         jitter_eye = None
         if 'edge_jitter' in data['tx']:
-            jitter_eye = self._edge_jitter_eye(network, transfer, shaping_of=lambda g: _shaping(data, g),
+            jitter_eye = self._edge_jitter_eye(data, network, transfer,
+                                               shaping_of=lambda g: _shaping(data, g),
                                                worst=worst, remaining=remaining)
         return EyeResult(self.dumps(), network, extraction, grid, transfer, resampled, pulse, table,
                          diagnostics, causality, conversion, worst, bit, stat,
-                         tuple(item['name'] for item in link['aggressors']), band_edge, jitter_eye)
+                         tuple(item['name'] for item in link['aggressors']), band_edge, jitter_eye,
+                         search)
 
-    def _edge_jitter_eye(self, network, transfer, *, shaping_of, worst, remaining):
+    def _search(self, network, grid, data, remaining):
+        """Run the equalization search; return it and the data with the best setting."""
+        q, s, td, link = (data['analysis']['equalization_search'], data['signal'],
+                          data['time_domain'], data['link'])
+        transfer = terminated_transfer(network, drive=link['drive'], observe=link['observe'],
+                                       terminations=link['terminations_ohms'])
+        base = resample_transfer(network.frequency, transfer.transfer, grid, dc=td['dc'],
+                                 band_taper=td['band_taper']).transfer
+        current = data['tx']['ffe'] or dict(taps=[1.], main=0)
+
+        def make_pulse(gain):
+            trial = copy.deepcopy(data)
+            if gain is not None:
+                trial['rx']['ctle']['dc_gain_db'] = gain
+            return pulse_response(grid, base*_shaping(trial, grid))
+        pam4 = s['modulation'] == 'pam4'
+        o = data['analysis']['statistical_eye']
+        statistical = None if o is None else dict(
+            noise_sigma=o['noise_sigma_v'], rj=o['rj_ui'], dj=o['dj_ui'], sj=o['sj_ui'],
+            voltage_bins=o['voltage_bins'], isi_oversample=o['isi_oversample'],
+            target_ber=o['target_ber'])
+        result = search_equalization(
+            make_pulse, ctle_dc_gains_db=q['ctle_dc_gain_db'] or [None],
+            ffe=[(c['taps'], c['main']) for c in (q['ffe'] or [current])],
+            objective=q['objective'], modulation=s['modulation'],
+            inner_level=s['pam4']['inner_level'] if pam4 else 1/3, amplitude=s['swing_v']/2,
+            dfe_taps=0 if data['rx']['dfe'] is None else data['rx']['dfe']['taps'],
+            post_cursors=td['post_cursors'], statistical=statistical, max_seconds=remaining())
+        best = result.best_candidate
+        chosen = copy.deepcopy(data)
+        if best.ctle_dc_gain_db is not None:
+            chosen['rx']['ctle']['dc_gain_db'] = best.ctle_dc_gain_db
+        if q['ffe'] is not None or data['tx']['ffe'] is not None:
+            chosen['tx']['ffe'] = dict(taps=list(best.ffe_taps), main=best.ffe_main)
+        return result, chosen
+
+    def _edge_jitter_eye(self, data, network, transfer, *, shaping_of, worst, remaining):
         """Exact transmitted-edge jitter over one pattern period."""
-        data = self._data
         s, td, e = data['signal'], data['time_domain'], data['tx']['edge_jitter']
         pam4 = s['modulation'] == 'pam4'
         bits = _pattern_bits(s['pattern'])
@@ -541,6 +608,7 @@ class EyeResult:
     aggressor_names: tuple[str, ...]
     band_edge_fraction: float = 0.
     edge_jitter_eye: dict | None = None
+    equalization_search: object | None = None
 
     def to_dict(self):
         g, r, c, n = self.grid, self.resampled, self.causality, self.network_diagnostics
@@ -612,6 +680,13 @@ class EyeResult:
                                           ber=_list(e.ber), target_ber=e.target_ber,
                                           best_phase_ui=e.best_phase, height_v=e.height,
                                           width_ui=e.width, dfe_weights_v=_list(e.dfe_weights))
+        if self.equalization_search is not None:
+            q = self.equalization_search
+            out['equalization_search'] = dict(
+                objective=q.objective, best=q.best,
+                candidates=[dict(ctle_dc_gain_db=c.ctle_dc_gain_db, ffe_taps=list(c.ffe_taps),
+                                 ffe_main=c.ffe_main, height_v=c.height, width_ui=c.width)
+                            for c in q.candidates])
         for key, eye in (('bit_eye', self.bit_eye), ('statistical_eye', self.statistical_eye)):
             if eye is not None and getattr(eye, 'mask', None) is not None:
                 out[key]['mask'] = _mask(eye.mask)
