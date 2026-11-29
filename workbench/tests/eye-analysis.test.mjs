@@ -4,7 +4,7 @@
 //   node --test workbench/tests/eye-analysis.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {EYE_SCHEMA, linkPreset, dcMode, defaultState, eyeDocument, stateFromDocument, bathtubs, contourSegments, logBer, LOG_FLOOR, berColor} from '../ui/eye.js';
+import {EYE_SCHEMA, linkPreset, dcMode, defaultState, eyeDocument, stateFromDocument, bathtubs, statEye, contourSegments, logBer, LOG_FLOOR, berColor, warningKind, WARNING_GUIDANCE, eyeCost} from '../ui/eye.js';
 
 const network = {kind: 'touchstone', text: '# GHz S RI R 50\n1 0 0 1 0 1 0 0 0\n', ports: 2, port_names: ['in', 'out']};
 
@@ -76,4 +76,42 @@ test('bathtubs are a row and a column of the BER map; the outline follows the ta
   assert.equal(segments.length, 4, 'a closed outline around the single open cell');
   for (const [x1, y1, x2, y2] of segments) for (const x of [x1, x2]) assert.ok(Math.abs(x) < 0.5);
   assert.equal(berColor(-16), null, 'the open eye is blank'); assert.ok(berColor(-1) && berColor(-13));
+});
+
+test('PAM4: the pam4 block exists only for PAM4; 1/3 is exact and reopens unchanged', () => {
+  const s = defaultState(); s.signal.modulation = 'pam4';
+  const doc = eyeDocument(network, linkPreset(['in', 'out']), s);
+  assert.deepEqual(doc.signal.pam4, {inner_level: 1 / 3});
+  assert.equal('pam4' in eyeDocument(network, linkPreset(['in', 'out']), defaultState()).signal, false);
+  s.signal.inner_level = '0.3';
+  const mismatch = eyeDocument(network, linkPreset(['in', 'out']), s);
+  assert.equal(mismatch.signal.pam4.inner_level, 0.3);
+  for (const d of [doc, mismatch]) { const {link, state} = stateFromDocument(JSON.parse(JSON.stringify(d))); assert.deepEqual(eyeDocument(network, link, state), d); }
+});
+
+test('PAM4 statistical eyes: each eye is its own map around the midpoint of its levels', () => {
+  const map = v => [[0.5, 0.5, 0.5], [0.5, v, 0.5], [0.5, 0.5, 0.5]];
+  const stat = {phase_ui: [-0.5, 0, 0.5], voltage_v: [-0.2, 0, 0.2], target_ber: 1e-12, levels_v: [-0.3, -0.1, 0.1, 0.3],
+    ber: [map(1e-3), map(1e-20), map(1e-5)], eyes: [{best_phase_ui: 0, height_v: 0.01, width_ui: 0.1}, {best_phase_ui: 0, height_v: 0.02, width_ui: 0.2}, {best_phase_ui: 0, height_v: 0.03, width_ui: 0.3}]};
+  assert.equal(statEye(stat, 0).threshold_v, -0.2); assert.equal(statEye(stat, 1).threshold_v, 0); assert.ok(Math.abs(statEye(stat, 2).threshold_v - 0.2) < 1e-15);
+  assert.deepEqual(bathtubs(stat, 1).timing.ber, [0.5, 1e-20, 0.5]);
+  assert.equal(bathtubs(stat, 2).timing.voltage_v, 0.2, 'the upper eye is read at its own threshold');
+  assert.equal(bathtubs(stat, 2).eye.width_ui, 0.3, 'the width shown is the engine\'s');
+});
+
+test('engine warnings are classified for a guidance line and keep their own text', () => {
+  assert.equal(warningKind('sigma_max(S) 1.02 exceeds 1 at 1e+10 Hz: the sampled network is not passive; nothing is repaired.'), 'passivity');
+  assert.equal(warningKind('precursor area fraction 0.02 exceeds 0.001: response arrives before t = 0.'), 'causality');
+  assert.equal(warningKind('window tail energy fraction 0.01 exceeds 1e-06: the response may wrap around; lengthen window_ui.'), 'window');
+  assert.equal(warningKind('the shaped transfer is still 0.126 of its maximum where the data band ends (2e+10 Hz): ...'), 'band-edge');
+  assert.equal(warningKind('something new'), 'other');
+  for (const text of Object.values(WARNING_GUIDANCE)) assert.match(text, /^[A-Z][a-z ]+: /);
+});
+
+test('eye cost: waveform samples, statistical grid and field solves decide the device hand-off', () => {
+  const doc = eyeDocument(network, linkPreset(['in', 'out']), defaultState());
+  assert.equal(eyeCost(doc), 'light');
+  assert.equal(eyeCost({...doc, signal: {...doc.signal, pattern: {kind: 'prbs', order: 15, bits: null}}}), 'heavy');
+  assert.equal(eyeCost({...doc, signal: {...doc.signal, pattern: {kind: 'prbs', order: 31, bits: 1000}}}), 'light', 'an explicit length counts');
+  assert.equal(eyeCost({...doc, network: {kind: 'transmission-line'}}), 'heavy');
 });
