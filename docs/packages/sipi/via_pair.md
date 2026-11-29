@@ -1,5 +1,7 @@
 # Differential via pair (`sipi.differential-via/1`)
 
+[한국어](../../locales/ko/pages/packages/sipi/via_pair.md)
+
 `DifferentialVia` models two identical signal vias, `pitch` apart, that share
 one ground-via ring. It returns a four-port `LineNetwork` with ports
 `entry_p`, `entry_n`, `exit_p`, `exit_n`; `mixed_mode()` gives the
@@ -102,5 +104,3 @@ impedances, `f_max` and its basis).
   exactly.
 - **V6 independent propagation:** the full-wave comparisons of the single via
   did not include pairs; the pair is not compared yet.
-
-[한국어](../../locales/ko/pages/packages/sipi/via_pair.md)

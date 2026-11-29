@@ -1,5 +1,7 @@
 # 차동 비아 쌍 (`sipi.differential-via/1`)
 
+[English](../../../../../packages/sipi/via_pair.md)
+
 `DifferentialVia`는 `pitch`만큼 떨어진 같은 신호 비아 두 개가 접지 비아 고리 하나를
 공유하는 구조를 모델링합니다. 포트 `entry_p`, `entry_n`, `exit_p`, `exit_n`의 4포트
 `LineNetwork`를 돌려주며, `mixed_mode()`는 차동·공통 모드 포트 `d_near`, `d_far`,
@@ -83,5 +85,3 @@ pad와 antipad를 두 배럴이 공유하므로 모델에 모드 변환이 없�
   손실 쌍은 수동, 구간 대각은 단일 배럴의 축대칭 구간과 같고, entry/exit를 바꾸면
   포트가 정확히 뒤바뀝니다.
 - **V6 독립 전파 해석:** 단일 비아의 전파 해석 비교에는 쌍이 없었으며, 쌍은 아직 비교하지 않았습니다.
-
-[English](../../../../../packages/sipi/via_pair.md)

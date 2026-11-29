@@ -1,5 +1,7 @@
 # 단일 신호 비아 (`sipi.via/1`)
 
+[English](../../../../../packages/sipi/via.md)
+
 `Via`는 평면 적층을 관통하는 도금 신호 비아 하나를 포트 `entry`, `exit`를 가진
 2포트 `LineNetwork`로 모델링합니다. 결과는 선로 네트워크와 바로 `cascade_networks`할
 수 있습니다. 상한 주파수가 정해진 준정적 모델입니다. 모든 결과에 `f_max`와 그 근거
@@ -183,5 +185,3 @@ FR-4에서 접지 비아가 10 mm 떨어져 있으면 `f_max`는 수백 MHz이�
 공진(경고하며, 공동 안의 열린 고리는 거절), 접지가 아닌 전위의 전원면.
 
 결합된 신호 비아 쌍은 [`DifferentialVia`](via_pair.md)로 모델링합니다.
-
-[English](../../../../../packages/sipi/via.md)
