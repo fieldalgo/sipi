@@ -28,7 +28,7 @@ from .eye_engine import (TimeGrid, terminated_transfer, resample_transfer, gauss
                          causality_report, mode_conversion)
 from .eye_edge_jitter import edge_jitter_waveform, waveform_eye, MAX_EXACT_TERMS
 from .eye_diagram import (pam4_symbols, prbs, tx_ffe, ctle_spectrum, bit_eye, peak_distortion,
-                          statistical_eye, cursors, Aggressor, AsyncAggressor, EyeCancelled, pam4_bit_eye,
+                          statistical_eye, cursors, Aggressor, AsyncAggressor, EyeCancelled, EyeMask, pam4_bit_eye,
                           pam4_peak_distortion, pam4_statistical_eye, pam4_levels,
                           MAX_SAMPLES_PER_UI, MAX_BITS, MAX_POST_CURSORS, MAX_VOLTAGE_BINS)
 
@@ -248,7 +248,7 @@ class EyeDocument:
             raise ValueError('the network needs at least two frequencies')
 
         a = data['analysis']
-        _keys(a, ('bit_eye', 'statistical_eye'), where='analysis')
+        _keys(a, ('bit_eye', 'statistical_eye'), ('mask',), where='analysis')
 
         def bit(value):
             _keys(value, ('voltage_bins', 'block_bits'), where='bit_eye')
@@ -268,6 +268,29 @@ class EyeDocument:
                         isi_oversample=_integer('isi_oversample', value['isi_oversample'], 1, 64))
         analysis = dict(bit_eye=_nullable(a['bit_eye'], bit),
                         statistical_eye=_nullable(a['statistical_eye'], stat))
+        if 'mask' in a:             # optional: absent documents keep their bytes
+            _keys(a['mask'], ('shape', 'centre_ui'), where='mask')
+            shape = a['mask']['shape']
+            kind = shape.get('kind') if isinstance(shape, dict) else None
+            if kind == 'hexagon':
+                _keys(shape, ('kind', 'width_ui', 'height_v', 'flat_ui'), where='mask hexagon')
+                shape = dict(kind=kind, **{key: _real(shape[key], f'mask {key}', low=0)
+                                           for key in ('width_ui', 'height_v', 'flat_ui')})
+                EyeMask.hexagon(shape['width_ui'], shape['height_v'], shape['flat_ui'])
+            elif kind == 'polygon':
+                _keys(shape, ('kind', 'points'), where='mask polygon')
+                points = shape['points']
+                if not isinstance(points, list) or not 3 <= len(points) <= 64 or any(
+                        not isinstance(p, list) or len(p) != 2 for p in points):
+                    raise ValueError('mask polygon points must be 3..64 [time_ui, voltage_v] pairs')
+                shape = dict(kind=kind, points=[[_real(x, 'mask point') for x in p] for p in points])
+                EyeMask(shape['points'])
+            else:
+                raise ValueError('mask shape kind must be hexagon or polygon')
+            centre = _real(a['mask']['centre_ui'], 'mask centre_ui', low=-1, high=1)
+            if analysis['bit_eye'] is None and analysis['statistical_eye'] is None:
+                raise ValueError('mask needs a bit_eye or statistical_eye')
+            analysis['mask'] = dict(shape=shape, centre_ui=centre)
 
         b = data['budgets']
         _keys(b, ('max_waveform_samples', 'max_seconds'), where='budgets')
@@ -406,6 +429,13 @@ class EyeDocument:
                       post_cursors=td['post_cursors'])
         table = cursors(pulse, post_cursors=td['post_cursors'])
         level_options = dict(inner_level=inner) if pam4 else {}
+        mask_options = {}
+        if 'mask' in data['analysis']:
+            shape = data['analysis']['mask']['shape']
+            mask_options = dict(mask=(EyeMask.hexagon(shape['width_ui'], shape['height_v'],
+                                                      shape['flat_ui'])
+                                      if shape['kind'] == 'hexagon' else EyeMask(shape['points'])),
+                                mask_centre_ui=data['analysis']['mask']['centre_ui'])
         worst = (pam4_peak_distortion if pam4 else peak_distortion)(pulse, **level_options, **common)
         bit = stat = None
         options = data['analysis']
@@ -413,13 +443,14 @@ class EyeDocument:
             bit = (pam4_bit_eye if pam4 else bit_eye)(
                 pulse, _pattern_bits(s['pattern']), voltage_bins=options['bit_eye']['voltage_bins'],
                 block_bits=options['bit_eye']['block_bits'], max_seconds=remaining(),
-                **level_options, **common)
+                **level_options, **mask_options, **common)
         if options['statistical_eye'] is not None:
             o = options['statistical_eye']
             stat = (pam4_statistical_eye if pam4 else statistical_eye)(
                 pulse, noise_sigma=o['noise_sigma_v'], rj=o['rj_ui'], dj=o['dj_ui'],
                 sj=o['sj_ui'], voltage_bins=o['voltage_bins'], isi_oversample=o['isi_oversample'],
-                target_ber=o['target_ber'], max_seconds=remaining(), **level_options, **common)
+                target_ber=o['target_ber'], max_seconds=remaining(), **level_options,
+                **mask_options, **common)
         jitter_eye = None
         if 'edge_jitter' in data['tx']:
             jitter_eye = self._edge_jitter_eye(network, transfer, shaping_of=lambda g: _shaping(data, g),
@@ -472,6 +503,11 @@ def _shaping(data, grid):
         shaping = shaping*ctle_spectrum(f, dc_gain_db=ctle['dc_gain_db'], fz=ctle['fz_hz'],
                                         fp1=ctle['fp1_hz'], fp2=ctle['fp2_hz'])
     return shaping
+
+
+def _mask(m):
+    return dict(centre_phase_ui=m.centre_phase_ui, centre_v=m.centre_v, violations=m.violations,
+                margin_v=m.margin_v, passed=m.passed)
 
 
 def _list(value):
@@ -576,4 +612,9 @@ class EyeResult:
                                           ber=_list(e.ber), target_ber=e.target_ber,
                                           best_phase_ui=e.best_phase, height_v=e.height,
                                           width_ui=e.width, dfe_weights_v=_list(e.dfe_weights))
+        for key, eye in (('bit_eye', self.bit_eye), ('statistical_eye', self.statistical_eye)):
+            if eye is not None and getattr(eye, 'mask', None) is not None:
+                out[key]['mask'] = _mask(eye.mask)
+            if eye is not None and getattr(eye, 'masks', None) is not None:
+                out[key]['masks'] = [_mask(m) for m in eye.masks]
         return json.loads(json.dumps(out, allow_nan=False))

@@ -44,6 +44,7 @@ of the experimental function each field becomes.
 | | `causality`, `passivity` | `"report"` only; nothing is repaired | |
 | `analysis` | `bit_eye` | `null` or `{"voltage_bins": 2..1024, "block_bits"}` | `bit_eye` |
 | | `statistical_eye` | `null` or `{"target_ber", "noise_sigma_v", "rj_ui", "dj_ui", "sj_ui", "voltage_bins", "isi_oversample"}` | `statistical_eye` |
+| | `mask` | optional, absent unless used: `{"shape": {"kind": "hexagon", "width_ui", "height_v", "flat_ui"} or {"kind": "polygon", "points": [[ui, v], ...]}, "centre_ui"}`; applied to every requested eye | `EyeMask`, `mask_centre_ui` |
 | `budgets` | `max_waveform_samples` | at most 2^25; `bits*samples_per_ui` and `window_ui*samples_per_ui` must fit | |
 | | `max_seconds` | (0, 3600]; checked between bit blocks and statistical phases | `max_seconds` |
 
@@ -108,6 +109,9 @@ length.
   threshold's Gray-coded bit error rate), `eyes` with best phase, height and
   width at `target_ber`, and `levels_v`. NRZ documents and results are
   unchanged.
+- With `analysis.mask`, `bit_eye` and `statistical_eye` gain `mask` (NRZ)
+  or `masks` (PAM4): `centre_phase_ui`, `centre_v`, `violations` (`null` for
+  the statistical eye), `margin_v` and `passed`.
 - With `tx.edge_jitter`, `edge_jitter_eye` holds `eyes` (one for NRZ, three
   for PAM4, each with the metric fields), `symbols`, `rms_jitter_ui`,
   `peak_jitter_ui` and `method: "exact-edge-phase"`; otherwise it is absent.

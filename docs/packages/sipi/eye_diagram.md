@@ -109,6 +109,29 @@ for Gaussian RJ of 0.005, 0.01, 0.02 and 0.05 UI (PRBS7, 30 ps Gaussian
 channel), growing linearly with RJ; an independent prototype reported
 3-16 %. The exact form is therefore used for eyes.
 
+## Eye masks
+
+`EyeMask(points)` is a convex polygon of `(time [UI], voltage [V])` points
+around the eye centre, which it must strictly contain;
+`EyeMask.hexagon(width_ui, height_v, flat_ui=0.)` is the usual hexagon
+(a diamond when `flat_ui = 0`). Pass `mask=` and `mask_centre_ui=` to
+`bit_eye`, `pam4_bit_eye`, `statistical_eye` or `pam4_statistical_eye`. The
+mask sits `mask_centre_ui` from the main-cursor phase (the DFE phase) and, in
+voltage, at the level midpoint of each eye (0 V for NRZ,
+`amplitude*c0*(L_i + L_(i+1))/2` for PAM4 with `c0` at the main-cursor phase).
+Results gain `mask` (NRZ) or `masks` (PAM4) of `MaskResult`:
+
+- bit eyes count every sample strictly inside (`violations`, exact, inside
+  the block loop) and report `margin_v`, the smallest signed vertical distance
+  from a sample to the mask edge at its phase (negative is the deepest
+  intrusion), so `passed` means `violations == 0` and `margin_v >= 0`;
+- statistical eyes report the same signed distance to the threshold voltages
+  whose BER exceeds the target, with a resolution of one voltage bin.
+
+Place the mask inside the open part of the eye: at a zero-height mask tip in
+a closed region, sampled traces and the BER region can give different
+margins.
+
 ## Equalization and crosstalk
 
 - `tx_ffe(pulse, taps, main)` returns `sum_i taps[i]*p(t-(i-main)*UI)`;
@@ -202,6 +225,8 @@ implementation with margin.
 | Async aggressor bit eye, rate 0.77 and 1.31 | closed-form Gaussian boxes at victim times | 5.2e-11, 4.3e-13 | 1e-9 |
 | Async statistical eye | enumeration averaged over aggressor phases | 0.0046 in log10 BER | 0.01 |
 | Async worst case | 2 x largest phase-set absolute sum | 1e-14 relative | 1e-14 |
+| Mask violations and margin, RC | independent direct sum of the exact pulse | exact count; 1e-12 | exact; 1e-12 |
+| Statistical vs bit mask margin, noiseless | worst-case traces | within one voltage bin | one bin |
 
 An independent prototype measured 0.9657 vs 0.9658 UI for the RC width,
 0.004 for the enumeration comparison and 36 MB streamed against 1.8 GB
