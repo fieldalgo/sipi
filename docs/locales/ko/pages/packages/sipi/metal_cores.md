@@ -64,7 +64,7 @@ fine 메시 padding 2→4mm의 L 변화는 .01194(.02 기준), 같은 메시 독
 차이는 최대 1.89e-14입니다. 이는 명시한 사례의 검증이며 임의로 얇은 도금,
 비선형 자성 코팅, 온도 법칙, 3D 전이나 실측 foil 정확도 보증이 아닙니다.
 
-[English](../../../../packages/sipi/metal_cores.md)
+[English](../../../../../packages/sipi/metal_cores.md)
 
 ## 계면과 재료 저장
 
