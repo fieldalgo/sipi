@@ -4,7 +4,7 @@
 
 Tables are a transport format next to the strict JSON documents, not a new
 calculation input. Import produces an existing document (cross-section/1 or /2,
-template-section/1 or transmission-line/2), which is then validated by that
+template-section/1 or /2, or transmission-line/2), which is then validated by that
 document's own loader. Export accepts exactly those documents. Result tables
 are read from complete sipi.execution/1 receipts; derived mode quantities use
 the existing rlgc_propagation contract and no new field solve.
@@ -251,10 +251,18 @@ def _template_document(sections):
     number, name, unit = pairs.pop('template')
     if unit:
         _fail(number, '[template] template takes no unit')
+    # The box rule changes the geometry, so the table states it explicitly:
+    # v1 is template-section/1, v2 is template-section/2 (resolved boxes).
+    if 'box_rule' not in pairs:
+        _fail(line, '[template] needs a box_rule row: v1 (template-section/1) or v2 (template-section/2)')
+    rule_line, rule, rule_unit = pairs.pop('box_rule')
+    if rule_unit or rule not in ('v1', 'v2'):
+        _fail(rule_line, '[template] box_rule must be v1 or v2, without a unit')
+    schema = 'sipi.template-section/1' if rule == 'v1' else 'sipi.template-section/2'
     parameters = {key: _template_parameter(n, text, unit, key) for key, (n, text, unit) in pairs.items()}
     mesh = _mesh(sections)
     try:
-        return TemplateSectionDocument(name, parameters, mesh=mesh).dumps()
+        return TemplateSectionDocument(name, parameters, mesh=mesh, schema=schema).dumps()
     except (TypeError, ValueError) as exc:
         _fail(line, f'[template] rejected by the template-section document: {exc}')
 
@@ -443,7 +451,7 @@ def _check_unit(name, unit, family):
 
 
 def json_to_stackup_table(text, *, length_unit='m', frequency_unit='Hz', layer_order='top-down'):
-    """Write a stackup/1 table for cross-section/1-2, template-section/1 or
+    """Write a stackup/1 table for cross-section/1-2, template-section/1-2 or
     transmission-line/2 (no dispersive materials, perfect or surface conductor).
 
     Reading the result reproduces the canonical input JSON exactly.
@@ -457,8 +465,10 @@ def json_to_stackup_table(text, *, length_unit='m', frequency_unit='Hz', layer_o
     schema = data['schema']
     L = lambda v: _format(v, length_unit, 'length')  # noqa: E731
     stream, writer = _writer(_STACKUP, [f'exported from {schema}'])
-    if schema == 'sipi.template-section/1':
-        writer.writerows([[], ['[template]'], ['key', 'value', 'unit'], ['template', data['template']]])
+    if schema in ('sipi.template-section/1', 'sipi.template-section/2'):
+        rule = 'v1' if schema == 'sipi.template-section/1' else data['box_rule']
+        writer.writerows([[], ['[template]'], ['key', 'value', 'unit'], ['template', data['template']],
+                          ['box_rule', rule]])
         for key, value in data['parameters'].items():
             if value is None:
                 writer.writerow([key, ''])
@@ -475,7 +485,7 @@ def json_to_stackup_table(text, *, length_unit='m', frequency_unit='Hz', layer_o
         data = line['cross_section']
     elif schema not in ('sipi.cross-section/1', 'sipi.cross-section/2'):
         raise ValueError(f'{schema} has no stackup table form; supported: cross-section/1, /2, '
-                         'template-section/1, transmission-line/2')
+                         'template-section/1, /2, transmission-line/2')
     else:
         line = None
     layers = data['layers'][::-1] if layer_order == 'top-down' else data['layers']
@@ -564,7 +574,7 @@ def _result_sections(receipt):
     result = receipt['result']
     out = []  # (name, header, rows, note)
     if schema in ('sipi.cross-section/1', 'sipi.cross-section/2', 'sipi.cross-section/3',
-                  'sipi.template-section/1'):
+                  'sipi.template-section/1', 'sipi.template-section/2'):
         names = result['names']
         n = len(names)
         C, C0, CL, L = (np.asarray(result[k], dtype=float).reshape(n, n) for k in

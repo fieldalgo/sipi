@@ -10,7 +10,7 @@ PCB·CCL 실무에서는 적층, 재료값, 결과를 스프레드시트 표로 
 
 | 방향 | 명령 | 받는 것 | 만드는 것 |
 |---|---|---|---|
-| 표 → 입력 | `sipi table import stackup.csv` | `stackup/1` 표 | `sipi.cross-section/1`·`/2`, `sipi.template-section/1`, `sipi.transmission-line/2` |
+| 표 → 입력 | `sipi table import stackup.csv` | `stackup/1` 표 | `sipi.cross-section/1`·`/2`, `sipi.template-section/1`·`/2`, `sipi.transmission-line/2` |
 | 입력 → 표 | `sipi table export input.json` | 위 네 문서 | `stackup/1` 표 |
 | 영수증 → 표 | `sipi table results result.json` | `sipi run` 영수증 | `result/1` 표 |
 
@@ -71,8 +71,10 @@ Python 함수는 `sipi.table_exchange`에 있습니다: `stackup_table_to_json(t
 
 단면에는 `[layers]`, `[traces]`, `[box]`가 필요하고 `[mesh]`는 선택입니다.
 `[line]`, `[frequencies]`, `[conductor]`를 모두 더하면 `sipi.transmission-line/2`가
-됩니다. 형상 구역 대신 `[template]`을 쓰면 `sipi.template-section/1`이 됩니다.
-전체 예시는 [영문 문서](../../../../../packages/sipi/table_exchange.md)의 CSV와 같습니다.
+됩니다. 형상 구역 대신 `[template]`을 쓰면 필수인 `box_rule` 줄에 따라 `sipi.template-section/1` 또는 `/2`가 됩니다.
+전체 예시는 [영문 문서](../../../../../packages/sipi/table_exchange.md)의 CSV와 같습니다. 그 예시는
+그대로 실행됩니다. 표면 도체는 표면 전류 flux 오차가 5 %를 넘는 메시를 거절하므로("refine the
+mesh"), 이 예시에서 `edge_size` 20 um은 통과하지 못하고 5 um은 통과합니다.
 
 - `[layers]`: 유전층마다 `name`, `thickness`, `eps_r`, `tan_delta` 한 줄.
   `[box]`의 `layer_order`는 필수이며 줄 순서가 `top-down`(제조사 표에서 흔한 위→아래)인지
@@ -88,9 +90,14 @@ Python 함수는 `sipi.table_exchange`에 있습니다: `stackup_table_to_json(t
   `relative_permeability`, `ground_thickness`, `roughness`(`smooth`, `roughness_rms`가
   필요한 `hammerstad`·`groiss`, `rz_10point`가 필요한 `cannonball-huray`). 표면 도체와
   거칠기 모델의 적용 한계는 [거칠기](roughness.md)와 선로 JSON 문서를 따릅니다.
-- `[template]`: [단면 템플릿](design.md) 이름을 적은 `template` 줄, 그다음 매개변수마다
+- `[template]`: [단면 템플릿](design.md) 이름을 적은 `template` 줄, `box_rule` 줄, 그다음 매개변수마다
   한 줄. 길이 단위는 m로 바꾸고, 빈 칸이나 `-`는 저장된 SI 값 그대로입니다. 빈 값은
   `null`입니다.
+  `box_rule`은 형상을 바꾸므로 필수입니다. `v1`은 `sipi.template-section/1`(v1 기본 상자),
+  `v2`는 기본 `TemplateSectionDocument`인 `sipi.template-section/2`를 만들며, 템플릿에 있는
+  `box_width`, `air_height`, `lower_air_height`를 v2 규칙으로 풀어 저장합니다. /2 문서를
+  내보내면 풀린 값과 `box_rule,v2`를 쓰므로 이후 상자 규칙이 바뀌어도 같은 JSON으로
+  돌아옵니다.
 
 표로 나타낼 수 없어 내보내기에서 이유와 함께 거절하는 것: 다각형 단면
 (`sipi.cross-section/3`), 분산 재료 모델, causal-Huray 목록, 면별·경계별 도체 모델,
@@ -104,7 +111,7 @@ Python 함수는 `sipi.table_exchange`에 있습니다: `stackup_table_to_json(t
 
 | 입력 스키마 | 구역 |
 |---|---|
-| cross-section, template-section | `[matrices]` row, column, C, C0, C_loss, L; `[modes]` mode, z, eps_eff, delay |
+| cross-section, template-section/1–/2 | `[matrices]` row, column, C, C0, C_loss, L; `[modes]` mode, z, eps_eff, delay |
 | transmission-line/1–/7 | `[rlgc]` frequency, row, column, R, L, G, C; `[propagation]` frequency, mode, z_real, z_imag, eps_eff, delay, alpha, loss, conductor_loss, dielectric_loss |
 | impedance-study/1–/4 | `[study]` index, `parameter:<이름>`…, impedance, error_type, error; `[summary]` |
 | impedance-design/1–/4 | `[design]` quantity, 해의 매개변수 값, target, value, refined 값과 잔차; `[history]` |
