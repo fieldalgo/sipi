@@ -80,7 +80,8 @@ assert abs(result['impedance_ohms'][300] - 60.0) < 1e-6        # t = 0.4 ns, ins
   must have four ports and the ports are `d_near`, `d_far`, `c_near`, `c_far`).
 - `rise`: `kind` `gaussian` and `t20_80_s`.
 - `time_domain`: `dt_s`, `duration_s`, `pre_time_s` (< duration),
-  `dc` (`given` needs a 0 Hz sample, `extrapolate` needs data without one)
+  `dc` (`given` needs a 0 Hz sample, `extrapolate` needs data without one,
+  `model` evaluates the nested model at 0 Hz; see [choosing `dc`](eye_document.md#choosing-dc))
   and `band_taper` in [0, 1).
 - `distance`: `null`, or exactly one of `velocity_m_per_s` and `eps_eff`.
 - `layer_peeling` (optional, TDR only): `{"peel_until_s": t}` adds
@@ -215,3 +216,47 @@ a slower edge lowers the peak); a coupled pair (Zdiff = 90 Ω and Zcomm = 30 Ω
 plateaus within 1e-5 Ω, Sdd21 arrival at the line delay); the window rule above; the multiple-reflection levels of a
 short section and its resolution with a 10 ps and a 200 ps edge; and TDT of a
 matched line (50 % at the delay, final value 1).
+
+## Independent comparison with scikit-rf
+
+`tests/sipi/test_tdr_crosscheck.py` compares the step responses with
+scikit-rf 2.2.0 (`Network.step_response`, BSD-3-Clause, a test-only
+dependency) under matched conditions: uniform data from 0 Hz (100 MHz to
+19.9 GHz), a window of 1/(data spacing) = 10 ns so the grid frequencies are the
+data samples, no band taper and no scikit-rf window, the same Gaussian rise
+multiplied into the S data on both sides, the same sample count n = 10000 and
+`pre_time` = half the window so both integrations start at −n/2·dt.
+
+| Case | Raw max difference, 20 ps / 60 ps edge | After the start convention |
+|---|---|---|
+| Matched 50 Ω line S11 | 9.1e-20 / 1.7e-19 | ≤ 4e-31 |
+| 60 Ω line S11 | 1.05e-6 / 6.9e-11 | ≤ 2.6e-16 |
+| 50–75–50 Ω section S11 | 4.7e-7 / 3.1e-11 | ≤ 5.0e-16 |
+| 60 Ω line S21 (TDT) | 1.16e-5 / 2.5e-9 | ≤ 4.0e-15 |
+| Coupled pair Sdd11 | 6.0e-7 / 3.9e-11 | ≤ 1.2e-16 |
+
+Conventions that differ and are accounted for:
+
+- **Start of the integral.** scikit-rf's step is `cumulative_trapezoid` in
+  sample units, which subtracts half of the first sample; ours does not, so
+  ours equals scikit-rf's plus y[0]/2. That is the whole raw difference
+  (larger with the 20 ps edge, whose band edge at 20 GHz rings to the window
+  start). The test checks the raw difference equals |y[0]|/2 and that the
+  remainder is below 1e-13.
+- **Time labels.** For even n, scikit-rf labels samples from −n/2·dt to
+  +n/2·dt with n points, a spacing n/(n−1) times dt (1.0001 here); samples are
+  compared by index.
+- **Mixed mode.** scikit-rf 2.2.0 `se2gmm(p=2)` pairs ports (1, 2) and (3, 4)
+  and orders d1, d2, c1, c2, the same as `LineNetwork.mixed_mode` for
+  near+, near−, far+, far−; S agrees within 4.4e-16 and the references are
+  100/100/25/25 Ω.
+- **Missing DC.** Not part of the matched comparison. The eye engine fits
+  the real part of the first two delay-removed samples by a + b f^2
+  ([details](eye_engine.md)); for the 60 Ω line without its 0 Hz sample
+  (data from 0.1 GHz, a fifth of its 0.5 GHz reflection ripple) that gave a
+  DC reflection of 0.0303 (true 0; the earlier magnitude-linear rule 0.0425;
+  scikit-rf's linear `extrapolate_to_dc` 4.6e-4), which shifts the whole
+  step by about 0.0303. No two-sample rule recovers DC from data this
+  coarse: samples 2-3 give a DC 0.133 away, and a note says the
+  extrapolation is unreliable. Provide a 0 Hz sample for TDR.
+

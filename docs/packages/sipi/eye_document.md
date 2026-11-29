@@ -39,7 +39,7 @@ of the experimental function each field becomes.
 | | `dfe` | `null` or `{"taps": n, "phase": "main-cursor"}`; weights are the post-cursors at the main cursor phase | `dfe_taps` |
 | `time_domain` | `window_ui`, `pre_ui` | transform period and the part before t = 0 [UI] | `TimeGrid` |
 | | `post_cursors` | 0..1000 used post-cursors | `post_cursors` |
-| | `dc` | `"given"` when the data have 0 Hz, `"extrapolate"` when not | `dc` |
+| | `dc` | `"given"` when the data have 0 Hz, `"extrapolate"` when not, `"model"` to evaluate the nested model at 0 Hz ([choosing `dc`](#choosing-dc)) | `dc` |
 | | `band_taper` | raised-cosine fraction of the data band, [0, 1) | `band_taper` |
 | | `causality`, `passivity` | `"report"` only; nothing is repaired | |
 | `analysis` | `bit_eye` | `null` or `{"voltage_bins": 2..1024, "block_bits"}` | `bit_eye` |
@@ -131,6 +131,59 @@ rings through the window: a 30 ps Gaussian cut at 20 GHz left 0.16-0.18 and
 1.5e-8 of the energy in the window tail, against 5e-25 for the same pair on
 the grid and 8.8e-7 with data to 50 GHz.
 
+With `dc: "extrapolate"`, data whose first frequency f0 exceeds 0.02 of the
+symbol rate (`EXTRAPOLATED_BAND_WARNING`) add a warning that [0, f0] is
+extrapolated, not measured, and that bandpass data cannot represent a
+baseband channel. Nothing else in the result changes. The threshold and its
+measurements are on the [engine page](eye_engine.md).
+
+## Choosing `dc`
+
+- `"model"` for a model network: the nested model is evaluated at 0 Hz as
+  well (one more frequency, counted in `max_evaluations`) and that sample is
+  used as given. Available for `rlgc`, `lumped-network`, `volume-line`
+  (current diffusion with an exact DC branch: finite-thickness DC
+  resistance and DC inductance), transmission lines with a `perfect`
+  conductor, ideal junctions, and transformations or assemblies of those.
+  Anything else is refused before any calculation, with the path and the
+  reason. A list that already starts at 0 Hz gives the same result as
+  `"given"`.
+- `"given"` for data with a 0 Hz sample.
+- `"extrapolate"` for measured data without 0 Hz. DC comes from an even fit
+  of the first two samples' real part (see the
+  [engine](eye_engine.md)); notes say when it is unreliable or clipped.
+
+Surface-impedance conductors (`surface`, `surface-boundaries`,
+`surface-faces`, any roughness) have no DC: Rs grows as sqrt(f) from 0 and
+the internal inductance as 1/sqrt(f) without bound, and the skin-depth check
+already refuses 35 um copper below about 90 MHz. Such lines are refused by
+`"model"`; with `"extrapolate"` a note names the alternatives. When a
+time-domain result needs an exact DC, use a `volume-line` of the same cross
+section or data with a 0 Hz sample. A DC model for surface conductors
+(bridging 0 Hz to the skin-effect region) is a possible follow-up, not part
+of this release.
+
+Measured on the coupled microstrip of the real-input table as a
+`volume-line` (traces 0.12 mm, gap 0.15 mm, 35 um copper, tan(delta) 0,
+1.5 mm box, 5 cm; metal mesh 1.4 um, so the band stops at 1 GHz), 500 Mb/s,
+1.2 ns rise, 128-UI window; TDR of the differential near port:
+
+| Data | `dc` | Eye DC transfer | Eye precursor area | TDR final value | Run time |
+|---|---|---|---|---|---|
+| 40 MHz..1 GHz, 25 freq. | extrapolate | 0.498086 (-8.9e-4) | 2.2e-4 | 0.00384 (+1.8e-3) | 46 s |
+| | model | 0.498976 | 1.8e-4 | 0.00205 | 45 s |
+| 100 MHz..1 GHz, 10 freq. | extrapolate | 0.496998 (-2.0e-3), unreliable-DC note | 5.2e-5 | 0.00607 (+4.0e-3) | 25 s |
+| | model | 0.498976 | 5.6e-4 | 0.00205 | 25 s |
+
+The model's DC does not depend on where the data start; the extrapolated
+DC reflection was 1.9 and 3 times the true one. The extra 0 Hz solve cost
+about 1.4 s (one diffusion and one capacitance solve), within run-to-run
+noise here. `"model"` does not remove the precursor warning: the remaining
+precursor comes from linear interpolation across the first data interval,
+and on the 100 MHz data the exact DC joined to 100 MHz by a straight line
+raised it (5.2e-5 to 5.6e-4). Sample densely near DC as well when the
+low-frequency response changes quickly.
+
 ## Example
 
 ```python
@@ -194,12 +247,22 @@ with panel currents, 16 Gb/s, 32 samples per UI, PRBS9, 128-UI window:
 
 | Network | Run time | Warnings | Cause |
 |---|---|---|---|
-| Field line, rough Cu, tan(delta) 0.01, 32 freq. 0.2-25 GHz, 25 ps rise | 18 s | precursor 7.8e-4, tail 2.5e-7, band edge 0.083 | 25 GHz data with a 25 ps rise; 0.8 GHz spacing; constant loss tangent |
-| Field line, perfect conductor, tan(delta) 0, 32 freq., 45 ps | 17 s | tail 2.3e-7 (precursor 9.3e-5) and the coarse-spacing note | 0.8 GHz spacing undersamples the reflection ripple |
-| Same with 128 frequencies | 59 s | none (5.3e-6, 1.8e-11) | |
-| Rough Cu, tan(delta) 0, 125 freq., 45 ps | 58 s | none (1.8e-5, 1.4e-10) | |
-| SIPI-written .s4p of the line with tan(delta) 0.01 (85 kB) | 0.23 s | precursor 3.2e-4, tail 1.3e-8 | constant loss tangent: noncausal, correctly flagged |
-| network-assembly: that .s4p + 5 cm RLGC pair | 0.45 s | precursor 3.1e-4, tail 5.8e-8 | the same |
+| Field line, rough Cu, tan(delta) 0.01, 32 freq. 0.2-25 GHz, 25 ps rise | 18 s | precursor 5.6e-4, tail 2.9e-7, band edge 0.083; unreliable-DC note | 25 GHz data with a 25 ps rise; 0.8 GHz spacing; constant loss tangent |
+| Field line, perfect conductor, tan(delta) 0, 32 freq. from 0.05 GHz, 45 ps | 17 s | tail 2.3e-7 (precursor 8.6e-5), the coarse-spacing and unreliable-DC notes | 0.8 GHz spacing undersamples the reflection ripple |
+| Same with 128 frequencies | 59 s | none (1.9e-6, 4.2e-12) | |
+| Rough Cu, tan(delta) 0, 125 freq. from 0.2 GHz, 45 ps | 58 s | precursor 1.6e-4, tail 2.0e-8; unreliable-DC note | surface (sqrt f) conductor loss is not even in f near DC, so the DC fit misses it (see below) |
+| SIPI-written .s4p of the line with tan(delta) 0.01 (85 kB) | 0.23 s | precursor 1.0e-4, unreliable-DC note | constant loss tangent: noncausal, correctly flagged |
+| network-assembly: that .s4p + 5 cm RLGC pair | 0.45 s | none (4.1e-5, 4.8e-9) | |
+
+Run times are from the first measurement. The diagnostics were measured
+again after the change of the DC extrapolation rule (`eye_engine`): with
+the earlier magnitude-linear rule the rows read precursor 7.8e-4 / tail
+2.5e-7; 9.3e-5 / 2.3e-7; 5.3e-6 / 1.8e-11; 1.8e-5 / 1.4e-10 (no warning);
+3.2e-4 / 1.3e-8; 3.1e-4 / 5.8e-8. The rough-copper row got worse: a
+sqrt(f) resistance has no even expansion at 0 Hz, and on a closed-form
+line with R = R0 + Rs sqrt(f) both rules missed DC by 1e-3 to 5e-2, the
+even fit about 1.4 times more. Provide 0 Hz data (the DC resistance) for
+such channels.
 
 Field extraction dominates (about 0.47 s per frequency here); the eye itself
 takes well under a second. `budgets.max_seconds` is measured from the start
@@ -270,7 +333,7 @@ decision. Assessment for that decision:
   `ctle_spectrum`, `EyeMask`, and the `sipi.eye/1` field set and result
   keys.
 - **Likely to change:** the warning thresholds (`PRECURSOR_AREA_WARNING`,
-  `WINDOW_TAIL_WARNING`, `BAND_EDGE_WARNING`) as more measured channels are
+  `WINDOW_TAIL_WARNING`, `BAND_EDGE_WARNING`, `EXTRAPOLATED_BAND_WARNING`) as more measured channels are
   seen; `isi_oversample` default; `AsyncAggressor` bit-eye interpolation
   (linear, second order); `search_equalization`'s callable interface;
   `edge_jitter_waveform` taking jitter in UI only; the result dataclasses'

@@ -101,8 +101,9 @@ def test_mismatched_line_matches_reflection_series():
 
 
 def test_mismatched_resampling_converges_second_order_without_dc():
-    # Linear interpolation of the delay-removed ripple: measured 4.08e-6 and
-    # 9.64e-7 at 2 and 1 MHz data spacing (ratio 4.2). Prototype reported 2.8e-8
+    # Linear interpolation of the delay-removed ripple: measured 4.63e-6 and
+    # 1.10e-6 at 2 and 1 MHz data spacing (ratio 4.2; DC error 7.9e-10 and
+    # 5.0e-11; the earlier magnitude-linear DC gave 4.08e-6 and 9.64e-7). Prototype reported 2.8e-8
     # for its own (unrecorded) spacing; the rate, not that value, is checked here.
     g = grid()
     gauss = gaussian_limit(g.frequency, RISE)
@@ -121,7 +122,8 @@ def test_mismatched_resampling_converges_second_order_without_dc():
 
 def test_lossy_dc_extrapolation_matches_given_dc():
     # Constant R, G and 40/60 ohm ends. Extrapolated vs exact DC: measured
-    # 3.2e-8 at 2 MHz, 2.0e-7 at 5 MHz (prototype 4.7e-9 on its grid).
+    # 1.65e-12 at 2 MHz, 6.46e-11 at 5 MHz with the even real-part fit (the
+    # earlier magnitude-linear rule: 3.2e-8 and 2.0e-7; prototype 4.7e-9).
     g = grid()
     gauss = gaussian_limit(g.frequency, RISE)
     ends = {'near:1': 40., 'far:1': 60.}
@@ -135,6 +137,76 @@ def test_lossy_dc_extrapolation_matches_given_dc():
         a, b = (pulse_response(g, x.transfer*gauss.spectrum).values for x in (given, extrapolated))
         differences.append(np.max(abs(a-b)))
     assert differences[1] < 1e-7 and differences[0]/differences[1] > 4
+
+
+@pytest.mark.parametrize('first, noted', [(5e6, False), (150e6, False), (1e9, True), (75e9, True)])
+def test_extrapolated_band_note_changes_notes_only(monkeypatch, first, noted):
+    # f0 * UI: 5e-4, 0.015 (below the 0.02 threshold), 0.1, 7.5.
+    import sipi.eye_engine as engine
+    g = grid()
+    f = np.arange(first, 100e9+1, 5e6)
+    transfer = through(analytic_line(f, .15, R=5., G=1e-3), **{'near:1': 40., 'far:1': 60.}).transfer
+    with_note = resample_transfer(f, transfer, g, dc='extrapolate')
+    monkeypatch.setattr(engine, 'EXTRAPOLATED_BAND_WARNING', np.inf)
+    without = resample_transfer(f, transfer, g, dc='extrapolate')
+    assert np.array_equal(with_note.transfer, without.transfer)
+    assert with_note.dc_value == without.dc_value
+    extra = [n for n in with_note.notes if n not in without.notes]
+    assert len(extra) == int(noted) and len(with_note.notes) == len(without.notes)+int(noted)
+    if noted:
+        assert extra[0].startswith(f'data start at {first:.6g} Hz') and 'bandpass' in extra[0]
+
+
+@pytest.mark.parametrize('z, R, length, measured', [
+    (60., 0., .15, (1.34e-6, 1.22e-7)), (60., 5., .15, (1.30e-6, 1.15e-7)),
+    (80., 20., .3, (7.34e-5, 1.55e-5)), (30., 0., .1, (1.45e-6, 3.63e-7))])
+def test_even_dc_extrapolation_of_reflection_and_transmission(z, R, length, measured):
+    # 10 MHz..20 GHz data without DC; S11 and S21 of a z-ohm line in 50 ohm,
+    # true DC from the same closed form at 0 Hz. The earlier magnitude-linear
+    # rule was off by 2.1e-5..1.7e-2 (S11) and 7.4e-5..1.5e-3 (S21) here.
+    f = np.arange(1, 2001)*10e6
+    net = rlgc_network(f, R=[[R]], L=[[250e-9*z/50]], G=[[0.]], C=[[100e-12*50/z]],
+                       length=length, z_ref=50.)
+    exact = rlgc_network(np.array([0.]), R=[[R]], L=[[250e-9*z/50]], G=[[0.]],
+                         C=[[100e-12*50/z]], length=length, z_ref=50.).s[0]
+    for i, gate in zip((0, 1), measured):
+        resampled = resample_transfer(f, net.s[:, i, 0], grid(), dc='extrapolate')
+        assert abs(resampled.dc_value-exact[i, 0].real) < 10*gate
+        assert not any('unreliable' in n for n in resampled.notes)
+
+
+def test_sqrt_f_resistance_needs_the_model_dc_sample():
+    # R = R0 + Rs sqrt(f) (with equal internal reactance) has no even
+    # expansion at 0 Hz: from 10 MHz data the extrapolated S21 DC misses the
+    # closed form by 4.0e-3 and the unreliable note appears, while the model's
+    # own 0 Hz sample (what dc 'model' supplies) is exact by construction.
+    l, z0, R0, Rs = .15, 50., 4., 1e-3
+    def s21(f):
+        w = 2*np.pi*f
+        Z = R0+Rs*np.sqrt(f)*(1+1j)+1j*w*250e-9
+        Y = 1j*w*100e-12+1e-12
+        g, zc = np.sqrt(Z*Y), np.sqrt(Z/Y)
+        A, B, C = np.cosh(g*l), zc*np.sinh(g*l), np.sinh(g*l)/zc
+        return 2/(2*A+B/z0+C*z0)
+    f = np.arange(1, 2001)*10e6
+    exact = 2*z0/(R0*l+2*z0)
+    extrapolated = resample_transfer(f, s21(f), grid(), dc='extrapolate')
+    assert abs(extrapolated.dc_value-exact) == pytest.approx(4.0e-3, rel=.05)
+    assert any(n.startswith('DC extrapolation is unreliable') for n in extrapolated.notes)
+    model = resample_transfer(np.r_[0., f], np.r_[exact, s21(f)], grid(), dc='given')
+    assert model.dc_value == pytest.approx(exact, abs=1e-15)
+
+
+def test_dc_extrapolation_spread_note_and_clip():
+    # Samples 1-2 give DC 1.1333 and samples 2-3 a value 1.17 away: noted and
+    # clipped to max(1, max |H|) = 1.
+    f = np.arange(1, 100)*1e9
+    h = np.full(len(f), .5+0j)
+    h[:2] = .9, .2
+    resampled = resample_transfer(f, h, grid(), dc='extrapolate', band_taper=0)
+    assert resampled.dc_value == 1.
+    assert any(n.startswith('DC extrapolation is unreliable') for n in resampled.notes)
+    assert any('exceeds 1 in magnitude; clipped to 1' in n for n in resampled.notes)
 
 
 def test_analytic_line_helper_matches_rlgc_network():

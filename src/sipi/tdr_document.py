@@ -20,6 +20,7 @@ import numpy as np
 
 from ._validation import _keys, _unique_object, _json_copy, _integer, _reject_number, _float
 from .circuit_document import _GATED, _network_input
+from .model_dc import with_dc_sample, has_surface_conductor, SURFACE_DC_NOTE
 from .eye_document import _real, _choice, MAX_SECONDS
 from .network import LineNetwork
 from .tdr import tdr, tdt, StepResponse, MAX_PEEL_LAYERS
@@ -86,11 +87,16 @@ class TdrDocument:
         time_domain = dict(dt_s=_real(t['dt_s'], 'dt_s', low=0, low_open=True),
                            duration_s=_real(t['duration_s'], 'duration_s', low=0, low_open=True),
                            pre_time_s=_real(t['pre_time_s'], 'pre_time_s', low=0),
-                           dc=_choice(t['dc'], ('given', 'extrapolate'), 'dc'),
+                           dc=_choice(t['dc'], ('given', 'extrapolate', 'model'), 'dc'),
                            band_taper=_real(t['band_taper'], 'band_taper', low=0, high=1, high_open=True))
         if time_domain['pre_time_s'] >= time_domain['duration_s']:
             raise ValueError('pre_time_s must be shorter than duration_s')
-        if (time_domain['dc'] == 'given') != (len(frequency) > 0 and frequency[0] == 0):
+        model_network = None
+        if time_domain['dc'] == 'model':
+            # The nested model is evaluated at 0 Hz too; refused here when it has no DC.
+            model_network, decoded = with_dc_sample(network, admit=_GATED)
+            frequency = np.asarray(decoded[2], dtype=float)
+        elif (time_domain['dc'] == 'given') != (len(frequency) > 0 and frequency[0] == 0):
             raise ValueError("dc 'given' needs a 0 Hz sample and 'extrapolate' needs data without one")
 
         d = data['distance']
@@ -132,6 +138,7 @@ class TdrDocument:
             self._data['layer_peeling'] = dict(peel_until_s=until)
         self._frequency = frequency
         self._ports = ports
+        self._model_network = model_network
 
     @property
     def frequency(self):
@@ -174,7 +181,8 @@ class TdrDocument:
             if _time.monotonic() - start > limit:
                 raise TdrCancelled(f'tdr calculation exceeded max_seconds = {limit:g}')
 
-        source = _network_input(data['network'], admit=_GATED)[0]
+        source = _network_input(self._model_network if self._model_network is not None
+                                else data['network'], admit=_GATED)[0]
         if isinstance(source, LineNetwork):
             network, extraction = source, None
         else:
@@ -185,7 +193,7 @@ class TdrDocument:
         check()
         m, t = data['measurement'], data['time_domain']
         options = dict(t20_80=data['rise']['t20_80_s'], dt=t['dt_s'], duration=t['duration_s'],
-                       pre_time=t['pre_time_s'], dc=t['dc'], band_taper=t['band_taper'],
+                       pre_time=t['pre_time_s'], dc='given' if t['dc'] == 'model' else t['dc'], band_taper=t['band_taper'],
                        mixed_mode=m['basis'] == 'mixed-mode',
                        velocity=(data['distance'] or {}).get('velocity_m_per_s'),
                        eps_eff=(data['distance'] or {}).get('eps_eff'))
@@ -209,5 +217,10 @@ class TdrResult:
 
     def to_dict(self):
         out = self.step.to_dict()
+        saved = json.loads(self.input_json)
+        if saved['time_domain']['dc'] == 'model':
+            out['notes'].insert(0, 'DC from the network model evaluated at 0 Hz')
+        elif saved['time_domain']['dc'] == 'extrapolate' and has_surface_conductor(saved['network']):
+            out['notes'].append(SURFACE_DC_NOTE)
         out['model'] = 'first-order-reflection' if self.step.kind == 'tdr' else 'transmitted-step'
         return out

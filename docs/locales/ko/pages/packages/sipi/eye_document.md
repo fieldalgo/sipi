@@ -35,7 +35,7 @@
 | | `dfe` | `null` 또는 `{"taps": n, "phase": "main-cursor"}`, 가중치는 주 커서 위상의 post 커서 | `dfe_taps` |
 | `time_domain` | `window_ui`, `pre_ui` | 변환 주기와 t = 0 이전 부분[UI] | `TimeGrid` |
 | | `post_cursors` | 사용할 post 커서 0..1000 | `post_cursors` |
-| | `dc` | 데이터에 0 Hz가 있으면 `"given"`, 없으면 `"extrapolate"` | `dc` |
+| | `dc` | 데이터에 0 Hz가 있으면 `"given"`, 없으면 `"extrapolate"`, 중첩 모델을 0 Hz에서 평가하려면 `"model"`([`dc` 고르기](#dc-고르기)) | `dc` |
 | | `band_taper` | 데이터 대역의 raised-cosine 비율 [0, 1) | `band_taper` |
 | | `causality`, `passivity` | `"report"`만, 보정 없음 | |
 | `analysis` | `bit_eye` | `null` 또는 `{"voltage_bins": 2..1024, "block_bits"}` | `bit_eye` |
@@ -113,6 +113,47 @@
 20 GHz에서 잘린 30 ps 가우스는 0.16-0.18이었고 창 꼬리 에너지가 1.5e-8이었습니다.
 같은 쌍을 격자 위에서 계산하면 5e-25, 50 GHz까지 데이터가 있으면 8.8e-7입니다.
 
+`dc: "extrapolate"`에서 첫 주파수 f0가 기호율의 0.02(`EXTRAPOLATED_BAND_WARNING`)를
+넘으면, [0, f0]가 측정이 아니라 외삽이며 대역 통과 자료는 기저대역 채널을 나타내지
+못한다는 경고를 더합니다. 결과의 다른 부분은 바뀌지 않습니다. 임계값과 측정은
+[엔진 문서](eye_engine.md)에 있습니다.
+
+## `dc` 고르기
+
+- 모델 네트워크에는 `"model"`: 중첩 모델을 0 Hz에서도 평가하고(주파수 하나 추가,
+  `max_evaluations`에 셈) 그 표본을 주어진 값처럼 씁니다. `rlgc`, `lumped-network`,
+  `volume-line`(정확한 DC 분기가 있는 전류 확산: 유한 두께 DC 저항과 DC 인덕턴스),
+  `perfect` 도체 전송 선로, ideal junction, 그리고 이들로 만든 변환·조립에서 됩니다.
+  그 밖은 계산 전에 경로와 이유를 밝혀 거절합니다. 목록이 이미 0 Hz로 시작하면
+  `"given"`과 결과가 같습니다.
+- 0 Hz 표본이 있는 자료에는 `"given"`.
+- 0 Hz가 없는 측정 자료에는 `"extrapolate"`. DC는 처음 두 표본 실수부의 짝함수
+  맞춤으로 구하며([엔진](eye_engine.md)), 믿을 수 없거나 잘렸을 때 메모가 알립니다.
+
+표면 임피던스 도체(`surface`, `surface-boundaries`, `surface-faces`, 모든 거칠기)에는
+DC가 없습니다. Rs는 0에서 sqrt(f)로 자라고 내부 인덕턴스는 1/sqrt(f)로 끝없이 커지며,
+표피 깊이 검사가 35 um 구리를 약 90 MHz 아래에서 이미 거절합니다. 이런 선로는
+`"model"`이 거절하고, `"extrapolate"`에서는 메모가 대안을 알려 줍니다. 시간 영역 결과에
+정확한 DC가 필요하면 같은 단면의 `volume-line`이나 0 Hz 표본이 있는 자료를 쓰십시오.
+표면 도체의 DC 모델(0 Hz와 표피 효과 구간 연결)은 후속 후보이며 이번 배포에는 없습니다.
+
+실제 입력 표의 결합 마이크로스트립을 `volume-line`으로 잰 값(트레이스 0.12 mm, 간격
+0.15 mm, 구리 35 um, tan(delta) 0, 상자 1.5 mm, 5 cm; 금속 메시 1.4 um라 대역은
+1 GHz까지), 500 Mb/s, 상승 1.2 ns, 128 UI 창, 차동 근단 TDR:
+
+| 자료 | `dc` | 아이 DC 전달 | 아이 precursor 면적 | TDR 끝값 | 실행 시간 |
+|---|---|---|---|---|---|
+| 40 MHz..1 GHz, 주파수 25개 | extrapolate | 0.498086(-8.9e-4) | 2.2e-4 | 0.00384(+1.8e-3) | 46 s |
+| | model | 0.498976 | 1.8e-4 | 0.00205 | 45 s |
+| 100 MHz..1 GHz, 주파수 10개 | extrapolate | 0.496998(-2.0e-3), DC 신뢰 불가 메모 | 5.2e-5 | 0.00607(+4.0e-3) | 25 s |
+| | model | 0.498976 | 5.6e-4 | 0.00205 | 25 s |
+
+모델의 DC는 자료가 어디서 시작하든 같습니다. 외삽한 DC 반사는 실제의 1.9배와 3배였습니다.
+0 Hz 풀이 추가 비용은 약 1.4 s(확산 1회, 정전용량 1회)로 여기서는 실행 간 잡음 안입니다.
+`"model"`이 precursor 경고를 없애지는 않습니다. 남은 precursor는 첫 자료 구간의 선형
+보간에서 오며, 100 MHz 자료에서는 정확한 DC를 100 MHz와 직선으로 이어 오히려 커졌습니다
+(5.2e-5에서 5.6e-4). 저주파 응답이 빨리 변하면 DC 근처도 촘촘히 표본하십시오.
+
 ## 예
 
 ```python
@@ -172,12 +213,19 @@ Linux(4코어, Python 3.13, numpy 2.5.3, scipy 1.18.1)에서 결합 마이크로
 
 | 네트워크 | 실행 시간 | 경고 | 원인 |
 |---|---|---|---|
-| 전계 선로, 거친 구리, tan(delta) 0.01, 주파수 32개 0.2-25 GHz, 상승 25 ps | 18 s | precursor 7.8e-4, 꼬리 2.5e-7, 대역 끝 0.083 | 25 ps 상승에 25 GHz 데이터, 0.8 GHz 간격, 일정 손실 탄젠트 |
-| 전계 선로, 완전 도체, tan(delta) 0, 주파수 32개, 45 ps | 17 s | 꼬리 2.3e-7(precursor 9.3e-5)과 거친 간격 메모 | 0.8 GHz 간격이 반사 물결을 충분히 표본하지 못함 |
-| 같은 경우 주파수 128개 | 59 s | 없음(5.3e-6, 1.8e-11) | |
-| 거친 구리, tan(delta) 0, 주파수 125개, 45 ps | 58 s | 없음(1.8e-5, 1.4e-10) | |
-| tan(delta) 0.01 선로를 SIPI가 쓴 .s4p(85 kB) | 0.23 s | precursor 3.2e-4, 꼬리 1.3e-8 | 일정 손실 탄젠트: 비인과, 올바르게 경고 |
-| network-assembly: 그 .s4p + 5 cm RLGC 쌍 | 0.45 s | precursor 3.1e-4, 꼬리 5.8e-8 | 같음 |
+| 전계 선로, 거친 구리, tan(delta) 0.01, 주파수 32개 0.2-25 GHz, 상승 25 ps | 18 s | precursor 5.6e-4, 꼬리 2.9e-7, 대역 끝 0.083; DC 신뢰 불가 메모 | 25 ps 상승에 25 GHz 데이터, 0.8 GHz 간격, 일정 손실 탄젠트 |
+| 전계 선로, 완전 도체, tan(delta) 0, 0.05 GHz부터 주파수 32개, 45 ps | 17 s | 꼬리 2.3e-7(precursor 8.6e-5), 거친 간격·DC 신뢰 불가 메모 | 0.8 GHz 간격이 반사 물결을 충분히 표본하지 못함 |
+| 같은 경우 주파수 128개 | 59 s | 없음(1.9e-6, 4.2e-12) | |
+| 거친 구리, tan(delta) 0, 0.2 GHz부터 주파수 125개, 45 ps | 58 s | precursor 1.6e-4, 꼬리 2.0e-8; DC 신뢰 불가 메모 | 표면(sqrt f) 도체 손실은 DC 근처에서 f의 짝함수가 아니라 DC 맞춤이 놓침(아래) |
+| tan(delta) 0.01 선로를 SIPI가 쓴 .s4p(85 kB) | 0.23 s | precursor 1.0e-4, DC 신뢰 불가 메모 | 일정 손실 탄젠트: 비인과, 올바르게 경고 |
+| network-assembly: 그 .s4p + 5 cm RLGC 쌍 | 0.45 s | 없음(4.1e-5, 4.8e-9) | |
+
+실행 시간은 처음 잰 값입니다. 진단은 DC 외삽 규칙을 바꾼 뒤(`eye_engine`) 다시 쟀습니다.
+이전의 크기 선형 규칙에서는 각 행이 precursor 7.8e-4 / 꼬리 2.5e-7, 9.3e-5 / 2.3e-7,
+5.3e-6 / 1.8e-11, 1.8e-5 / 1.4e-10(경고 없음), 3.2e-4 / 1.3e-8, 3.1e-4 / 5.8e-8이었습니다.
+거친 구리 행은 나빠졌습니다. sqrt(f) 저항은 0 Hz에서 짝 전개가 없어, R = R0 + Rs sqrt(f)인
+닫힌 답 선로에서 두 규칙 모두 DC를 1e-3~5e-2 놓쳤고 짝함수 맞춤이 약 1.4배 더 놓쳤습니다.
+이런 채널에는 0 Hz 데이터(DC 저항)를 주십시오.
 
 전계 추출이 대부분을 차지하고(여기서는 주파수당 약 0.47 s) 아이 자체는 1초보다 훨씬
 짧습니다. `budgets.max_seconds`는 해석 시작부터 재며 추출 시간을 포함합니다. 기본
@@ -240,7 +288,7 @@ Linux(4코어, Python 3.13, numpy 2.5.3, scipy 1.18.1)에서 결합 마이크로
   `cursors`, `bit_eye`, `peak_distortion`, `statistical_eye`, `tx_ffe`, `ctle_spectrum`,
   `EyeMask`, 그리고 `sipi.eye/1`의 필드와 결과 키.
 - **바뀔 수 있음:** 측정 채널이 늘면 경고 임계값(`PRECURSOR_AREA_WARNING`,
-  `WINDOW_TAIL_WARNING`, `BAND_EDGE_WARNING`), `isi_oversample` 기본값, `AsyncAggressor`
+  `WINDOW_TAIL_WARNING`, `BAND_EDGE_WARNING`, `EXTRAPOLATED_BAND_WARNING`), `isi_oversample` 기본값, `AsyncAggressor`
   비트 아이 보간(선형, 2차), `search_equalization`의 호출 가능 객체 인터페이스, UI 단위만
   받는 `edge_jitter_waveform`의 지터, 결과 데이터클래스의 선택 필드(`mask`/`masks`).
 - **이름 제안:** `pam4_bit_eye`/`pam4_peak_distortion`/`pam4_statistical_eye`를
