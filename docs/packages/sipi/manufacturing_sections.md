@@ -158,3 +158,5 @@ See [trapezoidal broadside conductors](tapered_broadside.md) for independent top
 See [broadside with an interface inside the gap](split_gap_broadside.md) for four explicit dielectric layers and movable gap material boundaries.
 
 See [dual stripline](dual_stripline.md) for one signal layer of a dual stripline with three independent dielectric layers.
+
+See [microstrip over a cut-out inner plane](cutout_reference_microstrip.md) for a trace referenced to a deeper plane through an inner-plane cutout.

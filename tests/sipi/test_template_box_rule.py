@@ -19,7 +19,8 @@ TYPICAL = dict(width=.3e-3, left_width=.3e-3, right_width=.25e-3, gap=.2e-3, gro
                plane_spacing=1e-3, trace_height=.4e-3, lower_width=.3e-3, upper_width=.3e-3,
                lower_top_width=.28e-3, upper_top_width=.28e-3, gap_eps_r=4., lower_thickness=35e-6,
                upper_thickness=35e-6, gap_lower_height=.1e-3, gap_lower_eps_r=4., gap_upper_eps_r=4.,
-               middle_height=.15e-3, middle_eps_r=3.8)
+               middle_height=.15e-3, middle_eps_r=3.8, cutout_width=.6e-3, plane_width=1e-3,
+               plane_thickness=18e-6)
 NAMES = sorted(_TEMPLATES)
 
 
@@ -37,7 +38,7 @@ def raw(name, rule):
 
 
 def test_every_template_is_covered():
-    assert len(NAMES) == 74 and set(_TEMPLATES_V2) == set(NAMES)
+    assert len(NAMES) == 75 and set(_TEMPLATES_V2) == set(NAMES)
 
 
 @pytest.mark.parametrize('name', NAMES)
