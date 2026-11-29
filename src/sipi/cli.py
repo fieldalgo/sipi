@@ -87,6 +87,24 @@ def _parser():
         if name == 'run':
             command.add_argument('--max-evaluations', type=int, default=128)
             command.add_argument('--diagnostic', action='append', default=[], choices=['characteristic', 'modes'])
+    table = subcommands.add_parser('table', help='Exchange stackup inputs and result tables as CSV.')
+    actions = table.add_subparsers(dest='table_command', required=True)
+    for name, help_text, source in [
+            ('import', 'Read a stackup CSV table and write the canonical input JSON.', 'Stackup CSV path'),
+            ('export', 'Write a stackup CSV table for a saved input JSON.', 'Input JSON path'),
+            ('results', 'Write result CSV tables from a run receipt.', 'Receipt JSON path')]:
+        command = actions.add_parser(name, help=help_text)
+        command.add_argument('input', help=source + ', or - for UTF-8 standard input.')
+        command.add_argument('--output', default='-', help='New output path, or - for UTF-8 standard output; existing paths are never overwritten.')
+        command.add_argument('--max-input-bytes', type=_input_limit, default=262144)
+        if name != 'import':
+            command.add_argument('--bom', action='store_true', help='Start the CSV with a UTF-8 byte order mark for spreadsheet programs.')
+        if name == 'export':
+            command.add_argument('--length-unit', default='m', choices=['m', 'mm', 'um', 'mil', 'in'])
+            command.add_argument('--frequency-unit', default='Hz', choices=['Hz', 'kHz', 'MHz', 'GHz'])
+            command.add_argument('--layer-order', default='top-down', choices=['top-down', 'bottom-up'])
+        if name == 'results':
+            command.add_argument('--section', help='Write only this table as plain CSV, e.g. propagation.')
     return parser
 
 
@@ -116,6 +134,18 @@ def _launch_gui(args):
     return 0
 
 
+def _table(args, text):
+    from . import table_exchange
+    if args.table_command == 'import':
+        return table_exchange.stackup_table_to_json(text) + '\n'
+    if args.table_command == 'export':
+        output = table_exchange.json_to_stackup_table(text, length_unit=args.length_unit,
+            frequency_unit=args.frequency_unit, layer_order=args.layer_order)
+    else:
+        output = table_exchange.receipt_to_result_table(text, section=args.section)
+    return ('\ufeff' if args.bom else '') + output
+
+
 def main(argv=None):
     """Return a documented exit code; argparse handles usage and help exits."""
     args = _parser().parse_args(argv)
@@ -127,7 +157,9 @@ def main(argv=None):
             return 3
         try:
             text = _read_input(args.input, args.max_input_bytes)
-            if args.command == 'validate':
+            if args.command == 'table':
+                output, status = _table(args, text), 0
+            elif args.command == 'validate':
                 from .execution import normalize_saved
                 output = normalize_saved(text, max_input_bytes=args.max_input_bytes) + '\n'
                 status = 0
