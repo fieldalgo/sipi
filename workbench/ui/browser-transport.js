@@ -11,20 +11,27 @@ function pinnedManifest() {
   const value = globalThis.document?.querySelector?.('meta[name="sipi-runtime-manifest"]')?.content;
   return value || undefined;
 }
+// A static build serves the engine from its own versioned directory (<meta name="sipi-engine-base">).
+function pageEngineBase() {
+  const value = globalThis.document?.querySelector?.('meta[name="sipi-engine-base"]')?.content;
+  return value ? new URL(value, globalThis.document.baseURI).href : undefined;
+}
 export class BrowserTransport {
   constructor({releaseAfterMs = RELEASE_AFTER_MS, releaseHeapBytes = RELEASE_HEAP_BYTES,
-               manifestSha256 = pinnedManifest(), onProgress = null} = {}) {
+               manifestSha256 = pinnedManifest(), onProgress = null, engineBase = pageEngineBase()} = {}) {
     if (manifestSha256 !== undefined && !/^[0-9a-f]{64}$/.test(manifestSha256)) throw new Error('Expected manifest SHA-256 must be 64 lowercase hex digits.');
     this.worker = null; this.sequence = 0; this.pending = new Map();
     this.loaded = false; this.released = null;
     this.releaseAfterMs = releaseAfterMs; this.releaseHeapBytes = releaseHeapBytes;
-    this.manifestSha256 = manifestSha256; this.onProgress = onProgress; this.identity = null;
+    this.manifestSha256 = manifestSha256; this.onProgress = onProgress; this.identity = null; this.engineBase = engineBase;
   }
   // True when the next run reuses an engine that has already loaded.
   get engineLoaded() { return this.worker !== null && this.loaded; }
   post(message, onProgress) {
     if (!this.worker) {
-      const worker = this.worker = new Worker(new URL('./worker.js', import.meta.url));
+      const script = new URL('./worker.js', import.meta.url);
+      if (this.engineBase) script.searchParams.set('engine', this.engineBase);
+      const worker = this.worker = new Worker(script);
       this.loaded = false; this.released = null;
       worker.onmessage = event => {
         if (worker !== this.worker) return;

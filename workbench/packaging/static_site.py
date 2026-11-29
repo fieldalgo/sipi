@@ -1,0 +1,165 @@
+"""Lay out a staged browser workspace as a versioned static site. No upload or deployment.
+
+    python workbench/packaging/static_site.py --staged .validation/web --output .validation/site
+
+Input is the output of browser.py. The site is:
+
+    index.html                      entry; serve with Cache-Control: no-cache
+    app/<app-id>/...                pages, scripts, styles, worker.js (immutable)
+    engine/<engine-id>/...          runtime-manifest.json and every file it lists (immutable)
+    headers.json                    intended response headers per path (for the host)
+    THIRD-PARTY.json                bundled third-party files, sources, hashes, review state
+    build-report.json               identities, sizes, CSP and integrity counts
+
+Pages pin the manifest SHA-256 and the engine directory, carry a Content-Security-Policy
+meta tag and Subresource Integrity for their scripts and styles (an import map adds module
+integrity where the browser supports it). The redistribution review recorded by browser.py
+is copied unchanged: this script never marks third-party files as approved.
+"""
+import argparse
+import base64
+import hashlib
+import json
+from pathlib import Path
+import re
+import shutil
+
+APP_SUFFIXES = {'.html', '.js', '.css'}
+# Chromium-verified minimum for the Pyodide Worker (see WEB_BASELINE.md). blob: in
+# connect-src lets the page read files it created itself (downloads); no remote origin.
+CSP = ("default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; "
+       "img-src 'self' data: blob:; connect-src 'self' blob:; worker-src 'self'; "
+       "object-src 'none'; base-uri 'none'; form-action 'none'")
+# The Worker runs the checked runtime scripts from blob: URLs (no second request).
+WORKER_CSP = "default-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval'; connect-src 'self'"
+
+
+def sha256(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def sri(data):
+    return 'sha384-' + base64.b64encode(hashlib.sha384(data).digest()).decode()
+
+
+def import_map(integrity, modules):
+    """The pages' only inline script and the CSP that allows exactly it."""
+    text = json.dumps({'imports': {}, 'integrity': {f'./{name}': integrity[name] for name in sorted(modules)}},
+                      separators=(',', ':'))
+    digest = base64.b64encode(hashlib.sha256(text.encode()).digest()).decode()
+    return text, CSP.replace("script-src 'self'", f"script-src 'self' 'sha256-{digest}'", 1)
+
+
+def page(html, *, integrity, manifest_sha256, engine_base, importmap, csp):
+    """Add the pins, CSP, import-map integrity and SRI attributes to one page."""
+    if '<head>' not in html or re.search(r'<script(?![^>]*\bsrc=)[^>]*>', html):
+        raise ValueError('Pages need a <head> and no inline scripts (the CSP forbids them).')
+    html = html.replace('data-runtime="local"', 'data-runtime="browser"')
+    def add_integrity(match):
+        url = match.group(1)
+        name = url[2:] if url.startswith('./') else url
+        if name not in integrity:
+            raise ValueError('Page references an unknown local asset: ' + url)
+        return match.group(0)[:-1] + f' integrity="{integrity[name]}">'
+    html = re.sub(r'<(?:script|link)\b[^>]*\b(?:src|href)="((?:\./)?[^"#?:/]+\.(?:js|css))"[^>]*>', add_integrity, html)
+    head = ('<head>'
+            f'<meta http-equiv="Content-Security-Policy" content="{csp}">'
+            f'<meta name="sipi-runtime-manifest" content="{manifest_sha256}">'
+            f'<meta name="sipi-engine-base" content="{engine_base}">'
+            '<link rel="icon" href="data:,">'
+            f'<script type="importmap">{importmap}</script>')
+    return html.replace('<head>', head, 1)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    parser.add_argument('--staged', type=Path, required=True)
+    parser.add_argument('--output', type=Path, required=True)
+    args = parser.parse_args(argv)
+    staged, output = args.staged.resolve(), args.output.resolve()
+    if output.exists() and any(output.iterdir()):
+        raise SystemExit('Use a new or empty output directory; merge versions when deploying.')
+    manifest_bytes = (staged / 'runtime-manifest.json').read_bytes()
+    manifest = json.loads(manifest_bytes)
+    manifest_sha256 = sha256(manifest_bytes)
+    commit = str(manifest.get('engine_commit') or '')
+    if not re.fullmatch(r'[0-9a-z]{7,64}', commit) or not manifest.get('pyodide'):
+        raise SystemExit('The staged manifest needs an engine commit and a Pyodide version.')
+    engine_id = f'{commit[:12]}-py{manifest["pyodide"]}'
+    listed = set(manifest['files'])
+
+    # Engine: the manifest and exactly the files it lists, checked against it.
+    engine_dir = output / 'engine' / engine_id
+    for name in sorted(listed):
+        data = (staged / name).read_bytes()
+        row = manifest['files'][name]
+        if sha256(data) != row['sha256'] or len(data) != row['bytes']:
+            raise SystemExit('Staged file does not match its manifest: ' + name)
+        target = engine_dir / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+    (engine_dir / 'runtime-manifest.json').write_bytes(manifest_bytes)
+
+    # App: the pages, scripts and styles beside the manifest that it does not list.
+    sources = {p.name: p.read_bytes() for p in staged.iterdir()
+               if p.is_file() and p.suffix in APP_SUFFIXES and p.name not in listed}
+    if 'sipi.html' not in sources or 'worker.js' not in sources:
+        raise SystemExit('The staged workspace has no sipi.html or worker.js.')
+    if 'notices.txt' in listed:
+        sources['notices.txt'] = (staged / 'notices.txt').read_bytes()
+    assets = {n: d for n, d in sources.items() if not n.endswith('.html')}
+    integrity = {n: sri(d) for n, d in assets.items()}
+    modules = [n for n in assets if n.endswith('.js') and n != 'worker.js']
+    engine_base = f'../../engine/{engine_id}/'
+    importmap, page_csp = import_map(integrity, modules)
+    pages = {n: page(d.decode('utf-8'), integrity=integrity, manifest_sha256=manifest_sha256,
+                     engine_base=engine_base, importmap=importmap, csp=page_csp).encode('utf-8')
+             for n, d in sources.items() if n.endswith('.html')}
+    files = {**assets, **pages}
+    app_id = sha256(json.dumps({n: sha256(d) for n, d in sorted(files.items())}, sort_keys=True).encode())[:16]
+    app_dir = output / 'app' / app_id
+    app_dir.mkdir(parents=True)
+    for name, data in files.items():
+        (app_dir / name).write_bytes(data)
+    # The entry only forwards to the versioned app, keeping the fragment route.
+    start = f"location.replace('app/{app_id}/sipi.html' + location.hash);\n".encode()
+    (app_dir / 'start.js').write_bytes(start)
+    (output / 'index.html').write_text(
+        '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+        f'<meta http-equiv="Content-Security-Policy" content="{CSP}">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,"><title>SIPI · FieldAlgo</title>'
+        f'<script src="app/{app_id}/start.js" integrity="{sri(start)}"></script></head>'
+        f'<body><p><a href="app/{app_id}/sipi.html">Open SIPI</a></p></body></html>\n', encoding='utf-8')
+
+    immutable = 'public, max-age=31536000, immutable'
+    headers = {'note': 'Intended response headers; this build does not configure or contact a host.', 'paths': {
+        '/index.html': {'Cache-Control': 'no-cache', 'Content-Security-Policy': CSP + "; frame-ancestors 'none'"},
+        f'/app/{app_id}/*': {'Cache-Control': immutable, 'Content-Security-Policy': page_csp + "; frame-ancestors 'none'",
+                             'X-Content-Type-Options': 'nosniff'},
+        f'/app/{app_id}/worker.js': {'Cache-Control': immutable, 'Content-Security-Policy': WORKER_CSP,
+                                     'Content-Type': 'text/javascript'},
+        f'/engine/{engine_id}/*': {'Cache-Control': immutable, 'X-Content-Type-Options': 'nosniff'},
+        f'/engine/{engine_id}/runtime/*.wasm': {'Content-Type': 'application/wasm'}}}
+    (output / 'headers.json').write_text(json.dumps(headers, indent=2), encoding='utf-8')
+    third_party = {
+        'redistribution_review': manifest.get('redistribution_review', 'not recorded'),
+        'status': manifest.get('status'),
+        'notices': f'engine/{engine_id}/notices.txt' if 'notices.txt' in listed else None,
+        'packages': manifest.get('packages', {}),
+        'supplemental_components': manifest.get('supplemental_components', []),
+        'files': [dict(path=f'engine/{engine_id}/{n}', sha256=manifest['files'][n]['sha256'],
+                       bytes=manifest['files'][n]['bytes'], source=manifest['files'][n].get('source'))
+                  for n in sorted(listed)]}
+    (output / 'THIRD-PARTY.json').write_text(json.dumps(third_party, indent=2), encoding='utf-8')
+    report = dict(app_id=app_id, engine_id=engine_id, manifest_sha256=manifest_sha256,
+                  engine_commit=commit, pyodide=manifest['pyodide'], csp=page_csp, worker_csp=WORKER_CSP,
+                  pages=sorted(pages), integrity_attributes=sum(p.count(b' integrity="') for p in pages.values()),
+                  app_bytes=sum(len(d) for d in files.values()),
+                  engine_bytes=sum(manifest['files'][n]['bytes'] for n in listed) + len(manifest_bytes),
+                  redistribution_review=third_party['redistribution_review'])
+    (output / 'build-report.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
+    print(json.dumps(report))
+
+
+if __name__ == '__main__':
+    main()
