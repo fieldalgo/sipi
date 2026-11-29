@@ -1,0 +1,153 @@
+{
+  "schema": "sipi-tools.accuracy-order-cases/1",
+  "note": "SI units. Template boxes are the v2 defaults (sipi.template-section/2).",
+  "cases": [
+    {
+      "id": "microstrip-t35",
+      "family": "microstrip",
+      "template": "microstrip",
+      "parameters": {
+        "width": 0.0003,
+        "substrate_height": 0.0002,
+        "eps_r": 4.3,
+        "thickness": 3.5e-05
+      }
+    },
+    {
+      "id": "microstrip-t0",
+      "family": "microstrip",
+      "template": "microstrip",
+      "parameters": {
+        "width": 0.0003,
+        "substrate_height": 0.0002,
+        "eps_r": 4.3
+      }
+    },
+    {
+      "id": "coupled-microstrip-t35",
+      "family": "coupled_microstrip",
+      "template": "coupled_microstrip",
+      "parameters": {
+        "width": 0.0003,
+        "gap": 0.0002,
+        "substrate_height": 0.0002,
+        "eps_r": 4.3,
+        "thickness": 3.5e-05
+      }
+    },
+    {
+      "id": "grounded-coplanar-t35",
+      "family": "grounded_coplanar",
+      "template": "grounded_coplanar",
+      "parameters": {
+        "width": 0.0003,
+        "gap": 0.00015,
+        "ground_width": 0.0005,
+        "substrate_height": 0.0002,
+        "eps_r": 4.3,
+        "thickness": 3.5e-05
+      }
+    },
+    {
+      "id": "coupled-grounded-coplanar-t35",
+      "family": "coupled_grounded_coplanar",
+      "template": "coupled_grounded_coplanar",
+      "parameters": {
+        "width": 0.0002,
+        "gap": 0.0002,
+        "ground_gap": 0.0002,
+        "ground_width": 0.0005,
+        "substrate_height": 0.0002,
+        "eps_r": 4.3,
+        "thickness": 3.5e-05
+      }
+    },
+    {
+      "id": "unbacked-coplanar-t35",
+      "family": "unbacked_coplanar",
+      "template": "unbacked_coplanar",
+      "parameters": {
+        "width": 0.0003,
+        "gap": 0.00015,
+        "ground_width": 0.0005,
+        "substrate_height": 0.0002,
+        "eps_r": 4.3,
+        "thickness": 3.5e-05
+      }
+    },
+    {
+      "id": "coated-microstrip-t35",
+      "family": "coated_microstrip",
+      "template": "coated_microstrip",
+      "parameters": {
+        "width": 0.0003,
+        "substrate_height": 0.0002,
+        "eps_r": 4.3,
+        "coating_height": 6e-05,
+        "coating_eps_r": 3.5,
+        "thickness": 3.5e-05
+      }
+    },
+    {
+      "id": "conformal-coated-microstrip-t35",
+      "family": "coated_microstrip",
+      "template": "conformal_coated_microstrip",
+      "parameters": {
+        "width": 0.0003,
+        "substrate_height": 0.0002,
+        "eps_r": 4.3,
+        "coating_thickness": 2.5e-05,
+        "coating_eps_r": 3.5,
+        "thickness": 3.5e-05
+      }
+    },
+    {
+      "id": "stripline-t17",
+      "family": "stripline",
+      "template": "stripline",
+      "parameters": {
+        "width": 0.0002,
+        "plane_spacing": 0.0005,
+        "eps_r": 4.0,
+        "thickness": 1.75e-05
+      }
+    },
+    {
+      "id": "offset-stripline-t17",
+      "family": "stripline",
+      "template": "offset_stripline",
+      "parameters": {
+        "width": 0.0002,
+        "plane_spacing": 0.0006,
+        "trace_height": 0.0002,
+        "eps_r": 4.0,
+        "thickness": 1.75e-05
+      }
+    },
+    {
+      "id": "broadside-stripline-t17",
+      "family": "broadside_stripline",
+      "template": "broadside_stripline",
+      "parameters": {
+        "width": 0.0002,
+        "gap": 0.0002,
+        "plane_spacing": 0.0006,
+        "eps_r": 4.0,
+        "thickness": 1.75e-05
+      }
+    },
+    {
+      "id": "layered-microstrip-t35",
+      "family": "microstrip",
+      "template": "layered_microstrip",
+      "parameters": {
+        "width": 0.0003,
+        "lower_height": 0.0001,
+        "upper_height": 0.0001,
+        "lower_eps_r": 4.3,
+        "upper_eps_r": 3.5,
+        "thickness": 3.5e-05
+      }
+    }
+  ]
+}
