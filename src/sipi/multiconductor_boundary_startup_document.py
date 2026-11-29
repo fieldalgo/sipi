@@ -28,6 +28,10 @@ class MixedBoundaryMulticonductorRLGCLadderDocument:
     Rs0 and load None/0/positive retain ideal/open/short/resistive meanings.
     PSD loss matrices preserve declared null directions; no source-schema upgrade.
     These limits do not guarantee spatial/source convergence or runtime.
+
+    Units of the inputs, as saved: time in s; source_voltages in V; R in ohm/m; L in
+    H/m; G in S/m; C in F/m; length in m; source_resistance and load_resistance in ohm;
+    signals and cells are counts.
     """
     def __init__(self, time, source_voltages, *, signals, R, L, G, C, length, cells,
                  source_resistance, load_resistance):

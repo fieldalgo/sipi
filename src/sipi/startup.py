@@ -55,6 +55,10 @@ class LosslessLineResponse:
     each port. Stable boundary equations evaluate currents independently of
     cancellation in those waves. ``terms`` counts forward delay-series terms,
     not reflections at both ports or time samples.
+
+    Units of the fields, as written by to_dict(): time, source_times and delay_s in s;
+    source_voltages, drive_voltage, voltage, forward_voltage and backward_voltage in V;
+    z0_ohm, source_resistance and load_resistance in ohm; current in A.
     """
     time: np.ndarray
     source_times: np.ndarray

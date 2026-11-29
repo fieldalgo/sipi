@@ -19,6 +19,15 @@ class DebyeCapacitiveLadderResponse:
     total_energy/rate also includes the external capacitor. Four currents enter
     the line; far-port current includes both resistor and capacitor flow.
     This independent class does not implicitly enter existing wave/saved APIs.
+
+    Units of the fields, as written by to_dict(): time in s; source_voltages,
+    node_voltage, voltage and polarization_voltage in V; segment_current, current,
+    polarization_current and load_capacitor_current in A; energy, polarization_energy
+    and load_capacitor_energy in J; energy_rate, series_loss, shunt_loss, line_power,
+    source_power, source_resistor_loss, load_resistor_loss, polarization_energy_rate,
+    relaxation_loss and load_capacitor_power in W; polarization_charge in C;
+    power_balance_relative_error and total_power_balance_relative_error are
+    dimensionless.
     """
     input_json: str
     time: np.ndarray

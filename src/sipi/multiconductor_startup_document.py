@@ -26,6 +26,10 @@ class MulticonductorRLGCLadderDocument:
     Caller max_evaluations bounds actual time samples, not cells or states.
     The saved cell count remains unchanged under the API's separate 1..128 cap.
     These limits do not guarantee spatial/source convergence or runtime.
+
+    Units of the inputs, as saved: time in s; source_voltages in V; R in ohm/m; L in
+    H/m; G in S/m; C in F/m; length in m; source_resistance and load_resistance in ohm;
+    signals and cells are counts.
     """
     def __init__(self, time, source_voltages, *, signals, R, L, G, C, length, cells,
                  source_resistance, load_resistance):
