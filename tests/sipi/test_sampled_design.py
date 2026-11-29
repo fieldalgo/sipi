@@ -14,6 +14,7 @@ from sipi.templates import coupled_stripline, stripline
 from sipi.dielectric import DebyeDielectric, ConstantDielectric, PrincipalAxisDielectric
 from sipi.impedance_material import _analyze_material
 import sipi.sampled_design as module
+import scipy.optimize
 
 BOUNDS=((.3e-3,.7e-3),(2.,6.))
 F=[1e8,1e10]
@@ -205,7 +206,7 @@ def test_current_failed_model_differs_from_previous_completed_model(monkeypatch)
 @pytest.mark.parametrize('kind',['unsuccessful','stationary','refined-miss'])
 def test_optimizer_and_refinement_failures_retain_candidate(affine,monkeypatch,kind):
     if kind!='refined-miss':
-        monkeypatch.setattr(module,'least_squares',lambda fun,u,**kw:SimpleNamespace(
+        monkeypatch.setattr(scipy.optimize,'least_squares',lambda fun,u,**kw:SimpleNamespace(
             success=kind=='stationary',x=u,message='stopped'))
     else:
         calls=0

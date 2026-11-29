@@ -14,6 +14,7 @@ from sipi import GaussianConductivityProfile, ConductivityProfileResult
 from sipi.constants import mu_0, epsilon_0
 from sipi.conductor import surface_impedance
 from crosscheck import require_tool, Stopwatch, make_record, observable, emit
+import scipy.integrate
 
 
 def inputs(rho, xi, sigma=58e6):
@@ -177,7 +178,7 @@ def test_invalid_material(key,value):
 def test_invalid_analysis_before_integrator(frequency,cutoff,monkeypatch):
     import sipi.conductivity_profile as module
     def forbidden(*args,**kwargs):pytest.fail('invalid input integrated')
-    monkeypatch.setattr(module,'solve_ivp',forbidden)
+    monkeypatch.setattr(scipy.integrate,'solve_ivp',forbidden)
     with pytest.raises(ValueError):GaussianConductivityProfile(conductivity=58e6,rms_m=1e-6).analyze(frequency,cutoff_rms=cutoff)
 
 
@@ -186,7 +187,7 @@ def test_invalid_analysis_before_integrator(frequency,cutoff,monkeypatch):
 def test_out_of_model_range_before_integrator(rho,xi,monkeypatch):
     import sipi.conductivity_profile as module
     model,f=inputs(rho,xi)
-    monkeypatch.setattr(module,'solve_ivp',lambda *a,**kw:pytest.fail('out-of-range input integrated'))
+    monkeypatch.setattr(scipy.integrate,'solve_ivp',lambda *a,**kw:pytest.fail('out-of-range input integrated'))
     with pytest.raises(ValueError):model.analyze([f])
 
 
@@ -194,10 +195,10 @@ def test_integration_failure_is_not_a_result(monkeypatch):
     import sipi.conductivity_profile as module
     from types import SimpleNamespace
     model=GaussianConductivityProfile(conductivity=58e6,rms_m=1e-6)
-    monkeypatch.setattr(module,'solve_ivp',lambda *a,**kw:SimpleNamespace(success=False,message='controlled failure'))
+    monkeypatch.setattr(scipy.integrate,'solve_ivp',lambda *a,**kw:SimpleNamespace(success=False,message='controlled failure'))
     with pytest.raises(RuntimeError,match='controlled failure'):model.analyze([1e9])
     for value in [np.nan+1j, -1+1j, 0+1j]:
-        monkeypatch.setattr(module,'solve_ivp',lambda *a,**kw:SimpleNamespace(success=True,y=np.array([[value]])))
+        monkeypatch.setattr(scipy.integrate,'solve_ivp',lambda *a,**kw:SimpleNamespace(success=True,y=np.array([[value]])))
         with pytest.raises(RuntimeError,match='invalid passive-port'):model.analyze([1e9])
 
 

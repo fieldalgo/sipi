@@ -7,7 +7,6 @@ from dataclasses import dataclass
 import json
 
 import numpy as np
-from scipy.special import betaincinv
 
 from .document import _keys, _unique_object
 from .network import _scalar as _network_scalar
@@ -43,6 +42,7 @@ def _interval(passed, unresolved, count, confidence):
     Reflect the upper tail to avoid rounding 1-alpha/2 to one. Explicit
     zero/all-success endpoints are mathematical values, not clipped results.
     """
+    from scipy.special import betaincinv
     tail = (1-confidence)/2
     low = 0. if passed == 0 else float(betaincinv(passed, count-passed+1, tail))
     best = passed+unresolved

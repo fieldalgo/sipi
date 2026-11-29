@@ -5,7 +5,6 @@ from dataclasses import dataclass
 import json
 
 import numpy as np
-from scipy.optimize import nnls
 
 from .dielectric import DebyeDielectric, dielectric_to_dict
 from .circuit_document import _json_copy
@@ -110,6 +109,7 @@ def fit_debye(frequency, *, eps_real, eps_loss, relaxation_hz, max_error, weight
     samples. The returned Debye law is mathematically passive and causal.
     No field solve or mesh convergence is performed by this operation.
     """
+    from scipy.optimize import nnls
     f, real, loss, poles, w, limit = _fit_inputs(frequency, eps_real, eps_loss, relaxation_hz, max_error, weights)
 
     # Stable relaxation basis even when f/pole or hypot(f,pole) would overflow.

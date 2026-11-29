@@ -5,7 +5,6 @@ from dataclasses import dataclass
 import json
 
 import numpy as np
-from scipy.optimize import least_squares
 
 from .document import CrossSectionDocument, _mesh
 from .impedance_material import (_material_input, _analyze_material, _frequency,
@@ -133,6 +132,7 @@ def seek_pair_impedances(factory, bounds, targets, *, tolerances, initial=None,
     memory or elapsed time. Control errors precede factory calls; subsequent
     failures retain history and context in PairImpedanceGoalError.
     """
+    from scipy.optimize import least_squares
     if not callable(factory):
         raise TypeError('factory must be callable')
     ranges = _numbers(bounds)

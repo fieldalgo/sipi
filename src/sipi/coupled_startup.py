@@ -4,7 +4,6 @@
 import json
 
 import numpy as np
-from scipy.signal import lsim
 
 from .network import _real, _scalar
 from .sampling import _integer
@@ -93,6 +92,7 @@ def coupled_rlgc_ladder_response(time, source_voltages, *, R, L, G, C, length,
     and general TDR inference. Input-specific spatial/source/time convergence
     remains necessary; bounded counts do not guarantee accuracy or runtime.
     """
+    from scipy.signal import lsim
     time, drive, r, l, g, c, length, n, rs, rl = _coupled_input(time, source_voltages,
         R=R, L=L, G=G, C=C, length=length, cells=cells,
         source_resistance=source_resistance, load_resistance=load_resistance)

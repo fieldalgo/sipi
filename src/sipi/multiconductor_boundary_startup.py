@@ -4,7 +4,6 @@
 from dataclasses import dataclass
 import json
 import numpy as np
-from scipy.signal import lsim
 from .network import _real, _scalar
 from .sampling import _integer
 from .multiconductor_startup import _multiconductor_input
@@ -92,6 +91,7 @@ def multiconductor_boundary_ladder_response(time, source_voltages, *, signals,
     spatial/source/time qualification; no external reactance, dispersion,
     current source, field extraction, saved or wave admission is inferred.
     """
+    from scipy.signal import lsim
     time, drive, signals, r, l, g, c, length, n, rs, rl = _multiconductor_boundary_input(
         time, source_voltages, signals=signals, R=R, L=L, G=G, C=C,
         length=length, cells=cells, source_resistance=source_resistance,

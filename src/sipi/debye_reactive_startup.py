@@ -3,7 +3,6 @@
 """Explicit PSD Debye circuit with separate passive external C and series RL loads."""
 from dataclasses import dataclass
 import numpy as np
-from scipy.signal import lsim
 from .coupled_reactive_startup import _branch_input
 from .coupled_debye_startup import _propagate_coupled_debye
 from .psd_debye_startup import PSDCoupledDebyeRLGCLadderResponse, _psd_debye_input
@@ -120,6 +119,7 @@ def psd_coupled_debye_reactive_ladder_response(time, source_voltages, *, R, L, G
     ideal/open/short/current source,arbitrary RLC network,field extraction,
     saved/wave integration or measured accuracy is inferred.
     """
+    from scipy.signal import lsim
     data, cap, rb, lb = _debye_reactive_input(time, source_voltages, R=R, L=L, G=G,
         C_inf=C_inf, delta_C=delta_C, relaxation_hz=relaxation_hz, length=length,
         cells=cells, source_resistance=source_resistance, load_resistance=load_resistance,

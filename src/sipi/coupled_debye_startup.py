@@ -5,7 +5,6 @@ from dataclasses import dataclass
 import json
 
 import numpy as np
-from scipy.signal import lsim
 
 from .network import _real
 from .coupled_startup import _coupled_input, _passive_matrix, _quadratic
@@ -103,6 +102,7 @@ def coupled_debye_rlgc_ladder_response(time, source_voltages, *, R, L, G, C_inf,
     field/material extraction, arbitrary fitting, wave/saved adaptation or
     measured-board accuracy is inferred. Check time,source and space limits.
     """
+    from scipy.signal import lsim
     data = _coupled_debye_input(
         time, source_voltages, R=R, L=L, G=G, C_inf=C_inf, delta_C=delta_C,
         relaxation_hz=relaxation_hz, length=length, cells=cells,

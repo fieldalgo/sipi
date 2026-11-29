@@ -10,6 +10,7 @@ from sipi import PSDCoupledDebyeRLGCLadderDocument, psd_coupled_debye_rlgc_ladde
 from sipi.execution import execute_saved, normalize_saved, saved_schemas
 import sipi.psd_debye_startup as api
 import sipi.psd_debye_startup_document as module
+import scipy.signal
 
 
 def arguments(**changes):
@@ -28,7 +29,7 @@ def forbidden(*args,**kwargs):pytest.fail('validation or budget reached propagat
 
 
 def test_canonical_registry_and_nested_copies_without_propagation(monkeypatch):
-    monkeypatch.setattr(api,'lsim',forbidden);monkeypatch.setattr(module,'psd_coupled_debye_rlgc_ladder_response',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden);monkeypatch.setattr(module,'psd_coupled_debye_rlgc_ladder_response',forbidden)
     args=arguments();d=PSDCoupledDebyeRLGCLadderDocument(**args);text=d.dumps()
     assert normalize_saved(text)==text and PSDCoupledDebyeRLGCLadderDocument.loads(text).dumps()==text
     assert 'sipi.psd-coupled-debye-rlgc-startup/1' in saved_schemas() and d.samples==3
@@ -57,7 +58,7 @@ def test_canonical_registry_and_nested_copies_without_propagation(monkeypatch):
     lambda d:d.update(time_s=np.linspace(0.,1.,10001).tolist(),source_voltages_v=[[0.,0.]]*10001),
 ])
 def test_strict_matrix_and_waveform_inputs_reject_without_propagation(mutate,monkeypatch):
-    data=document().to_dict();mutate(data);monkeypatch.setattr(api,'lsim',forbidden)
+    data=document().to_dict();mutate(data);monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises((ValueError,TypeError)):PSDCoupledDebyeRLGCLadderDocument.from_dict(data)
     with pytest.raises((ValueError,TypeError)):normalize_saved(json.dumps(data))
 
@@ -139,7 +140,7 @@ def test_runtime_unrepresentable_cell_failure_is_not_partial_success():
 
 @pytest.mark.parametrize('key',['schema',*module._NAMES])
 def test_all_thirteen_keys_required(key,monkeypatch):
-    data=document().to_dict();data.pop(key);monkeypatch.setattr(api,'lsim',forbidden)
+    data=document().to_dict();data.pop(key);monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises(ValueError):PSDCoupledDebyeRLGCLadderDocument.from_dict(data)
 
 
@@ -157,7 +158,7 @@ def test_all_thirteen_keys_required(key,monkeypatch):
     lambda d:d.update(delta_C=[1.,2.]),lambda d:d.update(C_f_per_m=d['C_inf_f_per_m']),
 ])
 def test_explicit_matrix_poles_units_and_limits(mutate,monkeypatch):
-    data=document().to_dict();mutate(data);monkeypatch.setattr(api,'lsim',forbidden)
+    data=document().to_dict();mutate(data);monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises((ValueError,TypeError)):PSDCoupledDebyeRLGCLadderDocument.from_dict(data)
     with pytest.raises((ValueError,TypeError)):normalize_saved(json.dumps(data))
 
@@ -205,7 +206,7 @@ def test_original_scalar_document_rejects_matrix_kind():
 def test_strength_and_frequency_inputs_are_detached(monkeypatch):
     a=arguments();a['relaxation_hz']=np.array(a['relaxation_hz']);d=PSDCoupledDebyeRLGCLadderDocument(**a);text=d.dumps()
     a['delta_C'][:]=0;a['relaxation_hz'][:]=1;out=d.to_dict();out['delta_C_f_per_m'][0][0][0]=9
-    assert d.dumps()==text;monkeypatch.setattr(api,'lsim',forbidden);assert normalize_saved(text)==text
+    assert d.dumps()==text;monkeypatch.setattr(scipy.signal,'lsim',forbidden);assert normalize_saved(text)==text
 
 
 def test_original_runtime_exception_retained(monkeypatch):

@@ -19,7 +19,6 @@ from types import MappingProxyType
 import numpy as np
 import scipy.sparse as sp
 from scipy.sparse.csgraph import connected_components
-from scipy.spatial import cKDTree
 
 from .conductor import SurfaceCurrentFactors, _surface_current_basis
 from .constants import epsilon_0
@@ -59,6 +58,7 @@ def _miter(n1, n2):
 
 def _clearance(xy, edges):
     """Minimum node distance between distinct connected conductor boundaries."""
+    from scipy.spatial import cKDTree
     nodes = np.unique(edges)
     index = {v: i for i, v in enumerate(nodes)}
     graph = sp.coo_matrix((np.ones(len(edges)), ([index[v] for v in edges[:, 0]],
@@ -154,6 +154,7 @@ def _displacement(xy, edges, boundary, width, candidates_per_node=12):
     edge of the found distance), every edge with a sample close enough to be
     nearer is checked and replaces the candidate only if strictly nearer.
     """
+    from scipy.spatial import cKDTree
     segment = xy[edges]
     a, ab = segment[:, 0], segment[:, 1]-segment[:, 0]
     tree = cKDTree(segment.mean(axis=1))

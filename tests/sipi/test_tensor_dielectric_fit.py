@@ -11,6 +11,7 @@ from sipi.tensor_dielectric_fit import fit_tensor_debye
 from sipi.dielectric import TensorDebyeDielectric,dielectric_from_dict
 from crosscheck import require_tool,Stopwatch,make_record,observable,emit
 from importlib import metadata
+import scipy.optimize
 
 REFERENCE=json.loads((Path(__file__).parent/'reference_data'/'tensor_fit'/'reference.json').read_text())
 F=np.array(REFERENCE['frequency_hz']);POLES=np.array(REFERENCE['relaxation_hz'])
@@ -205,7 +206,7 @@ def test_invalid_inputs_and_unidentifiable_basis_reject_before_optimizer(monkeyp
     if kind=='rank':args.update(relaxation_hz=[1e-300,2e-300],angles_rad=[0,0])
     if kind=='condition':args.update(relaxation_hz=[1e9,1e9*(1+1e-12)],angles_rad=[0,0])
     def forbidden(*a,**k):pytest.fail('inadmissible input reached NNLS')
-    monkeypatch.setattr(implementation,'nnls',forbidden)
+    monkeypatch.setattr(scipy.optimize,'nnls',forbidden)
     with pytest.raises(ValueError):fit_tensor_debye(f,**args)
 
 
@@ -218,7 +219,7 @@ def test_optimizer_failure_never_becomes_accepted(monkeypatch,kind):
         if kind=='negative':x[0]=-1
         if kind=='nonfinite':x[0]=np.nan
         return x,0.
-    monkeypatch.setattr(implementation,'nnls',fake)
+    monkeypatch.setattr(scipy.optimize,'nnls',fake)
     with pytest.raises(RuntimeError):fit()
 
 

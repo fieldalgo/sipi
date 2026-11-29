@@ -4,7 +4,6 @@
 import json
 
 import numpy as np
-from scipy.signal import lsim
 
 from .network import _real, _scalar
 from .coupled_startup import CoupledRLGCLadderResponse, _coupled_core_input, _quadratic
@@ -109,6 +108,7 @@ def _coupled_boundary_response(time, source_voltages, *, R, L, G, C,
                                length, cells, source_resistance, load_resistance,
                                load_capacitance=None, load_branch_resistance=None,
                                load_branch_inductance=None, norton=False, mixed_sources=False):
+    from scipy.signal import lsim
     if mixed_sources:
         time, drive, r, l, g, c, length, n, rs, rl, kinds = _mixed_input(time, source_voltages,
             R=R, L=L, G=G, C=C, length=length, cells=cells, load_resistance=load_resistance)

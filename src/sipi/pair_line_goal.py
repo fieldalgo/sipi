@@ -5,7 +5,6 @@ from dataclasses import dataclass
 import json
 
 import numpy as np
-from scipy.optimize import least_squares
 
 from .line_model import TransmissionLineDocument, TransmissionLineResult
 from .pair_design import _least_squares_two
@@ -112,6 +111,7 @@ def seek_forward_pair_impedances(factory, bounds, targets, *, tolerances,
     memory or time. Control errors precede factories; subsequent errors retain
     history, available inputs and the original cause in ForwardPairGoalError.
     """
+    from scipy.optimize import least_squares
     if not callable(factory):
         raise TypeError('factory must be callable')
     ranges = _numbers(bounds)

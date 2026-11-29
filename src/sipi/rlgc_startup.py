@@ -5,7 +5,6 @@ from dataclasses import dataclass
 import json
 
 import numpy as np
-from scipy.signal import lsim
 
 from .network import _real, _scalar
 from .sampling import _integer
@@ -122,6 +121,7 @@ def rlgc_ladder_response(time, source_voltages, *, R, L, G, C, length, cells,
     Constant RLGC do not represent arbitrary material dispersion, skin effect,
     coupled lines, reactive/nonlinear external loads or general TDR inference.
     """
+    from scipy.signal import lsim
     time, drive, r, l, g, c, length, n, rs, rl = _ladder_input(time, source_voltages,
         R=R, L=L, G=G, C=C, length=length, cells=cells,
         source_resistance=source_resistance, load_resistance=load_resistance)

@@ -13,6 +13,7 @@ from sipi.execution_request import SavedExecutionRequest
 from sipi.execution_record import SavedExecutionRecord as Record
 from sipi.tensor_dielectric_fit_document import TensorDebyeFitDocument
 from sipi.dielectric import TensorDebyeDielectric
+import scipy.optimize
 
 # Deliberately synthetic declarations, never a claim about installed bytes.
 ARTIFACTS=[dict(component='sipi',version='example-only',kind='wheel',sha256='1'*64),
@@ -96,7 +97,7 @@ def test_load_prepare_never_execute_optimize_or_mesh(monkeypatch):
     def forbidden(*a,**k):pytest.fail('record loading/preparation performed computation')
     monkeypatch.setattr(SavedExecutionRequest,'run',forbidden)
     monkeypatch.setattr(CrossSection,'mesh',forbidden)
-    monkeypatch.setattr(fit_module,'nnls',forbidden)
+    monkeypatch.setattr(scipy.optimize,'nnls',forbidden)
     restored=Record.loads(text);prepared=restored.prepare()
     assert prepared.to_dict()==request.to_dict() and restored.dumps()==text
 

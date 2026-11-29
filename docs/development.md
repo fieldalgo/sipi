@@ -30,6 +30,15 @@ to reject missing reference tools instead of skipping those checks.
 `integration/test_geometry_adapters.py`
 checks the versioned geometry contract with the matching simcase reader; run it explicitly.
 
+Do not import `scipy.signal`, `scipy.optimize`, `scipy.integrate`,
+`scipy.interpolate`, `scipy.stats` or `scipy.ndimage` at module level in
+`src/sipi`; import them inside the function that calls them. `import sipi`
+then stays small for the browser engine, which loads it before every first
+calculation (`scipy.signal` alone pulls in stats, interpolate, ndimage and
+integrate). `tests/sipi/test_import_footprint.py` checks this in a fresh
+interpreter. Tests that replace such a function patch the scipy attribute, for
+example `monkeypatch.setattr(scipy.signal, 'lsim', fake)`.
+
 `provenance.json` identifies every file in the original extraction snapshot and its
 upstream SHA-256. That snapshot preserved the numerical implementation and fixtures;
 subsequent commits extend the independent engine. Use the exact commit and wheel
