@@ -505,7 +505,6 @@ class Via:
         renumber = -np.ones(nr*nz, dtype=int)
         renumber[used] = np.arange(len(used))
         coords = np.column_stack([np.tile(r, nz), np.repeat(z, nr)])[used]
-        fixed = {}
         grid_r, grid_z = np.tile(np.arange(nr), nz)[used], np.repeat(np.arange(nz), nr)[used]
         fixed_signal = (grid_r <= ri[a]) & (grid_z >= zi[end]) & (grid_z <= zi[top])
         for name, diameter in self.pads.items():
@@ -515,9 +514,8 @@ class Via:
             fixed_ground |= (grid_z == zi[self.heights()[name]]) & (grid_r >= ri[diameter/2])
         if np.any(fixed_signal & fixed_ground):
             raise ValueError('signal and ground conductors touch')
-        fixed.update({int(k): 1. for k in np.flatnonzero(fixed_signal)})
-        fixed.update({int(k): 0. for k in np.flatnonzero(fixed_ground)})
-        solution = solve_axisymmetric(coords, renumber[triangles], regions, eps, fixed)
+        solution = solve_axisymmetric(coords, renumber[triangles], regions, eps,
+                                      np.flatnonzero(fixed_signal), np.flatnonzero(fixed_ground))
         return coords, renumber[triangles], regions, tan, fixed_signal, solution
 
     def analyze(self, frequency, *, z_ref=50., refinement=0):
