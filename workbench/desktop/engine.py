@@ -128,18 +128,10 @@ def _view(net):
                 db=_db(s), phase_deg=np.angle(s, deg=True).tolist(), db_floor=-300)
 
 
-def network_view(request):
-    """Display data for one network: a Touchstone file or a network returned by the engine.
-
-    No interpolation, fitting or new quantities: magnitude/phase of the given S, the
-    engine's mixed-mode conversion for an explicit near+/near-/far+/far- port order,
-    an explicit reference change only when asked, and Touchstone export.
-    """
+def _source_network(request):
+    """The network of a view request (Touchstone text or engine arrays), with an explicit reference change."""
     from sipi.network import LineNetwork
     from sipi.touchstone import loads_touchstone
-    allowed = {'action', 'source', 'port_map', 'renormalize_to'}
-    if not {'action', 'source'} <= request.keys() or not request.keys() <= allowed:
-        raise ValueError('A network view needs a source and optional port_map and renormalize_to.')
     source = request['source']
     if not isinstance(source, dict) or len(source) != 1 or not source.keys() <= {'touchstone', 'network'}:
         raise ValueError('The source is either touchstone or network.')
@@ -167,18 +159,27 @@ def network_view(request):
         if isinstance(target, bool) or not isinstance(target, Real) or not math.isfinite(target) or target <= 0:
             raise ValueError('renormalize_to must be a positive reference impedance in ohms.')
         net = net.renormalized(float(target))
+    return net, target
+
+
+def network_view(request):
+    """Display data for one network: a Touchstone file or a network returned by the engine.
+
+    No interpolation, fitting or new quantities: magnitude/phase of the given S, the
+    engine's mixed-mode conversion for an explicit near+/near-/far+/far- port order,
+    an explicit reference change only when asked, and Touchstone export.
+    """
+    allowed = {'action', 'source', 'port_map', 'renormalize_to'}
+    if not {'action', 'source'} <= request.keys() or not request.keys() <= allowed:
+        raise ValueError('A network view needs a source and optional port_map and renormalize_to.')
+    net, target = _source_network(request)
     out = {'engine': engine_info(), 'network': _view(net), 'renormalized_to': target}
     if net.basis == 'single-ended':
         out['touchstone'] = net.touchstone()
         out['extension'] = f's{len(net.port_names)}p'
     mapping = request.get('port_map')
     if mapping is not None:
-        names = list(net.port_names)
-        if not isinstance(mapping, list) or len(mapping) != 4 or len(set(mapping)) != 4 or any(m not in names for m in mapping):
-            raise ValueError('port_map names four distinct ports in the order near+, near-, far+, far-.')
-        order = [names.index(m) for m in mapping]
-        ordered = LineNetwork(net.frequency, np.asarray(net.s)[:, order][:, :, order], net.z_ref[order],
-                              tuple(mapping), net.basis)
+        ordered = _ordered(net, mapping)
         out['mixed'] = _view(ordered.mixed_mode())
         out['crosstalk'] = dict(excitation=f'{mapping[0]} driven; every other port terminated in its reference',
                                 next_ports=[mapping[1], mapping[0]], fext_ports=[mapping[3], mapping[0]],
@@ -186,7 +187,46 @@ def network_view(request):
     return out
 
 
-def receipt_open(request):
+def _ordered(net, mapping):
+    from sipi.network import LineNetwork
+    names = list(net.port_names)
+    if not isinstance(mapping, list) or len(mapping) != 4 or len(set(mapping)) != 4 or any(m not in names for m in mapping):
+        raise ValueError('port_map names four distinct ports in the order near+, near-, far+, far-.')
+    order = [names.index(m) for m in mapping]
+    return LineNetwork(net.frequency, np.asarray(net.s)[:, order][:, :, order], net.z_ref[order], tuple(mapping), net.basis)
+
+
+def network_group_delay(request):
+    """Engine group delay (sipi.group_delay) of chosen S entries of a view's network.
+
+    Entries name ports of the single-ended network or, with an explicit port_map, of
+    its mixed-mode conversion. Undefined samples (|S| <= magnitude_floor) are null.
+    """
+    allowed = {'action', 'source', 'port_map', 'renormalize_to', 'entries', 'magnitude_floor'}
+    if not {'action', 'source', 'entries', 'magnitude_floor'} <= request.keys() or not request.keys() <= allowed:
+        raise ValueError('Group delay needs a source, entries, a magnitude floor and optional port_map and renormalize_to.')
+    floor = request['magnitude_floor']
+    if isinstance(floor, bool) or not isinstance(floor, Real) or not math.isfinite(floor) or floor < 0:
+        raise ValueError('The magnitude floor must be a finite |S| ≥ 0.')
+    entries = request['entries']
+    if not isinstance(entries, list) or not 1 <= len(entries) <= 16 or any(
+            not isinstance(e, list) or len(e) != 2 or not all(isinstance(p, str) for p in e) for e in entries):
+        raise ValueError('Choose 1 to 16 S entries as [output port, input port].')
+    net, target = _source_network(request)
+    mixed = _ordered(net, request['port_map']).mixed_mode() if request.get('port_map') is not None else None
+    out = []
+    for output_port, input_port in entries:
+        chosen = net if output_port in net.port_names and input_port in net.port_names else mixed
+        if chosen is None or output_port not in chosen.port_names or input_port not in chosen.port_names:
+            raise ValueError(f'S({output_port}, {input_port}) is not an entry of this network.')
+        delay = chosen.group_delay(output_port, input_port, magnitude_floor=float(floor))
+        out.append(dict(output_port=output_port, input_port=input_port, basis=chosen.basis,
+                        frequency_hz=chosen.frequency.tolist(),
+                        group_delay_s=[float(v) if ok else None for v, ok in zip(delay.group_delay_s, delay.valid & np.isfinite(delay.group_delay_s))]))
+    return {'engine': engine_info(), 'magnitude_floor': float(floor), 'renormalized_to': target, 'group_delay': out}
+
+
+def receipt_open(request, *, max_bytes=2*1024*1024):
     """Read a receipt written by `sipi run` (or the desktop application) without running it.
 
     The request identity is recomputed from the receipt's own input and controls, so a
@@ -196,8 +236,8 @@ def receipt_open(request):
     if set(request) != {'action', 'text'}:
         raise ValueError('Opening a result needs only raw text.')
     text = request['text']
-    if not isinstance(text, str) or len(text.encode('utf-8')) > 2*1024*1024:
-        raise ValueError('Result files must be UTF-8 text up to 2 MiB.')
+    if not isinstance(text, str) or len(text.encode('utf-8')) > max_bytes:
+        raise ValueError(f'Result files must be UTF-8 text up to {max_bytes // (1024*1024)} MiB.')
     def reject(value):
         raise ValueError(f'invalid JSON constant: {value}')
     data = json.loads(text, parse_constant=reject)
@@ -218,6 +258,70 @@ def receipt_open(request):
             'consistent': all(checks.values()), 'input': data_input,
             'input_schema': data_input.get('schema'), 'template': data_input.get('template'),
             'status': execution.get('status'), 'result': execution.get('result'), 'error': execution.get('error')}
+
+
+# Measured-versus-model comparison (sipi.network-comparison/1). A comparison embeds the
+# measured Touchstone text (up to 4 MiB), so its inputs may exceed the 256 KiB default of
+# `sipi run`; larger inputs use an explicit 8 MiB limit, recorded in the receipt controls.
+COMPARISON_SCHEMA = 'sipi.network-comparison/1'
+COMPARISON_DEFAULT_BYTES = 262144
+COMPARISON_MAX_BYTES = 8*1024*1024
+
+
+def comparison_controls(text):
+    size = len(text.encode('utf-8'))
+    if size > COMPARISON_MAX_BYTES:
+        raise ValueError('Comparison inputs must be UTF-8 text up to 8 MiB.')
+    return dict(max_input_bytes=COMPARISON_DEFAULT_BYTES if size <= COMPARISON_DEFAULT_BYTES else COMPARISON_MAX_BYTES,
+                max_evaluations=128, diagnostics=[])
+
+
+def comparison(request):
+    """Build, run and open saved measured-versus-model comparisons; the engine does every step.
+
+    comparison-document: canonical document text for a document object (no evaluation).
+    comparison-run: the `sipi run` receipt of a document text (same request identity
+    as `sipi run FILE` with the returned controls).
+    comparison-open: a saved comparison document, or a receipt of one (checked, not rerun).
+    """
+    from sipi.network_comparison import NetworkComparisonDocument
+    from sipi.execution_request import SavedExecutionRequest
+    action = request['action']
+    if action == 'comparison-document':
+        if set(request) != {'action', 'document'} or not isinstance(request['document'], dict):
+            raise ValueError('A comparison document request needs only the document object.')
+        doc = NetworkComparisonDocument.from_dict(request['document'])
+        text = doc.dumps()
+        return {'engine': engine_info(), 'document_text': text, 'document': doc.to_dict(), 'controls': comparison_controls(text)}
+    if set(request) != {'action', 'text'} or not isinstance(request['text'], str):
+        raise ValueError('This comparison request needs only raw text.')
+    text = request['text']
+    if len(text.encode('utf-8')) > COMPARISON_MAX_BYTES:
+        raise ValueError('Comparison files must be UTF-8 text up to 8 MiB.')
+    def reject(value):
+        raise ValueError(f'invalid JSON constant: {value}')
+    data = json.loads(text, parse_constant=reject)
+    schema = data.get('schema') if isinstance(data, dict) else None
+    if action == 'comparison-run':
+        if schema != COMPARISON_SCHEMA:
+            raise ValueError('Choose a sipi.network-comparison/1 document.')
+        prepared = SavedExecutionRequest(text, **comparison_controls(text))
+        receipt = prepared.run()
+        return {'engine': engine_info(), 'receipt': receipt,
+                'receipt_text': json.dumps(receipt, sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False) + '\n',
+                'document_text': prepared.input_json}
+    if action != 'comparison-open':
+        raise ValueError('Unknown comparison action.')
+    if schema == COMPARISON_SCHEMA:
+        doc = NetworkComparisonDocument.loads(text)
+        return {'engine': engine_info(), 'kind': 'document', 'document_text': doc.dumps(), 'document': doc.to_dict()}
+    if schema == 'sipi.execution-receipt/1':
+        opened = receipt_open({'action': 'receipt-open', 'text': text}, max_bytes=COMPARISON_MAX_BYTES + 4*1024*1024)
+        if opened['input_schema'] != COMPARISON_SCHEMA:
+            raise ValueError('This receipt is not for a sipi.network-comparison/1 input.')
+        doc = NetworkComparisonDocument.from_dict(opened['input'])
+        return {**opened, 'kind': 'receipt', 'document_text': doc.dumps(), 'document': doc.to_dict()}
+    raise ValueError('Choose a sipi.network-comparison/1 document or a receipt of one.')
 
 
 def engine_info():
@@ -693,6 +797,10 @@ def execute(request, *, record_provider=None):
                 'document': editable.cross_section.to_dict()}
     if action == 'network-view':
         return network_view(request)
+    if action == 'network-group-delay':
+        return network_group_delay(request)
+    if action in ('comparison-document', 'comparison-run', 'comparison-open'):
+        return comparison(request)
     if action == 'receipt-open':
         return receipt_open(request)
     if action == 'catalog':
