@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
-from scipy.sparse import coo_matrix
+from scipy.sparse import coo_array
 from scipy.sparse.csgraph import connected_components
 from scipy.sparse.linalg import splu
 from galerkin.edge3d import EdgeSpace3D
@@ -66,8 +66,10 @@ class TEMNetwork3D:
 
 
 def _graph(edges, count):
-    return coo_matrix((np.ones(len(edges)), (edges[:, 0], edges[:, 1])),
-                      shape=(count, count)).tocsr()
+    # 32-bit indices: scipy < 1.12 csgraph rejects the 64-bit indices of sparse arrays.
+    edges = np.asarray(edges, dtype=np.int32)
+    return coo_array((np.ones(len(edges)), (edges[:, 0], edges[:, 1])),
+                     shape=(count, count)).tocsr()
 
 
 def _surface_geometry(nodes, faces):
@@ -120,7 +122,7 @@ def _port_mode(space, data):
     faces, nodes, signal, ground, edges, _, area, grad = data
     local_faces = np.searchsorted(nodes, faces)
     values = area[:, None, None]*(grad@grad.transpose(0, 2, 1))
-    k = coo_matrix((values.ravel(), (np.repeat(local_faces, 3, axis=1).ravel(),
+    k = coo_array((values.ravel(), (np.repeat(local_faces, 3, axis=1).ravel(),
         np.tile(local_faces, (1, 3)).ravel())), shape=(len(nodes), len(nodes))).tocsr()
     fixed = np.searchsorted(nodes, np.r_[signal, ground])
     free = np.setdiff1d(np.arange(len(nodes)), fixed)
@@ -143,7 +145,7 @@ def _port_mode(space, data):
             mass[:, e, f] = area/12*((1+(i == k))*dot(j, l)-(1+(i == l))*dot(j, k)
                 -(1+(j == k))*dot(i, l)+(1+(j == l))*dot(i, k))
     ids = edge_ids(space, faces[:, np.array(local)].reshape(-1, 2)).reshape(-1, 3)
-    boundary = coo_matrix((mass.ravel(), (np.repeat(ids, 3, axis=1).ravel(),
+    boundary = coo_array((mass.ravel(), (np.repeat(ids, 3, axis=1).ravel(),
         np.tile(ids, (1, 3)).ravel())), shape=(space.num_edges, space.num_edges)).tocsr()
     return electric, boundary
 
