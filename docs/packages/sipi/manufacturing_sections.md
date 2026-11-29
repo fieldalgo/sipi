@@ -160,3 +160,5 @@ See [broadside with an interface inside the gap](split_gap_broadside.md) for fou
 See [dual stripline](dual_stripline.md) for one signal layer of a dual stripline with three independent dielectric layers.
 
 See [microstrip over a cut-out inner plane](cutout_reference_microstrip.md) for a trace referenced to a deeper plane through an inner-plane cutout.
+
+See [grounded coplanar line with one side ground](one_sided_coplanar.md) for a board-edge or one-sided ground pour.

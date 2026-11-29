@@ -92,6 +92,7 @@ __all__ = ['split_gap_broadside_stripline', 'tapered_layered_broadside_stripline
            'conformal_coated_grounded_coplanar', 'coupled_conformal_coated_grounded_coplanar',
            'conformal_coated_unbacked_coplanar', 'coupled_conformal_coated_unbacked_coplanar',
            'dual_stripline', 'coupled_dual_stripline', 'cutout_reference_microstrip',
+           'one_sided_grounded_coplanar',
            'with_surface_mask']
 
 
@@ -1471,6 +1472,25 @@ def cutout_reference_microstrip(*, width, cutout_width, plane_width, lower_heigh
     return CrossSection(base.layers,
         [*base.traces, Trace('plane_left', -offset, pw, low, pt, ground=True),
          Trace('plane_right', offset, pw, low, pt, ground=True)], box)
+
+
+def one_sided_grounded_coplanar(*, width, gap, ground_width, substrate_height, eps_r,
+                                thickness=0.0, tan_delta=0.0, air_height=None,
+                                box_width=None, top_width=None):
+    """Surface signal with one finite coplanar ground on its right, over a ground plane.
+
+    As at a board edge or beside a one-sided ground pour: gap is the
+    bottom-edge clearance to the single rectangular ground, ground_right,
+    which shares the signal thickness; only the signal can taper. The signal
+    stays centred at x=0 and the default box is the grounded_coplanar box, so
+    the two sections share their outer domain. For a ground on the left,
+    mirror the result. Ground width and the open box need separate checks.
+    """
+    base = grounded_coplanar(width=width, gap=gap, ground_width=ground_width,
+        substrate_height=substrate_height, eps_r=eps_r, thickness=thickness,
+        tan_delta=tan_delta, air_height=air_height, box_width=box_width, top_width=top_width)
+    signal, _, right = base.traces
+    return CrossSection(base.layers, [signal, right], base.width)
 
 
 def with_surface_mask(section, *, thickness, eps_r, tan_delta=0.0, gap_fill_height=0.0):
