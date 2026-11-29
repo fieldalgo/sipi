@@ -19,6 +19,7 @@ export class LocalTransport {
     return value;
   }
   async run(input) {
+    if (input && typeof input === 'object' && '_cost' in input) { const {_cost, ...request} = input; input = request; }  // page-side cost hint only
     if (this.stopping) await this.stopping;
     if (this.closed) throw new Error('The application is closed.');
     const generation = ++this.generation;
