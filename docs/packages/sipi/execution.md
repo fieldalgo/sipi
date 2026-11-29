@@ -49,6 +49,12 @@ studies/goals, lines, networks, circuits, material fitting and other documented
 calculation inputs. Each name has the `sipi.` prefix. Project and execution-record
 output envelopes are not calculation inputs. Unknown versions, duplicate keys,
 nonfinite numbers (including exponent overflow) and non-text inputs are rejected.
+So are integers beyond the float range in numeric fields, strings with unpaired
+surrogates such as `"\ud800"`, and nesting deeper than 64 objects/arrays or 32
+arrays directly inside arrays, all with `ValueError` before any field or mesh work.
+The same parsing rules apply to `TemplateSectionDocument.loads`,
+`ImpedanceDesignDocument.loads`, `ImpedanceStudyDocument.loads`,
+`QuasistaticLineDocument.loads`, `SavedProject.loads` and `SavedExecutionRecord.loads`.
 
 ## Result contract
 

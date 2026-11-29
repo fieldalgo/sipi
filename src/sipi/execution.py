@@ -12,7 +12,7 @@ import json
 
 import numpy as np
 
-from ._validation import _unique_object, _integer, _reject_number, _float
+from ._validation import _unique_object, _integer, _reject_number, _float, _json_loads
 from .document import CrossSectionDocument
 from .template_document import TemplateSectionDocument
 from .corner_document import CornerCrossSectionDocument
@@ -375,8 +375,8 @@ def _load(text, max_input_bytes):
         raise TypeError('saved input must be JSON text')
     if len(text.encode('utf-8')) > limit:
         raise ValueError('saved input exceeds max_input_bytes')
-    data = json.loads(text, object_pairs_hook=_unique_object,
-                      parse_constant=_reject_number, parse_float=_float)
+    data = _json_loads(text, object_pairs_hook=_unique_object,
+                       parse_constant=_reject_number, parse_float=_float)
     if not isinstance(data, dict) or not isinstance(data.get('schema'), str):
         raise ValueError('saved input must be an object with a schema string')
     cls = _REGISTRY.get(data['schema'])
