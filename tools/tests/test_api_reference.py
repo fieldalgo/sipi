@@ -40,9 +40,15 @@ def _fake_module(tmp_path):
     def plain(name):
         """No quantity, so no unit is needed."""
 
+    def shaped(frequency):
+        """Returns (F, N, N) arrays; an array shape is not a unit."""
+
+    def terminal(voltage):
+        """Held at ``voltage`` (V)."""
+
     module = types.ModuleType('fake')
-    module.__all__ = ['Row', 'line', 'bare', 'plain', 'LIMIT']
-    for obj in (Row, line, bare, plain):
+    module.__all__ = ['Row', 'line', 'bare', 'plain', 'shaped', 'terminal', 'LIMIT']
+    for obj in (Row, line, bare, plain, shaped, terminal):
         obj.__module__ = 'fake'
         setattr(module, obj.__name__, obj)
     module.LIMIT = 3
@@ -56,7 +62,8 @@ def _fake_module(tmp_path):
 def test_gaps_and_rendering(tmp_path):
     module = _fake_module(tmp_path)
     found = api.entries(module, root=tmp_path)
-    assert api.gaps(found) == (['Row'], ['bare'])
+    assert api.gaps(found) == (['Row'], ['bare', 'shaped'])
+    assert {e['name']: e for e in found}['terminal']['units'] == ['V']
     by_name = {e['name']: e for e in found}
     assert by_name['line']['units'] == ['metres', 'Hz'] and by_name['line']['page'] == 'lines.md'
     assert by_name['line']['summary'] == 'A line.'
