@@ -133,3 +133,5 @@ OPENPHYSICS_REQUIRE_CROSSCHECK=1 OPENBLAS_NUM_THREADS=1 \
 네 유전체 층과 gap 내부 계면 위치는 [gap 분할 broadside](split_gap_broadside.md)를 참고하세요.
 
 유전체 세 층이 독립인 dual stripline의 한 신호층은 [dual stripline](dual_stripline.md)을 참고하세요.
+
+내층 기준면 cutout을 통해 더 깊은 기준면을 쓰는 선로는 [내층 기준면을 잘라 낸 마이크로스트립](cutout_reference_microstrip.md)을 참고하세요.

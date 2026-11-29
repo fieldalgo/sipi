@@ -290,6 +290,9 @@ from .templates import split_gap_broadside_stripline
 from .templates import dual_stripline, coupled_dual_stripline
 __all__ += ['dual_stripline', 'coupled_dual_stripline']
 
+from .templates import cutout_reference_microstrip
+__all__ += ['cutout_reference_microstrip']
+
 from .panel_shape_conductor import (PanelShapeRequest, PanelShapeSample, PanelShapeCurrentFactors,
     PanelShapeCurrentError, panel_shape_current_factors, panel_shape_conductor_loss_by_boundary)
 
