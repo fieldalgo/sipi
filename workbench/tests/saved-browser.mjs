@@ -60,7 +60,11 @@ try {
   const found=spawnSync('which',['chromium','google-chrome','chromium-browser'],{encoding:'utf8'});
   const chrome=process.env.CHROME || found.stdout?.trim().split('\n')[0];
   assert.ok(chrome,'Chrome/Chromium is required');
-  const browser=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--disable-background-networking','--no-first-run','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});owned.push(browser);
+  // Chromium drops a non-ASCII path given to DOM.setFileInputFiles (no change
+  // event) under a POSIX/C locale, as in bare Linux containers; give it UTF-8.
+  const utf8=/utf-?8/i.test(process.env.LC_ALL||process.env.LC_CTYPE||process.env.LANG||'');
+  const browserEnv=process.platform==='linux'&&!utf8?{...process.env,LC_ALL:'C.UTF-8'}:process.env;
+  const browser=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--disable-background-networking','--no-first-run','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore',env:browserEnv});owned.push(browser);
   const port=await until(async()=>{try{return (await readFile(join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0];}catch{return null;}},'browser launch');
   const targets=await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
   cdp=new CDP(targets.find(target=>target.type==='page').webSocketDebuggerUrl);
@@ -87,7 +91,7 @@ try {
     await cdp.evaluate('document.querySelector("#example").click()');
     assert.deepEqual(await cdp.evaluate('JSON.parse(document.querySelector("#input-text").value)'),expected);
     assert.equal(await cdp.evaluate('document.querySelector("#output").hidden && document.querySelector("#save-result").disabled && document.querySelector("#material-results").hidden'),true);
-    assert.equal(await cdp.evaluate('document.querySelector("#characteristic").checked || document.querySelector("#modes").checked'),false);
+    assert.equal(await cdp.evaluate('document.querySelector("#characteristic").checked || document.querySelector("#modes").checked || document.querySelector("#accuracy").checked'),false);
   }
   async function checkResultView(out) {
     const failed=out.status==='failed' && ['sipi.impedance-design/1','sipi.impedance-design/2','sipi.impedance-design/3'].includes(out.input.schema);
@@ -372,6 +376,24 @@ try {
   await cdp.evaluate(`document.querySelector('#modes').checked=true;document.querySelector('#modes').dispatchEvent(new Event('change'));`);
   result=await calculate();assert.equal(result.status,'complete');assert.equal(result.result.diagnostics.modes.status,'failed');
   assert.equal(await cdp.evaluate('document.querySelector("#diagnostic-status").hidden'),false);
+  // Optional accuracy estimate: Run analysis only; Check still works, a record is refused.
+  await input(cases.section);
+  await cdp.evaluate(`for(const id of ['modes','accuracy']){const box=document.querySelector('#'+id);box.checked=id==='accuracy';box.dispatchEvent(new Event('change'));}`);
+  await cdp.evaluate('document.querySelector("#check").click()');
+  await until(()=>cdp.evaluate('!document.querySelector("#check").disabled && !document.querySelector("#save-input").disabled'),'check with accuracy selected');
+  await cdp.evaluate('document.querySelector("#record").click()');
+  await until(async()=>(await status()).startsWith('The accuracy estimate runs with Run analysis'),'accuracy record refusal');
+  result=await calculate();
+  const expectedAccuracy=cases.section_accuracy;
+  assert.equal(result.status,'complete');assert.deepEqual(result.input,expectedAccuracy.input);
+  assert.equal(result.result.accuracy.status,'complete');
+  assert.equal(result.result.accuracy.box_truncation.status,'not-applicable');
+  assert.deepEqual(result.result.accuracy.discretization.mesh,expectedAccuracy.result.accuracy.discretization.mesh);
+  for (const [key,q] of Object.entries(expectedAccuracy.result.accuracy.discretization.quantities))
+    for (const field of ['value','refined','estimated_error_relative'])
+      assert.ok(Math.abs(result.result.accuracy.discretization.quantities[key][field]-q[field])<=1e-9*Math.max(1,Math.abs(q[field])),key+' '+field);
+  assert.equal(result.result.accuracy.discretization.quantities.z0.value,result.result.z0_ohm);
+  assert.equal(await cdp.evaluate('document.querySelector("#diagnostic-status").hidden'),true);
   await cdp.evaluate('document.querySelector("#example-choice").value="rlc";document.querySelector("#example-choice").dispatchEvent(new Event("change"));document.querySelector("#example").click();document.querySelector("#run").click();document.querySelector("#cancel").click()');
   await until(async()=>(await status()).startsWith('Calculation cancelled'),'cancel pending start');
   assert.equal(await cdp.evaluate('document.querySelector("#output").hidden'),true);
@@ -393,7 +415,7 @@ try {
   assert.deepEqual(errors,[]);assert.deepEqual(remoteRequests,[]);
   await writeFile(join(output,'report.json'),JSON.stringify({status:'passed',mode:webRoot?'browser-worker':'local-native',
     externalRequests:remoteRequests,errors,workerTargets,capacitance3d,materialGoals,materialBatch,checks:['material result cells match exact execution with display rounding','malformed display fallback and inert hostile labels','summary clears on edits, cancellation and stale completion','six canonical examples, explicit load and keyboard selection','busy/closed example controls','raw duplicate rejection','canonical input download','RLC native S within 1e-12',
-      'result download','constant/Debye material goals, selected models, refinement and exports','pair material goal and complete/incomplete material studies with exports','fixed-mesh 3D C/energy/charge and export','Unicode file input','incomplete study','refined target failure history','optional diagnostic failure',
+      'result download','constant/Debye material goals, selected models, refinement and exports','pair material goal and complete/incomplete material studies with exports','fixed-mesh 3D C/energy/charge and export','Unicode file input','incomplete study','refined target failure history','optional diagnostic failure','optional accuracy estimate',
       'pending-start cancellation and restart','stale completion rejection','mobile width','shutdown']},null,2));
   console.log('Saved analysis browser acceptance passed.');
 } catch(error) {
