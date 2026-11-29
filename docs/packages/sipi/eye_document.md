@@ -45,7 +45,7 @@ of the experimental function each field becomes.
 | `analysis` | `bit_eye` | `null` or `{"voltage_bins": 2..1024, "block_bits"}` | `bit_eye` |
 | | `statistical_eye` | `null` or `{"target_ber", "noise_sigma_v", "rj_ui", "dj_ui", "sj_ui", "voltage_bins", "isi_oversample"}` | `statistical_eye` |
 | | `mask` | optional, absent unless used: `{"shape": {"kind": "hexagon", "width_ui", "height_v", "flat_ui"} or {"kind": "polygon", "points": [[ui, v], ...]}, "centre_ui"}`; applied to every requested eye | `EyeMask`, `mask_centre_ui` |
-| | `equalization_search` | optional, absent unless used: `{"ctle_dc_gain_db": [..] or null, "ffe": [{"taps", "main"}, ...] or null, "objective": "peak-distortion" or "statistical"}`; a gain list needs `rx.ctle`, the statistical objective needs `statistical_eye`, at most 256 candidates, no aggressors yet. The best setting replaces the CTLE gain and FFE for every eye | `search_equalization` |
+| | `equalization_search` | optional, absent unless used: `{"ctle_dc_gain_db": [..] or null, "ffe": [{"taps", "main"}, ...] or null, "objective": "peak-distortion" or "statistical"}`; a gain list needs `rx.ctle`, the statistical objective needs `statistical_eye`, at most 256 candidates; aggressors are re-equalized with each candidate (every lane shares the CTLE and FFE), so crosstalk is part of the objective. The best setting replaces the CTLE gain and FFE for every eye | `search_equalization` |
 | `budgets` | `max_waveform_samples` | at most 2^25; `bits*samples_per_ui` and `window_ui*samples_per_ui` must fit | |
 | | `max_seconds` | (0, 3600]; measured from the start of the analysis (extraction included), checked between bit blocks and statistical phases | `max_seconds` |
 
@@ -73,8 +73,12 @@ reports `edge_jitter_eye`. Edge k into symbol k moves by
 `rj_ui*z_k + dj_ui/2*s_k + sj_ui*sin(2 pi sj_frequency_hz k/bit_rate_bps)` UI,
 where `z_k` are `numpy.random.default_rng(seed).standard_normal(n)` and then
 `s_k = 2*rng.integers(0, 2, n) - 1` from the same generator: the same seed
-gives the same eye. FFE is applied to the symbol levels, the DFE weights are
-those of the other eyes, and aggressors are not yet allowed. The cost is
+gives the same eye. FFE is applied to the symbol levels and the DFE weights
+are those of the other eyes. Aggressors carry no jitter: a synchronous one is
+superposed exactly on the same pattern-period grid (its symbol count must
+divide the victim's, so that one victim period is a steady state); a
+free-running one (`bit_rate_bps`) is evaluated at the victim sample times as
+in the bit eye. The cost is
 (symbols) x (symbols x samples_per_ui / 2) exponentials, limited to 2^30
 before work (PRBS7 to PRBS11 fit; PRBS15 does not).
 
@@ -221,23 +225,36 @@ peak is `tracemalloc`:
 | Exact edge jitter, PRBS9 (511 symbols) | 0.10 s | 42.5 MB | 0.12 s | 1.2 |
 | Exact edge jitter, PRBS11 (2047 symbols) | 1.84 s | 44.2 MB | 1.83 s | 1.0 |
 | Equalization search, 64 candidates, worst-case objective | 0.021 s | 0.45 MB | 0.046 s | 2.2 |
+| Exact edge jitter, PRBS9, with a synchronous aggressor | 0.11 s | 42.5 MB | 0.13 s | 1.2 |
+| Exact edge jitter, PRBS9, with a free-running aggressor (0.77x rate) | 0.12 s | 42.5 MB | 0.13 s | 1.1 |
+| Equalization search, 64 candidates, with an aggressor | 0.11 s | 0.53 MB | 0.23 s | 2.1 |
+| NRZ bit eye, PRBS15, non-convex (I-beam) mask | 0.072 s | 13.3 MB | 0.129 s | 1.8 |
 | NRZ bit eye, 2^20 bits (stage-1 measurement) | 1.8 s | 21 MB | | |
 
 The statistical cost grows with the number of non-negligible cursors and
 the fine ISI grid; the edge-jitter cost with symbols squared. These numbers
 come from one container and are a guide for cost tiers, not guarantees.
 
-## Unsupported combinations
+## Combinations
 
-| Combination | Status | Message says |
-|---|---|---|
-| `tx.edge_jitter` with aggressors | rejected before work | the exact waveform covers the victim pattern only; use edge jitter without aggressors, or aggressors with statistical `rj_ui`/`dj_ui`/`sj_ui` |
-| `equalization_search` with aggressors | rejected before work | candidates would need re-equalized aggressors; search without them, then write the chosen setting into a document with aggressors |
-| edge jitter over more than 2^30 edge-frequency terms (PRBS15) | rejected before work | use a shorter pattern |
-| CTLE gain search without `rx.ctle` | rejected | it needs fz/fp1/fp2 |
-| statistical objective without `statistical_eye` | rejected | it needs the statistical settings |
-| mask without any eye | rejected | it needs a bit or statistical eye |
-| non-convex masks | rejected | convex polygon strictly containing the centre |
+Classified as (A) exactly defined and checked against enumeration, closed
+forms or an independent path, (B) needing a modelling choice, (C) beyond the
+cost budget. (A) is supported; (B) and (C) are rejected before work with the
+reason in the message.
+
+| Combination | Class | Status | Check or message |
+|---|---|---|---|
+| `tx.edge_jitter` with synchronous aggressors | A | supported; aggressor symbols must divide the victim's | zero jitter equals the bit eye with the aggressor (1e-15 level) |
+| `tx.edge_jitter` with free-running aggressors | A | supported | zero jitter equals the bit eye; with RJ, closed-form steps/boxes within 1.4e-4 V (aggressor interpolation) |
+| `equalization_search` with aggressors | A | supported, aggressors re-equalized per candidate | each candidate equals a document with that setting written in, exactly |
+| non-convex (simple polygon) masks | A | supported, even-odd rule | counts equal ray casting; margins to 1e-12 |
+| synchronous aggressor whose symbols do not divide the victim's, with edge jitter | B | rejected | no steady state over one victim period; repeat or shorten its pattern, or give it `bit_rate_bps` |
+| aggressor transmitter jitter | B | not modelled (aggressors carry no jitter) | needs a jitter model for each lane |
+| CTLE gain search without `rx.ctle` | B | rejected | it needs fz/fp1/fp2 |
+| statistical objective without `statistical_eye` | B | rejected | it needs noise, jitter and target BER |
+| mask without any eye | B | rejected | nothing to judge |
+| edge jitter over more than 2^30 edge-frequency terms (PRBS15) | C | rejected before work | use a shorter pattern |
+| self-intersecting masks, masks with holes | - | rejected | one simple polygon containing the centre |
 
 ## Status
 
