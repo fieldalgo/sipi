@@ -23,8 +23,10 @@ reported, never repaired.
   starting value), PRBS or explicit bits, offset in victim UI and swing. Without
   their own bit rate they are synchronous (offset a whole number of samples);
   with one they run asynchronously. Combinations the engine does not support yet
-  (an equalization search or edge jitter with aggressors) are not blocked by the
-  page: the engine refuses them and its message is shown as written.
+  (for example edge jitter with a synchronous aggressor whose symbol count does
+  not divide the victim's) are not blocked by the page: the engine refuses them
+  and its message is shown as written. An equalization search and edge jitter
+  work with aggressors.
 - **Signal**: bit rate, NRZ or PAM4 (Gray-coded levels; the inner level is 1/3
   for equal spacing, other values model level mismatch), samples per UI, PRBS
   (order and optional length) or explicit bits, peak-to-peak swing.
@@ -41,8 +43,8 @@ reported, never repaired.
     edges with a seed; the engine moves every edge exactly and adds an
     edge-jitter eye (same seed, same eye). This differs from the statistical
     eye's RJ/DJ/SJ, which move the sampling instant.
-  - *Eye mask*: a hexagon (width, height, flat top) or a convex polygon of
-    "UI, mV" points, centred at a phase from the main cursor and at each eye's
+  - *Eye mask*: a hexagon (width, height, flat top) or a simple polygon of
+    "UI, mV" points (non-convex shapes allowed, edges must not cross), centred at a phase from the main cursor and at each eye's
     level midpoint; the engine reports, for the bit eye and the statistical eye
     (each PAM4 eye), the centre, the bit-eye violations, the margin and
     pass/fail, and the page draws the mask on both maps.
