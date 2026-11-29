@@ -130,11 +130,16 @@ def test_missing_dc_extrapolation_is_noted_and_differs_from_scikit_rf():
     ours = tdr(without, 'near:s', t20_80=20e-12, dt=1e-12, duration=10e-9, pre_time=5e-9,
                band_taper=0., dc='extrapolate')
     true = tdr(net, 'near:s', t20_80=20e-12, dt=1e-12, duration=10e-9, pre_time=5e-9, band_taper=0.)
-    # The eye engine extends |S| linearly from the first two samples: 0.0425 here, while the
-    # true DC reflection of this lossless line into 50 ohm is 0; scikit-rf's linear
-    # extrapolate_to_dc gives 4.6e-4. The step shifts by that DC error.
-    assert any('DC extrapolated to 0.0425' in note for note in ours.notes)
-    assert np.max(np.abs(ours.values - true.values)) == pytest.approx(.0425, rel=.01)
+    # The eye engine fits Re S = a + b f^2 through the first two delay-removed samples
+    # (0.1 and 0.2 GHz): 0.0303 here (the earlier magnitude-linear rule gave 0.0425), while
+    # the true DC reflection of this lossless line into 50 ohm is 0; scikit-rf's linear
+    # extrapolate_to_dc gives 4.6e-4. The data start at a fifth of the 0.5 GHz reflection
+    # ripple, where no two-sample rule recovers DC; samples 2-3 give a DC 0.133 away, so the
+    # unreliable-DC note asks for a 0 Hz sample. The step shifts by that DC error.
+    assert any('DC extrapolated to 0.030318' in note for note in ours.notes)
+    assert any(note.startswith('DC extrapolation is unreliable') and '0.133 apart' in note
+               for note in ours.notes)
+    assert np.max(np.abs(ours.values - true.values)) == pytest.approx(.0303, rel=.01)
     reference = skrf.Network(frequency=skrf.Frequency.from_f(without.frequency, unit='hz'),
                              s=without.s[:, :1, :1], z0=50).extrapolate_to_dc(kind='linear')
     assert abs(reference.s[0, 0, 0]) < 1e-3

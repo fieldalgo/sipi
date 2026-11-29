@@ -55,8 +55,12 @@ its highest frequency, `samples_per_ui/(2*unit_interval)`.
    remaining phase between neighbouring samples;
 2. `dc='given'` requires a 0 Hz sample and uses its real part (a nonzero
    imaginary part is dropped and noted). `dc='extrapolate'` requires data
-   without 0 Hz and extends the magnitude linearly from the first two samples,
-   with the sign of the first sample's real part. The value is noted;
+   without 0 Hz. A real impulse has an even real part, so the real part of
+   the first two delay-removed samples is fitted by a + b f^2 and
+   DC = a = (f1^2 x0 - f0^2 x1)/(f1^2 - f0^2). The value is noted. When
+   samples 2 and 3 give a DC more than `DC_SPREAD_NOTE = 1e-3` away, a note
+   says the extrapolation is unreliable and asks for a 0 Hz sample; a DC
+   beyond max(1, max |H|) in magnitude is clipped with a note;
 3. interpolates the real and imaginary parts linearly, applies a raised-cosine
    window over the top `band_taper` fraction of the data band, sets zero above the
    data band and re-applies the delay. Out-of-band data is not invented, and
@@ -66,6 +70,29 @@ its highest frequency, `samples_per_ui/(2*unit_interval)`.
 
 The result holds `transfer`, `fitted_delay` [s], `data_band` and `nyquist`
 [Hz], `dc_value`, `dc_method` and `notes`.
+
+The DC rule was chosen from closed forms at 0 Hz (lines of 30–100 ohm in
+50 ohm, 0.5–2.5 ns, with and without loss; a 1 nH series inductor; a 1 pF
+shunt capacitor; a coupled pair) with data from 10 MHz in 10 MHz steps.
+The earlier rule extended |H| linearly with the sign of the first real
+part. It suits a monotonic S21 but bends wrongly where a reflection passes
+near 0: its DC error was -2.5e-3 to -1.7e-2 for lossy-line S11 and up to
+1.5e-3 for S21. The even real-part fit gave 1.3e-6 to 7.3e-5 for S11 and
+1.2e-7 to 1.6e-5 for S21; series L and shunt C, 3e-13 and 2e-11. Complex
+linear extrapolation (-8e-4 to -7.7e-3) and scikit-rf's magnitude-and-phase
+rule (like the earlier rule, except 1.5e-10 for lossless S11) did worse.
+A first sample's noise reaches DC with gain 1.37 against 2.24 for the
+linear rules. When the data start at a sizeable part of a reflection
+ripple period (the 1 ns, 60 ohm line from 0.1 GHz in 0.1 GHz steps), no
+two-sample rule recovers DC: errors were 1e-3 to 4e-2 for every rule
+(this one 3.0e-2 for S11). There the DC from samples 2-3 differs by 0.133,
+and the note asks for a 0 Hz sample. While the data resolve the ripple,
+that spread was about 8 times the true error; much coarser data can alias
+it small, so 0 Hz data stays the reliable input. The fit assumes Re H is
+smooth (even) at 0 Hz. A resistance growing as sqrt(f) down to DC is not:
+on a closed-form line with R = R0 + Rs sqrt(f) both the earlier rule and
+this one missed DC by 1e-3 to 5e-2 (this one about 1.4 times more), with
+the unreliable-DC note in most cases. Give such channels a 0 Hz sample.
 
 When extrapolated data start at f0 above `EXTRAPOLATED_BAND_WARNING = 0.02`
 of the symbol rate (f0 * unit interval), a note says that [0, f0] is
@@ -163,8 +190,9 @@ with roughly ten times margin:
 |---|---|---|---|
 | Lossless matched line, pulse | delayed Gaussian-filtered rectangle | 1.0e-15 | 1e-14 |
 | 25/150 ohm mismatched line, on grid | reflection series | 5.9e-14 | 1e-12 |
-| Same, resampled from 1 MHz data without DC | reflection series; second order in spacing | 9.6e-7 | 2e-6 |
-| Lossy line, extrapolated vs given DC (2 MHz data) | same data with DC | 3.2e-8 | 1e-7 |
+| Same, resampled from 1 MHz data without DC | reflection series; second order in spacing | 1.10e-6 | 2e-6 |
+| Lossy line, extrapolated vs given DC (2 MHz data) | same data with DC | 1.65e-12 | 1e-7 |
+| S11 and S21 DC, 30–80 ohm lines in 50 ohm, 10 MHz..20 GHz data | closed form at 0 Hz | 1.2e-7..7.3e-5 | 10 x measured |
 | RC (shunt C between 100 ohm ends) | Gaussian-filtered RC closed form (erfc) | 2.2e-16 | 1e-14 |
 | RC 50 % pulse width, 64 samples/UI | closed form on a fine grid | 5e-7 UI | 5e-6 UI |
 | Impulse vs `periodic_impulse` and `periodic_response` | existing periodic transform, odd grid | 4.9e-17 | 1e-15 |
@@ -210,8 +238,8 @@ references. scikit-rf conventions that differ from `TimeGrid`:
 | Step S21, trapezoid rule written out over the full period | 0.0 | 1e-14 |
 | `ntwk1.s2p` extended to DC by scikit-rf, same input: resampled S21 | 1.6e-16 | 1e-14 |
 | Same, impulse S21 by lag | 2.5e-17 | 1e-14 |
-| `ntwk1.s2p` DC: SIPI 0.963161 vs scikit-rf 0.963159 (both linear from 1 GHz) | 2.5e-6 | reported |
-| Impulse change from that DC difference (peak 0.54) | 8.6e-5 | reported |
+| `ntwk1.s2p` DC: SIPI 0.952118 (even real-part fit) vs scikit-rf 0.963159 (magnitude and phase linear), both from 1 GHz | 1.1e-2 | reported |
+| Impulse change from that DC difference (peak 0.54) | 5.8e-4 | reported |
 
 The gates have the measured 0.0 or 1e-16 level plus room for one rounding
 per sample; they are not loosened to make a case pass.
@@ -238,19 +266,21 @@ cause of each warning:
 | File, rate, 20–80 % rise | Status, time | Warning | Value | Cause |
 |---|---|---|---|---|
 | `ntwk1.s2p`, 2.5 Gb/s, 100 ps | complete, 0.04 s | data start at 1 GHz (0.4 of the symbol rate) | | 0–1 GHz has no data and is filled by linear extrapolation from 1 and 1.1 GHz |
-| | | precursor area | 3.0e-3 | the same filled band |
-| | | window tail | 1.23e-8 | slow tail of the same filled low band |
+| | | precursor area | 8.8e-4 | the same filled band |
 | | | band edge | 0.002 | data stop at 10 GHz while a 100 ps rise still passes 0.2 % there |
 | `line.s2p`, 50 Gb/s, 10 ps | complete, 0.07 s | data start at 75 GHz (1.5 of the symbol rate) | | 0–75 GHz has no data; a waveguide passes nothing below cutoff |
-| | | precursor area | 8.6e-3 | the same invented band |
-| | | window tail | 7.9e-7 | 1.28 ns window shorter than 1/spacing = 5.7 ns (also a note) |
-| | | band edge | 0.00105 | data stop at 110 GHz |
+| | | precursor area | 1.9e-2 | the same invented band |
+| | | window tail | 9.4e-7 | 1.28 ns window shorter than 1/spacing = 5.7 ns (also a note) |
+| | | band edge | 0.0041 | data stop at 110 GHz |
 
-The `ntwk1.s2p` eye is 0.378 V (bit eye, width 0.998 UI) and 0.363 V
-(statistical, 1e-12). The `line.s2p` run completes with a 0.27 V eye, but
-the result has no physical meaning: the band below 75 GHz is invented by
-DC extrapolation, which the extrapolated-band warning states. Its other
-numbers did not change when that warning was added. There is no
+The `ntwk1.s2p` eye is 0.378 V (bit eye, width 0.999 UI) and 0.360 V
+(statistical, 1e-12). With the earlier magnitude-linear DC rule it was
+0.378 V and 0.363 V, with precursor 3.0e-3 and a window-tail warning
+(1.23e-8); the even fit removed that warning (5.6e-9). The `line.s2p` run
+completes with a 0.07 V eye (0.27 V with the earlier rule), and neither has
+physical meaning: the band below 75 GHz is invented by DC extrapolation,
+which the extrapolated-band warning states, and the unreliable-DC note
+appears (samples 2-3 give a DC 2.6e-3 away). There is no
 measured-channel validation yet: the distribution has no measured four-port
 or two-port baseband channel.
 

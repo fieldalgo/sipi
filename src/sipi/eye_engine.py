@@ -27,7 +27,7 @@ __all__ = ['TimeGrid', 'TerminatedTransfer', 'terminated_transfer', 'network_inp
            'pulse_response', 'CausalityReport', 'causality_report',
            'ModeConversion', 'mode_conversion',
            'PRECURSOR_AREA_WARNING', 'WINDOW_TAIL_WARNING', 'PASSIVITY_WARNING',
-           'EXTRAPOLATED_BAND_WARNING', 'extrapolated_band_message']
+           'EXTRAPOLATED_BAND_WARNING', 'extrapolated_band_message', 'DC_SPREAD_NOTE']
 
 # A Gaussian with 20-80 % rise t has sigma = t/(2*z80), z80 = Phi^-1(0.8).
 _Z80 = 0.8416212335729143
@@ -50,6 +50,14 @@ PASSIVITY_WARNING = 1e-9
 # 16 Gb/s) except one field pair at 0.1; the bundled scikit-rf examples sit at
 # 0.4 (1-10 GHz data, 2.5 Gb/s) and 1.5 (75-110 GHz waveguide, 50 Gb/s).
 EXTRAPOLATED_BAND_WARNING = 2e-2
+# DC extrapolation: Re H(f) of a real impulse is even, so a + b f^2 through
+# the first two delay-removed samples gives DC. On lines (30-100 ohm, 0.5-2.5
+# ns, with and without loss) and lumped L/C its error was 1e2..1e4 times below
+# the earlier magnitude-linear rule for S11 and S21 alike. The DC from samples
+# 2-3 differed from it by about 8 times the true error while the data resolve
+# the reflection ripple; a spread above this is noted (true error about 1e-4
+# or more). Much coarser data can alias the spread small: give 0 Hz.
+DC_SPREAD_NOTE = 1e-3
 
 
 def _readonly(value, dtype=float):
@@ -289,6 +297,11 @@ class ResampledTransfer:
     notes: tuple[str, ...]
 
 
+def _even_dc(fa, fb, xa, xb):
+    """DC of Re H = a + b f^2 through (fa, xa) and (fb, xb)."""
+    return float((fb*fb*xa-fa*fa*xb)/(fb*fb-fa*fa))
+
+
 def extrapolated_band_message(first_frequency, unit_interval):
     """The note for data starting at ``first_frequency`` [Hz] above
     ``EXTRAPOLATED_BAND_WARNING`` of the symbol rate, else None."""
@@ -309,9 +322,13 @@ def resample_transfer(frequency, transfer, grid: TimeGrid, *, dc,
        less than half a turn of residual phase between neighbouring samples.
     2. DC: ``dc='given'`` requires a 0 Hz sample and uses its real part (a
        nonzero imaginary part is dropped with a note). ``dc='extrapolate'``
-       requires no 0 Hz sample; the magnitude is extended linearly from the
-       first two delay-removed samples (clipped at 0) with the sign of the first
-       sample's real part, and the value is recorded in a note.
+       requires no 0 Hz sample. A real impulse has an even real part, so the
+       real part of the first two delay-removed samples is fitted by
+       a + b f^2 and DC is a = (f1^2 x0 - f0^2 x1)/(f1^2 - f0^2); the value
+       is noted. A note says when samples 2-3 give a DC more than
+       ``DC_SPREAD_NOTE`` away (the data start too high for the reflection
+       ripple), and a DC beyond max(1, max |H|) in magnitude is clipped
+       with a note.
     3. Interpolate real and imaginary parts linearly, multiply by a raised
        cosine over the top ``band_taper`` fraction of the data band (0 disables
        it), set zero above the data band, and re-apply the delay.
@@ -359,10 +376,22 @@ def resample_transfer(frequency, transfer, grid: TimeGrid, *, dc,
     else:
         if f[0] == 0:
             raise ValueError("dc='extrapolate' needs data without a 0 Hz sample; use dc='given'")
-        m0, m1 = abs(removed[0]), abs(removed[1])
-        dc_value = float(np.copysign(max(m0-(m1-m0)*f[0]/(f[1]-f[0]), 0.), removed[0].real))
+        x = removed.real
+        dc_value = _even_dc(f[0], f[1], x[0], x[1])
         notes.append(f'DC extrapolated to {dc_value:.6g} from the first samples at '
                      f'{f[0]:.6g} and {f[1]:.6g} Hz')
+        if len(f) > 2:
+            spread = abs(dc_value-_even_dc(f[1], f[2], x[1], x[2]))
+            if spread > DC_SPREAD_NOTE:
+                notes.append(f'DC extrapolation is unreliable: samples 1-2 and 2-3 give DC values '
+                             f'{spread:.3g} apart (the data start too high to resolve the response near DC); '
+                             'provide a 0 Hz sample')
+        bound = max(1., float(np.max(np.abs(h))))
+        if abs(dc_value) > bound:
+            clipped = float(np.copysign(bound, dc_value))
+            notes.append(f'extrapolated DC {dc_value:.6g} exceeds {bound:.6g} in magnitude; '
+                         f'clipped to {clipped:.6g}')
+            dc_value = clipped
         if extrapolated_band_message(f[0], grid.unit_interval):
             notes.append(extrapolated_band_message(f[0], grid.unit_interval))
         fx, rx = np.concatenate(([0.], f)), np.concatenate(([dc_value], removed))

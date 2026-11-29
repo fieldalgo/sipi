@@ -249,9 +249,13 @@ Conventions that differ and are accounted for:
   and orders d1, d2, c1, c2, the same as `LineNetwork.mixed_mode` for
   near+, near−, far+, far−; S agrees within 4.4e-16 and the references are
   100/100/25/25 Ω.
-- **Missing DC.** Not part of the matched comparison. The eye engine extends
-  |S| linearly from the first two samples; for the 60 Ω line without its 0 Hz
-  sample that gave a DC reflection of 0.0425 (true 0, scikit-rf's linear
-  `extrapolate_to_dc` 4.6e-4), which shifts the whole step by about 0.0425.
-  The note names the extrapolated value; provide a 0 Hz sample for TDR.
+- **Missing DC.** Not part of the matched comparison. The eye engine fits
+  the real part of the first two delay-removed samples by a + b f^2
+  ([details](eye_engine.md)); for the 60 Ω line without its 0 Hz sample
+  (data from 0.1 GHz, a fifth of its 0.5 GHz reflection ripple) that gave a
+  DC reflection of 0.0303 (true 0; the earlier magnitude-linear rule 0.0425;
+  scikit-rf's linear `extrapolate_to_dc` 4.6e-4), which shifts the whole
+  step by about 0.0303. No two-sample rule recovers DC from data this
+  coarse: samples 2-3 give a DC 0.133 away, and a note says the
+  extrapolation is unreliable. Provide a 0 Hz sample for TDR.
 
