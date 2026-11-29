@@ -103,8 +103,8 @@ build a valid section for every template; they are not a supplier stack-up.
   for symmetric pairs, and the forward differential impedance (Ic = 0) for
   unequal and broadside-type pairs. It is the quasi-static, lossless result of the
   same document that **Save design** writes, so automatic boxes follow its
-  version (v2 for new designs). Width searches and studies remain limited to the
-  guided forms; the catalog does not apply their search or mesh policies.
+  version (v2 for new designs). Width searches and studies are offered only for
+  the 48 templates with a guided form, with those forms' policies (below).
 - **Check geometry** builds the section without a field solve and draws a
   schematic; the calculation box extends beyond it.
 - **Save design** and **Open design** use `sipi.template-section/2` (or keep
@@ -121,6 +121,40 @@ summary and impedance quantity), `catalog-document`, `catalog-open` and
 48 workbench forms. Check with `node --test workbench/tests/catalog.test.mjs`,
 `node workbench/tests/catalog-browser.mjs STAGED_DIR` and
 `python -m pytest -q workbench/tests/test_catalog.py`.
+
+### Find a value, tolerance studies and computer results
+
+For the 48 cross-sections that have a guided workbench form, the catalog view
+adds three tools. Other registered templates say plainly that only **Calculate**
+is available until their search and study policies are validated.
+
+- **Find a value** searches the width (for unequal pairs, the chosen left or
+  right width) between explicit bounds for a target impedance. It uses the
+  workbench's reviewed search for that template: the initial and a separately
+  refined result must both meet the tolerance, within the existing 32-evaluation,
+  300,000-point and five-minute limits. Bounds that do not bracket the target
+  fail with the search history. **Use this value** writes the found value into
+  the form; calculate again for a result.
+- **Tolerance study** varies one input (sweep) or one or two inputs (corners,
+  independent uniform samples) from the reviewed set for that template, with the
+  nominal resolved mesh for every sample. Failed samples stay in the table and
+  withhold the summary; uniform samples do not certify manufacturing yield.
+  **Export study** downloads the request and complete reply.
+- Searches and studies run on the engine's resolved parameters of the current
+  design, so automatic boxes are the ones recorded in its document version.
+- On a phone or other constrained device neither starts; the shell saves the
+  search as a document for a computer (`sipi run FILE --output result.json`).
+- **Result from a computer** opens that `sipi.execution-receipt/1` without
+  running it. The adapter's `receipt-open` recomputes the request identity from
+  the receipt's own input and controls and reports whether the identity, input
+  hash and execution input agree; an edited receipt is shown with a warning and
+  its value cannot be applied. A consistent search result for the current
+  template can be applied with **Use this value**.
+
+Check with `node --test workbench/tests/catalog-tools.test.mjs`,
+`node workbench/tests/catalog-browser.mjs STAGED_DIR`,
+`node workbench/tests/catalog-tools-browser.mjs STAGED_DIR` (with a real engine it
+runs two width searches) and `python -m pytest -q workbench/tests/test_receipt_open.py`.
 
 ## Checks
 

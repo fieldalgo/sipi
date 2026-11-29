@@ -88,8 +88,8 @@
 - **Calculate impedance**는 그 템플릿에 양식이 쓰는 값을 보여 준다. 단선은 특성 임피던스,
   대칭 쌍은 차동·공통 임피던스, 비대칭·broadside 계열 쌍은 정방향 차동 임피던스(Ic = 0)다.
   **Save design**이 쓰는 바로 그 문서의 준정적·무손실 결과이므로 자동 상자는 문서 버전을
-  따른다(새 설계는 v2). 선폭 찾기와 연구는 계속 안내 양식에만 있으며, 카탈로그는 그 탐색·메시
-  정책을 적용하지 않는다.
+  따른다(새 설계는 v2). 선폭 찾기와 연구는 안내 양식이 있는 48개 템플릿에만, 그 양식의 정책으로
+  제공한다(아래).
 - **Check geometry**는 전계 풀이 없이 단면을 만들고 개략도를 그린다. 계산 상자는 그림보다 넓다.
 - **Save design**과 **Open design**은 `sipi.template-section/2`를 쓴다(연 버전 1 파일은 `/1`
   유지). 연 뒤 고치지 않은 값은 파일의 정확한 수 그대로 저장한다. 입력을 고치면 결과가
@@ -103,6 +103,35 @@
 workbench 양식은 바꾸지 않는다. `node --test workbench/tests/catalog.test.mjs`,
 `node workbench/tests/catalog-browser.mjs STAGED_DIR`,
 `python -m pytest -q workbench/tests/test_catalog.py`로 확인한다.
+
+### 값 찾기, 공차 연구, 컴퓨터 결과
+
+안내 workbench 양식이 있는 48개 단면에서는 카탈로그 화면에 도구 세 가지가 더해진다.
+다른 등록 템플릿은 탐색·연구 정책이 검증될 때까지 **Calculate**만 쓸 수 있다고 분명히
+표시한다.
+
+- **Find a value**는 명시한 범위 안에서 목표 임피던스가 되는 선폭(비대칭 쌍은 고른 왼쪽
+  또는 오른쪽 선폭)을 찾는다. 그 템플릿에 대해 검토된 workbench 탐색을 쓴다. 처음 결과와
+  따로 세분한 결과가 모두 허용오차를 만족해야 하며, 기존 32회 평가·300,000점·5분 한계가
+  그대로다. 범위가 목표를 감싸지 않으면 탐색 이력과 함께 실패한다. **Use this value**는 찾은
+  값을 양식에 넣으며, 결과는 다시 계산해야 한다.
+- **Tolerance study**는 그 템플릿에 검토된 입력 중 하나(sweep) 또는 한두 개(corners,
+  독립 균등 표본)를 바꾸며, 모든 표본에 공칭 메시를 쓴다. 실패 표본은 표에 남고 요약은
+  보류된다. 균등 표본은 제조 수율을 보증하지 않는다. **Export study**는 요청과 전체 응답을
+  내려받는다.
+- 탐색과 연구는 현재 설계의 엔진 확정 매개변수로 실행하므로 자동 상자는 문서 버전에
+  기록된 상자다.
+- 휴대폰 등 제약 기기에서는 둘 다 시작하지 않고, 껍데기가 탐색을 컴퓨터용 문서로 저장한다
+  (`sipi run FILE --output result.json`).
+- **Result from a computer**는 그 `sipi.execution-receipt/1`을 다시 실행하지 않고 연다. 어댑터의
+  `receipt-open`은 영수증 자신의 입력과 제어값으로 요청 ID를 다시 계산해 ID·입력 해시·실행
+  입력이 일치하는지 알린다. 고친 영수증은 경고와 함께 보이며 값을 적용할 수 없다. 현재
+  템플릿의 일치하는 탐색 결과는 **Use this value**로 적용할 수 있다.
+
+`node --test workbench/tests/catalog-tools.test.mjs`,
+`node workbench/tests/catalog-browser.mjs STAGED_DIR`,
+`node workbench/tests/catalog-tools-browser.mjs STAGED_DIR`(실엔진에서는 선폭 찾기를 두 번
+실행), `python -m pytest -q workbench/tests/test_receipt_open.py`로 확인한다.
 
 ## 검사
 

@@ -13,6 +13,7 @@ const entry = {template: 'coupled_microstrip', quantity: 'z_diff', summary: 'Two
 test('names and families group every template once', () => {
   assert.equal(humanize('coating_eps_r'), 'Coating εr');
   assert.equal(humanize('lower_tan_delta'), 'Lower tan δ');
+  assert.equal(humanize('eps_r'), 'εr'); assert.equal(humanize('tan_delta'), 'tan δ');
   assert.equal(family('asymmetric_coupled_layered_microstrip'), 'Unequal pairs · microstrip');
   assert.equal(family('coupled_unbacked_coplanar'), 'Pairs · unbacked coplanar');
   assert.equal(family('split_gap_broadside_stripline'), 'Pairs · broadside');
