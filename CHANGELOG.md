@@ -1,5 +1,7 @@
 # Changelog
 
+- Docs: per-template pages now label their stated default box, air and lower-air formulas as box rule v1 and state the v2 scaling (×4 with a ground plane, ×2 unbacked); the design page gives the v1 and v2 air defaults and the overview the open-wall `eps_eff` bias of both microstrip default boxes; four broken English/Korean page links and two Korean links to English pages are fixed. Code, defaults and values are unchanged.
+  문서: 템플릿별 문서가 적어 둔 기본 상자·공기·아래 공기 식을 상자 규칙 v1로 표시하고 v2 배율(접지면 있으면 ×4, unbacked ×2)을 적습니다. 설계 문서는 v1·v2 공기 기본값을, 개요는 마이크로스트립 두 기본 상자의 열린 벽 `eps_eff` 치우침을 적고, 깨진 영·한 문서 링크 네 개와 영문 문서를 가리키던 한국어 링크 두 개를 고칩니다. 코드·기본값·수치는 바뀌지 않습니다.
 - Examples and tests: `tests/docs/test_examples.py` also runs each of the 16 scripts of `examples/sipi` as `__main__` (the installed runner copies `examples/` too). `conductor_loss.py` failed on the v2 template box with the 300,000-point limit and, like the conductor-loss page, no longer gives `far_size=.1e-3` (default far size, proportional to the box; `edge_size` and `grade` unchanged). The other 15 scripts ran unchanged. Tolerances, values and defaults are unchanged.
   예제·시험: `tests/docs/test_examples.py`가 `examples/sipi`의 스크립트 16개도 각각 `__main__`으로 실행합니다(설치 실행기가 `examples/`도 복사). `conductor_loss.py`는 v2 템플릿 상자에서 30만 점 한도로 실패해, 도체 손실 문서처럼 더는 `far_size=.1e-3`을 주지 않습니다(상자 비례 기본 원격 크기, `edge_size`·`grade`는 그대로). 나머지 15개는 바꾸지 않고 실행됐습니다. 허용오차·수치·기본값은 그대로입니다.
 
