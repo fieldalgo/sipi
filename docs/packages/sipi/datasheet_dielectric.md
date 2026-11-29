@@ -45,8 +45,10 @@ sweep = dispersive_line(section, [1e8, 1e9, 1e10], materials={'substrate': mater
 The fitted model is an ordinary `DebyeDielectric`, so it is saved with
 `dielectric_to_dict` as `sipi.dielectric/1` kind `debye` and is accepted wherever a
 material is: [`dispersive_line`](dielectrics.md), the
-[transmission-line documents](line_model.md) and studies, and the time-domain Debye
-engines.
+[transmission-line documents](line_model.md) and studies. The time-domain Debye ladder
+engines take only 1 to 4 poles (1 or 2 pole matrices for coupled lines), and the
+default realization has 36; pass `max_poles` and `band_hz` for those engines (see
+[time-domain use](#time-domain-use-fewer-poles)).
 
 ## Models in SIPI
 
@@ -89,6 +91,43 @@ The low-frequency relaxation makes a slow time-domain tail: in the time-domain e
 above the single-point replacement's precursor is 4.9e-5 in a 100 ns window and 2.6e-6
 in 400 ns (the tail wraps round the window), while the constant tangent stays at 2.9e-3
 for any window.
+
+## Time-domain use: fewer poles
+
+`fit_datasheet_dielectric(..., max_poles=K, band_hz=(f_low, f_high))` (K from 1 to 4)
+replaces the model by one with at most K poles for the Debye ladder engines. It tries
+1, 2, ... poles, optimizes their frequencies and solves their strengths, minimizing the
+larger of two errors: the relative Dk/Df difference from the full model over `band_hz`
+and the relative error at the datasheet points. It keeps the first count with both
+within `max_error`. `full_model` keeps the full model and `reduction_error` the
+difference; outside `band_hz` the reduced model is not fitted. Choose `band_hz` to cover
+the signal's spectrum. Without these arguments nothing changes.
+
+Measured for the datasheet pair above (4.4/0.016 at 1 GHz, 4.2/0.018 at 10 GHz) on one
+Linux core. The full model, by `poles_per_decade`:
+
+| poles_per_decade | Poles | Error at the points | Difference from the analytic band law, 10 kHz–100 GHz | Fit time | Spectral (FFT) line response, 40,000 points |
+|---|---|---|---|---|---|
+| 2 | 18 | 0.35 % | 2.5e-4 | 1.0 ms | 23 ms, 2 MiB |
+| 4 (default) | 36 | 0.39 % | 1.4e-5 | 0.9 ms | 29 ms, 2 MiB |
+| 8 | 72 | 0.40 % | 3.6e-6 | 1.2 ms | 41 ms, 2 MiB |
+
+Reduced models with `band_hz=(1e8, 5e10)`. The Debye ladder engine ran a 0.1 m,
+50 Ω line in 128 cells with 4000 time samples (4 ns, 30 ps ramp). The step-response
+difference is that of a 0.3 m line, relative to the full model:
+
+| Poles | Largest Dk/Df difference over 0.1–50 GHz | Error at the points | Step-response difference | Reduction time | Ladder engine time, peak memory |
+|---|---|---|---|---|---|
+| 1 | 30 % | 13 % | 4.8e-2 | 0.03 s | 0.79 s, 75 MiB |
+| 2 | 7.5 % | 4.8 % | 1.0e-2 | 0.14 s | 0.90 s, 117 MiB |
+| 3 | 0.97 % | 0.97 % | 1.3e-3 | 0.34 s | 1.32 s, 159 MiB |
+| 4 | 0.92 % | 0.92 % | 9.5e-4 | 0.55 s | 2.16 s, 202 MiB |
+
+With `max_error=0.01` the call keeps three poles for this band. The engine's time and
+memory grow with the poles (about 40 MiB per pole here), and the full 36-pole model is
+refused by the engine. Spectral (FFT) time-domain use evaluates the permittivity on the
+frequency grid, so it can keep the full model at little cost. A wider band needs more
+poles: 10 MHz–100 GHz reached 1.5 % with four.
 
 ## What does not change
 

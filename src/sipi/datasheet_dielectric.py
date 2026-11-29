@@ -9,8 +9,9 @@ point the whole band is one segment, the same law as ``WidebandDielectric``. Eac
 realized by Debye poles at the log midpoints of equal sub-intervals, weighted by their width in
 ln(f), so the fitted model is an ordinary ``DebyeDielectric``: nonnegative strengths and
 eps_inf >= 1 make it passive and causal (it satisfies the Kramers-Kronig relations) by
-construction, and it can be used wherever a Debye material is accepted, including the
-time-domain Debye engines. exp(+j*omega*t): eps = Dk*(1 - j*Df).
+construction, and it can be used wherever a Debye material is accepted. The time-domain
+Debye ladder engines take at most 4 poles; ``max_poles`` and ``band_hz`` give such a model.
+exp(+j*omega*t): eps = Dk*(1 - j*Df).
 """
 from __future__ import annotations
 
@@ -18,7 +19,7 @@ from dataclasses import dataclass
 import math
 
 import numpy as np
-from scipy.optimize import nnls
+from scipy.optimize import minimize, nnls
 
 from .dielectric import ConstantDielectric, DebyeDielectric, WidebandDielectric
 from .network import _real, _scalar
@@ -37,8 +38,11 @@ class DatasheetDielectricFit:
     """A causal model fitted to datasheet points, with its errors at those points.
 
     ``dk_error`` and ``df_error`` are relative: model/datasheet - 1. ``accepted`` compares
-    only their largest magnitude with ``error_limit``; it is not a material validation
-    outside the points or outside [low_hz, high_hz].
+    their largest magnitude, and for a reduced model also ``reduction_error``, with
+    ``error_limit``; it is not a material validation outside the points or outside
+    [low_hz, high_hz]. With ``max_poles``, ``model`` is the reduced model, ``full_model`` the
+    segment model it replaces and ``reduction_error`` the largest relative Dk or Df
+    difference between them over ``band_hz``.
     """
     model: DebyeDielectric
     frequency: np.ndarray
@@ -52,6 +56,9 @@ class DatasheetDielectricFit:
     df_error: np.ndarray
     condition: float
     error_limit: float
+    full_model: DebyeDielectric | None = None
+    band_hz: tuple | None = None
+    reduction_error: float | None = None
 
     @property
     def maximum_error(self):
@@ -59,7 +66,8 @@ class DatasheetDielectricFit:
 
     @property
     def accepted(self):
-        return self.maximum_error <= self.error_limit
+        reduced = self.reduction_error is None or self.reduction_error <= self.error_limit
+        return self.maximum_error <= self.error_limit and reduced
 
 
 def _points(frequency_hz, dk, df):
@@ -99,7 +107,7 @@ def _relaxation(f, poles):
 
 
 def fit_datasheet_dielectric(frequency_hz, dk, df, *, low_hz=1e3, high_hz=1e12,
-                             poles_per_decade=4, max_error=.01):
+                             poles_per_decade=4, max_error=.01, max_poles=None, band_hz=None):
     """Fit a causal Debye-realized broadband model to datasheet Dk/Df points.
 
     ``frequency_hz``, ``dk`` and ``df`` are 1..32 points (Hz, relative permittivity, loss
@@ -114,6 +122,17 @@ def fit_datasheet_dielectric(frequency_hz, dk, df, *, low_hz=1e3, high_hz=1e12,
 
     ``low_hz`` and ``high_hz`` are relaxation rolloffs, not a measured validity interval:
     outside the datasheet frequencies the model is an extrapolation chosen for causality.
+
+    Optional ``max_poles`` (1..4, with ``band_hz=(f_low, f_high)`` inside [low_hz, high_hz])
+    replaces the model by one with at most that many poles, for the time-domain Debye
+    engines (1..4 poles; the default realization has about 4 per decade, 36 for the default
+    band). For each count from one up, the pole frequencies are optimized (Nelder-Mead on
+    their logarithms from three fixed starts) and the strengths solved by NNLS, minimizing
+    the larger of two errors: the largest relative Dk or Df difference from the full model
+    at 20 samples per decade over ``band_hz``, and the largest relative error at the
+    datasheet points. The first count whose difference and whose datasheet-point errors are
+    both within ``max_error`` is kept, otherwise the best with ``max_poles`` (``accepted``
+    False). Outside ``band_hz`` the reduced model is not fitted.
     """
     f, k, d = _points(frequency_hz, dk, df)
     low, high = _scalar('low_hz', low_hz), _scalar('high_hz', high_hz)
@@ -150,12 +169,65 @@ def fit_datasheet_dielectric(frequency_hz, dk, df, *, low_hz=1e3, high_hz=1e12,
         raise RuntimeError('NNLS returned invalid nonnegative coefficients')
     levels = solution[1:]
     model = DebyeDielectric(1. + solution[0], tuple(levels[segment]*weights), tuple(poles))
+    full, band, reduction = None, None, None
+    if max_poles is not None or band_hz is not None:
+        if isinstance(max_poles, bool) or not isinstance(max_poles, int) or not 1 <= max_poles <= 4:
+            raise ValueError('max_poles must be an integer from 1 to 4, given with band_hz')
+        band = tuple(float(_scalar('band_hz', value)) for value in (band_hz or ()))
+        if len(band) != 2 or not low <= band[0] < band[1] <= high:
+            raise ValueError('band_hz must be (f_low, f_high) with low_hz <= f_low < f_high <= high_hz')
+        full = model
+        model, reduction = _reduce(full, max_poles, band, limit, f, k, d)
     eps = model.permittivity(f)
     predicted_dk, predicted_df = eps.real, -eps.imag/eps.real
     return DatasheetDielectricFit(
         model, _readonly(f), _readonly(k), _readonly(d), tuple(map(float, edges)),
         tuple(map(float, levels)), _readonly(predicted_dk), _readonly(predicted_df),
-        _readonly(predicted_dk/k - 1), _readonly(predicted_df/d - 1), condition, limit)
+        _readonly(predicted_dk/k - 1), _readonly(predicted_df/d - 1), condition, limit,
+        full, band, reduction)
+
+
+def _reduced(full, poles, f, dk, df):
+    """NNLS strengths at fixed poles and the largest relative Dk/Df difference from full."""
+    real, loss = _relaxation(f, poles)
+    matrix = np.vstack([np.column_stack([np.ones(len(f)), real])/dk[:, None],
+                        np.column_stack([np.zeros(len(f)), loss])/(dk*df)[:, None]])
+    solution, _ = nnls(matrix, np.concatenate([(dk - 1)/dk, np.ones(len(f))]), maxiter=500)
+    model = DebyeDielectric(1. + solution[0], tuple(solution[1:]), tuple(poles))
+    eps = model.permittivity(f)
+    error = max(float(np.max(np.abs(eps.real/dk - 1))),
+                float(np.max(np.abs(-eps.imag/eps.real/df - 1))))
+    return error, model
+
+
+def _point_error(model, f, k, d):
+    eps = model.permittivity(f)
+    return max(float(np.max(np.abs(eps.real/k - 1))), float(np.max(np.abs(-eps.imag/eps.real/d - 1))))
+
+
+def _reduce(full, max_poles, band, limit, points, k, d):
+    f = np.geomspace(band[0], band[1], max(2, math.ceil(20*math.log10(band[1]/band[0])) + 1))
+    eps = full.permittivity(f)
+    dk, df = eps.real, -eps.imag/eps.real
+    if np.any(df <= 0):
+        raise ValueError('the full model has no loss somewhere in band_hz; narrow the band')
+    best = None
+    for count in range(1, max_poles + 1):
+        for spread in (1., 2., 5.):
+            start = np.log(np.geomspace(band[0]/spread, band[1]*spread, count))
+            def objective(u):
+                error, model = _reduced(full, np.exp(np.sort(u)), f, dk, df)
+                return max(error, _point_error(model, points, k, d))
+            result = minimize(objective, start,
+                              method='Nelder-Mead', options=dict(maxiter=400*count, xatol=1e-4,
+                                                                 fatol=1e-8))
+            error, model = _reduced(full, np.exp(np.sort(result.x)), f, dk, df)
+            score = max(error, _point_error(model, points, k, d))
+            if best is None or score < best[0]:
+                best = (score, error, model)
+        if best[0] <= limit:
+            break
+    return best[2], best[1]
 
 
 def causal_replacement(material, reference_hz, *, low_hz=1e3, high_hz=1e12):

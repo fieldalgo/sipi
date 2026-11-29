@@ -155,3 +155,53 @@ def test_the_fitted_model_is_an_ordinary_saved_and_extracted_debye_material():
 def test_invalid_datasheet_inputs_are_refused(arguments):
     with pytest.raises(ValueError):
         fit_datasheet_dielectric(**arguments)
+
+
+def test_a_reduced_model_fits_the_time_domain_debye_engine_within_the_error_limit():
+    from sipi import debye_rlgc_ladder_response
+    points = ([1e9, 1e10], [4.4, 4.2], [.016, .018])
+    full = fit_datasheet_dielectric(*points)
+    assert full.full_model is None and full.reduction_error is None and len(full.model.strengths) == 36
+    reduced = fit_datasheet_dielectric(*points, max_poles=4, band_hz=(1e8, 5e10))
+    # Measured: three poles, 0.97 % largest Dk/Df difference over 0.1-50 GHz and at the points.
+    assert reduced.accepted and len(reduced.model.strengths) == 3
+    assert reduced.reduction_error <= .01 and reduced.maximum_error <= .01
+    assert reduced.full_model.strengths == full.model.strengths and reduced.band_hz == (1e8, 5e10)
+    # Independent check of the reported difference, on a finer grid than the fit's.
+    f = np.geomspace(1e8, 5e10, 400)
+    a, b = reduced.model.permittivity(f), full.model.permittivity(f)
+    assert np.max(abs(a.real/b.real - 1)) < .0105
+    assert np.max(abs((a.imag/a.real)/(b.imag/b.real) - 1)) < .0105
+    assert precursor_area(reduced.model) < 1e-12
+    # The engines take 1..4 poles; the full 36-pole model is refused, the reduced one runs.
+    c_vacuum, inductance = 1/(C0*50*math.sqrt(4.2)), 50*math.sqrt(4.2)/C0
+    time = np.linspace(0, 2e-9, 400)
+    common = dict(R=0., L=inductance, G=0., length=.1, cells=16, source_resistance=50.,
+                  load_resistance=50.)
+    response = debye_rlgc_ladder_response(
+        time, np.minimum(time/30e-12, 1.), C_inf=reduced.model.eps_inf*c_vacuum,
+        delta_C=[s*c_vacuum for s in reduced.model.strengths],
+        relaxation_hz=list(reduced.model.relaxation_hz), **common)
+    assert response.total_power_balance_relative_error <= 1e-10
+    with pytest.raises(ValueError, match='1..4'):
+        debye_rlgc_ladder_response(
+            time, np.minimum(time/30e-12, 1.), C_inf=full.model.eps_inf*c_vacuum,
+            delta_C=[s*c_vacuum for s in full.model.strengths],
+            relaxation_hz=list(full.model.relaxation_hz), **common)
+    # One pole cannot follow the band: the best is returned, not accepted (measured 30 %).
+    single = fit_datasheet_dielectric(*points, max_poles=1, band_hz=(1e8, 5e10))
+    assert not single.accepted and len(single.model.strengths) == 1 and single.reduction_error > .1
+
+
+@pytest.mark.parametrize('arguments', [dict(max_poles=5, band_hz=(1e8, 1e10)),
+                                       dict(max_poles=0, band_hz=(1e8, 1e10)),
+                                       dict(max_poles=True, band_hz=(1e8, 1e10)),
+                                       dict(max_poles=3),
+                                       dict(band_hz=(1e8, 1e10)),
+                                       dict(max_poles=3, band_hz=(1e10, 1e8)),
+                                       dict(max_poles=3, band_hz=(1e2, 1e10)),
+                                       dict(max_poles=3, band_hz=(1e8, 1e13))],
+                         ids=lambda a: '-'.join(map(str, a.values())))
+def test_invalid_reduction_options_are_refused(arguments):
+    with pytest.raises(ValueError):
+        fit_datasheet_dielectric([1e9, 1e10], [4.4, 4.2], [.016, .018], **arguments)
