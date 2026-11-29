@@ -12,7 +12,7 @@ import tarfile
 from urllib.request import urlopen
 import zipfile
 
-from notice_inventory import supplemental_notices
+from notice_inventory import require_bundled_lists, supplemental_notices
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = '0.29.5'
@@ -146,6 +146,7 @@ def main():
         manifest['wheels'].append(relative)
         notices.extend(notices_from_zip(data, name))
     extra_notices, components = supplemental_notices('browser')
+    require_bundled_lists(components, manifest['packages'])
     notices.extend(extra_notices)
     manifest['supplemental_components'] = components
     manifest['redistribution_review'] = 'incomplete; internal validation only'
