@@ -39,6 +39,8 @@ from .crosssection import CrossSection, Layer, MeshedCrossSection, Trace
 from .aperture import CircularAperture, ApertureDocument
 from .via import (ViaMetal, ViaDielectric, GroundViaRing, Backdrill, Via, ViaSection, EquivalentRadius,
                   ViaCapacitance, ViaResult, ViaDocument, ground_ring_equivalent_radius)
+from .via_pair import (DifferentialVia, PairCapacitance, PairSection, DifferentialViaResult,
+                       DifferentialViaDocument, pair_capacitance_2d)
 from .aperture_section import RoundConductor, EllipticalAperture, MeshedAperture, ApertureSectionDocument
 from .aperture_study import (ApertureStudyDocument, CapacitanceStudy, CapacitanceStudyRow,
                              ApertureDesignDocument, CapacitanceDesign, CapacitanceEvaluation, CapacitanceGoalError)
@@ -178,6 +180,8 @@ __all__ = ['split_gap_broadside_stripline', 'tapered_layered_broadside_stripline
            "CircularAperture", "ApertureDocument",
            "ViaMetal", "ViaDielectric", "GroundViaRing", "Backdrill", "Via", "ViaSection", "EquivalentRadius",
            "ViaCapacitance", "ViaResult", "ViaDocument", "ground_ring_equivalent_radius",
+           "DifferentialVia", "PairCapacitance", "PairSection", "DifferentialViaResult",
+           "DifferentialViaDocument", "pair_capacitance_2d",
            "RoundConductor", "EllipticalAperture", "MeshedAperture", "ApertureSectionDocument",
            "ApertureStudyDocument", "CapacitanceStudy", "CapacitanceStudyRow",
            "ApertureDesignDocument", "CapacitanceDesign", "CapacitanceEvaluation", "CapacitanceGoalError",
