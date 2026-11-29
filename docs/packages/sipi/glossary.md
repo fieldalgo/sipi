@@ -51,3 +51,19 @@ requires both tables to list the same terms.
 | yield | `수율` | — | The fraction of manufactured parts within limits, with a confidence bound. | [yield](yield.md) |
 | receipt | `영수증` | — | The saved record of one run: canonical input, controls, request identity and result. | [cli](cli.md) |
 | partition (CI) | `묶음` | `샤드` | One of the parts into which the test suite is divided for continuous validation. | [development](../../development.md) |
+| eye (eye diagram) | `아이` | `아이패턴` | The overlay of received bits at one sampling phase; its opening is the margin for a decision. | [eye diagram](eye_diagram.md) |
+| unit interval (UI) | `단위 간격` | — | The duration of one symbol, 1/(symbol rate). | [eye engine](eye_engine.md) |
+| pulse response | `펄스 응답` | `펄스응답` | The received voltage per volt for one isolated one-UI bit. | [eye engine](eye_engine.md) |
+| precursor | `선행 응답` | `프리커서` | Response before t = 0; a warning sign of a non-causal model or a wrapped tail. | [eye engine](eye_engine.md) |
+| main cursor | `주 커서` | `메인 커서` | The largest sample of the pulse response, where a bit is decided. | [eye diagram](eye_diagram.md) |
+| post-cursor | `후행 커서` | `포스트커서`, `포스트 커서` | Samples of the pulse one or more UI after the main cursor; they cause intersymbol interference. | [eye diagram](eye_diagram.md) |
+| bit eye | `비트 아이` | — | The eye of one repeating bit pattern, without noise. | [eye diagram](eye_diagram.md) |
+| peak distortion | `피크 왜곡` | — | The worst case over all bit sequences: the noiseless eye at BER 0. | [eye diagram](eye_diagram.md) |
+| statistical eye | `통계 아이` | `통계적 아이` | The eye of random bits with noise and jitter, as a BER map over phase and threshold. | [eye diagram](eye_diagram.md) |
+| bit error rate (BER) | `비트 오류율` | `비트 에러율`, `비트오류율` | The probability that a decided bit is wrong. | [eye diagram](eye_diagram.md) |
+| jitter | `지터` | — | Timing error of a sampling clock or of transmitted edges, in UI. | [eye diagram](eye_diagram.md) |
+| sampling (of a signal) | `표본화` | — | Taking a signal's value at sample times; statistical sampling is 표집. | [eye engine](eye_engine.md) |
+| equalization (FFE, CTLE, DFE) | `등화` | `이퀄라이제이션`, `이퀄라이징` | Shaping the transmitted or received signal to undo channel loss and intersymbol interference. | [eye diagram](eye_diagram.md) |
+| aggressor | `공격자` | `어그레서` | An interfering signal and its pulse at the victim's receiver; the line that carries it is 공격선. | [eye diagram](eye_diagram.md) |
+| victim | `피해선` | `빅팀` | The line whose eye is evaluated in the presence of aggressors. | [eye diagram](eye_diagram.md) |
+| level mismatch (RLM) | `준위 불일치` | `레벨 불일치` | Unequal spacing of PAM4 levels; RLM = 3e for inner levels at ±e. | [eye diagram](eye_diagram.md) |
