@@ -80,7 +80,8 @@ test('import opens every design through the engine and refuses the project if on
   const text = JSON.stringify({schema: 'sipi.project/1', project_id: 'p1', title: 'Board', designs: [
     {design_id: 'a', label: 'A', source_text: JSON.stringify({schema: 'sipi.template-section/1', template: 'coupled_microstrip', parameters: p})},
     {design_id: 'b', label: 'B', source_text: JSON.stringify({schema: 'sipi.template-section/2', template: 'coupled_microstrip', parameters: {...p, width: 2e-4}})}]});
-  const ws = await importProject(text, engine.run, editableState);
+  const openPair = async (source, label) => editableState(await engine.run({action: 'template-open', text: source}), label);
+  const ws = await importProject(text, engine.run, openPair);
   assert.equal(ws.title, 'Board'); assert.equal(ws.id, 'p1'); assert.equal(ws.active, 'a');
   assert.deepEqual(ws.designs.map(d => [d.id, d.label, d.state.schema, d.state.fields.width]), [['a', 'A', 'sipi.template-section/1', '0.3'], ['b', 'B', 'sipi.template-section/2', '0.2']]);
   assert.deepEqual([...savedDesignIds(ws)], ['a', 'b']);
@@ -88,9 +89,9 @@ test('import opens every design through the engine and refuses the project if on
   assert.equal(requestFromState(ws.designs[0].state, 'template-document').schema, undefined);
   assert.equal(requestFromState(ws.designs[1].state, 'template-document').schema, 'sipi.template-section/2');
   const bad = JSON.parse(text); bad.designs[1].source_text = JSON.stringify({schema: 'other'});
-  await assert.rejects(importProject(JSON.stringify(bad), engine.run, editableState), /Design “B” is not an editable cross-section/);
+  await assert.rejects(importProject(JSON.stringify(bad), engine.run, openPair), /Design “B” is not an editable cross-section/);
   const wider = JSON.parse(text); wider.designs[0].source_text = JSON.stringify({schema: 'sipi.template-section/1', template: 'microstrip', parameters: p});
-  await assert.rejects(importProject(JSON.stringify(wider), engine.run, editableState), /only symmetric microstrip or stripline pairs/);
+  await assert.rejects(importProject(JSON.stringify(wider), engine.run, openPair), /only symmetric microstrip or stripline pairs/);
 });
 
 test('requestFromState mirrors the page: SI lengths, edited fields over opened parameters, no stripline air', () => {

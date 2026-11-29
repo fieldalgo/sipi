@@ -62,17 +62,18 @@ export async function exportProject(ws, run, documentFor) {
   return text;
 }
 
-// Open: the engine validates the project, then each design's editable input. Designs this
-// workspace has no form for are refused as a whole; the current workspace is unchanged.
-export async function importProject(text, run, stateFrom) {
+// Open: the engine validates the project, then `openDesign(source_text, label)` turns each
+// design's input into a form state. If any design cannot be edited here the project is
+// refused as a whole; the current workspace is unchanged.
+export async function importProject(text, run, openDesign) {
   const project_text = (await run({action: 'project-open', project_text: text})).project_text;
   const project = JSON.parse(project_text);
   const designs = [];
   for (const design of project.designs) {
-    const opened = await run({action: 'template-open', text: design.source_text}).catch(error => {
+    const state = await openDesign(design.source_text, design.label).catch(error => {
       throw new Error(`Design “${design.label}” is not an editable cross-section (${error.message}). Open this project in the full workbench.`);
     });
-    designs.push({id: design.design_id, label: design.label, state: stateFrom(opened, design.label)});
+    designs.push({id: design.design_id, label: design.label, state});
   }
   return {version: WORKSPACE_VERSION, id: project.project_id, title: project.title, designs,
     active: designs[0].id, project_text, exported: null, modified: Date.now()};
