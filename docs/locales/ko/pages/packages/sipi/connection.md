@@ -9,6 +9,7 @@ far 전체** 순서의 2N포트입니다. 포트 이름으로 배선을 추정�
 주파수 배열과 연결 지점의 기준 임피던스는 정확히 같아야 합니다. 필요하면
 `renormalized(...)`를 명시적으로 먼저 호출합니다.
 
+<!-- example: not run, fragment, the fixtures and device are LineNetwork objects prepared elsewhere -->
 ```python
 from sipi import cascade_networks, deembed_network
 

@@ -10,6 +10,7 @@ homogeneous vacuum current extraction: dielectric metadata does not change
 these magnetic-exterior factors. Dielectric-interface corner fields and
 finite-metal diffusion are not solved here.
 
+<!-- example: not run, fragment, section is a two-ground cross-section prepared elsewhere -->
 ```python
 from sipi.two_ground_linear_corner_conductor import (
     two_ground_linear_corner_face_current_factors,

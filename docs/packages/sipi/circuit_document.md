@@ -107,6 +107,7 @@ version-1 or 2 transformation. A version-2 circuit without transmission-line/8
 normalizes to the version-1 content with only the schema name changed and
 gives the same results. Lines 1 to 7 are accepted by both versions.
 
+<!-- example: not run, fragment, line8 is a transmission-line/8 document prepared as on the default-line page -->
 ```python
 from sipi.circuit_document import CircuitDocument
 

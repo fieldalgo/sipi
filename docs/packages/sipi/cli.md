@@ -32,6 +32,7 @@ and the existing `sipi.execution/1` output. This is not a unique invocation ID,
 artifact declaration or runtime attestation. Retain exact engine/dependency
 wheel hashes alongside inputs/results; a development version alone is ambiguous.
 
+<!-- example: not run, reads result.json, written by the sipi run shell command above -->
 ```python
 import json
 from pathlib import Path
