@@ -26,7 +26,8 @@ from .network import LineNetwork
 from .eye_engine import (TimeGrid, terminated_transfer, resample_transfer, gaussian_limit,
                          impulse_response, pulse_response, network_diagnostics,
                          causality_report, mode_conversion)
-from .eye_diagram import (prbs, tx_ffe, ctle_spectrum, bit_eye, peak_distortion,
+from .eye_edge_jitter import edge_jitter_waveform, waveform_eye, MAX_EXACT_TERMS
+from .eye_diagram import (pam4_symbols, prbs, tx_ffe, ctle_spectrum, bit_eye, peak_distortion,
                           statistical_eye, cursors, Aggressor, EyeCancelled, pam4_bit_eye,
                           pam4_peak_distortion, pam4_statistical_eye, pam4_levels,
                           MAX_SAMPLES_PER_UI, MAX_BITS, MAX_POST_CURSORS, MAX_VOLTAGE_BINS)
@@ -42,6 +43,9 @@ _FIELD_KINDS = ('transmission-line', 'volume-line', 'network-transform', 'networ
 # Measured: a 30 ps Gaussian cut at 20 GHz (8e-2 of DC) rang with 1.5e-8 of
 # the energy in the window tail; extending the data to 80 GHz gave 3e-10.
 BAND_EDGE_WARNING = 1e-3
+# Exact edge jitter evaluates (edges) x (frequencies) exponentials; 2^30 terms
+# took about 15 s (measured 1.3e8 terms in 2 s).
+_EDGE_TERMS = 2**30
 
 
 def _real(value, where, *, low=None, high=None, low_open=False, high_open=False):
@@ -176,7 +180,7 @@ class EyeDocument:
                     aggressors=aggressors)
 
         t = data['tx']
-        _keys(t, ('model', 'rise', 'ffe'), where='tx')
+        _keys(t, ('model', 'rise', 'ffe'), ('edge_jitter',), where='tx')
         _keys(t['rise'], ('kind', 't20_80_s'), where='tx rise')
 
         def ffe(value):
@@ -190,6 +194,15 @@ class EyeDocument:
                   rise=dict(kind=_choice(t['rise']['kind'], ('gaussian',), 'tx rise kind'),
                             t20_80_s=_real(t['rise']['t20_80_s'], 't20_80_s', low=0, low_open=True)),
                   ffe=_nullable(t['ffe'], ffe))
+        if 'edge_jitter' in t:      # optional: absent documents keep their bytes
+            e = t['edge_jitter']
+            _keys(e, ('rj_ui', 'dj_ui', 'sj_ui', 'sj_frequency_hz', 'seed'), where='tx edge_jitter')
+            tx['edge_jitter'] = dict(
+                rj_ui=_real(e['rj_ui'], 'edge_jitter rj_ui', low=0, high=.5),
+                dj_ui=_real(e['dj_ui'], 'edge_jitter dj_ui', low=0, high=1),
+                sj_ui=_real(e['sj_ui'], 'edge_jitter sj_ui', low=0, high=1),
+                sj_frequency_hz=_real(e['sj_frequency_hz'], 'sj_frequency_hz', low=0),
+                seed=_integer('edge_jitter seed', e['seed'], 0, 2**32-1))
 
         r = data['rx']
         _keys(r, ('ctle', 'dfe'), where='rx')
@@ -258,6 +271,13 @@ class EyeDocument:
                                          low_open=True))
         window = time_domain['window_ui']*spui
         waveform = count*spui if analysis['bit_eye'] is not None else 0
+        if 'edge_jitter' in tx:
+            if link['aggressors']:
+                raise ValueError('edge_jitter does not support aggressors yet')
+            waveform = count*spui
+            if count*(count*spui//2+1) > _EDGE_TERMS:
+                raise ValueError(f'edge_jitter over {count} symbols needs more than '
+                                 f'{_EDGE_TERMS} edge-frequency terms; use a shorter pattern')
         if max(window, waveform) > budgets['max_waveform_samples']:
             raise ValueError(f'{max(window, waveform)} waveform samples exceed '
                              f'max_waveform_samples = {budgets["max_waveform_samples"]}')
@@ -326,11 +346,7 @@ class EyeDocument:
         grid = TimeGrid.from_bit_rate(s['bit_rate_bps'], s['samples_per_ui'], td['window_ui'],
                                       td['pre_ui'])
         f = grid.frequency
-        shaping = gaussian_limit(f, data['tx']['rise']['t20_80_s']).spectrum
-        ctle = data['rx']['ctle']
-        if ctle is not None:
-            shaping = shaping*ctle_spectrum(f, dc_gain_db=ctle['dc_gain_db'], fz=ctle['fz_hz'],
-                                            fp1=ctle['fp1_hz'], fp2=ctle['fp2_hz'])
+        shaping = _shaping(data, grid)
         ffe = data['tx']['ffe']
 
         def pulse_of(drive):
@@ -386,9 +402,58 @@ class EyeDocument:
                 pulse, noise_sigma=o['noise_sigma_v'], rj=o['rj_ui'], dj=o['dj_ui'],
                 sj=o['sj_ui'], voltage_bins=o['voltage_bins'], isi_oversample=o['isi_oversample'],
                 target_ber=o['target_ber'], max_seconds=remaining(), **level_options, **common)
+        jitter_eye = None
+        if 'edge_jitter' in data['tx']:
+            jitter_eye = self._edge_jitter_eye(network, transfer, shaping_of=lambda g: _shaping(data, g),
+                                               worst=worst, remaining=remaining)
         return EyeResult(self.dumps(), network, extraction, grid, transfer, resampled, pulse, table,
                          diagnostics, causality, conversion, worst, bit, stat,
-                         tuple(item['name'] for item in link['aggressors']), band_edge)
+                         tuple(item['name'] for item in link['aggressors']), band_edge, jitter_eye)
+
+    def _edge_jitter_eye(self, network, transfer, *, shaping_of, worst, remaining):
+        """Exact transmitted-edge jitter over one pattern period."""
+        data = self._data
+        s, td, e = data['signal'], data['time_domain'], data['tx']['edge_jitter']
+        pam4 = s['modulation'] == 'pam4'
+        bits = _pattern_bits(s['pattern'])
+        if pam4:
+            index = pam4_symbols(bits)
+            levels = pam4_levels(s['pam4']['inner_level'])
+        else:
+            index, levels = bits.astype(np.int8), np.array([-1., 1.])
+        n = len(index)
+        grid = TimeGrid.from_bit_rate(s['bit_rate_bps'], s['samples_per_ui'], n, 0)
+        spectrum = resample_transfer(network.frequency, transfer.transfer, grid, dc=td['dc'],
+                                     band_taper=td['band_taper']).transfer*shaping_of(grid)
+        amplitude = s['swing_v']/2
+        symbols = amplitude*levels[index]
+        ffe = data['tx']['ffe']
+        if ffe is not None:
+            symbols = sum(w*np.roll(symbols, i-ffe['main']) for i, w in enumerate(ffe['taps']))
+        rng = np.random.default_rng(e['seed'])
+        k = np.arange(n)
+        jitter = (e['rj_ui']*rng.standard_normal(n)
+                  + e['dj_ui']/2*(2*rng.integers(0, 2, n)-1)
+                  + e['sj_ui']*np.sin(2*np.pi*e['sj_frequency_hz']*k/s['bit_rate_bps']))
+        wave = edge_jitter_waveform(grid, spectrum, symbols, jitter, max_seconds=remaining())
+        pulse = pulse_response(grid, spectrum)
+        if ffe is not None:
+            pulse = tx_ffe(pulse, ffe['taps'], ffe['main'])
+        weights = worst.dfe_weights
+        eyes = waveform_eye(wave, index, int(np.argmax(pulse.values)),
+                            dfe=(weights, levels) if len(weights) else None)
+        return dict(eyes=eyes, jitter=jitter, symbols=n)
+
+
+def _shaping(data, grid):
+    """Transmitter Gaussian rise times the optional CTLE on a grid's frequencies."""
+    f = grid.frequency
+    shaping = gaussian_limit(f, data['tx']['rise']['t20_80_s']).spectrum
+    ctle = data['rx']['ctle']
+    if ctle is not None:
+        shaping = shaping*ctle_spectrum(f, dc_gain_db=ctle['dc_gain_db'], fz=ctle['fz_hz'],
+                                        fp1=ctle['fp1_hz'], fp2=ctle['fp2_hz'])
+    return shaping
 
 
 def _list(value):
@@ -421,6 +486,7 @@ class EyeResult:
     statistical_eye: object | None
     aggressor_names: tuple[str, ...]
     band_edge_fraction: float = 0.
+    edge_jitter_eye: dict | None = None
 
     def to_dict(self):
         g, r, c, n = self.grid, self.resampled, self.causality, self.network_diagnostics
@@ -473,6 +539,13 @@ class EyeResult:
             out['bit_eye'] = dict(metrics(b.metrics), bits=b.bits, histogram=_list(b.histogram),
                                   voltage_edges_v=_list(b.voltage_edges),
                                   dfe_weights_v=_list(b.dfe_weights))
+        if self.edge_jitter_eye is not None:
+            j = self.edge_jitter_eye
+            eyes = [metrics(m) for m in j['eyes']]
+            out['edge_jitter_eye'] = dict(eyes=eyes, symbols=j['symbols'],
+                                          rms_jitter_ui=float(np.sqrt(np.mean(j['jitter']**2))),
+                                          peak_jitter_ui=float(np.max(np.abs(j['jitter']))),
+                                          method='exact-edge-phase')
         e = self.statistical_eye
         if e is not None and hasattr(e, 'eyes'):
             out['statistical_eye'] = dict(phase_ui=_list(e.phase), voltage_v=_list(e.voltage),

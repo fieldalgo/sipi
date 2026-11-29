@@ -33,6 +33,7 @@ of the experimental function each field becomes.
 | `tx` | `model` | `"builtin"` | |
 | | `rise` | `{"kind": "gaussian", "t20_80_s"}` [s] | `gaussian_limit(f, t20_80)` |
 | | `ffe` | `null` or `{"taps": [...], "main"}` (1..64 taps) | `tx_ffe` |
+| | `edge_jitter` | optional, absent unless used: `{"rj_ui", "dj_ui", "sj_ui", "sj_frequency_hz", "seed"}` | `edge_jitter_waveform` |
 | `rx` | `ctle` | `null` or `{"dc_gain_db", "fz_hz", "fp1_hz", "fp2_hz"}` | `ctle_spectrum` |
 | | `dfe` | `null` or `{"taps": n, "phase": "main-cursor"}`; weights are the post-cursors at the main cursor phase | `dfe_taps` |
 | `time_domain` | `window_ui`, `pre_ui` | transform period and the part before t = 0 [UI] | `TimeGrid` |
@@ -61,6 +62,27 @@ frequency count within `max_evaluations` before any mesh. The canonical form
 execution then has `status: "failed"` and `error.type: "EyeCancelled"`, and
 `sipi run` exits with code 1.
 
+## Transmitted-edge jitter
+
+With `tx.edge_jitter` the run also builds the received waveform of one whole
+pattern period with every edge moved exactly (spectral phase per edge) and
+reports `edge_jitter_eye`. Edge k into symbol k moves by
+`rj_ui*z_k + dj_ui/2*s_k + sj_ui*sin(2 pi sj_frequency_hz k/bit_rate_bps)` UI,
+where `z_k` are `numpy.random.default_rng(seed).standard_normal(n)` and then
+`s_k = 2*rng.integers(0, 2, n) - 1` from the same generator: the same seed
+gives the same eye. FFE is applied to the symbol levels, the DFE weights are
+those of the other eyes, and aggressors are not yet allowed. The cost is
+(symbols) x (symbols x samples_per_ui / 2) exponentials, limited to 2^30
+before work (PRBS7 to PRBS11 fit; PRBS15 does not).
+
+This is different from the statistical eye's `rj_ui`/`dj_ui`/`sj_ui`,
+which move the receiver's sampling instant: every sample of the waveform
+moves together, so the BER map is averaged over phase shifts. Edge jitter
+moves each transmitted transition separately, so the channel filters it
+and its effect depends on the pattern and the pulse shape. Without jitter the
+edge-jitter eye equals the bit eye when `window_ui` equals the pattern
+length.
+
 ## Result
 
 `result` holds:
@@ -85,6 +107,9 @@ execution then has `status: "failed"` and `error.type: "EyeCancelled"`, and
   threshold's Gray-coded bit error rate), `eyes` with best phase, height and
   width at `target_ber`, and `levels_v`. NRZ documents and results are
   unchanged.
+- With `tx.edge_jitter`, `edge_jitter_eye` holds `eyes` (one for NRZ, three
+  for PAM4, each with the metric fields), `symbols`, `rms_jitter_ui`,
+  `peak_jitter_ui` and `method: "exact-edge-phase"`; otherwise it is absent.
 
 `band_edge_fraction` is the shaped transfer's magnitude where the band taper
 starts, relative to its maximum. Above 1e-3 a warning says the band edge
