@@ -702,6 +702,8 @@ def documents():
     base.append(harmonic_guard_resolution())
     from test_eye_document import document as eye_document
     base.append(eye_document())
+    from test_tdr_document import document as tdr_document
+    base.append(tdr_document())
     return base
 
 
