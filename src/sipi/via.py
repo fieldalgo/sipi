@@ -39,6 +39,7 @@ _ROLES = ('signal', 'plane')
 # One tenth of the shortest wavelength in the stackup: the electrical-size rule
 # for every quasi-static assumption the model makes (see frequency_limit).
 _WAVELENGTH_FRACTION = 10.
+_SPEED = SPEED_OF_LIGHT
 
 
 def _name(value, where):
@@ -139,6 +140,7 @@ class ViaSection:
     capacitance: float
     inductance: float
     loss_tangent: float
+    excess_capacitance: float = 0.
 
     @property
     def length(self):
@@ -147,12 +149,22 @@ class ViaSection:
 
 @dataclass(frozen=True)
 class ViaCapacitance:
-    """Axisymmetric solve: total C [F] from charge and from energy, per-section C [F]."""
+    """Axisymmetric solve: total C [F] from charge and from energy, per-section C [F].
+
+    coaxial holds each section's uniform coaxial value 2 pi eps0 eps_r h /
+    ln(wall/a) in its own dielectric; excess = sections - coaxial is what the
+    pads, antipads, barrel ends and backdrill hole add (or remove).
+    """
     capacitance: float
     energy_capacitance: float
     sections: tuple
     loss_tangents: tuple
     mesh_nodes: int
+    coaxial: tuple = ()
+
+    @property
+    def excess(self):
+        return tuple(c-x for c, x in zip(self.sections, self.coaxial))
 
 
 @dataclass(frozen=True)
@@ -183,7 +195,8 @@ class ViaResult:
                     inductance_per_length_h_per_m=self.inductance_per_length,
                     f_max_hz=self.f_max, f_max_basis=[dict(x) for x in self.f_max_basis],
                     sections=[dict(top_m=s.top, bottom_m=s.bottom, role=s.role, capacitance_f=s.capacitance,
-                                   inductance_h=s.inductance, loss_tangent=s.loss_tangent)
+                                   inductance_h=s.inductance, loss_tangent=s.loss_tangent,
+                                   excess_capacitance_f=s.excess_capacitance)
                               for s in self.sections],
                     mesh_nodes=self.mesh_nodes, refinement=self.refinement)
 
@@ -377,12 +390,9 @@ class Via:
                 if z[name] <= end and diameter <= self.backdrill.diameter:
                     raise ValueError(f'antipad on {name!r} must be larger than the backdrill diameter')
         ring = self.ground_vias
-        clearance = ring.ring_radius-ring.drill_diameter/2
         largest = max([*pads.values(), *antipads.values(),
                        *([self.backdrill.diameter] if self.backdrill else [])])/2
-        if clearance <= largest:
-            raise ValueError('ground vias must lie outside every pad, antipad and backdrill hole '
-                             '(ring_radius - ground drill radius > largest radius)')
+        self._check_ring_clearance(largest)
         if ring.count < 3:
             # A ring of fewer than three vias does not enclose the barrel, so a
             # plane-pair cavity the barrel enters radiates into the board, whose
@@ -394,6 +404,12 @@ class Via:
                         'the barrel enters a plane-pair cavity but fewer than three ground vias surround '
                         'it: cavity resonances set by the board outline (not part of this input) govern '
                         'the return path; use at least three ground vias')
+
+    def _check_ring_clearance(self, largest):
+        ring = self.ground_vias
+        if ring.ring_radius-ring.drill_diameter/2 <= largest:
+            raise ValueError('ground vias must lie outside every pad, antipad and backdrill hole '
+                             '(ring_radius - ground drill radius > largest radius)')
 
     # -- geometry helpers
     @property
@@ -538,10 +554,10 @@ class Via:
         ports = sorted((self.entry, self.exit), key=lambda name: -heights[name])
         upper, lower = (bounds.index(heights[p]) for p in ports)
         sections = []
-        for k, (charge, loss) in enumerate(zip(solved.sections, solved.loss_tangents)):
+        for k, (charge, loss, excess) in enumerate(zip(solved.sections, solved.loss_tangents, solved.excess)):
             role = 'through' if upper <= k < lower else 'stub'
             length = bounds[k]-bounds[k+1]
-            sections.append(ViaSection(bounds[k], bounds[k+1], role, charge, inductance*length, loss))
+            sections.append(ViaSection(bounds[k], bounds[k+1], role, charge, inductance*length, loss, excess))
         network = _assemble(f, sections, upper, lower, inductance, z_ref)
         if ports[0] == self.entry:
             network = LineNetwork(f, network.s, network.z_ref, ('entry', 'exit'))
@@ -579,8 +595,21 @@ class Via:
         loss = np.divide(lossy, weights, out=np.zeros(count), where=weights > 0)
         if not np.all(charge > 0):
             raise ValueError('every barrel section needs a positive capacitance')
+        log = math.log(wall/(self.drill_diameter/2))
+        coaxial = tuple(2*np.pi*epsilon_0*eps*(bounds[k]-bounds[k+1])/log
+                        for k, eps in enumerate(self.section_permittivity()))
         return ViaCapacitance(float(qs.sum()), 2*float(solution.cell_energy.sum()),
-                              tuple(map(float, charge)), tuple(map(float, loss)), len(coords))
+                              tuple(map(float, charge)), tuple(map(float, loss)), len(coords), coaxial)
+
+    def section_permittivity(self):
+        """eps_r of the dielectric each barrel section runs through (one layer each)."""
+        bounds = self.section_boundaries()
+        heights = np.array(self._heights)
+        out = []
+        for k in range(len(bounds)-1):
+            middle = (bounds[k]+bounds[k+1])/2
+            out.append(self.dielectrics[int(np.searchsorted(-heights, -middle))-1].eps_r)
+        return tuple(out)
 
 
 def _line(f, section, inductance, z_ref, name):
@@ -646,12 +675,15 @@ def _check_band(via, f):
 
 class ViaDocument:
     """Strict sipi.via/1 input snapshot; results are not stored."""
+    _schema = _SCHEMA
+    _via_type = None    # Via; set after the class body
+    _extra = ()
 
     def __init__(self, via, frequency, *, z_ref=50., refinement=0):
-        if not isinstance(via, Via):
-            raise TypeError('via must be a Via')
+        if type(via) is not self._via_type:
+            raise TypeError(f'via must be a {self._via_type.__name__}')
         self._assign(dict(
-            schema=_SCHEMA, length_unit='m',
+            schema=self._schema, length_unit='m', **{key: getattr(via, key) for key in self._extra},
             stackup=dict(metals=[dict(name=m.name, role=m.role) for m in via.metals],
                          dielectrics=[dict(thickness=d.thickness, eps_r=d.eps_r, tan_delta=d.tan_delta)
                                       for d in via.dielectrics]),
@@ -666,8 +698,9 @@ class ViaDocument:
 
     def _assign(self, data):
         _keys(data, ('schema', 'length_unit', 'stackup', 'drill_diameter', 'pads', 'antipads', 'backdrill',
-                     'ground_vias', 'ports', 'frequency_hz', 'reference_ohms'), ('mesh',), where='via')
-        if data['schema'] != _SCHEMA or data['length_unit'] != 'm':
+                     'ground_vias', 'ports', 'frequency_hz', 'reference_ohms', *self._extra), ('mesh',),
+              where='via')
+        if data['schema'] != self._schema or data['length_unit'] != 'm':
             raise ValueError('unsupported via schema or length unit')
         stackup = data['stackup']
         _keys(stackup, ('metals', 'dielectrics'), where='via stackup')
@@ -688,7 +721,8 @@ class ViaDocument:
         mesh = data.get('mesh', {})
         _keys(mesh, (), ('refinement',), where='via mesh')
         refinement = _refinement(mesh.get('refinement', 0))
-        via = Via(metals=[ViaMetal(**row) for row in stackup['metals']],
+        via = self._via_type(**{key: data[key] for key in self._extra},
+                  metals=[ViaMetal(**row) for row in stackup['metals']],
                   dielectrics=[ViaDielectric(**row) for row in stackup['dielectrics']],
                   drill_diameter=data['drill_diameter'], pads=dict(data['pads']),
                   antipads=dict(data['antipads']), ground_vias=GroundViaRing(**data['ground_vias']),
@@ -699,7 +733,7 @@ class ViaDocument:
         _check_band(via, f)
         self._via = via
         self._data = dict(
-            schema=_SCHEMA, length_unit='m',
+            schema=self._schema, length_unit='m', **{key: getattr(via, key) for key in self._extra},
             stackup=dict(metals=[dict(name=m.name, role=m.role) for m in via.metals],
                          dielectrics=[dict(thickness=d.thickness, eps_r=d.eps_r, tan_delta=d.tan_delta)
                                       for d in via.dielectrics]),
@@ -737,3 +771,6 @@ class ViaDocument:
         data = self._data
         return self._via.analyze(data['frequency_hz'], z_ref=data['reference_ohms'],
                                  refinement=data['mesh']['refinement'])
+
+
+ViaDocument._via_type = Via
