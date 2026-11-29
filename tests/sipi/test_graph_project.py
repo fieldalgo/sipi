@@ -507,6 +507,43 @@ def test_node_and_design_edits():
         saved.attach_record('a', 'a', saved.find_record('run:a')[2].to_dict())
 
 
+def test_graph_additions_change_no_identity():
+    """Original texts and a cache shared between graphs give the stage-0 documents, hashes and requests."""
+    documents = {'a': lumped(10.), 'cr': consumer(), 'ca': nested()}
+    plain = ProjectGraph(documents)
+    texts = {n: json.dumps(d, indent=3) for n, d in documents.items()}
+    shared = {}
+    first = ProjectGraph(documents, source_texts=texts, shared=shared)
+    second = ProjectGraph(dict(documents, cr=consumer(load=75)), source_texts=dict(texts, cr=text(consumer(load=75))),
+                          shared=shared)
+    for graph in (first, second):
+        for n in ('a', 'ca'):
+            assert graph.definition_sha256(n) == plain.definition_sha256(n)
+            assert graph.resolve(n) == plain.resolve(n)
+            assert graph.request(n).to_dict() == plain.request(n).to_dict()
+            assert graph.input_sha256(n) == plain.request(n).input_sha256
+    assert first.request('a').source_text == texts['a'] and plain.request('a').source_text != texts['a']
+    assert second.request('a') is first.request('a')  # read once for both graphs
+    assert first.consumed_nodes('cr') == ('a',) and first.consumed_nodes('ca') == ()
+    request = plain.request('a')
+    bound = [g.bind('a', SavedExecutionRecord(request, request.run(), run_id='run:a', artifacts=ENGINE))
+             for g in (plain, first)]
+    assert first.request('cr', bound[1:], artifacts=ENGINE).to_dict() == \
+        plain.request('cr', bound[:1], artifacts=ENGINE).to_dict()
+    assert first.definition_sha256('cr', bound[1:], artifacts=ENGINE) == \
+        plain.definition_sha256('cr', bound[:1], artifacts=ENGINE)
+    with pytest.raises(ValueError, match='source_texts must map existing node IDs'):
+        ProjectGraph(documents, source_texts={'zz': texts['a']})
+    with pytest.raises(ValueError, match='node a: source text is not the text of its document'):
+        ProjectGraph(documents, source_texts={'a': text(lumped(11.))})
+    with pytest.raises(ValueError, match='node a: source text must be JSON text'):
+        ProjectGraph(documents, source_texts={'a': documents['a']})
+    with pytest.raises(ValueError, match='node a: source text of .* bytes exceeds its max_input_bytes'):
+        ProjectGraph(documents, source_texts=texts, controls={'a': dict(max_input_bytes=100)})
+    with pytest.raises(ValueError, match='shared must be a mutable mapping'):
+        ProjectGraph(documents, shared=())
+
+
 # -- sipi.project/1 -------------------------------------------------------------
 
 def request1(resistance=10, **controls):

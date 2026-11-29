@@ -1,6 +1,6 @@
 # 프로젝트 그래프(실험, 0·1단계)
 
-[English](../../../../../packages/sipi/project_graph.md) · [A/B 프로젝트 저장](project.md) · [실행 요청](execution_request.md) · [실행 결과 기록](execution_record.md)
+[English](../../../../../packages/sipi/project_graph.md) · [A/B 프로젝트 저장](project.md) · [노드와 설계로 된 프로젝트(2단계)](graph_project.md) · [실행 요청](execution_request.md) · [실행 결과 기록](execution_record.md)
 
 `sipi.project_graph`는 프로젝트 안에서 저장 문서들을 잇는 순수 핵심입니다. `sipi`
 패키지에서 내보내지 않고, 자기 저장 스키마가 없으며, 바뀔 수 있습니다.
@@ -200,6 +200,23 @@ galerkin, meshine과 함께 패키지를 import합니다. Linux에서 약 1270�
 것, array-api-compat는 PyPI의 것, sipi·galerkin·meshine은 소스를 복사해 쓰면 import는
 4.8 s(1306개 모듈)이고, 시험의 사슬 세 개가 Linux와 같은 정의 해시·request ID를 줍니다.
 브라우저 빌드는 시험하지 않았습니다.
+
+## 한 프로젝트의 그래프들(2단계)
+
+[노드와 설계로 된 저장 프로젝트](graph_project.md)는 설계 변형마다 그래프를 하나씩 만듭니다. 이를
+위해 선택 사항 세 가지를 더했으며, 어느 것도 풀린 문서·해시·request ID를 바꾸지 않습니다.
+
+- `ProjectGraph(..., source_texts={node: text})`는 노드 문서의 원래 JSON 본문을 줍니다(주어진
+  문서로 읽혀야 합니다). 그런 노드의 크기는 그 본문의 크기이고, 참조가 없는 노드는 그 본문으로
+  읽고 요청을 만듭니다. 그래서 적힌 대로 받아들여진 입력은 정규형이 더 커도 계속 받아들여집니다.
+  `SavedExecutionRequest`가 원문을 다루는 방식과 같습니다.
+- `ProjectGraph(..., shared=mapping)`은 여러 그래프가 정규화 문서, 요청, 내보낸 결과를 함께 쓰게
+  합니다. 모두 입력에만 달린 값입니다.
+- `input_sha256(node)`는 풀어서 정규화한 문서의 SHA-256(요청의 `input_sha256`)이고,
+  `consumed_nodes(node)`는 노드를 한 번 실행할 때 결과를 소비하는 노드들입니다.
+
+`bind`는 이제 그래프 전체가 아니라 그 노드와 상류만 살피므로, 기록을 많이 묶는 일이 노드 수에
+대해 이차가 아닙니다.
 
 ## 남은 한계
 
