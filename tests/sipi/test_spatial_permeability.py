@@ -159,7 +159,11 @@ def test_invalid_nonmetal_permeability_is_not_ignored(value):
 def test_independent_piecewise_magnetic_augmented_fields(record_property):
     sk = require_tool('scikit-fem')
     from skfem.helpers import dot, grad
-    from scipy.sparse import bmat, csc_matrix
+    from scipy.sparse import csc_array
+    try:
+        from scipy.sparse import block_array
+    except ImportError:  # scipy < 1.12
+        from scipy.sparse import bmat as block_array
     from scipy.sparse.linalg import spsolve
     mesh, args = mixed_rectangles()
     x, y = mesh.nodes[mesh.triangles].mean(axis=1).T
@@ -184,8 +188,8 @@ def test_independent_piecewise_magnetic_augmented_fields(record_property):
         d = np.diag(q.sum(axis=0))
         free = np.setdiff1d(np.arange(basis.N), args['magnetic_boundary'])
         q = q[free]
-        operator = bmat([[k[free][:, free]+1j*omega*m[free][:, free], csc_matrix(-q)],
-                         [csc_matrix(-1j*omega*q.T), csc_matrix(d)]], format='csc')
+        operator = block_array([[k[free][:, free]+1j*omega*m[free][:, free], csc_array(-q)],
+                         [csc_array(-1j*omega*q.T), csc_array(d)]], format='csc')
         prescribed = np.vstack((np.eye(2), -np.ones((1, 2))))
         solved = spsolve(operator, np.vstack((np.zeros((len(free), 2)), prescribed)))
         z = prescribed.T@solved[-3:]

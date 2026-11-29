@@ -227,13 +227,13 @@ def test_original_field_failure_is_retained(monkeypatch):
 
 
 def test_solid_ground_separates_two_explicitly_grounded_dielectric_components():
-    from scipy.sparse import coo_matrix
+    from scipy.sparse import coo_array
     from scipy.sparse.csgraph import connected_components
     result=extract_thick_grid_strip_capacitance(**arguments(g=1.,w=1.,cells_grid=3))
     c=result.cell;t=c.tets
     rows=np.concatenate([t[:,0],t[:,0],t[:,0]])
     cols=np.concatenate([t[:,1],t[:,2],t[:,3]])
-    graph=coo_matrix((np.ones(len(rows)),(rows,cols)),shape=(len(c.nodes),len(c.nodes))).tocsr()
+    graph=coo_array((np.ones(len(rows)),(rows.astype(np.int32),cols.astype(np.int32))),shape=(len(c.nodes),len(c.nodes))).tocsr()
     count,labels=connected_components(graph,directed=False)
     assert count==2 and len(np.unique(labels[c.ground_nodes]))==2
     assert np.all(result.field.potentials[c.nodes[:,2]<=-.00025,0]==0.)

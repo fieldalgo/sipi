@@ -1,5 +1,8 @@
 # Changelog
 
+- Use SciPy sparse arrays instead of the sparse matrix classes that SciPy 2.0 development builds warn about: `coo_array` in the 3D port, 3D capacitance and recovered-conductor code, and `csc_array`/`coo_array`/`block_array` in seven tests. Graphs for connected components keep 32-bit indices because SciPy < 1.12 graph routines reject the 64-bit indices of sparse arrays. Results are byte-identical at the pinned SciPy 1.18.1 and the tests also run at the SciPy 1.11.2 / NumPy 1.26.4 floor.
+  SciPy 2.0 개발판이 경고하는 sparse 행렬 클래스 대신 sparse 배열을 씁니다: 3D 포트·3D 커패시턴스·recovered 도체 코드의 `coo_array`, 시험 7개의 `csc_array`/`coo_array`/`block_array`. 연결 성분용 그래프는 SciPy < 1.12의 그래프 함수가 sparse 배열의 64비트 인덱스를 거부하므로 32비트 인덱스를 씁니다. 고정한 SciPy 1.18.1에서 결과가 바이트 단위로 같고, SciPy 1.11.2 / NumPy 1.26.4 하한에서도 시험이 돕니다.
+
 - Docs: the default-mesh and corner mesh control pages (EN/KO) and the `CrossSection.mesh` docstring give the default-mesh error an independent comparison measured across the templates: always low, zero-thickness conductors about −0.1 to −0.53 %, 35 µm traces −0.12 to −0.24 %. The option `corner_size = edge_size / 4` gave −0.06 to −0.22 % for a median 1.27 times the nodes and 1.6 times the run time, which is why it is not the default. Defaults, recorded values and tolerances are unchanged.
   문서: default-mesh와 모서리 메시 제어 문서(영·한), `CrossSection.mesh` docstring에 독립 비교가 템플릿 전반에서 잰 기본 메시 오차를 적습니다: 항상 낮은 쪽이며 두께 0 도체 약 −0.1~−0.53 %, 35 µm 트레이스 −0.12~−0.24 %. 선택 옵션 `corner_size = edge_size / 4`는 −0.06~−0.22 %였고 절점 수 중앙값 1.27배, 실행 시간 중앙값 1.6배가 들어 기본값으로 정하지 않았습니다. 기본값·기록값·허용오차는 그대로입니다.
 

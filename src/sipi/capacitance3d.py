@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 import numpy as np
-from scipy.sparse import coo_matrix
+from scipy.sparse import coo_array
 from scipy.sparse.csgraph import connected_components
 from scipy.sparse.linalg import splu
 from galerkin.mesh3d import Mesh3D
@@ -122,8 +122,10 @@ def _prepare_inputs(mesh, eps_r, conductors, ground, *, require_component_ground
     if len(np.unique(fixed)) != len(fixed):
         raise ValueError('conductor and ground node sets must be disjoint')
     tets = mesh.tets
-    graph = coo_matrix((np.ones(3*len(tets)),
-        (np.repeat(tets[:,0],3), tets[:,1:].ravel())), shape=(mesh.num_nodes,mesh.num_nodes)).tocsr()
+    # 32-bit indices: scipy < 1.12 csgraph rejects the 64-bit indices of sparse arrays.
+    graph = coo_array((np.ones(3*len(tets)),
+        (np.repeat(tets[:,0],3).astype(np.int32), tets[:,1:].ravel().astype(np.int32))),
+        shape=(mesh.num_nodes,mesh.num_nodes)).tocsr()
     components, labels = connected_components(graph, directed=False)
     if require_component_ground:
         if len(np.unique(labels[ground])) != components:

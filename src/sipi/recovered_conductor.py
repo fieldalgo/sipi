@@ -61,9 +61,9 @@ def _clearance(xy, edges):
     """Minimum node distance between distinct connected conductor boundaries."""
     nodes = np.unique(edges)
     index = {v: i for i, v in enumerate(nodes)}
-    graph = sp.coo_matrix((np.ones(len(edges)), ([index[v] for v in edges[:, 0]],
-                                                 [index[v] for v in edges[:, 1]])),
-                          shape=(len(nodes),)*2)
+    # 32-bit indices: scipy < 1.12 csgraph rejects the 64-bit indices of sparse arrays.
+    rows, cols = (np.array([index[v] for v in edges[:, k]], dtype=np.int32) for k in (0, 1))
+    graph = sp.coo_array((np.ones(len(edges)), (rows, cols)), shape=(len(nodes),)*2)
     count, component = connected_components(graph, directed=False)
     if count < 2:
         raise ValueError('recovered currents need at least two separate conductor boundaries')
