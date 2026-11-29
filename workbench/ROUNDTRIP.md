@@ -13,6 +13,8 @@ checks keep it that way.
 | `… test_roundtrip_run.py -m slow` | field solver | ~2 min | `sipi run` on the saved width search finds the adapter's width and impedances |
 | `node workbench/tests/roundtrip-browser.mjs STAGED_DIR` | staged workspace, Chrome | ~1 min | files saved by the browser engine equal `sipi validate` output byte for byte (the model line equals the browser engine's own canonical form) |
 | `… roundtrip-browser.mjs STAGED_DIR --run` | as above, field solver | +~1 min | `sipi run` results agree with the browser's calculations within the native/Worker parity criteria |
+| `python -m pytest -q workbench/tests/test_compare_receipts.py` | Python | <1 s | the receipt comparison below accepts last-digit differences and reports real ones |
+| `python workbench/packaging/compare_receipts.py BROWSER.json CLI.json` | a receipt exported in the browser and the `sipi run` receipt of the same saved file | seconds | optional real-engine check: the `request` is byte-identical and every number agrees within 1e-9 relative or 1e-12 absolute |
 
 `sipi.project/1` is not a `sipi validate` input; project checks reopen the
 project and validate every design's input. Receipts identify their request,
@@ -22,3 +24,12 @@ results in the app (engine chip) and in exported calculation records.
 
 Set `SIPI_CLI` when the CLI is not `python -m sipi` (for example an installed
 `sipi` command).
+
+Receipts and platforms: a receipt exported in the browser has the same `request`
+bytes as `sipi run` builds for the same file. On the same platform the results are
+byte-identical too. Between the browser engine (WebAssembly) and a native `sipi run`
+the numerical libraries differ in the last digits: a 41-frequency model line through
+an eye differed in 2,268 of 10,891 numbers, by at most 1.4e-11 relative and 6.1e-15
+absolute, so the two files are not byte-identical. Reopening a receipt checks only its
+request identity and input against itself and never recomputes results, so such a
+receipt opens as consistent on either side.
