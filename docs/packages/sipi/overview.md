@@ -338,3 +338,5 @@ material and conductor extraction with RLGC/S.
 [Sampled network-band limits](band.md) evaluate explicit insertion, reflection and crosstalk requirements.
 
 [Measured-versus-model comparison](network_comparison.md) saves port pairs, references, delay removal, frequency alignment, compared quantities and limits as `sipi.network-comparison/1`.
+
+[IBIS buffer data](ibis.md) (experimental) reads basic non-AMI `.ibs` models for edge times, output resistance and package drafts.
