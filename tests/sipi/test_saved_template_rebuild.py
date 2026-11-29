@@ -55,13 +55,13 @@ def _entries():
 def test_saved_document_rebuilds_the_recorded_text_and_sections(index, monkeypatch):
     entry = _entries()[index]
     canonical, built = _sections(entry['text'], monkeypatch)
-    assert json.loads(entry['text'])['schema'] == entry['schema']
+    assert json.loads(entry['text'])['schema'] == entry['document_schema']
     assert canonical == entry['text']
     assert built == entry['sections']
 
 
 def test_fixture_covers_the_versions_that_rebuild_templates():
-    schemas = {entry['schema'] for entry in _entries()}
+    schemas = {entry['document_schema'] for entry in _entries()}
     for schema in ('sipi.impedance-study/1', 'sipi.impedance-study/2', 'sipi.impedance-study/3',
                    'sipi.impedance-study/4', 'sipi.impedance-design/1', 'sipi.impedance-design/2',
                    'sipi.impedance-design/3', 'sipi.impedance-design/4', 'sipi.pair-impedance-design/1',
@@ -152,7 +152,7 @@ def _write_fixture():  # pragma: no cover - run by hand, before changing the doc
             canonical, built = _sections(text, patch)
         if built:
             assert canonical == text
-            entries.append(dict(schema=json.loads(text)['schema'], text=text, sections=built))
+            entries.append(dict(document_schema=json.loads(text)['schema'], text=text, sections=built))
     FIXTURE.write_text(json.dumps(dict(source='sipi main 8f08849', documents=entries),
                                   indent=1, ensure_ascii=False)+'\n', encoding='utf-8')
     return len(entries)
