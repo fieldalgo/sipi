@@ -78,7 +78,7 @@ def test_explicit_v2_seven_nested_schemas_replay_and_preserve_original_inputs(ki
 
 @pytest.mark.parametrize('kind',['lossless','scalar','coupled','mixed','capacitive','reactive','norton'])
 def test_v2_parsing_is_no_propagation_and_copies_nested_values(kind,monkeypatch):
-    for api in [scalar_api,coupled_api,mixed_api]:monkeypatch.setattr(api,'lsim',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     monkeypatch.setattr(lossless_api,'_drive',forbidden);monkeypatch.setattr(module,'startup_port_waves',forbidden)
     nested=source(kind);z=[35.,75.] if kind in ['scalar','lossless'] else [35.,45.,55.,65.]
     d=StartupPortWavesDocument(nested,z_ref=z,version=2);text=d.dumps()
