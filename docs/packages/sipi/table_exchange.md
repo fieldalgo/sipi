@@ -11,7 +11,7 @@ those of the documents; the table adds none.
 
 | Direction | Command | Accepts | Produces |
 |---|---|---|---|
-| table → input | `sipi table import stackup.csv` | `stackup/1` table | `sipi.cross-section/1` or `/2`, `sipi.template-section/1`, `sipi.transmission-line/2` |
+| table → input | `sipi table import stackup.csv` | `stackup/1` table | `sipi.cross-section/1` or `/2`, `sipi.template-section/1` or `/2`, `sipi.transmission-line/2` |
 | input → table | `sipi table export input.json` | the four documents above | `stackup/1` table |
 | receipt → table | `sipi table results result.json` | `sipi run` receipt | `result/1` tables |
 
@@ -74,7 +74,20 @@ table imports to byte-identical JSON in every unit.
 A cross-section needs `[layers]`, `[traces]` and `[box]`; `[mesh]` is optional.
 Adding all of `[line]`, `[frequencies]` and `[conductor]` makes a
 `sipi.transmission-line/2`. `[template]` instead of the geometry sections makes
-a `sipi.template-section/1`.
+a `sipi.template-section/1` or `/2`, chosen by its required `box_rule` row.
+
+```csv
+#sipi-table,stackup/1
+[template]
+key,value,unit
+template,stripline
+box_rule,v2
+width,200,um
+plane_spacing,0.5,mm
+eps_r,3.7
+thickness,17.5,um
+tan_delta,0.01
+```
 
 ```csv
 #sipi-table,stackup/1
@@ -87,7 +100,7 @@ substrate,500,4,0.02
 
 [traces]
 name,x[mm],width[um],layer,face,thickness[um],ground
-signal,0,400,substrate,top,100,false
+signal,0,400,substrate,top,35,false
 
 [box]
 key,value,unit
@@ -99,9 +112,9 @@ layer_order,top-down
 
 [mesh]
 key,value,unit
-edge_size,20,um
+edge_size,5,um
 far_size,0.2,mm
-grade,0.2
+grade,0.1
 
 [line]
 key,value,unit
@@ -124,6 +137,10 @@ roughness,groiss
 roughness_rms,0.4,um
 ```
 
+This example runs as shown. The surface conductor refuses a mesh whose
+surface-current flux error exceeds 5 % ("refine the mesh"); here an
+`edge_size` of 20 um fails that check and 5 um passes it.
+
 - `[layers]`: `name`, `thickness`, `eps_r`, `tan_delta`, one row per dielectric
   layer. `[box] layer_order` is required and states whether rows run
   `top-down` (as fabricator sheets usually do) or `bottom-up` (the JSON order).
@@ -139,9 +156,16 @@ roughness_rms,0.4,um
   `hammerstad` or `groiss` (with `roughness_rms`), or `cannonball-huray` (with
   `rz_10point`). The surface conductor and roughness models keep their own
   validity limits; see [roughness](roughness.md) and [line JSON](line_model.md).
-- `[template]`: a `template` row naming a [section template](design.md), then one
-  row per parameter. A length unit converts to m; an empty or `-` unit keeps the
-  number as saved (SI). An empty value is `null`.
+- `[template]`: a `template` row naming a [section template](design.md), a
+  `box_rule` row, then one row per parameter. A length unit converts to m; an
+  empty or `-` unit keeps the number as saved (SI). An empty value is `null`.
+  `box_rule` is required because it changes the geometry: `v1` makes
+  `sipi.template-section/1` (v1 default boxes); `v2` makes
+  `sipi.template-section/2`, the default `TemplateSectionDocument`, whose
+  `box_width`, `air_height` and `lower_air_height` (where the template has them)
+  are resolved by the v2 rule and stored. Export of a /2 document writes those
+  resolved values and `box_rule,v2`, so the table re-imports to the same JSON
+  under any later box rule.
 
 Not representable as a table, and rejected on export with a reason: polygon
 sections (`sipi.cross-section/3`), dispersive material models, causal-Huray
@@ -157,7 +181,7 @@ Failed or incomplete receipts are rejected.
 
 | Input schema | Sections |
 |---|---|
-| cross-section, template-section | `[matrices]` row, column, C, C0, C_loss, L; `[modes]` mode, z, eps_eff, delay |
+| cross-section, template-section/1–/2 | `[matrices]` row, column, C, C0, C_loss, L; `[modes]` mode, z, eps_eff, delay |
 | transmission-line/1–/7 | `[rlgc]` frequency, row, column, R, L, G, C; `[propagation]` frequency, mode, z_real, z_imag, eps_eff, delay, alpha, loss, conductor_loss, dielectric_loss |
 | impedance-study/1–/4 | `[study]` index, `parameter:<name>`…, impedance, error_type, error; `[summary]` |
 | impedance-design/1–/4 | `[design]` quantity, parameter value, target, value, refined value and residuals; `[history]` |
