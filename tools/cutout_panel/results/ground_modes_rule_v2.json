@@ -1,0 +1,1170 @@
+{
+ "schema": "sipi.panel-ground-modes-rule/1",
+ "records": [
+  {
+   "template": "asymmetric_coupled_coated_grounded_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.016,
+   "lowest_conductor_m": 0.0002,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 3.7990453696569326e-16,
+   "seconds_512": 3.02,
+   "passes_512": true
+  },
+  {
+   "template": "asymmetric_coupled_coated_microstrip",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.016,
+   "lowest_conductor_m": 0.0002,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 3.3612593050230826e-16,
+   "seconds_512": 0.97,
+   "passes_512": true
+  },
+  {
+   "template": "asymmetric_coupled_coated_unbacked_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "open",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.008,
+   "lowest_conductor_m": 0.0042,
+   "width_over_height": 1.9047619047619049
+  },
+  {
+   "template": "asymmetric_coupled_conformal_coated_grounded_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.016,
+   "lowest_conductor_m": 0.0002,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 1.1397139956569772e-15,
+   "seconds_512": 2.95,
+   "passes_512": true
+  },
+  {
+   "template": "asymmetric_coupled_conformal_coated_microstrip",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.016,
+   "lowest_conductor_m": 0.0002,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 3.3612603765395634e-16,
+   "seconds_512": 0.9,
+   "passes_512": true
+  },
+  {
+   "template": "asymmetric_coupled_conformal_coated_unbacked_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "open",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.008,
+   "lowest_conductor_m": 0.0042,
+   "width_over_height": 1.9047619047619049
+  },
+  {
+   "template": "asymmetric_coupled_coplanar_stripline",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "ground",
+    "open"
+   ],
+   "box_width_m": 0.012,
+   "lowest_conductor_m": 0.0003,
+   "width_over_height": 40.00000000000001,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "note": "two-ground panel: ground_modes is range-checked but not used"
+  },
+  {
+   "template": "asymmetric_coupled_grounded_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.016,
+   "lowest_conductor_m": 0.0002,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 7.598064532916728e-16,
+   "seconds_512": 2.98,
+   "passes_512": true
+  },
+  {
+   "template": "asymmetric_coupled_layered_coated_grounded_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.04,
+   "lowest_conductor_m": 0.0005,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 4.3856965775116933e-16,
+   "seconds_512": 2.82,
+   "passes_512": true
+  },
+  {
+   "template": "asymmetric_coupled_layered_coated_microstrip",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.04,
+   "lowest_conductor_m": 0.0005,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 3.0030610376314223e-16,
+   "seconds_512": 0.97,
+   "passes_512": true
+  },
+  {
+   "template": "asymmetric_coupled_layered_coated_unbacked_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "open",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.02,
+   "lowest_conductor_m": 0.0105,
+   "width_over_height": 1.9047619047619047
+  },
+  {
+   "template": "asymmetric_coupled_layered_conformal_coated_grounded_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.04,
+   "lowest_conductor_m": 0.0005,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 7.017115511830801e-16,
+   "seconds_512": 2.87,
+   "passes_512": true
+  },
+  {
+   "template": "asymmetric_coupled_layered_conformal_coated_microstrip",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.04,
+   "lowest_conductor_m": 0.0005,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 1.5015306990419013e-16,
+   "seconds_512": 0.98,
+   "passes_512": true
+  },
+  {
+   "template": "asymmetric_coupled_layered_conformal_coated_unbacked_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "open",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.02,
+   "lowest_conductor_m": 0.0105,
+   "width_over_height": 1.9047619047619047
+  },
+  {
+   "template": "asymmetric_coupled_layered_coplanar_stripline",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "ground",
+    "open"
+   ],
+   "box_width_m": 0.006,
+   "lowest_conductor_m": 0.0002,
+   "width_over_height": 30.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "note": "two-ground panel: ground_modes is range-checked but not used"
+  },
+  {
+   "template": "asymmetric_coupled_layered_grounded_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.04,
+   "lowest_conductor_m": 0.0005,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 7.894242631674313e-16,
+   "seconds_512": 2.61,
+   "passes_512": true
+  },
+  {
+   "template": "asymmetric_coupled_layered_microstrip",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.04,
+   "lowest_conductor_m": 0.0005,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 3.003057401733076e-16,
+   "seconds_512": 0.78,
+   "passes_512": true
+  },
+  {
+   "template": "asymmetric_coupled_layered_stripline",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "ground",
+    "open"
+   ],
+   "box_width_m": 0.006,
+   "lowest_conductor_m": 0.0002,
+   "width_over_height": 30.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "note": "two-ground panel: ground_modes is range-checked but not used"
+  },
+  {
+   "template": "asymmetric_coupled_layered_unbacked_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "open",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.02,
+   "lowest_conductor_m": 0.0105,
+   "width_over_height": 1.9047619047619047
+  },
+  {
+   "template": "asymmetric_coupled_microstrip",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.016,
+   "lowest_conductor_m": 0.0002,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 5.041872534162775e-16,
+   "seconds_512": 0.89,
+   "passes_512": true
+  },
+  {
+   "template": "asymmetric_coupled_stripline",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "ground",
+    "open"
+   ],
+   "box_width_m": 0.012,
+   "lowest_conductor_m": 0.0004825,
+   "width_over_height": 24.870466321243523,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "note": "two-ground panel: ground_modes is range-checked but not used"
+  },
+  {
+   "template": "asymmetric_coupled_unbacked_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "open",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.008,
+   "lowest_conductor_m": 0.0042,
+   "width_over_height": 1.9047619047619049
+  },
+  {
+   "template": "asymmetric_layered_broadside_stripline",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "ground",
+    "open"
+   ],
+   "box_width_m": 0.00924,
+   "lowest_conductor_m": 0.0002,
+   "width_over_height": 46.199999999999996,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "note": "two-ground panel: ground_modes is range-checked but not used"
+  },
+  {
+   "template": "broadside_stripline",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "ground",
+    "open"
+   ],
+   "box_width_m": 0.012,
+   "lowest_conductor_m": 0.00036500000000000004,
+   "width_over_height": 32.87671232876712,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "note": "two-ground panel: ground_modes is range-checked but not used"
+  },
+  {
+   "template": "coated_grounded_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.016,
+   "lowest_conductor_m": 0.0002,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 4.057525315404446e-16,
+   "seconds_512": 1.69,
+   "passes_512": true
+  },
+  {
+   "template": "coated_microstrip",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.016,
+   "lowest_conductor_m": 0.0002,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 3.313411479877653e-16,
+   "seconds_512": 0.37,
+   "passes_512": true
+  },
+  {
+   "template": "coated_unbacked_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "open",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.008,
+   "lowest_conductor_m": 0.0042,
+   "width_over_height": 1.9047619047619049
+  },
+  {
+   "template": "conformal_coated_grounded_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.016,
+   "lowest_conductor_m": 0.0002,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 4.057526748818621e-16,
+   "seconds_512": 1.45,
+   "passes_512": true
+  },
+  {
+   "template": "conformal_coated_microstrip",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.016,
+   "lowest_conductor_m": 0.0002,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 0.0,
+   "seconds_512": 0.45,
+   "passes_512": true
+  },
+  {
+   "template": "conformal_coated_unbacked_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "open",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.008,
+   "lowest_conductor_m": 0.0042,
+   "width_over_height": 1.9047619047619049
+  },
+  {
+   "template": "coplanar_stripline",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "ground",
+    "open"
+   ],
+   "box_width_m": 0.012,
+   "lowest_conductor_m": 0.0003,
+   "width_over_height": 40.00000000000001,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "note": "two-ground panel: ground_modes is range-checked but not used"
+  },
+  {
+   "template": "coupled_coated_grounded_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.016,
+   "lowest_conductor_m": 0.0002,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 5.770809800656335e-16,
+   "seconds_512": 2.84,
+   "passes_512": true
+  },
+  {
+   "template": "coupled_coated_microstrip",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.016,
+   "lowest_conductor_m": 0.0002,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 1.7193938496188027e-16,
+   "seconds_512": 0.95,
+   "passes_512": true
+  },
+  {
+   "template": "coupled_coated_unbacked_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "open",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.008,
+   "lowest_conductor_m": 0.0042,
+   "width_over_height": 1.9047619047619049
+  },
+  {
+   "template": "coupled_conformal_coated_grounded_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.016,
+   "lowest_conductor_m": 0.0002,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 6.732613736327994e-16,
+   "seconds_512": 2.98,
+   "passes_512": true
+  },
+  {
+   "template": "coupled_conformal_coated_microstrip",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.016,
+   "lowest_conductor_m": 0.0002,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 2.5790916146415625e-16,
+   "seconds_512": 0.95,
+   "passes_512": true
+  },
+  {
+   "template": "coupled_conformal_coated_unbacked_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "open",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.008,
+   "lowest_conductor_m": 0.0042,
+   "width_over_height": 1.9047619047619049
+  },
+  {
+   "template": "coupled_coplanar_stripline",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "ground",
+    "open"
+   ],
+   "box_width_m": 0.012,
+   "lowest_conductor_m": 0.0003,
+   "width_over_height": 40.00000000000001,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "note": "two-ground panel: ground_modes is range-checked but not used"
+  },
+  {
+   "template": "coupled_dual_stripline",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "ground",
+    "open"
+   ],
+   "box_width_m": 0.007200000000000001,
+   "lowest_conductor_m": 0.0002,
+   "width_over_height": 36.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "note": "two-ground panel: ground_modes is range-checked but not used"
+  },
+  {
+   "template": "coupled_grounded_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.016,
+   "lowest_conductor_m": 0.0002,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 3.847193093079369e-16,
+   "seconds_512": 2.77,
+   "passes_512": true
+  },
+  {
+   "template": "coupled_layered_coated_grounded_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.04,
+   "lowest_conductor_m": 0.0005,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 3.520655304787425e-16,
+   "seconds_512": 2.42,
+   "passes_512": true
+  },
+  {
+   "template": "coupled_layered_coated_microstrip",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.04,
+   "lowest_conductor_m": 0.0005,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 4.537693537804591e-16,
+   "seconds_512": 0.98,
+   "passes_512": true
+  },
+  {
+   "template": "coupled_layered_coated_unbacked_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "open",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.02,
+   "lowest_conductor_m": 0.0105,
+   "width_over_height": 1.9047619047619047
+  },
+  {
+   "template": "coupled_layered_conformal_coated_grounded_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.04,
+   "lowest_conductor_m": 0.0005,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 3.5206558023390503e-16,
+   "seconds_512": 2.75,
+   "passes_512": true
+  },
+  {
+   "template": "coupled_layered_conformal_coated_microstrip",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.04,
+   "lowest_conductor_m": 0.0005,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 6.050258781759303e-16,
+   "seconds_512": 0.93,
+   "passes_512": true
+  },
+  {
+   "template": "coupled_layered_conformal_coated_unbacked_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "open",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.02,
+   "lowest_conductor_m": 0.0105,
+   "width_over_height": 1.9047619047619047
+  },
+  {
+   "template": "coupled_layered_coplanar_stripline",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "ground",
+    "open"
+   ],
+   "box_width_m": 0.006,
+   "lowest_conductor_m": 0.0002,
+   "width_over_height": 30.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "note": "two-ground panel: ground_modes is range-checked but not used"
+  },
+  {
+   "template": "coupled_layered_grounded_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.04,
+   "lowest_conductor_m": 0.0005,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 2.6404877150910733e-16,
+   "seconds_512": 2.66,
+   "passes_512": true
+  },
+  {
+   "template": "coupled_layered_microstrip",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.04,
+   "lowest_conductor_m": 0.0005,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 1.5125626683060545e-16,
+   "seconds_512": 1.01,
+   "passes_512": true
+  },
+  {
+   "template": "coupled_layered_stripline",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "ground",
+    "open"
+   ],
+   "box_width_m": 0.006,
+   "lowest_conductor_m": 0.0002,
+   "width_over_height": 30.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "note": "two-ground panel: ground_modes is range-checked but not used"
+  },
+  {
+   "template": "coupled_layered_unbacked_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "open",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.02,
+   "lowest_conductor_m": 0.0105,
+   "width_over_height": 1.9047619047619047
+  },
+  {
+   "template": "coupled_microstrip",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.016,
+   "lowest_conductor_m": 0.0002,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 5.158164378039953e-16,
+   "seconds_512": 0.84,
+   "passes_512": true
+  },
+  {
+   "template": "coupled_stripline",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "ground",
+    "open"
+   ],
+   "box_width_m": 0.012,
+   "lowest_conductor_m": 0.0004825,
+   "width_over_height": 24.870466321243523,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "note": "two-ground panel: ground_modes is range-checked but not used"
+  },
+  {
+   "template": "coupled_unbacked_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "open",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.008,
+   "lowest_conductor_m": 0.0042,
+   "width_over_height": 1.9047619047619049
+  },
+  {
+   "template": "cutout_reference_microstrip",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.04,
+   "lowest_conductor_m": 0.0002,
+   "width_over_height": 200.0,
+   "rule_modes": 2048,
+   "rule_changes_saved_value": true,
+   "error_512": 7.880249571925447e-10,
+   "seconds_512": 1.62,
+   "passes_512": false,
+   "needed_modes": 1024,
+   "error_needed": 4.883956149366387e-16,
+   "seconds_needed": 1.65
+  },
+  {
+   "template": "dual_stripline",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "ground",
+    "open"
+   ],
+   "box_width_m": 0.007200000000000001,
+   "lowest_conductor_m": 0.0002,
+   "width_over_height": 36.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "note": "two-ground panel: ground_modes is range-checked but not used"
+  },
+  {
+   "template": "grounded_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.016,
+   "lowest_conductor_m": 0.0002,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 8.115021333681627e-16,
+   "seconds_512": 1.44,
+   "passes_512": true
+  },
+  {
+   "template": "layered_broadside_stripline",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "ground",
+    "open"
+   ],
+   "box_width_m": 0.00924,
+   "lowest_conductor_m": 0.0002,
+   "width_over_height": 46.199999999999996,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "note": "two-ground panel: ground_modes is range-checked but not used"
+  },
+  {
+   "template": "layered_coated_grounded_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.04,
+   "lowest_conductor_m": 0.0005,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 3.5630182640754677e-16,
+   "seconds_512": 1.78,
+   "passes_512": true
+  },
+  {
+   "template": "layered_coated_microstrip",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.04,
+   "lowest_conductor_m": 0.0005,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 1.4683373549332255e-16,
+   "seconds_512": 0.44,
+   "passes_512": true
+  },
+  {
+   "template": "layered_coated_unbacked_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "open",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.02,
+   "lowest_conductor_m": 0.0105,
+   "width_over_height": 1.9047619047619047
+  },
+  {
+   "template": "layered_conformal_coated_grounded_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.04,
+   "lowest_conductor_m": 0.0005,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 6.235282846271628e-16,
+   "seconds_512": 1.81,
+   "passes_512": true
+  },
+  {
+   "template": "layered_conformal_coated_microstrip",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.04,
+   "lowest_conductor_m": 0.0005,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 1.468337527354288e-16,
+   "seconds_512": 0.48,
+   "passes_512": true
+  },
+  {
+   "template": "layered_conformal_coated_unbacked_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "open",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.02,
+   "lowest_conductor_m": 0.0105,
+   "width_over_height": 1.9047619047619047
+  },
+  {
+   "template": "layered_coplanar_stripline",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "ground",
+    "open"
+   ],
+   "box_width_m": 0.006,
+   "lowest_conductor_m": 0.0002,
+   "width_over_height": 30.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "note": "two-ground panel: ground_modes is range-checked but not used"
+  },
+  {
+   "template": "layered_grounded_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.04,
+   "lowest_conductor_m": 0.0005,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 5.344519752484529e-16,
+   "seconds_512": 1.62,
+   "passes_512": true
+  },
+  {
+   "template": "layered_microstrip",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.04,
+   "lowest_conductor_m": 0.0005,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 2.9366712314066236e-16,
+   "seconds_512": 0.37,
+   "passes_512": true
+  },
+  {
+   "template": "layered_stripline",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "ground",
+    "open"
+   ],
+   "box_width_m": 0.006,
+   "lowest_conductor_m": 0.0002,
+   "width_over_height": 30.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "note": "two-ground panel: ground_modes is range-checked but not used"
+  },
+  {
+   "template": "layered_unbacked_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "open",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.02,
+   "lowest_conductor_m": 0.0105,
+   "width_over_height": 1.9047619047619047
+  },
+  {
+   "template": "microstrip",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.016,
+   "lowest_conductor_m": 0.0002,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 1.6567003934799587e-16,
+   "seconds_512": 0.36,
+   "passes_512": true
+  },
+  {
+   "template": "offset_stripline",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "ground",
+    "open"
+   ],
+   "box_width_m": 0.012,
+   "lowest_conductor_m": 0.0003,
+   "width_over_height": 40.00000000000001,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "note": "two-ground panel: ground_modes is range-checked but not used"
+  },
+  {
+   "template": "one_sided_grounded_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.016,
+   "lowest_conductor_m": 0.0002,
+   "width_over_height": 80.0,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "error_512": 1.8342306204757895e-16,
+   "seconds_512": 0.84,
+   "passes_512": true
+  },
+  {
+   "template": "split_gap_broadside_stripline",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "ground",
+    "open"
+   ],
+   "box_width_m": 0.00924,
+   "lowest_conductor_m": 0.0002,
+   "width_over_height": 46.199999999999996,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "note": "two-ground panel: ground_modes is range-checked but not used"
+  },
+  {
+   "template": "stripline",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "ground",
+    "open"
+   ],
+   "box_width_m": 0.012,
+   "lowest_conductor_m": 0.0004825,
+   "width_over_height": 24.870466321243523,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "note": "two-ground panel: ground_modes is range-checked but not used"
+  },
+  {
+   "template": "tapered_layered_broadside_stripline",
+   "boxes": "v2",
+   "boundaries": [
+    "ground",
+    "ground",
+    "open"
+   ],
+   "box_width_m": 0.00924,
+   "lowest_conductor_m": 0.0002,
+   "width_over_height": 46.199999999999996,
+   "rule_modes": 512,
+   "rule_changes_saved_value": false,
+   "note": "two-ground panel: ground_modes is range-checked but not used"
+  },
+  {
+   "template": "unbacked_coplanar",
+   "boxes": "v2",
+   "boundaries": [
+    "open",
+    "open",
+    "open"
+   ],
+   "box_width_m": 0.008,
+   "lowest_conductor_m": 0.0042,
+   "width_over_height": 1.9047619047619049
+  }
+ ]
+}

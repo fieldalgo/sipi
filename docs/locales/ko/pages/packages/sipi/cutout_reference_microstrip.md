@@ -53,10 +53,11 @@ print(section.analyze(**mesh).z0)
 ## 도체 손실: 기본 panel 선로는 실패합니다
 
 이 단면의 `sipi.transmission-line/8` 선로를 기본 panel 제어(`panels_per_edge` 64, `ground_modes` 512,
-`interpolation_degree` 14)로 계산하면 `analyze()`, `execute_saved`, `sipi run` 모두 다음으로 멈춥니다.
+`interpolation_degree` 14)로 계산하면 `analyze()`가 `PanelCurrentError`(`ValueError`)로 거부합니다. 메시지는
+풀이기 원문으로 시작해 아래 대안을 말하고, `execute_saved`와 `sipi run`은 이를 실패 영수증으로 기록합니다.
 
 ```text
-ValueError: ground Fourier/quadrature refinement did not converge
+ground Fourier/quadrature refinement did not converge. The panel current solve refused this input with these panel controls; nothing was computed. To proceed, raise panel ground_modes (1024 to 4096; ...), or set current_method "volume-p1" ...
 ```
 
 panel 풀이기는 M개와 2M개 Fourier 모드로 계산한 아래 접지 전류가 1e-10 안에서 일치해야 합니다. 상자 폭에 비해
