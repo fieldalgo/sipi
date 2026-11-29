@@ -2,9 +2,10 @@
 // constrained-device hand-off and the engine identity seen in results.
 // It wraps a BrowserTransport or LocalTransport and keeps their run/cancel/close API.
 
-// Target searches and parameter studies solve many cross-sections.
-const HEAVY_ACTIONS = new Set(['design', 'study']);
-const HEAVY_SAVED = /^sipi\.[a-z0-9-]*(?:design|study|yield)\/\d+$/;
+// Target searches and parameter studies solve many cross-sections; an eye analysis
+// simulates long bit sequences and a statistical eye.
+const HEAVY_ACTIONS = new Set(['design', 'study', 'eye-run']);
+const HEAVY_SAVED = /^sipi\.(?:[a-z0-9-]*(?:design|study|yield)|eye)\/\d+$/;
 
 export function costClass(input) {
   if (!input || typeof input !== 'object') return 'light';
@@ -76,7 +77,7 @@ export class EngineSession {
   // Builds the saved document for a refused request without the size gate (no field solve).
   async handoffDocument(input) {
     const request = handoffRequest(input);
-    if (!request) return {name: 'sipi-saved-input.json', text: input.text};
+    if (!request) return {name: input.action === 'eye-run' ? 'sipi-eye.json' : 'sipi-saved-input.json', text: input.text};
     const result = await this.transport.run(request);
     return {name: input.action === 'design' ? 'sipi-width-search.json' : 'sipi-study.json', text: result.document_text};
   }

@@ -97,3 +97,12 @@ test('the session reports the wrapped engine lifecycle for status messages', () 
   assert.equal(new EngineSession({}).engineLoaded, true, 'the local host has no engine to load');
   assert.equal(new EngineSession({}).released, null);
 });
+
+test('an eye analysis is heavy and is saved for a computer as sipi-eye.json', async () => {
+  assert.equal(costClass({action: 'eye-run', text: '{}'}), 'heavy');
+  assert.equal(costClass({action: 'saved-analyze', text: JSON.stringify({schema: 'sipi.eye/1'})}), 'heavy');
+  for (const action of ['eye-document', 'eye-open', 'comparison-run', 'network-group-delay']) assert.equal(costClass({action}), 'light', action);
+  const session = new EngineSession({run: async () => assert.fail('a refused request must not reach the engine')}, {runtime: 'browser', constrained: true});
+  await assert.rejects(session.run({action: 'eye-run', text: '{"schema":"sipi.eye/1"}'}), HandoffRequired);
+  assert.deepEqual(await session.handoffDocument({action: 'eye-run', text: '{"schema":"sipi.eye/1"}'}), {name: 'sipi-eye.json', text: '{"schema":"sipi.eye/1"}'});
+});
