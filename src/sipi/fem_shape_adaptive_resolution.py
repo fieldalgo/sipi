@@ -12,6 +12,14 @@ __all__ = ['FEMShapeAdaptiveResolution','refine_fem_shape_line_resolution']
 
 @dataclass(frozen=True)
 class FEMShapeAdaptiveResolution(AdaptiveLineResolution):
+    """Bounded adaptive mesh refinement history of a FEM-shape line; finite agreement, not
+    an absolute error estimate.
+
+    The fields are those of AdaptiveLineResolution: tolerances, every evaluation and
+    comparison, the number of attempted finer meshes, the expected outer evaluations,
+    the stop reason and the failure, if any. to_dict() adds each evaluation's
+    current-solver record.
+    """
     def to_dict(self):
         from .line_resolution_document import resolution_record
         out=resolution_record(self)

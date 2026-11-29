@@ -18,6 +18,14 @@ def _refine_corner(data):
 
 @dataclass(frozen=True)
 class CornerFEMShapeLineQuantityDesign(FEMShapeLineQuantityDesign):
+    """A FEM-shape line quantity goal met with a fixed corner mesh target, on the requested
+    and on the refined mesh.
+
+    value, target and tolerance are in ohms for the impedance quantities
+    (impedance_real, differential_forward_impedance_real, common_forward_impedance_real)
+    and in Np/m for attenuation; parameter has the units of the factory's argument.
+    result and refined_result are the two solved lines; history keeps every evaluation.
+    """
     @property
     def document(self):
         return CornerFEMShapeTransmissionLineDocument.loads(self.result.input_json)

@@ -40,6 +40,13 @@ def _analyze_sweep(document, value, quantity):
 
 @dataclass(frozen=True)
 class SampledImpedanceEvaluation:
+    """One solve of a sampled-frequency impedance search.
+
+    parameters are the two factory arguments in the factory's units; impedances holds
+    the selected quantity in ohms at each frequency sample; stage is 'search' or
+    'refinement'; input_json is the solved cross-section, material_sweep_json the
+    material values at the samples and quantity the selected impedance.
+    """
     parameters: tuple[float, float]
     impedances: tuple[float, ...]
     stage: str
@@ -71,6 +78,15 @@ class SampledImpedanceGoalError(RuntimeError):
 
 @dataclass(frozen=True)
 class SampledImpedanceDesign:
+    """A design whose selected impedance meets its target at every frequency sample on the
+    requested and on the refined mesh.
+
+    parameters are the two found factory arguments in the factory's units; frequencies
+    are in Hz; targets, tolerances, impedances and refined_impedances are in ohms, one
+    per frequency; input_json and refined_input_json are the solved cross-sections and
+    material_sweep_json the material values at the samples; history keeps every
+    evaluation.
+    """
     parameters: tuple[float, float]
     quantity: str
     frequencies: tuple[float, ...]

@@ -81,6 +81,13 @@ class _SavedInput:
 
 @dataclass(frozen=True)
 class CapacitanceStudyRow:
+    """One sample of an aperture capacitance study, kept whether or not it solved.
+
+    index is the sample number; parameters maps each sampled variable to its value
+    (lengths in m, eps_r and tan_delta dimensionless); document is the sampled section;
+    capacitance is the selected real capacitance per length in F/m, or None when
+    error_type and error record a failure.
+    """
     index: int
     parameters: object
     document: ApertureSectionDocument | None
@@ -98,6 +105,13 @@ class CapacitanceStudyRow:
 
 @dataclass(frozen=True)
 class CapacitanceStudy:
+    """All rows of an aperture capacitance study and their descriptive statistics.
+
+    input_json is the saved study; quantity names the selected real capacitance; rows
+    keeps every sample, failed ones included; summary holds the minimum, maximum, mean,
+    sample standard deviation and 5th/95th percentiles of the completed rows in F/m, or
+    None when no row completed. These are sample statistics, not manufacturing bounds.
+    """
     input_json: str
     quantity: str
     rows: tuple[CapacitanceStudyRow, ...]
@@ -179,6 +193,10 @@ class ApertureStudyDocument(_SavedInput):
 
 @dataclass(frozen=True)
 class CapacitanceEvaluation:
+    """One solve of an aperture capacitance goal: parameter in the searched variable's
+    units (m for lengths, dimensionless for eps_r), capacitance in F/m and stage
+    'search' or 'refinement'.
+    """
     parameter: float
     capacitance: float
     stage: str
@@ -186,6 +204,15 @@ class CapacitanceEvaluation:
 
 @dataclass(frozen=True)
 class CapacitanceDesign:
+    """An aperture section whose selected capacitance meets the target on the requested and
+    on the refined mesh.
+
+    parameter is the found value of the searched variable (m for lengths, dimensionless
+    for eps_r); target, capacitance and refined_capacitance are real capacitances per
+    length in F/m; quantity names the selected capacitance; document is the found
+    section on the requested mesh; history keeps every evaluation; input_json is the
+    saved goal.
+    """
     parameter: float
     target: float
     capacitance: float
