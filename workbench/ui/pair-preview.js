@@ -4,6 +4,9 @@ import {BrowserTransport} from './browser-transport.js';
 const $ = id => document.getElementById(id);
 // Set by mountPairPreview(); the standalone page mounts with the defaults.
 let browser = false, transport = null, staleMode = false;
+// Editable designs keep their opened version; new designs use newSchema (the shell: version 2).
+const TEMPLATE_SECTION = ['sipi.template-section/1', 'sipi.template-section/2'];
+let newSchema = TEMPLATE_SECTION[0], editableSchema = TEMPLATE_SECTION[0], editHook = () => {};
 const supported = ['coupled_microstrip', 'coupled_stripline'];
 const fields = ['width', 'gap', 'height', 'thickness', 'eps_r', 'box_width', 'air_height'];
 let parameters = null, mesh = null, latest = null, latestLoss = null, baseline = null, busy = false, generation = 0, activeArea = 'analysis';
@@ -23,12 +26,13 @@ function presetState() {
 }
 function applyPreset(preset) {
   if (busy) return;
-  ++generation; parameters=null; mesh=null; changed.clear(); activePreset=preset.id;
+  ++generation; parameters=null; mesh=null; changed.clear(); activePreset=preset.id; editableSchema=newSchema;
   $('template').value=preset.template;
   for (const id of fields) $(id).value=String(preset[id]);
   $('material-label').value='Example dielectric — not a supplier grade'; $('material-note').value='';
   invalidate(); controls(); draw(); presetState();
   status(`${preset.name} loaded. Calculate to check these example dimensions.`, false, 'analysis');
+  editHook();
 }
 function presetControls() {
   let family = '';
@@ -236,7 +240,44 @@ function comparison() {
     $('comparison-rows').append(row);
   });
 }
-function key(id) { return id === 'height' ? ($('template').value === 'coupled_stripline' ? 'plane_spacing' : 'substrate_height') : id; }
+function key(id, template = $('template').value) { return id === 'height' ? (template === 'coupled_stripline' ? 'plane_spacing' : 'substrate_height') : id; }
+// The engine request for a saved form state, as input() builds it from the page.
+export function requestFromState(state, action) {
+  const p = state.parameters ? {...state.parameters} : {}, edited = new Set(state.changed ?? []);
+  for (const id of fields) {
+    if (id === 'air_height' && state.template === 'coupled_stripline') continue;
+    if (!state.parameters || edited.has(id)) {
+      const text = String(state.fields[id] ?? '').trim(), value = Number(text);
+      if (!text || !Number.isFinite(value)) throw new Error(`Design “${state.label ?? ''}” has an invalid ${key(id, state.template).replace(/_/g, ' ')}.`);
+      p[key(id, state.template)] = value * (id === 'eps_r' ? 1 : 1e-3);
+    }
+  }
+  return {action, template: state.template, parameters: p, ...(state.mesh ? {mesh: {...state.mesh}} : {}),
+    ...(action === 'template-document' && state.schema !== TEMPLATE_SECTION[0] ? {schema: state.schema} : {})};
+}
+function formState() {
+  return {template: $('template').value, fields: Object.fromEntries(fields.map(id => [id, $(id).value])),
+    parameters: parameters ? {...parameters} : null, mesh: mesh ? {...mesh} : null, changed: [...changed],
+    schema: editableSchema, preset: activePreset, material: {label: $('material-label').value, note: $('material-note').value}};
+}
+function loadState(state) {
+  if (busy) throw new Error('Wait for the calculation to finish or cancel it first.');
+  ++generation;
+  latest = null; $('result').hidden = true; setStale('result', false); $('failure').hidden = true; $('range-feedback').hidden = true;
+  latestLoss = null; $('loss-result').hidden = true; setStale('loss-result', false);
+  $('template').value = state.template;
+  for (const id of fields) $(id).value = state.fields[id] ?? '';
+  parameters = state.parameters ? {...state.parameters} : null; mesh = state.mesh ? {...state.mesh} : null;
+  changed.clear(); for (const id of state.changed ?? []) changed.add(id);
+  editableSchema = TEMPLATE_SECTION.includes(state.schema) ? state.schema : newSchema;
+  activePreset = state.preset ?? null;
+  $('material-label').value = state.material?.label ?? ''; $('material-note').value = state.material?.note ?? '';
+  status('Design opened. Calculate to produce a result for it.', false, 'analysis');
+  status('Set a target and width range, then find width.', false, 'design');
+  status('Set the copper and frequencies, then calculate conductor loss.', false, 'loss');
+  status('', false, 'file');
+  controls(); draw(); presetState(); comparison();
+}
 function input(action) {
   if (!$('inputs').reportValidity()) throw new Error('Check the highlighted cross-section input.');
   const p = parameters ? {...parameters} : {};
@@ -244,7 +285,8 @@ function input(action) {
     if (id === 'air_height' && $('template').value === 'coupled_stripline') continue;
     if (!parameters || changed.has(id)) p[key(id)] = Number($(id).value) * (id === 'eps_r' ? 1 : 1e-3);
   }
-  return {action, template: $('template').value, parameters: p, ...(mesh ? {mesh: {...mesh}} : {})};
+  return {action, template: $('template').value, parameters: p, ...(mesh ? {mesh: {...mesh}} : {}),
+    ...(action === 'template-document' && editableSchema !== TEMPLATE_SECTION[0] ? {schema: editableSchema} : {})};
 }
 // Keep step="any": imported and optimized dimensions need not lie on a step grid.
 // These controls change a value only after an explicit button or arrow-key action.
@@ -348,6 +390,20 @@ function draw() {
   dimension('eps_r',`εr  ${fmt('eps_r')}`,compact?338:544,strip?293:288,96);
   dimensionState();
 }
+// A form state for an engine template-open reply; refuses what this form cannot show.
+export function editableState(value, label = '') {
+  if (!supported.includes(value.template)) throw new Error('This preview opens only symmetric microstrip or stripline pairs.');
+  const p = value.parameters;
+  const allowed = ['width', 'gap', 'thickness', 'eps_r', 'box_width', value.template === 'coupled_stripline' ? 'plane_spacing' : 'substrate_height', ...(value.template === 'coupled_microstrip' ? ['air_height'] : [])];
+  const defaults = {tan_delta: 0, top_width: null, ...(value.template === 'coupled_stripline' ? {trace_height: null} : {})};
+  if (Object.keys(p).some(k => !allowed.includes(k) && (!Object.hasOwn(defaults, k) || p[k] !== defaults[k]))) throw new Error('This design has settings outside the preview. Open it in the full workbench.');
+  if (allowed.some(k => !Number.isFinite(p[k]))) throw new Error('This preview requires explicit dimensions and calculation boundaries.');
+  const formFields = {};
+  for (const id of fields) formFields[id] = key(id, value.template) in p ? String(p[key(id, value.template)] / (id === 'eps_r' ? 1 : 1e-3)) : (id === 'air_height' ? '2' : '');
+  return {template: value.template, fields: formFields, parameters: {...p}, mesh: {...value.document.mesh}, changed: [],
+    schema: TEMPLATE_SECTION.includes(value.schema) ? value.schema : TEMPLATE_SECTION[0], preset: null, label,
+    material: {label: 'Imported design — material not identified', note: ''}};
+}
 function acceptEditable(value) {
   if (!supported.includes(value.template)) throw new Error('This preview opens only symmetric microstrip or stripline pairs.');
   const p=value.parameters;
@@ -358,6 +414,7 @@ function acceptEditable(value) {
   activePreset=null; presetState();
   $('template').value=value.template;
   parameters={...p}; mesh={...value.document.mesh}; changed.clear();
+  editableSchema=TEMPLATE_SECTION.includes(value.schema)?value.schema:TEMPLATE_SECTION[0];
   for(const id of fields) if(key(id) in p) $(id).value=String(p[key(id)]/(id==='eps_r'?1:1e-3));
   controls(); draw();
 }
@@ -383,13 +440,13 @@ async function run(action, extra={}) {
     lock(true); status((action==='design'?'Searching widths, then checking a separate refined mesh…':'Working…')+engineLoading(), false, activeArea, 'busy');
     const result=await transport.run(request);
     if(version!==generation) return;
-    if(action==='template-open') {acceptEditable(result); $('material-label').value='Imported design — material not identified'; $('material-note').value=''; status('Design opened. Add material context and calculate to produce a fresh result.', false, activeArea, 'success');}
+    if(action==='template-open') {acceptEditable(result); $('material-label').value='Imported design — material not identified'; $('material-note').value=''; status('Design opened. Add material context and calculate to produce a fresh result.', false, activeArea, 'success'); editHook();}
     else if(action==='template-document') {download('sipi-pair-design.json',result.document_text); status('Editable design saved. Target-search settings are not part of this input file.', false, activeArea, 'success');}
     else {
       if(![result.line?.z_diff,result.line?.z_common].every(Number.isFinite)) throw new Error('The engine did not return finite symmetric-mode impedances.');
       if(result.design) {
         parameters={...request.parameters,width:result.design.width}; mesh={...result.document.mesh}; changed.clear();
-        $('width').value=String(parameters.width*1e3); activePreset=null; presetState(); draw();
+        $('width').value=String(parameters.width*1e3); activePreset=null; presetState(); draw(); editHook();
       }
       latest={request,result,material:{label:$('material-label').value,note:$('material-note').value}};
       $('z-diff').textContent=result.line.z_diff.toFixed(3); $('z-common').textContent=result.line.z_common.toFixed(3);
@@ -409,16 +466,18 @@ async function run(action, extra={}) {
 }
 // Mount the preview on the page's existing markup. Options: transport (default: a
 // browser Worker or the local server, from <html data-runtime>) and staleResults.
-export function mountPairPreview({transport: given = null, staleResults = false} = {}) {
+export function mountPairPreview({transport: given = null, staleResults = false, newDesignSchema = TEMPLATE_SECTION[0], onEdit = () => {}} = {}) {
 browser = document.documentElement.dataset.runtime === 'browser';
 transport = given ?? (browser ? new BrowserTransport() : new LocalTransport());
 staleMode = staleResults;
+if (!TEMPLATE_SECTION.includes(newDesignSchema)) throw new Error('New designs are sipi.template-section/1 or /2.');
+newSchema = editableSchema = newDesignSchema; editHook = onEdit;
 $('runtime-note').textContent = browser ? 'Calculations run in this browser. Design files are not uploaded. The first calculation loads the local engine assets.' : 'Local review build: calculations run on this computer through the SIPI engine. Design files are not uploaded.';
 $('inputs').addEventListener('invalid',event=>{const details=event.target.closest('details');if(details)details.open=true;},true);
 $('inputs').addEventListener('submit',event=>{event.preventDefault();run('analyze');});
 $('goal').addEventListener('submit',event=>{event.preventDefault();run('design');});
-for(const id of [...fields,'target','lower','upper','tolerance','material-label','material-note']) $(id).addEventListener('input',()=>{++generation;changed.add(id);if(fields.includes(id)){activePreset=null;presetState();}invalidate();draw();status('Inputs changed. Calculate to update the result.', false, 'analysis');status('Inputs changed. Find width to update the search result.', false, 'design');});
-$('template').addEventListener('change',()=>{++generation;parameters=null;mesh=null;changed.clear();activePreset=null;presetState();invalidate();$('height').value=$('template').value==='coupled_stripline'?'1':'0.2';controls();draw();status('Structure changed. Calculate to update the result.', false, 'analysis');});
+for(const id of [...fields,'target','lower','upper','tolerance','material-label','material-note']) $(id).addEventListener('input',()=>{++generation;changed.add(id);if(fields.includes(id)){activePreset=null;presetState();}invalidate();draw();status('Inputs changed. Calculate to update the result.', false, 'analysis');status('Inputs changed. Find width to update the search result.', false, 'design');editHook();});
+$('template').addEventListener('change',()=>{++generation;parameters=null;mesh=null;changed.clear();activePreset=null;editableSchema=newSchema;presetState();invalidate();$('height').value=$('template').value==='coupled_stripline'?'1':'0.2';controls();draw();status('Structure changed. Calculate to update the result.', false, 'analysis');editHook();});
 $('save').addEventListener('click',()=>run('template-document'));
 $('open').addEventListener('click',()=>$('file').click());
 $('file').addEventListener('change',async()=>{
@@ -455,5 +514,5 @@ for(const id of fields) {
 let lastDrawingWidth=0;
 new ResizeObserver(entries=>{const width=entries[0].contentRect.width;if(width!==lastDrawingWidth){lastDrawingWidth=width;draw();}}).observe($('section').parentElement);
 numberControls(); presetControls(); controls(); draw(); comparison();
-return {transport};
+return {transport, state: formState, load: loadState, request: action => input(action)};
 }
