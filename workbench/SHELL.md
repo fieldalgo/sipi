@@ -124,10 +124,10 @@ summary and impedance quantity), `catalog-document`, `catalog-open` and
 
 ### Find a value, tolerance studies and computer results
 
-For the 48 cross-sections that have a guided workbench form, and for 9 more
-catalog templates validated with the search policy of their nearest form
+For the 48 cross-sections that have a guided workbench form, and for 21 more
+catalog templates validated at the 0.5 Ω default with the search policy of their nearest form
 ([CATALOG_TOOLS.md](CATALOG_TOOLS.md): method, per-template times and mesh points),
-the catalog view adds three tools. The other 15 registered templates say plainly
+the catalog view adds three tools. The other 3 registered templates say plainly
 that only **Calculate** is available until their search and study policies are
 validated.
 
