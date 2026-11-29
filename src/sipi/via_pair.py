@@ -30,7 +30,7 @@ from scipy.constants import epsilon_0, mu_0
 
 from .connection import cascade_networks, connect_networks, ideal_junction
 from .network import LineNetwork, _frequencies, _scalar, rlgc_network
-from .via import (EquivalentRadius, Via, ViaDocument, _SPEED, _WAVELENGTH_FRACTION, _check_band, _positive, _refinement)
+from .via import (PORT_REFERENCE, EquivalentRadius, Via, ViaDocument, _SPEED, _WAVELENGTH_FRACTION, _check_band, _positive, _refinement)
 
 __all__ = ['DifferentialVia', 'PairCapacitance', 'PairSection', 'DifferentialViaResult',
            'DifferentialViaDocument', 'pair_capacitance_2d']
@@ -83,6 +83,7 @@ class DifferentialViaResult:
     f_max_basis: tuple
     mesh_nodes: int
     refinement: int
+    end_capacitance: tuple = (0., 0.)
 
     def mixed_mode(self):
         """LineNetwork with ports d_near, d_far, c_near, c_far (Zd = 2 Z0, Zc = Z0/2)."""
@@ -91,7 +92,8 @@ class DifferentialViaResult:
     def record(self):
         """JSON-ready model record (no S-parameters; use network.touchstone())."""
         c = self.pair_capacitance
-        return dict(schema='sipi.differential-via-result/1',
+        return dict(schema='sipi.differential-via-result/1', port_reference=PORT_REFERENCE,
+                    end_capacitance_f=dict(top=self.end_capacitance[0], bottom=self.end_capacitance[1]),
                     pair_capacitance_vacuum_f_per_m=c.matrix.tolist(), pair_asymmetry=c.asymmetry,
                     self_radius_m=self.self_radius.radius,
                     single_capacitance_f=self.single_capacitance,
@@ -234,7 +236,7 @@ class DifferentialVia(Via):
             network = LineNetwork(f, network.s[:, [2, 3, 0, 1]][:, :, [2, 3, 0, 1]], network.z_ref, _PORTS)
         return DifferentialViaResult(network, tuple(sections), pair, radius, single.capacitance,
                                      single.energy_capacitance, f_max, tuple(basis),
-                                     single.mesh_nodes+pair.mesh_nodes, refinement)
+                                     single.mesh_nodes+pair.mesh_nodes, refinement, single.end_capacitance)
 
 
 def _line(f, section, z_ref, k):
