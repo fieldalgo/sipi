@@ -90,7 +90,7 @@ def _parser():
         command.add_argument('--max-input-bytes', type=_input_limit, default=262144)
         if name == 'run':
             command.add_argument('--max-evaluations', type=int, default=128)
-            command.add_argument('--diagnostic', action='append', default=[], choices=['characteristic', 'modes'])
+            command.add_argument('--diagnostic', action='append', default=[], choices=['characteristic', 'modes', 'accuracy'])
     table = subcommands.add_parser('table', help='Exchange stackup inputs and result tables as CSV or .xlsx.')
     actions = table.add_subparsers(dest='table_command', required=True)
     for name, help_text, source in [

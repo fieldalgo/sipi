@@ -50,7 +50,8 @@ assert receipt["execution"]["input"]["schema"] == "sipi.lumped-network/1"
 파싱 전에 원문 UTF-8 바이트를 제한합니다. `run --max-evaluations`는 기본 128이며
 기존 공통 범위 2..10000과 모델별 실행 전 검사를 유지합니다. 저장 예산을 임의로
 줄이지 않습니다. 지원하는 최상위 선로에서 `--diagnostic characteristic`,
-`--diagnostic modes`를 사용할 수 있고 중복 지정은 거부합니다. 이 설정은 실행 시간이나
+`--diagnostic modes`를 사용할 수 있고 중복 지정은 거부합니다. `--diagnostic accuracy`는 최상위 단면이나
+템플릿 단면에 단독으로 [선택 정확도 추정](accuracy.md)을 붙입니다(세분 해석 한 번 추가). 이 설정은 실행 시간이나
 메모리 한도가 아닙니다.
 
 다음 종료 코드는 저장 입력 명령에 적용합니다.
