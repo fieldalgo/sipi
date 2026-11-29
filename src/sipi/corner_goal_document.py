@@ -10,7 +10,8 @@ from .document import _keys, _number, _unique_object
 from .design_document import ImpedanceDesignDocument
 from .corner_study import CornerImpedanceStudyDocument
 from .corner_goal import seek_corner_impedance
-from .study import _TEMPLATES, _parameters
+from .study import _parameters
+from ._template_registry import _factory
 from .impedance_material import _models, _sample_material
 
 __all__ = ['CornerImpedanceDesignDocument']
@@ -72,7 +73,7 @@ class CornerImpedanceDesignDocument:
     def solve(self):
         design = self.design; data = design.to_dict(); study = design._study(data).to_dict()
         def factory(value):
-            return _TEMPLATES[data['template']](**_parameters(study, [value]))
+            return _factory(study)(**_parameters(study, [value]))
         evaluation = data.get('material_evaluation')
         options = ({} if evaluation is None else
                    dict(frequency=evaluation['frequency_hz'], materials=_models(evaluation)))

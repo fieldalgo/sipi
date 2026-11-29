@@ -136,14 +136,15 @@ def _box_truncation(document, quantities):
 
 def _default_box(data, rule):
     """True when the saved box equals the default box of the rule."""
-    from ._template_registry import _TEMPLATES, _TEMPLATES_V2
+    from ._template_registry import _factory
     parameters = dict(data['parameters'])
     keys = [k for k in ('box_width', 'air_height', 'lower_air_height') if k in parameters]
     if rule == 'v1':
         return all(parameters[k] is None for k in keys)
     defaults = dict(parameters, **{k: None for k in keys})
-    saved = CrossSectionDocument(_TEMPLATES_V2[data['template']](**parameters)).dumps()
-    return saved == CrossSectionDocument(_TEMPLATES_V2[data['template']](**defaults)).dumps()
+    factory = _factory({'template': data['template'], 'box_rule': 'v2'})
+    saved = CrossSectionDocument(factory(**parameters)).dumps()
+    return saved == CrossSectionDocument(factory(**defaults)).dumps()
 
 
 def estimate_accuracy(document, *, assumed_order=ASSUMED_ORDER):

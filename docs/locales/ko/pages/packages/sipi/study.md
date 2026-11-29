@@ -67,7 +67,7 @@ strict `sipi.impedance-study/1`의 필드는 정확히 `schema`, `template`,
 `conformal_coated_unbacked_coplanar`, `coupled_conformal_coated_unbacked_coplanar` 총 36종입니다. 기존 SI 입력을 따르며 모든 템플릿 기본값과 nominal에서
 해결한 메시 설정을 저장합니다. 자동 크기의 `None`은 기존 템플릿 규칙을 유지하므로
 다른 치수가 바뀌면 상자 크기도 바뀔 수 있습니다. 고정하려면 공기·상자 치수를
-명시하세요.
+명시하세요. 버전 1–4는 v1 기본 상자를, [버전 5](#v2-기본-상자버전-5)는 v2 상자를 만듭니다.
 
 `quantity`는 `coupled_microstrip`, `coupled_stripline`, `coupled_coplanar_stripline`, `coupled_layered_coplanar_stripline`, `broadside_stripline`,
 `coupled_grounded_coplanar`, `coupled_layered_stripline`, `coupled_coated_microstrip`,
@@ -154,6 +154,37 @@ saved = plan.dumps()  # sipi.impedance-study/2
 새 독립 변수를 추가하는 의미가 아닙니다. 차동쌍에서 폭도 표집하면 수평 고정
 피치와 함께 적용할 수 있습니다. `samples()`는 독립 변수만, `sample_parameters()`와
 결과 행은 유도값까지 포함한 형상을 반환합니다.
+
+## v2 기본 상자(버전 5)
+
+`ImpedanceStudyDocument(..., box_rule='v2')`는 `sipi.impedance-study/5`를 씁니다.
+nominal 단면, nominal에서 해결한 메시, 모든 표본을 [v2 기본 상자](design.md)로 만들고
+`box_rule: "v2"`를 기록합니다. 자동 `box_width`·`air_height`·`lower_air_height`는 `null`로
+남으므로, 각 표본은 `sipi.templates.box_rule('v2')` 안에서 템플릿을 직접 부를 때처럼 자기 치수의
+v2 상자를 받습니다. 버전 5는 버전 1–4의 모든 선택을 받습니다. `fixed_plane_spacing_m`는 항상
+있고(쓰지 않으면 `null`), `material_evaluation`과 `material_variables`는 줄 때만 있습니다.
+`material_variables`에는 여전히 `material_evaluation`이 필요합니다. `material_variables`가 있으면
+버전 4처럼 각 행이 표본 `material_evaluation_json`을 유지합니다.
+
+기본값 `box_rule='v1'`은 버전 1–4를 이전과 똑같이 쓰며, 이 버전들은 계속 v1 상자를 만듭니다.
+생성자와 읽기 모두 호출자의 `sipi.templates.box_rule` 문맥을 따르지 않습니다. `box_rule: "v2"`가
+없는 버전 5 문서와 `box_rule` 필드가 있는 버전 1–4 문서는 거부합니다.
+
+연구를 중첩하는 문서(corner 연구, line-quantity 설계·연구, panel·shape·FEM-shape·two-ground 문서,
+yield 문서)는 자기 버전을 그대로 두고 중첩된 버전 5를 받아 그 행을 v2 상자로 만듭니다. 선로 원천에는
+여전히 `material_evaluation`이 필요합니다. 버전 5 이전 SIPI는 이런 중첩 연구를 지원하지 않는
+impedance-study 스키마로 거부하며, 다른 상자로 다시 만들지 않습니다. 스트립라인 계열은 두 규칙의 상자가
+같으므로 스키마와 `box_rule`만 다릅니다. v2 nominal 메시는 측정한 단면에서 점이 약 5–100 % 늘고
+([설계 문서](design.md) 참고), 표본마다 그만큼 비용이 듭니다.
+
+```python
+plan = ImpedanceStudyDocument('microstrip',
+    dict(width=.4e-3, substrate_height=.5e-3, eps_r=4.),
+    sampling=dict(kind='sweep', count=3,
+                  variables=[dict(name='width', lower=.3e-3, upper=.5e-3)]),
+    quantity='z0', box_rule='v2')
+plan.to_dict()['schema'], plan.to_dict()['box_rule']   # 'sipi.impedance-study/5', 'v2'
+```
 
 ## 계산·실패·통계
 
