@@ -132,4 +132,6 @@
 * `ui/cost.js`는 표 조회와 메시 점 모형, `ui/search-advice.js`는 세분 확인 안내를 담습니다.
 * 시험: `node --test tests/cost.test.mjs`, `pytest tests/test_cost_table.py`, 브라우저 검사
   `node workbench/tests/cost-browser.mjs STAGED_DIR`(안내 양식·카탈로그 탐색 안내의 영어·한국어,
-  계산 중 예상 시간, 390 px 휴대전화에서 무거운 카탈로그 템플릿을 컴퓨터로 넘기기).
+  계산 중 예상 시간, 390 px 휴대전화에서 무거운 카탈로그 템플릿을 컴퓨터로 넘기기). 안내 문장은 화면이
+  보여 주는 탐색 이력(같은 응답)에서 시험이 따로 계산한 문장과 비교하므로 실엔진과 시험 하니스 모두에서
+  성립하며, 하니스 엔진이면 하니스의 고정 이력도 함께 확인한다.
