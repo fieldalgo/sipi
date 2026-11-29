@@ -13,7 +13,7 @@ and `pair-preview.html` are unchanged and remain available.
 | Tab | Route | Content |
 |---|---|---|
 | 1 Impedance & stackup | `#/impedance` (default) | the differential-pair workspace of `pair-preview.html` |
-| 2 Loss & channel | `#/channel` | not available yet |
+| 2 Loss & channel | `#/channel` | model lines, Touchstone, mixed mode, cascades ([CHANNEL.md](CHANNEL.md)) |
 | 3 Eye & signal quality | `#/eye` | not available yet |
 | 4 Power delivery | `#/power` | not available yet |
 
