@@ -1,5 +1,8 @@
 # Changelog
 
+- Docs: the default-line and method-line examples (EN/KO) now prepare their `geometry` (a microstrip `CrossSectionDocument`) and `conductor`, and the method-line example imports `TransmissionLineDocument`; before, they used names defined nowhere on the page and failed with NameError. The calls shown are unchanged.
+  문서: default-line과 method-line 예제(영·한)가 이제 `geometry`(마이크로스트립 `CrossSectionDocument`)와 `conductor`를 직접 준비하고, method-line 예제는 `TransmissionLineDocument`를 import합니다. 전에는 문서 어디에도 정의되지 않은 이름을 써 NameError로 실패했습니다. 보여 주는 호출은 그대로입니다.
+
 - Docs: the conductor-loss and boundary conductor-loss examples (EN/KO) no longer give `far_size=.1e-3`. With the v2 template boxes (0.08 m x 0.041 m instead of 0.02 m x 0.011 m) that absolute far size took the mesh past the 300,000-point limit, so both examples failed. They now keep `edge_size=2.5e-6` and `grade=.05` near the traces and use the default far size, max(width, height)/24, which is proportional to the box (the coupled microstrip of the conductor page: 49,243 nodes). Defaults, recorded values and tolerances are unchanged.
   문서: 도체 손실과 경계별 도체 손실 예제(영·한)가 더는 `far_size=.1e-3`을 주지 않습니다. v2 템플릿 상자(0.02 m x 0.011 m 대신 0.08 m x 0.041 m)에서는 그 절대 원격 크기로 메시가 300,000점 한도를 넘어 두 예제가 실패했습니다. 이제 트레이스 근처의 `edge_size=2.5e-6`과 `grade=.05`는 그대로 두고 상자에 비례하는 기본 원격 크기 max(width, height)/24를 씁니다(도체 문서의 결합 마이크로스트립: 49,243 절점). 기본값·기록값·허용오차는 그대로입니다.
 
