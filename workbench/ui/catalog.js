@@ -375,7 +375,8 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
       const design = r.result && Object.hasOwn(r.result, 'target') && Object.hasOwn(r.result, 'parameter');
       const name = r.input?.variable ?? 'width', sameTemplate = r.template === state.template && entries.get(r.template);
       const parts = [r.consistent ? 'Receipt consistent with its own input.' : 'Warning: the receipt does not match its own input or identity; do not rely on it.',
-        `Status ${r.status}. Input ${r.input_schema}${r.template ? ` for ${humanize(r.template)}` : ''}.`];
+        `Status ${r.status}. Input ${r.input_schema}${r.template ? ` for ${humanize(r.template)}` : ''}.`,
+        `A receipt does not record the engine that ran it; this page uses SIPI ${r.engine?.sipi ?? 'unknown'}.`];
       if (design && r.status === 'complete') parts.push(`${humanize(name)} ${sameTemplate ? displayValue(entry(), name, r.result.parameter) : r.result.parameter}: ${r.result.value.toFixed(4)} ${r.result.unit ?? ''}, refined ${r.result.refined_value.toFixed(4)} (target ${r.result.target}).`);
       else if (r.result?.summary) parts.push(`Study: ${r.result.rows.length} samples, ${r.result.summary.minimum.toFixed(3)} to ${r.result.summary.maximum.toFixed(3)} ${r.result.unit ?? ''}.`);
       else if (r.error) parts.push(`Error: ${r.error.message ?? JSON.stringify(r.error)}`);
