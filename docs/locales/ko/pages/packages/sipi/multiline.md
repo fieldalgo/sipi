@@ -13,6 +13,7 @@
 
 발(커넥터·패드·비아)과 선로 임피던스는 몰라도 됩니다. 실험 API라서 이름과 반환 필드가 바뀔 수 있습니다.
 
+<!-- example: not run, fragment, needs measured line_25mm.s2p, line_75mm.s2p and line_150mm.s2p files -->
 ```python
 from pathlib import Path
 from sipi.touchstone import loads_touchstone
