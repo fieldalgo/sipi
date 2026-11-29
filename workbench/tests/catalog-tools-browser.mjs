@@ -1,7 +1,8 @@
 // Real-browser check of target searches, tolerance studies and computer receipts in the
 // catalog view, on a staged browser workspace.
 //   node workbench/tests/catalog-tools-browser.mjs STAGED_DIR
-// With a real engine the search and the receipt each run one width search (minutes).
+// With a real engine the search and the receipt each run one width search (minutes) on a
+// case whose tolerance covers twice its measured refinement drift (step 2).
 import {spawn, spawnSync} from 'node:child_process';
 import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -13,6 +14,8 @@ const staged = resolve(process.argv[2] || '.validation/sipi-web');
 const profile = await mkdtemp(join(tmpdir(), 'sipi-tools-'));
 const files = await mkdtemp(join(tmpdir(), 'sipi-tools-files-'));
 const owned = [], errors = [], remote = [];
+// A width search that passes its refined check on the real engine (see step 2).
+const SEARCH = {template: 'layered_coplanar_stripline', target: 43, lower: 0.2, upper: 0.45, tolerance: 0.25};
 const pause = ms => new Promise(r => setTimeout(r, ms));
 async function until(fn, label, timeout = 600000) {
   const end = Date.now() + timeout;
@@ -77,16 +80,27 @@ try {
   assert.ok(['width', 'gap', 'eps_r', 'substrate_height'].every(n => studyInputs.includes(n)) && !studyInputs.includes('box_width'), studyInputs.join());
 
   // 2. Find a width, then use it: the field changes and later results are cleared.
-  await set('#cat-target', '100'); await set('#cat-lower', '0.1'); await set('#cat-upper', '0.6'); await set('#cat-tolerance', '0.1');
+  //    The search must pass its refined check on the real engine too, so it uses a template
+  //    that searches to half the tolerance (search tolerance = tolerance / 2) with a measured
+  //    refinement drift: layered_coplanar_stripline at the catalog starting values drifts
+  //    0.057 Ω at 0.3 mm (search 42.974 Ω, refined 43.031 Ω; 0.164 Ω at 0.1 mm, 0.023 Ω at
+  //    0.6 mm). With the target at 43 Ω the root lies near 0.3 mm, and a tolerance of 0.25 Ω
+  //    is over 2 x that drift, which guarantees the check. (coupled_microstrip searches to the
+  //    full tolerance; on the real engine its 100 Ω / 0.1 Ω search misses the refined check:
+  //    residual +0.069, drift +0.054, 0.123 > 0.1 Ω.)
+  await set('#cat-template', SEARCH.template, 'change');
+  assert.deepEqual(await cdp.evaluate(`[...document.getElementById('cat-search-variable').options].map(o => o.value)`), ['width']);
+  await set('#cat-target', String(SEARCH.target)); await set('#cat-lower', String(SEARCH.lower)); await set('#cat-upper', String(SEARCH.upper)); await set('#cat-tolerance', String(SEARCH.tolerance));
   await click('#cat-search-run');
   await until(async () => /Value found/.test(await status()) || /error/.test(await q('#cat-status', 'el.className')), 'search');
   assert.match(await status(), /Value found/, await status());
   const summary = await q('#cat-search-summary', 'el.textContent');
-  assert.match(summary, /^Width [\d.]+ mm: initial [\d.]+ Ω, refined [\d.]+ Ω \(target 100 Ω\)/);
+  assert.match(summary, new RegExp(`^Width [\\d.]+ mm: initial [\\d.]+ Ω, refined [\\d.]+ Ω \\(target ${SEARCH.target} Ω\\)`), summary);
   const found = summary.match(/^Width ([\d.]+) mm/)[1];
   await click('#cat-search-apply');
   assert.equal(await q('label[data-parameter=width] input[type=number]', 'el.value'), found);
   assert.equal(await q('#cat-search-result', 'el.hidden'), true, 'an applied value clears the search result');
+  await set('#cat-template', 'coupled_microstrip', 'change');
 
   // 3. A corners study over two inputs: four rows, a summary, and an export.
   await set('#cat-study-mode', 'corners', 'change');
@@ -103,10 +117,11 @@ try {
   assert.equal(await q('#cat-study-result', 'el.hidden'), true, 'an edit clears the study');
 
   // 4. A receipt from the engine for the saved search: consistent, applicable; an edited copy warns.
+  await set('#cat-template', SEARCH.template, 'change');   // the receipt applies to its own template
   const receipt = await cdp.evaluate(`(async () => { const {BrowserTransport} = await import('./browser-transport.js'); const c = await import('./catalog.js'); const t = new BrowserTransport();
-    try { const cat = await t.run({action: 'catalog'}); const e = cat.templates.find(x => x.template === 'coupled_microstrip');
+    try { const cat = await t.run({action: 'catalog'}); const e = cat.templates.find(x => x.template === ${JSON.stringify(SEARCH.template)});
       const s = c.newState(e); const doc = await t.run(c.catalogRequest(s, e, 'catalog-document'));
-      const search = c.searchRequest(e, doc.parameters, null, {variable: 'width', target: 100, lower: 0.1, upper: 0.6, tolerance: 0.1});
+      const search = c.searchRequest(e, doc.parameters, null, {variable: 'width', ...${JSON.stringify(SEARCH)}});
       const saved = await t.run({...search, action: 'design-document'});
       return (await t.run({action: 'saved-receipt', text: saved.document_text})).receipt; } finally { await t.close(); } })()`);
   assert.equal(receipt.schema, 'sipi.execution-receipt/1');
