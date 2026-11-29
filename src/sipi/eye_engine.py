@@ -25,15 +25,21 @@ __all__ = ['TimeGrid', 'TerminatedTransfer', 'terminated_transfer', 'network_inp
            'NetworkDiagnostics', 'network_diagnostics', 'GaussianLimit', 'gaussian_limit',
            'ResampledTransfer', 'resample_transfer', 'TimeResponse', 'impulse_response',
            'pulse_response', 'CausalityReport', 'causality_report',
-           'PRECURSOR_AREA_WARNING', 'WINDOW_TAIL_WARNING']
+           'ModeConversion', 'mode_conversion',
+           'PRECURSOR_AREA_WARNING', 'WINDOW_TAIL_WARNING', 'PASSIVITY_WARNING']
 
 # A Gaussian with 20-80 % rise t has sigma = t/(2*z80), z80 = Phi^-1(0.8).
 _Z80 = 0.8416212335729143
-# Warning thresholds on |sum(h, t<0)|/|sum(h)| and on the last 1/16 of the
-# window's energy fraction. The noncausal threshold sits between measured
-# causal (~5e-6) and constant-loss-tangent/sqrt(f)-resistance (~2e-3) cases.
+# Warning thresholds, from measured cases (see the eye_engine documentation):
+# precursor area |sum(h, t<0)|/|sum(h)| was 3e-16..6e-5 for causal models
+# (on-grid or resampled from >= 20 MHz data) and 1.1e-3..2.9e-3 for constant
+# tan(delta) and/or sqrt(f) resistance. The last 1/16 of the window held
+# 4e-10 of a causal lossy line's energy in a long window and 1.1e-7 when a
+# short window wrapped its tail into t < 0 (precursor area then 2.6e-4).
 PRECURSOR_AREA_WARNING = 1e-4
-WINDOW_TAIL_WARNING = 1e-6
+WINDOW_TAIL_WARNING = 1e-8
+# sigma_max(S) above 1 + this is reported as not passive.
+PASSIVITY_WARNING = 1e-9
 
 
 def _readonly(value, dtype=float):
@@ -71,9 +77,19 @@ class TimeGrid:
         if self.pre_ui >= self.window_ui:
             raise ValueError('pre_ui must be smaller than window_ui')
 
+    @classmethod
+    def from_bit_rate(cls, bit_rate, samples_per_ui, window_ui, pre_ui=4):
+        """Grid whose unit interval is 1/bit_rate [bit/s] (one bit per UI)."""
+        return cls(1/_scalar('bit_rate', bit_rate), samples_per_ui, window_ui, pre_ui)
+
     @property
     def dt(self):
         return self.unit_interval/self.samples_per_ui
+
+    @property
+    def nyquist(self):
+        """Highest grid frequency, samples_per_ui/(2*unit_interval) [Hz]."""
+        return self.frequency[-1]
 
     @property
     def count(self):
@@ -192,16 +208,24 @@ class NetworkDiagnostics:
     reciprocity_error: np.ndarray
 
     @property
-    def max_sigma(self):
+    def passivity_max_sigma(self):
         return float(np.max(self.sigma_max))
 
     @property
-    def max_reciprocity_error(self):
+    def reciprocity_max(self):
         return float(np.max(self.reciprocity_error))
 
-    def passive(self, tolerance=1e-9):
+    def passive(self, tolerance=PASSIVITY_WARNING):
         """True when every sigma_max <= 1 + tolerance."""
-        return bool(self.max_sigma <= 1+_scalar('tolerance', tolerance, zero=True))
+        return bool(self.passivity_max_sigma <= 1+_scalar('tolerance', tolerance, zero=True))
+
+    @property
+    def warnings(self):
+        if self.passive():
+            return ()
+        k = int(np.argmax(self.sigma_max))
+        return (f'sigma_max(S) {self.sigma_max[k]:.12g} exceeds 1 at {self.frequency[k]:.6g} Hz: '
+                'the sampled network is not passive; nothing is repaired.',)
 
 
 def network_diagnostics(network: LineNetwork) -> NetworkDiagnostics:
@@ -223,17 +247,17 @@ class GaussianLimit:
     delay: float
 
 
-def gaussian_limit(frequency, rise_time, *, delay=None) -> GaussianLimit:
-    """Gaussian filter with 20-80 % step rise ``rise_time`` [s].
+def gaussian_limit(frequency, t20_80, *, delay=None) -> GaussianLimit:
+    """Gaussian filter with 20-80 % step rise ``t20_80`` [s].
 
-    sigma = rise_time/(2*Phi^-1(0.8)) = rise_time/1.6832. The default delay of
+    sigma = t20_80/(2*Phi^-1(0.8)) = t20_80/1.6832. The default delay of
     5*sigma leaves Phi(-5) = 2.9e-7 of the impulse before t = 0, so the filter
     is effectively causal; it is not exactly causal at any finite delay.
     """
     f = _real('frequency', frequency)
     if f.ndim != 1 or np.any(f < 0):
         raise ValueError('frequency must be a 1D array of nonnegative Hz')
-    rise = _scalar('rise_time', rise_time)
+    rise = _scalar('t20_80', t20_80)
     sigma = rise/(2*_Z80)
     shift = 5*sigma if delay is None else _scalar('delay', delay, zero=True)
     spectrum = np.exp(-.5*(2*np.pi*f*sigma)**2-2j*np.pi*f*shift)
@@ -242,18 +266,21 @@ def gaussian_limit(frequency, rise_time, *, delay=None) -> GaussianLimit:
 
 @dataclass(frozen=True)
 class ResampledTransfer:
-    """Transfer on ``grid.frequency`` with the fitted linear-phase ``delay`` [s],
-    highest data frequency [Hz], DC value used and plain-language notes."""
+    """Transfer on ``grid.frequency``, fitted linear-phase delay [s], highest
+    data frequency ``data_band`` [Hz], grid ``nyquist`` [Hz], the DC value and
+    ``dc_method`` ('given' or 'extrapolate'), and plain-language notes."""
     frequency: np.ndarray
     transfer: np.ndarray
-    delay: float
-    data_max_frequency: float
+    fitted_delay: float
+    data_band: float
+    nyquist: float
     dc_value: float
+    dc_method: str
     notes: tuple[str, ...]
 
 
 def resample_transfer(frequency, transfer, grid: TimeGrid, *, dc,
-                      taper=0.1) -> ResampledTransfer:
+                      band_taper=0.1) -> ResampledTransfer:
     """Move sampled H(f) onto a time grid's FFT frequencies.
 
     1. Fit a linear phase -2*pi*f*delay to the unwrapped phase of samples whose
@@ -265,10 +292,12 @@ def resample_transfer(frequency, transfer, grid: TimeGrid, *, dc,
        first two delay-removed samples (clipped at 0) with the sign of the first
        sample's real part, and the value is recorded in a note.
     3. Interpolate real and imaginary parts linearly, multiply by a raised
-       cosine over the top ``taper`` fraction of the data band (0 disables it),
-       set zero above the data band, and re-apply the delay.
+       cosine over the top ``band_taper`` fraction of the data band (0 disables
+       it), set zero above the data band, and re-apply the delay.
 
     The data band cannot be extended; out-of-band energy is not invented.
+    A note also says when the grid period is shorter than 1/(data spacing),
+    where slowly decaying tails can wrap around the window.
     """
     f = _real('frequency', frequency)
     if f.ndim != 1 or len(f) < 2 or np.any(f < 0) or np.any(np.diff(f) <= 0):
@@ -281,9 +310,9 @@ def resample_transfer(frequency, transfer, grid: TimeGrid, *, dc,
         raise TypeError('grid must be a TimeGrid')
     if dc not in ('given', 'extrapolate'):
         raise ValueError("dc must be 'given' or 'extrapolate'")
-    taper = float(_scalar('taper', taper, zero=True))
+    taper = float(_scalar('band_taper', band_taper, zero=True))
     if taper >= 1:
-        raise ValueError('taper must be in [0, 1)')
+        raise ValueError('band_taper must be in [0, 1)')
     notes = []
     omega = 2*np.pi*f
     magnitude = np.abs(h)
@@ -327,10 +356,14 @@ def resample_transfer(frequency, transfer, grid: TimeGrid, *, dc,
                      'transfer is zero above the data band')
     elif target[-1] < top:
         notes.append(f'data above grid Nyquist {target[-1]:.6g} Hz is not used')
+    spacing = float(np.min(np.diff(f)))
+    if grid.period < 1/spacing*(1-1e-12):
+        notes.append(f'window {grid.period:.6g} s is shorter than 1/(data spacing) '
+                     f'{1/spacing:.6g} s; slowly decaying tails may wrap around')
     if not np.all(np.isfinite(out)):
         raise ValueError('nonfinite resampled transfer')
     return ResampledTransfer(_readonly(target), _readonly(out, complex), float(delay),
-                             float(top), dc_value, tuple(notes))
+                             float(top), float(target[-1]), dc_value, dc, tuple(notes))
 
 
 @dataclass(frozen=True)
@@ -428,8 +461,40 @@ def causality_report(response: TimeResponse) -> CausalityReport:
         warnings.append(f'precursor area fraction {pre_area:.3g} exceeds {PRECURSOR_AREA_WARNING:g}: '
                         'response arrives before t = 0. Check for a noncausal model such as a '
                         'constant loss tangent or sqrt(f) resistance without matching '
-                        'dispersion, data without delay, or a short pre_ui.')
+                        'dispersion, a tail wrapped by a short window_ui, data without '
+                        'delay, or a short pre_ui.')
     if tail > WINDOW_TAIL_WARNING:
         warnings.append(f'window tail energy fraction {tail:.3g} exceeds {WINDOW_TAIL_WARNING:g}: '
                         'the response may wrap around; lengthen window_ui.')
     return CausalityReport(pre_energy, pre_area, tail, tuple(warnings))
+
+
+@dataclass(frozen=True)
+class ModeConversion:
+    """Mode conversion of a single-ended 4-port pair at the mixed-mode
+    references: ``scd21`` (differential in, common out) and ``sdc21``."""
+    frequency: np.ndarray
+    scd21: np.ndarray
+    sdc21: np.ndarray
+
+    @property
+    def max_abs_scd21(self):
+        return float(np.max(np.abs(self.scd21)))
+
+    @property
+    def max_abs_sdc21(self):
+        return float(np.max(np.abs(self.sdc21)))
+
+
+def mode_conversion(network: LineNetwork) -> ModeConversion:
+    """Report Scd21 and Sdc21 from ``LineNetwork.mixed_mode`` ordering.
+
+    Requires four equal-reference single-ended ports near+, near-, far+, far-.
+    These are referenced to 2*Zref/Zref/2 modes; terminated_transfer gives the
+    actual terminated conversion for other terminations.
+    """
+    if not isinstance(network, LineNetwork):
+        raise TypeError('network must be a LineNetwork')
+    mixed = network.mixed_mode().s      # d_near, d_far, c_near, c_far
+    return ModeConversion(network.frequency, _readonly(mixed[:, 3, 0], complex),
+                          _readonly(mixed[:, 1, 2], complex))

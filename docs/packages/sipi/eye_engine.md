@@ -43,9 +43,12 @@ objects mesh and solve fields when read.
 `count = window_ui*samples_per_ui` samples, `dt = unit_interval/samples_per_ui`
 [s] and period `window_ui*unit_interval`. Its `time` starts at
 `-pre_ui*unit_interval` so energy that arrives early is visible instead of
-wrapping onto the end. `frequency` is the real-FFT grid in Hz.
+wrapping onto the end. `frequency` is the real-FFT grid in Hz and `nyquist`
+its highest frequency, `samples_per_ui/(2*unit_interval)`.
+`TimeGrid.from_bit_rate(bit_rate, samples_per_ui, window_ui)` sets
+`unit_interval = 1/bit_rate` (one bit per UI).
 
-`resample_transfer(frequency, transfer, grid, dc=..., taper=0.1)`:
+`resample_transfer(frequency, transfer, grid, dc=..., band_taper=0.1)`:
 
 1. fits a linear phase (a delay) to samples above 1e-6 of the maximum
    magnitude and removes it. Unwrapping needs less than half a turn of
@@ -55,13 +58,18 @@ wrapping onto the end. `frequency` is the real-FFT grid in Hz.
    without 0 Hz and extends the magnitude linearly from the first two samples,
    with the sign of the first sample's real part. The value is noted;
 3. interpolates the real and imaginary parts linearly, applies a raised-cosine
-   window over the top `taper` fraction of the data band, sets zero above the
+   window over the top `band_taper` fraction of the data band, sets zero above the
    data band and re-applies the delay. Out-of-band data is not invented, and
-   the notes say when the grid Nyquist frequency is above or below the data.
+   the notes say when the grid Nyquist frequency is above or below the data,
+   and when the window is shorter than 1/(data spacing), where slowly
+   decaying tails can wrap around.
 
-`gaussian_limit(frequency, rise_time, delay=None)` is a unit-DC-gain Gaussian
-whose step has a 20-80 % rise of `rise_time` [s]:
-`sigma = rise_time/1.6832`. The default delay of `5*sigma` leaves
+The result holds `transfer`, `fitted_delay` [s], `data_band` and `nyquist`
+[Hz], `dc_value`, `dc_method` and `notes`.
+
+`gaussian_limit(frequency, t20_80, delay=None)` is a unit-DC-gain Gaussian
+whose step has a 20-80 % rise of `t20_80` [s]:
+`sigma = t20_80/1.6832`. The default delay of `5*sigma` leaves
 `Phi(-5) = 2.9e-7` of its impulse before its own delay, so the filter is
 effectively, not exactly, causal.
 
@@ -101,7 +109,12 @@ assert report.warnings == ()
 `network_diagnostics(network)` reports, per frequency, the largest singular
 value of S (`sigma_max`; a passive power-wave network has `sigma_max <= 1`)
 and `max |S - S^T|` (zero for a reciprocal network with real references).
-`passive(tolerance=1e-9)` compares the largest `sigma_max` with `1+tolerance`.
+`passivity_max_sigma` and `reciprocity_max` are the largest values;
+`passive(tolerance=1e-9)` compares the largest `sigma_max` with `1+tolerance`,
+and `warnings` reports a sampled network that is not passive.
+`mode_conversion(network)` gives Scd21 and Sdc21 of a four-port pair at the
+mixed-mode references (`max_abs_scd21`, `max_abs_sdc21`); the terminated
+conversion for other terminations comes from `terminated_transfer`.
 
 `causality_report(response)` gives the energy and area fractions before
 t = 0 and the energy in the last 1/16 of the window, with warnings:
@@ -109,18 +122,24 @@ t = 0 and the energy in the last 1/16 of the window, with warnings:
 - a precursor area fraction above `PRECURSOR_AREA_WARNING = 1e-4` warns of a
   noncausal model. Frequency-independent loss tangent with constant
   capacitance, and resistance growing as sqrt(f) without its matching internal
-  inductance, are common examples. Data with the delay removed, or a too-short
-  `pre_ui`, can also cause it;
-- a tail energy fraction above `WINDOW_TAIL_WARNING = 1e-6` warns that the
-  response may wrap around; lengthen `window_ui`.
+  inductance, are common examples. A tail wrapped by a short window, data
+  with the delay removed, or a too-short `pre_ui` can also cause it;
+- a tail energy fraction above `WINDOW_TAIL_WARNING = 1e-8` warns that the
+  response may wrap around; lengthen `window_ui` to at least 1/(data spacing).
 
 Measured precursor area fractions for a 0.1 m, 50 ohm line through a 30 ps
 Gaussian, 16 samples per UI, evaluated on the grid: constant RLGC 3.4e-16;
 constant tan(delta) = 0.02 1.1e-3; R = 1e-3*sqrt(f) ohm/m 1.8e-3; both
 together 2.9e-3. Resampling coarse data also raises the fraction of a causal
 model: the example above (constant RLGC, 40/60 ohm ends, 0.1 m) gives 6.3e-5,
-9.8e-6 and 2.6e-6 from 50, 20 and 10 MHz data. The threshold separates these
-cases; it is not a proof of causality.
+9.8e-6 and 2.6e-6 from 50, 20 and 10 MHz data. For a 0.3 m line resampled
+from 10 MHz..50 GHz data (32 samples/UI, 1024-UI window), a causal model
+(sqrt(f) R with its internal inductance, Debye dielectric) gives 5.4e-6 and
+constant tan(delta) = 0.02 gives 2.1e-3. A 128-UI window wraps the causal
+model's slow tail: precursor area 2.6e-4 with tail energy 1.1e-7, so both
+warnings appear. The thresholds separate these cases; they are not a proof of
+causality. A threshold of 1e-3 would leave constant tan(delta) alone on the
+0.1 m line (1.1e-3) only 10 % above it, so 1e-4 is used.
 
 ## Validation
 
@@ -138,8 +157,13 @@ with roughly ten times margin:
 | RC 50 % pulse width, 64 samples/UI | closed form on a fine grid | 5e-7 UI | 5e-6 UI |
 | Impulse vs `periodic_impulse` and `periodic_response` | existing periodic transform, odd grid | 4.9e-17 | 1e-15 |
 | Differential, mode conversion, NEXT, FEXT | independent impedance-matrix solve | relative 1e-12 gate | |
+| Prototype lossless 0.1 m, 50/50 and 30/80 ohm, 32 samples/UI | reflection series | 7.5e-16, 1.2e-15 | 1e-14 |
+| Prototype 10 MHz..50 GHz data without DC, 10 % band taper | delayed Gaussian rectangle | 4.70e-9 | (1e-9, 1e-8) |
+| RC pulse without band limit, 16..128 samples/UI | exact RC pulse, t >= 0 | 1.58e-2 .. 1.98e-3, ratio 2 | ratio 2 +- 0.05 |
+| Prototype 0.3 m causal / tan(delta) / short window | precursor area | 5.4e-6 / 2.1e-3 / 2.6e-4 | warning bands |
 
-An independent prototype measured the same quantities in the same orders.
+An independent prototype measured 6.7e-16, 2.8e-8, 4.7e-9, 1.6e-2..2.0e-3,
+5.3e-6 and 2.1e-3 for the prototype cases and 5.6e-16 for the periodic match.
 No third-party library is used at runtime. These checks verify the
 transforms and the terminal solve; they say nothing about the accuracy of a
 given S-parameter file or extracted line model.

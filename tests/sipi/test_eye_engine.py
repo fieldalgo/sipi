@@ -12,9 +12,9 @@ from scipy.special import log_ndtr, ndtr
 
 from sipi import LineNetwork, periodic_impulse, periodic_response, rlgc_network
 from sipi.eye_engine import (PRECURSOR_AREA_WARNING, TimeGrid, causality_report,
-                             gaussian_limit, impulse_response, network_diagnostics,
-                             network_input, pulse_response, resample_transfer,
-                             terminated_transfer)
+                             gaussian_limit, impulse_response, mode_conversion,
+                             network_diagnostics, network_input, pulse_response,
+                             resample_transfer, terminated_transfer)
 
 UI = 100e-12
 RISE = 30e-12
@@ -66,6 +66,7 @@ def mismatched_reference(time, gauss, period, zs, zl, zc=50.):
 
 def test_time_grid_contract():
     g = grid()
+    assert TimeGrid.from_bit_rate(10e9, 16, 64) == g and g.nyquist == 8/UI
     assert g.count == 1024 and g.dt == UI/16 and g.pre_samples == 64
     assert g.time[g.pre_samples] == 0 and len(g.frequency) == 513
     np.testing.assert_allclose(g.frequency[1], 1/(64*UI), rtol=1e-15)
@@ -80,8 +81,8 @@ def test_lossless_matched_pulse_is_delayed_gaussian_rectangle():
     f = g.frequency
     transfer = through(line(f)).transfer
     np.testing.assert_allclose(transfer, .5*np.exp(-2j*np.pi*f*TAU), atol=1e-12, rtol=0)
-    resampled = resample_transfer(f, transfer, g, dc='given', taper=0)
-    assert abs(resampled.delay-TAU) < 1e-20 and resampled.notes == ()
+    resampled = resample_transfer(f, transfer, g, dc='given', band_taper=0)
+    assert abs(resampled.fitted_delay-TAU) < 1e-20 and resampled.notes == ()
     gauss = gaussian_limit(f, RISE)
     pulse = pulse_response(g, resampled.transfer*gauss.spectrum)
     reference = .5*rect_gauss(g.time, TAU+gauss.delay, UI, gauss.sigma, g.period)
@@ -110,7 +111,7 @@ def test_mismatched_resampling_converges_second_order_without_dc():
     for step in (2e6, 1e6):
         f = np.arange(1, int(round(100e9/step))+1)*step
         transfer = through(analytic_line(f), **{'near:1': 25., 'far:1': 150.}).transfer
-        resampled = resample_transfer(f, transfer, g, dc='extrapolate', taper=0)
+        resampled = resample_transfer(f, transfer, g, dc='extrapolate', band_taper=0)
         assert resampled.notes[0].startswith('DC extrapolated')
         assert abs(resampled.dc_value-1/(1+1/6)) < 1e-4
         pulse = pulse_response(g, resampled.transfer*gauss.spectrum)
@@ -128,8 +129,8 @@ def test_lossy_dc_extrapolation_matches_given_dc():
     for step in (5e6, 2e6):
         f = np.arange(0, int(round(100e9/step))+1)*step
         transfer = through(analytic_line(f, .15, R=5., G=1e-3), **ends).transfer
-        given = resample_transfer(f, transfer, g, dc='given', taper=0)
-        extrapolated = resample_transfer(f[1:], transfer[1:], g, dc='extrapolate', taper=0)
+        given = resample_transfer(f, transfer, g, dc='given', band_taper=0)
+        extrapolated = resample_transfer(f[1:], transfer[1:], g, dc='extrapolate', band_taper=0)
         assert abs(extrapolated.dc_value-given.dc_value) < 1e-4*given.dc_value
         a, b = (pulse_response(g, x.transfer*gauss.spectrum).values for x in (given, extrapolated))
         differences.append(np.max(abs(a-b)))
@@ -260,14 +261,16 @@ def test_terminated_differential_conversion_and_crosstalk(case, ends):
 def test_network_diagnostics_report_passivity_and_reciprocity():
     f = np.linspace(0, 2e10, 11)
     lossless = network_diagnostics(line(f))
-    assert abs(lossless.max_sigma-1) < 1e-12 and lossless.passive()
-    assert lossless.max_reciprocity_error < 1e-13   # measured 2.3e-14
+    assert abs(lossless.passivity_max_sigma-1) < 1e-12 and lossless.passive()
+    assert lossless.reciprocity_max < 1e-13   # measured 2.3e-14
     lossy = network_diagnostics(coupled(f))
-    assert lossy.max_sigma < 1 and lossy.max_reciprocity_error < 1e-13
+    assert lossy.passivity_max_sigma < 1 and lossy.reciprocity_max < 1e-13
     s = np.array(coupled(f).s)
     s[:, 2, 0] *= 1.5
     active = network_diagnostics(LineNetwork(f, s, 50., coupled(f).port_names))
-    assert not active.passive() and active.max_sigma > 1
+    assert lossless.warnings == () and lossy.warnings == ()
+    assert not active.passive() and active.passivity_max_sigma > 1
+    assert 'not passive' in active.warnings[0]
     np.testing.assert_allclose(active.reciprocity_error, abs(s[:, 2, 0]-s[:, 0, 2]), rtol=1e-15)
 
 
@@ -345,3 +348,111 @@ def test_strict_inputs():
     narrow = resample_transfer(f, h, g, dc='given')
     assert any('exceeds the data band' in n for n in narrow.notes)
     assert np.all(narrow.transfer[g.frequency > f[-1]] == 0)
+
+
+# Cases of the independent prototype (UI 100 ps, 50 ohm, 0.1 m or 0.3 m lines,
+# 30 ps Gaussian), rewritten here with its stated settings.
+
+def prototype_reference(time, gauss, period, zs, zl, delay=.1/2e8):
+    gs, gl = (zs-50)/(zs+50), (zl-50)/(zl+50)
+    return sum(50/(zs+50)*(1+gl)*(gs*gl)**m
+               * rect_gauss(time, (2*m+1)*delay+gauss.delay, UI, gauss.sigma, period)
+               for m in range(40))
+
+
+@pytest.mark.parametrize('zs,zl,gate', [(50., 50., 1e-14), (30., 80., 1e-14)])
+def test_prototype_lossless_line_cases(zs, zl, gate):
+    # Measured 7.5e-16 and 1.2e-15 (prototype 6.7e-16 and 2.8e-8).
+    g = TimeGrid(UI, 32, 64)
+    f = g.frequency
+    gauss = gaussian_limit(f, RISE)
+    transfer = through(line(f, .1), **{'near:1': zs, 'far:1': zl}).transfer
+    pulse = pulse_response(g, transfer*gauss.spectrum)
+    assert np.max(abs(pulse.values-prototype_reference(g.time, gauss, g.period, zs, zl))) < gate
+
+
+def test_prototype_dc_free_band_limited_resampling():
+    # 10 MHz..50 GHz data without DC, grid Nyquist 160 GHz, default 10 % band
+    # taper: measured 4.70e-9 (prototype 4.7e-9), dominated by the band edge.
+    g = TimeGrid(UI, 32, 64)
+    gauss = gaussian_limit(g.frequency, RISE)
+    f = np.arange(1, 5001)*10e6
+    resampled = resample_transfer(f, analytic_line(f, .1).s[:, 1, 0]/2, g, dc='extrapolate')
+    assert abs(resampled.fitted_delay-.1/2e8) < 1e-20 and resampled.dc_value == .5
+    assert resampled.data_band == 50e9 and resampled.nyquist == 160e9
+    assert any('exceeds the data band' in n for n in resampled.notes)
+    error = np.max(abs(pulse_response(g, resampled.transfer*gauss.spectrum).values
+                       - prototype_reference(g.time, gauss, g.period, 50., 50.)))
+    assert 1e-9 < error < 1e-8
+
+
+def test_unlimited_rc_pulse_converges_first_order():
+    # H = 1/(1+j w 0.4 UI) is not band limited: max error at t >= 0 against the
+    # exact RC pulse is 1.58e-2, 7.91e-3, 3.96e-3, 1.98e-3 at 16..128 samples/UI
+    # (prototype 1.6e-2, 7.9e-3, 4.0e-3, 2.0e-3).
+    tau = .4*UI
+    errors = []
+    for spui in (16, 32, 64, 128):
+        g = TimeGrid(UI, spui, 64)
+        pulse = pulse_response(g, 1/(1+2j*np.pi*g.frequency*tau))
+        t = np.clip(pulse.time, 0, None)
+        exact = (1-np.exp(-t/tau))-np.where(t > UI, 1-np.exp(-np.clip(t-UI, 0, None)/tau), 0)
+        errors.append(np.max(abs(pulse.values-exact)[pulse.time >= 0]))
+    ratios = np.array(errors[:-1])/errors[1:]
+    assert errors[-1] < 2.5e-3 and np.all(abs(ratios-2) < .05)
+
+
+def lossy_model(f, kind, k=1.2e-3):
+    w = 2*np.pi*f
+    resistance = 5+k*np.sqrt(f)
+    if kind == 'constant-tan-delta':
+        inductance, conductance, capacitance = np.full_like(f, L), w*.02*C, np.full_like(f, C)
+    else:   # internal inductance matching sqrt(f) R, Debye dielectric
+        inductance = L+k*np.sqrt(f)/w
+        y = 1j*w*C*(1+.15/(1+1j*w/(2*np.pi*8e9)))
+        conductance, capacitance = y.real, y.imag/w
+    return [np.reshape(x, (len(f), 1, 1)) for x in (resistance, inductance, conductance, capacitance)]
+
+
+@pytest.fixture(scope='module')
+def lossy_data():
+    f = np.arange(1, 5001)*10e6
+    result = {}
+    for kind in ('causal', 'constant-tan-delta'):
+        R, Lf, G, Cf = lossy_model(f, kind)
+        result[kind] = rlgc_network(f, R=R, L=Lf, G=G, C=Cf, length=.3, z_ref=50.)
+    return f, result
+
+
+@pytest.mark.parametrize('kind,window_ui,area,noncausal,wrap', [
+    # measured: 5.38e-6; 2.06e-3; short window 2.55e-4 with tail 1.1e-7.
+    ('causal', 1024, (1e-6, 2e-5), False, False),
+    ('constant-tan-delta', 1024, (1e-3, 4e-3), True, True),
+    ('causal', 128, (1e-4, 1e-3), True, True),
+], ids=['causal', 'constant-tan-delta', 'causal-short-window'])
+def test_prototype_lossy_resampled_causality(lossy_data, kind, window_ui, area, noncausal, wrap):
+    # 0.3 m line, 10 MHz..50 GHz data without DC (prototype 5.3e-6 and 2.1e-3).
+    f, networks = lossy_data
+    network = networks[kind]
+    diagnostics = network_diagnostics(network)
+    assert diagnostics.passivity_max_sigma < 1 and diagnostics.reciprocity_max < 1e-13
+    g = TimeGrid(UI, 32, window_ui)
+    resampled = resample_transfer(f, network.s[:, 1, 0], g, dc='extrapolate')
+    assert any('shorter than 1/(data spacing)' in n for n in resampled.notes) == (window_ui < 1000)
+    spectrum = resampled.transfer*gaussian_limit(g.frequency, RISE).spectrum
+    report = causality_report(impulse_response(g, spectrum))
+    assert area[0] < report.precursor_area_fraction < area[1]
+    assert any('noncausal' in w for w in report.warnings) == noncausal
+    assert any('wrap around' in w for w in report.warnings) == wrap
+
+
+def test_mode_conversion_report():
+    f = np.linspace(1e7, 2e10, 21)
+    report = mode_conversion(coupled(f))
+    mixed = coupled(f).mixed_mode().s
+    np.testing.assert_array_equal(report.scd21, mixed[:, 3, 0])
+    assert report.max_abs_scd21 > 1e-3 and report.max_abs_sdc21 > 1e-3
+    symmetric = rlgc_network(f, R=[[8., 1.], [1., 8.]], L=[[300e-9, 60e-9], [60e-9, 300e-9]],
+                             G=[[0., 0.], [0., 0.]], C=[[110e-12, -20e-12], [-20e-12, 110e-12]],
+                             length=.08, z_ref=50.)
+    assert mode_conversion(symmetric).max_abs_scd21 < 1e-13   # measured roundoff 1.9e-14
