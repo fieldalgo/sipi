@@ -43,6 +43,11 @@ _SPEED = SPEED_OF_LIGHT
 # Air above and below the board, in wall radii, ending in a zero-normal-field
 # lid; the lid's truncation error is checked in tests/sipi/test_via.py.
 _AIR_HEIGHT = 2.
+PORT_REFERENCE = (
+    'Each port is the barrel at its pad layer. The barrel stops at the top metal and at the bottom metal '
+    '(or the backdrill end); the field beyond those ends, inside the coaxial wall (air above and below the '
+    'board, the backdrill hole), is part of the end sections. end_capacitance_f reports that share, so a '
+    'trace-to-pad model that already includes it can subtract it.')
 
 
 def _name(value, where):
@@ -157,6 +162,10 @@ class ViaCapacitance:
     coaxial holds each section's uniform coaxial value 2 pi eps0 eps_r h /
     ln(wall/a) in its own dielectric; excess = sections - coaxial is what the
     pads, antipads, barrel ends and backdrill hole add (or remove).
+    end_capacitance (top, bottom) [F] is the part of the total charge that the
+    field beyond each barrel end carries: above the board at the top, below
+    the barrel's bottom end (backdrill hole, deeper layers, air) at the bottom.
+    It is already included in the end sections; see ViaResult.record().
     """
     capacitance: float
     energy_capacitance: float
@@ -164,6 +173,7 @@ class ViaCapacitance:
     loss_tangents: tuple
     mesh_nodes: int
     coaxial: tuple = ()
+    end_capacitance: tuple = (0., 0.)
 
     @property
     def excess(self):
@@ -188,10 +198,12 @@ class ViaResult:
     f_max_basis: tuple
     mesh_nodes: int
     refinement: int
+    end_capacitance: tuple = (0., 0.)
 
     def record(self):
         """JSON-ready model record (no S-parameters; use network.touchstone())."""
-        return dict(schema='sipi.via-result/1',
+        return dict(schema='sipi.via-result/1', port_reference=PORT_REFERENCE,
+                    end_capacitance_f=dict(top=self.end_capacitance[0], bottom=self.end_capacitance[1]),
                     capacitance_f=self.capacitance, energy_capacitance_f=self.energy_capacitance,
                     equivalent_radius_m=self.equivalent_radius.radius,
                     equivalent_radius_method=self.equivalent_radius.method,
@@ -567,7 +579,7 @@ class Via:
         else:
             network = _swap(network, ('entry', 'exit'))
         return ViaResult(network, tuple(sections), solved.capacitance, solved.energy_capacitance, radius,
-                         inductance, f_max, tuple(basis), solved.mesh_nodes, refinement)
+                         inductance, f_max, tuple(basis), solved.mesh_nodes, refinement, solved.end_capacitance)
 
     def capacitance(self, wall_radius, *, refinement=0):
         """Axisymmetric barrel capacitance inside a grounded wall of wall_radius [m].
@@ -598,11 +610,19 @@ class Via:
         loss = np.divide(lossy, weights, out=np.zeros(count), where=weights > 0)
         if not np.all(charge > 0):
             raise ValueError('every barrel section needs a positive capacitance')
+        end = self._end_charge(coords, triangles, signal, solution)
         log = math.log(wall/(self.drill_diameter/2))
         coaxial = tuple(2*np.pi*epsilon_0*eps*(bounds[k]-bounds[k+1])/log
                         for k, eps in enumerate(self.section_permittivity()))
         return ViaCapacitance(float(qs.sum()), 2*float(solution.cell_energy.sum()),
-                              tuple(map(float, charge)), tuple(map(float, loss)), len(coords), coaxial)
+                              tuple(map(float, charge)), tuple(map(float, loss)), len(coords), coaxial, end)
+
+    def _end_charge(self, coords, triangles, signal, solution):
+        """Signal charge carried by the cells beyond the top and the bottom barrel end."""
+        cell = _cell_charge(coords, triangles, signal, solution)
+        centroid = coords[triangles, 1].mean(axis=1)
+        return tuple(float(np.sum(cell[beyond])) for beyond in
+                     (centroid > self.thickness, centroid < self.barrel_bottom))
 
     def section_permittivity(self):
         """eps_r of the dielectric each barrel section runs through (one layer each)."""
@@ -613,6 +633,23 @@ class Via:
             middle = (bounds[k]+bounds[k+1])/2
             out.append(self.dielectrics[int(np.searchsorted(-heights, -middle))-1].eps_r)
         return tuple(out)
+
+
+def _cell_charge(coords, triangles, signal, solution):
+    """Signal-conductor charge [C] each cell contributes.
+
+    For P1 cells the nodal charge is sum_e -D_e . grad N_i 2 pi r_c A_e (exact:
+    D and grad N are constant, the measure linear in r), so these values sum to
+    the total signal charge.
+    """
+    p = coords[triangles]
+    x, y = p[:, :, 0], p[:, :, 1]
+    area2 = (x[:, 1]-x[:, 0])*(y[:, 2]-y[:, 0])-(x[:, 2]-x[:, 0])*(y[:, 1]-y[:, 0])
+    grad = np.stack([np.stack([y[:, (i+1) % 3]-y[:, (i+2) % 3], x[:, (i+2) % 3]-x[:, (i+1) % 3]], axis=1)
+                     for i in range(3)], axis=1)/area2[:, None, None]
+    weight = 2*np.pi*x.mean(axis=1)*abs(area2)/2
+    local = -np.einsum('ec,eic->ei', solution.flux_density, grad)*weight[:, None]
+    return np.sum(np.where(signal[triangles], local, 0.), axis=1)
 
 
 def _line(f, section, inductance, z_ref, name):

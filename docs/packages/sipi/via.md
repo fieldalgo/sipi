@@ -106,6 +106,25 @@ underneath from 0.6 to 0.9 mm removes 0.80 of the plate term: the larger hole
 perimeter adds edge fringing. In the four-layer reference case the excess changes by
 0.3 % between refinements 0 and 1.
 
+## Port reference and barrel ends
+
+Each port is the barrel at its pad layer: the entry and exit pads belong to
+the via, and a trace model should start at the pad edge. The barrel stops at
+the top metal and at the bottom metal (or the backdrill end). The field
+beyond those ends — air above and below the board, or the backdrill hole,
+all inside the coaxial wall — ends on the outer pad faces and the barrel end
+faces and is part of the end sections. `ViaResult.end_capacitance` (top,
+bottom) and the record's `end_capacitance_f` report that share, and
+`port_reference` states this definition, so a trace-to-pad model that
+already includes it can subtract it instead of counting it twice. Defaults
+and values are unchanged. Examples: the symmetric four-layer via of the
+tests (0.6 mm pads, ring of four at 1 mm) carries 13.9 fF at each end, 4.3 %
+of its 324 fF; the six-layer via with an exit on L3 carries 12.1 fF above
+the board and 3.2 fF below its stub. An independent full-wave comparison of
+four vias found the model's total C 7–11 % high, mostly this end share
+(9–14 % there); with it removed, 2–4 % low remains from the ring-to-wall
+approximation, and S-parameters met |ΔS| ≤ 0.05 and 3° up to `f_max`.
+
 ## Upper frequency and rejected inputs
 
 `frequency_limit()` returns `f_max` and its basis; `analyze` and `ViaDocument`

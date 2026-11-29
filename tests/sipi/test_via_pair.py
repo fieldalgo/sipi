@@ -185,6 +185,7 @@ def test_record_and_f_max_include_the_pair_pitch(lossless):
     assert json.loads(json.dumps(record, allow_nan=False))['schema'] == 'sipi.differential-via-result/1'
     criteria = {rule['criterion'] for rule in record['f_max_basis']}
     assert criteria == {'return_loop', 'section_length', 'pair_pitch'}
+    assert record['end_capacitance_f']['top'] > 0 and 'pad layer' in record['port_reference']
     assert record['f_max_hz'] == min(rule['limit_hz'] for rule in record['f_max_basis'])
     assert isinstance(lossless.network, LineNetwork)
     with pytest.raises(ValueError, match='f_max'):
