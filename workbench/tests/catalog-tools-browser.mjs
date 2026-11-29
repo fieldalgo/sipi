@@ -131,7 +131,7 @@ try {
   await until(async () => /^Not opened: /.test(await status()), 'other file refused');
 
   // 5. A template without a guided form: Calculate only.
-  await set('#cat-template', 'layered_coated_microstrip', 'change');
+  await set('#cat-template', 'split_gap_broadside_stripline', 'change');
   assert.match(await q('#cat-tools-note', 'el.textContent'), /not validated for this cross-section yet/);
   assert.equal(await q('#cat-search-run', 'el.disabled'), true); assert.equal(await q('#cat-study-run', 'el.disabled'), true);
   assert.equal(await q('#cat-calculate', 'el.disabled'), false);
