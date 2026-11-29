@@ -99,6 +99,7 @@ from .modes import ModeTrackingError
 from .capacitance3d_document import Capacitance3DDocument
 from .band import NetworkBandDocument, BandAssessment
 from .network_comparison import NetworkComparisonDocument, NetworkComparisonResult
+from .pdn import PdnDocument
 from .length_design import LineLengthDesignDocument, LengthGoalError
 from .ports3d_document import TEMPorts3DDocument
 from .boundary_conductor import BoundaryConductorLoss
@@ -292,6 +293,7 @@ _REGISTRY = {
     'sipi.volume-line/3': VolumeLineDocument,
     'sipi.volume-line/4': VolumeLineDocument,
     'sipi.lumped-network/1': LumpedNetworkDocument,
+    'sipi.pdn/1': PdnDocument,
     'sipi.network-assembly/1': NetworkAssemblyDocument,
     'sipi.network-assembly/2': NetworkAssemblyDocument,
     **{f'sipi.network-transforms/{v}': NetworkTransformDocument for v in (1, 2, 3)},
@@ -601,6 +603,9 @@ def execute_saved(text, *, max_input_bytes=262144, max_evaluations=128, diagnost
     their separate frequency count is capped at 64 by the saved input contract.
     Bounded TEM-port 3D counts one evaluation per frequency before field work.
     Panel lines count frequencies before any panel or volume field solve.
+    A pdn document with the direct method counts its frequencies (given, target
+    band ends and refinement budget) before meshing; its modal and cavity
+    methods are bounded by the document's own budgets instead.
     Method lines and transmission-line/8 and /9 run the existing document their
     method selects, with the same limits. Recovered lines count frequencies
     before any field solve and record their current method and diagnostics.
@@ -629,6 +634,8 @@ def execute_saved(text, *, max_input_bytes=262144, max_evaluations=128, diagnost
         raise ValueError('saved 3D frequency count exceeds max_evaluations before any field solve')
     if isinstance(doc, (PanelTransmissionLineDocument, OpenPanelTransmissionLineDocument)) and len(data['line']['frequency_hz']) > budget:
         raise ValueError('saved panel-line frequency count exceeds max_evaluations before any field solve')
+    if isinstance(doc, PdnDocument) and doc.field_solves() > budget:
+        raise ValueError('saved pdn direct-method frequency count (with refinement) exceeds max_evaluations before any field solve')
     if isinstance(doc, RecoveredTransmissionLineDocument) and len(data['line']['frequency_hz']) > budget:
         raise ValueError('saved recovered-line frequency count exceeds max_evaluations before any field solve')
     if isinstance(doc, ShapePanelTransmissionLineDocument) and len(data['line']['line']['frequency_hz']) > budget:
@@ -972,6 +979,8 @@ def execute_saved(text, *, max_input_bytes=262144, max_evaluations=128, diagnost
             out['result'] = _circuit(result)
         elif isinstance(doc, LumpedNetworkDocument):
             out['result'] = dict(network=_network(result))
+        elif isinstance(doc, PdnDocument):
+            out['result'] = result.to_dict()
         elif isinstance(doc, NetworkAssemblyDocument):
             out['result'] = dict(network=_network(result.network),
                                 source_networks=[_network(n) for n in result.source_networks])
