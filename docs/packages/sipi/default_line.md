@@ -29,6 +29,18 @@ When `panel` is omitted, the default controls depend on the section:
 | two grounds, open sides | `panels_per_edge` 64, `ground_modes` 512, `interpolation_degree` 14 |
 | open bottom, top and sides | `panels_per_edge` 64, `interpolation_degree` 12 |
 
+With a bottom ground and open top and sides, `ground_modes` is then raised for
+a conductor that sits low in a wide box: it is the next power of two at least
+5 × (box width / height of the lowest conductor bottom above the ground),
+from 512 to 4096 (`sipi.default_line.default_panel_controls(section)`). The
+solver needs the ground current from M and 2M modes to agree to 1e-10, and that
+series converges more slowly as the ratio grows: 512 modes passed at 80 with
+about 1e-15, 1024 were needed at 200 and 2048 at 400. Typical inputs of all
+templates have ratio 80 or less (v2 boxes; 50 or less with v1), so they keep
+512, except `cutout_reference_microstrip` (ratio 200, 1024). Explicit controls
+are used as given. Past the 4096 maximum (ratio about 2000 and more) the panel
+line is refused with `PanelCurrentError`; use `volume-p1`.
+
 The defaults are kept in one constant,
 `sipi.default_line.DEFAULT_PANEL_CONTROLS`, and saved documents record the
 values they used. They were chosen from a scan of all 72 templates with

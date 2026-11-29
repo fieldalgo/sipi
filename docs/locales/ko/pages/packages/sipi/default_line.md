@@ -27,6 +27,14 @@
 | 위아래 접지, 열린 옆 | `panels_per_edge` 64, `ground_modes` 512, `interpolation_degree` 14 |
 | 아래·위·옆 모두 열림 | `panels_per_edge` 64, `interpolation_degree` 12 |
 
+아래 접지에 위·옆이 열린 경우, 넓은 상자에서 도체가 낮게 있으면 `ground_modes`를 높입니다. 5 × (상자 폭 /
+접지 위 가장 낮은 도체 아래 면 높이) 이상인 2의 거듭제곱 중 가장 작은 값을 512–4096 범위에서 씁니다
+(`sipi.default_line.default_panel_controls(section)`). 풀이기는 M개와 2M개 모드의 접지 전류가 1e-10 안에서
+일치해야 하는데, 비율이 클수록 이 급수가 느리게 수렴합니다. 비율 80에서 512 모드가 약 1e-15로 통과했고,
+200에서는 1024, 400에서는 2048이 필요했습니다. 모든 템플릿의 전형 입력은 비율 80 이하(v2 상자, v1은 50 이하)라
+512를 유지하며, `cutout_reference_microstrip`(비율 200, 1024)만 다릅니다. 명시한 제어는 그대로 씁니다. 최대
+4096으로도 모자라면(비율 약 2000 이상) panel 선로는 `PanelCurrentError`로 거부되므로 `volume-p1`을 쓰세요.
+
 기본값은 상수 `sipi.default_line.DEFAULT_PANEL_CONTROLS` 한 곳에 있고, 저장 문서에는 쓴
 값이 기록됩니다. 전형 입력과 템플릿 기본 상자로 템플릿 72개 모두를 측정해 정했습니다.
 변 하나당 패널을 64에서 128로 늘리면 C0는 최대 1.5e-6, 전류 Gram 행렬은 각 최대 원소의

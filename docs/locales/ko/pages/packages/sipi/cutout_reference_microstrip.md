@@ -50,33 +50,36 @@ print(section.analyze(**mesh).z0)
 이 템플릿은 템플릿 목록에 있습니다. `TemplateSectionDocument`(/1, /2), `z0`
 임피던스 연구, 설계 목표(예: `cutout_width`를 목표 변수로)에서 쓸 수 있습니다.
 
-## 도체 손실: 기본 panel 선로는 실패합니다
+## 도체 손실: ground mode
 
-이 단면의 `sipi.transmission-line/8` 선로를 기본 panel 제어(`panels_per_edge` 64, `ground_modes` 512,
-`interpolation_degree` 14)로 계산하면 `analyze()`가 `PanelCurrentError`(`ValueError`)로 거부합니다. 메시지는
-풀이기 원문으로 시작해 아래 대안을 말하고, `execute_saved`와 `sipi run`은 이를 실패 영수증으로 기록합니다.
+내층 면 띠는 `lower_height`에 있고 상자는 전체 적층 기준이라, 0.2/0.3 mm 층의 기본(v2) 상자에서 상자 폭 / 띠
+높이가 약 200입니다(같은 상자의 `layered_microstrip`은 80). panel 풀이기는 M개와 2M개 Fourier 모드의 아래 접지
+전류가 1e-10 안에서 일치해야 하는데, 비율이 클수록 이 급수가 느리게 수렴합니다. 그래서
+`sipi.transmission-line/8` 선로의 기본 panel 제어는 `ground_modes`를 그 비율의 5배 이상인 2의 거듭제곱(512–4096)으로
+정합니다([기본 panel 선로](default_line.md)). 여기서는 1024라 기본 손실 선로가 완료됩니다. 이 템플릿 실측(주파수
+1개, 스레드 하나):
+
+| 아래 / 위 (mm) | 비율 | 기본 `ground_modes` | 결과 |
+|---|---:|---:|---|
+| 0.2 / 0.3 | 200 | 1024 | 완료, 11.6 s |
+| 0.15 / 0.35 | 267 | 2048 | 완료, 11.9 s |
+| 0.1 / 0.4 | 400 | 2048 | 완료, 15.1 s |
+| 0.07 / 0.43 | 571 | 4096 | 완료, 16.0 s |
+| 0.05 / 0.45 | 800 | 4096 | 완료, 18.8 s |
+| 0.03 / 0.47 | 1333 | 4096 | 완료, 27.8 s |
+| 0.02 / 0.48 이하 | ≥ 2000 | 4096 | 거부 |
+
+1024·2048·4096 모드의 C0와 전류 Gram 행렬은 1e-16 안에서 같습니다. 최대 4096을 넘으면 `analyze()`가
+`PanelCurrentError`(`ValueError`)로 거부하고, `execute_saved`와 `sipi run`은 실패 영수증을 기록합니다.
 
 ```text
-ground Fourier/quadrature refinement did not converge. The panel current solve refused this input with these panel controls; nothing was computed. To proceed, raise panel ground_modes (1024 to 4096; ...), or set current_method "volume-p1" ...
+ground Fourier/quadrature refinement did not converge. The panel current solve refused this input with these panel controls; nothing was computed. To proceed, set current_method "volume-p1" for the P1 volume-mesh surface currents; ground_modes is already at its 4096 maximum.
 ```
 
-panel 풀이기는 M개와 2M개 Fourier 모드로 계산한 아래 접지 전류가 1e-10 안에서 일치해야 합니다. 상자 폭에 비해
-아래 접지에 가까운 도체가 있으면 이 급수가 느리게 줄어듭니다. 내층 면 띠는 `lower_height`에 있고 상자는 전체
-층 기준이라, 0.2/0.3 mm 층의 기본 상자에서 상자 폭 / 띠 높이가 약 200입니다(같은 상자의
-`layered_microstrip`은 80). 이 형상에서 잰 값: 512 모드는 확인을 넘지 못하고(6e-10–6e-9), 1024는 통과하며
-(1e-16), 1024·2048·4096 모드의 C0와 전류 Gram 행렬은 1e-16 안에서 같습니다. 0.4 mm 위층 아래 0.1 mm
-아래층(비율 400)에서는 1024도 넘지 못하고(4.5e-10) 2048이 통과합니다. panel 전류 계수 계산은 1024 모드에서
-약 2 s, 2048에서 2.1–2.8 s입니다(스레드 하나).
-
-기본값이 바뀌기 전에는 다음 중 하나를 명시하세요.
-
-- `panel: {"panels_per_edge": 64, "ground_modes": 2048, "interpolation_degree": 14}`
-  (상자 폭 / `lower_height`가 약 200 이하이면 1024로 충분);
-- `current_method: "volume-p1"`, P1 부피 메시 표면 전류.
-
-아주 넓은 cutout(예: cutout 10 mm, 띠 5 mm)은 panel 방법이 다른 이유
-`box_size: width/height must lie in [0.25, 4]`로 거부하므로 `volume-p1`을 쓰세요.
-`tools/cutout_panel/ground_modes.py`로 이 수치를 재현합니다.
+그때는 `current_method: "volume-p1"`을 쓰세요. 명시한 panel 제어는 그대로 쓰며, 이 템플릿에서 512 모드는
+거부됩니다(6e-10–6e-9). 아주 넓은 cutout(예: cutout 10 mm, 띠 5 mm)은 panel 방법이 다른 이유
+`box_size: width/height must lie in [0.25, 4]`로 거부하므로 그때도 `volume-p1`을 쓰세요.
+`tools/cutout_panel/ground_modes.py`와 `ground_modes_rule.py`로 이 수치를 재현합니다.
 
 ## 검증
 

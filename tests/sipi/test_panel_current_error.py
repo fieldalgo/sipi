@@ -18,13 +18,14 @@ COPPER = dict(kind='surface', conductivity=58e6, ground_thickness=35e-6, relativ
 SOLVER = 'ground Fourier/quadrature refinement did not converge'
 
 
-def cutout_line(**panel):
+def cutout_line(ground_modes=512):
     # Inner-plane strips 0.2 mm above the bottom ground in a box about 200 times wider:
-    # the default 512 ground modes miss the 1e-10 ground refinement check.
+    # 512 ground modes (explicit here; the default for this section is now 1024) miss
+    # the 1e-10 ground refinement check.
     section = cutout_reference_microstrip(width=.3e-3, cutout_width=.6e-3, plane_width=1e-3,
         lower_height=.2e-3, upper_height=.3e-3, lower_eps_r=4, upper_eps_r=4, thickness=35e-6,
         plane_thickness=35e-6)
-    options = {} if not panel else dict(panel=dict(panels_per_edge=64, interpolation_degree=14, **panel))
+    options = dict(panel=dict(panels_per_edge=64, interpolation_degree=14, ground_modes=ground_modes))
     return DefaultPanelTransmissionLineDocument(CrossSectionDocument(section), [1e9], materials={},
                                                 length=.02, conductor=COPPER, **options)
 
