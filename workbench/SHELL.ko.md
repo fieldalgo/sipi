@@ -130,8 +130,9 @@ workbench 양식은 바꾸지 않는다. `node --test workbench/tests/catalog.te
 
 `node --test workbench/tests/catalog-tools.test.mjs`,
 `node workbench/tests/catalog-browser.mjs STAGED_DIR`,
-`node workbench/tests/catalog-tools-browser.mjs STAGED_DIR`(실엔진에서는 선폭 찾기를 두 번
-실행), `python -m pytest -q workbench/tests/test_receipt_open.py`로 확인한다.
+`node workbench/tests/catalog-tools-browser.mjs STAGED_DIR`(실엔진에서는 허용오차의 절반까지
+찾는 `layered_coplanar_stripline`으로 선폭 찾기를 두 번 실행하며, 허용오차 0.25 Ω은 실측 세분 차이
+0.057 Ω의 두 배보다 크다), `python -m pytest -q workbench/tests/test_receipt_open.py`로 확인한다.
 
 ## 검사
 
