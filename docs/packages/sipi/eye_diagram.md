@@ -158,6 +158,20 @@ margins.
   order in the aggressor's samples per UI (3.5e-3, 9.0e-4, 2.3e-4 at 8, 16,
   32 for a 0.2 V aggressor).
 
+## Equalization search
+
+`search_equalization(make_pulse, ctle_dc_gains_db=..., ffe=[(taps, main), ...], objective=...)`
+evaluates every combination of CTLE DC gain (outer loop, in the given order;
+`make_pulse(gain)` returns the received pulse before FFE) and FFE setting
+(inner loop) and returns all candidates and the best index. `objective` is
+`'peak-distortion'` (worst-case height) or `'statistical'` (height at the
+target BER, with `statistical=` holding the statistical-eye keywords); for
+PAM4 the smallest of the three eyes counts. The first of equal heights wins,
+so the result is deterministic. At most `MAX_SEARCH_CANDIDATES = 256`
+candidates; the time budget is checked before each one. On the exact RC
+pulse, FFE taps `[1, -x]` give `2(1-a) - 2|a-x|` and the search returns
+`x = a`.
+
 ## Limits and budget
 
 `samples_per_ui <= 64`, at most `2**20` bits, `MAX_POST_CURSORS = 1000`
@@ -227,6 +241,8 @@ implementation with margin.
 | Async worst case | 2 x largest phase-set absolute sum | 1e-14 relative | 1e-14 |
 | Mask violations and margin, RC | independent direct sum of the exact pulse | exact count; 1e-12 | exact; 1e-12 |
 | Statistical vs bit mask margin, noiseless | worst-case traces | within one voltage bin | one bin |
+| FFE search `[1, -x]` on RC | `2(1-a) - 2abs(a-x)`, best `x = a` | 1e-14 | 1e-14 |
+| CTLE gain x FFE search, statistical | brute-force statistical eyes | identical | exact |
 
 An independent prototype measured 0.9657 vs 0.9658 UI for the RC width,
 0.004 for the enumeration comparison and 36 MB streamed against 1.8 GB
