@@ -109,7 +109,8 @@ optional switch (off when absent, see the document fields):
   every band its sample count, `widest_gap` (largest relative spacing between
   its samples), `minimum_ohms` and `dips`: `"refined"` when the minima were
   refined to completion, else `"unsearched"`. A dip narrower than `widest_gap`
-  that no sample shows is not excluded in either case.
+  that no sample shows is not excluded in either case; the result's
+  `target.notes` says so whenever the details are listed.
 
 With `"modal"` and `"cavity"` an added sample costs a sum over modes; with
 `"direct"` it costs one factorization.

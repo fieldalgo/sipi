@@ -56,6 +56,10 @@ BUDGET_LIMITS = {"max_nodes": 50000, "max_modes": 400, "max_ports": 100, "max_fr
 BUDGET_DEFAULTS = {"max_nodes": 30000, "max_modes": 400, "max_ports": 100, "max_frequencies": 5000}
 #: A target crossing is located to this relative frequency width.
 CROSSING_RESOLUTION = 1e-3
+#: Carried in a result that lists violation details.
+DETAILS_NOTE = ("Only the frequency samples are judged. Inside a violation band, a dip below the target "
+                "that is narrower than the band's widest_gap and that no sample shows is not excluded, "
+                'also when dips is "refined".')
 #: Intervals narrower than this relative width are never split.
 MINIMUM_SPLIT = 1e-6
 #: Largest ports^2 x frequencies a run holds: 1.25e7 took 0.85 GB at its peak (100 ports at
@@ -330,6 +334,8 @@ class PdnResult:
             target = dict(impedance_ohms=self.target, frequency_hz=None if self.band is None else list(self.band),
                           passed=self.passed, checks=[c.to_dict(details) for c in self.checks],
                           coverage="frequency-samples-only")
+            if details:
+                target["notes"] = [DETAILS_NOTE]
         out = dict(
             model="plane-pair-pdn", method=self.plane.method,
             frequency_hz=array(self.frequency),

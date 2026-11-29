@@ -588,6 +588,9 @@ def test_h2_minima_and_violation_details():
     assert "violation_details" not in silent["result"]["target"]["checks"][0]
     shown = execute_saved(document(coarse, target=RIPPLE, refinement=dict(minima=True), output=details).dumps())
     assert len(shown["result"]["target"]["checks"][0]["violation_details"]) == 6
+    # The result itself says what "refined" does not exclude; without details it carries no notes.
+    assert len(shown["result"]["target"]["notes"]) == 1 and "widest_gap" in shown["result"]["target"]["notes"][0]
+    assert "notes" not in silent["result"]["target"]
     # A single-sample band, in the function itself.
     check = assess_target(np.array([1.0, 2.0, 4.0]), np.array([0.1, 0.3, 0.1]), 0.2)
     assert check.details == (dict(frequency_hz=[2.0, 2.0], samples=1, widest_gap=0.0, minimum_ohms=0.3),)
