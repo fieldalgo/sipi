@@ -1,0 +1,458 @@
+# Copyright 2026 Yongha Kim (FieldAlgo)
+# SPDX-License-Identifier: Apache-2.0
+"""Saved NRZ eye analysis, ``sipi.eye/1``; no file, network or process I/O.
+
+The document names a ``sipi.circuit/1`` network object, terminal drive,
+observation and terminations, the transmitter rise and FFE, receiver CTLE and
+ideal DFE, the time grid and the requested eyes. Parsing and validation never
+mesh or solve fields; budgets are checked before any calculation.
+
+JSON names carry units (``_s``, ``_hz``, ``_ohms``, ``_v``, ``_ui``); they map
+to the SI arguments of the experimental ``eye_engine`` and ``eye_diagram``
+functions, which this document calls unchanged.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import json
+import math
+import time as _time
+
+import numpy as np
+
+from ._validation import _keys, _unique_object, _json_copy, _integer, _reject_number, _float
+from .circuit_document import _GATED, _network_input
+from .network import LineNetwork
+from .eye_engine import (TimeGrid, terminated_transfer, resample_transfer, gaussian_limit,
+                         impulse_response, pulse_response, network_diagnostics,
+                         causality_report, mode_conversion)
+from .eye_diagram import (prbs, tx_ffe, ctle_spectrum, bit_eye, peak_distortion,
+                          statistical_eye, cursors, Aggressor, EyeCancelled,
+                          MAX_SAMPLES_PER_UI, MAX_BITS, MAX_POST_CURSORS, MAX_VOLTAGE_BINS)
+
+__all__ = ['EyeDocument', 'EyeResult', 'MAX_WAVEFORM_SAMPLES', 'MAX_SECONDS', 'BAND_EDGE_WARNING']
+
+SCHEMA = 'sipi.eye/1'
+MAX_WAVEFORM_SAMPLES = MAX_BITS*32
+MAX_SECONDS = 3600.
+_PRBS_ORDERS = (7, 9, 11, 15, 20, 23, 31)
+_FIELD_KINDS = ('transmission-line', 'volume-line', 'network-transform', 'network-assembly')
+# |shaped transfer| where the band taper starts, relative to its maximum.
+# Measured: a 30 ps Gaussian cut at 20 GHz (8e-2 of DC) rang with 1.5e-8 of
+# the energy in the window tail; extending the data to 80 GHz gave 3e-10.
+BAND_EDGE_WARNING = 1e-3
+
+
+def _real(value, where, *, low=None, high=None, low_open=False, high_open=False):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise ValueError(f'{where} must be a finite real number')
+    value = float(value)
+    if low is not None and (value < low or (low_open and value == low)):
+        raise ValueError(f'{where} must be {">" if low_open else ">="} {low:g}')
+    if high is not None and (value > high or (high_open and value == high)):
+        raise ValueError(f'{where} must be {"<" if high_open else "<="} {high:g}')
+    return value
+
+
+def _choice(value, options, where):
+    if value not in options or not isinstance(value, str):
+        raise ValueError(f'{where} must be one of {", ".join(options)}')
+    return value
+
+
+def _weights(value, ports, where):
+    if not isinstance(value, dict) or not value:
+        raise ValueError(f'{where} must be a nonempty object keyed by port name')
+    out = {}
+    for port, weight in value.items():
+        if port not in ports:
+            raise ValueError(f'{where} names an unknown port: {port!r}')
+        out[port] = _real(weight, f'{where}[{port!r}]')
+    if not any(out.values()):
+        raise ValueError(f'{where} needs at least one nonzero weight')
+    return out
+
+
+def _pattern(value, where):
+    if not isinstance(value, dict):
+        raise ValueError(f'{where} must be an object')
+    kind = value.get('kind')
+    if kind == 'prbs':
+        _keys(value, ('kind', 'order', 'bits'), where=where)
+        if value['order'] not in _PRBS_ORDERS or isinstance(value['order'], bool):
+            raise ValueError(f'{where} order must be one of {_PRBS_ORDERS}')
+        count = 2**value['order']-1 if value['bits'] is None else \
+            _integer(f'{where} bits', value['bits'], 1, MAX_BITS)
+        if count > MAX_BITS:
+            raise ValueError(f'{where} needs explicit bits <= {MAX_BITS} for this order')
+        return dict(kind=kind, order=value['order'], bits=value['bits']), count
+    if kind == 'bits':
+        _keys(value, ('kind', 'bits'), where=where)
+        bits = value['bits']
+        if not isinstance(bits, str) or not bits or len(bits) > MAX_BITS or set(bits) - {'0', '1'}:
+            raise ValueError(f'{where} bits must be a nonempty string of 0 and 1')
+        return dict(kind=kind, bits=bits), len(bits)
+    raise ValueError(f'{where} kind must be prbs or bits')
+
+
+def _pattern_bits(pattern):
+    if pattern['kind'] == 'prbs':
+        return prbs(pattern['order'], pattern['bits'])
+    return np.frombuffer(pattern['bits'].encode('ascii'), dtype=np.uint8)-48
+
+
+def _nullable(value, check):
+    return None if value is None else check(value)
+
+
+class EyeDocument:
+    """``sipi.eye/1``: a saved NRZ eye analysis of one terminated network.
+
+    All fields are explicit in the canonical form. See the eye document
+    page for field meanings, units and limits.
+    """
+
+    def __init__(self, network, *, signal, link, tx, rx, time_domain, analysis, budgets):
+        self._assign(dict(schema=SCHEMA, network=network, signal=signal, link=link, tx=tx,
+                          rx=rx, time_domain=time_domain, analysis=analysis, budgets=budgets))
+
+    # -- validation -------------------------------------------------------
+    def _assign(self, data):
+        data = _json_copy(data)
+        _keys(data, ('schema', 'network', 'signal', 'link', 'tx', 'rx', 'time_domain',
+                     'analysis', 'budgets'), where='eye document')
+        if data['schema'] != SCHEMA:
+            raise ValueError('unsupported eye schema')
+        source, network, frequency, ports = _network_input(data['network'], admit=_GATED)
+        ports = tuple(ports)
+        self._source_is_network = isinstance(source, LineNetwork)
+        frequency = np.asarray(frequency, dtype=float)
+
+        s = data['signal']
+        _keys(s, ('bit_rate_bps', 'modulation', 'samples_per_ui', 'pattern', 'swing_v'),
+              where='signal')
+        pattern, count = _pattern(s['pattern'], 'signal pattern')
+        signal = dict(bit_rate_bps=_real(s['bit_rate_bps'], 'bit_rate_bps', low=0, low_open=True),
+                      modulation=_choice(s['modulation'], ('nrz',), 'modulation'),
+                      samples_per_ui=_integer('samples_per_ui', s['samples_per_ui'], 2,
+                                              MAX_SAMPLES_PER_UI),
+                      pattern=pattern, swing_v=_real(s['swing_v'], 'swing_v', low=0, low_open=True))
+        spui = signal['samples_per_ui']
+
+        k = data['link']
+        _keys(k, ('drive', 'observe', 'terminations_ohms', 'aggressors'), where='link')
+        terminations = k['terminations_ohms']
+        if not isinstance(terminations, dict) or set(terminations) != set(ports):
+            raise ValueError('terminations_ohms must name every network port exactly once')
+        aggressors, names = [], set()
+        if not isinstance(k['aggressors'], list):
+            raise ValueError('aggressors must be an array')
+        for i, item in enumerate(k['aggressors']):
+            where = f'aggressor {i}'
+            _keys(item, ('name', 'drive', 'pattern', 'offset_ui', 'swing_v'), where=where)
+            if not isinstance(item['name'], str) or not item['name'].strip() or item['name'] in names:
+                raise ValueError(f'{where} needs a unique nonempty name')
+            names.add(item['name'])
+            offset = _real(item['offset_ui'], f'{where} offset_ui')
+            if abs(offset*spui-round(offset*spui)) > 1e-9:
+                raise ValueError(f'{where} offset_ui must be a whole number of samples')
+            agg_pattern, _ = _pattern(item['pattern'], f'{where} pattern')
+            aggressors.append(dict(name=item['name'], drive=_weights(item['drive'], ports, f'{where} drive'),
+                                   pattern=agg_pattern, offset_ui=offset,
+                                   swing_v=_real(item['swing_v'], f'{where} swing_v', low=0, low_open=True)))
+        link = dict(drive=_weights(k['drive'], ports, 'drive'),
+                    observe=_weights(k['observe'], ports, 'observe'),
+                    terminations_ohms={p: _real(terminations[p], f'terminations_ohms[{p!r}]', low=0)
+                                       for p in ports},
+                    aggressors=aggressors)
+
+        t = data['tx']
+        _keys(t, ('model', 'rise', 'ffe'), where='tx')
+        _keys(t['rise'], ('kind', 't20_80_s'), where='tx rise')
+
+        def ffe(value):
+            _keys(value, ('taps', 'main'), where='tx ffe')
+            taps = value['taps']
+            if not isinstance(taps, list) or not taps or len(taps) > 64:
+                raise ValueError('tx ffe taps must be an array of 1..64 numbers')
+            return dict(taps=[_real(x, 'tx ffe tap') for x in taps],
+                        main=_integer('tx ffe main', value['main'], 0, len(taps)-1))
+        tx = dict(model=_choice(t['model'], ('builtin',), 'tx model'),
+                  rise=dict(kind=_choice(t['rise']['kind'], ('gaussian',), 'tx rise kind'),
+                            t20_80_s=_real(t['rise']['t20_80_s'], 't20_80_s', low=0, low_open=True)),
+                  ffe=_nullable(t['ffe'], ffe))
+
+        r = data['rx']
+        _keys(r, ('ctle', 'dfe'), where='rx')
+
+        def ctle(value):
+            _keys(value, ('dc_gain_db', 'fz_hz', 'fp1_hz', 'fp2_hz'), where='rx ctle')
+            return dict(dc_gain_db=_real(value['dc_gain_db'], 'dc_gain_db', low=-60, high=60),
+                        **{key: _real(value[key], key, low=0, low_open=True)
+                           for key in ('fz_hz', 'fp1_hz', 'fp2_hz')})
+
+        def dfe(value):
+            _keys(value, ('taps', 'phase'), where='rx dfe')
+            return dict(taps=_integer('rx dfe taps', value['taps'], 1, MAX_POST_CURSORS),
+                        phase=_choice(value['phase'], ('main-cursor',), 'rx dfe phase'))
+        rx = dict(ctle=_nullable(r['ctle'], ctle), dfe=_nullable(r['dfe'], dfe))
+
+        d = data['time_domain']
+        _keys(d, ('window_ui', 'pre_ui', 'post_cursors', 'dc', 'band_taper', 'causality',
+                  'passivity'), where='time_domain')
+        time_domain = dict(window_ui=_integer('window_ui', d['window_ui'], 2),
+                           pre_ui=_integer('pre_ui', d['pre_ui'], 0),
+                           post_cursors=_integer('post_cursors', d['post_cursors'], 0,
+                                                 MAX_POST_CURSORS),
+                           dc=_choice(d['dc'], ('given', 'extrapolate'), 'dc'),
+                           band_taper=_real(d['band_taper'], 'band_taper', low=0, high=1,
+                                            high_open=True),
+                           causality=_choice(d['causality'], ('report',), 'causality'),
+                           passivity=_choice(d['passivity'], ('report',), 'passivity'))
+        if time_domain['pre_ui'] >= time_domain['window_ui']:
+            raise ValueError('pre_ui must be smaller than window_ui')
+        if rx['dfe'] is not None and rx['dfe']['taps'] > time_domain['post_cursors']:
+            raise ValueError('rx dfe taps exceed post_cursors')
+        if (time_domain['dc'] == 'given') != (frequency[0] == 0):
+            raise ValueError("dc must be 'given' when the network has a 0 Hz sample and "
+                             "'extrapolate' when it does not")
+        if len(frequency) < 2:
+            raise ValueError('the network needs at least two frequencies')
+
+        a = data['analysis']
+        _keys(a, ('bit_eye', 'statistical_eye'), where='analysis')
+
+        def bit(value):
+            _keys(value, ('voltage_bins', 'block_bits'), where='bit_eye')
+            return dict(voltage_bins=_integer('bit_eye voltage_bins', value['voltage_bins'], 2,
+                                              MAX_VOLTAGE_BINS),
+                        block_bits=_integer('block_bits', value['block_bits'], 1, MAX_BITS))
+
+        def stat(value):
+            _keys(value, ('target_ber', 'noise_sigma_v', 'rj_ui', 'dj_ui', 'sj_ui', 'voltage_bins',
+                          'isi_oversample'), where='statistical_eye')
+            return dict(target_ber=_real(value['target_ber'], 'target_ber', low=0, high=.5,
+                                         low_open=True, high_open=True),
+                        noise_sigma_v=_real(value['noise_sigma_v'], 'noise_sigma_v', low=0),
+                        **{key: _real(value[key], key, low=0, high=1) for key in ('rj_ui', 'dj_ui', 'sj_ui')},
+                        voltage_bins=_integer('statistical voltage_bins', value['voltage_bins'], 3,
+                                              MAX_VOLTAGE_BINS),
+                        isi_oversample=_integer('isi_oversample', value['isi_oversample'], 1, 64))
+        analysis = dict(bit_eye=_nullable(a['bit_eye'], bit),
+                        statistical_eye=_nullable(a['statistical_eye'], stat))
+
+        b = data['budgets']
+        _keys(b, ('max_waveform_samples', 'max_seconds'), where='budgets')
+        budgets = dict(max_waveform_samples=_integer('max_waveform_samples', b['max_waveform_samples'],
+                                                     1, MAX_WAVEFORM_SAMPLES),
+                       max_seconds=_real(b['max_seconds'], 'max_seconds', low=0, high=MAX_SECONDS,
+                                         low_open=True))
+        window = time_domain['window_ui']*spui
+        waveform = count*spui if analysis['bit_eye'] is not None else 0
+        if max(window, waveform) > budgets['max_waveform_samples']:
+            raise ValueError(f'{max(window, waveform)} waveform samples exceed '
+                             f'max_waveform_samples = {budgets["max_waveform_samples"]}')
+
+        self._data = dict(schema=SCHEMA, network=network, signal=signal, link=link, tx=tx, rx=rx,
+                          time_domain=time_domain, analysis=analysis, budgets=budgets)
+        self._frequency = frequency
+        self._ports = ports
+
+    @property
+    def frequency(self):
+        return self._frequency.copy()
+
+    @property
+    def port_names(self):
+        return self._ports
+
+    @classmethod
+    def from_dict(cls, data):
+        out = cls.__new__(cls)
+        out._assign(data)
+        return out
+
+    @classmethod
+    def loads(cls, text):
+        return cls.from_dict(json.loads(text, object_pairs_hook=_unique_object,
+                                        parse_constant=_reject_number, parse_float=_float))
+
+    def dumps(self):
+        return json.dumps(self._data, sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False)
+
+    def to_dict(self):
+        return json.loads(self.dumps())
+
+    # -- calculation ------------------------------------------------------
+    def analyze(self, *, max_evaluations=128):
+        """Run the eye; field extraction frequencies count against max_evaluations.
+
+        Raises EyeCancelled when ``budgets.max_seconds`` runs out between
+        bit blocks or statistical phases.
+        """
+        budget = _integer('max_evaluations', max_evaluations, 2, 10000)
+        data = self._data
+        if data['network'].get('kind') in _FIELD_KINDS and len(self._frequency) > budget:
+            raise ValueError('eye network frequency count exceeds max_evaluations before any field solve')
+        start = _time.monotonic()
+        limit = data['budgets']['max_seconds']
+
+        def remaining():
+            left = limit-(_time.monotonic()-start)
+            if left <= 0:
+                raise EyeCancelled(f'eye calculation exceeded max_seconds = {limit:g}')
+            return left
+
+        source = _network_input(data['network'], admit=_GATED)[0]
+        if isinstance(source, LineNetwork):
+            network, extraction = source, None
+        else:
+            extraction = source.analyze()
+            network = extraction if isinstance(extraction, LineNetwork) else extraction.network
+        if network.port_names != self._ports or not np.array_equal(network.frequency, self._frequency):
+            raise ValueError('network extraction changed the saved frequencies or ports')
+        if network.basis != 'single-ended':
+            raise ValueError('the eye network must be single-ended')
+        s, link, td = data['signal'], data['link'], data['time_domain']
+        grid = TimeGrid.from_bit_rate(s['bit_rate_bps'], s['samples_per_ui'], td['window_ui'],
+                                      td['pre_ui'])
+        f = grid.frequency
+        shaping = gaussian_limit(f, data['tx']['rise']['t20_80_s']).spectrum
+        ctle = data['rx']['ctle']
+        if ctle is not None:
+            shaping = shaping*ctle_spectrum(f, dc_gain_db=ctle['dc_gain_db'], fz=ctle['fz_hz'],
+                                            fp1=ctle['fp1_hz'], fp2=ctle['fp2_hz'])
+        ffe = data['tx']['ffe']
+
+        def pulse_of(drive):
+            transfer = terminated_transfer(network, drive=drive, observe=link['observe'],
+                                           terminations=link['terminations_ohms'])
+            resampled = resample_transfer(network.frequency, transfer.transfer, grid,
+                                          dc=td['dc'], band_taper=td['band_taper'])
+            spectrum = resampled.transfer*shaping
+            if resampled.data_band < grid.nyquist:
+                edge = min(np.searchsorted(f, resampled.data_band*(1-td['band_taper'])), len(f)-1)
+                band_edge = float(np.abs(spectrum[edge])/np.max(np.abs(spectrum)))
+            else:
+                band_edge = 0.
+            pulse = pulse_response(grid, spectrum)
+            if ffe is not None:
+                pulse = tx_ffe(pulse, ffe['taps'], ffe['main'])
+            return transfer, resampled, spectrum, pulse, band_edge
+
+        transfer, resampled, spectrum, pulse, band_edge = pulse_of(link['drive'])
+        causality = causality_report(impulse_response(grid, spectrum))
+        aggressors = []
+        for item in link['aggressors']:
+            agg_pulse = pulse_of(item['drive'])[3]
+            aggressors.append(Aggressor(agg_pulse, _pattern_bits(item['pattern']),
+                                        offset=int(round(item['offset_ui']*s['samples_per_ui'])),
+                                        amplitude=item['swing_v']/2))
+        diagnostics = network_diagnostics(network)
+        names = network.port_names
+        pair = (len(names) == 4 and names[0].startswith('near:') and names[1].startswith('near:')
+                and names[2] == 'far:'+names[0][5:] and names[3] == 'far:'+names[1][5:]
+                and np.all(network.z_ref == network.z_ref[0]))
+        conversion = mode_conversion(network) if pair else None
+        amplitude = s['swing_v']/2
+        taps = 0 if data['rx']['dfe'] is None else data['rx']['dfe']['taps']
+        common = dict(amplitude=amplitude, dfe_taps=taps, aggressors=aggressors,
+                      post_cursors=td['post_cursors'])
+        table = cursors(pulse, post_cursors=td['post_cursors'])
+        worst = peak_distortion(pulse, **common)
+        bit = stat = None
+        options = data['analysis']
+        if options['bit_eye'] is not None:
+            bit = bit_eye(pulse, _pattern_bits(s['pattern']), voltage_bins=options['bit_eye']['voltage_bins'],
+                          block_bits=options['bit_eye']['block_bits'], max_seconds=remaining(), **common)
+        if options['statistical_eye'] is not None:
+            o = options['statistical_eye']
+            stat = statistical_eye(pulse, noise_sigma=o['noise_sigma_v'], rj=o['rj_ui'], dj=o['dj_ui'],
+                                   sj=o['sj_ui'], voltage_bins=o['voltage_bins'],
+                                   isi_oversample=o['isi_oversample'], target_ber=o['target_ber'],
+                                   max_seconds=remaining(), **common)
+        return EyeResult(self.dumps(), network, extraction, grid, transfer, resampled, pulse, table,
+                         diagnostics, causality, conversion, worst, bit, stat,
+                         tuple(item['name'] for item in link['aggressors']), band_edge)
+
+
+def _list(value):
+    data = np.asarray(value)
+    if not np.all(np.isfinite(data)):
+        raise ValueError('eye result contains nonfinite numbers')
+    return data.tolist()
+
+
+@dataclass(frozen=True)
+class EyeResult:
+    """Retained input and every stage of one eye calculation.
+
+    ``to_dict`` gives the JSON result recorded by common execution; arrays are
+    lists and names carry units.
+    """
+    input_json: str
+    network: LineNetwork
+    extraction: object | None
+    grid: TimeGrid
+    transfer: object
+    resampled: object
+    pulse: object
+    cursors: object
+    network_diagnostics: object
+    causality: object
+    mode_conversion: object | None
+    peak_distortion: object
+    bit_eye: object | None
+    statistical_eye: object | None
+    aggressor_names: tuple[str, ...]
+    band_edge_fraction: float = 0.
+
+    def to_dict(self):
+        g, r, c, n = self.grid, self.resampled, self.causality, self.network_diagnostics
+        warnings = list(n.warnings)+list(c.warnings)
+        if self.band_edge_fraction > BAND_EDGE_WARNING:
+            warnings.append(f'the shaped transfer is still {self.band_edge_fraction:.3g} of its '
+                            f'maximum where the data band ends ({r.data_band:.6g} Hz): the band '
+                            'edge rings through the window; extend the data band or slow the rise.')
+        diagnostics = dict(
+            passivity_max_sigma=n.passivity_max_sigma, reciprocity_max=n.reciprocity_max,
+            dc_value=r.dc_value, dc_method=r.dc_method, fitted_delay_s=r.fitted_delay,
+            data_band_hz=r.data_band, nyquist_hz=r.nyquist,
+            band_edge_fraction=self.band_edge_fraction,
+            precursor_energy_fraction=c.precursor_energy_fraction,
+            precursor_area_fraction=c.precursor_area_fraction,
+            window_tail_energy_fraction=c.window_tail_energy_fraction,
+            terminal_condition_max=float(np.max(self.transfer.condition_number)),
+            max_abs_scd21=None if self.mode_conversion is None else self.mode_conversion.max_abs_scd21,
+            max_abs_sdc21=None if self.mode_conversion is None else self.mode_conversion.max_abs_sdc21,
+            corrections_applied=[], notes=list(r.notes), warnings=warnings)
+
+        def metrics(m):
+            return dict(phase_ui=_list(m.phase), heights_v=_list(m.heights),
+                        best_phase_ui=m.best_phase, height_v=m.height, width_ui=m.width)
+        table = self.cursors
+        phase0 = g.samples_per_ui
+        out = dict(
+            model='nrz-terminated-pulse',
+            grid=dict(unit_interval_s=g.unit_interval, dt_s=g.dt, samples_per_ui=g.samples_per_ui,
+                      window_ui=g.window_ui, pre_ui=g.pre_ui, nyquist_hz=g.nyquist),
+            diagnostics=diagnostics,
+            pulse=dict(time_s=_list(self.pulse.time), response_v_per_v=_list(self.pulse.values),
+                       main_cursor_index=table.peak,
+                       cursors=dict(lags=_list(table.lags),
+                                    response_v_per_v=_list(table.values[phase0]))),
+            peak_distortion=dict(metrics(self.peak_distortion.metrics),
+                                 dfe_weights_v=_list(self.peak_distortion.dfe_weights)),
+            bit_eye=None, statistical_eye=None, aggressors=list(self.aggressor_names))
+        if self.bit_eye is not None:
+            b = self.bit_eye
+            out['bit_eye'] = dict(metrics(b.metrics), bits=b.bits, histogram=_list(b.histogram),
+                                  voltage_edges_v=_list(b.voltage_edges),
+                                  dfe_weights_v=_list(b.dfe_weights))
+        if self.statistical_eye is not None:
+            e = self.statistical_eye
+            out['statistical_eye'] = dict(phase_ui=_list(e.phase), voltage_v=_list(e.voltage),
+                                          ber=_list(e.ber), target_ber=e.target_ber,
+                                          best_phase_ui=e.best_phase, height_v=e.height,
+                                          width_ui=e.width, dfe_weights_v=_list(e.dfe_weights))
+        return json.loads(json.dumps(out, allow_nan=False))

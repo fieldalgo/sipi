@@ -1,0 +1,240 @@
+# Copyright 2026 Yongha Kim (FieldAlgo)
+# SPDX-License-Identifier: Apache-2.0
+"""sipi.eye/1: strict validation, canonical bytes, budgets and execution parity."""
+import copy
+import json
+
+import numpy as np
+import pytest
+
+from sipi import CrossSection, cli
+from sipi.execution import execute_saved, normalize_saved, saved_schemas
+from sipi.execution_request import SavedExecutionRequest
+from sipi.eye_document import EyeDocument
+from sipi.eye_engine import (TimeGrid, terminated_transfer, resample_transfer, gaussian_limit,
+                             pulse_response)
+from sipi.eye_diagram import (Aggressor, bit_eye, ctle_spectrum, peak_distortion, prbs,
+                              statistical_eye, tx_ffe)
+from sipi.network import rlgc_network
+
+PAIR = dict(R=[[8., 1.], [1., 8.]], L=[[300e-9, 60e-9], [60e-9, 320e-9]],
+            G=[[1e-3, -1e-4], [-1e-4, 1e-3]], C=[[110e-12, -20e-12], [-20e-12, 100e-12]])
+FREQUENCY = (np.arange(1, 401)*50e6).tolist()
+
+
+def network():
+    return dict(kind='rlgc', frequency_hz=FREQUENCY, length_m=.1, reference_ohms=50.,
+                names=['p', 'n'], **PAIR)
+
+
+def fields(**changes):
+    data = dict(
+        signal=dict(bit_rate_bps=10e9, modulation='nrz', samples_per_ui=16,
+                    pattern=dict(kind='prbs', order=7, bits=None), swing_v=.8),
+        link=dict(drive={'near:p': .5, 'near:n': -.5}, observe={'far:p': 1., 'far:n': -1.},
+                  terminations_ohms={'near:p': 45., 'near:n': 55., 'far:p': 50., 'far:n': 50.},
+                  aggressors=[]),
+        tx=dict(model='builtin', rise=dict(kind='gaussian', t20_80_s=30e-12),
+                ffe=dict(taps=[1., -.1], main=0)),
+        rx=dict(ctle=dict(dc_gain_db=-3., fz_hz=2e9, fp1_hz=8e9, fp2_hz=20e9),
+                dfe=dict(taps=2, phase='main-cursor')),
+        time_domain=dict(window_ui=64, pre_ui=4, post_cursors=50, dc='extrapolate',
+                         band_taper=.1, causality='report', passivity='report'),
+        analysis=dict(bit_eye=dict(voltage_bins=128, block_bits=4096),
+                      statistical_eye=dict(target_ber=1e-12, noise_sigma_v=1e-3, rj_ui=.01,
+                                           dj_ui=.05, sj_ui=0., voltage_bins=256,
+                                           isi_oversample=16)),
+        budgets=dict(max_waveform_samples=2**20, max_seconds=30.))
+    data.update(changes)
+    return data
+
+
+def document(**changes):
+    return EyeDocument(network(), **fields(**changes))
+
+
+def test_registered_canonical_and_byte_identical_round_trip():
+    doc = document()
+    text = doc.dumps()
+    assert 'sipi.eye/1' in saved_schemas()
+    assert normalize_saved(text) == text
+    assert EyeDocument.loads(text).dumps() == text
+    compact = json.dumps(json.loads(text), separators=(',', ':'))
+    assert normalize_saved(compact) == text
+    # Integers are canonical floats and stay so after a second pass.
+    data = doc.to_dict()
+    data['signal']['swing_v'] = 1
+    once = EyeDocument.from_dict(data).dumps()
+    assert '"swing_v": 1.0' in once and EyeDocument.loads(once).dumps() == once
+
+
+def mutate(path, value):
+    data = dict(schema='sipi.eye/1', network=network(), **fields())
+    target = data
+    for key in path[:-1]:
+        target = target[key]
+    if value is KeyError:
+        del target[path[-1]]
+    else:
+        target[path[-1]] = value
+    return data
+
+
+@pytest.mark.parametrize('path,value', [
+    (('extra',), 1), (('signal', 'extra'), 1), (('signal', 'swing_v'), KeyError),
+    (('schema',), 'sipi.eye/2'), (('signal', 'modulation'), 'pam4'),
+    (('signal', 'samples_per_ui'), 128), (('signal', 'samples_per_ui'), True),
+    (('signal', 'bit_rate_bps'), 0.), (('signal', 'pattern'), dict(kind='prbs', order=31, bits=None)),
+    (('signal', 'pattern'), dict(kind='bits', bits='0120')), (('signal', 'pattern'), dict(kind='prbs', order=8, bits=None)),
+    (('link', 'drive'), {'near:x': 1.}), (('link', 'drive'), {'near:p': 0.}),
+    (('link', 'observe'), {'far:p': True}),
+    (('link', 'terminations_ohms'), {'near:p': 50., 'near:n': 50., 'far:p': 50.}),
+    (('link', 'terminations_ohms'), {'near:p': -1., 'near:n': 50., 'far:p': 50., 'far:n': 50.}),
+    (('link', 'aggressors'), [dict(name='x', drive={'near:n': 1.}, pattern=dict(kind='bits', bits='01'),
+                                   offset_ui=.03, swing_v=.8)]),
+    (('link', 'aggressors'), [dict(name='x', drive={'near:n': 1.}, pattern=dict(kind='bits', bits='01'),
+                                   offset_ui=0., swing_v=.8)]*2),
+    (('tx', 'model'), 'ibis'), (('tx', 'ffe'), dict(taps=[], main=0)),
+    (('tx', 'ffe'), dict(taps=[1.], main=1)), (('tx', 'rise'), dict(kind='gaussian', t20_80_s=0.)),
+    (('rx', 'dfe'), dict(taps=60, phase='main-cursor')), (('rx', 'dfe'), dict(taps=1, phase='best')),
+    (('rx', 'ctle'), dict(dc_gain_db=-3., fz_hz=0., fp1_hz=8e9, fp2_hz=20e9)),
+    (('time_domain', 'dc'), 'given'), (('time_domain', 'causality'), 'repair'),
+    (('time_domain', 'pre_ui'), 64), (('time_domain', 'band_taper'), 1.),
+    (('time_domain', 'post_cursors'), 1001),
+    (('analysis', 'bit_eye'), dict(voltage_bins=2048, block_bits=10)),
+    (('analysis', 'extra'), None),
+    (('budgets', 'max_waveform_samples'), 127*16-1), (('budgets', 'max_seconds'), 0.),
+], ids=lambda x: '-'.join(x) if isinstance(x, tuple) else None)
+def test_strict_rejection_before_calculation(path, value, monkeypatch):
+    monkeypatch.setattr(EyeDocument, 'analyze', lambda *a, **k: pytest.fail('ran'))
+    with pytest.raises(ValueError):
+        normalize_saved(json.dumps(mutate(path, value)))
+
+
+@pytest.mark.parametrize('text', [
+    '{"schema":"sipi.eye/1","schema":"sipi.eye/1"}',
+    None])
+def test_duplicate_keys_and_nonfinite_numbers(text):
+    if text is None:
+        text = document().dumps().replace('"swing_v": 0.8', '"swing_v": NaN')
+        assert 'NaN' in text
+    with pytest.raises(ValueError):
+        normalize_saved(text)
+
+
+def test_field_network_validates_without_meshing_and_budget_precedes_fields(monkeypatch):
+    from test_execution import line
+    monkeypatch.setattr(CrossSection, 'mesh', lambda *a, **k: pytest.fail('meshed'))
+    field = line().to_dict()
+    field['frequency_hz'] = [1e3, 2e3, 3e3]
+    data = dict(schema='sipi.eye/1', network=dict(kind='transmission-line', document=field),
+                **fields(link=dict(drive={'near:signal': 1.}, observe={'far:signal': 1.},
+                                   terminations_ohms={'near:signal': 50., 'far:signal': 50.},
+                                   aggressors=[]), rx=dict(ctle=None, dfe=None)))
+    text = json.dumps(data)
+    canonical = normalize_saved(text)
+    assert EyeDocument.loads(canonical).port_names == ('near:signal', 'far:signal')
+    with pytest.raises(ValueError, match='max_evaluations'):
+        execute_saved(canonical, max_evaluations=2)      # 3 frequencies, before any mesh
+
+
+def direct(doc):
+    """The same calculation written against the experimental functions."""
+    d = doc.to_dict()
+    s, k, td = d['signal'], d['link'], d['time_domain']
+    net = rlgc_network(np.array(FREQUENCY), length=.1, z_ref=50., names=['p', 'n'], **PAIR)
+    grid = TimeGrid(1/s['bit_rate_bps'], s['samples_per_ui'], td['window_ui'], td['pre_ui'])
+    f = grid.frequency
+    shape = gaussian_limit(f, 30e-12).spectrum*ctle_spectrum(f, dc_gain_db=-3., fz=2e9, fp1=8e9, fp2=20e9)
+
+    def pulse(drive):
+        h = terminated_transfer(net, drive=drive, observe=k['observe'], terminations=k['terminations_ohms'])
+        r = resample_transfer(net.frequency, h.transfer, grid, dc='extrapolate', band_taper=.1)
+        return tx_ffe(pulse_response(grid, r.transfer*shape), [1., -.1], 0)
+    aggressors = [Aggressor(pulse(a['drive']), np.array([int(c) for c in a['pattern']['bits']]),
+                            offset=round(a['offset_ui']*16), amplitude=a['swing_v']/2)
+                  for a in k['aggressors']]
+    common = dict(amplitude=s['swing_v']/2, dfe_taps=2, aggressors=aggressors, post_cursors=50)
+    p = pulse(k['drive'])
+    return (peak_distortion(p, **common), bit_eye(p, prbs(7), voltage_bins=128, **common),
+            statistical_eye(p, noise_sigma=1e-3, rj=.01, dj=.05, voltage_bins=256, target_ber=1e-12,
+                            **common))
+
+
+@pytest.mark.parametrize('aggressor', [False, True], ids=['victim', 'next-aggressor'])
+def test_execution_matches_direct_functions(aggressor):
+    link = fields()['link']
+    if aggressor:
+        link = dict(drive={'near:p': 1.}, observe={'far:p': 1.},
+                    terminations_ohms=link['terminations_ohms'],
+                    aggressors=[dict(name='n-lane', drive={'near:n': 1.},
+                                     pattern=dict(kind='bits', bits='0110100111'),
+                                     offset_ui=.5, swing_v=.6)])
+    doc = document(link=link)
+    out = execute_saved(doc.dumps())
+    assert out['status'] == 'complete' and out['input'] == doc.to_dict()
+    r = out['result']
+    pda, bit, stat = direct(doc)
+    assert r['peak_distortion']['heights_v'] == pda.metrics.heights.tolist()
+    assert r['bit_eye']['heights_v'] == bit.metrics.heights.tolist()
+    assert r['bit_eye']['histogram'] == bit.histogram.tolist()
+    assert r['statistical_eye']['ber'] == stat.ber.tolist()
+    assert r['statistical_eye']['height_v'] == stat.height and r['bit_eye']['width_ui'] == bit.metrics.width
+    assert r['bit_eye']['dfe_weights_v'] == bit.dfe_weights.tolist()
+    assert r['aggressors'] == (['n-lane'] if aggressor else [])
+    diag = r['diagnostics']
+    assert diag['dc_method'] == 'extrapolate' and diag['corrections_applied'] == []
+    assert diag['passivity_max_sigma'] < 1 and diag['reciprocity_max'] < 1e-12
+    assert diag['notes'][0].startswith('DC extrapolated')
+    assert diag['max_abs_scd21'] > 1e-3      # asymmetric pair converts modes
+
+
+def test_two_port_has_no_mode_conversion_and_ber_shapes():
+    net = dict(kind='rlgc', frequency_hz=FREQUENCY, R=[[5.]], L=[[250e-9]], G=[[1e-3]],
+               C=[[100e-12]], length_m=.1, reference_ohms=50., names=['s'])
+    doc = EyeDocument(net, **fields(link=dict(drive={'near:s': 1.}, observe={'far:s': 1.},
+        terminations_ohms={'near:s': 50., 'far:s': 50.}, aggressors=[]),
+        analysis=dict(bit_eye=None, statistical_eye=dict(target_ber=1e-9, noise_sigma_v=0.,
+            rj_ui=0., dj_ui=0., sj_ui=.05, voltage_bins=65, isi_oversample=4))))
+    r = execute_saved(doc.dumps())['result']
+    assert r['diagnostics']['max_abs_scd21'] is None and r['bit_eye'] is None
+    assert np.shape(r['statistical_eye']['ber']) == (32, 65)
+    assert len(r['pulse']['response_v_per_v']) == 64*16
+    assert r['grid'] == dict(unit_interval_s=1e-10, dt_s=1e-10/16, samples_per_ui=16, window_ui=64,
+                             pre_ui=4, nyquist_hz=8e10)
+
+
+def test_request_receipt_cli_and_time_budget(tmp_path, capsys):
+    doc = document()
+    text = doc.dumps()
+    receipt = SavedExecutionRequest(text).run()
+    assert receipt['execution']['status'] == 'complete'
+    source = tmp_path / 'eye.json'
+    source.write_text(text, encoding='utf-8')
+    assert cli.main(['run', str(source)]) == 0
+    assert json.loads(capsys.readouterr().out) == receipt
+    assert cli.main(['validate', str(source)]) == 0
+    assert capsys.readouterr().out == text+'\n'
+    slow = doc.to_dict()
+    slow['budgets']['max_seconds'] = 1e-9
+    out = execute_saved(json.dumps(slow))
+    assert out['status'] == 'failed' and out['result'] is None
+    assert out['error']['type'] == 'EyeCancelled'
+    source2 = tmp_path / 'slow.json'
+    source2.write_text(json.dumps(slow), encoding='utf-8')
+    assert cli.main(['run', str(source2)]) == 1
+    capsys.readouterr()
+
+
+def test_band_edge_ringing_is_reported():
+    # The test pair's data stop at 20 GHz, where the 30 ps Gaussian and the
+    # CTLE leave 0.162 of the shaped maximum and the cut rings through the
+    # window (for a symmetric pair the tail energy was 1.5e-8 against 5e-25
+    # on the grid). Data to 50 GHz measured 8.8e-7, below the 1e-3 warning.
+    narrow = execute_saved(document().dumps())['result']['diagnostics']
+    assert abs(narrow['band_edge_fraction']-.1617) < 1e-3
+    assert any('band edge rings' in w for w in narrow['warnings'])
+    wide = dict(network(), frequency_hz=(np.arange(1, 1001)*50e6).tolist())
+    result = execute_saved(EyeDocument(wide, **fields()).dumps())['result']['diagnostics']
+    assert result['band_edge_fraction'] < 1e-3
+    assert not any('band edge' in w for w in result['warnings'])

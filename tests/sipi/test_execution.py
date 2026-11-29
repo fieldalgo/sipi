@@ -700,6 +700,8 @@ def documents():
     base.append(harmonic_guard_line())
     from test_two_ground_harmonic_guard_corner_face_resolution_document import document as harmonic_guard_resolution
     base.append(harmonic_guard_resolution())
+    from test_eye_document import document as eye_document
+    base.append(eye_document())
     return base
 
 
