@@ -2,16 +2,22 @@
 // constrained-device hand-off and the engine identity seen in results.
 // It wraps a BrowserTransport or LocalTransport and keeps their run/cancel/close API.
 
-// Target searches and parameter studies solve many cross-sections; an eye analysis
-// simulates long bit sequences and a statistical eye.
-const HEAVY_ACTIONS = new Set(['design', 'study', 'eye-run']);
-const HEAVY_SAVED = /^sipi\.(?:[a-z0-9-]*(?:design|study|yield)|eye)\/\d+$/;
+import {eyeCost} from './eye.js';
+
+// Target searches and parameter studies solve many cross-sections. An eye analysis is
+// heavy when its waveform or statistical grid is large or its channel solves fields.
+const HEAVY_ACTIONS = new Set(['design', 'study']);
+const HEAVY_SAVED = /^sipi\.[a-z0-9-]*(?:design|study|yield)\/\d+$/;
 
 export function costClass(input) {
   if (!input || typeof input !== 'object') return 'light';
   if (HEAVY_ACTIONS.has(input.action)) return 'heavy';
-  if (['saved-analyze', 'saved-receipt', 'saved-record'].includes(input.action) && typeof input.text === 'string') {
-    try { if (HEAVY_SAVED.test(JSON.parse(input.text)?.schema)) return 'heavy'; } catch { /* the engine reports invalid text */ }
+  if (['saved-analyze', 'saved-receipt', 'saved-record', 'eye-run'].includes(input.action) && typeof input.text === 'string') {
+    try {
+      const doc = JSON.parse(input.text);
+      if (HEAVY_SAVED.test(doc?.schema)) return 'heavy';
+      if (/^sipi\.eye\/\d+$/.test(doc?.schema)) return eyeCost(doc);
+    } catch { /* the engine reports invalid text */ }
   }
   return 'light';
 }
