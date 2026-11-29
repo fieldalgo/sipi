@@ -23,10 +23,32 @@
   만든다. 주파수가 정확히 같아야 하고 이은 포트의 기준도 같아야 하며, 아니면 엔진이 거부한다.
   남는 포트에는 명시적인 고유 이름을 붙인다.
 
-없는 것: 군지연(엔진에 군지연 함수가 없고, 페이지에서 위상을 미분하면 새 수치 양이 됨),
-측정-모델 비교 저장(엔진 비교 문서와 함께 예정), 채널 네트워크의 프로젝트 저장.
+- **군지연**: 고른 항목(단일 종단 또는 혼합 모드)의 군지연은 엔진의 `sipi.group_delay`다.
+  저장된 샘플에서 2차 차분으로 τg = −dφ/dω를 구하며 평활화나 보간은 하지 않는다. |S|가
+  입력한 하한(기본 0: 정확한 0만) 이하인 샘플은 정의되지 않아 그리지 않는다. 샘플 사이 위상
+  변화는 π보다 작아야 한다.
+- **측정 대 모델**은 연 Touchstone 파일(측정; 이름, 선택적 장비·날짜·메모, 텍스트의 SHA-256)과
+  이 모듈의 아무 네트워크(모델 선로, Touchstone 파일, 캐스케이드)로 `sipi.network-comparison/1`
+  문서를 만든다. 모든 포트를 명시적으로 짝짓고, 기준 임피던스는 같아야 하거나 요청하면 양쪽을
+  함께 바꾼다. 포트별 지연은 포트 연장처럼 제거할 수 있다. 주파수 격자(모델 또는 측정 샘플),
+  보간(없음 또는 데이터 범위 안 선형), 데이터가 없는 격자점 처리(거부 또는 제외)를 명시하며
+  외삽은 하지 않는다. 비교 항목(크기 dB, 위상, 복소 |ΔS|, 자체 하한이 있는 군지연)에는
+  |모델 − 측정| 한계를 둘 수 있고, 이름 붙인 대역마다 최대·RMS 요약이 나온다. 결과에는 표,
+  대역 요약, 측정/모델 값과 차이 그래프, 엔진의 수동성·상반성 원시 진단(허용 기준 없음)이
+  나온다. **Compare**는 `sipi run`과 같은 방식으로 문서를 실행하며, **Export result**는 같은
+  `sipi.execution-receipt/1` 바이트를, **Save comparison**은 문서를 쓴다. **Open comparison
+  or result…**는 둘 다 다시 연다. 영수증은 다시 실행하지 않고 자기 입력과 대조하며, 고친
+  영수증은 그렇다고 알린다. 입력이 바뀌면 결과는 최신이 아님으로 표시된다.
 
-어댑터 동작 `network-view`는 Touchstone 소스나 엔진이 돌려준 네트워크의 표시 배열을 돌려준다.
-`node --test workbench/tests/channel.test.mjs`,
-`node workbench/tests/channel-browser.mjs STAGED_DIR`,
-`python -m pytest -q workbench/tests/test_network_view.py`로 확인한다.
+비교는 맞춤(fitting), 지그 디임베딩, 측정 불확도 추정, 수동성 판정을 하지 않는다(엔진 비교
+문서 참조). 256 KiB보다 큰 비교(큰 측정 파일)는 8 MiB 입력 한계를 기록하므로
+`sipi run FILE --max-input-bytes 8388608 --output result.json`으로 실행한다. 없는 것: 채널
+네트워크의 프로젝트 저장.
+
+어댑터 동작: `network-view`(표시 배열), `network-group-delay`(고른 항목의 엔진 군지연),
+`comparison-document`(정규 문서 텍스트), `comparison-run`(`sipi run` 영수증),
+`comparison-open`(문서 또는 영수증). `node --test workbench/tests/channel.test.mjs
+workbench/tests/network-comparison.test.mjs`, `node workbench/tests/channel-browser.mjs STAGED_DIR`,
+`node workbench/tests/network-comparison-browser.mjs STAGED_DIR`(약 1분),
+`python -m pytest -q workbench/tests/test_network_view.py
+workbench/tests/test_network_comparison_adapter.py`(전계 풀이 없음, 약 3 s)로 확인한다.

@@ -13,7 +13,7 @@ The [installed artifact helper](ARTIFACTS.md) captures actual distribution files
 [Browser runtime baseline](WEB_BASELINE.md) measures load, calculation and cancellation times of a staged browser workspace.
 The [application shell](SHELL.md) (`sipi.html`) puts the differential-pair workspace in module tabs with an engine status bar.
 The [static site build](STATIC_SITE.md) lays out a staged workspace in versioned, integrity-pinned paths without deploying it.
-The [loss & channel module](CHANNEL.md) shows model lines and Touchstone networks with mixed-mode, crosstalk and cascades.
+The [loss & channel module](CHANNEL.md) shows model lines and Touchstone networks with mixed-mode, crosstalk, group delay, cascades and measured-versus-model comparison.
 [File round trips](ROUNDTRIP.md) check that web files open unchanged in `sipi` and the other way round.
 The [interface language](LANGUAGE.md) switches the web app between English and Korean; files are unchanged.
 
