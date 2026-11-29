@@ -356,6 +356,11 @@ def resample_transfer(frequency, transfer, grid: TimeGrid, *, dc,
                      'transfer is zero above the data band')
     elif target[-1] < top:
         notes.append(f'data above grid Nyquist {target[-1]:.6g} Hz is not used')
+    spacing = float(np.max(np.diff(f)))
+    if delay > 0 and spacing > 1/(8*delay):
+        notes.append(f'data spacing {spacing:.6g} Hz gives fewer than 4 samples per reflection '
+                     f'ripple period 1/(2 delay) = {1/(2*delay):.6g} Hz; interpolation can raise '
+                     'precursor and window-tail energy; use finer data')
     spacing = float(np.min(np.diff(f)))
     if grid.period < 1/spacing*(1-1e-12):
         notes.append(f'window {grid.period:.6g} s is shorter than 1/(data spacing) '

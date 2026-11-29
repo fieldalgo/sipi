@@ -47,7 +47,7 @@ of the experimental function each field becomes.
 | | `mask` | optional, absent unless used: `{"shape": {"kind": "hexagon", "width_ui", "height_v", "flat_ui"} or {"kind": "polygon", "points": [[ui, v], ...]}, "centre_ui"}`; applied to every requested eye | `EyeMask`, `mask_centre_ui` |
 | | `equalization_search` | optional, absent unless used: `{"ctle_dc_gain_db": [..] or null, "ffe": [{"taps", "main"}, ...] or null, "objective": "peak-distortion" or "statistical"}`; a gain list needs `rx.ctle`, the statistical objective needs `statistical_eye`, at most 256 candidates, no aggressors yet. The best setting replaces the CTLE gain and FFE for every eye | `search_equalization` |
 | `budgets` | `max_waveform_samples` | at most 2^25; `bits*samples_per_ui` and `window_ui*samples_per_ui` must fit | |
-| | `max_seconds` | (0, 3600]; checked between bit blocks and statistical phases | `max_seconds` |
+| | `max_seconds` | (0, 3600]; measured from the start of the analysis (extraction included), checked between bit blocks and statistical phases | `max_seconds` |
 
 ## Validation and budgets
 
@@ -180,5 +180,88 @@ experimental functions, with and without an aggressor; mode conversion
 reported only for a named pair; the band-edge warning; the request receipt,
 `sipi run`/`validate` and the time budget. Every registry-wide test (CLI
 validation, requests, records, projects) includes an eye document.
+
+## Real inputs
+
+Measured on Linux (4 cores, Python 3.13, numpy 2.5.3, scipy 1.18.1) with a
+coupled microstrip (`coupled_microstrip`, 0.12 mm traces, 0.15 mm gap,
+0.1 mm substrate, eps_r 3.7, 35 um copper, 5 cm), `transmission-line/8`
+with panel currents, 16 Gb/s, 32 samples per UI, PRBS9, 128-UI window:
+
+| Network | Run time | Warnings | Cause |
+|---|---|---|---|
+| Field line, rough Cu, tan(delta) 0.01, 32 freq. 0.2-25 GHz, 25 ps rise | 18 s | precursor 7.8e-4, tail 2.5e-7, band edge 0.083 | 25 GHz data with a 25 ps rise; 0.8 GHz spacing; constant loss tangent |
+| Field line, perfect conductor, tan(delta) 0, 32 freq., 45 ps | 17 s | tail 2.3e-7 (precursor 9.3e-5) and the coarse-spacing note | 0.8 GHz spacing undersamples the reflection ripple |
+| Same with 128 frequencies | 59 s | none (5.3e-6, 1.8e-11) | |
+| Rough Cu, tan(delta) 0, 125 freq., 45 ps | 58 s | none (1.8e-5, 1.4e-10) | |
+| SIPI-written .s4p of the line with tan(delta) 0.01 (85 kB) | 0.23 s | precursor 3.2e-4, tail 1.3e-8 | constant loss tangent: noncausal, correctly flagged |
+| network-assembly: that .s4p + 5 cm RLGC pair | 0.45 s | precursor 3.1e-4, tail 5.8e-8 | the same |
+
+Field extraction dominates (about 0.47 s per frequency here); the eye itself
+takes well under a second. `budgets.max_seconds` is measured from the start
+of the analysis and includes extraction. Touchstone text larger than the
+default `max_input_bytes` (262144) needs a larger limit (`execute_saved(...,
+max_input_bytes=...)`, `sipi run --max-input-bytes`). For eye work, use
+dielectric models with causal dispersion (for example Debye) rather than a
+constant loss tangent, data dense enough for 4 samples per reflection
+ripple, and a data band where the rise filter has decayed.
+
+## Performance
+
+Eye stage only (channel already resampled), the same script natively and in
+Pyodide 0.29.5 on Node 22 (numpy 2.2.5, scipy 1.14.1), minimum of two runs;
+peak is `tracemalloc`:
+
+| Case | Native | Peak | Pyodide | Ratio |
+|---|---|---|---|---|
+| NRZ bit eye, PRBS15, 32 samples/UI, 100 post-cursors, DFE 2 | 0.049 s | 11.8 MB | 0.079 s | 1.6 |
+| NRZ statistical, 300 post-cursors, 512 bins, RJ/DJ | 0.076 s | 4.7 MB | 0.143 s | 1.9 |
+| PAM4 bit eye, PRBS15 (32767 symbols) | 0.049 s | 11.7 MB | 0.087 s | 1.8 |
+| PAM4 statistical, 100 post-cursors, 512 bins | 0.54 s | 11.0 MB | 0.79 s | 1.5 |
+| Exact edge jitter, PRBS9 (511 symbols) | 0.10 s | 42.5 MB | 0.12 s | 1.2 |
+| Exact edge jitter, PRBS11 (2047 symbols) | 1.84 s | 44.2 MB | 1.83 s | 1.0 |
+| Equalization search, 64 candidates, worst-case objective | 0.021 s | 0.45 MB | 0.046 s | 2.2 |
+| NRZ bit eye, 2^20 bits (stage-1 measurement) | 1.8 s | 21 MB | | |
+
+The statistical cost grows with the number of non-negligible cursors and
+the fine ISI grid; the edge-jitter cost with symbols squared. These numbers
+come from one container and are a guide for cost tiers, not guarantees.
+
+## Unsupported combinations
+
+| Combination | Status | Message says |
+|---|---|---|
+| `tx.edge_jitter` with aggressors | rejected before work | the exact waveform covers the victim pattern only; use edge jitter without aggressors, or aggressors with statistical `rj_ui`/`dj_ui`/`sj_ui` |
+| `equalization_search` with aggressors | rejected before work | candidates would need re-equalized aggressors; search without them, then write the chosen setting into a document with aggressors |
+| edge jitter over more than 2^30 edge-frequency terms (PRBS15) | rejected before work | use a shorter pattern |
+| CTLE gain search without `rx.ctle` | rejected | it needs fz/fp1/fp2 |
+| statistical objective without `statistical_eye` | rejected | it needs the statistical settings |
+| mask without any eye | rejected | it needs a bit or statistical eye |
+| non-convex masks | rejected | convex polygon strictly containing the centre |
+
+## Status
+
+The saved `sipi.eye/1` document is the supported interface. The Python
+functions remain experimental and unexported; promoting them is a separate
+decision. Assessment for that decision:
+
+- **Stable in behaviour and names:** `TimeGrid` (with `from_bit_rate`),
+  `terminated_transfer`, `resample_transfer` (`dc`, `band_taper`),
+  `gaussian_limit`, `pulse_response`, `impulse_response`,
+  `network_diagnostics`, `causality_report`, `mode_conversion`, `prbs`,
+  `cursors`, `bit_eye`, `peak_distortion`, `statistical_eye`, `tx_ffe`,
+  `ctle_spectrum`, `EyeMask`, and the `sipi.eye/1` field set and result
+  keys.
+- **Likely to change:** the warning thresholds (`PRECURSOR_AREA_WARNING`,
+  `WINDOW_TAIL_WARNING`, `BAND_EDGE_WARNING`) as more measured channels are
+  seen; `isi_oversample` default; `AsyncAggressor` bit-eye interpolation
+  (linear, second order); `search_equalization`'s callable interface;
+  `edge_jitter_waveform` taking jitter in UI only; the result dataclasses'
+  optional fields (`mask`/`masks`).
+- **Naming proposals:** merge `pam4_bit_eye`/`pam4_peak_distortion`/
+  `pam4_statistical_eye` into the NRZ functions with `modulation=` and a
+  uniform `eyes` tuple; rename `network_input` to `load_network`; keep the
+  repository's British spelling (`centre`) used by `mask_centre_ui`; move
+  `eye_edge_jitter` into `eye_diagram` if it stays small.
 
 [Bit and statistical eyes](eye_diagram.md) · [Time-domain engine](eye_engine.md) · [Commands](cli.md)

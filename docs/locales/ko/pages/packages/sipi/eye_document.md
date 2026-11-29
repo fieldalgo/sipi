@@ -43,7 +43,7 @@
 | | `mask` | 선택, 쓸 때만 존재: `{"shape": {"kind": "hexagon", "width_ui", "height_v", "flat_ui"} 또는 {"kind": "polygon", "points": [[ui, v], ...]}, "centre_ui"}`, 요청한 모든 눈에 적용 | `EyeMask`, `mask_centre_ui` |
 | | `equalization_search` | 선택, 쓸 때만 존재: `{"ctle_dc_gain_db": [..] 또는 null, "ffe": [{"taps", "main"}, ...] 또는 null, "objective": "peak-distortion" 또는 "statistical"}`. 이득 목록은 `rx.ctle`, 통계 목적은 `statistical_eye`가 필요하고 후보는 최대 256개, 공격자는 아직 불가. 최적 설정이 모든 눈의 CTLE 이득과 FFE를 대신함 | `search_equalization` |
 | `budgets` | `max_waveform_samples` | 최대 2^25, `bits*samples_per_ui`와 `window_ui*samples_per_ui`가 들어가야 함 | |
-| | `max_seconds` | (0, 3600], 비트 블록·통계 위상 사이에서 확인 | `max_seconds` |
+| | `max_seconds` | (0, 3600], 해석 시작부터 잼(추출 포함), 비트 블록·통계 위상 사이에서 확인 | `max_seconds` |
 
 ## 검증과 예산
 
@@ -160,5 +160,77 @@ sipi run eye.json --output receipt.json
 같은 실행 결과(공격자 유무), 이름 붙은 쌍에서만 보고되는 모드 변환, 대역 끝 경고,
 요청 영수증·`sipi run`/`validate`·시간 예산. 레지스트리 전체 시험(CLI 검증, 요청,
 기록, 프로젝트)에도 아이 문서가 들어갑니다.
+
+## 실제 입력
+
+Linux(4코어, Python 3.13, numpy 2.5.3, scipy 1.18.1)에서 결합 마이크로스트립
+(`coupled_microstrip`, 트레이스 0.12 mm, 간격 0.15 mm, 기판 0.1 mm, eps_r 3.7, 구리 35 um,
+5 cm), 패널 전류 `transmission-line/8`, 16 Gb/s, UI당 32 표본, PRBS9, 128 UI 창으로 잰 값:
+
+| 네트워크 | 실행 시간 | 경고 | 원인 |
+|---|---|---|---|
+| 전계 선로, 거친 구리, tan(delta) 0.01, 주파수 32개 0.2-25 GHz, 상승 25 ps | 18 s | precursor 7.8e-4, 꼬리 2.5e-7, 대역 끝 0.083 | 25 ps 상승에 25 GHz 데이터, 0.8 GHz 간격, 일정 손실 탄젠트 |
+| 전계 선로, 완전 도체, tan(delta) 0, 주파수 32개, 45 ps | 17 s | 꼬리 2.3e-7(precursor 9.3e-5)과 거친 간격 메모 | 0.8 GHz 간격이 반사 물결을 충분히 표본하지 못함 |
+| 같은 경우 주파수 128개 | 59 s | 없음(5.3e-6, 1.8e-11) | |
+| 거친 구리, tan(delta) 0, 주파수 125개, 45 ps | 58 s | 없음(1.8e-5, 1.4e-10) | |
+| tan(delta) 0.01 선로를 SIPI가 쓴 .s4p(85 kB) | 0.23 s | precursor 3.2e-4, 꼬리 1.3e-8 | 일정 손실 탄젠트: 비인과, 올바르게 경고 |
+| network-assembly: 그 .s4p + 5 cm RLGC 쌍 | 0.45 s | precursor 3.1e-4, 꼬리 5.8e-8 | 같음 |
+
+전계 추출이 대부분을 차지하고(여기서는 주파수당 약 0.47 s) 아이 자체는 1초보다 훨씬
+짧습니다. `budgets.max_seconds`는 해석 시작부터 재며 추출 시간을 포함합니다. 기본
+`max_input_bytes`(262144)보다 큰 Touchstone 텍스트는 더 큰 한도가 필요합니다
+(`execute_saved(..., max_input_bytes=...)`, `sipi run --max-input-bytes`). 아이 해석에는
+일정 손실 탄젠트 대신 인과 분산이 있는 유전체 모델(예: Debye), 반사 물결당 4표본 이상
+촘촘한 데이터, 상승 필터가 충분히 줄어든 데이터 대역을 쓰십시오.
+
+## 성능
+
+아이 단계만(채널은 이미 재표본), 같은 스크립트를 네이티브와 Node 22의 Pyodide 0.29.5
+(numpy 2.2.5, scipy 1.14.1)에서 두 번 실행한 최솟값, 최대 메모리는 `tracemalloc`:
+
+| 사례 | 네이티브 | 최대 | Pyodide | 배율 |
+|---|---|---|---|---|
+| NRZ 비트 아이, PRBS15, UI당 32 표본, post 커서 100, DFE 2 | 0.049 s | 11.8 MB | 0.079 s | 1.6 |
+| NRZ 통계, post 커서 300, 512칸, RJ/DJ | 0.076 s | 4.7 MB | 0.143 s | 1.9 |
+| PAM4 비트 아이, PRBS15(기호 32767) | 0.049 s | 11.7 MB | 0.087 s | 1.8 |
+| PAM4 통계, post 커서 100, 512칸 | 0.54 s | 11.0 MB | 0.79 s | 1.5 |
+| 정확 에지 지터, PRBS9(기호 511) | 0.10 s | 42.5 MB | 0.12 s | 1.2 |
+| 정확 에지 지터, PRBS11(기호 2047) | 1.84 s | 44.2 MB | 1.83 s | 1.0 |
+| 등화 탐색, 후보 64, 최악 목적 | 0.021 s | 0.45 MB | 0.046 s | 2.2 |
+| NRZ 비트 아이, 2^20 비트(1단계 측정) | 1.8 s | 21 MB | | |
+
+통계 비용은 무시할 수 없는 커서 수와 촘촘한 ISI 격자에, 에지 지터 비용은 기호 수의 제곱에
+비례합니다. 한 컨테이너에서 잰 값이며 비용 등급의 길잡이이지 보장이 아닙니다.
+
+## 지원하지 않는 조합
+
+| 조합 | 상태 | 메시지 내용 |
+|---|---|---|
+| 공격자와 `tx.edge_jitter` | 작업 전 거부 | 정확 파형은 희생 패턴만 다룸; 공격자 없이 에지 지터를 쓰거나, 공격자와 통계 `rj_ui`/`dj_ui`/`sj_ui`를 쓰라 |
+| 공격자와 `equalization_search` | 작업 전 거부 | 후보마다 공격자 재등화가 필요; 공격자 없이 탐색한 뒤 고른 설정을 공격자 문서에 적으라 |
+| 에지-주파수 항 2^30 초과 에지 지터(PRBS15) | 작업 전 거부 | 더 짧은 패턴 |
+| `rx.ctle` 없는 CTLE 이득 탐색 | 거부 | fz/fp1/fp2 필요 |
+| `statistical_eye` 없는 통계 목적 | 거부 | 통계 설정 필요 |
+| 눈 없는 마스크 | 거부 | 비트 또는 통계 아이 필요 |
+| 비볼록 마스크 | 거부 | 중심을 엄밀히 품는 볼록 다각형 |
+
+## 상태
+
+저장 문서 `sipi.eye/1`이 지원 인터페이스입니다. Python 함수는 계속 실험이며 내보내지
+않습니다. 승격은 별도 결정이며, 그 판단 자료는 다음과 같습니다.
+
+- **동작·이름이 안정적:** `TimeGrid`(`from_bit_rate` 포함), `terminated_transfer`,
+  `resample_transfer`(`dc`, `band_taper`), `gaussian_limit`, `pulse_response`,
+  `impulse_response`, `network_diagnostics`, `causality_report`, `mode_conversion`, `prbs`,
+  `cursors`, `bit_eye`, `peak_distortion`, `statistical_eye`, `tx_ffe`, `ctle_spectrum`,
+  `EyeMask`, 그리고 `sipi.eye/1`의 필드와 결과 키.
+- **바뀔 수 있음:** 측정 채널이 늘면 경고 임계값(`PRECURSOR_AREA_WARNING`,
+  `WINDOW_TAIL_WARNING`, `BAND_EDGE_WARNING`), `isi_oversample` 기본값, `AsyncAggressor`
+  비트 아이 보간(선형, 2차), `search_equalization`의 호출 가능 객체 인터페이스, UI 단위만
+  받는 `edge_jitter_waveform`의 지터, 결과 데이터클래스의 선택 필드(`mask`/`masks`).
+- **이름 제안:** `pam4_bit_eye`/`pam4_peak_distortion`/`pam4_statistical_eye`를
+  `modulation=`과 일관된 `eyes` 튜플로 NRZ 함수에 합치기, `network_input`을
+  `load_network`로, `mask_centre_ui`가 쓰는 저장소의 영국식 철자(`centre`) 유지, 작게 남으면
+  `eye_edge_jitter`를 `eye_diagram`으로 합치기.
 
 [비트·통계 아이](eye_diagram.md) · [시간 영역 엔진](eye_engine.md) · [명령](cli.md)
