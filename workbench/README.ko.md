@@ -11,6 +11,7 @@
 [Windows 후보 기록](FROZEN_RECORDING.ko.md)은 풀린 실행파일·번들을 식별하며 해당 정확 Windows 빌드와 smoke 통과가 수락 조건이다.
 [브라우저 런타임 기준 실측](WEB_BASELINE.ko.md)은 스테이징한 브라우저 작업 공간의 적재·계산·취소 시간을 잰다.
 [앱 껍데기](SHELL.ko.md)(`sipi.html`)는 차동 쌍 작업 공간을 모듈 탭과 엔진 상태줄 안에 넣는다.
+[정적 사이트 빌드](STATIC_SITE.ko.md)는 스테이징한 작업 공간을 무결성이 고정된 버전별 경로로 배치하며 배포는 하지 않는다.
 [브라우저 기록](BROWSER_RECORDING.ko.md)은 같은 기록 전달에 검사된 staged 배포 원본을 사용한다.
 
 독립 설치한 SIPI 엔진을 기본 브라우저의 로컬 화면 또는 브라우저 Worker에서
