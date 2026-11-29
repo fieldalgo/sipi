@@ -19,3 +19,20 @@ def supplemental_notices(scope):
                        f'Source: {item["source"]}\n{data.decode("utf-8")}\n')
         components.append(item)
     return notices, components
+
+
+# Staged packages whose wheels omit the upstream list of bundled third-party code.
+# Each needs a supplemental notice for exactly the staged version.
+BUNDLED_LIST_PACKAGES = ('numpy', 'scipy')
+
+
+def require_bundled_lists(components, packages):
+    """Refuse staging when a staged package's bundled-component notice is missing or stale."""
+    for name in BUNDLED_LIST_PACKAGES:
+        if name not in packages:
+            continue
+        version = packages[name]['version']
+        rows = [c for c in components if c.get('bundled_in') == name]
+        if [c['version'] for c in rows] != [version]:
+            raise ValueError(f'Supplemental notices need the bundled-component list of {name} {version}; '
+                             f'found {[c["version"] for c in rows]}')
