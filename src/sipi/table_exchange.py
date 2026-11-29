@@ -471,7 +471,7 @@ def json_to_stackup_table(text, *, length_unit='m', frequency_unit='Hz', layer_o
                           ['box_rule', rule]])
         for key, value in data['parameters'].items():
             if value is None:
-                writer.writerow([key, ''])
+                writer.writerow([key])  # no value cell: null
             else:
                 writer.writerow([key, _format(value), '-'])
         _write_mesh(writer, data['cross_section']['mesh'], L, length_unit)

@@ -82,4 +82,6 @@ on Linux; Windows/macOS acceptance is separate. Input files remain untouched.
 
 `sipi table import`, `export` and `results` convert CSV stackup tables to these
 inputs and receipts to CSV result tables, with the same output and exit-code
-rules; see [stackup and result tables](table_exchange.md).
+rules; see [stackup and result tables](table_exchange.md). `sipi table ipc2581` writes a
+stackup table draft from an IPC-2581 file, and every table command also handles `.xlsx`
+with the optional extra `sipi[xlsx]`.

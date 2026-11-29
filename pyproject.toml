@@ -41,7 +41,8 @@ Changelog = "https://github.com/fieldalgo/sipi/blob/main/CHANGELOG.md"
 sipi = "sipi.cli:main"
 
 [project.optional-dependencies]
-test = ["pytest", "scikit-rf==2.2.0", "scikit-fem==12.0.2"]
+test = ["pytest", "scikit-rf==2.2.0", "scikit-fem==12.0.2", "openpyxl==3.1.5"]
+xlsx = ["openpyxl==3.1.5"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

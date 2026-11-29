@@ -14,6 +14,9 @@ those of the documents; the table adds none.
 | table → input | `sipi table import stackup.csv` | `stackup/1` table | `sipi.cross-section/1` or `/2`, `sipi.template-section/1` or `/2`, `sipi.transmission-line/2` |
 | input → table | `sipi table export input.json` | the four documents above | `stackup/1` table |
 | receipt → table | `sipi table results result.json` | `sipi run` receipt | `result/1` tables |
+| IPC-2581 → table | `sipi table ipc2581 board.xml` | IPC-2581 rev. B/C stackup | `stackup/1` draft to complete |
+
+Every table command reads or writes `.xlsx` as well as CSV; see [workbooks](#workbooks-xlsx).
 
 `--output` and `--max-input-bytes` behave as in [saved-input commands](cli.md):
 an existing output path is never overwritten (exit 3), a rejected table or
@@ -200,6 +203,87 @@ symmetrization is applied. DC rows are omitted from `[propagation]`.
 `--section NAME` writes only that table with one header row and no version
 row, for direct use in a spreadsheet or plotting tool.
 
+## Workbooks (.xlsx)
+
+A workbook holds exactly the rows of a table: the first sheet, `sipi`, has the
+version row and leading comments, and each further sheet is one section,
+named after it (`layers`, `traces`, `box`, ...), with its header row and data
+rows. Reading converts the workbook back to the CSV text and uses the same
+parser, so every rule above applies and an error names the sheet and row.
+Formula cells and date cells are refused (paste values); Excel TRUE/FALSE read
+as `true`/`false`. A value is written as a spreadsheet number only when 15
+significant digits hold it exactly and it reads back as the same text;
+otherwise it is a text cell, so nothing is rounded. An exported table therefore
+gives the identical CSV text after CSV → .xlsx → CSV.
+
+```python
+from sipi import microstrip, CrossSectionDocument
+from sipi.stackup_formats import json_to_stackup_xlsx, stackup_xlsx_to_json, xlsx_to_table
+
+doc = CrossSectionDocument(microstrip(width=0.3e-3, substrate_height=0.17e-3, eps_r=4.1,
+                                      thickness=35e-6, air_height=1e-3, box_width=4e-3))
+book = json_to_stackup_xlsx(doc.dumps(), length_unit='um')   # bytes of a .xlsx file
+assert stackup_xlsx_to_json(book) == doc.dumps()
+assert xlsx_to_table(book).startswith('#sipi-table,stackup/1')
+```
+
+`.xlsx` needs the optional extra `pip install 'sipi[xlsx]'` (openpyxl 3.1.5,
+MIT; it brings et-xmlfile 2.0.0, MIT); without it the `.xlsx` functions raise
+an ImportError that says so, and CSV is unaffected. The CLI picks `.xlsx` from
+the file suffix (the input for `import`, the output otherwise) or from
+`--format xlsx`; `--bom` and `--section` apply to CSV only. Input is limited by
+`--max-input-bytes`, and a workbook that unpacks to more than 64 MiB is refused.
+
+## IPC-2581 stackup drafts
+
+`sipi table ipc2581 board.xml --output draft.csv` (or `read_ipc2581_stackup`)
+reads the stackup of an IPC-2581 revision B or C document and writes a
+`stackup/1` draft. It reads this subset (element local names, namespaces
+ignored): `CadHeader@units` (MILLIMETER, MICRON, INCH); `Spec` entries
+`Dielectric@type` DIELECTRIC_CONSTANT / LOSS_TANGENT and `Conductor@type`
+CONDUCTIVITY with `Property@value`; `Layer@name/@layerFunction/@side`; and
+`Stackup/StackupGroup/StackupLayer@layerOrGroupRef/@thickness/@sequence` with
+`SpecRef@id`. Layers are ordered by `sequence` (top first), thickness is
+converted decimally from the header unit.
+
+The draft lists the dielectric layers in `[layers]` with their Dk and Df, and
+every copper layer as a comment with its thickness and the layer/face it sits
+on. It deliberately does not import until you add the traces (which copper
+forms the line, x, width and spacing are not in the stackup), the air above an
+outer layer, the box width and boundaries, and any missing Dk/Df. Everything
+the reader does not use is listed, never dropped silently: other elements
+(`Step`, `Bom`, `Content`, ...), other `Spec` items (materials, finishes,
+impedance), layers that are neither dielectric nor conductor (solder mask,
+silkscreen, ...). They appear as `# not used:` and `# missing:` comments in the
+draft and on standard error.
+
+```python
+from sipi.stackup_formats import read_ipc2581_stackup
+
+xml = """<IPC-2581 revision="C" xmlns="http://webstds.ipc.org/2581"><Ecad name="demo">
+<CadHeader units="MILLIMETER"><Spec name="PP"><Dielectric type="DIELECTRIC_CONSTANT">
+<Property value="3.8"/></Dielectric><Dielectric type="LOSS_TANGENT"><Property value="0.018"/>
+</Dielectric></Spec></CadHeader><CadData>
+<Layer name="TOP" layerFunction="SIGNAL" side="TOP"/>
+<Layer name="PP1" layerFunction="DIELPREG" side="INTERNAL"/>
+<Layer name="GND" layerFunction="PLANE" side="INTERNAL"/>
+<Stackup name="main"><StackupGroup name="all">
+<StackupLayer layerOrGroupRef="TOP" thickness="0.035" sequence="1"/>
+<StackupLayer layerOrGroupRef="PP1" thickness="0.1" sequence="2"><SpecRef id="PP"/></StackupLayer>
+<StackupLayer layerOrGroupRef="GND" thickness="0.0175" sequence="3"/>
+</StackupGroup></Stackup></CadData></Ecad></IPC-2581>"""
+stackup = read_ipc2581_stackup(xml)
+assert [layer['name'] for layer in stackup.layers] == ['TOP', 'PP1', 'GND']
+assert 'PP1,100,3.8,0.018' in stackup.to_table(length_unit='um')
+```
+
+Only the standard-library XML parser is used; documents with a DTD or entity
+declarations are refused. The reader was written from the element names above
+and tested with small synthetic documents written for the tests; it has not yet
+been checked against files exported by design tools, so compare the draft with
+the fabricator's stackup before use. The IPC-2581 standard text is an IPC
+publication and is not reproduced here.
+
 ## Design notes and proposals
 
 These parts are designs only; nothing below is implemented in this change.
@@ -218,29 +302,7 @@ the standard library at load time (the engine and NumPy are imported when
 needed), so the browser Worker needs no new package. The basic forms and the
 pair preview are not changed by this proposal.
 
-**Optional `.xlsx`.** CSV stays the exchange format. If workbooks are needed,
-the proposal is an optional extra `sipi[xlsx]` with `openpyxl==3.1.5` (MIT,
-251 KB pure-Python `py2.py3-none-any` wheel) and its dependency
-`et-xmlfile==2.0.0` (MIT plus Python-licensed standard-library code, 18 KB,
-`py3-none-any`). Pure-Python wheels install the same way on Linux, macOS and
-Windows and can be loaded in Pyodide; this must be checked against the pinned
-Pyodide release before adoption, and both licence files must be added to
-[third-party software](../../third-party.md). One sheet per section with the same
-headers keeps the CSV rules. A standard-library writer (zip + XML) is the
-alternative if only export is needed.
-
-**Production data (research only).** IPC-2581 (IPC, XML) carries a stackup in
-its CAD data: an ordered layer list with layer function and thickness, and
-material specifications that can hold dielectric constant, loss tangent and
-conductor properties; Rev B added stackup exchange. The standard document is an
-IPC publication, so its terms of use must be checked before any implementation
-is based on it; the consortium's membership is free. Work needed: an XML reader
-limited to the stackup part, mapping dielectric and conductor layers onto
-layers and trace thickness/position (a copper layer maps to trace `thickness`
-and `y`, not to a dielectric layer), unit attributes, and rejection of
-properties without a SIPI equivalent. The Gerber job file (`.gbrjob`, JSON,
-published free by Ucamco) also lists a top-to-bottom material stackup with
-thickness, material, dielectric constant and loss tangent; it is simpler to read
-and a reasonable first target. Neither format carries trace geometry or
-impedance targets in a way that fixes a cross-section, so an import would fill
-`[layers]` and copper thicknesses and still need traces from the user.
+**Workbooks and IPC-2581** were proposals here; they are now implemented in the
+two sections above. Remaining production-data candidates: the Gerber job file
+(`.gbrjob`, JSON, published free by Ucamco), which lists a top-to-bottom
+material stackup with thickness, dielectric constant and loss tangent.
