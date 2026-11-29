@@ -27,7 +27,8 @@ from .eye_engine import (TimeGrid, terminated_transfer, resample_transfer, gauss
                          impulse_response, pulse_response, network_diagnostics,
                          causality_report, mode_conversion)
 from .eye_diagram import (prbs, tx_ffe, ctle_spectrum, bit_eye, peak_distortion,
-                          statistical_eye, cursors, Aggressor, EyeCancelled,
+                          statistical_eye, cursors, Aggressor, EyeCancelled, pam4_bit_eye,
+                          pam4_peak_distortion, pam4_statistical_eye, pam4_levels,
                           MAX_SAMPLES_PER_UI, MAX_BITS, MAX_POST_CURSORS, MAX_VOLTAGE_BINS)
 
 __all__ = ['EyeDocument', 'EyeResult', 'MAX_WAVEFORM_SAMPLES', 'MAX_SECONDS', 'BAND_EDGE_WARNING']
@@ -129,14 +130,22 @@ class EyeDocument:
         frequency = np.asarray(frequency, dtype=float)
 
         s = data['signal']
-        _keys(s, ('bit_rate_bps', 'modulation', 'samples_per_ui', 'pattern', 'swing_v'),
-              where='signal')
+        modulation = s.get('modulation') if isinstance(s, dict) else None
+        # The pam4 block exists only for PAM4, so NRZ documents keep their bytes.
+        _keys(s, ('bit_rate_bps', 'modulation', 'samples_per_ui', 'pattern', 'swing_v')
+              + (('pam4',) if modulation == 'pam4' else ()), where='signal')
         pattern, count = _pattern(s['pattern'], 'signal pattern')
         signal = dict(bit_rate_bps=_real(s['bit_rate_bps'], 'bit_rate_bps', low=0, low_open=True),
-                      modulation=_choice(s['modulation'], ('nrz',), 'modulation'),
+                      modulation=_choice(modulation, ('nrz', 'pam4'), 'modulation'),
                       samples_per_ui=_integer('samples_per_ui', s['samples_per_ui'], 2,
                                               MAX_SAMPLES_PER_UI),
                       pattern=pattern, swing_v=_real(s['swing_v'], 'swing_v', low=0, low_open=True))
+        if modulation == 'pam4':
+            _keys(s['pam4'], ('inner_level',), where='signal pam4')
+            inner = _real(s['pam4']['inner_level'], 'inner_level', low=0, high=1,
+                          low_open=True, high_open=True)
+            signal['pam4'] = dict(inner_level=inner)
+            count = (count+count % 2*count)//2      # bit pairs; odd patterns are used twice
         spui = signal['samples_per_ui']
 
         k = data['link']
@@ -342,12 +351,15 @@ class EyeDocument:
 
         transfer, resampled, spectrum, pulse, band_edge = pulse_of(link['drive'])
         causality = causality_report(impulse_response(grid, spectrum))
+        pam4 = s['modulation'] == 'pam4'
+        inner = s['pam4']['inner_level'] if pam4 else 1/3
         aggressors = []
         for item in link['aggressors']:
             agg_pulse = pulse_of(item['drive'])[3]
             aggressors.append(Aggressor(agg_pulse, _pattern_bits(item['pattern']),
                                         offset=int(round(item['offset_ui']*s['samples_per_ui'])),
-                                        amplitude=item['swing_v']/2))
+                                        amplitude=item['swing_v']/2, modulation=s['modulation'],
+                                        inner_level=inner))
         diagnostics = network_diagnostics(network)
         names = network.port_names
         pair = (len(names) == 4 and names[0].startswith('near:') and names[1].startswith('near:')
@@ -359,18 +371,21 @@ class EyeDocument:
         common = dict(amplitude=amplitude, dfe_taps=taps, aggressors=aggressors,
                       post_cursors=td['post_cursors'])
         table = cursors(pulse, post_cursors=td['post_cursors'])
-        worst = peak_distortion(pulse, **common)
+        level_options = dict(inner_level=inner) if pam4 else {}
+        worst = (pam4_peak_distortion if pam4 else peak_distortion)(pulse, **level_options, **common)
         bit = stat = None
         options = data['analysis']
         if options['bit_eye'] is not None:
-            bit = bit_eye(pulse, _pattern_bits(s['pattern']), voltage_bins=options['bit_eye']['voltage_bins'],
-                          block_bits=options['bit_eye']['block_bits'], max_seconds=remaining(), **common)
+            bit = (pam4_bit_eye if pam4 else bit_eye)(
+                pulse, _pattern_bits(s['pattern']), voltage_bins=options['bit_eye']['voltage_bins'],
+                block_bits=options['bit_eye']['block_bits'], max_seconds=remaining(),
+                **level_options, **common)
         if options['statistical_eye'] is not None:
             o = options['statistical_eye']
-            stat = statistical_eye(pulse, noise_sigma=o['noise_sigma_v'], rj=o['rj_ui'], dj=o['dj_ui'],
-                                   sj=o['sj_ui'], voltage_bins=o['voltage_bins'],
-                                   isi_oversample=o['isi_oversample'], target_ber=o['target_ber'],
-                                   max_seconds=remaining(), **common)
+            stat = (pam4_statistical_eye if pam4 else statistical_eye)(
+                pulse, noise_sigma=o['noise_sigma_v'], rj=o['rj_ui'], dj=o['dj_ui'],
+                sj=o['sj_ui'], voltage_bins=o['voltage_bins'], isi_oversample=o['isi_oversample'],
+                target_ber=o['target_ber'], max_seconds=remaining(), **level_options, **common)
         return EyeResult(self.dumps(), network, extraction, grid, transfer, resampled, pulse, table,
                          diagnostics, causality, conversion, worst, bit, stat,
                          tuple(item['name'] for item in link['aggressors']), band_edge)
@@ -441,16 +456,31 @@ class EyeResult:
                        main_cursor_index=table.peak,
                        cursors=dict(lags=_list(table.lags),
                                     response_v_per_v=_list(table.values[phase0]))),
-            peak_distortion=dict(metrics(self.peak_distortion.metrics),
-                                 dfe_weights_v=_list(self.peak_distortion.dfe_weights)),
             bit_eye=None, statistical_eye=None, aggressors=list(self.aggressor_names))
-        if self.bit_eye is not None:
-            b = self.bit_eye
+        w = self.peak_distortion
+        if hasattr(w, 'eyes'):     # PAM4: lower, middle and upper eyes
+            out['peak_distortion'] = dict(eyes=[metrics(m) for m in w.eyes],
+                                          dfe_weights_v=_list(w.dfe_weights))
+        else:
+            out['peak_distortion'] = dict(metrics(w.metrics), dfe_weights_v=_list(w.dfe_weights))
+        b = self.bit_eye
+        if b is not None and hasattr(b, 'eyes'):
+            out['bit_eye'] = dict(eyes=[metrics(m) for m in b.eyes], symbols=b.symbols,
+                                  levels_v=_list(b.levels), histogram=_list(b.histogram),
+                                  voltage_edges_v=_list(b.voltage_edges),
+                                  dfe_weights_v=_list(b.dfe_weights))
+        elif b is not None:
             out['bit_eye'] = dict(metrics(b.metrics), bits=b.bits, histogram=_list(b.histogram),
                                   voltage_edges_v=_list(b.voltage_edges),
                                   dfe_weights_v=_list(b.dfe_weights))
-        if self.statistical_eye is not None:
-            e = self.statistical_eye
+        e = self.statistical_eye
+        if e is not None and hasattr(e, 'eyes'):
+            out['statistical_eye'] = dict(phase_ui=_list(e.phase), voltage_v=_list(e.voltage),
+                                          ber=_list(e.ber), target_ber=e.target_ber,
+                                          eyes=[dict(best_phase_ui=o.best_phase, height_v=o.height,
+                                                     width_ui=o.width) for o in e.eyes],
+                                          levels_v=_list(e.levels), dfe_weights_v=_list(e.dfe_weights))
+        elif e is not None:
             out['statistical_eye'] = dict(phase_ui=_list(e.phase), voltage_v=_list(e.voltage),
                                           ber=_list(e.ber), target_ber=e.target_ber,
                                           best_phase_ui=e.best_phase, height_v=e.height,

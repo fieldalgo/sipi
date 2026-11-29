@@ -31,7 +31,9 @@ from .network import _real, _scalar
 
 __all__ = ['prbs', 'Cursors', 'cursors', 'Aggressor', 'tx_ffe', 'ctle_spectrum',
            'EyeMetrics', 'BitEye', 'bit_eye', 'PeakDistortion', 'peak_distortion',
-           'StatisticalEye', 'statistical_eye', 'EyeCancelled',
+           'StatisticalEye', 'statistical_eye', 'EyeCancelled', 'pam4_symbols', 'pam4_levels',
+           'Pam4BitEye', 'pam4_bit_eye', 'Pam4PeakDistortion', 'pam4_peak_distortion',
+           'EyeOpening', 'Pam4StatisticalEye', 'pam4_statistical_eye',
            'MAX_SAMPLES_PER_UI', 'MAX_BITS', 'MAX_POST_CURSORS', 'MAX_VOLTAGE_BINS',
            'DEFAULT_MAX_SECONDS']
 
@@ -162,6 +164,47 @@ class Aggressor:
     bits: object
     offset: int = 0
     amplitude: float = 1.
+    modulation: str = 'nrz'
+    inner_level: float = 1/3
+
+
+# IEEE 802.3 PAM4 Gray coding of (first, second) bit to level index 0..3.
+_GRAY = np.array([[0, 1], [3, 2]])
+
+
+def pam4_levels(inner_level=1/3):
+    """Normalized PAM4 levels (-1, -e, e, 1); e = 1/3 is equally spaced.
+
+    For these symmetric levels the IEEE 802.3 level separation mismatch ratio
+    is RLM = min(3e, 2-3e)/1, i.e. RLM = 3e for e <= 1/3.
+    """
+    e = _scalar('inner_level', inner_level)
+    if not e < 1:
+        raise ValueError('inner_level must be in (0, 1)')
+    return np.array([-1., -e, e, 1.])
+
+
+def pam4_symbols(bits):
+    """Gray-coded PAM4 level indices 0..3 from bit pairs (first bit is the MSB).
+
+    An odd-length pattern is used twice so that the symbol sequence repeats
+    with the bit pattern.
+    """
+    pattern = _bits('bits', bits)
+    if len(pattern) % 2:
+        pattern = np.concatenate([pattern, pattern])
+    if len(pattern)//2 > MAX_BITS:
+        raise ValueError(f'symbol count exceeds MAX_BITS = {MAX_BITS}')
+    return _GRAY[pattern[0::2], pattern[1::2]].astype(np.int8)
+
+
+def _symbol_source(modulation, bits, inner_level):
+    """Level index sequence and normalized levels of a pattern."""
+    if modulation == 'nrz':
+        return _bits('bits', bits), np.array([-1., 1.])
+    if modulation == 'pam4':
+        return pam4_symbols(bits), pam4_levels(inner_level)
+    raise ValueError('modulation must be nrz or pam4')
 
 
 def _aggressors(victim_grid, peak, aggressors, max_lag):
@@ -181,7 +224,8 @@ def _aggressors(victim_grid, peak, aggressors, max_lag):
         lags, matrix = _cursor_matrix(values, grid.samples_per_ui, peak, int(offset))
         keep = lags <= max_lag
         lags, matrix = lags[keep], matrix[:, keep]
-        result.append((lags, matrix*amplitude, _bits('aggressor bits', item.bits)))
+        index, levels = _symbol_source(item.modulation, item.bits, item.inner_level)
+        result.append((lags, matrix*amplitude, index, levels))
     return result
 
 
@@ -304,6 +348,48 @@ def _segment(symbols, start, stop):
     return symbols[np.arange(start, stop) % len(symbols)]
 
 
+def _level_eye(pulse, index_seq, levels, amplitude, dfe_taps, aggressors, post_cursors,
+               voltage_bins, block_bits, max_seconds, should_stop):
+    """Per-level min and max of the sampled waveform, per phase, plus histogram."""
+    check = _clock(max_seconds, should_stop)
+    grid, table, lags, matrix, weights, others = _prepare(pulse, aggressors, dfe_taps, post_cursors)
+    level = _scalar('amplitude', amplitude)
+    symbols = level*levels[index_seq]
+    nbins = _integer('voltage_bins', voltage_bins, 2, MAX_VOLTAGE_BINS)
+    block = _integer('block_bits', block_bits, 1, MAX_BITS)
+    spui = grid.samples_per_ui
+    limit = level*np.max(np.abs(levels))*np.max(np.sum(np.abs(matrix), axis=1))
+    for lags_a, matrix_a, index_a, levels_a in others:
+        limit += np.max(np.abs(levels_a))*np.max(np.sum(np.abs(matrix_a), axis=1))
+    limit *= 1+1e-9
+    edges = np.linspace(-limit, limit, nbins+1)
+    histogram = np.zeros((2*spui, nbins), dtype=np.int64)
+    low = np.full((len(levels), 2*spui), np.inf)
+    high = np.full((len(levels), 2*spui), -np.inf)
+    sources = [(lags, matrix, symbols)]+[(la, ma, va[ia]) for la, ma, ia, va in others]
+    for start in range(0, len(symbols), block):
+        check()
+        stop = min(start+block, len(symbols))
+        wave = np.zeros((2*spui, stop-start))
+        for lg, mat, sym in sources:
+            seg = _segment(sym, start-lg[-1], stop-lg[0])
+            wave += oaconvolve(seg[None, :], mat, mode='valid', axes=1)
+        label = index_seq[np.arange(start, stop) % len(index_seq)]
+        for m in range(len(levels)):
+            chosen = label == m
+            if np.any(chosen):
+                low[m] = np.minimum(low[m], wave[:, chosen].min(axis=1))
+                high[m] = np.maximum(high[m], wave[:, chosen].max(axis=1))
+        index = np.clip(((wave-edges[0])/(edges[-1]-edges[0])*nbins).astype(np.int64), 0, nbins-1)
+        histogram += np.stack([np.bincount(row, minlength=nbins) for row in index])
+    return grid, low, high, histogram, edges, weights*level
+
+
+def _opening(low, high):
+    heights = low-high
+    return np.where(np.isfinite(heights), heights, 0.)
+
+
 def bit_eye(pulse: TimeResponse, bits, *, amplitude=1., dfe_taps=0, aggressors=(),
             post_cursors=None, voltage_bins=256, block_bits=4096, max_seconds=DEFAULT_MAX_SECONDS,
             should_stop: Callable[[], bool] | None = None) -> BitEye:
@@ -315,43 +401,47 @@ def bit_eye(pulse: TimeResponse, bits, *, amplitude=1., dfe_taps=0, aggressors=(
     1..n times the decided bits over the whole two-UI window. Aggressor bit
     k is aligned with victim bit k. The budget is checked between blocks.
     """
-    check = _clock(max_seconds, should_stop)
-    grid, table, lags, matrix, weights, others = _prepare(pulse, aggressors, dfe_taps, post_cursors)
-    pattern = _bits('bits', bits)
-    level = _scalar('amplitude', amplitude)
-    symbols = level*(2.*pattern-1)
-    nbins = _integer('voltage_bins', voltage_bins, 2, MAX_VOLTAGE_BINS)
-    block = _integer('block_bits', block_bits, 1, MAX_BITS)
+    index, levels = _symbol_source('nrz', bits, None)
+    grid, low, high, histogram, edges, weights = _level_eye(
+        pulse, index, levels, amplitude, dfe_taps, aggressors, post_cursors, voltage_bins,
+        block_bits, max_seconds, should_stop)
     spui = grid.samples_per_ui
-    limit = level*np.max(np.sum(np.abs(matrix), axis=1))
-    for lags_a, matrix_a, bits_a in others:
-        limit += np.max(np.sum(np.abs(matrix_a), axis=1))
-    limit *= 1+1e-9
-    edges = np.linspace(-limit, limit, nbins+1)
-    histogram = np.zeros((2*spui, nbins), dtype=np.int64)
-    low = np.full(2*spui, np.inf)
-    high = np.full(2*spui, -np.inf)
-    sources = [(lags, matrix, symbols)]+[(la, ma, 2.*ba-1) for la, ma, ba in others]
-    for start in range(0, len(symbols), block):
-        check()
-        stop = min(start+block, len(symbols))
-        wave = np.zeros((2*spui, stop-start))
-        for lg, mat, sym in sources:
-            seg = _segment(sym, start-lg[-1], stop-lg[0])
-            wave += oaconvolve(seg[None, :], mat, mode='valid', axes=1)
-        one = pattern[np.arange(start, stop) % len(pattern)] == 1
-        if np.any(one):
-            low = np.minimum(low, wave[:, one].min(axis=1))
-        if np.any(~one):
-            high = np.maximum(high, wave[:, ~one].max(axis=1))
-        index = np.clip(((wave-edges[0])/(edges[-1]-edges[0])*nbins).astype(np.int64), 0, nbins-1)
-        histogram += np.stack([np.bincount(row, minlength=nbins) for row in index])
-    heights = low-high
-    if not np.all(np.isfinite(heights)):
-        heights = np.where(np.isfinite(heights), heights, 0.)
-    metrics = _metrics(np.arange(-spui, spui)/spui, heights, spui)
+    metrics = _metrics(np.arange(-spui, spui)/spui, _opening(low[1], high[0]), spui)
     return BitEye(metrics, _readonly(histogram, np.int64), _readonly(edges),
-                  _readonly(weights*level), len(pattern))
+                  _readonly(weights), len(index))
+
+
+@dataclass(frozen=True)
+class Pam4BitEye:
+    """PAM4 bit eye: ``eyes`` are the lower, middle and upper EyeMetrics,
+    min(v | level i+1) - max(v | level i) per phase; one histogram."""
+    eyes: tuple[EyeMetrics, EyeMetrics, EyeMetrics]
+    histogram: np.ndarray
+    voltage_edges: np.ndarray
+    dfe_weights: np.ndarray
+    symbols: int
+    levels: np.ndarray
+
+
+def pam4_bit_eye(pulse: TimeResponse, bits, *, amplitude=1., inner_level=1/3, dfe_taps=0,
+                 aggressors=(), post_cursors=None, voltage_bins=256, block_bits=4096,
+                 max_seconds=DEFAULT_MAX_SECONDS,
+                 should_stop: Callable[[], bool] | None = None) -> Pam4BitEye:
+    """PAM4 bit eye of Gray-coded bit pairs at levels amplitude*(-1, -e, e, 1).
+
+    Same block processing, DFE and aggressor rules as ``bit_eye``; the DFE
+    subtracts post-cursors times the decided level. ``block_bits`` counts
+    symbols here.
+    """
+    index, levels = _symbol_source('pam4', bits, inner_level)
+    grid, low, high, histogram, edges, weights = _level_eye(
+        pulse, index, levels, amplitude, dfe_taps, aggressors, post_cursors, voltage_bins,
+        block_bits, max_seconds, should_stop)
+    spui = grid.samples_per_ui
+    phase = np.arange(-spui, spui)/spui
+    eyes = tuple(_metrics(phase, _opening(low[i+1], high[i]), spui) for i in range(3))
+    return Pam4BitEye(eyes, _readonly(histogram, np.int64), _readonly(edges), _readonly(weights),
+                      len(index), _readonly(levels*_scalar('amplitude', amplitude)))
 
 
 @dataclass(frozen=True)
@@ -368,16 +458,42 @@ def peak_distortion(pulse: TimeResponse, *, amplitude=1., dfe_taps=0,
     Equals the bit eye of a pattern that contains each cursor's worst
     combination; aggressor terms add their absolute cursor sums.
     """
+    grid, c0, distortion, weights = _distortion(pulse, amplitude, np.array([-1., 1.]),
+                                                dfe_taps, aggressors, post_cursors)
+    spui = grid.samples_per_ui
+    heights = 2*(c0-distortion)
+    return PeakDistortion(_metrics(np.arange(-spui, spui)/spui, heights, spui), _readonly(weights))
+
+
+def _distortion(pulse, amplitude, levels, dfe_taps, aggressors, post_cursors):
+    """amplitude*c0 per phase and the worst-case ISI+crosstalk magnitude."""
     grid, table, lags, matrix, weights, others = _prepare(pulse, aggressors, dfe_taps, post_cursors)
     level = _scalar('amplitude', amplitude)
-    spui = grid.samples_per_ui
     main = lags == 0
-    distortion = level*np.sum(np.abs(matrix[:, ~main]), axis=1)
-    for lags_a, matrix_a, bits_a in others:
-        distortion += np.sum(np.abs(matrix_a), axis=1)
-    heights = 2*(level*matrix[:, main][:, 0]-distortion)
-    return PeakDistortion(_metrics(np.arange(-spui, spui)/spui, heights, spui),
-                          _readonly(weights*level))
+    distortion = level*np.max(np.abs(levels))*np.sum(np.abs(matrix[:, ~main]), axis=1)
+    for lags_a, matrix_a, index_a, levels_a in others:
+        distortion += np.max(np.abs(levels_a))*np.sum(np.abs(matrix_a), axis=1)
+    return grid, level*matrix[:, main][:, 0], distortion, weights*level
+
+
+@dataclass(frozen=True)
+class Pam4PeakDistortion:
+    """Worst-case PAM4 eyes (lower, middle, upper):
+    (L(i+1) - L(i))*a*c0 - 2*sum |other terms| per phase."""
+    eyes: tuple[EyeMetrics, EyeMetrics, EyeMetrics]
+    dfe_weights: np.ndarray
+
+
+def pam4_peak_distortion(pulse: TimeResponse, *, amplitude=1., inner_level=1/3, dfe_taps=0,
+                         aggressors=(), post_cursors=None) -> Pam4PeakDistortion:
+    """Worst-case PAM4 eyes; other symbols reach the outer levels +-amplitude."""
+    levels = pam4_levels(inner_level)
+    grid, c0, distortion, weights = _distortion(pulse, amplitude, levels, dfe_taps,
+                                                aggressors, post_cursors)
+    spui = grid.samples_per_ui
+    phase = np.arange(-spui, spui)/spui
+    eyes = tuple(_metrics(phase, (levels[i+1]-levels[i])*c0-2*distortion, spui) for i in range(3))
+    return Pam4PeakDistortion(eyes, _readonly(weights))
 
 
 @dataclass(frozen=True)
@@ -398,16 +514,24 @@ class StatisticalEye:
     dfe_weights: np.ndarray
 
 
-def _isi_pmf(shifts, size):
-    """PMF over ``size`` bins centred on 0 of sum(+-shifts[i]) with equiprobable
-    signs; ``size`` must exceed 2*sum(|shifts|)."""
+def _isi_pmf(shift_sets, size):
+    """PMF over ``size`` bins centred on 0 of a sum of independent terms, each
+    taking one of its integer shifts (a row of ``shift_sets``) with equal
+    probability; ``size`` must exceed 2*sum(max |shift|)."""
     pmf = np.zeros(size)
     pmf[size//2] = 1.
-    for shift in np.abs(shifts[shifts != 0]):
+    for shifts in shift_sets:
+        if not np.any(shifts):
+            continue
         moved = np.zeros(size)
-        moved[shift:] += pmf[:-shift]
-        moved[:-shift] += pmf[shift:]
-        pmf = moved/2
+        for shift in shifts:
+            if shift > 0:
+                moved[shift:] += pmf[:-shift]
+            elif shift < 0:
+                moved[:shift] += pmf[-shift:]
+            else:
+                moved += pmf
+        pmf = moved/len(shifts)
     return pmf
 
 
@@ -438,6 +562,101 @@ def _jitter_kernel(spui, rj, dj, sj):
     return shifts, kernel/np.sum(kernel)
 
 
+def _statistical_maps(pulse, levels, amplitude, noise_sigma, dfe_taps, aggressors, post_cursors,
+                      rj, dj, sj, voltage_bins, isi_oversample, target_ber, max_seconds,
+                      should_stop):
+    """Error-probability maps per decision threshold between adjacent levels.
+
+    map_i(v) = [P(L_i c0 + X + N > v) + P(L_(i+1) c0 + X + N < v)]/M/log2(M):
+    with Gray coding each threshold error flips one of log2(M) bits.
+    """
+    check = _clock(max_seconds, should_stop)
+    grid, table, lags, matrix, weights, others = _prepare(pulse, aggressors, dfe_taps, post_cursors)
+    level = _scalar('amplitude', amplitude)
+    sigma = _scalar('noise_sigma', noise_sigma, zero=True)
+    rj, dj, sj = (_scalar(n, v, zero=True) for n, v in (('rj', rj), ('dj', dj), ('sj', sj)))
+    nbins = _integer('voltage_bins', voltage_bins, 3, MAX_VOLTAGE_BINS)
+    target = float(_real('target_ber', target_ber))
+    if not 0 < target < .5:
+        raise ValueError('target_ber must be in (0, 0.5)')
+    spui = grid.samples_per_ui
+    main = lags == 0
+    terms = [(level*matrix[:, ~main], levels)]+[(m, lv) for _, m, _, lv in others]
+    isi = max(np.max(np.abs(lv))*np.max(np.sum(np.abs(t), axis=1)) for t, lv in terms)
+    signal = level*np.max(np.abs(levels))*np.max(np.abs(matrix[:, main]))
+    reach = signal+isi+6*sigma
+    voltage = np.linspace(-reach, reach, nbins)
+    step = voltage[1]-voltage[0]
+    fine = step/_integer('isi_oversample', isi_oversample, 1, 64)
+    # shifts[row, term, level]
+    shifts = np.concatenate([np.rint(lv[None, None, :]*(t/fine)[:, :, None]).astype(np.int64)
+                             for t, lv in terms], axis=1)
+    size = 2*int(np.max(np.sum(np.max(np.abs(shifts), axis=2), axis=1)))+3
+    support = (np.arange(size)-size//2)*fine
+    count = len(levels)
+    norm = count*np.log2(count)
+    maps = np.empty((count-1, 2*spui, nbins))
+    for row in range(2*spui):
+        check()
+        pmf = _isi_pmf(shifts[row], size)
+        nonzero = pmf > 0
+        x, w = support[nonzero], pmf[nonzero]
+        c0 = level*matrix[row, main][0]
+        for i in range(count-1):
+            upper = voltage[:, None]-levels[i+1]*c0-x[None, :]   # error for L(i+1): below v
+            lower = voltage[:, None]-levels[i]*c0-x[None, :]     # error for L(i): above v
+            if sigma > 0:
+                p_high = ndtr(upper/sigma) @ w
+                p_low = ndtr(-lower/sigma) @ w
+            else:
+                p_high = (np.where(upper > 0, 1., np.where(upper == 0, .5, 0.))) @ w
+                p_low = (np.where(lower < 0, 1., np.where(lower == 0, .5, 0.))) @ w
+            maps[i, row] = (p_low+p_high)/norm
+    if rj or dj or sj:
+        offsets, kernel = _jitter_kernel(spui, rj, dj, sj)
+        index = np.clip(np.arange(2*spui)[:, None]+offsets[None, :], 0, 2*spui-1)
+        maps = np.stack([np.einsum('psv,s->pv', m[index], kernel) for m in maps])
+    centres = level*matrix[:, main][:, 0][None, :]*(levels[:-1]+levels[1:])[:, None]/2
+    openings = [_stat_opening(maps[i], voltage, centres[i], target, spui) for i in range(count-1)]
+    return grid, voltage, maps, target, openings, weights*level
+
+
+def _stat_opening(ber, voltage, centre_v, target, spui):
+    nbins, rows = len(voltage), ber.shape[0]
+    centre = np.argmin(np.abs(voltage[None, :]-centre_v[:, None]), axis=1)
+    heights = np.zeros(rows)
+    for row in range(rows):
+        ok = ber[row] <= target
+        c = centre[row]
+        if ok[c]:
+            a = b = c
+            while a > 0 and ok[a-1]:
+                a -= 1
+            while b < nbins-1 and ok[b+1]:
+                b += 1
+            heights[row] = voltage[b]-voltage[a]
+    best = int(np.argmax(heights))
+    open_ = ber[np.arange(rows), centre] <= target
+    width = 0.
+    if open_[best]:
+        a = b = best
+        while a > 0 and open_[a-1]:
+            a -= 1
+        while b < rows-1 and open_[b+1]:
+            b += 1
+        width = (b-a+1)/spui
+    phase = np.arange(-spui, spui)/spui
+    return EyeOpening(float(phase[best]), float(heights[best]), float(width))
+
+
+@dataclass(frozen=True)
+class EyeOpening:
+    """Best phase [UI], height [V] and width [UI] of one statistical eye."""
+    best_phase: float
+    height: float
+    width: float
+
+
 def statistical_eye(pulse: TimeResponse, *, amplitude=1., noise_sigma=0., dfe_taps=0,
                     aggressors=(), post_cursors=None, rj=0., dj=0., sj=0., voltage_bins=512,
                     isi_oversample=16, target_ber=1e-12, max_seconds=DEFAULT_MAX_SECONDS,
@@ -454,71 +673,51 @@ def statistical_eye(pulse: TimeResponse, *, amplitude=1., noise_sigma=0., dfe_ta
     Timing jitter (rj rms, dj dual-Dirac peak-to-peak, sj sinusoidal amplitude,
     all in UI) averages BER over sampling-phase shifts; phases beyond the
     two-UI window repeat the edge value. This models sampling-clock jitter;
-    jitter of individual transmitted edges is not modelled here.
+    transmitted-edge jitter is in ``eye_edge_jitter``.
     """
-    check = _clock(max_seconds, should_stop)
-    grid, table, lags, matrix, weights, others = _prepare(pulse, aggressors, dfe_taps, post_cursors)
-    level = _scalar('amplitude', amplitude)
-    sigma = _scalar('noise_sigma', noise_sigma, zero=True)
-    rj, dj, sj = (_scalar(n, v, zero=True) for n, v in (('rj', rj), ('dj', dj), ('sj', sj)))
-    nbins = _integer('voltage_bins', voltage_bins, 3, MAX_VOLTAGE_BINS)
-    target = float(_real('target_ber', target_ber))
-    if not 0 < target < .5:
-        raise ValueError('target_ber must be in (0, 0.5)')
+    grid, voltage, maps, target, openings, weights = _statistical_maps(
+        pulse, np.array([-1., 1.]), amplitude, noise_sigma, dfe_taps, aggressors, post_cursors,
+        rj, dj, sj, voltage_bins, isi_oversample, target_ber, max_seconds, should_stop)
     spui = grid.samples_per_ui
-    main = lags == 0
-    terms = [level*matrix[:, ~main]]+[m for _, m, _ in others]
-    isi = max(np.max(np.sum(np.abs(t), axis=1)) for t in terms) if terms else 0.
-    signal = level*np.max(np.abs(matrix[:, main]))
-    reach = signal+isi+6*sigma
-    voltage = np.linspace(-reach, reach, nbins)
-    step = voltage[1]-voltage[0]
-    fine = step/_integer('isi_oversample', isi_oversample, 1, 64)
-    shifts = np.rint(np.concatenate(terms, axis=1)/fine).astype(np.int64)
-    size = 2*int(np.max(np.sum(np.abs(shifts), axis=1)))+3
-    support = (np.arange(size)-size//2)*fine
-    ber = np.empty((2*spui, nbins))
-    for row in range(2*spui):
-        check()
-        pmf = _isi_pmf(shifts[row], size)
-        nonzero = pmf > 0
-        x, w = support[nonzero], pmf[nonzero]
-        c0 = level*matrix[row, main][0]
-        upper = voltage[:, None]-c0-x[None, :]     # error for +1: c0+x+n < v
-        lower = voltage[:, None]+c0-x[None, :]     # error for -1: -c0+x+n > v
-        if sigma > 0:
-            p_one = ndtr(upper/sigma) @ w
-            p_zero = ndtr(-lower/sigma) @ w
-        else:
-            p_one = (np.where(upper > 0, 1., np.where(upper == 0, .5, 0.))) @ w
-            p_zero = (np.where(lower < 0, 1., np.where(lower == 0, .5, 0.))) @ w
-        ber[row] = .5*(p_one+p_zero)
-    if rj or dj or sj:
-        shifts, kernel = _jitter_kernel(spui, rj, dj, sj)
-        index = np.clip(np.arange(2*spui)[:, None]+shifts[None, :], 0, 2*spui-1)
-        ber = np.einsum('psv,s->pv', ber[index], kernel)
-    centre = int(np.argmin(np.abs(voltage)))
-    heights = np.zeros(2*spui)
-    for row in range(2*spui):
-        ok = ber[row] <= target
-        if ok[centre]:
-            a = b = centre
-            while a > 0 and ok[a-1]:
-                a -= 1
-            while b < nbins-1 and ok[b+1]:
-                b += 1
-            heights[row] = voltage[b]-voltage[a]
-    best = int(np.argmax(heights))
-    open_ = ber[:, centre] <= target
-    width = 0.
-    if open_[best]:
-        a = b = best
-        while a > 0 and open_[a-1]:
-            a -= 1
-        while b < 2*spui-1 and open_[b+1]:
-            b += 1
-        width = (b-a+1)/spui
-    phase = np.arange(-spui, spui)/spui
-    return StatisticalEye(_readonly(phase), _readonly(voltage), _readonly(ber), target,
-                          float(phase[best]), float(heights[best]), float(width),
-                          _readonly(weights*level))
+    o = openings[0]
+    return StatisticalEye(_readonly(np.arange(-spui, spui)/spui), _readonly(voltage),
+                          _readonly(maps[0]), target, o.best_phase, o.height, o.width,
+                          _readonly(weights))
+
+
+@dataclass(frozen=True)
+class Pam4StatisticalEye:
+    """PAM4 BER maps ``ber[eye, phase, voltage]`` for the lower, middle and
+    upper thresholds (Gray coding: each map is that threshold's bit error
+    rate; their sum at the three thresholds is the total BER) and the
+    ``eyes`` opening at ``target_ber`` around each level midpoint."""
+    phase: np.ndarray
+    voltage: np.ndarray
+    ber: np.ndarray
+    target_ber: float
+    eyes: tuple[EyeOpening, EyeOpening, EyeOpening]
+    dfe_weights: np.ndarray
+    levels: np.ndarray
+
+
+def pam4_statistical_eye(pulse: TimeResponse, *, amplitude=1., inner_level=1/3, noise_sigma=0.,
+                         dfe_taps=0, aggressors=(), post_cursors=None, rj=0., dj=0., sj=0.,
+                         voltage_bins=512, isi_oversample=16, target_ber=1e-12,
+                         max_seconds=DEFAULT_MAX_SECONDS,
+                         should_stop: Callable[[], bool] | None = None) -> Pam4StatisticalEye:
+    """Statistical PAM4 eye: four equiprobable levels amplitude*(-1, -e, e, 1).
+
+    Each ISI term takes the four levels; map_i(v) = [P(L_i c0 + X + N > v) +
+    P(L_(i+1) c0 + X + N < v)]/8. Without ISI and with equal spacing d at the
+    midpoints this gives Q(d/2 sigma)/4 per threshold, symbol error rate
+    1.5 Q(d/2 sigma) and bit error rate 0.75 Q(d/2 sigma). The same rounding,
+    noise and jitter rules as ``statistical_eye`` apply.
+    """
+    levels = pam4_levels(inner_level)
+    grid, voltage, maps, target, openings, weights = _statistical_maps(
+        pulse, levels, amplitude, noise_sigma, dfe_taps, aggressors, post_cursors,
+        rj, dj, sj, voltage_bins, isi_oversample, target_ber, max_seconds, should_stop)
+    spui = grid.samples_per_ui
+    return Pam4StatisticalEye(_readonly(np.arange(-spui, spui)/spui), _readonly(voltage),
+                              _readonly(maps), target, tuple(openings), _readonly(weights),
+                              _readonly(levels*_scalar('amplitude', amplitude)))
