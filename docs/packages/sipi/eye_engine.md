@@ -168,4 +168,4 @@ No third-party library is used at runtime. These checks verify the
 transforms and the terminal solve; they say nothing about the accuracy of a
 given S-parameter file or extracted line model.
 
-[Bit and statistical eyes](eye_diagram.md) · [Periodic response](periodic.md) · [Terminations](termination.md) · [Networks](network.md)
+[Saved eye analysis](eye_document.md) · [Bit and statistical eyes](eye_diagram.md) · [Periodic response](periodic.md) · [Terminations](termination.md) · [Networks](network.md)

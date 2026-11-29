@@ -132,4 +132,4 @@ assert worst.metrics.height <= eye.metrics.height
 블록 없이 1.8 GB 대 스트리밍 36 MB를 측정했습니다. 런타임에 제3자 라이브러리를
 쓰지 않습니다.
 
-[시간 영역 엔진](eye_engine.md) · [종단](termination.md)
+[저장 아이 해석](eye_document.md) · [시간 영역 엔진](eye_engine.md) · [종단](termination.md)
