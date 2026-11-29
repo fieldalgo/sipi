@@ -473,3 +473,221 @@ def test_p4_command_line_validate_and_run(tmp_path, capsys):
     bad.write_text(json.dumps(mutated(lambda d: d["ports"][0].update(role="source"))), encoding="utf-8")
     assert cli.main(["validate", str(bad)]) == 2
     assert "role among" in capsys.readouterr().err
+
+
+# -- hardening: seeds, minima and details, output selection, limits ---------------------------
+#
+# H1 resonance seeds on a grid that skips the peaks, against a dense refined sweep.
+# H2 minima refinement and per-band details on the case whose dip P3 leaves unsearched.
+# H3 output selection and the size limits, refused before any mesh.
+# H4 documents without the optional fields: the same bytes, request and result form as before.
+
+LOW_LOSS = WidebandDielectric(4.2, 0.002, 1e9)
+RIPPLE = dict(kind="ripple", voltage_v=1.0, ripple=0.05, current_step_a=1.0, frequency_hz=[1e4, 1e9])
+
+
+def sparse(count, method="cavity", **refinement):
+    """A load and an open port on low-loss planes: sharp resonance peaks, few samples."""
+    target = dict(kind="impedance", impedance_ohms=5.0, frequency_hz=[2e8, 3e9])
+    return PdnDocument(plane(dielectric=LOW_LOSS), [ports()[0], ports()[6]], np.geomspace(1e6, 3e9, count),
+                       target=target, solver=dict(method=method), refinement=refinement)
+
+
+def test_h1_resonance_seeds_find_peaks_a_sparse_grid_skips():
+    truth = sparse(4000, seed_resonances=True).analyze().checks[0]
+    assert truth.maximum == pytest.approx(3.773, rel=1e-3) and truth.frequency_at_maximum == pytest.approx(7.212e8, rel=1e-3)
+    none = sparse(8, max_added_frequencies=0).analyze()
+    plain = sparse(8).analyze()
+    seeded = sparse(8, seed_resonances=True).analyze()
+    # Eight samples over 3.5 decades show no local maximum in the band: nothing to refine.
+    assert plain.refinement["added_frequencies"] == 0 and plain.refinement["complete"]
+    assert none.checks[0].maximum / truth.maximum - 1 == pytest.approx(-0.692, abs=2e-3)
+    assert plain.checks[0].maximum == none.checks[0].maximum
+    assert abs(seeded.checks[0].maximum / truth.maximum - 1) < 2e-3               # +4.0e-4
+    assert abs(seeded.checks[0].frequency_at_maximum / truth.frequency_at_maximum - 1) < 2e-3
+    # The seeds are the bare planes' resonances inside the sweep, here all 14 below 3 GHz.
+    resonances = seeded.plane.frequency[np.isin(seeded.plane.frequency,
+                                                 sparse(8).plane_pair.modes(3e9, method="cavity").frequency)]
+    assert seeded.refinement["seeded_frequencies"] == len(resonances) == 14
+    assert seeded.refinement["added_frequencies"] <= 120 and seeded.refinement["complete"]   # 68
+    again = sparse(8, seed_resonances=True).analyze()
+    np.testing.assert_array_equal(seeded.frequency, again.frequency)                # deterministic
+    np.testing.assert_array_equal(seeded.z_loaded, again.z_loaded)
+    # The budget counts seeds too: five allowed, the lowest five resonances, and it says so.
+    short = sparse(8, seed_resonances=True, max_added_frequencies=5).analyze()
+    assert short.refinement["seeded_frequencies"] == 5 and short.refinement["added_frequencies"] == 0
+    assert not short.refinement["complete"] and len(short.frequency) == 8 + 1 + 5   # one band end
+    assert set(resonances[:5]) <= set(short.frequency)
+    # With a lossier dielectric and 8 samples, refinement alone stops 23 % low; seeds do not.
+    def lossy(**refinement):
+        target = dict(kind="impedance", impedance_ohms=1.0, frequency_hz=[2e8, 3e9])
+        return PdnDocument(plane(), [ports()[0], ports()[6]], np.geomspace(1e6, 3e9, 8), target=target,
+                           solver=dict(method="cavity"), refinement=refinement).analyze().checks[0]
+    reference = PdnDocument(plane(), [ports()[0], ports()[6]], np.geomspace(1e6, 3e9, 4000),
+                            target=dict(kind="impedance", impedance_ohms=1.0, frequency_hz=[2e8, 3e9]),
+                            solver=dict(method="cavity"), refinement=dict(seed_resonances=True)).analyze().checks[0]
+    assert lossy().maximum / reference.maximum - 1 == pytest.approx(-0.231, abs=5e-3)
+    assert abs(lossy(seed_resonances=True).maximum / reference.maximum - 1) < 2e-3   # -2e-4
+    assert len(lossy().violations) == 1 and len(lossy(seed_resonances=True).violations) == 4
+    assert len(reference.violations) == 5
+
+
+def test_h1_seeds_from_the_fem_modes_and_switch_rules():
+    cavity = sparse(8, seed_resonances=True).analyze()
+    modal = sparse(8, method="modal", seed_resonances=True).analyze()
+    assert modal.refinement["seeded_frequencies"] == 14
+    assert modal.checks[0].maximum == pytest.approx(cavity.checks[0].maximum, rel=5e-3)        # -1.6e-4
+    assert modal.checks[0].frequency_at_maximum == pytest.approx(cavity.checks[0].frequency_at_maximum, rel=2e-3)
+    # Explicitly off is the same calculation as absent; only the saved switch differs.
+    off = sparse(8, seed_resonances=False)
+    absent = sparse(8)
+    assert "seed_resonances" not in absent.to_dict()["refinement"]
+    assert off.to_dict()["refinement"]["seed_resonances"] is False
+    a, b = off.analyze(), absent.analyze()
+    np.testing.assert_array_equal(a.z_loaded, b.z_loaded)
+    assert a.refinement == dict(b.refinement, seeded_frequencies=0)
+    for bad, message in ((dict(seed_resonances=1), "true or false"), (dict(minima="yes"), "true or false"),
+                         (dict(depth=2), "missing or unknown")):
+        with pytest.raises(ValueError, match=message):
+            sparse(8, **bad)
+    with pytest.raises(ValueError, match='seed_resonances needs solver method "modal" or "cavity"'):
+        sparse(8, method="direct", seed_resonances=True)
+    with pytest.raises(ValueError, match="minima needs a target"):
+        document(refinement=dict(minima=True))
+
+
+def test_h2_minima_and_violation_details():
+    coarse = np.geomspace(1e4, 2e9, 60)
+    details = dict(plane_network=False, violation_details=True)
+    plain = document(coarse, target=RIPPLE, output=details).analyze()
+    refined = document(coarse, target=RIPPLE, refinement=dict(minima=True), output=details).analyze()
+    dense = document(np.geomspace(1e4, 2e9, 4990), target=RIPPLE,
+                     refinement=dict(max_added_frequencies=0)).analyze()
+    a, b = np.array(refined.checks[0].violations), np.array(dense.checks[0].violations)
+    # The dip from 180.5 to 183.2 MHz is now found: six bands, as in the dense sweep.
+    assert len(plain.checks[0].violations) == 5 and a.shape == b.shape == (6, 2)
+    assert np.max(np.abs(a / b - 1)) < 4e-3                              # 2.1e-3: crossing 1e-3, dense step 2.4e-3
+    assert refined.refinement["added_frequencies"] - plain.refinement["added_frequencies"] <= 60   # 28
+    rows = refined.checks[0].to_dict(True)["violation_details"]
+    assert [row["frequency_hz"] for row in rows] == [list(v) for v in refined.checks[0].violations]
+    for row, (low, high) in zip(rows, refined.checks[0].violations):
+        inside = refined.frequency[(refined.frequency >= low) & (refined.frequency <= high)]
+        assert set(row) == {"frequency_hz", "samples", "widest_gap", "minimum_ohms", "dips"}
+        assert row["samples"] == len(inside) and row["dips"] == "refined"
+        assert row["widest_gap"] == pytest.approx(np.max(inside[1:] / inside[:-1] - 1), rel=1e-12)
+        assert refined.target < row["minimum_ohms"] <= refined.checks[0].maximum
+    assert all(row["dips"] == "unsearched" for row in plain.checks[0].to_dict(True)["violation_details"])
+    # Out of budget, the dips count as unsearched.
+    short = document(coarse, target=RIPPLE, refinement=dict(minima=True, max_added_frequencies=10),
+                     output=details).analyze()
+    assert not short.refinement["complete"] and short.checks[0].dips == "unsearched"
+    # The details appear only when the output field asks for them.
+    assert "violation_details" not in refined.checks[0].to_dict()
+    silent = execute_saved(document(coarse, target=RIPPLE, refinement=dict(minima=True),
+                                    output=dict(plane_network=False, violation_details=False)).dumps())
+    assert "violation_details" not in silent["result"]["target"]["checks"][0]
+    shown = execute_saved(document(coarse, target=RIPPLE, refinement=dict(minima=True), output=details).dumps())
+    assert len(shown["result"]["target"]["checks"][0]["violation_details"]) == 6
+    # A single-sample band, in the function itself.
+    check = assess_target(np.array([1.0, 2.0, 4.0]), np.array([0.1, 0.3, 0.1]), 0.2)
+    assert check.details == (dict(frequency_hz=[2.0, 2.0], samples=1, widest_gap=0.0, minimum_ohms=0.3),)
+    # Minima in the function: a dip above the target is followed, one below it is left to the crossings.
+    f = np.geomspace(1.0, 100.0, 9)
+    m = np.array([9.0, 7.0, 5.0, 3.0, 1.5, 3.0, 5.0, 7.0, 9.0])
+    around = [np.sqrt(f[3] * f[4]), np.sqrt(f[4] * f[5])]
+    assert not len(refine_frequencies(f, m, target=1.0)[0])
+    np.testing.assert_allclose(refine_frequencies(f, m, target=1.0, minima=True)[0], around)
+    assert not len(refine_frequencies(f, m, target=1.0, minima=True, tolerance=1.5)[0])
+    # Below the target (1.5 < 1.6) the same two intervals are split as crossings, minima or not.
+    np.testing.assert_allclose(refine_frequencies(f, m, target=1.6)[0], around)
+    np.testing.assert_array_equal(refine_frequencies(f, m, target=1.6, minima=True)[0],
+                                  refine_frequencies(f, m, target=1.6)[0])
+
+
+def many_ports(count, frequencies, **options):
+    shapes = [square(0.005 + 0.01 * (k // 10), 0.004 + 0.008 * (k % 10), 2e-3) for k in range(count)]
+    listed = [dict(name=f"p{k}", shape=shape, role="load" if k == 0 else "decap" if k % 3 else "open",
+                   model=DECAPS[k % 4] if k and k % 3 else None) for k, shape in enumerate(shapes)]
+    return PdnDocument(plane(), listed, np.geomspace(1e5, 1e9, frequencies), solver=dict(method="cavity"),
+                       target=dict(kind="impedance", impedance_ohms=0.1, frequency_hz=None), **options)
+
+
+def test_h3_output_selection_and_size_limits(monkeypatch):
+    coarse = np.geomspace(1e4, 2e9, 30)
+    full = execute_saved(document(coarse, target=RIPPLE,
+                                  output=dict(plane_network=True, violation_details=False)).dumps())["result"]
+    lean = execute_saved(document(coarse, target=RIPPLE,
+                                  output=dict(plane_network=False, violation_details=False)).dumps())["result"]
+    legacy = execute_saved(document(coarse, target=RIPPLE).dumps())["result"]
+    assert full == legacy and "plane_network" in full
+    assert "plane_network" not in lean and {**lean, "plane_network": full["plane_network"]} == full
+    assert len(json.dumps(lean)) < 0.05 * len(json.dumps(full))            # 15 kB against 0.42 MB
+    for bad, message in ((dict(plane_network=True), "missing or unknown"),
+                         (dict(plane_network=1, violation_details=False), "true or false"),
+                         (dict(plane_network=True, violation_details=False, s=True), "missing or unknown")):
+        with pytest.raises(ValueError, match=message):
+            document(coarse, output=bad)
+    # Limits are checked before any mesh or sum, on ports^2 x the most frequencies the run may hold.
+    monkeypatch.setattr(PlanePair, "impedance", lambda *a, **k: pytest.fail("solved over the limit"))
+    monkeypatch.setattr(PlanePair, "mesh", lambda *a, **k: pytest.fail("meshed over the limit"))
+    lean_output = dict(plane_network=False, violation_details=False)
+    with pytest.raises(PdnBudgetError, match=r"100 ports at up to 5000 frequencies hold 50000000 impedance values"):
+        many_ports(100, 4000, output=lean_output).analyze()
+    with pytest.raises(PdnBudgetError, match=r"plane network of 40 ports at up to 400 frequencies holds 640000"):
+        many_ports(40, 400, refinement=dict(max_added_frequencies=0)).analyze()
+    with pytest.raises(PdnBudgetError, match="set output plane_network to false"):
+        many_ports(40, 300, refinement=dict(max_added_frequencies=100)).analyze()
+
+
+def test_h3_forty_ports_without_the_network_and_the_many_port_sums():
+    import sipi.plane_pair as plane_pair
+    doc = many_ports(40, 400, refinement=dict(max_added_frequencies=0),
+                     output=dict(plane_network=False, violation_details=False))
+    result = doc.analyze()
+    assert result.z_loaded.shape == (400, 40, 40) and "plane_network" not in result.to_dict()
+    # Above 16 ports the mode sums go through matrix products; the einsum gives the same numbers.
+    few = many_ports(20, 12, refinement=dict(max_added_frequencies=0))
+    fast = few.analyze().plane.z
+    try:
+        plane_pair._EINSUM_PORTS = 100
+        slow = many_ports(20, 12, refinement=dict(max_added_frequencies=0)).analyze().plane.z
+    finally:
+        plane_pair._EINSUM_PORTS = 16
+    assert np.max(np.abs(fast / slow - 1)) < 1e-10                          # 2e-13
+
+
+def test_h4_documents_without_the_optional_fields_are_unchanged():
+    import hashlib
+    doc = document([1e4, 1e5, 1e6, 1e7, 1e8, 1e9],
+                   target=dict(kind="impedance", impedance_ohms=0.05, frequency_hz=[1e5, 1e8]))
+    text = doc.dumps()
+    # Canonical bytes and request identity as produced before the optional fields existed.
+    assert len(text.encode()) == 4844
+    assert hashlib.sha256(text.encode()).hexdigest() == \
+        "b4041c8cfde79051d52e0672d9ce67833d93e57d19da479bd0fd1587a74c2e50"
+    assert SavedExecutionRequest(text).request_id == \
+        "385520360508a4ef93b40974f7dd94fa493740f186713f00e3d108cf3f3af08d"
+    data = doc.to_dict()
+    assert set(data) == {"schema", "plane_pair", "ports", "frequency_hz", "target", "solver", "refinement",
+                         "budgets", "reference_ohms"}
+    assert set(data["refinement"]) == {"max_added_frequencies", "tolerance"}
+    result = execute_saved(text)["result"]
+    assert set(result) == {"model", "method", "frequency_hz", "port_names", "port_roles", "plane_network",
+                           "load_ports", "load_impedance_ohms", "target", "refinement", "modes", "mesh",
+                           "diagnostics"}
+    assert set(result["refinement"]) == {"added_frequencies", "passes", "complete", "tolerance",
+                                         "base_frequencies", "band_edges_added"}
+    assert set(result["target"]["checks"][0]) == {"port", "passed", "maximum_ohms", "frequency_at_maximum_hz",
+                                                  "margin_ohms", "violations_hz"}
+    # With the fields, the text round-trips and keeps them.
+    extended = document([1e4, 1e5, 1e6, 1e7, 1e8, 1e9],
+                        target=dict(kind="impedance", impedance_ohms=0.05, frequency_hz=[1e5, 1e8]),
+                        refinement=dict(seed_resonances=True, minima=True),
+                        output=dict(plane_network=False, violation_details=True))
+    assert PdnDocument.loads(extended.dumps()).dumps() == extended.dumps() == normalize_saved(extended.dumps())
+    assert extended.to_dict()["output"] == dict(plane_network=False, violation_details=True)
+    assert extended.to_dict()["refinement"] == dict(max_added_frequencies=1000, tolerance=0.01,
+                                                    seed_resonances=True, minima=True)
+    stripped = extended.to_dict()
+    del stripped["output"], stripped["refinement"]["seed_resonances"], stripped["refinement"]["minima"]
+    assert PdnDocument.from_dict(stripped).dumps() == text

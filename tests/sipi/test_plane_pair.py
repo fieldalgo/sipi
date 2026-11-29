@@ -139,6 +139,28 @@ def test_v2_rectangle_resonances():
     assert np.max(np.abs(default.frequency[:12] / f_exact - 1)) < 2e-4           # 6.2e-5
 
 
+def test_v2_closed_form_modes_and_reuse_of_the_mode_solve():
+    pair = two_port_rectangle(EPS_R, conductivity=None)
+    _, f_exact = rectangle_resonances(12)
+    closed = pair.modes(1.001 * f_exact[-1], method="cavity")
+    np.testing.assert_allclose(closed.frequency, f_exact, rtol=1e-13)
+    assert len(pair.modes(0.999 * f_exact[0], method="cavity").frequency) == 0
+    # After a sweep, modes() with the same mode_ratio reads the modes the sweep solved for.
+    mesh = pair.mesh(far_size=2e-3)
+    pair.impedance(np.array([1e8, 2.5e9]), mesh=mesh, mode_ratio=3.0)
+    solved = pair._solved[1]._modes
+    fem = pair.modes(2.5e9, mesh=mesh, mode_ratio=3.0)
+    assert pair._solved[1]._modes is solved
+    exact = f_exact[f_exact <= 2.5e9]
+    assert len(fem.frequency) == len(exact) == 10
+    assert np.max(np.abs(fem.frequency / exact - 1)) < 1e-4                      # 2.8e-5
+    for bad in (dict(method="direct"), dict(mode_ratio=0.5), dict(method="cavity", mesh=mesh)):
+        with pytest.raises(ValueError):
+            pair.modes(2.5e9, **bad)
+    with pytest.raises(ValueError, match='"cavity" needs'):
+        holed_plane(4.2).modes(2.5e9, method="cavity")
+
+
 def test_v2_dispersive_resonance_solves_its_own_permittivity():
     pair = two_port_rectangle()
     modes = pair.modes(2.5e9)
