@@ -12,9 +12,9 @@
 
 [측정 네트워크 진단과 명시적 보정](network_repair.md)
 
-[고주파 도체 표면 손실](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/conductor.md)은 별도 추출 API이며 외부·내부 L을 합쳐 네트워크에 전달합니다.
+[고주파 도체 표면 손실](conductor.md)은 별도 추출 API이며 외부·내부 L을 합쳐 네트워크에 전달합니다.
 
-[단면 개요](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/overview.md) · [검증](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/network_validation.md)
+[단면 개요](overview.md) · [검증](network_validation.md)
 
 `rlgc_network`는 주어진 단위길이 RLGC를 균일 전송선의 주파수별 S 행렬로 변환합니다.
 `quasistatic_network`는 기존 단면 추출 결과를 연결합니다. 도체 손실, 거칠기, 표피 효과,
@@ -114,13 +114,13 @@ single-ended 내보내기만 지원합니다. mixed-mode 파일 출력,
 시간영역 변환, 일반 회로 해석기는 미구현입니다. 이 Python API가 웹 화면을 추가하거나 기존
 단면 JSON 스키마를 변경하지는 않습니다.
 
-층별 주파수 분산 추출은 [유전체 모델](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/dielectrics.md)을 사용합니다.
+층별 주파수 분산 추출은 [유전체 모델](dielectrics.md)을 사용합니다.
 
-[Touchstone 입력·조건을 명시한 측정 비교](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/touchstone.md)는 별도 API로 지원합니다.
+[Touchstone 입력·조건을 명시한 측정 비교](touchstone.md)는 별도 API로 지원합니다.
 
-[다중 길이 선로의 전파 상수 추출](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/multiline.md)(실험)은 길이가 다른 선로에서 gamma, eps_eff, 감쇠를 구합니다.
+[다중 길이 선로의 전파 상수 추출](multiline.md)(실험)은 길이가 다른 선로에서 gamma, eps_eff, 감쇠를 구합니다.
 
-[종단 네트워크와 주파수 NEXT/FEXT](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/termination.md)는 소스/부하 임피던스를 명시적으로 받습니다.
+[종단 네트워크와 주파수 NEXT/FEXT](termination.md)는 소스/부하 임피던스를 명시적으로 받습니다.
 
 
 [명시 물리 Z/Y 표본](parameter_network.md)도 같은 전력파 네트워크 표현으로 변환합니다.

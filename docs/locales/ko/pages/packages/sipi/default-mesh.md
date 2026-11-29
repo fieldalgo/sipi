@@ -2,7 +2,7 @@
 
 [English](../../../../../packages/sipi/default-mesh.md)
 
-[단면 API와 한계](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/overview.md)
+[단면 API와 한계](overview.md)
 
 모서리 목표 크기는 층 두께·트레이스 폭·트레이스 사이 간격의 최솟값 / 100이며,
 각 양수 도체 두께 / 10으로 제한합니다. 이전 규칙은 도체 두께도 /100 최솟값에 넣었습니다.

@@ -4,7 +4,7 @@
 
 [Normal-thickness coating](conformal_coating.md) supports single/pair sections, saved studies and goals.
 
-[SIPI overview](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/overview.md)
+[SIPI overview](overview.md)
 
 These APIs use the ordinary quasi-static engine; they add input reproducibility
 and bounded search, not additional physics. All lengths are metres, impedances
@@ -104,11 +104,11 @@ positive. Invalid or overlapping geometry raises before meshing. Names are
 are `ground_left`, `ground_right`. Layers are `substrate`, `air`, or `dielectric`.
 
 These templates additionally accept `top_width`; `sipi.templates.coated_microstrip`
-adds a planar coating. See [manufacturing geometry and JSON v2](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/manufacturing_sections.md)
+adds a planar coating. See [manufacturing geometry and JSON v2](manufacturing_sections.md)
 for the exact geometry, clearance and schema changes. In v2 every trace adds required
 `top_width`; the table below lists the unchanged v1 fields.
 
-See [polygons, local masks and JSON v3](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/polygon_sections.md) for additional sections:
+See [polygons, local masks and JSON v3](polygon_sections.md) for additional sections:
 `offset_stripline`, `coupled_stripline`, `broadside_stripline` and `with_surface_mask`
 are available from `sipi.templates`.
 
@@ -136,7 +136,7 @@ The JSON root has exactly these required fields:
 
 | Field | Contract |
 |---|---|
-| `schema` | `"sipi.cross-section/1"` or `"sipi.cross-section/2"`; [v3](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/polygon_sections.md) |
+| `schema` | `"sipi.cross-section/1"` or `"sipi.cross-section/2"`; [v3](polygon_sections.md) |
 | `length_unit` | `"m"`; no implicit conversion |
 | `layers` | Nonempty ordered array of `{name, thickness, eps_r, tan_delta}` |
 | `traces` | Nonempty ordered array of `{name, x, width, y, thickness, ground}` |
@@ -305,7 +305,7 @@ snapshot isolation, strict malformed-input checks, constraint/mesh/budget
 forwarding and retained failures. This verifies the request path; it does not
 expand the underlying models' physical validity.
 
-[Correlated tolerance studies and fixed-pitch sampling](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/study.md).
+[Correlated tolerance studies and fixed-pitch sampling](study.md).
 
 [Fixed-frequency material studies and goals](material_impedance.md) preserve scalar/principal-axis overrides alongside geometry.
 

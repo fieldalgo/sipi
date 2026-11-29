@@ -9,7 +9,7 @@ test-only scikit-rf 2.2.0과 대조하며 최대 절대 S 차이 기준은 1e-10
 `s-renormalization-*` 비교 기록을 남기며 입력 거부·특이 변환 실패·불변 metadata도
 확인합니다. 같은 S의 전력파 정규화 검증이며 선로/실측의 물리 정확도 근거가 아닙니다.
 
-[계약](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/network.md)
+[계약](network.md)
 
 판정 기준은 구현 전에 정했습니다. 입력 RLGC의 전파 변환을 검증하며, 도체·재료 추출이나 FEM
 정확도 검증을 대체하지 않습니다. 기존 단면의 정확도·메시 수렴 기준은 그대로입니다.

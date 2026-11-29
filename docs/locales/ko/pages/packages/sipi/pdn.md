@@ -38,7 +38,7 @@ result.network()         # the bare planes as a LineNetwork
 text = document.dumps()  # sipi.pdn/1; PdnDocument.loads(text) reads it back
 ```
 
-[`examples/sipi/pdn_target_impedance.py`](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/pdn_target_impedance.py)는
+[`examples/sipi/pdn_target_impedance.py`](../../../../../../examples/sipi/pdn_target_impedance.py)는
 커패시터 셋과 레귤레이터가 있는 평면 쌍을 계산합니다(코어 4개에서 1.5 s).
 
 ## 모델

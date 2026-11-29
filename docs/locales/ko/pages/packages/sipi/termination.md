@@ -9,7 +9,7 @@
 별도의 [수동 부하 포트 축약](port_reduction.md)은 명시적 개방·단락을 지원하고
 남은 포트의 S를 반환합니다.
 
-[개요](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/overview.md) · [선로 네트워크](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/network.md)
+[개요](overview.md) · [선로 네트워크](network.md)
 
 `sipi.termination`의 `terminate_network`는 `LineNetwork`에 이름으로 명시한
 Thevenin 소스와 유한 수동 소스/부하 임피던스를 연결해 단자 전압·전류를 풉니다.
@@ -110,6 +110,6 @@ python examples/sipi/loaded_crosstalk.py
 회로 산술 검증이며 재료 추출 정확도·실측 일치·유효 대역·공간 이산화 검증이
 아닙니다. 입력 네트워크의 메시/외곽/재료 한계를 유지합니다. 개방·결합 종단,
 시간영역 변환, 비선형 드라이버·via는 미구현입니다.
-[실행 가능한 결합선 예제](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/loaded_crosstalk.py)를 참고하세요.
+[실행 가능한 결합선 예제](../../../../../../examples/sipi/loaded_crosstalk.py)를 참고하세요.
 
-[회로 입력 저장: 형상/네트워크·소스·부하·누화](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/circuit_document.md).
+[회로 입력 저장: 형상/네트워크·소스·부하·누화](circuit_document.md).

@@ -24,7 +24,7 @@
 
 [세 유전체 broadside 쌍](layered_broadside.md)은 아래·도체 사이·위 유전체를 보존하고 저장 공차·역산에서 `z_diff_forward`를 사용합니다.
 
-[개요](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/overview.md) · [임피던스 역산](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/design.md)
+[개요](overview.md) · [임피던스 역산](design.md)
 
 `sipi.study.ImpedanceStudyDocument`는 템플릿의 명시 변수를 샘플링해 단일선 또는
 대칭 차동 임피던스, 또는 명시적 [전방 전류 쌍 임피던스](asymmetric_pair.md)를 계산합니다. sweep·corners·독립 균등분포·상관 정규분포를
@@ -199,7 +199,7 @@ sweep/corners 끝점·순서, uniform 범위, seed/JSON 재현을 검사합니�
 이내입니다. 조합·재현 검증이며 독립 정확도 주장과 구분합니다. invalid normal
 형상의 무재추출 보존, 해석 오류, budget, 잘못된 JSON·상관/shape/seed도 검사합니다.
 기존 단면 해석 기준과 수렴 한계를 유지합니다.
-[실행 예제](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/tolerance_study.py).
+[실행 예제](../../../../../../examples/sipi/tolerance_study.py).
 
 추가한 스트립라인 3종은 네 샘플링 방식 모두 JSON 저장·복원을 검사합니다.
 균일 유전체에서 형상을 고정하고 상대 유전율을 1에서 4로 바꾸면 임피던스가 절반이

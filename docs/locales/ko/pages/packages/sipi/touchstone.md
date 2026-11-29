@@ -2,7 +2,7 @@
 
 [English](../../../../../packages/sipi/touchstone.md)
 
-[균일 선로 네트워크](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/network.md) · [주파수 선로 입력](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/line_model.md) · [저장형 측정-모델 비교](network_comparison.md) · [Touchstone 2.0·혼합 모드·잡음 파일](touchstone2.md)
+[균일 선로 네트워크](network.md) · [주파수 선로 입력](line_model.md) · [저장형 측정-모델 비교](network_comparison.md) · [Touchstone 2.0·혼합 모드·잡음 파일](touchstone2.md)
 
 `sipi.touchstone.loads_touchstone(text, ports=None, port_names=None)`는 지원하는
 single-ended S-파라미터 파일을 기존 불변 `LineNetwork`로 읽습니다. 파일·네트워크
@@ -22,7 +22,7 @@ print(comparison.max_abs_error)  # maximum absolute complex-S difference
 ```
 
 실제 파일도 지정한 포트 순서를 따라야 합니다. 이름을 붙이는 것은 fixture 배선을
-바꾸거나 de-embedding하는 일이 아닙니다. 실행 가능한 [합성 예제](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/compare_networks.py)는 외부 측정 파일이 필요 없으며 실측 재료 정확도를 주장하지 않습니다.
+바꾸거나 de-embedding하는 일이 아닙니다. 실행 가능한 [합성 예제](../../../../../../examples/sipi/compare_networks.py)는 외부 측정 파일이 필요 없으며 실측 재료 정확도를 주장하지 않습니다.
 
 ## 지원 입력
 
