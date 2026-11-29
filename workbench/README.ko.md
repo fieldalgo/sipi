@@ -552,6 +552,28 @@ C0 norm 차이가 약 1.03e-5였습니다. CODATA 2022 고정 이후 동일 메�
 점별 일치를 뜻하지 않으며 기존 허용 오차는 유지합니다. 엔진의 물리 모델 범위도
 유지합니다. 국소 개구 정전용량은 완전한 3D 전이 모델이 아닙니다.
 
+## 브라우저 Worker 메시지
+
+`ui/worker.js`는 예전처럼 `{id, input}`에 `{id, status, ...}` 응답 하나로 답한다.
+선택 필드 두 개와 메시지 종류 하나가 늘었다.
+
+- `{id, type: 'hello'}`는 계산 없이 엔진을 적재하고 `sipi`(버전), `engine_commit`,
+  `shared_commit`, `pyodide`, `manifest_sha256`, `initialization_ms`,
+  `wasm_heap_bytes`로 답한다. 다른 종류는 엔진을 멈추지 않고 거부한다.
+- `progress: true`이면 응답 전에 `{id, type: 'progress', stage}` 메시지를 보낸다.
+  엔진 적재 중에는 `manifest`, `verify`(`loaded`/`total` 바이트), `runtime`,
+  `packages`, `engine`, 그다음 `calculating`이다. 없으면 진행 메시지를 보내지 않아
+  기존 호출자는 달라지지 않는다.
+- `manifest_sha256`는 `runtime-manifest.json`의 기대 SHA-256이다. 다르면 목록의
+  파일을 하나도 받기 전에 거부하고 Worker를 멈춘다. 형식이 틀린 값도 거부한다.
+  계산 결과의 `runtime`에 manifest 해시가 추가된다.
+
+`BrowserTransport`는 `{manifestSha256, onProgress}`를 받는다. 고정값 기본은 페이지의
+`<meta name="sipi-runtime-manifest" content="…">`이며 지금은 이를 넣은 페이지가 없다.
+`info()`는 `hello`를 보내고 `run(input, {onProgress})`는 이전 형태를 유지한다.
+`node workbench/tests/worker-protocol-browser.mjs STAGED_DIR`로 확인한다. 취소는
+여전히 Worker를 종료하며 엔진 한계는 바뀌지 않는다.
+
 ## 비교 기준 결과 유지
 
 단면 계산에 성공하면 **Keep current as baseline**으로 현재 결과를 비교
