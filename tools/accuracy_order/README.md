@@ -71,3 +71,58 @@ estimate 2.10). B passes. Four of eight families missed, so the rule sets one
 global factor, 1.25 × 2.10 rounded up to 0.05 = 2.65
 (`sipi.accuracy.SAFETY_FACTOR`). With it every judged quantity is covered and
 the largest estimate / actual is 3.91, within B. Z0 was low in every case.
+
+## Study 2: a factor per quantity kind (registered before its validation run)
+
+The first run under-estimated only `eps_eff`-type quantities; impedances were
+covered with margin. Fitting a factor per kind on that same run would be
+adjusted in-sample, so this study keeps the first run as the calibration set
+and judges the factors on a separate validation set. Everything below was
+committed before the validation run.
+
+**Kinds.** Impedance: `z0`, `z_diff`, `z_common`. Permittivity: `eps_eff`,
+`eps_eff_odd`, `eps_eff_even`. The estimate reports no other quantity
+(`matrices` is a change, not an estimate; delay follows `eps_eff`), so there is
+no third kind. Pairs that are not even/odd symmetric (asymmetric and layered
+broadside pairs) get no quantities and are not in the study.
+
+**Factors.** From the calibration run (`run-2026-11-29.json`): per kind,
+1.25 × the largest actual / order-1 estimate, rounded up to 0.05, at least 1.
+This gives impedance 1.05 (worst 0.80) and permittivity 2.65 (worst 2.10);
+`judge-kinds` recomputes them and stops if they differ from these values.
+
+**Validation set.** `validation_cases.json`: 13 template sections absent from
+`cases.json` (coupled, coplanar, layered and coupled layered stripline; coupled
+and coated unbacked coplanar; coated and layered grounded coplanar; coupled
+coated, coupled conformal-coated and coupled layered microstrip; layered coated
+microstrip), other w/h, thickness 0, 17.5, 18 and 35 µm, v2 default boxes,
+levels 0–3 as before. Reference, noise rule and the 2·10⁻⁵ `below-noise`
+threshold are those of the first study. A case that fails at any level (mesh
+limit, memory) is reported and left out; at least 12 cases must complete.
+
+**Criteria on the validation set** (same form as A and B):
+
+- A′: every judged quantity covered by its kind's factor (100 %);
+- B′: estimate / actual ≤ 4 where the actual error is ≥ 0.01 %.
+
+**Outcome.** If at least 12 cases complete and A′ and B′ hold, the product
+uses the kind factors: each quantity reports `kind` and its `safety_factor`,
+and the top-level `safety_factor` (added on this branch, not released) is
+replaced by `safety_factors` = {"impedance": 1.05, "permittivity": 2.65}.
+Otherwise the global factor 2.65 stays and the cause is recorded. Coverage
+under the global 2.65 is reported either way.
+
+**Report only.** For each permittivity quantity, the first-level change
+relative to the matching impedance change (`first_change_vs_impedance`), to
+see whether a small `eps_eff` change marks the cancellation described next.
+
+**Why `eps_eff` converged at order 0.1.** On the zero-thickness microstrip the
+three level changes of `eps_eff` are −0.0047, −0.0044 and −0.0032 %: one sign,
+not oscillating, but hardly shrinking. `eps_eff = C / C0` and both
+capacitances carry nearly the same discretization error, which cancels in the
+ratio; the first change is small through cancellation, not because the value
+has converged, and one refinement cannot tell the two apart. Reporting such a
+quantity as "not estimable" would be more honest than a larger factor if it
+could be detected; with one refinement it cannot be detected directly, so
+this study only records the indicator above. A rule built on it would be a
+further registered study.

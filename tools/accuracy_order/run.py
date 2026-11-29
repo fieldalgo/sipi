@@ -50,8 +50,12 @@ def run(cases_path, out_path, max_points):
             if 'corner_size' in base:
                 settings['corner_size'] = base['corner_size'] * scale
             start = time.perf_counter()
-            meshed = section.mesh(**settings)
-            values = _quantities(meshed.line_parameters())
+            try:
+                meshed = section.mesh(**settings)
+                values = _quantities(meshed.line_parameters())
+            except (MemoryError, ValueError) as exc:   # recorded; judge-kinds skips incomplete cases
+                print(case['id'], level, 'failed', type(exc).__name__, exc, flush=True)
+                break
             levels.append(dict(level=level, nodes=int(meshed.mesh.num_nodes),
                                seconds=round(time.perf_counter() - start, 2), quantities=values))
             print(case['id'], level, levels[-1]['nodes'], levels[-1]['seconds'], values, flush=True)
@@ -110,6 +114,61 @@ def judge(out_path):
                 adjustment=adjust if missed else None)
 
 
+# Study 2 (README "Study 2"): per-kind factors. Fixed before the validation run.
+KINDS = {'z0': 'impedance', 'z_diff': 'impedance', 'z_common': 'impedance',
+         'eps_eff': 'permittivity', 'eps_eff_odd': 'permittivity', 'eps_eff_even': 'permittivity'}
+REGISTERED_KIND_FACTORS = {'impedance': 1.05, 'permittivity': 2.65}
+MIN_VALIDATION_CASES = 12
+
+
+def kind_factors(calibration_path):
+    """Factor per kind from the calibration run: 1.25 x worst actual/estimate, up to 0.05, at least 1."""
+    rows = judge(calibration_path)['rows']
+    worst = {}
+    for row in rows:
+        if row['status'] == 'judged':
+            kind = KINDS[row['quantity']]
+            worst[kind] = max(worst.get(kind, 0.0), row['actual'] / row['estimate'])
+    return {kind: max(1.0, _round_up(SAFETY_MARGIN * value)) for kind, value in worst.items()}
+
+
+def judge_kinds(calibration_path, validation_path):
+    factors = kind_factors(calibration_path)
+    assert all(abs(factors[k] - REGISTERED_KIND_FACTORS[k]) < 1e-9 for k in factors), factors
+    data = json.load(open(validation_path, encoding='utf-8'))
+    rows, solved = [], 0
+    for record in data['records']:
+        if len(record['levels']) < 4:
+            continue
+        solved += 1
+        levels = record['levels']
+        for key in levels[0]['quantities']:
+            q = [lv['quantities'][key] for lv in levels]
+            base = judge_quantity(q, 2.0)                  # order-1 estimate, factor applied below
+            row = dict(case=record['id'], family=record['family'], quantity=key, kind=KINDS[key], **base)
+            if base['status'] == 'judged':
+                for name, factor in (('kinds', factors[KINDS[key]]), ('global', 2.65)):
+                    estimate = base['estimate'] * factor
+                    ratio = estimate / base['actual'] if base['actual'] else math.inf
+                    row[name] = dict(estimate=estimate, covered=estimate >= base['actual'], ratio=ratio,
+                                     over_estimate=base['actual'] >= OVER_ESTIMATE_FLOOR and ratio > OVER_ESTIMATE_LIMIT)
+            if KINDS[key] == 'permittivity':           # report only: cancellation indicator
+                partner = 'z0' if key == 'eps_eff' else ('z_diff' if key == 'eps_eff_odd' else 'z_common')
+                qz = [lv['quantities'][partner] for lv in levels]
+                row['first_change_vs_impedance'] = abs((q[1] - q[0]) / q[0]) / abs((qz[1] - qz[0]) / qz[0])
+            rows.append(row)
+    judged = [r for r in rows if r['status'] == 'judged']
+    enough = solved >= MIN_VALIDATION_CASES
+    verdict = dict(
+        solved_cases=solved, enough_cases=enough,
+        coverage_kinds=sum(r['kinds']['covered'] for r in judged) / len(judged),
+        coverage_global=sum(r['global']['covered'] for r in judged) / len(judged),
+        criterion_a=all(r['kinds']['covered'] for r in judged),
+        criterion_b=not any(r['kinds']['over_estimate'] for r in judged))
+    verdict['adopt_kinds'] = enough and verdict['criterion_a'] and verdict['criterion_b']
+    return dict(factors=factors, verdict=verdict, rows=rows)
+
+
 def _round_up(x):
     return math.ceil(x / 0.05 - 1e-9) * 0.05
 
@@ -123,11 +182,16 @@ def main(argv=None):
     r.add_argument('--max-points', type=int, default=2_000_000)
     j = sub.add_parser('judge')
     j.add_argument('out')
+    k = sub.add_parser('judge-kinds')
+    k.add_argument('calibration')
+    k.add_argument('validation')
     args = parser.parse_args(argv)
     if args.command == 'run':
         run(args.cases, args.out, args.max_points)
-    else:
+    elif args.command == 'judge':
         print(json.dumps(judge(args.out), indent=1))
+    else:
+        print(json.dumps(judge_kinds(args.calibration, args.validation), indent=1))
 
 
 if __name__ == '__main__':
