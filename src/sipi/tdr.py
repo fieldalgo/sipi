@@ -29,8 +29,8 @@ import math
 import numpy as np
 
 from .constants import SPEED_OF_LIGHT
-from .eye_engine import (TimeGrid, causality_report, gaussian_limit, impulse_response,
-                         network_diagnostics, resample_transfer)
+from .eye_engine import (TimeGrid, WINDOW_TAIL_WARNING, causality_report, gaussian_limit,
+                         impulse_response, network_diagnostics, resample_transfer)
 from .network import LineNetwork, _scalar
 
 __all__ = ['StepResponse', 'tdr', 'tdt', 'FIRST_ORDER_NOTE']
@@ -70,6 +70,29 @@ class StepResponse:
                     values=listed(self.values), impedance_ohms=listed(self.impedance),
                     distance_m=listed(self.distance), velocity_m_per_s=self.velocity,
                     data_band_hz=self.data_band, notes=list(self.notes))
+
+
+# A reflection often has (near) zero net area (no DC reflection), where the
+# engine's precursor-area fraction divides by ~0. Below this fraction of
+# sum|h| only the energy fractions are reported.
+ZERO_AREA_FRACTION = 1e-6
+
+
+def _causality_notes(impulse):
+    h, pre = impulse.values, impulse.pre_samples
+    if abs(h.sum()) > ZERO_AREA_FRACTION*np.abs(h).sum():
+        return list(causality_report(impulse).warnings)
+    energy = float(h @ h)
+    if energy == 0:
+        return ['the response is identically zero']
+    notes = [f'net area of the response is (near) zero, so the precursor area check is skipped; '
+             f'precursor energy fraction {float(h[:pre] @ h[:pre])/energy:.3g}']
+    tail = h[-max(1, len(h)//16):]
+    fraction = float(tail @ tail)/energy
+    if fraction > WINDOW_TAIL_WARNING:
+        notes.append(f'window tail energy fraction {fraction:.3g} exceeds {WINDOW_TAIL_WARNING:g}: '
+                     'the response may wrap around; lengthen the duration.')
+    return notes
 
 
 def _velocity(velocity, eps_eff):
@@ -114,7 +137,7 @@ def _step(network, output, input_, *, kind, mixed_mode, t20_80, dt, duration, pr
     notes.extend(resampled.notes)
     limit = gaussian_limit(grid.frequency, t20_80)
     impulse = impulse_response(grid, resampled.transfer*limit.spectrum)
-    notes.extend(causality_report(impulse).warnings)
+    notes.extend(_causality_notes(impulse))
     if grid.nyquist < 3/(2*math.pi*limit.sigma):
         notes.append(f'grid Nyquist {grid.nyquist:.6g} Hz is below 3/(2 pi sigma) of the rise; '
                      'reduce dt so the Gaussian edge is resolved')
