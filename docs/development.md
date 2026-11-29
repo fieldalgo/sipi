@@ -30,6 +30,18 @@ to reject missing reference tools instead of skipping those checks.
 `integration/test_geometry_adapters.py`
 checks the versioned geometry contract with the matching simcase reader; run it explicitly.
 
+`tests/docs/test_examples.py` runs every fenced `python` block of README.md and `docs/`
+(English and Korean): the blocks of one page run in order in one namespace, in a fresh
+temporary directory, one case per page. Run it with `PYTHONPATH=src python -m pytest -q
+tests/docs`; it takes about 50 minutes on one Linux core. A Korean page whose code
+matches its English page block for block is not run again. A block that cannot run on
+its own (a fragment that uses names prepared elsewhere, a step after a shell command)
+is marked on the line just before its fence with
+`<!-- example: not run, <reason> -->`, the same in English and Korean. The
+installed-artifact runner copies README.md and `docs/` beside the tests, so in CI the
+examples run once per platform against the installed wheels, in the partitioned
+installed suite; the source suite (`tests/sipi`) does not collect them.
+
 `provenance.json` identifies every file in the original extraction snapshot and its
 upstream SHA-256. That snapshot preserved the numerical implementation and fixtures;
 subsequent commits extend the independent engine. Use the exact commit and wheel
@@ -127,6 +139,20 @@ table is used unless `--sipi-shard-durations=<linux|darwin|win32>` names another
 installed runner, use `--shard-count=24 --shard-index=0`; it copies the plugin and the
 durations tables outside the checkout and still audits all four wheels and clears
 PYTHONPATH.
+
+Until a complete CI run records them, the table entries of `tests/docs/test_examples.py`
+are estimates: the seconds of one local Linux run of each page on one core (about 60
+minutes in all, the longest page 6.2 minutes), multiplied by 1.14 for macOS and 1.30 for
+Windows (the ratio of those tables' totals to Linux). With them the largest recorded part
+is 32/37/42 minutes on Linux/macOS/Windows instead of 30/34/39. Refresh the three tables
+from the first complete run with the examples.
+
+Until a complete CI run records them, the table entries of `tests/docs/test_examples.py`
+are estimates: the seconds of one local Linux run of each page on one core (about 60
+minutes in all, the longest page 6.2 minutes), multiplied by 1.14 for macOS and 1.30 for
+Windows (the ratio of those tables' totals to Linux). With them the largest recorded part
+is 32/37/42 minutes on Linux/macOS/Windows instead of 30/34/39. Refresh the three tables
+from the first complete run with the examples.
 
 Refresh the tables when modules are added or their times change much: download the
 `validation-<os>-<suite>-<i>` artifacts of one complete run

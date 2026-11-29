@@ -92,7 +92,7 @@ def test_the_pages_are_found_and_markers_are_well_formed():
     for page in pages():
         text = (ROOT / page).read_text(encoding='utf-8').splitlines()
         for number, line in enumerate(text):
-            if '<!-- example' in line:
+            if line.lstrip().startswith('<!-- example'):
                 # A marker names its reason and stands just before a Python block.
                 assert MARKER.match(line) and number + 1 < len(text) and FENCE.match(text[number + 1]), \
                     f'{page}:{number + 1}'
