@@ -8,7 +8,7 @@ docstring 원문은 [영문 페이지](../../../../../packages/sipi/api.md)에 �
 이 문서는 `python tools/api_reference.py --write`가 설치된 코드에서 만들므로 직접
 고치지 마세요.
 
-모듈 122개, 이름 313개.
+모듈 126개, 이름 336개.
 
 ## `sipi`
 
@@ -290,7 +290,7 @@ ConductivityProfileDocument(profile, frequency, *, cutoff_rms=8.0)
 cascade_networks(left, right, *, port_names=None)
 ```
 
-함수. 설명: [connection](connection.md).
+함수. 설명: [tdr](tdr.md).
 
 ### `connect_networks`
 
@@ -698,7 +698,7 @@ DesignEvaluation(parameter: 'float', impedance: 'float', stage: 'str') -> None
 GoalMeshSizeLimitError(message, history, *, parameter, stage, cause_type, input_json, material_evaluation_json=None)
 ```
 
-클래스. 설명: [corner_goal](corner_goal.md).
+클래스. 설명: [design](design.md).
 
 ### `GoalSeekError`
 
@@ -711,7 +711,7 @@ GoalSeekError(message, history)
 ### `ImpedanceDesign`
 
 ```text
-ImpedanceDesign(parameter: 'float', target: 'float', impedance: 'float', refined_impedance: 'float', quantity: 'str', document: 'CrossSectionDocument | CornerCrossSectionDocument', history: 'tuple[DesignEvaluation, ...]', material_evaluation_json: 'str | None' = None) -> None
+ImpedanceDesign(parameter: 'float', target: 'float', impedance: 'float', refined_impedance: 'float', quantity: 'str', document: 'CrossSectionDocument | CornerCrossSectionDocument', history: 'tuple[DesignEvaluation, ...]', material_evaluation_json: 'str | None' = None, basis: 'str | None' = None, search_parameter: 'float | None' = None) -> None
 ```
 
 클래스. 설명: [design](design.md).
@@ -719,7 +719,7 @@ ImpedanceDesign(parameter: 'float', target: 'float', impedance: 'float', refined
 ### `seek_impedance`
 
 ```text
-seek_impedance(factory, bounds, target, *, quantity='z0', tolerance=0.1, mesh=None, max_evaluations=40, frequency=None, materials=None, material_factory=None, return_line=False, search_tolerance=None)
+seek_impedance(factory, bounds, target, *, quantity='z0', tolerance=0.1, mesh=None, max_evaluations=40, frequency=None, materials=None, material_factory=None, return_line=False, search_tolerance=None, refinement=None)
 ```
 
 함수. 설명: [design](design.md).
@@ -729,7 +729,7 @@ seek_impedance(factory, bounds, target, *, quantity='z0', tolerance=0.1, mesh=No
 ### `ImpedanceDesignDocument`
 
 ```text
-ImpedanceDesignDocument(template, parameters, *, variable, bounds, target, quantity='z0', tolerance=0.1, max_evaluations=40, mesh=None, fixed_pitch_m=None, fixed_plane_spacing_m=None, frequency=None, materials=None, material_variables=None, search_tolerance=None)
+ImpedanceDesignDocument(template, parameters, *, variable, bounds, target, quantity='z0', tolerance=0.1, max_evaluations=40, mesh=None, fixed_pitch_m=None, fixed_plane_spacing_m=None, frequency=None, materials=None, material_variables=None, search_tolerance=None, refinement=None)
 ```
 
 클래스. 설명: [design](design.md).
@@ -983,6 +983,24 @@ GridPlateCapacitanceDocument(*, pitch, width, height, backside_depth, eps_r, cel
 ```
 
 클래스. 설명: [grid_plate_document](grid_plate_document.md).
+
+## `sipi.group_delay`
+
+### `group_delay`
+
+```text
+group_delay(network, output_port, input_port, *, magnitude_floor=0.0, reference_delay_s=0.0)
+```
+
+함수. 설명: [group_delay](group_delay.md).
+
+### `GroupDelay`
+
+```text
+GroupDelay(frequency: 'np.ndarray', group_delay_s: 'np.ndarray', valid: 'np.ndarray', unwrapped_phase_rad: 'np.ndarray', output_port: 'str', input_port: 'str', magnitude_floor: 'float', reference_delay_s: 'float') -> None
+```
+
+클래스.
 
 ## `sipi.hybrid_parameters`
 
@@ -1356,7 +1374,7 @@ quasistatic_network(parameters, frequency, *, length, R, z_ref=50.0)
 rlgc_network(frequency, *, R, L, G, C, length, z_ref=50.0, names=None)
 ```
 
-함수. 설명: [characteristic](characteristic.md).
+함수. 설명: [tdr](tdr.md).
 
 ## `sipi.network_document`
 
@@ -1375,6 +1393,40 @@ NetworkTransformResult(network: 'LineNetwork', source_network: 'LineNetwork', in
 ```
 
 클래스. 설명: [network_document](network_document.md).
+
+## `sipi.network_repair`
+
+### `diagnose_network`
+
+```text
+diagnose_network(network, *, passivity_tolerance=0.0)
+```
+
+함수. 설명: [network_repair](network_repair.md).
+
+### `NetworkDiagnosis`
+
+```text
+NetworkDiagnosis(frequency: 'np.ndarray', max_singular_value: 'np.ndarray', reciprocity_residual: 'np.ndarray', passivity_tolerance: 'float', record: 'dict') -> None
+```
+
+클래스.
+
+### `NetworkRepair`
+
+```text
+NetworkRepair(original: 'LineNetwork', repaired: 'LineNetwork', changes: 'tuple', before: 'NetworkDiagnosis', after: 'NetworkDiagnosis') -> None
+```
+
+클래스.
+
+### `repair_network`
+
+```text
+repair_network(network, *, dc_method=None, dc_value=None, symmetrize=False, passivity_limit=None)
+```
+
+함수. 설명: [network_repair](network_repair.md).
 
 ## `sipi.norton_startup`
 
@@ -1624,7 +1676,7 @@ circle(center, radius: 'float', n: 'int' = 32) -> 'Circle'
 edge(p0, p1) -> '_Edge'
 ```
 
-함수. 설명: [conductor](conductor.md).
+함수. 설명: [tdr](tdr.md).
 
 ### `IRDropResult`
 
@@ -1648,7 +1700,7 @@ PowerPlane(outline, thickness: 'float', *, conductivity: 'float' = 58000000.0, h
 rectangle_outline(x0: 'float', y0: 'float', x1: 'float', y1: 'float') -> 'np.ndarray'
 ```
 
-함수. 설명: [overview](overview.md).
+함수. 설명: [plane_pair](plane_pair.md).
 
 ### `Sink`
 
@@ -2134,7 +2186,7 @@ asymmetric_coupled_layered_coated_unbacked_coplanar(*, coating_height, coating_e
 asymmetric_coupled_layered_conformal_coated_grounded_coplanar(*, coating_thickness, coating_eps_r, coating_tan_delta=0.0, left_width, right_width, gap, ground_gap, ground_width, lower_height, upper_height, lower_eps_r, upper_eps_r, left_thickness=0.0, right_thickness=0.0, ground_thickness=0.0, lower_tan_delta=0.0, upper_tan_delta=0.0, air_height=None, box_width=None, left_top_width=None, right_top_width=None)
 ```
 
-함수.
+함수. 설명: [web_cost](web_cost.md).
 
 ### `asymmetric_coupled_layered_conformal_coated_microstrip`
 
@@ -2150,7 +2202,7 @@ asymmetric_coupled_layered_conformal_coated_microstrip(*, left_width, right_widt
 asymmetric_coupled_layered_conformal_coated_unbacked_coplanar(*, coating_thickness, coating_eps_r, coating_tan_delta=0.0, left_width, right_width, gap, ground_gap, ground_width, lower_height, upper_height, lower_eps_r, upper_eps_r, left_thickness=0.0, right_thickness=0.0, ground_thickness=0.0, lower_tan_delta=0.0, upper_tan_delta=0.0, air_height=None, lower_air_height=None, box_width=None, left_top_width=None, right_top_width=None)
 ```
 
-함수.
+함수. 설명: [web_cost](web_cost.md).
 
 ### `asymmetric_coupled_layered_coplanar_stripline`
 
@@ -2374,7 +2426,7 @@ coupled_layered_coated_unbacked_coplanar(*, coating_height, coating_eps_r, coati
 coupled_layered_conformal_coated_grounded_coplanar(*, coating_thickness, coating_eps_r, coating_tan_delta=0.0, width, gap, ground_gap, ground_width, lower_height, upper_height, lower_eps_r, upper_eps_r, thickness=0.0, lower_tan_delta=0.0, upper_tan_delta=0.0, air_height=None, box_width=None, top_width=None)
 ```
 
-함수.
+함수. 설명: [web_cost](web_cost.md).
 
 ### `coupled_layered_conformal_coated_microstrip`
 
@@ -2390,7 +2442,7 @@ coupled_layered_conformal_coated_microstrip(*, width, gap, lower_height, upper_h
 coupled_layered_conformal_coated_unbacked_coplanar(*, coating_thickness, coating_eps_r, coating_tan_delta=0.0, width, gap, ground_gap, ground_width, lower_height, upper_height, lower_eps_r, upper_eps_r, thickness=0.0, lower_tan_delta=0.0, upper_tan_delta=0.0, air_height=None, lower_air_height=None, box_width=None, top_width=None)
 ```
 
-함수.
+함수. 설명: [web_cost](web_cost.md).
 
 ### `coupled_layered_coplanar_stripline`
 
@@ -2406,7 +2458,7 @@ coupled_layered_coplanar_stripline(*, width, gap, ground_gap, ground_width, lowe
 coupled_layered_grounded_coplanar(*, width, gap, ground_gap, ground_width, lower_height, upper_height, lower_eps_r, upper_eps_r, thickness=0.0, lower_tan_delta=0.0, upper_tan_delta=0.0, air_height=None, box_width=None, top_width=None)
 ```
 
-함수. 설명: [layered_grounded_coplanar](layered_grounded_coplanar.md).
+함수. 설명: [web_cost](web_cost.md).
 
 ### `coupled_layered_microstrip`
 
@@ -2510,7 +2562,7 @@ layered_coated_unbacked_coplanar(*, coating_height, coating_eps_r, coating_tan_d
 layered_conformal_coated_grounded_coplanar(*, coating_thickness, coating_eps_r, coating_tan_delta=0.0, width, gap, ground_width, lower_height, upper_height, lower_eps_r, upper_eps_r, thickness=0.0, lower_tan_delta=0.0, upper_tan_delta=0.0, air_height=None, box_width=None, top_width=None)
 ```
 
-함수. 설명: [layered_conformal_coplanar](layered_conformal_coplanar.md).
+함수. 설명: [web_cost](web_cost.md).
 
 ### `layered_conformal_coated_microstrip`
 
@@ -2669,6 +2721,146 @@ ThickGridStripCapacitanceDocument(*, pitch, grid_width, trace_width, height, top
 ```
 
 클래스. 설명: [thick_grid_strip_document](thick_grid_strip_document.md).
+
+## `sipi.via`
+
+### `Backdrill`
+
+```text
+Backdrill(depth: 'float', diameter: 'float') -> None
+```
+
+클래스. 설명: [via](via.md).
+
+### `EquivalentRadius`
+
+```text
+EquivalentRadius(radius: 'float', method: 'str', mesh_nodes: 'int' = 0) -> None
+```
+
+클래스.
+
+### `ground_ring_equivalent_radius`
+
+```text
+ground_ring_equivalent_radius(drill_diameter, ring, *, refinement=0, method='auto')
+```
+
+함수. 설명: [via](via.md).
+
+### `GroundViaRing`
+
+```text
+GroundViaRing(count: 'int', ring_radius: 'float', drill_diameter: 'float') -> None
+```
+
+클래스. 설명: [via](via.md).
+
+### `Via`
+
+```text
+Via(metals: 'tuple', dielectrics: 'tuple', drill_diameter: 'float', pads: 'Mapping', antipads: 'Mapping', ground_vias: 'GroundViaRing', entry: 'str', exit: 'str', backdrill: 'Backdrill | None' = None) -> None
+```
+
+클래스. 설명: [via](via.md).
+
+### `ViaCapacitance`
+
+```text
+ViaCapacitance(capacitance: 'float', energy_capacitance: 'float', sections: 'tuple', loss_tangents: 'tuple', mesh_nodes: 'int', coaxial: 'tuple' = (), end_capacitance: 'tuple' = (0.0, 0.0)) -> None
+```
+
+클래스. 설명: [via](via.md).
+
+### `ViaDielectric`
+
+```text
+ViaDielectric(thickness: 'float', eps_r: 'float', tan_delta: 'float' = 0.0) -> None
+```
+
+클래스. 설명: [via](via.md).
+
+### `ViaDocument`
+
+```text
+ViaDocument(via, frequency, *, z_ref=50.0, refinement=0)
+```
+
+클래스. 설명: [via](via.md).
+
+### `ViaMetal`
+
+```text
+ViaMetal(name: 'str', role: 'str') -> None
+```
+
+클래스. 설명: [via](via.md).
+
+### `ViaResult`
+
+```text
+ViaResult(network: 'LineNetwork', sections: 'tuple', capacitance: 'float', energy_capacitance: 'float', equivalent_radius: 'EquivalentRadius', inductance_per_length: 'float', f_max: 'float', f_max_basis: 'tuple', mesh_nodes: 'int', refinement: 'int', end_capacitance: 'tuple' = (0.0, 0.0), warnings: 'tuple' = ()) -> None
+```
+
+클래스. 설명: [via](via.md).
+
+### `ViaSection`
+
+```text
+ViaSection(top: 'float', bottom: 'float', role: 'str', capacitance: 'float', inductance: 'float', loss_tangent: 'float', excess_capacitance: 'float' = 0.0) -> None
+```
+
+클래스. 설명: [via](via.md).
+
+## `sipi.via_pair`
+
+### `DifferentialVia`
+
+```text
+DifferentialVia(metals: 'tuple', dielectrics: 'tuple', drill_diameter: 'float', pads: 'Mapping', antipads: 'Mapping', ground_vias: 'GroundViaRing', entry: 'str', exit: 'str', backdrill: 'Backdrill | None' = None, *, pitch: 'float') -> None
+```
+
+클래스. 설명: [via_pair](via_pair.md).
+
+### `DifferentialViaDocument`
+
+```text
+DifferentialViaDocument(via, frequency, *, z_ref=50.0, refinement=0)
+```
+
+클래스. 설명: [via_pair](via_pair.md).
+
+### `DifferentialViaResult`
+
+```text
+DifferentialViaResult(network: 'LineNetwork', sections: 'tuple', pair_capacitance: 'PairCapacitance', self_radius: 'EquivalentRadius', single_capacitance: 'float', single_energy_capacitance: 'float', f_max: 'float', f_max_basis: 'tuple', mesh_nodes: 'int', refinement: 'int', end_capacitance: 'tuple' = (0.0, 0.0), warnings: 'tuple' = ()) -> None
+```
+
+클래스. 설명: [network_assembly](network_assembly.md).
+
+### `pair_capacitance_2d`
+
+```text
+pair_capacitance_2d(drill_diameter, pitch, ring, *, refinement=0)
+```
+
+함수.
+
+### `PairCapacitance`
+
+```text
+PairCapacitance(matrix: 'np.ndarray', asymmetry: 'float', mesh_nodes: 'int') -> None
+```
+
+클래스.
+
+### `PairSection`
+
+```text
+PairSection(top: 'float', bottom: 'float', role: 'str', capacitance: 'np.ndarray', inductance_per_length: 'np.ndarray', loss_tangent: 'float', excess_capacitance: 'float', odd_impedance: 'float', even_impedance: 'float') -> None
+```
+
+클래스.
 
 ## `sipi.volume_grid_pair`
 
