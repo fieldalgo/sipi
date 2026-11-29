@@ -10,6 +10,7 @@ is requested, and it adds one larger solve.
 sipi run section.json --diagnostic accuracy
 ```
 
+<!-- example: not run, fragment, text is the JSON text of a saved section and document a prepared section document -->
 ```python
 from sipi.execution import execute_saved
 out = execute_saved(text, diagnostics=['accuracy'])

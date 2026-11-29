@@ -167,6 +167,7 @@ C·G·외부 L은 도체 전체 선로와 같은 유전체 메시에서 나옵�
 메시에서 P1 부피 메시 면 비중은 다릅니다(윗면 34.4%, 옆면 15.6%). P1 전류는 모서리 근처에서
 느리게 수렴하기 때문입니다([도체 손실](conductor.md)).
 
+<!-- example: not run, fragment, stripline_geometry is a two-ground stripline section prepared elsewhere -->
 ```python
 rough = dict(conductivity=58e6, relative_permeability=1.,
              roughness=dict(kind='cannonball-huray', rz_10point_m=5e-6))

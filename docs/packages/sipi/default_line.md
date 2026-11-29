@@ -201,6 +201,7 @@ in the two-ground face tests. At this section's template mesh the P1
 volume-mesh face shares differ (top 34.4%, sides 15.6%), because P1 currents
 converge slowly near corners ([conductor loss](conductor.md)).
 
+<!-- example: not run, fragment, stripline_geometry is a two-ground stripline section prepared elsewhere -->
 ```python
 rough = dict(conductivity=58e6, relative_permeability=1.,
              roughness=dict(kind='cannonball-huray', rz_10point_m=5e-6))

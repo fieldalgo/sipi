@@ -11,6 +11,7 @@ attenuation α in Np/m and dB/m, and εeff(f) = (βc/ω)². The launches (connec
 pads, vias) and the line impedance do not have to be known. The API is
 experimental: names and returned fields can still change.
 
+<!-- example: not run, fragment, needs measured line_25mm.s2p, line_75mm.s2p and line_150mm.s2p files -->
 ```python
 from pathlib import Path
 from sipi.touchstone import loads_touchstone
