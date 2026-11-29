@@ -35,7 +35,8 @@
   `c_far`).
 - `rise`: `kind` `gaussian`과 `t20_80_s`.
 - `time_domain`: `dt_s`, `duration_s`, `pre_time_s`(< duration), `dc`(`given`은 0 Hz 표본 필요,
-  `extrapolate`는 0 Hz 없는 자료 필요), [0, 1) 범위의 `band_taper`.
+  `extrapolate`는 0 Hz 없는 자료 필요, `model`은 중첩 모델을 0 Hz에서 평가;
+  [`dc` 고르기](eye_document.md#dc-고르기)), [0, 1) 범위의 `band_taper`.
 - `distance`: `null` 또는 `velocity_m_per_s`·`eps_eff` 중 정확히 하나.
 - `layer_peeling`(선택, TDR만): `{"peel_until_s": t}`이면 `peeled_impedance_ohms`를 더합니다. 층 수는 계산
   전에 확인하며, 이 필드가 없는 문서는 바이트가 그대로입니다.

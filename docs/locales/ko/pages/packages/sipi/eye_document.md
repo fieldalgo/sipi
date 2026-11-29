@@ -35,7 +35,7 @@
 | | `dfe` | `null` 또는 `{"taps": n, "phase": "main-cursor"}`, 가중치는 주 커서 위상의 post 커서 | `dfe_taps` |
 | `time_domain` | `window_ui`, `pre_ui` | 변환 주기와 t = 0 이전 부분[UI] | `TimeGrid` |
 | | `post_cursors` | 사용할 post 커서 0..1000 | `post_cursors` |
-| | `dc` | 데이터에 0 Hz가 있으면 `"given"`, 없으면 `"extrapolate"` | `dc` |
+| | `dc` | 데이터에 0 Hz가 있으면 `"given"`, 없으면 `"extrapolate"`, 중첩 모델을 0 Hz에서 평가하려면 `"model"`([`dc` 고르기](#dc-고르기)) | `dc` |
 | | `band_taper` | 데이터 대역의 raised-cosine 비율 [0, 1) | `band_taper` |
 | | `causality`, `passivity` | `"report"`만, 보정 없음 | |
 | `analysis` | `bit_eye` | `null` 또는 `{"voltage_bins": 2..1024, "block_bits"}` | `bit_eye` |

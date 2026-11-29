@@ -548,6 +548,9 @@ def test_field_solved_pair_runs_end_to_end():
     assert out['status'] == 'complete' and d['max_abs_scd21'] is not None
     assert d['passivity_max_sigma'] <= 1 and any('data spacing' in n for n in d['notes'])
     assert out['result']['bit_eye']['height_v'] > 0
+    # Surface-impedance copper has no DC: the extrapolation note names the alternatives.
+    from sipi.model_dc import SURFACE_DC_NOTE
+    assert d['dc_method'] == 'extrapolate' and SURFACE_DC_NOTE in d['notes']
 
 
 def test_nested_field_line_still_counts_against_max_evaluations(monkeypatch):
