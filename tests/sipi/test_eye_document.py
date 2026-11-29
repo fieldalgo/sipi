@@ -240,6 +240,31 @@ def test_band_edge_ringing_is_reported():
     assert not any('band edge' in w for w in result['warnings'])
 
 
+def test_extrapolated_band_is_a_warning_with_unchanged_values():
+    # Data from 50 MHz at 10 Gb/s: f0 T = 0.005, no warning. The same pair from
+    # 2 GHz (f0 T = 0.2): one added warning; with the threshold made infinite
+    # the result is otherwise identical, value for value.
+    import sipi.eye_engine as engine
+    base = execute_saved(document().dumps())['result']['diagnostics']
+    assert not any('data start at' in w for w in base['warnings'] + base['notes'])
+    late = EyeDocument(dict(network(), frequency_hz=FREQUENCY[39:]), **fields()).dumps()
+    warned = execute_saved(late)['result']
+    original = engine.EXTRAPOLATED_BAND_WARNING
+    try:
+        engine.EXTRAPOLATED_BAND_WARNING = np.inf
+        plain = execute_saved(late)['result']
+    finally:
+        engine.EXTRAPOLATED_BAND_WARNING = original
+    added = [w for w in warned['diagnostics']['warnings'] if w.startswith('data start at 2e+09 Hz')]
+    assert len(added) == 1 and 'bandpass data cannot represent a baseband channel' in added[0]
+    for key in ('warnings', 'notes'):
+        rest = [w for w in warned['diagnostics'][key] if not w.startswith('data start at')]
+        assert rest == plain['diagnostics'][key]
+    warned['diagnostics'].pop('warnings'), warned['diagnostics'].pop('notes')
+    plain['diagnostics'].pop('warnings'), plain['diagnostics'].pop('notes')
+    assert json.dumps(warned, sort_keys=True) == json.dumps(plain, sort_keys=True)
+
+
 def pam4_fields(inner=1/3, **changes):
     data = fields(**changes)
     data['signal'] = dict(data['signal'], modulation='pam4', pam4=dict(inner_level=inner))

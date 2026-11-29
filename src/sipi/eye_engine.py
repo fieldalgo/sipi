@@ -26,7 +26,8 @@ __all__ = ['TimeGrid', 'TerminatedTransfer', 'terminated_transfer', 'network_inp
            'ResampledTransfer', 'resample_transfer', 'TimeResponse', 'impulse_response',
            'pulse_response', 'CausalityReport', 'causality_report',
            'ModeConversion', 'mode_conversion',
-           'PRECURSOR_AREA_WARNING', 'WINDOW_TAIL_WARNING', 'PASSIVITY_WARNING']
+           'PRECURSOR_AREA_WARNING', 'WINDOW_TAIL_WARNING', 'PASSIVITY_WARNING',
+           'EXTRAPOLATED_BAND_WARNING', 'extrapolated_band_message']
 
 # A Gaussian with 20-80 % rise t has sigma = t/(2*z80), z80 = Phi^-1(0.8).
 _Z80 = 0.8416212335729143
@@ -40,6 +41,15 @@ PRECURSOR_AREA_WARNING = 1e-4
 WINDOW_TAIL_WARNING = 1e-8
 # sigma_max(S) above 1 + this is reported as not passive.
 PASSIVITY_WARNING = 1e-9
+# Extrapolated data gap [0, f0] wider than this fraction of the symbol rate
+# (f0 * unit interval); a random symbol stream has about 2 f0 T of its power
+# below f0. Linear DC extrapolation changed the pulse of a mismatched lossy
+# line (100 ohm ends, R 20 ohm/m) by 6.9e-4 of its peak at f0 T = 0.0125,
+# 1.4e-3 at 0.02, 6.5e-3 at 0.03 and 2.7e-2 at 0.05 (a matched line: < 3e-7).
+# Existing cases start at f0 T <= 0.0125 (field solves from 0.2 GHz at
+# 16 Gb/s) except one field pair at 0.1; the bundled scikit-rf examples sit at
+# 0.4 (1-10 GHz data, 2.5 Gb/s) and 1.5 (75-110 GHz waveguide, 50 Gb/s).
+EXTRAPOLATED_BAND_WARNING = 2e-2
 
 
 def _readonly(value, dtype=float):
@@ -279,6 +289,17 @@ class ResampledTransfer:
     notes: tuple[str, ...]
 
 
+def extrapolated_band_message(first_frequency, unit_interval):
+    """The note for data starting at ``first_frequency`` [Hz] above
+    ``EXTRAPOLATED_BAND_WARNING`` of the symbol rate, else None."""
+    f0 = float(first_frequency)
+    if f0*unit_interval <= EXTRAPOLATED_BAND_WARNING:
+        return None
+    return (f'data start at {f0:.6g} Hz ({f0*unit_interval:.3g} of the symbol rate): '
+            f'[0, {f0:.6g}] Hz is extrapolated, not measured; bandpass data cannot '
+            'represent a baseband channel')
+
+
 def resample_transfer(frequency, transfer, grid: TimeGrid, *, dc,
                       band_taper=0.1) -> ResampledTransfer:
     """Move sampled H(f) onto a time grid's FFT frequencies.
@@ -297,7 +318,9 @@ def resample_transfer(frequency, transfer, grid: TimeGrid, *, dc,
 
     The data band cannot be extended; out-of-band energy is not invented.
     A note also says when the grid period is shorter than 1/(data spacing),
-    where slowly decaying tails can wrap around the window.
+    where slowly decaying tails can wrap around the window, and when
+    extrapolated data start above ``EXTRAPOLATED_BAND_WARNING`` of the symbol
+    rate (bandpass data cannot represent a baseband channel).
     """
     f = _real('frequency', frequency)
     if f.ndim != 1 or len(f) < 2 or np.any(f < 0) or np.any(np.diff(f) <= 0):
@@ -340,6 +363,8 @@ def resample_transfer(frequency, transfer, grid: TimeGrid, *, dc,
         dc_value = float(np.copysign(max(m0-(m1-m0)*f[0]/(f[1]-f[0]), 0.), removed[0].real))
         notes.append(f'DC extrapolated to {dc_value:.6g} from the first samples at '
                      f'{f[0]:.6g} and {f[1]:.6g} Hz')
+        if extrapolated_band_message(f[0], grid.unit_interval):
+            notes.append(extrapolated_band_message(f[0], grid.unit_interval))
         fx, rx = np.concatenate(([0.], f)), np.concatenate(([dc_value], removed))
     target = grid.frequency
     out = (np.interp(target, fx, rx.real, right=0)

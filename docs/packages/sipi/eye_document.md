@@ -131,6 +131,12 @@ rings through the window: a 30 ps Gaussian cut at 20 GHz left 0.16-0.18 and
 1.5e-8 of the energy in the window tail, against 5e-25 for the same pair on
 the grid and 8.8e-7 with data to 50 GHz.
 
+With `dc: "extrapolate"`, data whose first frequency f0 exceeds 0.02 of the
+symbol rate (`EXTRAPOLATED_BAND_WARNING`) add a warning that [0, f0] is
+extrapolated, not measured, and that bandpass data cannot represent a
+baseband channel. Nothing else in the result changes. The threshold and its
+measurements are on the [engine page](eye_engine.md).
+
 ## Example
 
 ```python
@@ -270,7 +276,7 @@ decision. Assessment for that decision:
   `ctle_spectrum`, `EyeMask`, and the `sipi.eye/1` field set and result
   keys.
 - **Likely to change:** the warning thresholds (`PRECURSOR_AREA_WARNING`,
-  `WINDOW_TAIL_WARNING`, `BAND_EDGE_WARNING`) as more measured channels are
+  `WINDOW_TAIL_WARNING`, `BAND_EDGE_WARNING`, `EXTRAPOLATED_BAND_WARNING`) as more measured channels are
   seen; `isi_oversample` default; `AsyncAggressor` bit-eye interpolation
   (linear, second order); `search_equalization`'s callable interface;
   `edge_jitter_waveform` taking jitter in UI only; the result dataclasses'
