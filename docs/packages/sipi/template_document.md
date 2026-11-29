@@ -111,7 +111,7 @@ rule or a null box parameter. Existing version 1 documents load and give the
 same results; pass `schema='sipi.template-section/1'` to create one. Version 1
 keeps its four fields and builds v1 boxes whatever `sipi.templates.box_rule`
 says; the frozen 42-case fixture is unchanged. Shared execution accepts both
-versions; a `sipi.quasistatic-line/1` document nests version 1 only. The
+versions, and a `sipi.quasistatic-line/1` document nests either one. The
 workbench still creates and opens version 1 documents with v1 boxes.
 
 ```python
