@@ -157,6 +157,14 @@ of a resonance by a fraction of its width shows in full, which is why the
 largest error (3.5 % on Z11 with the default mesh, at the 285 MHz minimum) is
 far above the median (0.009 %).
 
+Scaled by the largest |Z| of the sweep instead (max |ΔZ| / max |Z|), the same
+comparison is far smaller, because the peaks then set the scale. On a 50 × 40 mm
+pair (eps_r 4.3, constant tan delta 0.02, three 1 mm ports, 120 frequencies from
+1 MHz to 3 GHz, not part of the test suite) this measure gave Z21 6.9e-5 and
+Z11 8.5e-5 on the default mesh (4942 nodes), and Z21 4.9e-6, 1.0e-6, 2.4e-7 and
+Z11 5.4e-5, 1.4e-5, 4.0e-6 on meshes of 4615, 18230 and 72362 nodes (far_size 1,
+0.5, 0.25 mm; edge_size a quarter of that; grade 0.2, 0.1, 0.05).
+
 ## Limits
 
 - One plane pair with one homogeneous dielectric; no vias, no other layers, no
