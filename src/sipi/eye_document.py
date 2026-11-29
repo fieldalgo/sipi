@@ -23,6 +23,7 @@ import numpy as np
 
 from ._validation import _keys, _unique_object, _json_copy, _integer, _reject_number, _float
 from .circuit_document import _GATED, _network_input
+from .model_dc import with_dc_sample, has_surface_conductor, SURFACE_DC_NOTE
 from .network import LineNetwork
 from .eye_engine import (TimeGrid, terminated_transfer, resample_transfer, gaussian_limit,
                          impulse_response, pulse_response, network_diagnostics,
@@ -43,6 +44,11 @@ MAX_WAVEFORM_SAMPLES = MAX_BITS*32
 MAX_SECONDS = 3600.
 _PRBS_ORDERS = (7, 9, 11, 15, 20, 23, 31)
 _FIELD_KINDS = ('transmission-line', 'volume-line')
+
+
+def _engine_dc(mode):
+    """'model' feeds the engine the model's own 0 Hz sample, as given."""
+    return 'given' if mode == 'model' else mode
 
 
 def _needs_fields(value):
@@ -246,7 +252,7 @@ class EyeDocument:
                            pre_ui=_integer('pre_ui', d['pre_ui'], 0),
                            post_cursors=_integer('post_cursors', d['post_cursors'], 0,
                                                  MAX_POST_CURSORS),
-                           dc=_choice(d['dc'], ('given', 'extrapolate'), 'dc'),
+                           dc=_choice(d['dc'], ('given', 'extrapolate', 'model'), 'dc'),
                            band_taper=_real(d['band_taper'], 'band_taper', low=0, high=1,
                                             high_open=True),
                            causality=_choice(d['causality'], ('report',), 'causality'),
@@ -255,7 +261,12 @@ class EyeDocument:
             raise ValueError('pre_ui must be smaller than window_ui')
         if rx['dfe'] is not None and rx['dfe']['taps'] > time_domain['post_cursors']:
             raise ValueError('rx dfe taps exceed post_cursors')
-        if (time_domain['dc'] == 'given') != (frequency[0] == 0):
+        model_network = None
+        if time_domain['dc'] == 'model':
+            # The nested model is evaluated at 0 Hz too; refused here when it has no DC.
+            model_network, decoded = with_dc_sample(network, admit=_GATED)
+            frequency = np.asarray(decoded[2], dtype=float)
+        elif (time_domain['dc'] == 'given') != (frequency[0] == 0):
             raise ValueError("dc must be 'given' when the network has a 0 Hz sample and "
                              "'extrapolate' when it does not")
         if len(frequency) < 2:
@@ -361,6 +372,7 @@ class EyeDocument:
                           time_domain=time_domain, analysis=analysis, budgets=budgets)
         self._frequency = frequency
         self._ports = ports
+        self._model_network = model_network
 
     @property
     def frequency(self):
@@ -407,7 +419,8 @@ class EyeDocument:
                 raise EyeCancelled(f'eye calculation exceeded max_seconds = {limit:g}')
             return left
 
-        source = _network_input(data['network'], admit=_GATED)[0]
+        source = _network_input(self._model_network if self._model_network is not None
+                                else data['network'], admit=_GATED)[0]
         if isinstance(source, LineNetwork):
             network, extraction = source, None
         else:
@@ -432,7 +445,7 @@ class EyeDocument:
             transfer = terminated_transfer(network, drive=drive, observe=link['observe'],
                                            terminations=link['terminations_ohms'])
             resampled = resample_transfer(network.frequency, transfer.transfer, grid,
-                                          dc=td['dc'], band_taper=td['band_taper'])
+                                          dc=_engine_dc(td['dc']), band_taper=td['band_taper'])
             spectrum = resampled.transfer*shaping
             if resampled.data_band < grid.nyquist:
                 edge = min(np.searchsorted(f, resampled.data_band*(1-td['band_taper'])), len(f)-1)
@@ -500,7 +513,7 @@ class EyeDocument:
                           data['time_domain'], data['link'])
         transfer = terminated_transfer(network, drive=link['drive'], observe=link['observe'],
                                        terminations=link['terminations_ohms'])
-        base = resample_transfer(network.frequency, transfer.transfer, grid, dc=td['dc'],
+        base = resample_transfer(network.frequency, transfer.transfer, grid, dc=_engine_dc(td['dc']),
                                  band_taper=td['band_taper']).transfer
         current = data['tx']['ffe'] or dict(taps=[1.], main=0)
 
@@ -555,7 +568,7 @@ class EyeDocument:
             index, levels = bits.astype(np.int8), np.array([-1., 1.])
         n = len(index)
         grid = TimeGrid.from_bit_rate(s['bit_rate_bps'], s['samples_per_ui'], n, 0)
-        spectrum = resample_transfer(network.frequency, transfer.transfer, grid, dc=td['dc'],
+        spectrum = resample_transfer(network.frequency, transfer.transfer, grid, dc=_engine_dc(td['dc']),
                                      band_taper=td['band_taper']).transfer*shaping_of(grid)
         amplitude = s['swing_v']/2
         symbols = amplitude*levels[index]
@@ -585,7 +598,7 @@ class EyeDocument:
                 continue
             h = terminated_transfer(network, drive=item['drive'], observe=link['observe'],
                                     terminations=link['terminations_ohms'])
-            agg_spectrum = resample_transfer(network.frequency, h.transfer, grid, dc=td['dc'],
+            agg_spectrum = resample_transfer(network.frequency, h.transfer, grid, dc=_engine_dc(td['dc']),
                                              band_taper=td['band_taper']).transfer*shaping_of(grid)
             agg_bits = _pattern_bits(item['pattern'])
             agg_index = pam4_symbols(agg_bits) if pam4 else agg_bits.astype(np.int8)
@@ -608,7 +621,7 @@ def _aggressor_pulse(network, data, drive, grid):
     link, td, ffe = data['link'], data['time_domain'], data['tx']['ffe']
     h = terminated_transfer(network, drive=drive, observe=link['observe'],
                             terminations=link['terminations_ohms'])
-    resampled = resample_transfer(network.frequency, h.transfer, grid, dc=td['dc'],
+    resampled = resample_transfer(network.frequency, h.transfer, grid, dc=_engine_dc(td['dc']),
                                   band_taper=td['band_taper'])
     pulse = pulse_response(grid, resampled.transfer*_shaping(data, grid))
     return pulse if ffe is None else tx_ffe(pulse, ffe['taps'], ffe['main'])
@@ -692,6 +705,13 @@ class EyeResult:
     def to_dict(self):
         g, r, c, n = self.grid, self.resampled, self.causality, self.network_diagnostics
         warnings = list(n.warnings)+list(c.warnings)
+        saved = json.loads(self.input_json)
+        dc_method, notes = r.dc_method, list(r.notes)
+        if saved['time_domain']['dc'] == 'model':
+            dc_method = 'model'
+            notes.insert(0, 'DC from the network model evaluated at 0 Hz')
+        elif r.dc_method == 'extrapolate' and has_surface_conductor(saved['network']):
+            notes.append(SURFACE_DC_NOTE)
         if self.band_edge_fraction > BAND_EDGE_WARNING:
             warnings.append(f'the shaped transfer is still {self.band_edge_fraction:.3g} of its '
                             f'maximum where the data band ends ({r.data_band:.6g} Hz): the band '
@@ -702,7 +722,7 @@ class EyeResult:
                 warnings.append(gap+'.')
         diagnostics = dict(
             passivity_max_sigma=n.passivity_max_sigma, reciprocity_max=n.reciprocity_max,
-            dc_value=r.dc_value, dc_method=r.dc_method, fitted_delay_s=r.fitted_delay,
+            dc_value=r.dc_value, dc_method=dc_method, fitted_delay_s=r.fitted_delay,
             data_band_hz=r.data_band, nyquist_hz=r.nyquist,
             band_edge_fraction=self.band_edge_fraction,
             precursor_energy_fraction=c.precursor_energy_fraction,
@@ -711,7 +731,7 @@ class EyeResult:
             terminal_condition_max=float(np.max(self.transfer.condition_number)),
             max_abs_scd21=None if self.mode_conversion is None else self.mode_conversion.max_abs_scd21,
             max_abs_sdc21=None if self.mode_conversion is None else self.mode_conversion.max_abs_sdc21,
-            corrections_applied=[], notes=list(r.notes), warnings=warnings)
+            corrections_applied=[], notes=notes, warnings=warnings)
 
         def metrics(m):
             return dict(phase_ui=_list(m.phase), heights_v=_list(m.heights),

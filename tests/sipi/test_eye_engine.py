@@ -175,6 +175,28 @@ def test_even_dc_extrapolation_of_reflection_and_transmission(z, R, length, meas
         assert not any('unreliable' in n for n in resampled.notes)
 
 
+def test_sqrt_f_resistance_needs_the_model_dc_sample():
+    # R = R0 + Rs sqrt(f) (with equal internal reactance) has no even
+    # expansion at 0 Hz: from 10 MHz data the extrapolated S21 DC misses the
+    # closed form by 4.0e-3 and the unreliable note appears, while the model's
+    # own 0 Hz sample (what dc 'model' supplies) is exact by construction.
+    l, z0, R0, Rs = .15, 50., 4., 1e-3
+    def s21(f):
+        w = 2*np.pi*f
+        Z = R0+Rs*np.sqrt(f)*(1+1j)+1j*w*250e-9
+        Y = 1j*w*100e-12+1e-12
+        g, zc = np.sqrt(Z*Y), np.sqrt(Z/Y)
+        A, B, C = np.cosh(g*l), zc*np.sinh(g*l), np.sinh(g*l)/zc
+        return 2/(2*A+B/z0+C*z0)
+    f = np.arange(1, 2001)*10e6
+    exact = 2*z0/(R0*l+2*z0)
+    extrapolated = resample_transfer(f, s21(f), grid(), dc='extrapolate')
+    assert abs(extrapolated.dc_value-exact) == pytest.approx(4.0e-3, rel=.05)
+    assert any(n.startswith('DC extrapolation is unreliable') for n in extrapolated.notes)
+    model = resample_transfer(np.r_[0., f], np.r_[exact, s21(f)], grid(), dc='given')
+    assert model.dc_value == pytest.approx(exact, abs=1e-15)
+
+
 def test_dc_extrapolation_spread_note_and_clip():
     # Samples 1-2 give DC 1.1333 and samples 2-3 a value 1.17 away: noted and
     # clipped to max(1, max |H|) = 1.
