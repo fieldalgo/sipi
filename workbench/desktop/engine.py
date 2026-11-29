@@ -276,53 +276,67 @@ def comparison_controls(text):
                 max_evaluations=128, diagnostics=[])
 
 
-def comparison(request):
-    """Build, run and open saved measured-versus-model comparisons; the engine does every step.
+def saved_input(request, schema, document_class, *, cancel_seconds=None):
+    """Build, run and open one saved schema in the browser; the engine does every step.
 
-    comparison-document: canonical document text for a document object (no evaluation).
-    comparison-run: the `sipi run` receipt of a document text (same request identity
-    as `sipi run FILE` with the returned controls).
-    comparison-open: a saved comparison document, or a receipt of one (checked, not rerun).
+    <kind>-document: canonical document text for a document object (no evaluation).
+    <kind>-run: the `sipi run` receipt of a document text (same request identity as
+    `sipi run FILE` with the returned controls).
+    <kind>-open: a saved document, or a receipt of one (checked, not rerun).
     """
-    from sipi.network_comparison import NetworkComparisonDocument
     from sipi.execution_request import SavedExecutionRequest
-    action = request['action']
-    if action == 'comparison-document':
+    step = request['action'].rsplit('-', 1)[1]
+    if step == 'document':
         if set(request) != {'action', 'document'} or not isinstance(request['document'], dict):
-            raise ValueError('A comparison document request needs only the document object.')
-        doc = NetworkComparisonDocument.from_dict(request['document'])
+            raise ValueError('A document request needs only the document object.')
+        doc = document_class.from_dict(request['document'])
         text = doc.dumps()
         return {'engine': engine_info(), 'document_text': text, 'document': doc.to_dict(), 'controls': comparison_controls(text)}
     if set(request) != {'action', 'text'} or not isinstance(request['text'], str):
-        raise ValueError('This comparison request needs only raw text.')
+        raise ValueError('This request needs only raw text.')
     text = request['text']
-    if len(text.encode('utf-8')) > COMPARISON_MAX_BYTES:
-        raise ValueError('Comparison files must be UTF-8 text up to 8 MiB.')
+    if len(text.encode('utf-8')) > COMPARISON_MAX_BYTES + 4*1024*1024:
+        raise ValueError('Saved files must be UTF-8 text up to 12 MiB.')
     def reject(value):
         raise ValueError(f'invalid JSON constant: {value}')
     data = json.loads(text, parse_constant=reject)
-    schema = data.get('schema') if isinstance(data, dict) else None
-    if action == 'comparison-run':
-        if schema != COMPARISON_SCHEMA:
-            raise ValueError('Choose a sipi.network-comparison/1 document.')
+    found = data.get('schema') if isinstance(data, dict) else None
+    if step == 'run':
+        if found != schema:
+            raise ValueError(f'Choose a {schema} document.')
         prepared = SavedExecutionRequest(text, **comparison_controls(text))
         receipt = prepared.run()
         return {'engine': engine_info(), 'receipt': receipt,
                 'receipt_text': json.dumps(receipt, sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False) + '\n',
                 'document_text': prepared.input_json}
-    if action != 'comparison-open':
-        raise ValueError('Unknown comparison action.')
-    if schema == COMPARISON_SCHEMA:
-        doc = NetworkComparisonDocument.loads(text)
+    if step != 'open':
+        raise ValueError('Unknown saved-input action.')
+    if found == schema:
+        doc = document_class.loads(text)
         return {'engine': engine_info(), 'kind': 'document', 'document_text': doc.dumps(), 'document': doc.to_dict()}
-    if schema == 'sipi.execution-receipt/1':
+    if found == 'sipi.execution-receipt/1':
         opened = receipt_open({'action': 'receipt-open', 'text': text}, max_bytes=COMPARISON_MAX_BYTES + 4*1024*1024)
-        if opened['input_schema'] != COMPARISON_SCHEMA:
-            raise ValueError('This receipt is not for a sipi.network-comparison/1 input.')
-        doc = NetworkComparisonDocument.from_dict(opened['input'])
+        if opened['input_schema'] != schema:
+            raise ValueError(f'This receipt is not for a {schema} input.')
+        doc = document_class.from_dict(opened['input'])
         return {**opened, 'kind': 'receipt', 'document_text': doc.dumps(), 'document': doc.to_dict()}
-    raise ValueError('Choose a sipi.network-comparison/1 document or a receipt of one.')
+    raise ValueError(f'Choose a {schema} document or a receipt of one.')
 
+
+def comparison(request):
+    """Measured-versus-model comparison (sipi.network-comparison/1): document, run, open."""
+    from sipi.network_comparison import NetworkComparisonDocument
+    if request.get('action') not in ('comparison-document', 'comparison-run', 'comparison-open'):
+        raise ValueError('Unknown comparison action.')
+    return saved_input(request, COMPARISON_SCHEMA, NetworkComparisonDocument)
+
+
+def eye(request):
+    """Saved NRZ eye analysis (sipi.eye/1): document, run (its own max_seconds budget), open."""
+    from sipi.eye_document import EyeDocument
+    if request.get('action') not in ('eye-document', 'eye-run', 'eye-open'):
+        raise ValueError('Unknown eye action.')
+    return saved_input(request, 'sipi.eye/1', EyeDocument)
 
 def engine_info():
     out = {'sipi': sipi.__version__}
@@ -801,6 +815,8 @@ def execute(request, *, record_provider=None):
         return network_group_delay(request)
     if action in ('comparison-document', 'comparison-run', 'comparison-open'):
         return comparison(request)
+    if action in ('eye-document', 'eye-run', 'eye-open'):
+        return eye(request)
     if action == 'receipt-open':
         return receipt_open(request)
     if action == 'catalog':

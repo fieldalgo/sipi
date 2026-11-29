@@ -1,0 +1,102 @@
+"""Eye analysis (sipi.eye/1) through the workbench adapter.
+
+No field solve (RLGC and Touchstone channels), about 5 s. The adapter adds no
+numerics: an eye run is the `sipi run` receipt of the same document, a channel
+passed as the engine's own Touchstone text gives the same eye as the network it
+was written from, and the engine's time budget stops a run with EyeCancelled.
+"""
+import json
+from pathlib import Path
+import sys
+
+import numpy as np
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'desktop'))
+from engine import execute  # noqa: E402
+from sipi import cli, rlgc_network  # noqa: E402
+from sipi.eye_document import EyeDocument  # noqa: E402
+
+F = (np.arange(0, 401)*50e6).tolist()   # 0 Hz to 20 GHz
+LINE = dict(R=[[8.]], L=[[300e-9]], G=[[1e-3]], C=[[110e-12]])
+
+
+def rlgc():
+    return dict(kind='rlgc', frequency_hz=F, length_m=.1, reference_ohms=50., names=['s'], **LINE)
+
+
+def document(network=None, **changes):
+    doc = dict(schema='sipi.eye/1', network=network or rlgc(),
+               signal=dict(bit_rate_bps=10e9, modulation='nrz', samples_per_ui=16, pattern=dict(kind='prbs', order=7, bits=None), swing_v=.8),
+               link=dict(drive={'near:s': 1.}, observe={'far:s': 1.}, terminations_ohms={'near:s': 50., 'far:s': 50.}, aggressors=[]),
+               tx=dict(model='builtin', rise=dict(kind='gaussian', t20_80_s=30e-12), ffe=None),
+               rx=dict(ctle=None, dfe=dict(taps=2, phase='main-cursor')),
+               time_domain=dict(window_ui=64, pre_ui=4, post_cursors=50, dc='given', band_taper=.1, causality='report', passivity='report'),
+               analysis=dict(bit_eye=dict(voltage_bins=64, block_bits=4096),
+                             statistical_eye=dict(target_ber=1e-12, noise_sigma_v=1e-3, rj_ui=.01, dj_ui=.05, sj_ui=0., voltage_bins=128, isi_oversample=16)),
+               budgets=dict(max_waveform_samples=2**20, max_seconds=30.))
+    doc.update(changes)
+    return doc
+
+
+def run(doc):
+    text = execute(dict(action='eye-document', document=doc))['document_text']
+    return text, execute(dict(action='eye-run', text=text))
+
+
+def test_an_eye_run_is_the_cli_receipt_of_the_same_document(tmp_path):
+    built = execute(dict(action='eye-document', document=document()))
+    assert built['document_text'] == EyeDocument.from_dict(document()).dumps()
+    assert built['controls'] == dict(max_input_bytes=262144, max_evaluations=128, diagnostics=[])
+    reply = execute(dict(action='eye-run', text=built['document_text']))
+    assert reply['receipt']['execution']['status'] == 'complete'
+    source, out = tmp_path / 'eye.json', tmp_path / 'r.json'
+    source.write_text(built['document_text'], encoding='utf-8')
+    assert cli.main(['run', str(source), '--output', str(out)]) == 0
+    assert out.read_text(encoding='utf-8') == reply['receipt_text']
+    result = reply['receipt']['execution']['result']
+    assert {'pulse', 'peak_distortion', 'bit_eye', 'statistical_eye', 'diagnostics'} <= result.keys()
+    assert np.shape(result['statistical_eye']['ber']) == (32, 128) and np.shape(result['bit_eye']['histogram']) == (32, 64)
+
+
+def test_a_channel_as_engine_touchstone_text_gives_the_same_eye():
+    # Module 3 receives lines and cascades as the engine's own Touchstone text.
+    net = rlgc_network(F, length=.1, names=['s'], **LINE)
+    view = execute(dict(action='network-view', source={'network': dict(frequency_hz=net.frequency.tolist(), port_names=list(net.port_names),
+                        reference_ohms=net.z_ref.tolist(), s=dict(real=net.s.real.tolist(), imag=net.s.imag.tolist()))}))
+    touchstone = dict(kind='touchstone', text=view['touchstone'], ports=2, port_names=['near:s', 'far:s'])
+    _, from_rlgc = run(document())
+    _, from_text = run(document(touchstone))
+    a, b = from_rlgc['receipt']['execution']['result'], from_text['receipt']['execution']['result']
+    for key in ('peak_distortion', 'bit_eye', 'statistical_eye'):
+        assert a[key]['height_v'] == b[key]['height_v'] and a[key]['width_ui'] == b[key]['width_ui'], key
+    assert a['statistical_eye']['ber'] == b['statistical_eye']['ber']
+
+
+def test_eye_files_and_receipts_reopen_and_edits_are_reported():
+    text, reply = run(document())
+    opened = execute(dict(action='eye-open', text=text))
+    assert opened['kind'] == 'document' and opened['document_text'] == text
+    opened = execute(dict(action='eye-open', text=reply['receipt_text']))
+    assert opened['kind'] == 'receipt' and opened['consistent'] is True and opened['document_text'] == text
+    edited = json.loads(reply['receipt_text']); edited['request']['input']['signal']['swing_v'] = 1.0
+    assert execute(dict(action='eye-open', text=json.dumps(edited)))['consistent'] is False
+    with pytest.raises(ValueError, match='sipi.eye/1'):
+        execute(dict(action='eye-open', text=json.dumps({'schema': 'sipi.network-comparison/1'})))
+
+
+def test_the_time_budget_stops_a_run_as_eye_cancelled():
+    doc = document(budgets=dict(max_waveform_samples=2**20, max_seconds=1e-9))
+    _, reply = run(doc)
+    execution = reply['receipt']['execution']
+    assert execution['status'] == 'failed' and execution['error']['type'] == 'EyeCancelled'
+
+
+@pytest.mark.parametrize('change,message', [
+    (dict(link=dict(drive={'near:x': 1.}, observe={'far:s': 1.}, terminations_ohms={'near:s': 50., 'far:s': 50.}, aggressors=[])), 'port'),
+    (dict(time_domain=dict(window_ui=64, pre_ui=4, post_cursors=50, dc='extrapolate', band_taper=.1, causality='report', passivity='report')), 'dc'),
+    (dict(budgets=dict(max_waveform_samples=2**26, max_seconds=30.)), 'max_waveform_samples'),
+])
+def test_the_engine_refuses_inconsistent_eye_inputs_before_any_calculation(change, message):
+    with pytest.raises(ValueError, match=message):
+        execute(dict(action='eye-document', document=document(**change)))
