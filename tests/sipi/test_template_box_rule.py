@@ -38,7 +38,7 @@ def raw(name, rule):
 
 
 def test_every_template_is_covered():
-    assert len(NAMES) == 75 and set(_TEMPLATES_V2) == set(NAMES)
+    assert len(NAMES) == 76 and set(_TEMPLATES_V2) == set(NAMES)
 
 
 @pytest.mark.parametrize('name', NAMES)
