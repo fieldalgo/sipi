@@ -47,7 +47,7 @@ SIPI의 출시 경로는 세 가지이며 같은 엔진과 같은 JSON 문서를
 | 엔진 참조 | 지금 고칠 수 있음 | `workbench/packaging/engine-ref.txt`가 main보다 오래된 sipi `bcff695`를 가리킵니다. 출시 때는 출시 커밋을 가리켜야 하고, 그 커밋의 `dependencies.json`이 엔진을 정합니다. |
 | manifest 신뢰 | 지금 고칠 수 있음 | manifest는 같은 출처에서 왔다는 것만으로 믿습니다. 페이지에 SHA-256을 고정하거나 버전 경로의 불변 파일로 두면 바뀐 manifest를 알아챌 수 있습니다. |
 | CI 빌드 | 지금 고칠 수 있음 | 브라우저 번들을 만드는 워크플로가 없습니다. `workbench/README.md`의 node/Chromium 브라우저 검사는 로컬에서 돌립니다. |
-| 출시 상태 | 외부 | manifest가 `local validation candidate`, `redistribution_review: incomplete`입니다. Pyodide 런타임(MPL-2.0)과 그 패키지의 네이티브 라이브러리(GEOS LGPL-2.1 포함) 재배포 검토 완료는 유지보수자·법무 결정입니다. |
+| 출시 상태 | 외부 | manifest가 `local validation candidate`, `redistribution_review: incomplete`입니다. Pyodide 런타임(MPL-2.0)과 그 패키지의 네이티브 라이브러리(GEOS LGPL-2.1 포함) 재배포 검토 완료는 유지보수자·법무 결정입니다. 사실과 선택지는 [재배포 검토 자료](#재배포-검토-자료-브라우저-번들)에 있습니다. |
 | 호스팅 | 외부 | `sipi.fieldalgo.com`의 정적 호스트, TLS, DNS. `.wasm`에 `application/wasm`, 파일당 16.4 MB 이상 허용, 캐시 규칙(버전 경로는 불변, `index.html`과 manifest는 재검증), Worker와 WebAssembly 컴파일을 허용하는 Content-Security-Policy, 분석 도구 사용 여부. |
 
 ### Windows 단일 실행 파일
@@ -63,6 +63,111 @@ SIPI의 출시 경로는 세 가지이며 같은 엔진과 같은 JSON 문서를
 | 엔진 참조 | 지금 고칠 수 있음 | 브라우저 번들과 같은 `engine-ref.txt`. |
 | 코드 서명 | 외부 | Authenticode 인증서(조직 검증 또는 확장 검증), 키 보관 위치(하드웨어 토큰 또는 서명 서비스), 타임스탬프 서버, SmartScreen 평판. |
 | 배포 | 외부 | 내려받는 곳(GitHub Releases 또는 웹사이트), 지원 Windows 버전, 동봉 네이티브 파일(OpenBLAS, Microsoft C 런타임 등 `inventory.json` 목록)의 재배포 검토. |
+
+## 재배포 검토 자료 (브라우저 번들)
+
+이 절은 브라우저 번들의 재배포 검토를 위한 사실을 모읍니다. 법률 자문이 아니며 법률
+결론을 내리지 않고, 검토를 완료로 표시하지도 않습니다. 유지보수자가 정할 때까지
+`redistribution_review`는 `incomplete`로 둡니다. 정할 사항은
+[유지보수자에게 묻는 질문](#유지보수자에게-묻는-질문)에 있습니다.
+
+**측정한 번들.** Pyodide 0.29.5, `engine-ref.txt` sipi `bcff695`와 그 공유 커밋
+openphysics `e7526cd`로 `workbench/packaging/browser.py`를 실행했습니다. 정적 사이트 빌드
+(`workbench/packaging/static_site.py`, `THIRD-PARTY.json`)는 같은 파일의 경로·SHA-256·
+크기·출처를 `runtime-manifest.json`에서 그대로 옮깁니다. 제3자 파일은 해시로 고정되어
+있으므로 같은 고정점의 정적 사이트도 같은 바이트를 담습니다. 라이선스 문서는 패키지
+색인이 아니라 표에 적은 파일에서 읽었습니다.
+
+### 구성요소
+
+| 구성요소 | 버전 | 배포 형태 (바이트, SHA-256 앞부분) | 라이선스, 출처 | 고지 | 소스 |
+| --- | --- | --- | --- | --- | --- |
+| Pyodide 런타임 | 0.29.5 | `runtime/pyodide.js` (18,597, `7f832a35`), `pyodide.asm.js` (1,074,322, `356c42f6`), `pyodide.asm.wasm` (8,647,684, `54309a5a`), `pyodide-lock.json` (122,027, `14d2c2db`), npm 아카이브 그대로 | MPL-2.0, `runtime/LICENSE-PYODIDE.txt` (Pyodide 태그 0.29.5, `1f256eca`) | `runtime/`과 `notices.txt`에 라이선스 문서 유지 | MPL-2.0 §3.2는 실행 형태 배포자에게 수령자가 소스 코드 형태를 얻는 방법을 알리라고 합니다. 상류 소스는 `pyodide/pyodide` 태그 0.29.5 |
+| hiwire (런타임 안) | `6a1e6728` | `pyodide.asm.wasm` 안 | MPL-2.0, 보충 고지 | `notices.txt`에 있음 | Pyodide와 같음 |
+| CPython | 3.13.2 | `pyodide.asm.wasm` 안, 표준 라이브러리 `runtime/python_stdlib.zip` (2,424,003, `831fd1e5`) | PSF License 2.0과 포함 고지, `runtime/LICENSE-PYTHON.txt` (CPython 태그 v3.13.2, `78b12c3a`) | 라이선스 문서 유지 | PSF 라이선스에는 소스 제공 의무 없음 |
+| CPython/Emscripten이 포함한 라이브러리 | Expat, HACL\*, libmpdec, zlib 1.3.1, bzip2(1.0.6으로 기록, 재확인 안 함), libffi, MiniLZ4, musl, libc++, libc++abi, compiler-rt, Emscripten 4.0.9 | 런타임 파일 안 | MIT, BSD-2-Clause, Zlib, bzip2, MIT OR NCSA, Apache-2.0 WITH LLVM-exception. 보충 고지(`workbench/packaging/notices/manifest.json`, 그 자체 상태는 "static closure audit incomplete") | `notices.txt`에 있음 | 소스 배포를 요구하는 라이선스 없음 |
+| NumPy | 2.2.5 | `runtime/numpy-2.2.5-…wasm32.whl` (2,823,762, `800c98ed`) | BSD-3-Clause, wheel의 `numpy-2.2.5.dist-info/LICENSE.txt` (1,543바이트, 본 라이선스만) | wheel의 라이선스 파일은 `notices.txt`에 들어감. NumPy `LICENSES_bundled.txt`(v2.2.5: lapack-lite BSD-3-Clause, dragon4 MIT, libdivide Zlib. Meson·spin·tempita는 빌드 도구)는 wheel에도 `notices.txt`에도 **없음** | 없음 |
+| SciPy | 1.14.1 | `runtime/scipy-1.14.1-…wasm32.whl` (16,426,457, `7a60ad5e`) | BSD-3-Clause, `scipy-1.14.1.dist-info/LICENSE.txt` (1,536바이트, 본 라이선스만) | wheel에 있는 라이선스 파일(예: Qhull, ARPACK copying 파일)은 `notices.txt`에 들어감. SciPy `LICENSES_bundled.txt`(v1.14.1: SuperLU, ARPACK, Qhull, Cephes, HiGHS, Boost BSL-1.0, ryu, L-BFGS-B, Faddeeva, qd, UNU.RAN, Biasedurn 등, 모두 허용형)는 wheel에 **없고**, SuperLU·Cephes·HiGHS·Boost·ryu는 `notices.txt`에 나오지 않음 | 없음 |
+| OpenBLAS와 LAPACK (SciPy BLAS) | 0.3.26 | SciPy wheel 안의 별도 WebAssembly 공유 모듈 `scipy.libs/libopenblas.so` | BSD-3-Clause, 보충 고지 | `notices.txt`에 있음 | 없음 |
+| SciPy의 Fortran | — | SciPy 확장 모듈 안에 컴파일됨. wheel의 네이티브 파일 목록에 별도 Fortran 런타임 라이브러리 없음 | 소스는 SciPy의 번들 BSD 코드에 속함 | SciPy와 같음 | 없음 |
+| Shapely | 2.0.7 | `runtime/shapely-2.0.7-…wasm32.whl` (832,503, `586daa72`) | BSD-3-Clause, `shapely-2.0.7.dist-info/licenses/LICENSE.txt` | `notices.txt`에 있음 | 없음 |
+| **GEOS** | 3.12.1 (두 바이너리의 버전 문자열) | Shapely wheel 안의 별도 WebAssembly 공유 모듈 두 개: `shapely.libs/libgeos.so` (2,318,973바이트, `7fc37b3a`), `shapely.libs/libgeos_c.so` (199,145, `5aaa3ec2`) | **LGPL-2.1**, 보충 고지 `geos-3.12.1.txt`. Shapely wheel 자체에는 GEOS 라이선스가 없음 | `notices.txt`에 있음 | LGPL-2.1에는 결합 저작물에 대한 소스 제공·재링크/교체 조항이 있음. [GEOS](#geos-lgpl-21) 참고 |
+| array-api-compat | 1.16.0 | `wheels/array_api_compat-1.16.0-py3-none-any.whl` (81,744, `0464934d`), 해시 고정 PyPI 파일 | MIT, wheel 라이선스 파일과 보충 고지 | `notices.txt`에 있음 | 없음 |
+| galerkin, meshine | 0.0.2 (openphysics `e7526cd`) | `wheels/galerkin-0.0.2-…whl` (337,695), `wheels/meshine-0.0.2-…whl` (50,748) | Apache-2.0, wheel에 LICENSE·NOTICE | `notices.txt`에 NOTICE | 1차, 공개 저장소 |
+| SIPI | 0.1.0 (sipi `bcff695`) | `wheels/sipi-0.1.0-…whl` (850,781)와 앱 파일 | Apache-2.0 | `notices.txt`에 NOTICE | 1차, 공개 저장소 |
+
+### GEOS (LGPL-2.1)
+
+검토용 사실:
+
+- **Shapely에 정적 링크되지 않음.** Shapely wheel의 `dylink.0` 섹션을 보면 Shapely의
+  확장 모듈 세 개(`lib`, `_geos`, `_geometry_helpers`)가 모두 `libgeos_c.so`를,
+  `libgeos_c.so`는 `libgeos.so`를 필요로 합니다. Pyodide는 실행 중에 이를 별도 동적
+  라이브러리로 불러옵니다. GEOS는 해시 검사를 받는 다운로드 하나인 Shapely wheel 파일
+  안에 들어 있습니다.
+- **lock에 별도 GEOS 패키지가 있음.** `pyodide-lock.json`에는 `libgeos` 3.12.1
+  (`libgeos-3.12.1.zip`, 공유 라이브러리 패키지)도 있지만, 이 lock의 Shapely 2.0.7은
+  NumPy에만 의존하고 자체 사본을 담습니다. 스테이징은 `libgeos-3.12.1.zip`을 받지
+  않습니다.
+- **호스팅된 사이트에서의 교체.** Worker는 manifest와 SHA-256·크기가 다른 파일을
+  거절하고, 정적 사이트 페이지는 manifest 해시를 고정합니다. 따라서 방문자는 호스팅된
+  사이트에서 `libgeos.so`를 바꿀 수 없습니다. 모든 파일이 평범한 정적 파일이므로,
+  누구나 파일과 manifest 해시를 바꿔 직접 호스팅하면 다시 빌드한 GEOS로 실행할 수
+  있습니다.
+- **소스.** GEOS 3.12.1은 GEOS 프로젝트가 릴리스 아카이브로 공개합니다. WebAssembly
+  빌드는 0.29.5 배포판용 Pyodide의 Shapely/GEOS 빌드 레시피에서 나옵니다. 정확한 레시피
+  리비전, 플래그, 패치는 아직 확인하지 못했습니다.
+
+### 엔진의 Shapely 사용처
+
+- **galerkin과 meshine**(openphysics `96aad05f`): Shapely import도, Shapely 요구도
+  없습니다.
+- **SIPI**는 모듈 세 개에서 Shapely를 import합니다: `polygons.py`와
+  `aperture_section.py`는 import 시점에, `templates.py`는 함수 두 개 안에서.
+  `sipi/__init__.py`가 앞의 둘을 import하므로, Shapely를 부르지 않는 계산에서도
+  `import sipi`에 Shapely가 필요합니다.
+- Shapely를 부르는 곳: 다각형 trace와 국소 유전체 영역(`PolygonTrace`,
+  `DielectricRegion`, 영역 구성, 간격·검사), normal-film(conformal) 코팅,
+  `with_surface_mask`, 금속 코어나 다각형 단면이 있는 도체 부피 메시, 개구 단면,
+  geometry JSON v3 다각형. 등록된 템플릿 76개 중 conformal 18개(단층 9, 적층 9)가
+  단면을 만들 때 Shapely를 부릅니다.
+- **측정.** workbench 시험 사례 스크립트의 모든 `analyze`·study·design·network 요청을
+  Shapely 프로파일러를 건 채 네이티브로 실행했습니다(스크립트당 240초). 템플릿 id 30개에
+  걸쳐 계산 113건을 기록했고, Shapely를 부른 것은 비대칭 normal-film 템플릿 세 개
+  (계산 10건)뿐이었습니다. 마이크로스트립, 스트립라인, 결합, coated(평면 막), coplanar,
+  적층, broadside 양식은 부르지 않았습니다. 시간 안에 끝나지 않은 스크립트(대칭
+  normal-film 사례 포함)는 이 집계에 없습니다. `layered_conformal_coated_microstrip`
+  생성은 따로 확인했고 Shapely를 부릅니다. workbench에서 conformal 템플릿은
+  **Normal-film** 양식 아홉 개입니다.
+
+### 선택지
+
+| 선택지 | 바뀌는 것 | 사용자 영향 | 대략의 비용과 위험 |
+| --- | --- | --- | --- |
+| 현재대로 Shapely+GEOS 유지 | 코드 변경 없음. LGPL 조건이 요구하는 것을 정함(예: 번들 옆에 GEOS 소스와 Pyodide 레시피 공개, 고지, 직접 호스팅을 통한 교체 방법 문서화) | 모든 양식 사용 가능 | 정확한 레시피 확인과 소스 보관 정도의 작은 작업. 동적으로 불러오고 해시로 고정한 WebAssembly 모듈에 LGPL-2.1을 어떻게 적용할지는 유지보수자·법무 판단에 달림 |
+| (a1) Shapely 없는 브라우저 번들 | `polygons.py`·`aperture_section.py`의 Shapely import를 지연 import로 바꿈. 브라우저 스테이징에서 Shapely 제외. Shapely가 필요한 양식·저장 문서는 브라우저에서 분명한 메시지로 거절. 브라우저 집합에 Shapely가 들어오지 않게 하는 시험 추가 | 브라우저에서 normal-film 양식 9개, 다각형·개구 문서, surface mask, 금속 코어를 쓸 수 없음. 파이썬 패키지와 Windows 실행 파일에서는 그대로 | 시험 포함 며칠. 실행되는 계산은 같은 코드라 결과가 바뀌지 않음 |
+| (a2) Shapely를 자체 다각형 코드로 대체 | 구멍·다중 조각을 포함한 합집합·차집합·교집합, 유효성·면적, 선분/다각형 거리, 마이터 오프셋 구현 | GEOS 없이 모든 양식 사용 가능 | 몇 주와 재검증. 꼭짓점 순서·좌표가 달라지면 메시가 바뀌므로 기록값, 저장 결과, 네이티브/브라우저 일치를 허용오차를 풀지 않고 다시 확인해야 함. 네이티브에서 Shapely를 유지하면 구현이 둘이 됨 |
+| (c) GEOS를 별도 파일로 제공 | Shapely wheel에서 `shapely.libs/libgeos*.so`를 떼어 내거나(또는 lock의 `libgeos` 패키지를 쓰는 Shapely 빌드를 구해) 해시 검사를 받는 별도 파일로 제공 | 모든 양식 사용 가능 | 중간. 상류 산출물을 수정 없이 제공한다는 현재 규칙이 바뀜. 별도 `libgeos` 패키지에 링크한 Shapely 빌드는 이 Pyodide lock에 없음. GEOS는 이미 별도 동적 모듈이므로 링크 방식이 아니라 포장이 바뀌는 것 |
+
+GEOS 결정과 별개로, `notices.txt`에는 위에 적은 NumPy·SciPy의 번들 구성요소 고지가
+빠져 있습니다. 두 상류 `LICENSES_bundled.txt`를 다른 보충 고지처럼 해시로 고정해 더하는
+일은 아무것도 게시하지 않고 할 수 있습니다.
+
+### 유지보수자에게 묻는 질문
+
+1. 회사 규칙은 배포하는 웹 번들의 모든 LGPL 구성요소를 배제합니까, 아니면 정적 링크된
+   것만입니까? 여기서 GEOS는 Shapely wheel 안의 별도 동적 WebAssembly 모듈로
+   불러옵니다.
+2. 어느 선택지입니까: Shapely+GEOS 유지, (a1) Shapely와 normal-film 양식 9개·다각형/개구
+   문서를 뺀 브라우저 번들, (a2) 자체 구현으로 대체, (c) GEOS 별도 파일 제공?
+3. GEOS를 유지한다면: 번들 옆에 GEOS 3.12.1 소스와 Pyodide 빌드 레시피를 공개할지, 서면
+   제공 약속으로 할지? 호스팅된 Worker가 바뀐 파일을 거절하는 상황에서, 다시 빌드한
+   번들을 직접 호스팅해 교체하는 방법이면 충분한지?
+4. Pyodide(MPL-2.0)와 hiwire: 상류 0.29.5 소스 링크로 충분한지, 번들 옆에 소스를
+   복제해 둘지?
+5. NumPy·SciPy의 `LICENSES_bundled.txt`를 지금 보충 고지에 더할지?
+6. 검토 완료는 누가 어디에 기록합니까(`redistribution_review` 필드는 `THIRD-PARTY.json`과
+   `build-report.json`에 그대로 복사됩니다)?
 
 ## 버전과 변경기록
 
