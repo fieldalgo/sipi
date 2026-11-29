@@ -1,5 +1,8 @@
 # Changelog
 
+- Tests and CI: `tests/docs/test_examples.py` runs every Python block of README.md and `docs/` (English and Korean), one case per page with the page's blocks in order in one namespace; a Korean page whose code matches its English page block for block is not run twice. Fragments are left out only by an explicit `<!-- example: not run, <reason> -->` line before the fence (six blocks today). The installed-artifact runner copies README.md and `docs/` beside the tests, so in Validate the examples run once per platform against the installed wheels, in the partitioned installed suite; the module is split by page in the partition tables with estimated times (one local Linux run, ×1.14 macOS, ×1.30 Windows) until a CI run records them, raising the largest recorded part from 30/34/39 to 32/37/42 min. Tolerances, values and defaults are unchanged.
+  시험·CI: `tests/docs/test_examples.py`가 README.md와 `docs/`(영·한)의 모든 Python 블록을 실행합니다. 문서 하나가 사례 하나이고 그 문서의 블록을 차례대로 한 이름공간에서 실행하며, 코드가 영어 문서와 블록마다 같은 한국어 문서는 두 번 실행하지 않습니다. 조각은 펜스 앞의 명시적 `<!-- example: not run, <이유> -->` 줄로만 제외합니다(현재 블록 여섯 개). 설치 산출물 실행기가 README.md와 `docs/`를 시험 옆에 복사하므로 Validate에서 분할된 설치 시험 집합이 플랫폼마다 한 번, 설치된 휠로 예제를 실행합니다. 분할 표에서는 이 모듈을 문서 단위로 나누고 CI 실행이 기록하기 전까지 추정 시간(로컬 Linux 1회, macOS ×1.14, Windows ×1.30)을 넣어, 기록 기준 최대 묶음이 30/34/39분에서 32/37/42분이 됩니다. 허용오차·수치·기본값은 그대로입니다.
+
 - Docs: the `corner_size = edge_size / 4` example of the default-mesh page (EN/KO) now builds the `section` it meshes (a 0.5 mm microstrip); it used an undefined name and failed with NameError.
   문서: default-mesh 문서(영·한)의 `corner_size = edge_size / 4` 예제가 이제 메시할 `section`(0.5 mm 마이크로스트립)을 직접 만듭니다. 정의되지 않은 이름을 써 NameError로 실패했습니다.
 

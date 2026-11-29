@@ -40,8 +40,10 @@ def test_the_stored_table_has_its_source_command_and_sorted_unit_seconds(path):
     # table with --update when this grows.
     missing = [name for name in seconds if not (ROOT / shard.module_of(name)).is_file()]
     assert len(missing) <= len(seconds) // 10, missing
-    # Only modules whose cases do not share an expensive module fixture are split.
-    assert split == ['tests/sipi/test_two_ground_harmonic_guard_corner_face_panel_line.py',
+    # Only modules whose cases do not share an expensive module fixture are split; the
+    # documentation examples run one independent page per case.
+    assert split == ['tests/docs/test_examples.py',
+                     'tests/sipi/test_two_ground_harmonic_guard_corner_face_panel_line.py',
                      'tests/sipi/test_two_ground_harmonic_three_active_corner_face_panel_line.py']
 
 
