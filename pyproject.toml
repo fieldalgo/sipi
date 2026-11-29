@@ -11,6 +11,7 @@ requires-python = ">=3.12"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
 authors = [{ name = "Yongha Kim" }]
+keywords = ["signal integrity", "power integrity", "transmission line", "PCB", "cross-section", "finite element", "boundary element"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Intended Audience :: Science/Research",
@@ -33,6 +34,8 @@ dependencies = [
 Homepage = "https://github.com/fieldalgo/sipi"
 Repository = "https://github.com/fieldalgo/sipi"
 Issues = "https://github.com/fieldalgo/sipi/issues"
+Documentation = "https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/overview.md"
+Changelog = "https://github.com/fieldalgo/sipi/blob/main/CHANGELOG.md"
 
 [project.scripts]
 sipi = "sipi.cli:main"

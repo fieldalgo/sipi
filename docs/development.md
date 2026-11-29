@@ -4,6 +4,10 @@ See [product and calculation boundaries](architecture.md) for responsibility
 ownership and the proposed order of extracting a headless line library.
 The existing package/API remains unchanged.
 
+See [release readiness and checklist](release.md) for the state of the PyPI,
+browser and Windows release paths, the version and changelog rules and
+`tools/check_release.py`.
+
 See [isolated mesh candidate diagnostics](../tools/mesh_diagnostics/README.md)
 for exact-source original/candidate builds, installed payload checks and
 cross-platform refinement traces. That diagnostic keeps its historical source manifest and runtime references;

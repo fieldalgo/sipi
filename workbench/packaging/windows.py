@@ -6,6 +6,7 @@ from importlib import metadata
 import json
 from pathlib import Path
 import platform
+import re
 import subprocess
 import sys
 
@@ -34,6 +35,14 @@ def wheel_inventory(directory):
         result.append(dict(name=name, version=dist.version, wheel=paths[0].name,
             sha256=hashlib.sha256(paths[0].read_bytes()).hexdigest(), files_checked=checked))
     return result
+
+
+def windows_version(version):
+    """Four-part Windows file version of the frozen sipi release (X.Y.Z -> X.Y.Z.0)."""
+    match = re.match(r'(\d+)\.(\d+)\.(\d+)', version)
+    if not match:
+        raise SystemExit('The installed sipi version has no X.Y.Z release part: ' + version)
+    return '.'.join(match.groups()) + '.0'
 
 
 def main():
@@ -106,11 +115,14 @@ def main():
         ('engine_commit', 'workbench_commit', 'shared_commit', 'source_wheels')}, indent=2), encoding='utf-8')
     # Temporary Windows onefile builds otherwise default to a DLL payload.
     # Recording identifies an extracted executable, so select that mode explicitly.
+    # The executable carries the version of the sipi wheel it freezes, not a fixed string.
+    file_version = windows_version(metadata.version('sipi'))
+    inventory['file_version'] = file_version
     command = [sys.executable, '-m', 'nuitka', '--mode=onefile', '--onefile-no-dll', '--msvc=latest',
         '--experimental=force-dependencies-pefile', '--lto=no', '--jobs=2',
         '--windows-console-mode=force', '--output-filename=FieldAlgo-SIPI.exe',
-        '--company-name=FieldAlgo', '--product-name=SIPI', '--file-version=0.1.0.0',
-        '--product-version=0.1.0.0', '--file-description=SIPI offline cross-section workbench',
+        '--company-name=FieldAlgo', '--product-name=SIPI', '--file-version=' + file_version,
+        '--product-version=' + file_version, '--file-description=SIPI offline cross-section workbench',
         '--include-package=sipi', '--include-package=meshine', '--include-package=galerkin', '--include-package=shapely',
         *['--include-module=' + name for name in DYNAMIC_MODULES],
         '--nofollow-import-to=pytest,matplotlib,tkinter,torch,jax,cupy,dask,IPython',

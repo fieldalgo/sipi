@@ -19,6 +19,14 @@ VERSION = '0.29.5'
 ARCHIVE = 'https://registry.npmjs.org/pyodide/-/pyodide-0.29.5.tgz'
 ARCHIVE_HASH = '6749b10ee515a1458ecea36d860c8ce2a48366e85b3f92d749ad1840e4aff181'
 CDN = 'https://cdn.jsdelivr.net/pyodide/v0.29.5/full/'
+# Every other download is pinned too, so a changed upstream file stops staging.
+PYODIDE_LICENSE = ('https://raw.githubusercontent.com/pyodide/pyodide/0.29.5/LICENSE',
+                   '1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5')
+PYTHON_LICENSE = ('https://raw.githubusercontent.com/python/cpython/v3.13.2/LICENSE',
+                  '78b12c3a81360b357002334f0e70ea0e92eebf7a9b358805c03c48484945f3bb')
+ARRAY_API_COMPAT = ('https://files.pythonhosted.org/packages/d0/09/cab56a48b7e83609831c96f36658f9e30421877875071f2413eb591cf756/'
+                    'array_api_compat-1.16.0-py3-none-any.whl',
+                    '0464934d7d5f1e9b728b2e248da52400630b1fcb46b70073eab3c7ae084290aa')
 
 
 def digest(data):
@@ -93,12 +101,12 @@ def main():
             include(dependency)
     include('numpy'); include('scipy'); include('shapely')
     notices = [f'SIPI browser preview\nPyodide {VERSION}, MPL-2.0, unmodified separate files.\nSource: {manifest["source"]}\n']
-    license_url = 'https://raw.githubusercontent.com/pyodide/pyodide/0.29.5/LICENSE'
-    license_data = fetch(license_url)
+    license_url, license_hash = PYODIDE_LICENSE
+    license_data = fetch(license_url, license_hash)
     put('runtime/LICENSE-PYODIDE.txt', license_data, license_url)
     notices.append(license_data.decode())
-    python_source = 'https://raw.githubusercontent.com/python/cpython/v3.13.2/LICENSE'
-    python_license = fetch(python_source)
+    python_source, python_hash = PYTHON_LICENSE
+    python_license = fetch(python_source, python_hash)
     put('runtime/LICENSE-PYTHON.txt', python_license, python_source)
     notices.append('\n--- CPython 3.13.2 and included notices ---\n' + python_license.decode())
     for name in sorted(package_names):
@@ -110,11 +118,11 @@ def main():
         with zipfile.ZipFile(io.BytesIO(data)) as package:
             manifest['packages'][name]['native_files'] = [path for path in package.namelist() if path.endswith(('.so', '.wasm', '.a'))]
     # Pure Python dependency, pinned independently of the browser's numerical ABI.
-    info = json.loads(fetch('https://pypi.org/pypi/array-api-compat/1.16.0/json'))
-    item = next(row for row in info['urls'] if row['filename'].endswith('py3-none-any.whl'))
-    compat = fetch(item['url'], item['digests']['sha256'])
-    put('wheels/' + item['filename'], compat, item['url'])
-    manifest['wheels'].append('wheels/' + item['filename'])
+    compat_url, compat_hash = ARRAY_API_COMPAT
+    compat_name = compat_url.rsplit('/', 1)[1]
+    compat = fetch(compat_url, compat_hash)
+    put('wheels/' + compat_name, compat, compat_url)
+    manifest['wheels'].append('wheels/' + compat_name)
     notices.extend(notices_from_zip(compat, 'array-api-compat 1.16.0'))
     # Invoke the already installed, reviewed build backend; no implicit installation.
     wheel_dir = output / 'wheels'
