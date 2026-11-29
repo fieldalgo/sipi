@@ -21,6 +21,9 @@ from sipi.template_document import TemplateSectionDocument
 from test_execution import cross, line, studies
 
 UNITS = ['m', 'mm', 'um', 'mil', 'in']
+LOWER_AIR_TEMPLATE = 'unbacked_coplanar'
+LOWER_AIR_PARAMETERS = dict(width=.3e-3, gap=.15e-3, ground_width=.6e-3, substrate_height=.2e-3,
+                            eps_r=4.1, thickness=35e-6)
 
 
 def surface_line(roughness):
@@ -52,10 +55,20 @@ def round_trip_documents():
             TransmissionLineDocument(cross(), [1e3, 2e3], materials={}, conductor={'kind': 'perfect'},
                                      length=.1, schema='sipi.transmission-line/2'),
             TemplateSectionDocument('stripline', dict(width=.2e-3, plane_spacing=.5e-3, eps_r=3.7,
-                                                      thickness=17.5e-6, tan_delta=.01))]
+                                                      thickness=17.5e-6, tan_delta=.01),
+                                    schema='sipi.template-section/1'),
+            # Default /2: resolved box_width/air_height (and lower_air_height) and box_rule v2.
+            TemplateSectionDocument('stripline', dict(width=.2e-3, plane_spacing=.5e-3, eps_r=3.7,
+                                                      thickness=17.5e-6, tan_delta=.01)),
+            TemplateSectionDocument('microstrip', dict(width=.3e-3, substrate_height=.17e-3, eps_r=4.1,
+                                                       thickness=35e-6, tan_delta=.02)),
+            TemplateSectionDocument('microstrip', dict(width=.3e-3, substrate_height=.17e-3, eps_r=4.1,
+                                                       thickness=35e-6, tan_delta=.02),
+                                    schema='sipi.template-section/1'),
+            TemplateSectionDocument(LOWER_AIR_TEMPLATE, LOWER_AIR_PARAMETERS)]
 
 
-@pytest.mark.parametrize('index', range(10))
+@pytest.mark.parametrize('index', range(14))
 @pytest.mark.parametrize('length_unit', UNITS)
 def test_json_table_json_is_byte_identical(index, length_unit):
     doc = round_trip_documents()[index]
@@ -114,11 +127,18 @@ def test_transmission_line_and_template_tables_from_hand_text():
                      '[conductor]\nkey,value,unit\nkind,surface\nconductivity,58,MS/m\n'
                      'relative_permeability,1\nground_thickness,35,um\nroughness,groiss\nroughness_rms,0.4,um\n')
     assert stackup_table_to_json(text) == surface_line(dict(kind='groiss', rms_m=.4e-6)).dumps()
-    template = ('#sipi-table,stackup/1\n[template]\nkey,value,unit\ntemplate,stripline\n'
+    template = ('#sipi-table,stackup/1\n[template]\nkey,value,unit\ntemplate,stripline\nbox_rule,{}\n'
                 'width,200,um\nplane_spacing,0.5,mm\neps_r,3.7\nthickness,17.5,um\ntan_delta,0.01,-\n')
-    expected = TemplateSectionDocument('stripline', dict(width=.2e-3, plane_spacing=.5e-3, eps_r=3.7,
-                                                         thickness=17.5e-6, tan_delta=.01))
-    assert stackup_table_to_json(template) == expected.dumps()
+    parameters = dict(width=.2e-3, plane_spacing=.5e-3, eps_r=3.7, thickness=17.5e-6, tan_delta=.01)
+    for rule, schema in (('v1', 'sipi.template-section/1'), ('v2', 'sipi.template-section/2')):
+        expected = TemplateSectionDocument('stripline', parameters, schema=schema)
+        assert stackup_table_to_json(template.format(rule)) == expected.dumps()
+    # Unresolved v2 boxes resolve exactly as the document does; the table keeps them.
+    data = json.loads(stackup_table_to_json(template.format('v2')))
+    assert data['box_rule'] == 'v2' and data['parameters']['box_width'] is not None
+    assert data['parameters'] == TemplateSectionDocument('stripline', parameters).to_dict()['parameters']
+    exported = json_to_stackup_table(json.dumps(data))
+    assert 'box_rule,v2' in exported and 'box_width,' + repr(data['parameters']['box_width']) in exported
 
 
 BAD = [
@@ -160,8 +180,10 @@ BAD = [
      '[conductor]\nkey,value,unit\nkind,surface\nconductivity,58,MS/m\nrelative_permeability,1\n'
      'ground_thickness,35,um\nroughness,smooth\nroughness_rms,1,um\n', 'do not apply to roughness smooth'),
     ('#sipi-table,stackup/1\n[template]\nkey,value,unit\ntemplate,stripline\nwidth,200,um\n' + hand(), '[template] cannot be combined with [layers]'),
-    ('#sipi-table,stackup/1\n[template]\nkey,value,unit\ntemplate,nonesuch\n', 'rejected by the template-section document: unsupported section template'),
-    ('#sipi-table,stackup/1\n[template]\nkey,value,unit\ntemplate,stripline\nwidth,200,ohm\n', "unsupported unit 'ohm' for unitless"),
+    ('#sipi-table,stackup/1\n[template]\nkey,value,unit\ntemplate,nonesuch\nbox_rule,v2\n', 'rejected by the template-section document: unsupported section template'),
+    ('#sipi-table,stackup/1\n[template]\nkey,value,unit\ntemplate,stripline\nbox_rule,v2\nwidth,200,ohm\n', "unsupported unit 'ohm' for unitless"),
+    ('#sipi-table,stackup/1\n[template]\nkey,value,unit\ntemplate,stripline\nwidth,200,um\n', 'needs a box_rule row: v1 (template-section/1) or v2'),
+    ('#sipi-table,stackup/1\n[template]\nkey,value,unit\ntemplate,stripline\nbox_rule,v3\n', 'box_rule must be v1 or v2'),
     ('#sipi-table,stackup/1\nname,thickness\n', 'line 2: data before the first [section]'),
 ]
 
