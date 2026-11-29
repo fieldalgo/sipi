@@ -45,7 +45,8 @@ class MultilineExtraction:
     are the weighted RMS scatter of the pair estimates about ``gamma`` and are
     NaN with only two lines (one pair). ``branch_consistent`` is False where a
     pair's beta differs from the combined beta by more than a quarter of its
-    2 pi / dL branch spacing (None with only two lines).
+    2 pi / dL branch spacing (None with only two lines); do not use the result
+    at frequencies where it is False.
     """
     frequency: np.ndarray
     lengths: np.ndarray
@@ -94,46 +95,43 @@ def _transfer(s):
     return t
 
 
-def _pair_gamma(m_short, m_long, dl, f, beta_first):
-    """Forward eigenvalue of M_long M_short^-1, tracked over frequency."""
-    p = m_long @ np.linalg.inv(m_short)
-    ev = np.linalg.eigvals(p)
-    gamma = np.empty(len(f), complex)
-    for k in range(len(f)):
-        a, b = ev[k]
-        if k == 0 and beta_first is not None:
-            # Eigenvalue and 2 pi branch whose beta is closest to the hint.
-            best = None
-            for lam in (a, b):
-                g = -np.log(lam)/dl
-                g += 2j*np.pi*np.round((beta_first-g.imag)*dl/(2*np.pi))/dl
-                if best is None or abs(g.imag-beta_first) < abs(best.imag-beta_first):
-                    best = g
-            g = best
-        elif k == 0:
-            # exp(-gamma dL): negative phase for 0 < beta dL < pi; at equal phase
-            # (DC or a half-wave multiple) the smaller magnitude (attenuating) one.
-            if abs(a.imag - b.imag) > 1e-12*max(abs(a), abs(b)):
-                lam = a if a.imag < b.imag else b
-            else:
-                lam = a if abs(a) <= abs(b) else b
+def _first(a, b, dl, beta_first):
+    """gamma of one pair at the first frequency."""
+    if beta_first is not None:
+        # Eigenvalue and 2 pi branch whose beta is closest to the hint.
+        best = None
+        for lam in (a, b):
             g = -np.log(lam)/dl
-            if g.imag < 0:
-                g += 2j*np.pi/dl
-        else:
-            # Predict gamma linearly in frequency from the previous samples, then
-            # take the eigenvalue assignment (forward, backward) closest to
-            # (exp(-gp dL), exp(+gp dL)) and the 2 pi branch closest to gp.
-            if k >= 2 and f[k-1] != f[k-2]:
-                gp = gamma[k-1] + (gamma[k-1]-gamma[k-2])*(f[k]-f[k-1])/(f[k-1]-f[k-2])
-            else:
-                gp = gamma[k-1]*(f[k]/f[k-1] if f[k-1] > 0 else 1)
-            lp = np.exp(-gp*dl)
-            lam = a if abs(a-lp)+abs(b-1/lp) <= abs(b-lp)+abs(a-1/lp) else b
-            g = -np.log(lam)/dl
-            g += 2j*np.pi*np.round((gp.imag-g.imag)*dl/(2*np.pi))/dl
-        gamma[k] = g
-    return gamma
+            g += 2j*np.pi*np.round((beta_first-g.imag)*dl/(2*np.pi))/dl
+            if best is None or abs(g.imag-beta_first) < abs(best.imag-beta_first):
+                best = g
+        return best
+    # exp(-gamma dL): negative phase for 0 < beta dL < pi; at equal phase
+    # (DC or a half-wave multiple) the smaller magnitude (attenuating) one.
+    if abs(a.imag - b.imag) > 1e-12*max(abs(a), abs(b)):
+        lam = a if a.imag < b.imag else b
+    else:
+        lam = a if abs(a) <= abs(b) else b
+    g = -np.log(lam)/dl
+    if g.imag < 0:
+        g += 2j*np.pi/dl
+    return g
+
+
+def _follow(a, b, dl, gp):
+    """gamma of one pair: the eigenvalue assignment (forward, backward) closest to
+    (exp(-gp dL), exp(+gp dL)) and the 2 pi branch closest to the prediction gp."""
+    lp = np.exp(-gp*dl)
+    lam = a if abs(a-lp)+abs(b-1/lp) <= abs(b-lp)+abs(a-1/lp) else b
+    g = -np.log(lam)/dl
+    return g + 2j*np.pi*np.round((gp.imag-g.imag)*dl/(2*np.pi))/dl
+
+
+def _combine(pg, dl):
+    """Weighted mean of pair estimates, weights dL^2 |sinh(gamma dL)|^2."""
+    w = dl**2*np.abs(np.sinh(pg*dl))**2
+    total = w.sum()
+    return ((w*pg).sum()/total if total > 0 else pg.mean()), w
 
 
 def extract_multiline(networks, lengths, *, eps_eff_hint=None):
@@ -148,8 +146,9 @@ def extract_multiline(networks, lengths, *, eps_eff_hint=None):
         truth for the longest difference. Without it the lowest frequency must
         satisfy 0 < beta * dL < pi for every pair; give a hint (or a lower
         start frequency) for long length differences. Later samples follow
-        by linear prediction in frequency, so the sampling must resolve beta:
-        a step changing beta * dL by less than about pi / 2.
+        a linear prediction of the combined gamma in frequency (every pair
+        takes the eigenvalue and branch closest to it), so the sampling must
+        resolve beta: a step changing beta * dL by less than about pi / 2.
 
     Returns MultilineExtraction. Raises ValueError for inconsistent inputs.
     """
@@ -180,14 +179,27 @@ def extract_multiline(networks, lengths, *, eps_eff_hint=None):
     beta_first = (None if eps_eff_hint is None else
                   2*np.pi*f[0]*np.sqrt(eps_eff_hint)/C0)
     pairs = tuple((i, j) for i in range(len(ls)) for j in range(i+1, len(ls)))
-    pg = np.array([_pair_gamma(t[i], t[j], ls[j]-ls[i], f, beta_first) for i, j in pairs])
-    dl = np.array([ls[j]-ls[i] for i, j in pairs])[:, None]
+    dl = np.array([ls[j]-ls[i] for i, j in pairs])
+    ev = np.array([np.linalg.eigvals(t[j] @ np.linalg.inv(t[i])) for i, j in pairs])
+    pg = np.empty((len(pairs), len(f)), complex)
+    w = np.empty((len(pairs), len(f)))
+    gamma = np.empty(len(f), complex)
+    for k in range(len(f)):
+        if k == 0:
+            pg[:, k] = [_first(e[0], e[1], x, beta_first) for e, x in zip(ev[:, k], dl)]
+        else:
+            # Every pair follows the prediction from the COMBINED gamma, linear in
+            # frequency, so one pair passing a half-wave degeneracy (where its two
+            # eigenvalues meet) cannot carry a wrong assignment forward.
+            if k >= 2 and f[k-1] != f[k-2]:
+                gp = gamma[k-1] + (gamma[k-1]-gamma[k-2])*(f[k]-f[k-1])/(f[k-1]-f[k-2])
+            else:
+                gp = gamma[k-1]*(f[k]/f[k-1] if f[k-1] > 0 else 1)
+            pg[:, k] = [_follow(e[0], e[1], x, gp) for e, x in zip(ev[:, k], dl)]
+        gamma[k], w[:, k] = _combine(pg[:, k], dl)
+    dl = dl[:, None]
     sep = np.abs(np.sinh(pg*dl))
-    w = dl**2*sep**2
     total = w.sum(axis=0)
-    with np.errstate(invalid='ignore', divide='ignore'):
-        gamma = np.where(total > 0, (w*pg).sum(axis=0)/np.where(total > 0, total, 1),
-                         pg.mean(axis=0))
     if len(pairs) > 1:
         wn = np.where(total > 0, w/np.where(total > 0, total, 1), 1/len(pairs))
         res_a = np.sqrt((wn*(pg.real-gamma.real)**2).sum(axis=0))
