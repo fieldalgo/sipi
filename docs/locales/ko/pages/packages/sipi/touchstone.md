@@ -2,7 +2,7 @@
 
 [English](../../../../../packages/sipi/touchstone.md)
 
-[균일 선로 네트워크](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/network.md) · [주파수 선로 입력](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/line_model.md)
+[균일 선로 네트워크](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/network.md) · [주파수 선로 입력](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/line_model.md) · [저장형 측정-모델 비교](network_comparison.md)
 
 `sipi.touchstone.loads_touchstone(text, ports=None, port_names=None)`는 지원하는
 single-ended S-파라미터 파일을 기존 불변 `LineNetwork`로 읽습니다. 파일·네트워크

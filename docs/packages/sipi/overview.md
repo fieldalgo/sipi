@@ -336,3 +336,5 @@ material and conductor extraction with RLGC/S.
 [Full-matrix forward-wave diagnostics](characteristic.md) support asymmetric reciprocal RLGC without changing the scalar-mode contract.
 
 [Sampled network-band limits](band.md) evaluate explicit insertion, reflection and crosstalk requirements.
+
+[Measured-versus-model comparison](network_comparison.md) saves port pairs, references, delay removal, frequency alignment, compared quantities and limits as `sipi.network-comparison/1`.
