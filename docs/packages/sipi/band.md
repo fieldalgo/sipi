@@ -92,3 +92,7 @@ accepts a [`sipi.transmission-line/8`](default_line.md) document, or a
 runs unchanged, so the assessed network and every sampled check equal those of
 the line analyzed on its own, bit for bit. Version 1 is unchanged and refuses
 these nested schemas with a `nested ... requires` message.
+
+## Version 3: transmission-line/10
+
+Explicit `sipi.network-band/3` is `sipi.network-band/2` that also admits a nested [`sipi.transmission-line/10`](default_line.md#version-10-per-face-roughness-between-two-grounds), and a nested `sipi.network-assembly/3` or `sipi.network-transforms/4` that contains one. A per-face stripline line runs unchanged, bit-identical to the line alone. Versions 1 and 2 keep refusing /10 with `nested transmission-line/10 requires circuit/3, network-assembly/3, network-transforms/4, network-band/3 or line-length-design/4`, so their saved documents and results do not change. A version-3 document without /10 is the version-2 document with only the schema name changed.

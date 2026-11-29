@@ -9,7 +9,8 @@ import json
 import numpy as np
 
 from ._validation import _json_loads
-from .circuit_document import _ASSEMBLY2, _LINES, _complex_value, _json_copy, _network_input
+from .circuit_document import (_ASSEMBLY2, _ASSEMBLY3, _LINES, _LINES_V2, _complex_value, _json_copy,
+                               _network_input)
 from .connection import _connection_layout, cascade_networks, deembed_network
 from .document import _keys, _unique_object
 from .network import LineNetwork, _references
@@ -18,12 +19,14 @@ from .termination import terminate_ports
 __all__ = ['NetworkTransformDocument', 'NetworkTransformResult']
 _BASE_KINDS = ('rlgc', 'touchstone', 'transmission-line', 'volume-line', 'network-assembly', 'lumped-network')
 _FIXTURE_KINDS = ('rlgc', 'touchstone', 'transmission-line', 'volume-line', 'lumped-network')
-_SCHEMAS = ('sipi.network-transforms/1', 'sipi.network-transforms/2', 'sipi.network-transforms/3')
-_FIXTURE_SCHEMAS = ('sipi.network-transforms/2', 'sipi.network-transforms/3')
+_SCHEMAS = ('sipi.network-transforms/1', 'sipi.network-transforms/2', 'sipi.network-transforms/3',
+            'sipi.network-transforms/4')
+_FIXTURE_SCHEMAS = ('sipi.network-transforms/2', 'sipi.network-transforms/3', 'sipi.network-transforms/4')
 
 
 def _admit(schema):
-    return (*_LINES, _ASSEMBLY2) if schema == 'sipi.network-transforms/3' else ()
+    return {'sipi.network-transforms/3': (*_LINES, _ASSEMBLY2),
+            'sipi.network-transforms/4': (*_LINES_V2, _ASSEMBLY2, _ASSEMBLY3)}.get(schema, ())
 
 
 def _source(value, admit=()):
@@ -142,7 +145,9 @@ class NetworkTransformDocument:
     expressions. Parsing validates current port metadata without meshing;
     analysis extracts each geometry occurrence once. Explicit v3 has the
     fields and operations of v2 and also admits transmission-line/8 and /9 inputs
-    and a network-assembly/2 source; v1 and v2 keep refusing them.
+    and a network-assembly/2 source; v1 and v2 keep refusing them. Explicit v4
+    also admits transmission-line/10 inputs and a network-assembly/3 source;
+    v1 to v3 refuse them.
     """
     def __init__(self, network, *, operations, schema='sipi.network-transforms/1'):
         self._assign(dict(schema=schema, network=network,

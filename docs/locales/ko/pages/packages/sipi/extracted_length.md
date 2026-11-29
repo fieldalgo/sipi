@@ -84,3 +84,7 @@ python -m pytest -q tests/sipi/test_extracted_length_design.py tests/sipi/test_l
 ```sh
 python -m pytest -q tests/sipi/test_default_line_containers.py
 ```
+
+## 버전 4: transmission-line/10
+
+명시적 `sipi.line-length-design/4`는 중첩 [`sipi.transmission-line/10`](default_line.md#버전-10-두-접지-사이의-면별-거칠기)를 길이 0 원본으로도 받아 한 번 추출하는 `sipi.line-length-design/3`입니다. 면별 stripline 선로는 그대로 실행되며 선로 단독 결과와 비트 단위로 같습니다. 버전 2·3은 `nested transmission-line/10 requires circuit/3, network-assembly/3, network-transforms/4, network-band/3 or line-length-design/4`로 /10을 계속 거절하므로, 저장 문서와 결과가 바뀌지 않습니다. /10이 없는 버전 4 문서는 스키마 이름만 바뀐 버전 3 문서입니다.
