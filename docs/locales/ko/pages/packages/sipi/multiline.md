@@ -1,6 +1,6 @@
 # 다중 길이 선로의 전파 상수 추출 (실험)
 
-[English](../../../../../packages/sipi/multiline.md) | **한국어**
+[English](../../../../../packages/sipi/multiline.md)
 
 [균일 선로 네트워크](network.md) · [Touchstone 입력](touchstone.md)
 
