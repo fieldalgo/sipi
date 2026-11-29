@@ -51,12 +51,28 @@ def main():
     parser.add_argument('--engine', type=Path, required=True)
     parser.add_argument('--shared', type=Path, required=True)
     parser.add_argument('--output', type=Path, default=ROOT / '.validation/sipi-web')
+    parser.add_argument('--allow-engine-ref', metavar='SHA', default=None,
+                        help='development only: stage a clean engine checkout at this full commit instead of '
+                             'engine-ref.txt; the manifest records both and is marked as a development staging')
     args = parser.parse_args()
     engine = args.engine.resolve()
-    expected = (ROOT / 'workbench/packaging/engine-ref.txt').read_text().strip()
+    pinned = (ROOT / 'workbench/packaging/engine-ref.txt').read_text().strip()
+    allowed = args.allow_engine_ref
+    if allowed is not None and (len(allowed) != 40 or any(c not in '0123456789abcdef' for c in allowed)):
+        raise SystemExit('--allow-engine-ref needs a full 40-character lowercase commit hash.')
+    expected = allowed or pinned
     actual = subprocess.check_output(['git', '-C', str(engine), 'rev-parse', 'HEAD'], text=True).strip()
     if actual != expected or subprocess.check_output(['git', '-C', str(engine), 'status', '--porcelain'], text=True).strip():
-        raise SystemExit('Use a clean engine checkout at the exact engine-ref.txt commit.')
+        raise SystemExit('Use a clean engine checkout at the exact engine-ref.txt commit'
+                         + (' (or at the --allow-engine-ref commit).' if allowed else '.'))
+    # pyproject.toml uses PEP 639 license fields, which setuptools reads from 77.0.
+    probe = subprocess.run([sys.executable, '-c', 'import setuptools; print(setuptools.__version__)'],
+                           capture_output=True, text=True)
+    version = probe.stdout.strip()
+    if probe.returncode or int(version.split('.')[0]) < 77:
+        raise SystemExit(f'setuptools {version or "(missing)"} cannot build these wheels: PEP 639 license fields need '
+                         'setuptools >= 77. Run this script with a Python that has it, for example a virtual '
+                         'environment with "pip install \'setuptools>=77\'".')
     shared = args.shared.resolve()
     shared_ref = json.loads((engine / 'dependencies.json').read_text())['development_source']['commit']
     if (subprocess.check_output(['git', '-C', str(shared), 'rev-parse', 'HEAD'], text=True).strip() != shared_ref
@@ -72,6 +88,9 @@ def main():
     manifest = {'pyodide': VERSION, 'engine_commit': expected, 'files': {}, 'wheels': [], 'packages': {},
                 'source': 'https://github.com/pyodide/pyodide/tree/0.29.5',
                 'runtime_archive_sha256': ARCHIVE_HASH, 'status': 'local validation candidate'}
+    if allowed and allowed != pinned:
+        manifest['engine_ref'] = {'pinned': pinned, 'staged': allowed}
+        manifest['status'] = 'development staging: engine commit differs from engine-ref.txt'
     manifest['shared_commit'] = shared_ref
     def put(relative, data, source):
         path = output / relative
