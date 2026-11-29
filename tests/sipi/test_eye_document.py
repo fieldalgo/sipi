@@ -362,8 +362,9 @@ def _shape(g):
 
 
 def test_edge_jitter_limits():
-    with pytest.raises(ValueError, match='edge_jitter with aggressors .* victim pattern .* '
-                                         'statistical_eye rj_ui'):
+    # Same input as before; synchronous aggressors are now allowed when their
+    # symbol count divides the victim's, so this one fails for that reason.
+    with pytest.raises(ValueError, match='its 2 symbols must divide the victim pattern'):
         data = jitter_fields()
         data['link'] = dict(data['link'], aggressors=[dict(name='x', drive={'near:n': 1.},
             pattern=dict(kind='bits', bits='01'), offset_ui=0., swing_v=.8)])
@@ -546,3 +547,47 @@ def test_nested_field_line_still_counts_against_max_evaluations(monkeypatch):
                        **fields(link=link, rx=dict(ctle=None, dfe=None))).dumps()
     with pytest.raises(ValueError, match='max_evaluations'):
         execute_saved(text, max_evaluations=2)
+
+
+def jitter_aggressor_fields(asynchronous, jitter=None, modulation='nrz'):
+    data = jitter_fields(modulation, jitter)
+    victim = ''.join(str(b) for b in prbs(7))+'0'                  # 128 bits
+    data['signal'] = dict(data['signal'], pattern=dict(kind='bits', bits=victim))
+    data['time_domain'] = dict(data['time_domain'], window_ui=128 if modulation == 'nrz' else 64)
+    aggressor = dict(name='n-lane', drive={'near:n': 1.}, pattern=dict(kind='bits', bits='0110100111010010'),
+                     offset_ui=.25, swing_v=.6)
+    if asynchronous:
+        aggressor.update(offset_ui=.37, bit_rate_bps=7.7e9)
+    data['link'] = dict(drive={'near:p': 1.}, observe={'far:p': 1.},
+                        terminations_ohms=fields()['link']['terminations_ohms'], aggressors=[aggressor])
+    return data
+
+
+@pytest.mark.parametrize('asynchronous', [False, True], ids=['synchronous', 'free-running'])
+@pytest.mark.parametrize('modulation', ['nrz', 'pam4'])
+def test_edge_jitter_with_aggressors_reduces_to_the_bit_eye(asynchronous, modulation):
+    # Zero jitter, window = pattern period: the exact edge waveform plus the
+    # jitter-free aggressor equals the cursor bit eye with the same aggressor
+    # (synchronous: superposed on the period grid; free-running: the same
+    # interpolated waveform at the victim sample times). Measured 1e-15 level.
+    r = execute_saved(EyeDocument(network(), **jitter_aggressor_fields(asynchronous,
+                                                                       modulation=modulation)).dumps())['result']
+    bit = r['bit_eye']['eyes'] if modulation == 'pam4' else [r['bit_eye']]
+    for got, expected in zip(r['edge_jitter_eye']['eyes'], bit):
+        assert np.max(abs(np.array(got['heights_v'])-expected['heights_v'])) < 1e-12
+
+
+def test_edge_jitter_with_aggressor_rules():
+    spec = dict(rj_ui=.03, dj_ui=0., sj_ui=0., sj_frequency_hz=0., seed=3)
+    quiet = execute_saved(EyeDocument(network(), **jitter_aggressor_fields(False, spec)).dumps())['result']
+    alone = jitter_fields(jitter=spec)
+    alone['signal'] = dict(alone['signal'], pattern=dict(kind='bits', bits=''.join(str(b) for b in prbs(7))+'0'))
+    alone['time_domain'] = dict(alone['time_domain'], window_ui=128)
+    alone['link'] = dict(drive={'near:p': 1.}, observe={'far:p': 1.},
+                         terminations_ohms=fields()['link']['terminations_ohms'], aggressors=[])
+    clean = execute_saved(EyeDocument(network(), **alone).dumps())['result']
+    assert quiet['edge_jitter_eye']['eyes'][0]['height_v'] < clean['edge_jitter_eye']['eyes'][0]['height_v']
+    bad = jitter_aggressor_fields(False)
+    bad['link']['aggressors'][0]['pattern'] = dict(kind='bits', bits='011')    # 3 does not divide 128
+    with pytest.raises(ValueError, match='must divide the victim pattern'):
+        EyeDocument(network(), **bad)
