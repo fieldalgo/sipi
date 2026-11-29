@@ -22,7 +22,8 @@
 | `coupled_grounded_coplanar` | `width`, `gap`, `ground_gap`, `ground_width`, `substrate_height`, `eps_r` | 두 신호선과 양옆 유한 접지; 신호 사이 간격과 외측 접지 간격을 분리 |
 
 모두 `thickness=0`, `tan_delta=0`, `box_width=None`을 받습니다. 표면 템플릿은
-`air_height=None`도 받으며 기본값은 `10 * substrate_height + thickness`입니다.
+`air_height=None`도 받으며 기본값은 v1 상자 규칙에서 `10 * substrate_height + thickness`,
+기본 v2 규칙에서 그 4배(unbacked 템플릿은 2배)입니다(아래).
 스트립라인의 접지면 간격에는 도체 두께가 포함됩니다. 옆벽은 모두 open(법선 전기변위 0),
 스트립라인 위벽은 ground, 나머지 위벽은 open입니다.
 
