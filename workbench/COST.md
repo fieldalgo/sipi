@@ -50,8 +50,24 @@ tolerance. The engine message is shown as written, and under it the app reads th
 engine's own search history and states, in the interface language:
 
 > Refinement shift 0.210 Ω at 0.2670 mm (refined minus search mesh); search residual
-> 0.030 Ω. A tolerance of at least residual + shift ≈ 0.24 Ω would accept this width.
-> The tolerance setting is not changed here.
+> 0.030 Ω. This template searches to the full tolerance, so no tolerance guarantees the
+> refined check; for reference, residual + shift ≈ 0.24 Ω would have accepted this
+> width. The shift can differ at another width. The tolerance setting is not changed
+> here.
+
+The search stops within its search tolerance on the search mesh and the refined check
+needs the tolerance, so the check is certain to pass when |shift| ≤ tolerance − search
+tolerance. The tolerance line therefore depends on the template:
+
+| Search tolerance | Templates | Line shown |
+| --- | --- | --- |
+| tolerance / 2 | every unequal pair and the coplanar striplines | a tolerance ≥ 2 × \|shift\| guarantees the check at this shift |
+| an explicit value below the tolerance (saved inputs) | any | a tolerance ≥ search tolerance + \|shift\| guarantees it |
+| the tolerance | all other templates | no tolerance guarantees it; residual + \|shift\| is a reference value only |
+
+The shift is the one measured at the width the search found; at another width it can
+differ. A separate pre-check before the search was measured and not adopted: it made
+successful searches 43–53 % slower.
 
 No calculation is added and the saved receipt is unchanged. The default tolerance
 (0.1 Ω), the search tolerance and the search mesh policy are not changed.

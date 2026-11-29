@@ -23,12 +23,18 @@ TARGET = ROOT / 'workbench/ui/cost-table.js'
 TIERS = {'fast': 'f', 'moderate': 'm', 'heavy': 'h'}
 
 
-def default_edges(templates):
-    sys.path.insert(0, str(ROOT / 'workbench/desktop'))
-    import engine
+def load_measure():
     spec = importlib.util.spec_from_file_location('web_cost_measure', ROOT / 'tools/web_cost/measure.py')
     measure = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(measure)
+    return measure
+
+
+def default_edges(templates):
+    if str(ROOT / 'workbench/desktop') not in sys.path:
+        sys.path.insert(0, str(ROOT / 'workbench/desktop'))
+    import engine
+    measure = load_measure()
     known = {row['template'] for row in engine.catalog()['templates']}
     edges = {}
     for template in sorted(templates & known):

@@ -465,7 +465,7 @@ async function run(action, extra={}) {
     invalidate(); if (!showRangeFailure(error, request)) status(error.message,true);
     if(error.history) {$('failure-data').textContent=JSON.stringify(error.history,null,2);$('failure').hidden=false;}
     // A failed refined check: the shift and the tolerance it needed, read from the engine history.
-    const advice = request?.action==='design' ? refinementAdvice(error.history, request.design?.target) : null;
+    const advice = request?.action==='design' ? refinementAdvice(error.history, request) : null;
     $('failure-advice').hidden=!advice; $('failure-advice').textContent=advice ? adviceText(advice) : '';
   } finally {if(version===generation) lock(false);}
 }

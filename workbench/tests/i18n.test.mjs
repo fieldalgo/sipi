@@ -109,7 +109,13 @@ const message = s => !/^[WSHT](?:\s|$)/.test(s) && /^[A-Z][a-z]*[ ,.:…?·’]|
 // The comparison summary and diagnostics sentences are also translated as wholes.
 // 'the termination of …' is part of an 'Enter a number for …' message.
 // ' · expected about …' is part of the status-bar messages, translated with them.
-const NOT_TEXT = new Set(['· expected about \u0000 s, up to \u0000 s\u0000', 'the termination of \u0000', 'the PRBS order of aggressor \u0000', 'the bit rate of aggressor \u0000', 'the drive of aggressor \u0000',
+// The refined-check advice is composed of a head and one tolerance rule, translated as a whole
+// (each variant is checked in cost.test.mjs).
+const ADVICE_PARTS = ['Refinement shift \u0000 Ω at \u0000 (refined minus search mesh); search residual \u0000 Ω.',
+  'This template searches to half the tolerance, so a tolerance of at least 2 × shift ≈ \u0000 Ω guarantees the refined check at this shift.',
+  'With search tolerance \u0000 Ω, a tolerance of at least search tolerance + shift ≈ \u0000 Ω guarantees the refined check at this shift.',
+  'This template searches to the full tolerance, so no tolerance guarantees the refined check; for reference, residual + shift ≈ \u0000 Ω would have accepted this width.'];
+const NOT_TEXT = new Set([...ADVICE_PARTS, '· expected about \u0000 s, up to \u0000 s\u0000', 'the termination of \u0000', 'the PRBS order of aggressor \u0000', 'the bit rate of aggressor \u0000', 'the drive of aggressor \u0000',
   'the offset of aggressor \u0000', 'the pattern length of aggressor \u0000', 'the swing of aggressor \u0000', 'No limits set', 'All \u0000 limits met', 'Limits not met', 'result from \u0000',
   'largest singular value \u0000 at \u0000 GHz, \u0000 samples above one, largest |S − Sᵀ| \u0000', 'Last calculation finished', 'Last calculation failed', '(changed to \u0000 Ω on request)', 'Design 1', 'AbortError', 'HandoffRequired', 'ArrowUp', 'ArrowDown', 'Enter', 'Content-Type', 'Escape']);
 const wildcard = s => new RegExp('^' + s.split('\u0000').map(p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[\\s\\S]*?') + '$');
