@@ -62,7 +62,7 @@ KKT 최적성 오차가 1e-10을 넘으면 실패합니다. 가중치 기본값�
 피팅에서 메시나 외곽 경계를 풀지 않습니다. 피팅한 법칙을 선로에 적용할 때는
 기하·표피 깊이와 메시·외곽 수렴 기준이 계속 필요합니다.
 
-[English](../../../../packages/sipi/roughness_fit.md)
+[English](../../../../../packages/sipi/roughness_fit.md)
 
 ## 피팅 요청 저장·재실행
 
