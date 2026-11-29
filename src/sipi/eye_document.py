@@ -28,7 +28,7 @@ from .eye_engine import (TimeGrid, terminated_transfer, resample_transfer, gauss
                          causality_report, mode_conversion)
 from .eye_edge_jitter import edge_jitter_waveform, waveform_eye, MAX_EXACT_TERMS
 from .eye_diagram import (pam4_symbols, prbs, tx_ffe, ctle_spectrum, bit_eye, peak_distortion,
-                          statistical_eye, cursors, Aggressor, EyeCancelled, pam4_bit_eye,
+                          statistical_eye, cursors, Aggressor, AsyncAggressor, EyeCancelled, pam4_bit_eye,
                           pam4_peak_distortion, pam4_statistical_eye, pam4_levels,
                           MAX_SAMPLES_PER_UI, MAX_BITS, MAX_POST_CURSORS, MAX_VOLTAGE_BINS)
 
@@ -162,17 +162,23 @@ class EyeDocument:
             raise ValueError('aggressors must be an array')
         for i, item in enumerate(k['aggressors']):
             where = f'aggressor {i}'
-            _keys(item, ('name', 'drive', 'pattern', 'offset_ui', 'swing_v'), where=where)
+            _keys(item, ('name', 'drive', 'pattern', 'offset_ui', 'swing_v'), ('bit_rate_bps',),
+                  where=where)
             if not isinstance(item['name'], str) or not item['name'].strip() or item['name'] in names:
                 raise ValueError(f'{where} needs a unique nonempty name')
             names.add(item['name'])
             offset = _real(item['offset_ui'], f'{where} offset_ui')
-            if abs(offset*spui-round(offset*spui)) > 1e-9:
+            asynchronous = 'bit_rate_bps' in item     # optional: absent keeps the bytes
+            if not asynchronous and abs(offset*spui-round(offset*spui)) > 1e-9:
                 raise ValueError(f'{where} offset_ui must be a whole number of samples')
             agg_pattern, _ = _pattern(item['pattern'], f'{where} pattern')
-            aggressors.append(dict(name=item['name'], drive=_weights(item['drive'], ports, f'{where} drive'),
-                                   pattern=agg_pattern, offset_ui=offset,
-                                   swing_v=_real(item['swing_v'], f'{where} swing_v', low=0, low_open=True)))
+            entry = dict(name=item['name'], drive=_weights(item['drive'], ports, f'{where} drive'),
+                         pattern=agg_pattern, offset_ui=offset,
+                         swing_v=_real(item['swing_v'], f'{where} swing_v', low=0, low_open=True))
+            if asynchronous:
+                entry['bit_rate_bps'] = _real(item['bit_rate_bps'], f'{where} bit_rate_bps',
+                                              low=0, low_open=True)
+            aggressors.append(entry)
         link = dict(drive=_weights(k['drive'], ports, 'drive'),
                     observe=_weights(k['observe'], ports, 'observe'),
                     terminations_ohms={p: _real(terminations[p], f'terminations_ohms[{p!r}]', low=0)
@@ -349,7 +355,8 @@ class EyeDocument:
         shaping = _shaping(data, grid)
         ffe = data['tx']['ffe']
 
-        def pulse_of(drive):
+        def pulse_of(drive, grid=grid, shaping=shaping):
+            f = grid.frequency
             transfer = terminated_transfer(network, drive=drive, observe=link['observe'],
                                            terminations=link['terminations_ohms'])
             resampled = resample_transfer(network.frequency, transfer.transfer, grid,
@@ -371,6 +378,17 @@ class EyeDocument:
         inner = s['pam4']['inner_level'] if pam4 else 1/3
         aggressors = []
         for item in link['aggressors']:
+            if 'bit_rate_bps' in item:
+                ratio = item['bit_rate_bps']/s['bit_rate_bps']
+                window = max(2, int(np.ceil(td['window_ui']*ratio)))
+                agg_grid = TimeGrid.from_bit_rate(item['bit_rate_bps'], s['samples_per_ui'], window,
+                                                  min(int(np.ceil(td['pre_ui']*ratio)), window-1))
+                agg_pulse = pulse_of(item['drive'], agg_grid, _shaping(data, agg_grid))[3]
+                aggressors.append(AsyncAggressor(agg_pulse, _pattern_bits(item['pattern']),
+                                                 start=item['offset_ui']/s['bit_rate_bps'],
+                                                 amplitude=item['swing_v']/2,
+                                                 modulation=s['modulation'], inner_level=inner))
+                continue
             agg_pulse = pulse_of(item['drive'])[3]
             aggressors.append(Aggressor(agg_pulse, _pattern_bits(item['pattern']),
                                         offset=int(round(item['offset_ui']*s['samples_per_ui'])),

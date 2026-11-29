@@ -375,3 +375,34 @@ def test_edge_jitter_limits():
     with pytest.raises(ValueError):
         EyeDocument(network(), **jitter_fields(jitter=dict(rj_ui=.6, dj_ui=0., sj_ui=0.,
                                                             sj_frequency_hz=0., seed=0)))
+
+
+def test_async_aggressor_document_matches_engine():
+    from sipi.eye_diagram import AsyncAggressor
+    link = dict(drive={'near:p': 1.}, observe={'far:p': 1.},
+                terminations_ohms=fields()['link']['terminations_ohms'],
+                aggressors=[dict(name='other-rate', drive={'near:n': 1.},
+                                 pattern=dict(kind='bits', bits='0110100111'),
+                                 offset_ui=.37, swing_v=.6, bit_rate_bps=7.7e9)])
+    doc = EyeDocument(network(), **fields(link=link))
+    text = doc.dumps()
+    assert normalize_saved(text) == text and '"bit_rate_bps": 7700000000.0' in text
+    r = execute_saved(text)['result']
+    net = rlgc_network(np.array(FREQUENCY), length=.1, z_ref=50., names=['p', 'n'], **PAIR)
+
+    def pulse(drive, grid):
+        h = terminated_transfer(net, drive=drive, observe=link['observe'],
+                                terminations=link['terminations_ohms'])
+        rs = resample_transfer(net.frequency, h.transfer, grid, dc='extrapolate', band_taper=.1)
+        return tx_ffe(pulse_response(grid, rs.transfer*_shape(grid)), [1., -.1], 0)
+    victim = pulse(link['drive'], TimeGrid(1e-10, 16, 64, 4))
+    other = pulse({'near:n': 1.}, TimeGrid(1/7.7e9, 16, 50, 4))      # ceil(64*0.77), ceil(4*0.77)
+    agg = AsyncAggressor(other, np.array([0, 1, 1, 0, 1, 0, 0, 1, 1, 1]), start=.37e-10, amplitude=.3)
+    common = dict(amplitude=.4, dfe_taps=2, aggressors=[agg], post_cursors=50)
+    assert r['bit_eye']['heights_v'] == bit_eye(victim, prbs(7), voltage_bins=128,
+                                                **common).metrics.heights.tolist()
+    assert r['peak_distortion']['heights_v'] == peak_distortion(victim, **common).metrics.heights.tolist()
+    with pytest.raises(ValueError):
+        bad = copy.deepcopy(link)
+        bad['aggressors'][0]['bit_rate_bps'] = 0.
+        EyeDocument(network(), **fields(link=bad))
