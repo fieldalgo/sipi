@@ -64,6 +64,7 @@ SIPI는 문서를 두 가지 모양으로 중첩하며, 참조는 어느 쪽에�
   노드 전에 기록을 묶으세요. `inlined_definitions(node)`는 실행 한 번에 상류 문서가 몇 번
   펼쳐지는지 셉니다(둘 이상이면 그 계산을 되풀이하며, result 참조면 한 번만 실행).
 
+<!-- example: not run, fragment, cross_section_document, line_document, circuit_document, results and engine are prepared elsewhere -->
 ```python
 from sipi.project_graph import ProjectGraph
 
