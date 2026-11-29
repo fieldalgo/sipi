@@ -551,7 +551,9 @@ node workbench/tests/saved-browser.mjs .validation/saved-worker .validation/web
 ```
 
 실제 브라우저 시험에는 Chromium/Chrome과 WebSocket을 지원하는 Node가 필요합니다.
-`SIPI_PYTHON`·`CHROME`으로 실행 파일을 선택할 수 있습니다. 준비 후 시험에서는
+`SIPI_PYTHON`·`CHROME`으로 실행 파일을 선택할 수 있습니다. 로캘이 없으면 시험은 Chromium을
+`LANG=C.UTF-8`로 띄웁니다(`tests/chromium-env.mjs`). 로캘이 없으면 Chromium이 ASCII가 아닌 파일 입력
+경로를 무시하기 때문입니다. 준비 후 시험에서는
 계산 자산을 로컬에서 읽습니다. 재배포 검토가 끝나기 전에는 준비된 제3자 바이너리를
 공개 호스팅에 복사하지 않습니다. 이 후보에는 호스팅·라우팅 변경이 없습니다.
 

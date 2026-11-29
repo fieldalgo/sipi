@@ -636,7 +636,9 @@ node workbench/tests/saved-browser.mjs .validation/saved-worker .validation/web
 ```
 
 The automated browser checks require Chromium/Chrome and Node with native
-WebSocket support. Set `SIPI_PYTHON` or `CHROME` to select executables. Worker
+WebSocket support. Set `SIPI_PYTHON` or `CHROME` to select executables. When no
+locale is set, the tests start Chromium with `LANG=C.UTF-8` (`tests/chromium-env.mjs`):
+without one, Chromium ignores non-ASCII file-input paths. Worker
 assets remain local during these checks; staging initially requires downloads.
 Do not copy staged third-party binaries to public hosting before completing
 the redistribution review. No hosting or routing configuration is included.

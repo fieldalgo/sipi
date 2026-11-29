@@ -4,6 +4,7 @@ import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import assert from 'node:assert/strict';
 import {assertRegisteredForms} from './registered-forms.mjs';
+import {chromiumEnv} from './chromium-env.mjs';
 const output=resolve(process.argv[2]); await mkdir(output,{recursive:true});
 const webRoot=process.argv[3] ? resolve(process.argv[3]) : null;
 const profile=await mkdtemp(join(tmpdir(),'sipi-extended-'));
@@ -51,7 +52,7 @@ try {
   const server=spawn(process.env.SIPI_PYTHON,args,{env:{...process.env,OPENBLAS_NUM_THREADS:'1'},stdio:['ignore','pipe','pipe']});owned.push(server);
   server.stdout.on('data',d=>serverLog+=d);server.stderr.on('data',d=>serverLog+=d);
   const url=await until(()=>{if(server.exitCode!==null)throw Error('Server exited before binding');return serverLog.match(webRoot?/http:\/\/127\.0\.0\.1:\d+\//:/http:\/\/127\.0\.0\.1:\d+\/#token=[\w-]+/)?.[0]},'server');
-  const chrome=spawn(process.env.CHROME||'/usr/bin/chromium',['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--disable-background-networking','--no-first-run','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});owned.push(chrome);
+  const chrome=spawn(process.env.CHROME||'/usr/bin/chromium',['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--disable-background-networking','--no-first-run','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore', env: chromiumEnv()});owned.push(chrome);
   const port=await until(async()=>{try{return (await readFile(join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0]}catch{return null}},'browser');
   const targets=await(await fetch(`http://127.0.0.1:${port}/json/list`)).json();cdp=new CDP(targets.find(t=>t.type==='page').webSocketDebuggerUrl);
   await cdp.call('Runtime.enable');await cdp.call('Network.enable');await cdp.call('Page.enable');
