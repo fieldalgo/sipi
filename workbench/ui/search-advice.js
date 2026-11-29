@@ -12,9 +12,11 @@
 // The drift at another width can differ. Defaults are not changed here.
 
 // Templates whose width search runs with search tolerance = tolerance / 2 in the adapter
-// (every unequal pair and the coplanar striplines: workbench/desktop/engine.py design_inputs;
-// kept equal by tests/test_cost_table.py).
+// (every unequal pair, the coplanar striplines and the validated catalog templates that
+// use their policy: workbench/desktop/engine.py design_inputs; kept equal by
+// tests/test_cost_table.py).
 export const HALF_SEARCH_TOLERANCE = new Set([
+  'asymmetric_coupled_layered_coated_microstrip', 'asymmetric_coupled_layered_conformal_coated_microstrip',
   'asymmetric_coupled_coated_grounded_coplanar', 'asymmetric_coupled_coated_microstrip',
   'asymmetric_coupled_coated_unbacked_coplanar', 'asymmetric_coupled_conformal_coated_grounded_coplanar',
   'asymmetric_coupled_conformal_coated_microstrip', 'asymmetric_coupled_conformal_coated_unbacked_coplanar',
