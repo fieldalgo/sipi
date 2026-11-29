@@ -29,10 +29,13 @@ class PanelCurrentError(ValueError):
     computed and there is no fallback. ``to_dict()`` is the failed-receipt
     record that execute_saved and ``sipi run`` write.
     """
-    def __init__(self, cause, *, input_json, method):
+    def __init__(self, cause, *, input_json, method, ground_modes=None):
         text = str(cause)
-        if 'ground Fourier' in text:
-            advice = ('raise panel ground_modes (1024 to 4096; the count needed grows with the box '
+        if 'ground Fourier' in text and ground_modes is not None and ground_modes >= 4096:
+            advice = ('set current_method "volume-p1" for the P1 volume-mesh surface currents; '
+                      'ground_modes is already at its 4096 maximum')
+        elif 'ground Fourier' in text:
+            advice = ('raise panel ground_modes (up to 4096; the count needed grows with the box '
                       'width over the height of the lowest conductor above the bottom ground), or set '
                       'current_method "volume-p1" for the P1 volume-mesh surface currents')
         else:
@@ -135,7 +138,8 @@ class PanelTransmissionLineDocument:
                 loss=panel_conductor_loss_by_boundary(section,f,conductors=dict(zip(names,metals[:-1])),reference=metals[-1],ground_thickness=line['conductor']['ground_thickness'],**data['panel'])
                 factors=loss.factors
         except ValueError as exc:
-            raise PanelCurrentError(exc, input_json=self.dumps(), method='panel') from exc
+            raise PanelCurrentError(exc, input_json=self.dumps(), method='panel',
+                                    ground_modes=data['panel'].get('ground_modes')) from exc
         meshed=section.mesh(**doc.mesh_options)
         if tuple(meshed.signals)!=factors.names:raise ValueError('dielectric mesh changed panel signal order')
         dielectric=_dispersive_from_mesh(meshed,f,samples,c0=factors.C0)
