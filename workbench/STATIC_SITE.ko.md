@@ -12,6 +12,13 @@ python workbench/packaging/static_site.py --staged .validation/web --output .val
 node workbench/tests/static-site-browser.mjs .validation/site
 ```
 
+`browser.py`는 `packaging/engine-ref.txt` 커밋의 깨끗한 엔진 체크아웃만 스테이징한다. 개발 시험용으로
+브랜치 머리를 스테이징하려면 그 전체 커밋을 `--allow-engine-ref <40자 sha>`로 명시한다. 이때
+manifest에 `engine_ref: {pinned, staged}`와 상태 "development staging: engine commit differs from
+engine-ref.txt"가 기록되며, 기본 동작은 바뀌지 않는다. wheel은 실행 중인 Python의 setuptools로
+만들며, `pyproject.toml`의 PEP 639 license 필드 때문에 77 이상이어야 한다(예: 가상 환경에서
+`pip install 'setuptools>=77'`). 더 오래된 버전이면 그 안내와 함께 스테이징을 멈춘다.
+
 | 경로 | 내용 | 캐시 |
 |---|---|---|
 | `index.html` | `#/경로`를 유지한 채 현재 앱으로 넘김 | `no-cache` |
