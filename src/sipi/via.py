@@ -40,6 +40,9 @@ _ROLES = ('signal', 'plane')
 # for every quasi-static assumption the model makes (see frequency_limit).
 _WAVELENGTH_FRACTION = 10.
 _SPEED = SPEED_OF_LIGHT
+# Air above and below the board, in wall radii, ending in a zero-normal-field
+# lid; the lid's truncation error is checked in tests/sipi/test_via.py.
+_AIR_HEIGHT = 2.
 
 
 def _name(value, where):
@@ -463,7 +466,7 @@ class Via:
     def _grid(self, wall, refinement):
         a = self.drill_diameter/2
         top, end = self.thickness, self.barrel_bottom
-        air = 2*wall
+        air = _AIR_HEIGHT*wall
         radii = {0.: False, a: True, wall: True}
         for d in [*self.pads.values(), *self.antipads.values()]:
             radii[d/2] = True

@@ -125,6 +125,21 @@ def test_pad_and_antipad_excess_approach_the_parallel_plate_limit():
     assert .7 < ratio < 1
 
 
+def test_air_lid_truncation_is_negligible(monkeypatch):
+    # Default air of 2 wall radii vs 8: measured -5.6e-6 total, -1.1e-5 end
+    # sections, against a 0.15 % discretization error (V4) at refinement 0.
+    import sipi.via as module
+    row = next(r for r in RECORD['cases'] if r['case']['name'] == 'four_layer_pads')
+    via, wall = _reference_via(row['case']), row['case']['wall_radius']
+    default = via.capacitance(wall)
+    monkeypatch.setattr(module, '_AIR_HEIGHT', 8.)
+    tall = via.capacitance(wall)
+    discretization = abs(default.capacitance/row['capacitance_f']-1)
+    change = max(abs(np.array(default.sections)/np.array(tall.sections)-1))
+    print('air lid 2 vs 8 wall radii', change, 'discretization', discretization)
+    assert change < discretization/10
+
+
 def test_low_frequency_limit_is_series_inductance_and_total_shunt_capacitance(through, stub):
     # S11 -> j omega (L_through/Z0 - C_total Z0)/2 for an electrically small via.
     for result, index in ((through[0], 1), (stub, 1)):
