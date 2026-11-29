@@ -1,9 +1,9 @@
 # Saved circuit inputs
 
+[한국어](../../locales/ko/pages/packages/sipi/circuit_document.md)
+
 [Saved network transformations](network_document.md) are also accepted as `network-transform` inputs.
 [Saved network assembly](network_assembly.md) is accepted as `network-assembly`.
-
-**English** | [한국어](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/circuit_document.md)
 
 [Overview](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/overview.md) · [Terminations](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/termination.md) · [Touchstone](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/touchstone.md)
 

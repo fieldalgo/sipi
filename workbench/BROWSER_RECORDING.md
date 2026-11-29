@@ -1,5 +1,7 @@
 # Browser source-artifact records
 
+[한국어](BROWSER_RECORDING.ko.md)
+
 The Worker supports the same `saved-record` request and raw record/project
 transport as [native recording](RECORDING.md). Its provenance describes checked
 source artifacts loaded into Pyodide, rather than an installed filesystem snapshot.
@@ -52,5 +54,3 @@ the host starts outside the checkout. Integrity-negative acceptance can add
 bytes or source path was deliberately corrupted. Preserve the good stage.
 These checks exercise actual browser transport. The project-history guide
 describes the separate actual-screen acceptance.
-
-[한국어](BROWSER_RECORDING.ko.md)

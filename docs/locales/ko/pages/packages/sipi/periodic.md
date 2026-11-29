@@ -1,5 +1,7 @@
 # 표본 네트워크의 주기 응답
 
+[English](../../../../../packages/sipi/periodic.md)
+
 [무손실 단일 선로 시작 응답](startup.md)은 명시적인 초기 에너지 0과 저항 종단을 다룹니다.
 
 [주기 소스·유한 종단](periodic_termination.md)은 실제 소스/부하 임피던스의 반사 피드백을 풉니다.

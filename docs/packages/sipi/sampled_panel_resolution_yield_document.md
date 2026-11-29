@@ -1,5 +1,7 @@
 # Saved finite-grid resolution acceptance
 
+[한국어](../../locales/ko/pages/packages/sipi/sampled_panel_resolution_yield_document.md)
+
 `SampledPanelResolutionYieldDocument` saves an explicit comparison using
 `sipi.sampled-panel-resolution-yield/1`. The five required keys are `schema`,
 `studies`, `acceptance`, `confidence` and `minimum_yield`. The 2–8 nested studies
@@ -77,5 +79,4 @@ failed-row continuation, caller transport limits and actual coated calculations.
 The live two-sample base/joint comparison preserves the independently qualified
 fields; direct and common execution reproduce the same result.
 
-[Coated finite-grid studies](layered_sampled_panel_study.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/sampled_panel_resolution_yield_document.md)
+[Coated finite-grid studies](layered_sampled_panel_study.md)

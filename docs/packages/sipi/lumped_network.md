@@ -1,5 +1,7 @@
 # Passive lumped RLC networks
 
+[한국어](../../locales/ko/pages/packages/sipi/lumped_network.md)
+
 `lumped_network` constructs a two-port network from one **series R-L-C branch**.
 Place it inline (`series`) or between an ideal through node and common ground
 (`shunt`). Both use `exp(+j omega t)`, SI units and power-normalized waves.
@@ -103,5 +105,3 @@ This is not a multi-terminal mutual-element model, frequency-dependent component
 fit, nonlinear/temperature-dependent device, distributed AC plane, physical
 via/pad/antipad transition or time-domain solver. No measured component accuracy
 or new platform execution is implied. No runtime dependency is added.
-
-[한국어](../../locales/ko/pages/packages/sipi/lumped_network.md)

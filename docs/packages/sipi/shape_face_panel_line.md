@@ -1,5 +1,7 @@
 # Saved face-metal shape-current lines
 
+[한국어](../../locales/ko/pages/packages/sipi/shape_face_panel_line.md)
+
 `ShapeFacePanelTransmissionLineDocument` uses explicit schema
 `sipi.shape-face-panel-transmission-line/1` for the
 [straight-face loss API](shape_face_conductor.md), a saved dielectric mesh,

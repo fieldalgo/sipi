@@ -1,5 +1,7 @@
 # 형상전류 해상도 비교 저장
 
+[English](../../../../../packages/sipi/shape_panel_resolution_document.md)
+
 `ShapePanelResolutionDocument`는 [분리 해상도 비교](shape_panel_resolution.md)를
 `sipi.shape-panel-resolution/1`로 저장합니다. 필수 키는 `schema`, `line`,
 `refined_panel`, `outer_lines`, `tolerances`, `refinement_factor`, `max_solves`의
@@ -71,5 +73,3 @@ assert out['result']['completed'] and out['result']['accepted']
 assert len(out['result']['evaluations']) == 5
 assert len(out['result']['evaluations'][0]['current_solver']['samples']) == 13
 ```
-
-[English](../../../../../packages/sipi/shape_panel_resolution_document.md)

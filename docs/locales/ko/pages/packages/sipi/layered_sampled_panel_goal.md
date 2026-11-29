@@ -1,5 +1,7 @@
 # 코팅 쌍 선로의 유한 주파수 공동 역산
 
+[English](../../../../../packages/sipi/layered_sampled_panel_goal.md)
+
 `seek_sampled_panel_forward_pair_impedances`에 코팅 금속 line/7을 담은
 명시적 panel-line/2 factory를 사용할 수 있습니다. 하나의 폭·간격이 주어진
 모든 주파수에서 전체 복소 특성 행렬의 차동·공통 실수부 목표를 충족해야 합니다.
@@ -77,5 +79,4 @@ assert np.all(abs(np.asarray(goal.residuals)) <= goal.tolerances)
 전체 주파수 배치 예산을 공통 실행에서도 보존합니다.
 
 [단일 주파수 코팅 역산](layered_panel_goal.md) ·
-[유한 주파수 계약](sampled_panel_pair_goal.md) ·
-[English](../../../../../packages/sipi/layered_sampled_panel_goal.md)
+[유한 주파수 계약](sampled_panel_pair_goal.md)

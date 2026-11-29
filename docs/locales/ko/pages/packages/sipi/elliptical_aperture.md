@@ -1,5 +1,7 @@
 # 타원형 개구의 국소 정전용량 행렬
 
+[English](../../../../../packages/sipi/elliptical_aperture.md)
+
 `EllipticalAperture`는 축에 정렬된 타원형 접지 경계 안의 원형 PEC 도체 1개 또는
 2개에 대해 복소 Maxwell 정전용량을 단위 길이당 계산합니다. 유전체는 균질하며
 meshine 다각형 메시와 Galerkin 정전계 에너지 조립을 재사용합니다. 두 도체의 크기가
@@ -105,5 +107,3 @@ meshine 병합 거리(개구 경계 상자 대각선의 1e-9)보다 가까운 �
 이는 사례 결과이며 보편적인 오차 상한이 아닙니다. 같은 메시에서 독립 scikit-fem 복소
 조립을 `1e-9`로 별도 대조하며, 전하·전력 쌍대성, 도체 순서 교환, 메시 강체 회전,
 2의 거듭제곱 크기 변환, 복소 재료 배율과 엄격한 저장 입력 재생도 검사합니다.
-
-[English](../../../../../packages/sipi/elliptical_aperture.md)

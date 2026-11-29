@@ -1,5 +1,7 @@
 # Dual stripline: 유전체 세 층 안의 선로 하나
 
+[English](../../../../../packages/sipi/dual_stripline.md)
+
 Dual stripline은 두 기준면 사이에 신호층이 둘 있는 구조입니다:
 plane / core / 신호 / prepreg / 신호 / core / plane. 두 신호층의 배선은 보통
 직각으로 지나가므로, 한 층의 단면에서는 다른 층 동박을 빼고 유전체 세 층을
@@ -61,5 +63,3 @@ print(single.analyze(**mesh).z0, pair.analyze(**mesh).even_odd()['z_diff'])
 
 이 확인은 얇은 층, resin-rich·유리섬유 직조 효과, 동박 거칠기에 대한 절대
 정확도를 보장하지 않습니다.
-
-[English](../../../../../packages/sipi/dual_stripline.md)

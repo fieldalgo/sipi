@@ -1,5 +1,7 @@
 # 모서리 해상도를 명시한 FEM 선로 목표 저장
 
+[English](../../../../../packages/sipi/corner_fem_goal_document.md)
+
 `CornerFEMShapeLineQuantityDesignDocument`는
 `sipi.corner-fem-shape-line-quantity-design/1`의 `schema`, `design`,
 `corner_size` 세 키를 저장합니다. 내부의 기존 FEM 목표는 양수 범위의 변수
@@ -54,5 +56,3 @@ assert normalize_saved(saved.dumps()) == saved.dumps()
 소스와 설치 산출물을 별도로 확인합니다. 모든 기하, 작은 상호 손실의 수렴,
 새 플랫폼 또는 배포 프로그램을 인증하지 않습니다. 기존 스키마가 암묵적인
 corner 키를 거부하는 동작은 그대로입니다.
-
-[English](../../../../../packages/sipi/corner_fem_goal_document.md)

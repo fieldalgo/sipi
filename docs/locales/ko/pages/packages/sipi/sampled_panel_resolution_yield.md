@@ -1,5 +1,7 @@
 # 유한 주파수·해상도에 걸친 공동 수락 비교
 
+[English](../../../../../packages/sipi/sampled_panel_resolution_yield.md)
+
 `assess_sampled_panel_pair_resolution_yield`는 이미 계산한
 `SampledPanelForwardPairStudy` 결과 2–8개를 비교합니다. 명시적인 study 버전,
 물리 입력, 고정 코팅, 주파수 벡터의 순서, 표본 분포·seed·변수 순서·제약이
@@ -69,7 +71,6 @@ assert comparison.frequencies == (1e9, 2e9, 4e9)
 기존 명목 수율 결과를 교체하지 않습니다.
 
 [코팅 유한 주파수 study](layered_sampled_panel_study.md) ·
-[단일 주파수 해상도 비교](panel_resolution_yield.md) ·
-[English](../../../../../packages/sipi/sampled_panel_resolution_yield.md)
+[단일 주파수 해상도 비교](panel_resolution_yield.md)
 
 [전체 비교 저장·실행](sampled_panel_resolution_yield_document.md).

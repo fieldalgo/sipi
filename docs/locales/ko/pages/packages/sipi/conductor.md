@@ -1,6 +1,6 @@
 # 고주파 도체 표면 손실
 
-[English](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/conductor.md) | **한국어**
+[English](../../../../../packages/sipi/conductor.md)
 
 [단면](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/overview.md) · [균일 전송선 네트워크](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/network.md)
 

@@ -1,6 +1,6 @@
 # Saved multiconductor Debye current-source port waves
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/startup_waves_document_v14.md)
+[한국어](../../locales/ko/pages/packages/sipi/startup_waves_document_v14.md)
 
 Explicit `StartupPortWavesDocument(..., version=14)` adds the
 [17-key multiconductor Debye current-source input](multiconductor_debye_norton_startup_document.md)

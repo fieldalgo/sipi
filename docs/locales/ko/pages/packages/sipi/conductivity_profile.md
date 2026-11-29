@@ -1,5 +1,7 @@
 # 명시적 외측 기준면의 Gaussian 전도율 프로파일
 
+[English](../../../../../packages/sipi/conductivity_profile.md)
+
 [프로파일 입력 저장](conductivity_profile_document.md)은 외측 cutoff와 적분 전 주파수 예산을 보존합니다.
 
 `GaussianConductivityProfile`은 Gaussian 전도율 전이를 지정한 비자성 도체의

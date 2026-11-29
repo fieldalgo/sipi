@@ -1,6 +1,6 @@
 # Two-dielectric striplines
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/layered_stripline.md)
+[한국어](../../locales/ko/pages/packages/sipi/layered_stripline.md)
 
 `layered_stripline` and `coupled_layered_stripline` place a signal or equal-width
 signal pair at the interface between two dielectrics and two ground planes.

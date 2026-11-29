@@ -1,6 +1,6 @@
 # Saved finite trace and ground-grid volume inputs
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/volume_grid_strip_document.md)
+[한국어](../../locales/ko/pages/packages/sipi/volume_grid_strip_document.md)
 
 `VolumeGridStripCapacitanceDocument` stores all eighteen inputs of the
 [finite trace and ground-grid cell](volume_grid_strip.md) in

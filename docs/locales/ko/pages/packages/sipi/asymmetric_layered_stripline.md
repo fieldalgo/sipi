@@ -1,5 +1,7 @@
 # 두 유전체 경계의 비대칭 쌍
 
+[English](../../../../../packages/sipi/asymmetric_layered_stripline.md)
+
 `asymmetric_coupled_layered_stripline`은 접지면 사이에서 두 도체의 **바닥면**을
 `y=lower_height`에 놓습니다. 동박은 위쪽 유전체로 뻗습니다. `upper_height`는
 동박을 포함하며 각 위쪽 여유는 `upper_height - thickness`입니다. 전체 접지면

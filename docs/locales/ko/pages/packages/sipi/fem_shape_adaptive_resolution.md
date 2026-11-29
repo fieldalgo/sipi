@@ -1,5 +1,7 @@
 # 검사된 FEM 선로의 예산 내 연속 세분
 
+[English](../../../../../packages/sipi/fem_shape_adaptive_resolution.md)
+
 refine_fem_shape_line_resolution은 입력 메시를 단계적으로 세분하며 이력을
 보존합니다. 선택한 모든 항·주파수가 연속 두 번의 인접 메시 비교를 통과한 뒤
 모든 외곽 비교도 통과해야 selected_evaluation으로 선로를 선택합니다.

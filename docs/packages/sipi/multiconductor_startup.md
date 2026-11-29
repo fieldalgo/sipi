@@ -1,5 +1,7 @@
 # Three/four-signal constant RLGC startup
 
+[한국어](../../locales/ko/pages/packages/sipi/multiconductor_startup.md)
+
 `multiconductor_rlgc_ladder_response` propagates a finite uniform circuit from
 zero stored energy. It takes an explicit `signals=3` or `4`; it does not infer
 signal count from matrices. `MulticonductorRLGCLadderResponse` is independent

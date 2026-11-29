@@ -1,5 +1,7 @@
 # Groiss RMS correction for frequency-domain analysis
 
+[한국어](../../locales/ko/pages/packages/sipi/groiss.md)
+
 `sipi.roughness.GroissRMS(rms_m)` specifies an empirical, **noncausal** correction
 to the surface impedance of a good-conductor half-space. The input is the RMS
 surface height **Rq in metres**, not Ra or Rz. No conversion is inferred.
@@ -64,5 +66,4 @@ Magnetics* 32 (1996), 894–897, DOI [10.1109/20.497385](https://doi.org/10.1109
 These citations identify the model; they do not imply reproduction of either
 paper's experimental results.
 
-[Other roughness models](roughness.md) · [Line input](line_model.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/groiss.md)
+[Other roughness models](roughness.md) · [Line input](line_model.md)

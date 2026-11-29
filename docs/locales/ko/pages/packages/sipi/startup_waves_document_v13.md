@@ -1,6 +1,6 @@
 # 다신호 Debye 직렬 RL 단자 파동 저장
 
-[English](../../../../../packages/sipi/startup_waves_document_v13.md) | **한국어**
+[English](../../../../../packages/sipi/startup_waves_document_v13.md)
 
 명시한 `StartupPortWavesDocument(..., version=13)`은 기존 v12 종류에
 [17키 다신호 Debye reactive 입력](multiconductor_debye_reactive_startup_document.md)을 추가합니다.

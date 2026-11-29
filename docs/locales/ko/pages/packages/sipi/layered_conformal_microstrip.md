@@ -1,6 +1,6 @@
 # 두 기판층 위의 법선 두께 코팅
 
-[English](../../../../../packages/sipi/layered_conformal_microstrip.md) | **한국어**
+[English](../../../../../packages/sipi/layered_conformal_microstrip.md)
 
 `layered_conformal_coated_microstrip`, `coupled_layered_conformal_coated_microstrip`,
 `asymmetric_coupled_layered_conformal_coated_microstrip`은 직선 측면을 감싸는

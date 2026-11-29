@@ -1,5 +1,7 @@
 # 코너 전류 선로의 제조 입력 표본
 
+[English](../../../../../packages/sipi/two_ground_linear_corner_face_line_study.md)
+
 `sipi.two_ground_linear_corner_face_line_study`의
 `TwoGroundLinearCornerFaceLineQuantityStudyDocument`는 별도
 `sipi.two-ground-linear-corner-face-line-quantity-study/1` 계약을 저장합니다. 기존 버전 있는
@@ -41,8 +43,6 @@ study schema의 뜻을 바꾸거나 이 계산법을 암묵적으로 선택하�
 선로의 폭 0.55/0.60/0.65 mm에서 변마다 세분32/64/128의 R·L·C0를 기존 상대1%·절대0
 조건으로 비교합니다. 전파 결과는 독립 단일 선로 `sqrt(Z/Y)`·`sqrt(Z*Y)` 항등식과
 대조합니다. 선택한 유한 사례의 검사이며 실측 포일 정확도나 플랫폼 인증이 아닙니다.
-
-[English](../../../../../packages/sipi/two_ground_linear_corner_face_line_study.md)
 
 ## 호출 안의 재사용
 

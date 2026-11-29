@@ -1,5 +1,7 @@
 # 주기 혼합 전원 회로 저장
 
+[English](../../../../../packages/sipi/periodic_mixed_circuit.md)
+
 `sipi.periodic-mixed-circuit/1`은
 `sipi.periodic_mixed_circuit.PeriodicMixedCircuitDocument`로
 [주기 혼합 전원](periodic_mixed.md)을 저장합니다. 최상위 필드는

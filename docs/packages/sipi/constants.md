@@ -1,5 +1,7 @@
 # Physical constants and runtime reproducibility
 
+[한국어](../../locales/ko/pages/packages/sipi/constants.md)
+
 SIPI uses the **CODATA 2022 published rounded values** consistently in electric,
 magnetic, surface-current and finite-metal extraction. They live in
 `sipi.constants` and do not depend on the constants table bundled with SciPy.
@@ -46,5 +48,3 @@ Tests inject older/different SciPy constants before importing the engine in an
 isolated interpreter, then check exact linear parallel-plate P1 fields and the
 analytic good-conductor surface law. No shared galerkin/meshine implementation
 or reference-tool constants are modified by the product.
-
-[한국어](../../locales/ko/pages/packages/sipi/constants.md)

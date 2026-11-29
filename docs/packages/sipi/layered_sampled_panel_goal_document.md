@@ -1,5 +1,7 @@
 # Saved coated goals at fixed frequency samples
 
+[한국어](../../locales/ko/pages/packages/sipi/layered_sampled_panel_goal_document.md)
+
 Explicit `sipi.sampled-panel-forward-pair-design/2` inputs preserve a fixed
 line/7 metal law and panel-line/2 current method over a finite frequency grid.
 Use `schema='sipi.sampled-panel-forward-pair-design/2'` in the constructor.
@@ -83,5 +85,4 @@ check the coatings, full characteristic matrix and nonzero-length network.
 Finite-domain and small-mutual-entry limits remain those of the direct API;
 this saved contract adds no continuous-band or measured-accuracy guarantee.
 
-[Single-frequency saved goal](layered_panel_goal_document.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/layered_sampled_panel_goal_document.md)
+[Single-frequency saved goal](layered_panel_goal_document.md)

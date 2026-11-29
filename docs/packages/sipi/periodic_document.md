@@ -1,5 +1,7 @@
 # Saved periodic network response
 
+[한국어](../../locales/ko/pages/packages/sipi/periodic_document.md)
+
 `sipi.periodic-network/1` saves a network source, explicit output basis,
 incident power-wave samples and an optional discrete impulse request. It uses
 the [periodic API](periodic.md) unchanged: real DC, uniform harmonics, odd

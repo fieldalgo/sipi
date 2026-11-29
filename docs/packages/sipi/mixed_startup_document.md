@@ -1,5 +1,7 @@
 # Saved typed mixed-source startup
 
+[한국어](../../locales/ko/pages/packages/sipi/mixed_startup_document.md)
+
 `MixedSourceRLGCLadderDocument` saves **sipi.mixed-rlgc-startup/1** for the
 [mixed voltage/current API](mixed_startup.md). Each source retains its kind,
 waveform unit and series/shunt resistance meaning. Parsing validates without
@@ -90,5 +92,4 @@ The physical analytic/KCL/continuous-line criteria remain those of the API.
 This adapter adds no physical model,measurement validation or browser/Windows
 integration beyond the qualified explicit constant finite circuit.
 
-[Mixed-source API](mixed_startup.md) · [Common execution](execution.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/mixed_startup_document.md)
+[Mixed-source API](mixed_startup.md) · [Common execution](execution.md)

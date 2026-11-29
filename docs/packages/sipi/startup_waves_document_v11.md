@@ -1,6 +1,6 @@
 # Saved multiconductor PSD Debye port waves
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/startup_waves_document_v11.md)
+[한국어](../../locales/ko/pages/packages/sipi/startup_waves_document_v11.md)
 
 Explicit `StartupPortWavesDocument(..., version=11)` adds
 `sipi.psd-multiconductor-debye-rlgc-startup/1` to the supported nested startup

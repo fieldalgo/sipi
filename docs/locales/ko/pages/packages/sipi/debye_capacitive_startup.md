@@ -1,5 +1,7 @@
 # 외부 부하 정전용량을 연결한 PSD Debye 시작 응답
 
+[English](../../../../../packages/sipi/debye_capacitive_startup.md)
+
 `psd_coupled_debye_capacitive_ladder_response`는 명시적
 [PSD Debye 회로](psd_debye_startup.md)에 두 신호의 병렬 외부 커패시터를
 연결합니다. 별도 API·응답 클래스이며 기존 저장·파동 입력 계약은 유지합니다.
@@ -78,8 +80,6 @@ include_states=True일 때만 포함합니다. 독립된 이 클래스는 기존
 근거이며 실측 정확도나 일반적인 메시·관측 길이 보장은 아닙니다.
 기존 도구 버전·라이선스를 재사용하며 새 의존성·기하/재료 추출·웹/Windows
 연결·자동 재표본화를 추가하지 않습니다.
-
-[English](../../../../../packages/sipi/debye_capacitive_startup.md)
 
 [외부 정전용량 입력 저장](debye_capacitive_startup_document.md)은 F와 F/m를 구분합니다.
 

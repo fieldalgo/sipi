@@ -1,5 +1,7 @@
 # Saved finite FEM resolution requests
 
+[한국어](../../locales/ko/pages/packages/sipi/fem_shape_resolution_document.md)
+
 `FEMShapeResolutionDocument` uses `sipi.fem-shape-resolution/1`. Its six keys are
 schema, line, outer_lines, refinement_factor, max_solves and tolerances. Nested
 lines explicitly use the checked FEM line schema; the existing saved resolution

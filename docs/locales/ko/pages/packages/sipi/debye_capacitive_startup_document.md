@@ -1,5 +1,7 @@
 # 외부 정전용량을 포함한 Debye 입력 저장
 
+[English](../../../../../packages/sipi/debye_capacitive_startup_document.md)
+
 `DebyeCapacitiveLadderDocument`는 명시적
 [두 신호 Debye 회로](debye_capacitive_startup.md)를
 `sipi.debye-capacitive-startup/1`로 저장합니다. 물리 입력 계약으로 검증하며
@@ -59,8 +61,7 @@ R/G의 정확대칭 PSD와 L/C_inf의 SPD 조건은 유지합니다. 1–2개 �
 원래 SPD 저장과 파동 스키마 v1/v2/v3/v4/v5/v6는 이 별도 종류를 거부합니다. 이 엔진 저장 계약은
 웹·Windows 연결, 일반 재료 추출이나 실측 정확도를 검증한 것이 아닙니다.
 
-[물리 API](debye_capacitive_startup.md) · [단일 신호 저장](debye_startup_document.md) ·
-[English](../../../../../packages/sipi/debye_capacitive_startup_document.md)
+[물리 API](debye_capacitive_startup.md) · [단일 신호 저장](debye_startup_document.md)
 
 `load_capacitance_f`는 외부 부하의 정확대칭 2×2 PSD 행렬이며 단위는 F입니다.
 0 또는 rank-one 행렬도 허용합니다. 내부 재료 `C_inf_f_per_m` 및

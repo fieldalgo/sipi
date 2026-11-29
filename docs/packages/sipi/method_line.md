@@ -1,5 +1,7 @@
 # Saved lines with an explicit current method
 
+[한국어](../../locales/ko/pages/packages/sipi/method_line.md)
+
 `MethodTransmissionLineDocument` (`sipi.method-transmission-line/1`) wraps a
 canonical [transmission-line document](line_model.md) and states which
 existing calculation supplies the conductor surface currents. Its fields are

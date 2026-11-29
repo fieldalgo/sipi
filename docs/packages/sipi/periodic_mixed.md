@@ -1,5 +1,7 @@
 # Periodic mixed voltage and current sources
 
+[한국어](../../locales/ko/pages/packages/sipi/periodic_mixed.md)
+
 `periodic_mixed_response(network, boundaries)` combines real source waveforms
 with [mixed terminal boundaries](mixed_termination.md). Ideal voltage/short and
 current/open terminals can coexist. Every actual-basis port explicitly selects

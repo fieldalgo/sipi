@@ -1,5 +1,7 @@
 # Explicit multiconductor forward launches
 
+[한국어](../../locales/ko/pages/packages/sipi/forward_profile.md)
+
 `rlgc_forward_profile` evaluates a specified current launch along a uniform
 reciprocal line using the existing full-matrix characteristic solution. It
 retains coupling between every conductor. Even a conductor with zero current
@@ -57,5 +59,3 @@ balance, permutations and complex-amplitude scaling. This validates RLGC
 algebra; it adds no field extraction, arbitrary termination, scalar/pair
 impedance goal, modal tracking, saved schema or UI. It does not qualify a new
 geometry, field mesh, measurement accuracy or platform.
-
-[한국어](../../locales/ko/pages/packages/sipi/forward_profile.md)

@@ -1,5 +1,7 @@
 # Checked FEM-current geometry and material sampling
 
+[한국어](../../locales/ko/pages/packages/sipi/fem_shape_study.md)
+
 `FEMShapeLineQuantityStudyDocument` explicitly selects the checked FEM shape-current
 line for every sample. The nested `ImpedanceStudyDocument` supplies the existing
 study/3 or /4 geometry, fixed positive frequency, dielectric models, constraints
@@ -73,5 +75,3 @@ transport-only checks are explicitly distinguished from new field calculations.
 The current derivative gates, original gradient flux gate and metal gates remain
 unchanged. Full regression, platform support, runtime bounds and empirical
 accuracy require separate evidence. Existing saved study defaults are unchanged.
-
-[한국어](../../locales/ko/pages/packages/sipi/fem_shape_study.md)

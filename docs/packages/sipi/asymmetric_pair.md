@@ -1,5 +1,7 @@
 # Unequal surface pairs and forward-current impedance
 
+[한국어](../../locales/ko/pages/packages/sipi/asymmetric_pair.md)
+
 `asymmetric_coupled_microstrip` gives each surface trace its own bottom width,
 thickness and top width over a common grounded substrate. The left trace is
 `positive`, the right is `negative`; both start at `substrate_height`. `gap` is

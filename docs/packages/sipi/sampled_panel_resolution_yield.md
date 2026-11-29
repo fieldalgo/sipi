@@ -1,5 +1,7 @@
 # Joint acceptance across finite frequencies and resolutions
 
+[한국어](../../locales/ko/pages/packages/sipi/sampled_panel_resolution_yield.md)
+
 `assess_sampled_panel_pair_resolution_yield` compares 2–8 already calculated
 `SampledPanelForwardPairStudy` results. The explicit study version, physical
 inputs, fixed coatings, ordered frequency grid, sampling distribution, seed,
@@ -73,7 +75,6 @@ This direct API adds no saved-request version and does not automatically refine
 meshes or replace existing nominal yield results.
 
 [Coated finite-grid studies](layered_sampled_panel_study.md) ·
-[Single-frequency resolution comparison](panel_resolution_yield.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/sampled_panel_resolution_yield.md)
+[Single-frequency resolution comparison](panel_resolution_yield.md)
 
 [Save and execute the complete comparison](sampled_panel_resolution_yield_document.md).

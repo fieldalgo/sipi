@@ -1,5 +1,7 @@
 # 저장형 FEM 전류 목표 역산
 
+[English](../../../../../packages/sipi/fem_shape_goal_document.md)
+
 `FEMShapeLineQuantityDesignDocument`는 [유계 FEM 목표](fem_shape_goal.md)의 단일변수
 생성 규칙을 재현 가능한 입력으로 저장합니다. 엄격한 5키는 `schema`, `study`,
 `target`, `tolerance`, `max_evaluations`이며 schema는
@@ -54,5 +56,3 @@ Np/m입니다. 감쇠에만 목표 0을 허용하고 허용오차는 양수입�
 계산한 설계를 명시적으로 재사용합니다. 별도 실제 저장 목표로 직접 API 문서에 적힌 유계 유전체 손실·감쇠 목표와
 공통 전류·폭 목표도 검증했습니다. 절대 목표 허용치와 .005 메시 변화 기준은
 그대로이며 새 플랫폼 지원·시간 보장·실측 정확도를 뜻하지 않습니다. 기존 schema와 기본값은 그대로입니다.
-
-[English](../../../../../packages/sipi/fem_shape_goal_document.md)

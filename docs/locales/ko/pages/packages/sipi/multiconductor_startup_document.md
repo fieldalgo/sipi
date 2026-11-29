@@ -1,5 +1,7 @@
 # 3·4신호 RLGC 시작 응답 입력 저장
 
+[English](../../../../../packages/sipi/multiconductor_startup_document.md)
+
 `MulticonductorRLGCLadderDocument`는
 [3·4신호 상수 RLGC 입력](multiconductor_startup.md)을
 `sipi.multiconductor-rlgc-startup/1`로 저장합니다. 선언한 신호 수, 행렬,

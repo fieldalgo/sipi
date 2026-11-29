@@ -1,6 +1,6 @@
 # 다신호 상수 RLGC 혼합 종단
 
-[English](../../../../../packages/sipi/multiconductor_boundary_startup.md) | **한국어**
+[English](../../../../../packages/sipi/multiconductor_boundary_startup.md)
 
 `multiconductor_boundary_ladder_response`는 이상/저항 전압원과 개방/단락/
 저항 부하를 쓰는 별도3·4신호 상수 유한 회로입니다. 기존

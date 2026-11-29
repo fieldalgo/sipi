@@ -1,5 +1,7 @@
 # Norton 회로 저장 입력
 
+[English](../../../../../packages/sipi/norton_circuit.md)
+
 `sipi.norton_circuit.NortonCircuitDocument`는 주파수 영역 전류원 경계 문제를
 **`sipi.norton-circuit/1`**로 저장합니다. [Norton API](norton_termination.md)와
 [공통 실행 진입점](execution.md)을 재사용하며 새 전계 모델이나 주기 시간영역

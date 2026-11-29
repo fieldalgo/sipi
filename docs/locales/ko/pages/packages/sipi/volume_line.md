@@ -1,6 +1,6 @@
 # 동일 기하의 유한 금속·유전체 선로 모델
 
-[English](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/volume_line.md) | **한국어**
+[English](../../../../../packages/sipi/volume_line.md)
 
 [도체 내부 확산](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/conductor_diffusion.md) · [유전체 재료](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/dielectrics.md) ·
 [균일 선로 네트워크](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/network.md)

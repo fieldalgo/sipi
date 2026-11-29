@@ -1,5 +1,7 @@
 # Saved geometry and material pair targets
 
+[한국어](../../locales/ko/pages/packages/sipi/pair_material_document.md)
+
 `PairImpedanceDesignDocument` selects `sipi.pair-impedance-design/2` when
 `material_variables` is supplied. It reuses the [pair material API](pair_material_design.md)
 through named numeric-leaf bindings, without serializing functions or executable
@@ -86,5 +88,4 @@ outer-domain convergence remain separately covered by the underlying API.
 Older readers reject version 2; this does not update an application engine,
 prove general accuracy or establish browser/Windows acceptance.
 
-[Saved pair goals](pair_design_document.md) · [Execution](execution.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/pair_material_document.md)
+[Saved pair goals](pair_design_document.md) · [Execution](execution.md)

@@ -1,5 +1,7 @@
 # Saved current-driven startup inputs
 
+[한국어](../../locales/ko/pages/packages/sipi/norton_startup_document.md)
+
 `NortonReactiveRLGCLadderDocument` stores **sipi.norton-rlgc-startup/1** for the
 [current-source reactive startup API](norton_startup.md). Current samples have
 explicit ampere units; source shunt resistances are separate from voltage-source
@@ -78,5 +80,4 @@ budgets, strict inputs, immutable states, output identity and runtime failures.
 The underlying independent LC/KCL/modal/settling tests remain required. Saved
 replay adds no physical model, measured accuracy or browser/Windows integration.
 
-[Current-source API](norton_startup.md) · [Common execution](execution.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/norton_startup_document.md)
+[Current-source API](norton_startup.md) · [Common execution](execution.md)

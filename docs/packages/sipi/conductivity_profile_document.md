@@ -1,5 +1,7 @@
 # Saved conductivity-profile inputs
 
+[한국어](../../locales/ko/pages/packages/sipi/conductivity_profile_document.md)
+
 `ConductivityProfileDocument` saves the bounded
 [Gaussian half-space kernel](conductivity_profile.md), including its exterior
 reference-plane cutoff. It does not add this law to transmission-line

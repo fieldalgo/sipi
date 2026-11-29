@@ -1,5 +1,7 @@
 # 주기 전류원 회로 저장
 
+[English](../../../../../packages/sipi/periodic_norton_circuit.md)
+
 `sipi.periodic-norton-circuit/1`은 [주기 Norton 응답](periodic_norton.md)을
 저장합니다. 클래스는 `sipi.periodic_norton_circuit.PeriodicNortonCircuitDocument`입니다.
 개방 단자를 포함한 모든 최종 기준 포트의 전류 파형과 병렬 어드미턴스를

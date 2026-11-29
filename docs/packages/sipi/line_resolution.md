@@ -1,5 +1,7 @@
 # Explicit mesh and outer-domain assessment
 
+[한국어](../../locales/ko/pages/packages/sipi/line_resolution.md)
+
 [Saved requests](line_resolution_document.md) preserve SI tolerances and partial failures through common execution.
 
 [Bounded automatic refinement](adaptive_line_resolution.md) requires two consecutive mesh comparisons before checking the explicit outer domains.
@@ -62,5 +64,3 @@ propagate.
 Finite changes do not prove asymptotic convergence, remove remeshing noise,
 validate unsampled frequencies or replace independent fields and measurements.
 This Python API adds no saved request schema and changes no execution default.
-
-[한국어](../../locales/ko/pages/packages/sipi/line_resolution.md)

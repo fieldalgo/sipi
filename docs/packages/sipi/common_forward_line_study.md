@@ -1,6 +1,6 @@
 # Common-current forward-impedance sampling
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/common_forward_line_study.md)
+[한국어](../../locales/ko/pages/packages/sipi/common_forward_line_study.md)
 
 Explicit `sipi.line-quantity-study/3` adds `common_forward_impedance_real`
 for sweep, corners, uniform and correlated-normal sampling. It also retains

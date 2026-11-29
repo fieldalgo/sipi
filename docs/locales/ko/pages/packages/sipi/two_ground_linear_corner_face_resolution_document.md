@@ -1,5 +1,7 @@
 # 선형 모서리 전류의 유한 비교 저장
 
+[English](../../../../../packages/sipi/two_ground_linear_corner_face_resolution_document.md)
+
 `sipi.two_ground_linear_corner_face_resolution_document`의
 `TwoGroundLinearCornerFaceResolutionDocument`는
 `sipi.two-ground-linear-corner-face-resolution/1` 스키마를 사용합니다.

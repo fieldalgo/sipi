@@ -1,5 +1,7 @@
 # Coated manufactured samples over fixed frequencies
 
+[한국어](../../locales/ko/pages/packages/sipi/layered_sampled_panel_study.md)
+
 Explicit `sipi.sampled-panel-forward-pair-study/2` preserves fixed line/7
 coatings and panel-line/2 currents. Each manufactured geometry/material sample
 is evaluated at the whole stated frequency vector. Version 1 remains the
@@ -93,7 +95,6 @@ These finite observations do not certify every tail of an unbounded normal
 population or include numerical error in a nominal yield interval.
 
 [Coated fixed-frequency sampling](layered_panel_study.md) ·
-[Coated frequency-grid goals](layered_sampled_panel_goal_document.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/layered_sampled_panel_study.md)
+[Coated frequency-grid goals](layered_sampled_panel_goal_document.md)
 
 [Compare fixed numerical resolutions](sampled_panel_resolution_yield.md).

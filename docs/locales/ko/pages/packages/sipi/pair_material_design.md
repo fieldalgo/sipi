@@ -1,5 +1,7 @@
 # 기하·재료를 함께 조정하는 쌍 임피던스 목표
 
+[English](../../../../../packages/sipi/pair_material_design.md)
+
 `seek_pair_impedances`는 `factory(p0,p1)`와 `material_factory(p0,p1)`가 공유하는
 양의 두 변수를 유한 범위에서 조정합니다. 첫 함수는 단면, 두 번째는 영역 이름과
 유전체 모델의 매핑을 반환합니다. 0 이상인 고정 `frequency`가 필요하며 `materials`와
@@ -91,5 +93,4 @@ Debye 유전율 `2+strength/(1+j)`를 사용합니다. 선폭 .5mm·강도 4의 
 두 목표로 전체 분산 모델을 식별하거나 유일해·광대역 성능·임의 유손실/모드 최적화를
 보장하지 않습니다. 호출자가 물리적으로 의미 있는 변수와 식별 가능성을 정해야 합니다.
 
-[쌍 역산](pair_design.md) · [목표 저장](pair_design_document.md) ·
-[English](../../../../../packages/sipi/pair_material_design.md)
+[쌍 역산](pair_design.md) · [목표 저장](pair_design_document.md)

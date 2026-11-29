@@ -1,5 +1,7 @@
 # FEM 형상 선로의 명시적 모서리 해상도
 
+[English](../../../../../packages/sipi/corner_fem_line.md)
+
 `CornerFEMShapeTransmissionLineDocument`는 기존 FEM 형상 선로와 별도 모서리
 목표를 미터 단위로 보존합니다. 엄격한 JSON 스키마는
 `sipi.corner-fem-shape-transmission-line/1`이며 키는 `schema`, `line`,
@@ -51,5 +53,3 @@ edge와 같은 값을 사용하면 기존 메시를 재현합니다. 진공과 �
 포함합니다. 유한 메시에서 전류의 일관성을 확인했다고 메시·외곽 수렴이
 확인된 것은 아닙니다. 특히 작은 상호 저항은 항별 수렴을 별도로 확인해야
 합니다. 이 메시 제어 API는 도체 손실 정확도나 새로운 플랫폼을 인증하지 않습니다.
-
-[English](../../../../../packages/sipi/corner_fem_line.md)

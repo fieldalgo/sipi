@@ -1,5 +1,7 @@
 # Saved cascades and known-fixture removal
 
+[한국어](../../locales/ko/pages/packages/sipi/saved_fixtures.md)
+
 Explicit `sipi.network-transforms/2` adds saved `cascade` and `deembed` operations
 to [network transformations](network_document.md). It uses the existing
 [connection APIs](connection.md) and numeric gates. Version 1 remains the default,
@@ -91,5 +93,3 @@ metadata, old JSON byte compatibility, snapshots and zero-transmission failure.
 Geometry accuracy and mesh/domain convergence remain the component's own
 responsibility. No new physical model, measured accuracy, dependency or platform
 support is added.
-
-[한국어](../../locales/ko/pages/packages/sipi/saved_fixtures.md)

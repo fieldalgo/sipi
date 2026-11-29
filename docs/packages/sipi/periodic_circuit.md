@@ -1,5 +1,7 @@
 # Saved periodic source/load circuits
 
+[한국어](../../locales/ko/pages/packages/sipi/periodic_circuit.md)
+
 `sipi.periodic-circuit/1` saves a [periodic terminated response](periodic_termination.md)
 with explicit Thevenin voltage and finite impedance at **every** final-basis
 port. `PeriodicCircuitDocument` lives in `sipi.periodic_circuit`. This is distinct

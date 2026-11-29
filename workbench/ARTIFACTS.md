@@ -1,5 +1,7 @@
 # Installed runtime file snapshots
 
+[한국어](ARTIFACTS.ko.md)
+
 `sipi._workbench.artifacts.capture_installed_artifacts()` inventories the actual
 installed files of SIPI, galerkin, meshine, NumPy, SciPy, Shapely and
 array-api-compat. It returns canonical `manifest_text` and record-compatible

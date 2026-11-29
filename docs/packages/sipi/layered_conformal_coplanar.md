@@ -1,6 +1,6 @@
 # Normal-thickness coated coplanar sections above two substrates
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/layered_conformal_coplanar.md)
+[한국어](../../locales/ko/pages/packages/sipi/layered_conformal_coplanar.md)
 
 `layered_conformal_coated_grounded_coplanar` and
 `layered_conformal_coated_unbacked_coplanar`, with `coupled_` and

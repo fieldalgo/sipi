@@ -1,12 +1,12 @@
 # Uniform transmission-line networks
 
+[한국어](../../locales/ko/pages/packages/sipi/network.md)
+
 [Periodic response](periodic.md) uses explicit DC and uniform harmonics for real time samples.
 
 [Traveling-wave propagation and loss contributions](propagation.md)
 
 [Network connection and known-fixture removal](connection.md)
-
-**English** | [한국어](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/network.md)
 
 [Cross-section overview](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/overview.md) · [Validation](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/network_validation.md)
 

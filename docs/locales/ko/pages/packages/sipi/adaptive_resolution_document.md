@@ -1,5 +1,7 @@
 # 예산 있는 자동 세분 요청 저장
 
+[English](../../../../../packages/sipi/adaptive_resolution_document.md)
+
 명시적 `sipi.line-resolution/2`는 기존 [자동 세분](adaptive_line_resolution.md)
 요청을 저장합니다. 버전 1의 키에 필수 `max_levels`가 추가됩니다. 버전 1은
 기존 고정 비교 순서와 정규화 입력을 보존합니다. 생성·정규화 중 전계 계산은
@@ -60,5 +62,3 @@ assert output["status"] == "complete"
 연속 두 메시 비교와 명시 외곽 검사 통과는 절대 오차나 실측 정확도의 증명이
 아닙니다. 수락을 얻기 위해 허용차·기하·재료·추출 방식을 바꾸지 않습니다.
 패널 선로 평가는 [별도 명시 API](panel_resolution.md)로 유지합니다.
-
-[English](../../../../../packages/sipi/adaptive_resolution_document.md)

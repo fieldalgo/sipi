@@ -1,5 +1,7 @@
 # Saved Debye startup inputs
 
+[한국어](../../locales/ko/pages/packages/sipi/debye_startup_document.md)
+
 `DebyeRLGCLadderDocument` saves the explicit scalar
 [Debye startup circuit](debye_startup.md) as `sipi.debye-rlgc-startup/1`.
 Normalization validates and copies inputs without propagating states.
@@ -53,7 +55,6 @@ Existing constant-RLGC documents and wave schemas v1/v2/v3 do not implicitly
 accept this model. This engine-level saved contract does not establish
 browser/Windows integration, general dielectric extraction or measured accuracy.
 
-[Common execution](execution.md) · [Physical API](debye_startup.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/debye_startup_document.md)
+[Common execution](execution.md) · [Physical API](debye_startup.md)
 
 [Saved waves version4](startup_waves_document.md) explicitly wraps this request.

@@ -1,5 +1,7 @@
 # 고정 금속 도금층의 저장 목표 역산
 
+[English](../../../../../packages/sipi/layered_goal.md)
+
 명시적 `sipi.line-quantity-design/4`는 [층상 표면 금속](layered_metal.md)을
 기존 단일 변수 손실 포함 목표 탐색에 연결하며 transmission-line/7 입력을
 보존합니다. 이전 1~3 버전은 line/6 및 기존 허용량을 유지하고 생성자 기본값도
@@ -45,5 +47,3 @@ assert normalize_saved(goal.dumps()) == goal.dumps()
 독립 검증은 아닙니다. 국소 평면 도금 모델의 문서화된 기하 한계가 유지되며
 실측 동박 정확도나 모든 기하의 수렴을 보증하지 않습니다. 결과는 구간 안의
 후보이며 전역 최적해나 제조 수율 인증이 아닙니다.
-
-[English](../../../../../packages/sipi/layered_goal.md)

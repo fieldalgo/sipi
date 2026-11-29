@@ -1,5 +1,7 @@
 # Saved lines with capacitance-shape currents
 
+[한국어](../../locales/ko/pages/packages/sipi/shape_panel_line.md)
+
 `ShapePanelTransmissionLineDocument` stores the explicit shape-current method
 as `sipi.shape-panel-transmission-line/1`. Its three keys are `schema`, `line`
 and `step_fraction`. The nested `line` is a `panel-transmission-line/1` or `/2`
@@ -70,8 +72,6 @@ Panel and finite outer-domain observations are retained separately. A successful
 saved execution or difference-step check does not establish requested physical
 accuracy. This unit adds no automatic resolution acceptance, inverse search,
 yield study, browser qualification or deployment.
-
-[한국어](../../locales/ko/pages/packages/sipi/shape_panel_line.md)
 
 Use [separate shape-line resolution checks](shape_panel_resolution.md) to retain
 independent panel, volume, joint and explicit outer-domain comparisons.

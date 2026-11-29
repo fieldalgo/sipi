@@ -1,6 +1,6 @@
 # Multiconductor Debye circuits with typed voltage/current sources
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/multiconductor_debye_mixed_startup.md)
+[한국어](../../locales/ko/pages/packages/sipi/multiconductor_debye_mixed_startup.md)
 
 `psd_multiconductor_debye_mixed_reactive_ladder_response` supports explicit
 voltage/current source mixtures for three/four signals, PSD Debye polarization

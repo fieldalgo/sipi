@@ -1,6 +1,6 @@
 # 물리 단위의 2포트 하이브리드 파라미터
 
-[English](../../../../../packages/sipi/hybrid_parameters.md) | **한국어**
+[English](../../../../../packages/sipi/hybrid_parameters.md)
 
 `hybrid_network(frequency, hybrid, *, z_ref, names=None)`는 물리 H 표본을,
 `inverse_hybrid_network(frequency, inverse_hybrid, *, z_ref, names=None)`는 물리 G

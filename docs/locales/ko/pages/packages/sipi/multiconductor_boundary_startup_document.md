@@ -1,6 +1,6 @@
 # 다신호 혼합 종단 입력 저장
 
-[English](../../../../../packages/sipi/multiconductor_boundary_startup_document.md) | **한국어**
+[English](../../../../../packages/sipi/multiconductor_boundary_startup_document.md)
 
 `MixedBoundaryMulticonductorRLGCLadderDocument`는 별도
 [상수 혼합 종단 회로](multiconductor_boundary_startup.md)를

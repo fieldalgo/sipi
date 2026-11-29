@@ -1,5 +1,7 @@
 # Surface laws on straight-face shape currents
 
+[한국어](../../locales/ko/pages/packages/sipi/shape_face_conductor.md)
+
 `panel_shape_conductor_loss_by_face` applies separate local surface laws to
 [straight-face shape-current energies](panel_shape_faces.md). It supports one
 to four finite rectangular or tapered `Trace` conductors over bottom ground

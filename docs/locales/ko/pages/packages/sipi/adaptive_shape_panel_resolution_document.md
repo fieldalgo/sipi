@@ -1,5 +1,7 @@
 # 형상전류 반복 세분 계획 저장
 
+[English](../../../../../packages/sipi/adaptive_shape_panel_resolution_document.md)
+
 `AdaptiveShapePanelResolutionDocument`는
 [명시적 형상전류 반복 세분](adaptive_shape_panel_resolution.md)을
 `sipi.adaptive-shape-panel-resolution/1`로 저장합니다. 필수 키는

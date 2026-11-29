@@ -1,5 +1,7 @@
 # 부하 커패시턴스를 포함한 결합 시작 응답 저장
 
+[English](../../../../../packages/sipi/coupled_capacitive_startup_document.md)
+
 `CapacitiveRLGCLadderDocument`는 [수동 용량성 부하 API](coupled_capacitive_startup.md)를
 명시적 **sipi.coupled-rlgc-startup/3**으로 저장합니다. 상수 RLGC 행렬, 도체별 혼합
 저항 경계, 영 초기 상태 PWL 소스와 외부 커패시턴스를 보존하며 물리 API를 바꾸지 않습니다.

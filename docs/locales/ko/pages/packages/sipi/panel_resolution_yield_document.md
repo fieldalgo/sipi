@@ -1,5 +1,7 @@
 # 수치 해상도 간 수락 비교 저장
 
+[English](../../../../../packages/sipi/panel_resolution_yield_document.md)
+
 `PanelResolutionYieldDocument`는 명시적인
 `sipi.panel-resolution-yield/1` 요청을 저장합니다. 키는 `schema`, `studies`,
 `acceptance`, `confidence`, `minimum_yield` 다섯 개입니다. 버전·전류 방법,

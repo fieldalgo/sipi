@@ -1,5 +1,7 @@
 # Recorded execution in an installed native workbench
 
+[한국어](RECORDING.ko.md)
+
 `saved-record` accepts raw saved-input `text` and optional complete `controls`,
 with the same admission rules as [saved-receipt](RECEIPTS.md): 200 KiB input,
 256 KiB compact encoded request, at most 128 evaluations. Caller-supplied run IDs,
@@ -77,8 +79,6 @@ current = SavedProject.loads(updated['project_text']).current_record('a')
 assert current.dumps() == result['record_text']
 assert current.receipt['execution']['status'] == 'complete'
 ```
-
-[한국어](RECORDING.ko.md)
 
 ## Retaining partial resolution failures
 

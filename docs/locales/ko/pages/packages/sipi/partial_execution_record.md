@@ -1,5 +1,7 @@
 # 해상도 부분 실패를 보존하는 버전 있는 결과 기록
 
+[English](../../../../../packages/sipi/partial_execution_record.md)
+
 `SavedExecutionRecord(..., schema='sipi.execution-record/2')`는
 `sipi.line-resolution/1`, `sipi.line-resolution/2`, `sipi.panel-resolution/1`,
 `sipi.adaptive-panel-resolution/1`의 기존 부분 실패 출력을 보존합니다.
@@ -48,5 +50,3 @@ assert restored.receipt == receipt
 assert restored.prepare().to_dict() == request.to_dict()
 assert restored.to_dict()['schema'] == 'sipi.execution-record/2'
 ```
-
-[English](../../../../../packages/sipi/partial_execution_record.md)

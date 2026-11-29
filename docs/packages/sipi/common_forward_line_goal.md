@@ -1,10 +1,10 @@
 # Lossy common-current forward-impedance goal
 
+[한국어](../../locales/ko/pages/packages/sipi/common_forward_line_goal.md)
+
 [Two-variable forward targets](pair_line_goal.md) jointly match differential and common real impedances.
 
 [Saved goal /3](common_forward_goal_document.md) connects supported geometry/material sources to this API.
-
-**English** | [한국어](../../locales/ko/pages/packages/sipi/common_forward_line_goal.md)
 
 `common_forward_impedance_real` targets Re(Zcc) in ohms for two ordered
 signals at one fixed positive frequency. It uses full lossy forward Zc,

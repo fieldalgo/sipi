@@ -1,6 +1,6 @@
 # Touchstone1 normalized parameter input
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/touchstone_normalized.md)
+[한국어](../../locales/ko/pages/packages/sipi/touchstone_normalized.md)
 
 `sipi.touchstone.loads_touchstone_normalized(text, *, ports, z_ref, port_names=None)`
 reads explicit Y/Z/H/G in a strict Touchstone1.0 subset. Port count and output

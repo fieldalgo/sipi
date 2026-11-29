@@ -1,6 +1,6 @@
 # 두 유전체를 가진 스트립라인
 
-[English](../../../../../packages/sipi/layered_stripline.md) | **한국어**
+[English](../../../../../packages/sipi/layered_stripline.md)
 
 `layered_stripline`과 `coupled_layered_stripline`은 두 접지면 사이의 유전체 경계에
 단일선 또는 동일 폭 차동쌍을 놓습니다. FEM에서 각 층의 유전율과 손실을 각각

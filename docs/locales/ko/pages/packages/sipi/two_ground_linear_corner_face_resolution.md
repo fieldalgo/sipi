@@ -1,5 +1,7 @@
 # 선형 모서리 전류의 명시적 유한 해상도 비교
 
+[English](../../../../../packages/sipi/two_ground_linear_corner_face_resolution.md)
+
 `sipi.two_ground_linear_corner_face_resolution`의
 `assess_two_ground_linear_corner_face_line_resolution`은 저장된
 `TwoGroundLinearCornerFacePanelTransmissionLineDocument`를 대상으로 전류 밀도와

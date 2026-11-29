@@ -1,5 +1,7 @@
 # 차동·공통 좌표의 특성 행렬
 
+[English](../../../../../packages/sipi/mixed_characteristic.md)
+
 `LineCharacteristic.mixed_mode()`는 두 도체 쌍의 전체 전방파 행렬을 차동·공통
 좌표로 나타냅니다. 첫 도체가 +, 둘째가 −이며 이름으로 극성을 추정하지 않습니다.
 single-ended 좌표 두 개만 받으며 이미 변환한 결과의 재변환은 거부합니다.

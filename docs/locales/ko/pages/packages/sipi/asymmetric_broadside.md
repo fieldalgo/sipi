@@ -1,5 +1,7 @@
 # 3개 유전체 안의 비대칭 broadside 선로
 
+[English](../../../../../packages/sipi/asymmetric_broadside.md)
+
 `asymmetric_layered_broadside_stripline`은 접지 평면 사이에 사각 도체 두 개를
 만듭니다. 아래 도체 이름은 `positive`, 위 도체는 `negative`이며 선폭과 양수
 동박 두께를 각각 지정합니다. 길이 단위는 m, 상대유전율·손실탄젠트는 무차원입니다.

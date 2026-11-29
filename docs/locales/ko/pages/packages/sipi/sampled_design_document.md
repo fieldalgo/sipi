@@ -1,5 +1,7 @@
 # 명시 주파수 샘플 목표 저장
 
+[English](../../../../../packages/sipi/sampled_design_document.md)
+
 `SampledImpedanceDesignDocument`는 `sipi.sampled-impedance-design/1`로 이름 있는
 템플릿 변수를 [주파수 샘플 역산 API](sampled_design.md)에 연결합니다. 양의 범위를
 가진 정확히 두 변수와 한 실수 준정적 물리량(`z0`, `z_diff`, `z_common`)을 2~64개의
@@ -90,5 +92,4 @@ diagnostics 규칙을 사용합니다. 호출자 `max_evaluations`가 저장 일
 앱 엔진을 자동 갱신하거나 브라우저/Windows 지원을 확정하지 않으며 이전 reader는
 이 스키마를 거부합니다.
 
-[주파수 API](sampled_design.md) · [실행](execution.md) ·
-[English](../../../../../packages/sipi/sampled_design_document.md)
+[주파수 API](sampled_design.md) · [실행](execution.md)

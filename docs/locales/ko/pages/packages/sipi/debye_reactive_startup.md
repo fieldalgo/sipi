@@ -1,5 +1,7 @@
 # 외부 정전용량과 직렬 RL 부하를 포함한 PSD Debye 시작 응답
 
+[English](../../../../../packages/sipi/debye_reactive_startup.md)
+
 `psd_coupled_debye_reactive_ladder_response`는 명시적
 [PSD Debye 회로](psd_debye_startup.md)에 부하 C와 직렬 RL 가지를 연결합니다.
 두 부하 저항에 병렬로 연결되며 별도 `DebyeReactiveLadderResponse`를 반환합니다.
@@ -78,8 +80,7 @@ scikit-rf 버전·고지를 재사용하며 새 의존성은 없습니다. 기�
 임의 RLC 구조, Maxwell 시간 솔버, 실측 정확도나 웹·Windows 통합을
 검증한 것이 아닙니다.
 
-[부하 C API](debye_capacitive_startup.md) ·
-[English](../../../../../packages/sipi/debye_reactive_startup.md)
+[부하 C API](debye_capacitive_startup.md)
 
 [외부 RL 입력 저장](debye_reactive_startup_document.md)은 Ω·H·F와 선로의 단위당 길이 입력을 구분합니다.
 

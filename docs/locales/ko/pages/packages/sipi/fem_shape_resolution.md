@@ -1,5 +1,7 @@
 # 검사된 FEM 선로의 유한 메시·외곽 비교
 
+[English](../../../../../packages/sipi/fem_shape_resolution.md)
+
 `assess_fem_shape_line_resolution`은 FEM 선로를 명시적인 메시·외곽 비교에
 연결합니다. 기존 계산법과 수치 기준은 유지하며 절대 정확도를 인증하지 않습니다.
 

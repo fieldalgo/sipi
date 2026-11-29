@@ -1,5 +1,7 @@
 # FEM 형상 에너지의 독립 기준 관측값
 
+[English](../../../../../packages/sipi/fem_shape_references.md)
+
 3·4신호 세분 사례에서 성공했던 독립 이차 전위(P2) 관측값을
 `tests/sipi/reference_values/scikit_fem/three_signal_fem_shape.json`과
 `four_signal_fem_shape.json`에 보존합니다. 두 기록은 공통
@@ -47,5 +49,3 @@ Windows에서는 현재 셸의 문법으로 환경변수를 설정한 뒤 같은
 커패시턴스 유한차분을 다시 수행하지 않으며 일반 제품 시험이 별도로 그 검사를
 유지합니다. 원 비공개 비교 driver와 공개 재생 스크립트는 서로 다른 hash를 기록합니다.
 Linux 기록으로 새 Windows/macOS·배포 지원을 주장하지 않습니다.
-
-[English](../../../../../packages/sipi/fem_shape_references.md)

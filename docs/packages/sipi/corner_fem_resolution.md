@@ -1,5 +1,7 @@
 # Finite FEM resolution with explicit corner control
 
+[한국어](../../locales/ko/pages/packages/sipi/corner_fem_resolution.md)
+
 `assess_corner_fem_shape_line_resolution` compares a corner FEM line, its finer
 input and explicit larger open domains. The saved `CornerFEMShapeResolutionDocument`
 uses `sipi.corner-fem-shape-resolution/1` with exactly `schema`, `line`,
@@ -77,5 +79,3 @@ fail. Independent network identities still pass. Finer corner controls alone
 do not establish loss convergence. These finite comparisons do not
 prove absolute accuracy, asymptotic convergence, all-geometry acceptance or
 new-platform support. Selecting only some quantities never certifies the others.
-
-[한국어](../../locales/ko/pages/packages/sipi/corner_fem_resolution.md)

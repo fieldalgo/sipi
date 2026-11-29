@@ -1,5 +1,7 @@
 # Saved two-parameter impedance goals
 
+[한국어](../../locales/ko/pages/packages/sipi/pair_design_document.md)
+
 `PairImpedanceDesignDocument` saves `sipi.pair-impedance-design/1` for geometry
 variables and fixed materials. [Version 2](pair_material_document.md) adds
 explicit material-leaf bindings. It connects
@@ -87,5 +89,4 @@ The underlying API tests cover a search from a distant initial point, mesh and
 outer-domain verification. These gates do not establish measured-board,
 global optimization, browser or Windows acceptance.
 
-[Execution](execution.md) · [Two-target API](pair_design.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/pair_design_document.md)
+[Execution](execution.md) · [Two-target API](pair_design.md)

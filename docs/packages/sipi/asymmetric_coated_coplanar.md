@@ -1,5 +1,7 @@
 # Unequal coplanar pair in a planar coating
 
+[한국어](../../locales/ko/pages/packages/sipi/asymmetric_coated_coplanar.md)
+
 `asymmetric_coupled_coated_grounded_coplanar` places unequal signal traces
 between finite rectangular grounds above a grounded backing plane. All metal
 bottom faces lie at `substrate_height`. The full-width planar coating starts

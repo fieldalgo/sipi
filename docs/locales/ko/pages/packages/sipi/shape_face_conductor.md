@@ -1,5 +1,7 @@
 # 직선면 형상전류에 표면 재료 적용
 
+[English](../../../../../packages/sipi/shape_face_conductor.md)
+
 `panel_shape_conductor_loss_by_face`는 [직선면 형상전류 에너지](panel_shape_faces.md)에
 서로 다른 국소 표면 재료를 적용합니다. 아래쪽 접지·위/옆 개방 경계에서 유한 두께의
 직사각형 또는 사다리꼴 `Trace` 1~4개를 지원합니다. 각 신호 이름에는

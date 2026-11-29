@@ -1,6 +1,6 @@
 # Saved multiconductor Debye startup
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/multiconductor_debye_startup_document.md)
+[한국어](../../locales/ko/pages/packages/sipi/multiconductor_debye_startup_document.md)
 
 `MulticonductorDebyeRLGCLadderDocument` saves the explicit
 [three/four-signal Debye circuit](multiconductor_debye_startup.md) as

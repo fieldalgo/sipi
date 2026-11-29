@@ -1,6 +1,6 @@
 # 다신호 Debye 전류원 시작 응답
 
-[English](../../../../../packages/sipi/multiconductor_debye_norton_startup.md) | **한국어**
+[English](../../../../../packages/sipi/multiconductor_debye_norton_startup.md)
 
 `psd_multiconductor_debye_norton_reactive_ladder_response`는 별도 결과형
 `NortonMulticonductorDebyeReactiveLadderResponse`를 반환합니다.

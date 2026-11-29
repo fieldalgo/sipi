@@ -1,5 +1,7 @@
 # 물리 상수와 런타임 재현성
 
+[English](../../../../../packages/sipi/constants.md)
+
 SIPI는 전기·자기·표면전류·유한 금속 추출에 **CODATA 2022의 공개 표기값**을
 일관되게 사용합니다. `sipi.constants`에 정의하며 SciPy의 상수표에 의존하지 않습니다.
 
@@ -39,5 +41,3 @@ c만 정확한 상수입니다. 두 측정 상수의 표기값을 각각 보존�
 시험은 별도 인터프리터에서 엔진 import 전에 SciPy의 상수에 과거값/다른값을
 넣고, 선형 평행판 P1 해와 해석적 good-conductor 표면 법칙을 확인합니다. 제품이
 공유 galerkin/meshine 구현이나 독립 기준 도구의 상수를 수정하지는 않습니다.
-
-[English](../../../../../packages/sipi/constants.md)

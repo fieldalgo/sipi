@@ -1,6 +1,6 @@
 # 다신호 Debye 외부 커패시터 입력 저장
 
-[English](../../../../../packages/sipi/multiconductor_debye_capacitive_startup_document.md) | **한국어**
+[English](../../../../../packages/sipi/multiconductor_debye_capacitive_startup_document.md)
 
 `MulticonductorDebyeCapacitiveLadderDocument`는
 [외부 커패시터가 있는3·4신호 PSD Debye 회로](multiconductor_debye_capacitive_startup.md)의 명시 입력을

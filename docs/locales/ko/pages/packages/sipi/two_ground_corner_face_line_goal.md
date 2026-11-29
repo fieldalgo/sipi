@@ -1,5 +1,7 @@
 # 코너 전류 선로의 유계 역산
 
+[English](../../../../../packages/sipi/two_ground_corner_face_line_goal.md)
+
 `sipi.two_ground_corner_face_line_goal`의
 `seek_two_ground_corner_face_line_quantity`는 명시적인
 `TwoGroundCornerFacePanelTransmissionLineDocument` factory를 사용하여 양수 기하 변수
@@ -34,8 +36,6 @@ schema는 이 단위에 포함하지 않습니다.
 이내에서 찾으며 패널 128/256, 접지 모드 256, 차수24를 사용합니다. 모든 반환 장은
 단일 선로의 `sqrt(Z/Y)`·`sqrt(Z*Y)` 항등식과 대조합니다. 명시된 사례·artifact의
 검증이며 실측 포일이나 다른 플랫폼의 정확도를 확정하지 않습니다.
-
-[English](../../../../../packages/sipi/two_ground_corner_face_line_goal.md)
 
 ## 목표 입력 저장
 

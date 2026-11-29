@@ -1,5 +1,7 @@
 # 명시적 수동 부하 포트 축약
 
+[English](../../../../../packages/sipi/port_reduction.md)
+
 `terminate_ports(network, loads)`는 지정한 포트에 수동 부하를 연결하고 남은
 포트의 `LineNetwork`를 반환합니다. 입력은 바꾸지 않습니다. 구동 단자 해석과
 달리 더 작은 네트워크의 S를 반환하며 소스 전압·단자 전류를 계산하지 않습니다.

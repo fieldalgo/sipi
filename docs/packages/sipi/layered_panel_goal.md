@@ -1,5 +1,7 @@
 # Coated panel pair goals
 
+[한국어](../../locales/ko/pages/packages/sipi/layered_panel_goal.md)
+
 The existing `seek_panel_forward_pair_impedances` factory can explicitly return
 `PanelTransmissionLineDocument` version 2 with a nested line version 7. Each
 boundary retains its fixed bulk metal and ordered planar coatings while the

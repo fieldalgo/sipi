@@ -1,5 +1,7 @@
 # Saved periodic current-source circuits
 
+[한국어](../../locales/ko/pages/packages/sipi/periodic_norton_circuit.md)
+
 `sipi.periodic-norton-circuit/1` saves the [periodic Norton response](periodic_norton.md).
 `PeriodicNortonCircuitDocument` lives in `sipi.periodic_norton_circuit`.
 It explicitly stores every final-basis port's current waveform and parallel

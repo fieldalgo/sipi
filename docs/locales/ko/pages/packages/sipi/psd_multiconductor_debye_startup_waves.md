@@ -1,6 +1,6 @@
 # 다신호 PSD Debye 단자 파동
 
-[English](../../../../../packages/sipi/psd_multiconductor_debye_startup_waves.md) | **한국어**
+[English](../../../../../packages/sipi/psd_multiconductor_debye_startup_waves.md)
 
 기존 `startup_port_waves(response, *, z_ref)`가
 [3·4신호 Debye 회로](psd_multiconductor_debye_startup.md)의

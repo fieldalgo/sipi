@@ -1,5 +1,7 @@
 # 면별 금속 형상전류 선로 저장
 
+[English](../../../../../packages/sipi/shape_face_panel_line.md)
+
 `ShapeFacePanelTransmissionLineDocument`는 명시 스키마
 `sipi.shape-face-panel-transmission-line/1`로 [직선면 손실 API](shape_face_conductor.md),
 저장된 유전체 메시와 균일 선로 네트워크를 연결합니다. 최상위 키는 정확히

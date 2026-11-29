@@ -1,5 +1,7 @@
 # 유한 코플래너 접지를 둔 비대칭 매립 신호쌍
 
+[English](../../../../../packages/sipi/asymmetric_coplanar_stripline.md)
+
 `asymmetric_coupled_coplanar_stripline`은 두 접지 평면 사이에 독립 치수의
 신호 두 개와 유한 직사각형 접지선 두 개를 배치합니다. 유전체는 균일한
 `eps_r`, `tan_delta`이며 측면은 절연 경계입니다. 네 도체 밑면은 하부 평면에서

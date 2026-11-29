@@ -1,5 +1,7 @@
 # Coated panel paired tolerances and joint acceptance
 
+[한국어](../../locales/ko/pages/packages/sipi/layered_panel_study.md)
+
 [Resolution comparison](panel_resolution_yield.md) retains conflicting sample labels as unresolved.
 
 Explicit `sipi.panel-forward-pair-study/2` connects the existing paired sampling
@@ -90,7 +92,6 @@ outer convergence for every sample. Small mutual resistance and measured-accurac
 limitations remain. Statistical bounds describe only the stated sampling model,
 not measured production yield.
 
-[Paired sampling](panel_pair_study.md) · [Joint acceptance](panel_pair_yield.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/layered_panel_study.md)
+[Paired sampling](panel_pair_study.md) · [Joint acceptance](panel_pair_yield.md)
 
 [Fixed frequency grids](layered_sampled_panel_study.md) keep each manufactured row across all supplied frequencies.
