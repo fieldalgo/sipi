@@ -284,3 +284,16 @@ def test_two_to_the_twenty_bits_fit_a_small_memory_bound():
     assert eye.histogram.sum() == 2*32*2**20
     a = np.exp(-1/.4)
     assert abs(eye.metrics.height-2*(1-2*a)) < 1e-12
+
+
+def test_statistical_eye_without_isi_is_gaussian_tail():
+    # A single 0.05 V cursor with 0.01 V noise: BER(0 V) = Q(5) = 2.87e-7;
+    # measured equal (relative 0).
+    g = TimeGrid(UI, 32, 8)
+    values = np.zeros(g.count)
+    values[g.pre_samples+16] = .05
+    eye = statistical_eye(TimeResponse(g, g.time, values, 'pulse'), noise_sigma=.01,
+                          voltage_bins=513, target_ber=1e-6)
+    centre = int(np.argmin(abs(eye.voltage)))
+    assert eye.voltage[centre] == 0
+    assert abs(eye.ber[32, centre]/ndtr(-5.)-1) < 1e-12
