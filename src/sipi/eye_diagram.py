@@ -984,7 +984,8 @@ def search_equalization(make_pulse: Callable[[float | None], TimeResponse], *,
                         modulation='nrz', inner_level=1/3, amplitude=1., dfe_taps=0,
                         aggressors=(), post_cursors=None, statistical=None,
                         max_candidates=MAX_SEARCH_CANDIDATES, max_seconds=DEFAULT_MAX_SECONDS,
-                        should_stop: Callable[[], bool] | None = None) -> EqualizationSearch:
+                        should_stop: Callable[[], bool] | None = None,
+                        make_aggressors: Callable | None = None) -> EqualizationSearch:
     """Deterministic grid search for the equalization with the tallest eye.
 
     ``make_pulse(gain_db)`` returns the received pulse (before FFE) with the
@@ -995,7 +996,10 @@ def search_equalization(make_pulse: Callable[[float | None], TimeResponse], *,
     'peak-distortion' (worst-case height) or 'statistical' (height at the
     target BER, with ``statistical`` holding the statistical_eye keywords:
     noise_sigma, rj, dj, sj, voltage_bins, isi_oversample, target_ber).
-    Width breaks no ties. Aggressor pulses are not re-equalized here.
+    Width breaks no ties. Fixed ``aggressors`` are used as given;
+    ``make_aggressors(gain_db, taps, main)`` instead returns each candidate's
+    aggressors, re-equalized with the same setting, so crosstalk is part of
+    the objective.
     """
     if objective not in ('peak-distortion', 'statistical'):
         raise ValueError("objective must be 'peak-distortion' or 'statistical'")
@@ -1021,6 +1025,8 @@ def search_equalization(make_pulse: Callable[[float | None], TimeResponse], *,
         for taps, main in settings:
             check()
             pulse = tx_ffe(base, taps, main)
+            if make_aggressors is not None:
+                common['aggressors'] = make_aggressors(gain, taps, main)
             if objective == 'peak-distortion':
                 if modulation == 'pam4':
                     worst = min(pam4_peak_distortion(pulse, **common).eyes, key=lambda m: m.height)

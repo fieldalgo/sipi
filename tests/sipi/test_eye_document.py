@@ -460,12 +460,6 @@ def test_equalization_search_document_applies_the_best_setting():
     assert direct['bit_eye']['heights_v'] == r['bit_eye']['heights_v']
     assert direct['statistical_eye']['ber'] == r['statistical_eye']['ber']
     assert 'equalization_search' not in direct
-    with_aggressor = copy.deepcopy(data)
-    with_aggressor['link']['aggressors'] = [dict(name='x', drive={'near:n': 1.},
-        pattern=dict(kind='bits', bits='01'), offset_ui=0., swing_v=.8)]
-    with pytest.raises(ValueError, match='equalization_search with aggressors .* re-equalized .* '
-                                         'write the chosen'):
-        EyeDocument(network(), **with_aggressor)
     for change in (dict(objective='best'), dict(ctle_dc_gain_db=[]),
                    dict(ffe=[dict(taps=[1.], main=0)]*300)):
         broken = copy.deepcopy(data)
@@ -591,3 +585,35 @@ def test_edge_jitter_with_aggressor_rules():
     bad['link']['aggressors'][0]['pattern'] = dict(kind='bits', bits='011')    # 3 does not divide 128
     with pytest.raises(ValueError, match='must divide the victim pattern'):
         EyeDocument(network(), **bad)
+
+
+@pytest.mark.parametrize('asynchronous', [False, True], ids=['synchronous', 'free-running'])
+@pytest.mark.parametrize('objective', ['peak-distortion', 'statistical'])
+def test_equalization_search_includes_reequalized_crosstalk(asynchronous, objective):
+    # Every candidate's height, with the aggressor re-equalized by the same
+    # CTLE gain and FFE, equals a document with that setting written in
+    # (an independent path through the whole pipeline); exact equality.
+    aggressor = dict(name='n-lane', drive={'near:n': 1.}, pattern=dict(kind='prbs', order=7, bits=None),
+                     offset_ui=.25, swing_v=.6)
+    if asynchronous:
+        aggressor.update(offset_ui=.37, bit_rate_bps=7.7e9)
+    link = dict(drive={'near:p': 1.}, observe={'far:p': 1.},
+                terminations_ohms=fields()['link']['terminations_ohms'], aggressors=[aggressor])
+    data = fields(link=link, analysis=dict(fields()['analysis'], bit_eye=None))
+    data['analysis']['equalization_search'] = dict(
+        ctle_dc_gain_db=[-6., 0.], ffe=[dict(taps=[1.], main=0), dict(taps=[1., -.15], main=0)],
+        objective=objective)
+    r = execute_saved(EyeDocument(network(), **data).dumps())['result']
+    q = r['equalization_search']
+    for row in q['candidates']:
+        fixed = copy.deepcopy(data)
+        del fixed['analysis']['equalization_search']
+        fixed['tx']['ffe'] = dict(taps=row['ffe_taps'], main=row['ffe_main'])
+        fixed['rx']['ctle']['dc_gain_db'] = row['ctle_dc_gain_db']
+        direct = execute_saved(EyeDocument(network(), **fixed).dumps())['result']
+        key = 'peak_distortion' if objective == 'peak-distortion' else 'statistical_eye'
+        assert row['height_v'] == direct[key]['height_v']
+    alone = copy.deepcopy(data)
+    alone['link']['aggressors'] = []
+    quiet = execute_saved(EyeDocument(network(), **alone).dumps())['result']['equalization_search']
+    assert [c['height_v'] for c in q['candidates']] != [c['height_v'] for c in quiet['candidates']]
