@@ -78,7 +78,8 @@ try {
   // 2. Add a catalog design: the catalog view replaces the guided pair view.
   await click('#design-new-catalog');
   await until(() => q('#cat-form', '!el.hidden'), 'catalog form');
-  assert.equal(await q('#catalog-view', 'el.hidden'), false); assert.equal(await q('#routes main:not(#catalog-view)', 'el.hidden'), true);
+  assert.equal(await q('#catalog-view', 'el.hidden'), false); assert.equal(await q('#routes main', 'el.hidden'), true);
+  assert.equal(await cdp.evaluate(`document.querySelectorAll('main').length`), 1, 'one main landmark');
   assert.equal(await q('#cat-template', 'el.options.length'), engineCheck.count);
   assert.deepEqual(await cdp.evaluate(`[...document.getElementById('design-select').options].map(o => o.textContent)`), ['Design 1', 'Design 2']);
 
