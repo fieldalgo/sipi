@@ -27,8 +27,11 @@
 읽기다**: 첫 불연속까지만 정확하고, 그 뒤로는 다중 반사와 경로 손실을 보정하지 않는다(모든 TDR 결과에
 이 메모가 붙음).
 
-**TDR/TDT 계산**은 `sipi run`과 같은 방식으로 문서를 실행하고, **결과 내보내기**는 같은
-`sipi.execution-receipt/1` 바이트를, **TDR 분석 저장**은 문서를 쓴다. **TDR 분석 또는 결과 열기…**는 둘 다
+**TDR/TDT 계산**은 `sipi run`과 같은 방식으로 문서를 실행하고, **결과 내보내기**는
+`sipi.execution-receipt/1` 영수증을, **TDR 분석 저장**은 문서를 쓴다. 영수증의 request 부분은 같은 파일로 `sipi run`이 만드는 것과 바이트 단위로 같다. 같은 플랫폼에서는
+결과도 바이트 단위로 같고, 이 브라우저(WebAssembly)와 네이티브 `sipi run` 사이에서는 수치가 상대 약
+1e-11 수준에서 일치한다(수치 라이브러리의 마지막 자리 차이, 실측 최대 1.4e-11). 그래서 두 파일은 그
+자리에서 다를 수 있다. **TDR 분석 또는 결과 열기…**는 둘 다
 다시 열며, 영수증은 실행하지 않고 자기 입력과 대조한다. 입력이 바뀌면 결과는 최신이 아님으로 표시된다.
 휴대폰과 작은 터치 기기에서는 시간 샘플 131072개 초과, 벗기기 층 4096개 초과, 전계를 푸는 채널의 TDR을
 실행하지 않고 컴퓨터용 `sipi-tdr.json`으로 저장한다.
@@ -40,5 +43,5 @@
 | 검사 | 필요 | 시간 | 확인 내용 |
 |---|---|---|---|
 | `node --test workbench/tests/tdr-analysis.test.mjs workbench/tests/jobs.test.mjs` | Node | 1 s 미만 | 창 규칙과 기본값; SI 단위의 명시적 문서(벗기기·거리는 고를 때만)와 같은 문서 복원; 기본 포트; 메모 종류; 기기 비용 |
-| `python -m pytest -q workbench/tests/test_tdr_adapter.py` | SIPI import | 약 5 s | 영수증이 `sipi run`과 바이트 단위로 같음; 60 Ω 선로 안의 Z; 거리 = v·t/2; TDT; 층 벗기기; 다시 열기와 변조 감지; 창 규칙(4 ns는 0.5 Ω 넘게 어긋나고 10 ns는 5e-6 Ω 이내); 거부 |
+| `python -m pytest -q workbench/tests/test_tdr_adapter.py` | SIPI import | 약 5 s | 같은 플랫폼에서 영수증이 `sipi run`과 바이트 단위로 같음; 60 Ω 선로 안의 Z; 거리 = v·t/2; TDT; 층 벗기기; 다시 열기와 변조 감지; 창 규칙(4 ns는 0.5 Ω 넘게 어긋나고 10 ns는 5e-6 Ω 이내); 거부 |
 | `node workbench/tests/tdr-browser.mjs STAGED_DIR` | 스테이징, Chrome | 약 1분 | 입력 옆 창 규칙; 60 Ω 선로 TDR; 거리 축; 짧은 창 표시와 되감김 메모; 벗기기; TDT; 엔진 원문의 혼합 모드 거부; 최신 아님; 내보내기·저장·다시 열기; 한국어; 휴대폰 넘김과 390 px |

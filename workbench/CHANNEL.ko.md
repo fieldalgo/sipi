@@ -35,8 +35,11 @@
   외삽은 하지 않는다. 비교 항목(크기 dB, 위상, 복소 |ΔS|, 자체 하한이 있는 군지연)에는
   |모델 − 측정| 한계를 둘 수 있고, 이름 붙인 대역마다 최대·RMS 요약이 나온다. 결과에는 표,
   대역 요약, 측정/모델 값과 차이 그래프, 엔진의 수동성·상반성 원시 진단(허용 기준 없음)이
-  나온다. **Compare**는 `sipi run`과 같은 방식으로 문서를 실행하며, **Export result**는 같은
-  `sipi.execution-receipt/1` 바이트를, **Save comparison**은 문서를 쓴다. **Open comparison
+  나온다. **Compare**는 `sipi run`과 같은 방식으로 문서를 실행하며, **Export result**는
+  `sipi.execution-receipt/1` 영수증을, **Save comparison**은 문서를 쓴다. 영수증의 request 부분은 같은 파일로 `sipi run`이 만드는 것과 바이트 단위로 같다. 같은 플랫폼에서는
+  결과도 바이트 단위로 같고, 이 브라우저(WebAssembly)와 네이티브 `sipi run` 사이에서는 수치가 상대 약
+  1e-11 수준에서 일치한다(수치 라이브러리의 마지막 자리 차이, 실측 최대 1.4e-11). 그래서 두 파일은 그
+  자리에서 다를 수 있다. **Open comparison
   or result…**는 둘 다 다시 연다. 영수증은 다시 실행하지 않고 자기 입력과 대조하며, 고친
   영수증은 그렇다고 알린다. 입력이 바뀌면 결과는 최신이 아님으로 표시된다.
 

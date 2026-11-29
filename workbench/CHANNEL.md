@@ -48,8 +48,12 @@ returned arrays.
   result shows a table, band summaries, measured/model and difference plots and
   the engine's raw passivity and reciprocity diagnostics (no tolerance applied).
   **Compare** runs the document as `sipi run` does: **Export result** writes the
-  same `sipi.execution-receipt/1` bytes, and **Save comparison** writes the
-  document. **Open comparison or result…** reopens either; a receipt is checked
+  `sipi.execution-receipt/1` receipt, and **Save comparison** writes the
+  document. The receipt's request part is byte-identical to the one `sipi run` builds for the same
+  file. On the same platform the results are byte-identical too; between this browser
+  (WebAssembly) and a native `sipi run` the numbers agree to about 1e-11 relative (last-digit
+  differences of the numerical libraries, largest measured 1.4e-11), so the files differ in
+  those digits. **Open comparison or result…** reopens either; a receipt is checked
   against its own input, not run again, and an edited one is reported. A result
   goes out of date when any input changes.
 

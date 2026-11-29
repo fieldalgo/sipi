@@ -86,7 +86,11 @@ language. BER 0 is drawn at 1e-30. A result goes out of date when any input
 changes.
 
 **Calculate eye** runs the document as `sipi run` does; **Export result** writes the
-same `sipi.execution-receipt/1` bytes and **Save eye analysis** writes the document.
+`sipi.execution-receipt/1` receipt and **Save eye analysis** writes the document. The receipt's request part is byte-identical to the one `sipi run` builds for the same
+file. On the same platform the results are byte-identical too; between this browser
+(WebAssembly) and a native `sipi run` the numbers agree to about 1e-11 relative (last-digit
+differences of the numerical libraries, largest measured 1.4e-11), so the files differ in
+those digits.
 **Open eye analysis or result…** reopens either; a receipt is checked against its
 own input, not run again. The time budget counts from the start of the analysis,
 field extraction included. **Cancel calculation** stops the browser engine (it reloads
@@ -114,5 +118,5 @@ Adapter actions: `eye-document` (canonical document text and controls), `eye-run
 | Check | Needs | Time | Confirms |
 |---|---|---|---|
 | `node --test workbench/tests/eye-analysis.test.mjs workbench/tests/jobs.test.mjs` | Node | < 1 s | explicit document in SI units (PAM4, mask, search and edge-jitter blocks only when used; reopened unchanged), mask outlines like the engine hexagon, search lists, refusals before the engine, saved documents reopen to the same document, bathtubs and outline are selections of each eye's BER map, warning kinds, the size-based hand-off and `sipi-eye.json` |
-| `python -m pytest -q workbench/tests/test_eye_adapter.py` | SIPI import | about 5 s | the receipt equals `sipi run` byte for byte (NRZ, PAM4, and with mask, search and edge jitter); the best candidate is the highest; synchronous and asynchronous aggressors; refusals for an inconsistent search or mask and the engine's own message for a search with aggressors; engine Touchstone text of a channel gives the same eye as the network; reopen and edit detection; time budget; refusals before calculation |
+| `python -m pytest -q workbench/tests/test_eye_adapter.py` | SIPI import | about 5 s | the receipt equals `sipi run` byte for byte on the same platform (NRZ, PAM4, and with mask, search and edge jitter); the best candidate is the highest; synchronous and asynchronous aggressors; refusals for an inconsistent search or mask and the engine's own message for a search with aggressors; engine Touchstone text of a channel gives the same eye as the network; reopen and edit detection; time budget; refusals before calculation |
 | `node workbench/tests/eye-browser.mjs STAGED_DIR` | staging, Chrome | about 2 min | channel and link preset; calculation, canvas maps, cursors, bathtub width and warning guidance; PAM4 eyes; mask table and outlines, search table and applying a candidate, edge-jitter eye, in English and Korean; synchronous and asynchronous aggressors and the engine's refusal of a search with aggressors; out of date; export, save, reopen; time budget; cancel; a light eye on a phone, a large one handed off, 390 px; Korean |
