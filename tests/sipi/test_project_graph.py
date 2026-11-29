@@ -315,3 +315,93 @@ def test_plan_runs_result_upstreams_first():
         graph.plan('ca', artifacts=ENGINE)
     with pytest.raises(ValueError, match='unknown node'):
         graph.plan(['zz'], artifacts=ENGINE)
+
+
+# -- identity is pinned; caches, limits and the provisional hash ---------------
+
+# Definition hashes and request IDs of the three chains as first committed. A
+# change here changes every saved identity derived from them.
+PINNED = {
+    'line7-circuit1': ('0d0878c353a289754c0467d5791b6e675d830df1e2869dc61632912e81aa979d', {
+        'section': 'c7a9888f8a7f50ec0002a5849e49e84b4cb3e27d38da12251dd3c85d54207da0',
+        'line': '4e426ab38dffd0f34f1c56d796a3f31073166cf8586b0ca132bbde432d95f8f0',
+        'circuit': 'a6a771e333e69e9a523e37422cc0b6962b5f05bc47d65e6375878bc4702086c6'}),
+    'line8-circuit2': ('e8b4ccd79a7ab3ab35baa153aa94dd42b3ea406929ae92f446c5b7cef92970ce', {
+        'section': 'c7a9888f8a7f50ec0002a5849e49e84b4cb3e27d38da12251dd3c85d54207da0',
+        'line': '2295c4f18da9eb512d97e34dda31ae82ff564f09ada38461a9f017114c38f2ca',
+        'circuit': '270c791d648cfd639f1c9c5c550df14472908579bad7fc00b1b6e4b44a59edc3'}),
+    'line8-assembly2-transforms3': ('5c7fc63ee9f597611a7c44baab5b76f1f1b36323cd1e9c42df593b3181e1a9de', {
+        'section': 'c7a9888f8a7f50ec0002a5849e49e84b4cb3e27d38da12251dd3c85d54207da0',
+        'line': '2295c4f18da9eb512d97e34dda31ae82ff564f09ada38461a9f017114c38f2ca',
+        'assembly': 'e6d8cb0afcfb045ef389b0e72c173cc351b58ce7bb4c2e0724d33b4a2468c168',
+        'transforms': '75902300daa8c105b5cf582e8a6f3c6856d83ce769b97c3e8004360643fed5bf'}),
+}
+
+
+@pytest.mark.parametrize('name,nodes,target,hand', list(chains()), ids=[c[0] for c in chains()])
+def test_identities_are_pinned_and_independent_of_caching_and_key_order(name, nodes, target, hand):
+    request_id, definitions = PINNED[name]
+    graph = ProjectGraph(nodes)
+    assert {n: graph.definition_sha256(n) for n in graph.nodes} == definitions
+    assert graph.request(target).request_id == request_id
+    # Repeated calls reuse the graph's caches and return the same values.
+    assert {n: graph.definition_sha256(n) for n in graph.nodes} == definitions
+    assert graph.request(target).request_id == request_id
+    # Status before any hash was asked for, on a fresh graph, agrees.
+    fresh = ProjectGraph(nodes).status((), artifacts=ENGINE)
+    assert {n: s.definition_sha256 for n, s in fresh.items()} == definitions
+
+    def reverse(value):
+        if isinstance(value, dict):
+            return {k: reverse(value[k]) for k in reversed(list(value))}
+        if isinstance(value, list):
+            return [reverse(v) for v in value]
+        return value
+    flipped = ProjectGraph({n: reverse(nodes[n]) for n in reversed(list(nodes))})
+    assert {n: flipped.definition_sha256(n) for n in flipped.nodes} == definitions
+    assert flipped.request(target).request_id == request_id
+
+
+def test_limits_on_nodes_bytes_and_reference_depth(monkeypatch):
+    import sipi.project_graph as module
+    cs = section()
+    with pytest.raises(ValueError, match='1..256 nodes'):
+        ProjectGraph({f'n{i}': cs for i in range(257)})
+    assert len(ProjectGraph({f'n{i}': cs for i in range(256)}).nodes) == 256
+    size = len(json.dumps({'a': cs}, sort_keys=True, separators=(',', ':')).encode('utf-8'))
+    ProjectGraph({'a': cs}, max_graph_bytes=size)
+    with pytest.raises(ValueError, match='more than max_graph_bytes'):
+        ProjectGraph({'a': cs}, max_graph_bytes=size - 1)
+    for bad in (0, 64 * 1024 * 1024 + 1, True, 1.5):
+        with pytest.raises(ValueError, match='max_graph_bytes'):
+            ProjectGraph({'a': cs}, max_graph_bytes=bad)
+    with pytest.raises(ValueError, match='node a: document of .* exceeds its max_input_bytes'):
+        ProjectGraph({'a': cs}, controls={'a': {'max_input_bytes': 100}})
+    # A resolved document is held to its node's limit by the existing reader.
+    graph = ProjectGraph({'section': cs, 'line': line7(ref('section'))},
+                         controls={'line': {'max_input_bytes': 600}})
+    with pytest.raises(ValueError, match='exceeds max_input_bytes'):
+        graph.resolve('line')
+    monkeypatch.setattr(module, '_MAX_DEPTH', 2)
+    with pytest.raises(ValueError, match='node circuit: reference path of 3 nodes exceeds 2'):
+        ProjectGraph({'section': cs, 'line': line7(ref('section')), 'circuit': circuit(tl(ref('line')))})
+    ProjectGraph({'section': cs, 'line': line7(ref('section'))})
+
+
+def test_the_provisional_result_hash_cannot_be_bound_or_exposed():
+    cs = section()
+    graph = ProjectGraph({'section': cs, 'line': line7(ref('section')),
+                          'circuit': circuit(tl(ref('line', 'result'))),
+                          'after': transforms(dict(kind='network-transform', document=ref('circuit')))})
+    request = ProjectGraph({'line': line7(cs)}).request('line')
+    record = SavedExecutionRecord(request, dict(schema='sipi.execution-receipt/1', request=request.to_dict(),
+        execution=dict(schema='sipi.execution/1', input=json.loads(request.input_json), status='complete',
+                       result={}, error=None)), run_id='r1', artifacts=ENGINE)
+    for node in ('circuit', 'after'):  # directly, and through a definition of such a node
+        with pytest.raises(ValueError, match='result reference'):
+            graph.bind(node, record)
+        with pytest.raises(ValueError, match='result reference'):
+            graph.request(node)
+        status = graph.status((), artifacts=ENGINE)[node]
+        assert status.state == 'none' and set(vars(status)) == {'state', 'reason', 'definition_sha256', 'run_id'}
+    assert graph.plan(['after'], artifacts=ENGINE) == ('line', 'after')
