@@ -118,8 +118,12 @@ try {
   assert.match(await note(), /Opened from board\.json|Stored in this browser only/);
 
   // 5. A version-1 design file is added and saved again as version 1.
-  const v1 = JSON.parse(project.designs[0].source_text); v1.schema = 'sipi.template-section/1'; v1.parameters.width = 0.35e-3;
-  await setFile('legacy.json', JSON.stringify(v1));
+  // The engine writes a genuine version-1 file (a relabelled version-2 file would not load).
+  const base = JSON.parse(project.designs[0].source_text);
+  const v1 = await cdp.evaluate(`(async () => { const {BrowserTransport} = await import('./browser-transport.js'); const t = new BrowserTransport();
+    try { return (await t.run({action: 'template-document', template: ${JSON.stringify(base.template)}, parameters: ${JSON.stringify({...base.parameters, width: 0.35e-3})}})).document_text; } finally { await t.close(); } })()`);
+  assert.equal(JSON.parse(v1).schema, 'sipi.template-section/1');
+  await setFile('legacy.json', v1);
   await until(async () => (await designs()).includes('legacy'), 'version-1 design added');
   assert.equal(await value('width'), '0.35');
   await click('project-export');
