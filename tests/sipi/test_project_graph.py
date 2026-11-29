@@ -193,19 +193,6 @@ def test_nodes_unknown_references_cycles_and_schemas_are_refused():
     assert graph.downstream('b') == ()
 
 
-def test_result_references_are_planned_but_not_inlined_in_this_stage():
-    cs = section()
-    graph = ProjectGraph({'section': cs, 'line': line7(ref('section')),
-                          'circuit': circuit(tl(ref('line', 'result')))})
-    with pytest.raises(ValueError, match='result reference'):
-        graph.resolve('circuit')
-    with pytest.raises(ValueError, match='result reference'):
-        graph.request('circuit')
-    assert len(graph.definition_sha256('circuit')) == 64
-    # The upstream line runs first; the section is inlined into the line's own run.
-    assert graph.plan(['circuit'], artifacts=ENGINE) == ('line', 'circuit')
-
-
 # -- identity -----------------------------------------------------------------
 
 def test_definition_hash_ignores_key_order_formatting_and_written_defaults():
@@ -305,19 +292,7 @@ def test_binding_requires_the_current_request(monkeypatch):
         g10.status([bound], artifacts=[dict(ENGINE[0], component='other')])
 
 
-def test_plan_runs_result_upstreams_first():
-    graph = ProjectGraph({'a': lumped(10.), 'ca': lumped_circuit('a'),
-                          'cr': dict(lumped_circuit('a'), network=dict(kind='lumped-network', document=ref('a', 'result')))})
-    assert graph.plan(['cr'], artifacts=ENGINE) == ('a', 'cr')
-    assert graph.plan(['ca'], artifacts=ENGINE) == ('ca',)
-    assert graph.plan(['ca', 'cr'], artifacts=ENGINE) == ('a', 'ca', 'cr')
-    with pytest.raises(ValueError, match='nonempty list'):
-        graph.plan('ca', artifacts=ENGINE)
-    with pytest.raises(ValueError, match='unknown node'):
-        graph.plan(['zz'], artifacts=ENGINE)
-
-
-# -- identity is pinned; caches, limits and the provisional hash ---------------
+# -- identity is pinned; caches and limits ------------------------------------
 
 # Definition hashes and request IDs of the three chains as first committed. A
 # change here changes every saved identity derived from them.
@@ -388,20 +363,188 @@ def test_limits_on_nodes_bytes_and_reference_depth(monkeypatch):
     ProjectGraph({'section': cs, 'line': line7(ref('section'))})
 
 
-def test_the_provisional_result_hash_cannot_be_bound_or_exposed():
+
+
+# -- stage 1: result references ------------------------------------------------
+
+def result_circuit(node, schema='sipi.circuit/4', ports=('near', 'far')):
+    return dict(schema=schema, network=ref(node, 'result'),
+                excitation=dict(kind='sources', voltages={ports[0]: 1}), terminations={ports[1]: 50})
+
+
+def results_graph(resistance=10.):
+    """Upstream lumped 'a'; 'cr' consumes its result; 'tr' inlines 'cr''s upstream through a definition."""
+    return ProjectGraph({'a': lumped(resistance), 'cr': result_circuit('a'),
+                         'asm': dict(schema='sipi.network-assembly/5', network=ref('a', 'result'),
+                                     connections=[dict(network=dict(kind='lumped-network', document=lumped(5.)),
+                                                       ports=[['far', 'near']])]),
+                         'tr': dict(schema='sipi.network-transforms/5',
+                                    network=dict(kind='network-assembly', document=ref('asm')),
+                                    operations=[dict(kind='renormalize', reference_ohms=75)])})
+
+
+def record(graph, node, run_id, results=(), artifacts=ENGINE, execution=None):
+    request = graph.request(node, results, artifacts=ENGINE)
+    receipt = request.run() if execution is None else execution(request)
+    return graph.bind(node, SavedExecutionRecord(request, receipt, run_id=run_id, artifacts=artifacts),
+                      results, artifacts=ENGINE)
+
+
+def test_result_references_stand_only_where_a_network_goes():
     cs = section()
-    graph = ProjectGraph({'section': cs, 'line': line7(ref('section')),
-                          'circuit': circuit(tl(ref('line', 'result'))),
-                          'after': transforms(dict(kind='network-transform', document=ref('circuit')))})
-    request = ProjectGraph({'line': line7(cs)}).request('line')
-    record = SavedExecutionRecord(request, dict(schema='sipi.execution-receipt/1', request=request.to_dict(),
-        execution=dict(schema='sipi.execution/1', input=json.loads(request.input_json), status='complete',
-                       result={}, error=None)), run_id='r1', artifacts=ENGINE)
-    for node in ('circuit', 'after'):  # directly, and through a definition of such a node
-        with pytest.raises(ValueError, match='result reference'):
-            graph.bind(node, record)
-        with pytest.raises(ValueError, match='result reference'):
-            graph.request(node)
-        status = graph.status((), artifacts=ENGINE)[node]
-        assert status.state == 'none' and set(vars(status)) == {'state', 'reason', 'definition_sha256', 'run_id'}
-    assert graph.plan(['after'], artifacts=ENGINE) == ('line', 'after')
+    with pytest.raises(ValueError, match='/network/document: a result reference stands for a network'):
+        ProjectGraph({'line': line7(cs), 'circuit': circuit(tl(ref('line', 'result')))})
+    with pytest.raises(ValueError, match='/cross_section: a result reference stands for a network'):
+        ProjectGraph({'section': cs, 'line': line7(ref('section', 'result'))})
+    graph = ProjectGraph({'a': lumped(10.), 'cr': result_circuit('a')})
+    assert graph.references('cr') == (('/network', 'a', 'result'),)
+    assert graph.consumes_results('cr') and not graph.consumes_results('a')
+
+
+def test_consumers_wait_for_a_current_upstream_result(monkeypatch):
+    monkeypatch.undo()
+    graph = results_graph()
+    with pytest.raises(ValueError, match='pass the bound results and the current artifacts'):
+        graph.resolve('cr')
+    status = graph.status((), artifacts=ENGINE)
+    assert (status['cr'].state, status['cr'].definition_sha256) == ('none', None)
+    assert graph.definition_sha256('cr', (), artifacts=ENGINE) is None
+    assert graph.plan(['cr'], artifacts=ENGINE) == ('a', 'cr')
+    assert graph.plan(['tr'], artifacts=ENGINE) == ('a', 'tr')  # 'asm' is inlined into 'tr', 'a' is consumed
+    a = [record(graph, 'a', 'ra')]
+    assert graph.plan(['cr', 'tr'], a, artifacts=ENGINE) == ('cr', 'tr')
+    resolved = graph.resolve('cr', a, artifacts=ENGINE)
+    stored = lumped_document = LumpedNetworkDocument.from_dict(lumped(10.)).analyze()
+    assert resolved['network'] == dict(kind='network-result',
+        touchstone=dict(text=stored.touchstone(), ports=2, port_names=['near', 'far']),
+        provenance=dict(node='a', definition_sha256=graph.definition_sha256('a'), request_id=a[0].request_id))
+    assert not contains_ref(resolved) and not contains_ref(graph.resolve('tr', a, artifacts=ENGINE))
+    del lumped_document
+
+
+def test_a_consumer_runs_as_the_same_document_written_by_hand(monkeypatch):
+    """End to end: the receipt equals that of the hand-written network-result document."""
+    monkeypatch.undo()
+    graph = results_graph()
+    a = [record(graph, 'a', 'ra')]
+    request = graph.request('cr', a, artifacts=ENGINE)
+    hand = result_circuit('a')
+    hand['network'] = json.loads(request.input_json)['network']
+    by_hand = SavedExecutionRequest(json.dumps(hand))
+    assert by_hand.request_id == request.request_id and by_hand.input_json == request.input_json
+    assert request.run() == by_hand.run()
+    # The network-result reads exactly as the same Touchstone input in an older circuit.
+    touchstone = dict(hand['network']['touchstone'], kind='touchstone')
+    old = SavedExecutionRequest(json.dumps(dict(hand, schema='sipi.circuit/1', network=touchstone))).run()
+    assert old['execution']['result'] == request.run()['execution']['result']
+    upstream = a[0].record.receipt['execution']['result']['network']
+    assert request.run()['execution']['result']['network']['s'] == upstream['s']
+
+
+def test_a_field_solved_upstream_passes_its_network_on(monkeypatch):
+    monkeypatch.undo()
+    graph = ProjectGraph({'section': section(), 'line': line7(ref('section')),
+                          'circuit': dict(circuit(ref('line', 'result')), schema='sipi.circuit/4')})
+    assert graph.plan(['circuit'], artifacts=ENGINE) == ('line', 'circuit')
+    line = [record(graph, 'line', 'rl')]
+    request = graph.request('circuit', line, artifacts=ENGINE)
+    network = json.loads(request.input_json)['network']
+    hand = SavedExecutionRequest(json.dumps(dict(circuit(network), schema='sipi.circuit/4')))
+    assert hand.request_id == request.request_id
+    out = request.run()['execution']['result']
+    assert out['network'] == line[0].record.receipt['execution']['result']['network']
+    done = line + [record(graph, 'circuit', 'rc', line)]
+    assert {n: s.state for n, s in graph.status(done, artifacts=ENGINE).items()} == \
+        {'section': 'none', 'line': 'current', 'circuit': 'current'}
+
+
+def tamper(scale):
+    """A receipt whose network differs from a real run's by a scale factor on S."""
+    def run(request):
+        receipt = request.run()
+        s = receipt['execution']['result']['network']['s']
+        s['real'] = [[[x * scale for x in row] for row in m] for m in s['real']]
+        return receipt
+    return run
+
+
+def test_status_of_consumers_follows_upstream_results(monkeypatch):
+    monkeypatch.undo()
+    graph = results_graph()
+    a = record(graph, 'a', 'ra')
+    cr = record(graph, 'cr', 'rcr', [a])
+    tr = record(graph, 'tr', 'rtr', [a])
+    done = [a, cr, tr]
+    states = lambda results, artifacts=ENGINE: {n: (s.state, s.reason) for n, s in
+                                                graph.status(results, artifacts=artifacts).items()}
+    ran = {n: ('current', None) for n in ('a', 'cr', 'tr')}
+    assert states(done) == dict(ran, asm=('none', None))  # 'asm' is inlined into 'tr', never run alone
+    hashes = {n: graph.definition_sha256(n, done, artifacts=ENGINE) for n in graph.nodes}
+    # Another run of the same upstream definition with different bytes: consumers are stale for that reason.
+    other = record(graph, 'a', 'ra2', execution=tamper(.999))
+    assert states(done + [other]) == {'a': ('current', None), 'asm': ('none', None),
+        'cr': ('stale', 'upstream-result-changed'), 'tr': ('stale', 'upstream-result-changed')}
+    # The definition hash names the upstream definition, not the run that supplied the result.
+    assert {n: graph.definition_sha256(n, done + [other], artifacts=ENGINE) for n in graph.nodes} == hashes
+    assert graph.plan(['cr', 'tr'], done + [other], artifacts=ENGINE) == ('cr', 'tr')
+    # Re-running the upstream under a new engine with identical bytes keeps consumers' requests:
+    # they are stale for their own engine only, and a rerun reproduces the same request IDs.
+    again = record(graph, 'a', 'ra3', artifacts=OTHER_ENGINE)
+    new = graph.status(done + [again], artifacts=OTHER_ENGINE)
+    assert (new['a'].state, new['cr'].reason) == ('current', 'engine-changed')
+    assert graph.request('cr', done + [again], artifacts=OTHER_ENGINE).request_id == cr.request_id
+    # An upstream edit: consumers lose their definition hash until the upstream runs again.
+    edited = results_graph(20.)
+    status = edited.status(done, artifacts=ENGINE)
+    assert (status['a'].reason, status['cr'].reason, status['cr'].definition_sha256) == \
+        ('definition-changed', 'upstream-not-current', None)
+    with pytest.raises(ValueError, match='has no current result'):
+        edited.bind('cr', cr.record, done, artifacts=ENGINE)
+    # Undo: everything is current again with the old records.
+    assert {n: s.state for n, s in results_graph().status(done, artifacts=ENGINE).items()} == \
+        {'a': 'current', 'asm': 'none', 'cr': 'current', 'tr': 'current'}
+
+
+def test_grids_that_do_not_match_are_refused_with_the_reason(monkeypatch):
+    monkeypatch.undo()
+    graph = ProjectGraph({'a': LumpedNetworkDocument([0, 2e9], resistance=10., inductance=2e-9).to_dict(),
+                          'asm': dict(schema='sipi.network-assembly/5', network=ref('a', 'result'),
+                                      connections=[dict(network=dict(kind='lumped-network', document=lumped(5.)),
+                                                        ports=[['far', 'near']])])})
+    a = [record(graph, 'a', 'ra')]
+    with pytest.raises(ValueError, match=r'upstream result of a \(2 frequencies 0 to 2e\+09 Hz, ports near, far\) '
+                                         r'was refused: .*identical frequency samples.*never interpolated'):
+        graph.resolve('asm', a, artifacts=ENGINE)
+    status = graph.status(a, artifacts=ENGINE)
+    assert status['a'].state == 'current'
+    assert (status['asm'].state, status['asm'].reason) == ('none', 'upstream-result-refused')
+    with pytest.raises(ValueError, match='never interpolated'):
+        graph.plan(['asm'], a, artifacts=ENGINE)
+
+
+def test_only_the_new_container_versions_read_network_result(monkeypatch):
+    monkeypatch.undo()
+    graph = results_graph()
+    a = [record(graph, 'a', 'ra')]
+    network = graph.resolve('cr', a, artifacts=ENGINE)['network']
+    for schema in ('sipi.circuit/1', 'sipi.circuit/2', 'sipi.circuit/3'):
+        with pytest.raises(ValueError, match='network-result requires circuit/4, network-assembly/5'):
+            normalize_saved(json.dumps(dict(result_circuit('a', schema), network=network)))
+    for bad in (dict(network, provenance=dict(network['provenance'], request_id='x')),
+                dict(network, provenance=dict(network['provenance'], extra=1)),
+                dict(network, touchstone=dict(network['touchstone'], ports=3))):
+        with pytest.raises(ValueError):
+            normalize_saved(json.dumps(dict(result_circuit('a'), network=bad)))
+    with pytest.raises(ValueError, match='nested network-transforms/5 requires circuit/4'):
+        normalize_saved(json.dumps(dict(circuit(dict(kind='network-transform', document=graph.resolve(
+            'tr', a, artifacts=ENGINE)), 'sipi.circuit/3'))))
+
+
+def test_inlined_definition_counts():
+    cs = section()
+    graph = ProjectGraph(dict(next(chains())[1], **{
+        'twice': assembly(tl(ref('line')), tl(ref('line'))), 'after': transforms(dict(kind='network-assembly',
+                                                                                      document=ref('twice')))}))
+    assert graph.inlined_definitions('after') == {'line': 2, 'section': 2, 'twice': 1}
+    assert graph.inlined_definitions('section') == {}
+    del cs

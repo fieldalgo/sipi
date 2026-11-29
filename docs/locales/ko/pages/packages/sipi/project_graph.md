@@ -1,4 +1,4 @@
-# 프로젝트 그래프(실험, 0단계)
+# 프로젝트 그래프(실험, 0·1단계)
 
 [English](../../../../../packages/sipi/project_graph.md) · [A/B 프로젝트 저장](project.md) · [실행 요청](execution_request.md) · [실행 결과 기록](execution_record.md)
 
@@ -51,12 +51,15 @@ SIPI는 문서를 두 가지 모양으로 중첩하며, 참조는 어느 쪽에�
 - `graph.bind(node, record)`는 `SavedExecutionRecord`가 노드의 현재 요청으로 실행됐는지
   확인하고 정의 해시를 함께 보관합니다.
 - `graph.status(results, artifacts=...)`는 노드마다 `current`, `stale`, `none`을 줍니다.
-  `stale`의 이유는 `definition-changed`(현재 정의의 결과가 없음)나 `engine-changed`(있지만
-  호스트가 선언한 아티팩트가 `artifacts`와 다름, 실행 기록의 item 형식)입니다. 결과는 지우지
-  않으므로 편집을 되돌리면 옛 결과가 다시 current가 됩니다.
+  `stale`의 이유는 `definition-changed`(현재 정의의 결과가 없음), `engine-changed`(있지만
+  호스트가 선언한 아티팩트가 `artifacts`와 다름, 실행 기록의 item 형식),
+  `upstream-result-changed`, `upstream-not-current`, `upstream-result-refused`(아래 결과
+  참조)입니다. 결과는 지우지 않으므로 편집을 되돌리면 옛 결과가 다시 current가 됩니다.
 - `graph.plan(targets, results, artifacts=...)`는 모든 목표가 current가 되도록 실행할 노드를
   상류부터 나열합니다. `definition` 상류는 하류 실행 안에 펼쳐지므로 따로 실행하지 않고,
-  `result` 상류는 먼저 current여야 합니다.
+  `result` 상류는(펼친 정의 안의 것도) 먼저 current여야 합니다. 나열된 순서로 실행하고 다음
+  노드 전에 기록을 묶으세요. `inlined_definitions(node)`는 실행 한 번에 상류 문서가 몇 번
+  펼쳐지는지 셉니다(둘 이상이면 그 계산을 되풀이하며, result 참조면 한 번만 실행).
 
 ```python
 from sipi.project_graph import ProjectGraph
@@ -70,6 +73,60 @@ graph = ProjectGraph({
 request = graph.request('circuit')          # 중첩 회로와 같은 request ID
 graph.plan(['circuit'], results, artifacts=engine)
 ```
+
+## 결과 참조(1단계)
+
+`result` 참조는 네트워크 객체를 뜻하므로 `network` 키의 값이어야 합니다(회로의 network,
+조립의 network나 연결 network, 변환의 network나 fixture, 대역의 network). 다른 자리면
+그래프를 만들 때 거절합니다.
+
+```json
+{"schema": "sipi.circuit/4", "network": {"$ref": {"node": "line", "mode": "result"}}, "...": "..."}
+```
+
+선언된 엔진에서 상류 노드의 **current** 결과(아래 상태)로 풉니다. 그 결과의 네트워크를 기존
+`LineNetwork.touchstone`이 Touchstone 2.0으로 씁니다(Hz, S, 실수/허수, 포트마다 기준 임피던스,
+`%.17g`라 표본이 그대로 다시 읽힘). 그리고 새 네트워크 종류에 넣습니다.
+
+```json
+{"kind": "network-result",
+ "touchstone": {"text": "[Version] 2.0 ...", "ports": 2, "port_names": ["near:signal", "far:signal"]},
+ "provenance": {"node": "line", "definition_sha256": "...", "request_id": "..."}}
+```
+
+판독기는 `provenance`(노드 ID와 SHA-256 두 개, 형식만 확인하고 검증하지 않음)를 기록하고,
+네트워크는 `touchstone` 입력과 똑같이 읽습니다. 같은 문서를 `touchstone` 네트워크로 쓰면 결과가
+비트 단위로 같습니다. `sipi.circuit/4`, `sipi.network-assembly/5`, `sipi.network-transforms/5`,
+`sipi.network-band/4`만 읽고, 이전 버전은 `network-result requires circuit/4,
+network-assembly/5, network-transforms/5 or network-band/4`로 거절합니다. 각각 이전 버전에 이
+종류를 더한 것이며, circuit/4·network-transforms/5·network-band/4는 network-assembly/4·/5와
+network-transforms/5도 중첩합니다. 길이 설계는 RLGC를 추출할 필드 선로가 필요하므로 새 버전이
+없습니다.
+
+저장된 주파수 격자와 포트는 그대로 넘깁니다. 하류 판독기가 받지 않으면(예: 다른 구성 요소가
+다른 주파수를 쓰는 조립) 상류의 격자와 판독기의 이유를 밝혀 거절하며, 보간하거나 순서를 바꾸지
+않습니다.
+
+결과를 소비하는 노드(직접이든 펼친 정의를 거쳐서든, `consumes_results(node)`)에서는
+`resolve`, `request`, `definition_sha256`, `bind`가 `results`와 `artifacts`를 받습니다. 그
+정의 해시는 각 `network-result`를 상류 노드와 그 정의 해시로 바꾸므로, 결과를 준 실행이 아니라
+상류 정의를 가리킵니다. 소비하는 상류가 모두 current가 될 때까지는 None입니다.
+
+### 상류를 다시 실행할 때
+
+소비자의 요청에는 상류가 내보낸 바이트가 들어가므로 상태 규칙이 요청에서 나옵니다.
+
+- 같은 상류 정의, 같은 내보낸 바이트(예: 새 엔진에서 표본을 그대로 재현한 재실행): 소비자의
+  request ID가 그대로이므로 결과를 계속 쓸 수 있고, 자기 엔진이 바뀐 경우에만 stale입니다.
+- 같은 정의, 다른 바이트: 소비자는 `upstream-result-changed`로 `stale`이 되어 다시 실행합니다.
+- 상류가 current가 아님: 소비자는 `stale`(`upstream-not-current`)이나 `none`이며, 상류가
+  실행될 때까지 정의 해시가 없습니다.
+
+다른 두 규칙도 검토했습니다. 바이트가 같아도 상류의 선택된 실행이 바뀌면 모든 소비자를 stale로
+두는 것(늘 안전하지만 엔진을 올릴 때마다 모든 사슬을 다시 계산)과, 상류 정의만 보고 소비자를
+current로 두고 경고만 붙이는 것(실행이 가장 적지만 소비자가 상류의 현재 결과와 조용히 다를 수
+있음)입니다. 위 규칙은 바뀐 것이 없으면 다시 계산하지 않고, 다른 결과를 조용히 섞지 않습니다.
+허용 오차는 쓰지 않으며, 한 비트라도 다르면 stale입니다.
 
 ## 한도
 
@@ -114,26 +171,28 @@ galerkin, meshine과 함께 패키지를 import합니다. Linux에서 약 1270�
 4.8 s(1306개 모듈)이고, 시험의 사슬 세 개가 Linux와 같은 정의 해시·request ID를 줍니다.
 브라우저 빌드는 시험하지 않았습니다.
 
-## 0단계의 한계
+## 남은 한계
 
-- `result` 참조는 검증·해시·계획까지만 하고 풀지 않습니다. 정의 닫힘에 그것이 있는 노드는
-  `resolve`, `request`, `bind` 모두 거절합니다. 그런 노드의 해시는 **임시**입니다. 적힌
-  필드(엄격한 JSON, 정렬된 키, 판독기 정규화 아님)를 쓰므로 숫자 표기가 영향을 주며, 저장된
-  결과를 펼칠 수 있게 되면(1단계) **바뀝니다**. 기록에 묶을 수 없고, 어떤 기반으로 해시했는지
-  알려 주는 반환값도 없습니다. 저장하지 마세요.
-- `plan`은 펼친 정의 안의 result 참조를 하류 실행 자신의 것으로 다루어 그 상류를 먼저
-  실행합니다.
 - 등록된 스키마를 가진 저장 문서만 노드가 될 수 있습니다. 선로 안의 유전체 재료처럼 자기
   스키마 없이 중첩되는 기록은 아직 노드로 공유할 수 없습니다.
-- `definition` 참조는 지금의 중첩 문서처럼 하류 실행마다 상류 계산을 되풀이합니다.
+- 결과는 single-ended 네트워크로만 넘깁니다. 네트워크가 없는 결과(스터디, 설계)는 소비할 수
+  없습니다.
+- `NodeResult`는 아직 직접 만들 수 있습니다. 호스트는 요청을 확인하는 `graph.bind`로 기록을
+  묶으세요.
+- 브라우저 Pyodide 빌드는 시험하지 않았습니다.
 
 ## 시험
 
-`tests/sipi/test_project_graph.py`(25개)는 실제 사슬을 만듭니다: 단면 → transmission-line/7 →
+`tests/sipi/test_project_graph.py`(30개)는 실제 사슬을 만듭니다: 단면 → transmission-line/7 →
 circuit/1, 단면 → transmission-line/8 → circuit/2, 단면 → transmission-line/8 →
 network-assembly/2(두 구성 요소 모두) → network-transforms/3. 풀린 문서마다 손으로 쓴 중첩
 문서와 정규화 바이트·request ID가 같고 `$ref`가 남지 않습니다. 정의 해시와 request ID는
-고정값이며, 모든 객체의 키를 뒤집어도, 캐시가 있든 없든 같습니다. 엄격한 참조 문법, 거절,
-포인터 이스케이프, 한도, 키 순서·숫자 표기·적어 넣는 기본값에 대한 해시 불변, 편집·되돌리기
-전파, 엔진 변경, 펼친 result 참조를 거치는 계획, 임시 해시를 묶을 수 없음도 확인합니다.
-무엇이든 실행하는 것은 상태 시험(lumped network)뿐이고, 필드를 계산하는 시험은 없습니다.
+고정값이며, 모든 객체의 키를 뒤집어도, 캐시가 있든 없든 같습니다.
+
+결과 참조에서는 lumped network와 필드를 푸는 마이크로스트립 선로를 실행해 묶고 넘깁니다. 소비자의
+request ID·입력·영수증이 그 `network-result`를 손으로 넣은 같은 문서의 것과 같고,
+`network-result`가 이전 회로의 `touchstone` 입력과 같은 실행 결과를 주며, 넘겨진 S가 상류의
+것과 같습니다. 결과 참조가 놓일 수 있는 자리, current 상류 기다리기, 바이트가 다른 다른 실행,
+바이트가 같은 새 엔진, 상류 편집과 되돌리기, 거절되는 주파수 격자, 이 종류를 읽는 컨테이너 버전,
+펼친 정의를 거치는 계획과 펼침 횟수도 확인합니다. 0단계의 엄격한 문법, 한도, 해시 불변도
+그대로입니다. 푸는 것은 lumped network와 작은 마이크로스트립 하나뿐입니다.
