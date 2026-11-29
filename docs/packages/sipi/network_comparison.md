@@ -82,7 +82,13 @@ the extra loss of the longer coupon remains in the dB difference.
   `complex` compares S directly (|ΔS|); `magnitude_db` compares 20·log10|S| (dB);
   `phase_deg` compares the phase, wrapped to [−180°, 180°). `limit` (or `null`)
   bounds the absolute difference at every aligned sample. dB and phase are
-  rejected where either S is exactly zero.
+  rejected where either S is exactly zero. `group_delay_s` compares
+  [group delay](group_delay.md) in seconds, computed on each aligned network,
+  and needs an explicit `magnitude_floor` (0 marks only exact zeros). Samples
+  where either delay is undefined are `null` in the lists, listed in
+  `undefined_frequency_hz`, and left out of summaries and limits
+  (`defined_samples` counts the rest); a quantity or band with no defined
+  sample is rejected. Delay removal and the frequency grid act before it.
 - `bands` (0–16): named inclusive ranges for summaries; each must contain at
   least one aligned sample.
 
