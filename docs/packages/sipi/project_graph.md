@@ -1,6 +1,6 @@
 # Project graph (experimental, stages 0 and 1)
 
-[한국어](../../locales/ko/pages/packages/sipi/project_graph.md) · [Saved projects](project.md) · [Requests](execution_request.md) · [Execution records](execution_record.md)
+[한국어](../../locales/ko/pages/packages/sipi/project_graph.md) · [Saved projects](project.md) · [Projects of nodes and designs (stage 2)](graph_project.md) · [Requests](execution_request.md) · [Execution records](execution_record.md)
 
 `sipi.project_graph` is the pure core for connecting saved documents inside a
 project. It is not exported from the `sipi` package, has no saved schema of its
@@ -242,6 +242,26 @@ in Node 22, with numpy, scipy and shapely from Pyodide, array-api-compat from
 PyPI and the sources of sipi, galerkin and meshine copied in, the import takes
 4.8 s (1306 modules) and the three test chains give the same definition hashes
 and request IDs as on Linux. A browser build was not tested.
+
+## Graphs of one project (stage 2)
+
+[Saved projects of nodes and designs](graph_project.md) build one graph per
+design variant. Three optional additions serve them; none changes a resolved
+document, a hash or a request ID.
+
+- `ProjectGraph(..., source_texts={node: text})` gives the original JSON text
+  of node documents (it must parse to the document given). The size of such a
+  node is the size of that text, and a node without references is read and
+  requested from it, so an input admitted as written stays admitted when its
+  canonical form is larger, as `SavedExecutionRequest` treats its source text.
+- `ProjectGraph(..., shared=mapping)` lets several graphs share normalized
+  documents, requests and exported results, which depend only on their inputs.
+- `input_sha256(node)` is the SHA-256 of the resolved, normalized document (the
+  request's `input_sha256`) and `consumed_nodes(node)` lists the nodes whose
+  results one run of the node consumes.
+
+`bind` now examines only the node and its upstreams instead of the whole graph,
+so binding many records is no longer quadratic in the number of nodes.
 
 ## Remaining limits
 
