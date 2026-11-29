@@ -170,6 +170,18 @@ test('refinement advice: shift between the meshes and the tolerance rule of the 
   assert.equal(refinementAdvice(undefined, full), null);
 });
 
+test('refinement advice for the measured real-engine miss of the catalog coupled microstrip search', () => {
+  // Native run of the page's request (100 Ω, 0.1 Ω, 0.1-0.6 mm): the search found 0.3207 mm
+  // at 100.069 Ω and the refined mesh gave 100.123 Ω (residual +0.069, drift +0.054).
+  const history = [{parameter: 1e-4, impedance: 167.2, stage: 'search'}, {parameter: 6e-4, impedance: 69.5, stage: 'search'},
+    {parameter: 3.207e-4, impedance: 100.069, stage: 'search'}, {parameter: 3.207e-4, impedance: 100.123, stage: 'refinement'}];
+  const a = refinementAdvice(history, {template: 'coupled_microstrip', design: {target: 100, bounds: [1e-4, 6e-4], tolerance: 0.1}});
+  close(a.residual_ohm, 0.069, 1e-9); close(a.shift_ohm, 0.054, 1e-9); close(a.miss_ohm, 0.123, 1e-9);
+  assert.equal(a.mode, 'reference');
+  assert.ok(a.needed_ohm > 0.1);
+  assert.equal(adviceText(a), 'Refinement shift 0.054 Ω at 0.3207 mm (refined minus search mesh); search residual 0.069 Ω. This template searches to the full tolerance, so no tolerance guarantees the refined check; for reference, residual + shift ≈ 0.12 Ω would have accepted this width. The shift can differ at another width. The tolerance setting is not changed here.');
+});
+
 test('catalog starting values: the cutout reference microstrip has its own plane and cutout values', () => {
   assert.deepEqual(TEMPLATE_STARTERS.cutout_reference_microstrip, {cutout_width: '0.6', plane_width: '1', plane_thickness: '0.018'});
   for (const [name, value] of Object.entries(TEMPLATE_STARTERS.cutout_reference_microstrip))
