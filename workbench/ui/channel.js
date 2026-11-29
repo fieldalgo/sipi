@@ -1,7 +1,9 @@
 // Module 2, loss & channel: model lines from the current design (sipi.transmission-line/8),
-// Touchstone files, mixed-mode and crosstalk views, explicit reference changes, cascades
-// (sipi.network-assembly/2) and .sNp export. Every number shown comes from the engine;
+// Touchstone files, mixed-mode and crosstalk views, group delay, explicit reference changes,
+// cascades (sipi.network-assembly/2), .sNp export and measured-versus-model comparison
+// (sipi.network-comparison/1, comparison.js). Every number shown comes from the engine;
 // this file builds requests, lays out ports and draws the returned arrays.
+import {mountComparison} from './comparison.js';
 
 export const MAX_LINE_FREQUENCIES = 201;
 const COLORS = ['#17705f', '#bb722b', '#3a5fa8', '#a83a6e', '#6b7d1f', '#7a4bb3', '#1f7f9a', '#9a5a1f'];
@@ -66,10 +68,14 @@ function svgNode(name, attrs, text) {
 export function plot(svg, series, {yLabel}) {
   const W = 760, H = 300, L = 64, R = 12, T = 12, B = 40;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.replaceChildren();
-  const xs = series.flatMap(s => s.x), ys = series.flatMap(s => s.y).filter(Number.isFinite);
+  const xs = series.flatMap(s => s.x), ys = series.flatMap(s => s.y).filter(y => y !== null && Number.isFinite(y));
   if (!xs.length || !ys.length) return;
   let [x0, x1] = [Math.min(...xs), Math.max(...xs)], [y0, y1] = [Math.min(...ys), Math.max(...ys)];
-  if (x1 === x0) x1 = x0 + 1; if (y1 === y0) { y0 -= 1; y1 += 1; }
+  if (x1 === x0) x1 = x0 + 1;
+  // A range far below the values' own size is rounding, not a trend: draw it flat.
+  const least = Math.max(Math.abs(y0), Math.abs(y1)) * 1e-6;
+  if (y1 - y0 <= least) { const mid = (y0 + y1) / 2, half = Math.max(Math.abs(mid) * 1e-3, 1e-300) || 1; y0 = mid - half; y1 = mid + half; }
+  if (y1 === y0) { y0 -= 1; y1 += 1; }
   const X = x => L + (x - x0) / (x1 - x0) * (W - L - R), Y = y => T + (y1 - y) / (y1 - y0) * (H - T - B);
   svg.append(svgNode('rect', {x: L, y: T, width: W - L - R, height: H - T - B, class: 'plot-frame'}));
   for (let i = 0; i <= 4; i++) {
@@ -80,13 +86,26 @@ export function plot(svg, series, {yLabel}) {
   svg.append(svgNode('text', {x: (L + W - R) / 2, y: H - 6, class: 'plot-label', 'text-anchor': 'middle'}, 'Frequency · GHz'));
   svg.append(svgNode('text', {x: 14, y: T + (H - T - B) / 2, class: 'plot-label', transform: `rotate(-90 14 ${T + (H - T - B) / 2})`, 'text-anchor': 'middle'}, yLabel));
   series.forEach((s, i) => {
-    const points = s.x.map((x, k) => [X(x), Y(s.y[k])].join(',')).join(' ');
-    svg.append(svgNode('polyline', {points, fill: 'none', stroke: COLORS[i % COLORS.length], 'stroke-width': 2}));
+    // Undefined samples (null or non-finite) break the line; nothing is drawn across them.
+    const runs = [[]];
+    s.x.forEach((x, k) => { const y = s.y[k]; if (y === null || !Number.isFinite(y)) { if (runs.at(-1).length) runs.push([]); } else runs.at(-1).push([X(x), Y(y)].join(',')); });
+    for (const run of runs.filter(r => r.length)) {
+      if (run.length === 1) { const [cx, cy] = run[0].split(','); svg.append(svgNode('circle', {cx, cy, r: 2.5, fill: COLORS[i % COLORS.length]})); }
+      else svg.append(svgNode('polyline', {points: run.join(' '), fill: 'none', stroke: COLORS[i % COLORS.length], 'stroke-width': 2}));
+    }
     svg.append(svgNode('text', {x: L + 8 + (i % 4) * 170, y: T + 16 + Math.floor(i / 4) * 16, fill: COLORS[i % COLORS.length], class: 'plot-legend'}, s.name));
   });
 }
 
-export function mountChannel(root, {transport, crossSection}) {
+// The engine session runs one request at a time; group delay, views, cascades and
+// comparisons of this module wait their turn instead of being refused.
+export function serialTransport(transport) {
+  let tail = Promise.resolve();
+  return {run(request) { const next = tail.then(() => transport.run(request)); tail = next.catch(() => {}); return next; }};
+}
+
+export function mountChannel(root, {transport: session, crossSection}) {
+  const transport = serialTransport(session);
   const networks = []; // {id, label, kind, view, source (assembly component), line?}
   // The view the user chose; shown whenever the current network supports it.
   let active = null, busy = false, generation = 0, wantedMode = 'single';
@@ -124,19 +143,24 @@ export function mountChannel(root, {transport, crossSection}) {
       <div id="ch-entries" class="ch-entries" aria-label="S-parameters shown"></div>
       <svg id="ch-mag" class="ch-plot" role="img" aria-label="Magnitude in dB"></svg>
       <svg id="ch-phase" class="ch-plot" role="img" aria-label="Phase in degrees"></svg>
+      <div class="fields"><label>Group delay floor · |S|<input id="ch-gd-floor" type="number" value="0" min="0" step="any"></label></div>
+      <svg id="ch-delay" class="ch-plot" role="img" aria-label="Group delay in picoseconds"></svg>
+      <p class="hint" id="ch-gd-status" role="status" hidden></p>
+      <p class="hint" id="ch-gd-note">Group delay τg = −dφ/dω is calculated by the engine from the stored samples (second-order differences, no smoothing). Samples where |S| is at or below the floor are undefined and not drawn; the phase must change by less than π between samples.</p>
       <div id="ch-rlgc" hidden><h3>R, L, G, C per metre</h3><div class="table-scroll"><table><thead><tr id="ch-rlgc-head"></tr></thead><tbody id="ch-rlgc-rows"></tbody></table></div></div>
       <div class="files"><button id="ch-export" type="button">Export .sNp</button><button id="ch-add" type="button">Add to cascade</button></div>
-      <p class="hint">Magnitudes below −300 dB are drawn at the display floor; exported S is never clipped. Group delay is not shown: the engine has no group-delay function yet.</p>
+      <p class="hint">Magnitudes below −300 dB are drawn at the display floor; exported S is never clipped.</p>
     </section>
     <section class="panel" id="ch-cascade" hidden aria-labelledby="ch-cascade-heading"><h2 id="ch-cascade-heading">Cascade</h2>
       <p class="hint">Networks are joined in order through explicit port pairs. Frequencies must match exactly and joined ports need identical references; nothing is interpolated or renormalised.</p>
       <ol id="ch-cascade-list"></ol>
       <div class="files"><button id="ch-cascade-run" class="primary" type="button">Calculate cascade</button><button id="ch-cascade-clear" type="button">Clear</button></div></section>
+    <div id="ch-compare-root"></div>
   </div>`;
   const $ = id => root.querySelector('#' + id);
   const say = (text, tone = '') => { const s = $('ch-status'); s.textContent = text; s.classList.toggle('error', tone === 'error'); s.classList.toggle('busy', tone === 'busy'); s.classList.toggle('success', tone === 'success'); };
   const cascade = []; // {network, pairs: [[current, new]]}
-  function lock(on) { busy = on; for (const el of root.querySelectorAll('button, input, select')) el.disabled = on; if (!on) refreshControls(); }
+  function lock(on) { busy = on; for (const el of root.querySelectorAll('button, input, select')) if (!el.closest('#ch-compare-root')) el.disabled = on; if (!on) refreshControls(); }
   function download(name, text) {
     const url = URL.createObjectURL(new Blob([text], {type: 'text/plain'}));
     const a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -150,7 +174,7 @@ export function mountChannel(root, {transport, crossSection}) {
   function addNetwork(entry) {
     networks.push(entry); active = entry;
     $('ch-match').append(Object.assign(document.createElement('option'), {value: entry.id, textContent: entry.label}));
-    renderList(); renderView();
+    renderList(); renderView(); comparison.refresh();
   }
   function renderList() {
     $('ch-list').replaceChildren(...networks.map(n => {
@@ -186,7 +210,7 @@ export function mountChannel(root, {transport, crossSection}) {
     if (mode === 'crosstalk' && v.crosstalk) {
       const x = v.network.frequency_hz;
       plot($('ch-mag'), [{name: `NEXT S(${v.crosstalk.next_ports.join(', ')})`, x, y: v.crosstalk.next_db}, {name: `FEXT S(${v.crosstalk.fext_ports.join(', ')})`, x, y: v.crosstalk.fext_db}], {yLabel: 'dB'});
-      $('ch-phase').replaceChildren(); $('ch-entries').hidden = true; return;
+      $('ch-phase').replaceChildren(); $('ch-delay').replaceChildren(); $('ch-entries').hidden = true; return;
     }
     const net = mode === 'mixed' && v.mixed ? v.mixed : v.network;
     $('ch-entries').hidden = false;
@@ -194,6 +218,27 @@ export function mountChannel(root, {transport, crossSection}) {
     const series = key => picked.map(([i, j]) => ({name: `S(${net.port_names[i]}, ${net.port_names[j]})`, x: net.frequency_hz, y: net[key].map(row => row[i][j])}));
     plot($('ch-mag'), series('db'), {yLabel: '|S| · dB'});
     plot($('ch-phase'), series('phase_deg'), {yLabel: 'Phase · degrees'});
+    drawDelay(net, picked);
+  }
+  // Group delay of the chosen entries, from the engine; a newer request replaces an older one.
+  let delayVersion = 0;
+  const delayStatus = (text, error = false) => { const p = $('ch-gd-status'); p.textContent = text; p.hidden = !text; p.classList.toggle('error', error); };
+  async function drawDelay(net, picked) {
+    const version = ++delayVersion, entry = active;
+    const svg = $('ch-delay'); svg.replaceChildren(); delayStatus('');
+    if (!picked.length) return;
+    const floor = Number($('ch-gd-floor').value);
+    const request = {action: 'network-group-delay', source: entry.viewSource, magnitude_floor: Number.isFinite(floor) && floor >= 0 ? floor : 0,
+      entries: picked.slice(0, 16).map(([i, j]) => [net.port_names[i], net.port_names[j]])};
+    if (net.basis !== 'single-ended') request.port_map = entry.portMap ?? defaultPortMap(entry.viewNames);
+    if (entry.view.renormalized_to) request.renormalize_to = entry.view.renormalized_to;
+    try {
+      const reply = await transport.run(request);
+      if (version !== delayVersion || entry !== active) return;
+      plot(svg, reply.group_delay.map(d => ({name: `τg S(${d.output_port}, ${d.input_port})`, x: d.frequency_hz, y: d.group_delay_s.map(v => v === null ? null : v * 1e12)})), {yLabel: 'Group delay · ps'});
+      const undefinedCount = reply.group_delay.reduce((n, d) => n + d.group_delay_s.filter(v => v === null).length, 0);
+      delayStatus(undefinedCount ? `Group delay is undefined at ${undefinedCount} samples (|S| at or below the floor, or isolated samples); they are not drawn.` : '');
+    } catch (error) { if (version === delayVersion) delayStatus(error.message, true); }
   }
   function renderView() {
     const v = active?.view; $('ch-view').hidden = !v; if (!v) return;
@@ -289,6 +334,7 @@ export function mountChannel(root, {transport, crossSection}) {
   $('ch-renorm').addEventListener('change', () => { refreshControls(); reView(); });
   $('ch-renorm-value').addEventListener('change', () => { if ($('ch-renorm').checked) reView(); });
   $('ch-mode').addEventListener('change', () => { wantedMode = $('ch-mode').value; renderView(); });
+  $('ch-gd-floor').addEventListener('change', draw);
   $('ch-export').addEventListener('click', () => {
     const v = active?.view; if (!v?.touchstone) return;
     download(`${active.label.replace(/[^\w.-]+/g, '_').replace(/\.s\d+p$/i, '')}.${v.extension}`, v.touchstone);
@@ -347,5 +393,9 @@ export function mountChannel(root, {transport, crossSection}) {
     if (!current()) return;
     addNetwork(entry); say(`Cascade calculated: ${result.network.port_names.length} ports.`, 'success');
   }));
+  const modelOf = n => n.component ?? (n.assembly ? {kind: 'network-assembly', document: n.assembly} : null);
+  const comparison = mountComparison($('ch-compare-root'), {transport, plot, download,
+    measuredOptions: () => networks.filter(n => n.component?.kind === 'touchstone').map(n => ({id: n.id, label: n.label, network: n.component, ports: n.viewNames, fileName: n.label})),
+    modelOptions: () => networks.filter(modelOf).map(n => ({id: n.id, label: n.label, model: modelOf(n), ports: n.viewNames}))});
   return {networks: () => networks.map(n => ({label: n.label, ports: n.view.network.port_names}))};
 }
