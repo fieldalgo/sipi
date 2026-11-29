@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {COST_TABLE} from '../ui/cost-table.js';
 import {MODEL, tierOf, tableRow, modelFor, estimate, requestEstimate, formatSeconds, MEASURED_FREQUENCIES} from '../ui/cost.js';
 import {costClass, handoffRequest, EngineSession, HandoffRequired} from '../ui/jobs.js';
-import {refinementAdvice, adviceText, searchTolerances, HALF_SEARCH_TOLERANCE} from '../ui/search-advice.js';
+import {refinementAdvice, adviceText, searchTolerances} from '../ui/search-advice.js';
 import {translate} from '../ui/i18n.js';
 import {TEMPLATE_STARTERS, starter} from '../ui/catalog.js';
 
@@ -127,15 +127,16 @@ test('seconds are shown with one decimal below 10 s', () => {
   assert.equal(formatSeconds(22.4), '22');
 });
 
-test('refinement advice: shift between the meshes and the tolerance rule of the template', () => {
+test('refinement advice: shift between the meshes and the tolerance rule of the request', () => {
   const history = [
     {parameter: 1e-4, impedance: 108, stage: 'search'},
     {parameter: 6e-4, impedance: 91, stage: 'search'},
     {parameter: 2.67e-4, impedance: 100.03, stage: 'search'},
     {parameter: 2.67e-4, impedance: 100.24, stage: 'refinement'},
   ];
-  // Most templates search to the full tolerance: residual + shift as a reference only.
-  const full = {template: 'coupled_microstrip', design: {target: 100, tolerance: 0.01}};
+  // A design saved before the half-tolerance rule names a search tolerance equal to its
+  // tolerance: residual + shift as a reference only.
+  const full = {template: 'coupled_microstrip', design: {target: 100, tolerance: 0.01, search_tolerance: 0.01}};
   const a = refinementAdvice(history, full);
   close(a.shift_ohm, 0.21); close(a.residual_ohm, 0.03); close(a.miss_ohm, 0.24);
   assert.equal(a.mode, 'reference');
@@ -145,18 +146,25 @@ test('refinement advice: shift between the meshes and the tolerance rule of the 
   assert.match(text, /^Refinement shift 0\.210 Ω at 0\.2670 mm \(refined minus search mesh\); search residual 0\.030 Ω\. /);
   assert.match(text, /no tolerance guarantees the refined check; for reference, residual \+ shift ≈ 0\.24 Ω/);
   assert.match(text, /The tolerance setting is not changed here\.$/);
-  // Templates searching to half the tolerance: 2 |shift| guarantees the check at this shift.
-  const half = refinementAdvice(history, {template: 'asymmetric_coupled_microstrip', design: {target: 100, tolerance: 0.1}});
-  assert.equal(half.mode, 'half'); close(half.search_tolerance_ohm, 0.05); close(half.needed_ohm, 0.42);
-  assert.match(adviceText(half), /2 × shift ≈ 0\.42 Ω guarantees/);
-  for (const template of HALF_SEARCH_TOLERANCE) assert.equal(searchTolerances({template, design: {tolerance: 0.2}}).search_tolerance, 0.1, template);
+  // Without a named search tolerance every template searches to half the tolerance:
+  // 2 |shift| guarantees the check at this shift.
+  for (const template of ['asymmetric_coupled_microstrip', 'coupled_microstrip', 'stripline', 'layered_coplanar_stripline']) {
+    const half = refinementAdvice(history, {template, design: {target: 100, tolerance: 0.1}});
+    assert.equal(half.mode, 'half', template); close(half.search_tolerance_ohm, 0.05); close(half.needed_ohm, 0.42);
+    assert.match(adviceText(half), /^Refinement shift 0\.210 Ω .* The search stops at half the tolerance, so a tolerance of at least 2 × shift ≈ 0\.42 Ω guarantees/);
+    assert.deepEqual(searchTolerances({template, design: {tolerance: 0.2}}), {tolerance: 0.2, search_tolerance: 0.1, explicit: false});
+  }
+  const half = refinementAdvice(history, {template: 'coupled_microstrip', design: {target: 100, tolerance: 0.5}});
+  close(half.tolerance_ohm, 0.5); close(half.search_tolerance_ohm, 0.25);
+  // A named search tolerance is kept as it is.
+  assert.deepEqual(searchTolerances({template: 'stripline', design: {tolerance: 0.5, search_tolerance: 0.5}}), {tolerance: 0.5, search_tolerance: 0.5, explicit: true});
   // An explicit search tolerance below the tolerance: search tolerance + |shift|.
   const fixed = refinementAdvice(history, {template: 'coupled_microstrip', design: {target: 100, tolerance: 0.1, search_tolerance: 0.02}});
   assert.equal(fixed.mode, 'fixed'); close(fixed.needed_ohm, 0.23);
   assert.match(adviceText(fixed), /With search tolerance 0\.020 Ω, .*≈ 0\.23 Ω guarantees/);
   // A negative shift uses its magnitude; the default tolerance is 0.1 Ω.
   const b = refinementAdvice([{parameter: 1, impedance: 50.02, stage: 'search'}, {parameter: 1, impedance: 49.8, stage: 'refinement'}], {design: {target: 50}});
-  close(b.needed_ohm, 0.02 + 0.22); assert.equal(b.tolerance_ohm, 0.1);
+  close(b.needed_ohm, 2 * 0.22); assert.equal(b.tolerance_ohm, 0.1); assert.equal(b.search_tolerance_ohm, 0.05); assert.equal(b.mode, 'half');
   assert.equal(adviceText(b, 'number').includes('at 1.000 ('), true);
   // Every variant reads in Korean as a whole.
   for (const advice of [a, half, fixed]) {
@@ -171,15 +179,17 @@ test('refinement advice: shift between the meshes and the tolerance rule of the 
 });
 
 test('refinement advice for the measured real-engine miss of the catalog coupled microstrip search', () => {
-  // Native run of the page's request (100 Ω, 0.1 Ω, 0.1-0.6 mm): the search found 0.3207 mm
-  // at 100.069 Ω and the refined mesh gave 100.123 Ω (residual +0.069, drift +0.054).
+  // Native run of the page's earlier request (100 Ω, 0.1 Ω, 0.1-0.6 mm, searching to the full
+  // tolerance as the adapter then did): the search found 0.3207 mm at 100.069 Ω and the
+  // refined mesh gave 100.123 Ω (residual +0.069, drift +0.054). A design saved then carries
+  // search tolerance = tolerance, written here explicitly.
   const history = [{parameter: 1e-4, impedance: 167.2, stage: 'search'}, {parameter: 6e-4, impedance: 69.5, stage: 'search'},
     {parameter: 3.207e-4, impedance: 100.069, stage: 'search'}, {parameter: 3.207e-4, impedance: 100.123, stage: 'refinement'}];
-  const a = refinementAdvice(history, {template: 'coupled_microstrip', design: {target: 100, bounds: [1e-4, 6e-4], tolerance: 0.1}});
+  const a = refinementAdvice(history, {template: 'coupled_microstrip', design: {target: 100, bounds: [1e-4, 6e-4], tolerance: 0.1, search_tolerance: 0.1}});
   close(a.residual_ohm, 0.069, 1e-9); close(a.shift_ohm, 0.054, 1e-9); close(a.miss_ohm, 0.123, 1e-9);
   assert.equal(a.mode, 'reference');
   assert.ok(a.needed_ohm > 0.1);
-  assert.equal(adviceText(a), 'Refinement shift 0.054 Ω at 0.3207 mm (refined minus search mesh); search residual 0.069 Ω. This template searches to the full tolerance, so no tolerance guarantees the refined check; for reference, residual + shift ≈ 0.12 Ω would have accepted this width. The shift can differ at another width. The tolerance setting is not changed here.');
+  assert.equal(adviceText(a), 'Refinement shift 0.054 Ω at 0.3207 mm (refined minus search mesh); search residual 0.069 Ω. The saved search tolerance of this design equals its tolerance, so no tolerance guarantees the refined check; for reference, residual + shift ≈ 0.12 Ω would have accepted this width. The shift can differ at another width. The tolerance setting is not changed here.');
 });
 
 test('catalog starting values: the cutout reference microstrip has its own plane and cutout values', () => {

@@ -85,7 +85,7 @@ def test_goal_policy_and_original_failure_are_preserved(explicit,monkeypatch):
  if not explicit:mesh['edge_size']/=4;mesh['far_size']/=4;mesh['grade']/=2
  failure=ValueError('original target failure')
  def seek(factory,bounds,target,**kw):
-  assert kw==dict(tolerance=.5,quantity='z_diff',mesh=mesh,max_evaluations=32,return_line=True)
+  assert kw==dict(tolerance=.5,quantity='z_diff',mesh=mesh,max_evaluations=32,return_line=True,search_tolerance=.25)
   lo,hi=factory(.0002).traces;assert hi.x-lo.x==p['offset']
   raise failure
  monkeypatch.setattr(sipi,'seek_impedance',seek)
@@ -96,8 +96,8 @@ def test_goal_policy_and_original_failure_are_preserved(explicit,monkeypatch):
 def test_width_target_preserves_vertical_geometry_and_requested_line():
  p=parameters(width=.0003,gap=.0002,offset=.0001)
  out=execute(dict(action='design',template=NAME,parameters=p,design=dict(bounds=[.05*1e-3,.65*1e-3],target=100,tolerance=.5)))
- d=out['design'];assert .05*1e-3<=d['width']<=.65*1e-3 and abs(d['residual'])<=.5 and abs(d['refined_residual'])<=.5
- assert len(d['history'])<=32 and d['history'][-1]['stage']=='refinement' and 'search_tolerance' not in d
+ d=out['design'];assert .05*1e-3<=d['width']<=.65*1e-3 and abs(d['residual'])<=.25 and abs(d['refined_residual'])<=.5
+ assert len(d['history'])<=32 and d['history'][-1]['stage']=='refinement' and d['search_tolerance']==.25
  lo,hi=out['document']['traces'];assert lo['x']==-p['offset']/2 and hi['x']==p['offset']/2
  assert lo['width']==hi['width']==d['width'] and lo['thickness']==hi['thickness']==p['thickness']
  assert lo['y']==p['plane_spacing']/2-p['gap']/2-p['thickness'] and hi['y']==p['plane_spacing']/2+p['gap']/2

@@ -92,7 +92,7 @@ def test_ordinary_width_policy_and_original_error_preserved(name,explicit,monkey
  if not explicit:mesh['edge_size']/=4;mesh['far_size']/=4;mesh['grade']/=2
  failure=ValueError('original target failure')
  def seek(factory,bounds,target,**kw):
-  assert kw==dict(tolerance=.5,quantity='z_diff' if name==NAMES[1] else 'z0',mesh=mesh,max_evaluations=32,return_line=True)
+  assert kw==dict(tolerance=.5,quantity='z_diff' if name==NAMES[1] else 'z0',mesh=mesh,max_evaluations=32,return_line=True,search_tolerance=.25)
   section=factory(.0002);assert all(t.y==p['lower_height'] for t in section.traces);assert [x.eps_r for x in section.layers]==[3.8,4.5];raise failure
  monkeypatch.setattr(sipi,'seek_impedance',seek)
  with pytest.raises(ValueError) as caught:execute(dict(action='design',template=name,parameters=p,**({'mesh':COARSE} if explicit else {}),design=dict(bounds=[.05e-3,1.5e-3],target=100 if name==NAMES[1] else 50,tolerance=.5)))
@@ -103,8 +103,8 @@ def test_physical_width_target_retains_both_layers_and_selected_line(name):
  p=dict(width=.0003,lower_height=.0004,upper_height=.0006,lower_eps_r=3.8,upper_eps_r=4.5,thickness=.000035,lower_tan_delta=.01,upper_tan_delta=.02,box_width=.006)
  if name==NAMES[1]:p['gap']=.0002
  out=execute(dict(action='design',template=name,parameters=p,design=dict(bounds=[.05*1e-3,1.5*1e-3],target=100 if name==NAMES[1] else 50,tolerance=.5)))
- d=out['design'];assert .05*1e-3<=d['width']<=1.5*1e-3 and abs(d['residual'])<=.5 and abs(d['refined_residual'])<=.5
- assert len(d['history'])<=32 and d['history'][-1]['stage']=='refinement' and 'search_tolerance' not in d
+ d=out['design'];assert .05*1e-3<=d['width']<=1.5*1e-3 and abs(d['residual'])<=.25 and abs(d['refined_residual'])<=.5
+ assert len(d['history'])<=32 and d['history'][-1]['stage']=='refinement' and d['search_tolerance']==.25
  doc=out['document'];assert [l['thickness'] for l in doc['layers']]==[.0004,.0006]
  assert [l['eps_r'] for l in doc['layers']]==[3.8,4.5] and [l['tan_delta'] for l in doc['layers']]==[.01,.02]
  assert all(t['y']==.0004 and t['thickness']==.000035 and t['width']==d['width'] for t in doc['traces'])

@@ -6,11 +6,12 @@ import numpy as np
 import pytest
 import sipi
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'desktop'))
-from engine import execute, TEMPLATES, ASYMMETRIC_PAIR_TEMPLATES, study_documents, document
+from engine import execute, TEMPLATES, ASYMMETRIC_PAIR_TEMPLATES, study_documents, document, design_inputs
 from sipi.design_document import ImpedanceDesignDocument
 from sipi.study import ImpedanceStudyDocument
 from sipi.quasistatic_line_document import QuasistaticLineDocument
 from sipi.execution import execute_saved
+from sipi.execution_request import SavedExecutionRequest
 CASES={row['template']:row for row in json.loads((Path(__file__).resolve().parents[2]/'tests/sipi/reference_data/template_section/reference.json').read_text())['cases']}
 CASES.update({r['template']:r for r in json.loads((Path(__file__).resolve().parents[2]/'tests/sipi/reference_data/layered_microstrip/inputs.json').read_text())['cases']})
 CASES.update({r['template']:r for r in json.loads((Path(__file__).resolve().parents[2]/'tests/sipi/reference_data/asymmetric_layered_microstrip/inputs.json').read_text())['cases']})
@@ -100,3 +101,33 @@ def test_nondefault_budget_and_too_many_samples_are_not_silently_changed():
     with pytest.raises(ValueError,match='budget'): execute(dict(action='design-open',text=json.dumps(raw)))
     raw=json.loads(execute(request(mode='monte_carlo'))['document_text']);raw['sampling']['count']=33
     with pytest.raises(ValueError,match='32'): execute(dict(action='study-open',text=json.dumps(raw)))
+
+
+# Design documents written by the adapter before it searched every template to half the
+# tolerance (saved_design_search_default_cases.py).
+BEFORE=json.loads(Path(__file__).with_name('saved_design_search_default_cases.json').read_text(encoding='utf-8'))['records']
+
+
+@pytest.mark.parametrize('record',BEFORE,ids=lambda r:r['template'])
+def test_design_saved_before_the_search_defaults_changed_reopens_unchanged(record,monkeypatch):
+    """A saved design names its mesh and search tolerance; later adapter defaults do not reach it."""
+    monkeypatch.setattr(sipi.CrossSection,'mesh',lambda *a,**k:pytest.fail('Save/open meshed'))
+    text=record['text'];name=record['template'];saved=json.loads(text)
+    assert SavedExecutionRequest(text).request_id==record['request_id']
+    opened=execute(dict(action='design-open',text=text))
+    assert opened['document_text']==text
+    assert opened['design']['tolerance']==saved['tolerance_ohm']==.1
+    assert opened['design']['search_tolerance']==saved['search_tolerance_ohm']
+    form=dict(template=name,parameters=opened['parameters'],mesh=opened['document']['mesh'],design=opened['design'])
+    again=execute(dict(form,action='design-document'))['document_text']
+    assert again==text and SavedExecutionRequest(again).request_id==record['request_id']
+    # The search the form sends for the reopened design keeps the saved mesh and threshold.
+    request=dict(form,action='design');mesh,search=design_inputs(request,document(request))[-2:]
+    assert mesh==saved['mesh'] and search==dict(search_tolerance=saved['search_tolerance_ohm'])
+
+
+def test_new_width_search_uses_half_the_tolerance_and_reopened_one_keeps_its_own():
+    req=request('stripline',kind='design');new=json.loads(execute(req)['document_text'])
+    assert new['tolerance_ohm']==.5 and new['search_tolerance_ohm']==.25
+    kept=json.loads(execute({**req,'design':dict(req['design'],search_tolerance=.5)})['document_text'])
+    assert kept['tolerance_ohm']==.5 and kept['search_tolerance_ohm']==.5
