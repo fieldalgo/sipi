@@ -16,6 +16,7 @@ __all__ = ['PairImpedanceDesignDocument']
 
 _SCHEMA = 'sipi.pair-impedance-design/1'
 _MATERIAL_SCHEMA = 'sipi.pair-impedance-design/2'
+_V3 = 'sipi.pair-impedance-design/3'
 _QUANTITIES = ('z_diff', 'z_common')
 _FIELDS = ('schema', 'template', 'parameters', 'variables', 'targets_ohm',
            'tolerances_ohm', 'initial', 'max_evaluations', 'mesh',
@@ -36,11 +37,17 @@ class PairImpedanceDesignDocument:
     establish validity throughout the domain. Callbacks are not serialized.
     The attempt budget applies to solving; unmeshed geometry preflight is
     outside that count and does not run an impedance study.
+    Version 3 (box_rule='v2') records box_rule "v2" and builds every candidate
+    with the v2 default boxes, through a sipi.impedance-study/5 plan;
+    material_variables is present only when given. The default box_rule='v1'
+    writes versions 1 and 2 exactly as before.
     """
     def __init__(self, template, parameters, *, variables, bounds, targets,
                  tolerances, initial=None, max_evaluations=64, mesh=None,
                  fixed_pitch_m=None, fixed_plane_spacing_m=None,
-                 frequency=None, materials=None, material_variables=None):
+                 frequency=None, materials=None, material_variables=None, box_rule='v1'):
+        if box_rule not in ('v1', 'v2'):
+            raise ValueError("box_rule must be 'v1' or 'v2'")
         if (not isinstance(variables, (tuple, list)) or len(variables) != 2
                 or not isinstance(bounds, (tuple, list)) or len(bounds) != 2):
             raise ValueError('variables and bounds must each contain two entries')
@@ -53,6 +60,8 @@ class PairImpedanceDesignDocument:
             material_evaluation=_material_input(frequency, materials))
         if material_variables is not None:
             data.update(schema=_MATERIAL_SCHEMA, material_variables=material_variables)
+        if box_rule == 'v2':
+            data.update(schema=_V3, box_rule='v2')
         self._data = self._validate(data)
 
     @staticmethod
@@ -66,16 +75,21 @@ class PairImpedanceDesignDocument:
             sampling=dict(kind='corners', variables=[dict(name=v['name'],
                 lower=v['bounds'][0], upper=v['bounds'][1]) for v in data['variables']]),
             mesh=data['mesh'], fixed_pitch_m=data['fixed_pitch_m'],
-            fixed_plane_spacing_m=data['fixed_plane_spacing_m'], **kwargs)
+            fixed_plane_spacing_m=data['fixed_plane_spacing_m'],
+            box_rule=data.get('box_rule', 'v1'), **kwargs)
 
     @classmethod
     def _validate(cls, data):
         data = _copy(data)
-        version2 = isinstance(data, dict) and data.get('schema') == _MATERIAL_SCHEMA
-        _keys(data, (*_FIELDS, 'material_variables') if version2 else _FIELDS,
-              where='pair impedance design')
-        if data['schema'] not in (_SCHEMA, _MATERIAL_SCHEMA):
+        version3 = isinstance(data, dict) and data.get('schema') == _V3
+        version2 = isinstance(data, dict) and (data.get('schema') == _MATERIAL_SCHEMA
+                    or version3 and 'material_variables' in data)
+        fields = (*_FIELDS, 'material_variables') if version2 else _FIELDS
+        _keys(data, (*fields, 'box_rule') if version3 else fields, where='pair impedance design')
+        if data['schema'] not in (_SCHEMA, _MATERIAL_SCHEMA, _V3):
             raise ValueError('unsupported pair-impedance-design schema')
+        if version3 and data['box_rule'] != 'v2':
+            raise ValueError("sipi.pair-impedance-design/3 records box_rule 'v2'")
         variables = data['variables']
         if not isinstance(variables, list) or len(variables) != 2:
             raise ValueError('variables must contain two named bounds')
