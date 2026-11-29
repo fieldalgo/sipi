@@ -64,7 +64,8 @@ reverses the two ports exactly.
    from a 2D finite-element solve (meshine mesh, shared P1 capacitance) with
    an insulated far circle at 40 ring radii. The thin-wire ring formula is not
    used: it misses the finite ground-via radius by several percent.
-2. **Axisymmetric capacitance.** One (r, z) electrostatic solve holds the 1 V
+2. **Axisymmetric capacitance.** One (r, z) electrostatic solve
+   (`galerkin.solve_electrostatics`, `coordinate_system="axisymmetric"`) holds the 1 V
    barrel and pads, the grounded planes with their antipads and the grounded
    wall at `r_eq`; air extends `2 r_eq` above and below the board, with zero
    normal field at its ends. The graded tensor grid resolves every metal edge
@@ -104,6 +105,8 @@ it, the input is **rejected**: the return path is then set by board-level
 cavity resonances that depend on the board outline, which is not part of the
 input. One or two ground vias are accepted when the barrel crosses at most
 one plane.
+This rule is deliberately conservative: rejecting an input whose return path
+the model cannot bound is preferred to returning an unqualified network.
 
 ## Saved input
 
