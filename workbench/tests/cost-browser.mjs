@@ -75,7 +75,8 @@ try {
   await click('#design');
   await until(() => q('#failure-advice', '!el.hidden'), 'guided advice', 600000);
   const guided = await q('#failure-advice', 'el.textContent');
-  assert.match(guided, /^Refinement shift 0\.210 Ω at [\d.]+ mm \(refined minus search mesh\); search residual 0\.030 Ω\. A tolerance of at least residual \+ shift ≈ 0\.24 Ω would accept this width\. The tolerance setting is not changed here\.$/, guided);
+  // The guided pair (coupled microstrip) searches to the full tolerance: a reference value only.
+  assert.match(guided, /^Refinement shift 0\.210 Ω at [\d.]+ mm \(refined minus search mesh\); search residual 0\.030 Ω\. This template searches to the full tolerance, so no tolerance guarantees the refined check; for reference, residual \+ shift ≈ 0\.24 Ω would have accepted this width\. The shift can differ at another width\. The tolerance setting is not changed here\.$/, guided);
   assert.match(await q('#design-status', 'el.textContent'), /refined mesh misses target/);
   assert.equal(await q('#tolerance', 'el.value'), '0.01', 'the tolerance setting is not changed');
   await idle();
@@ -94,7 +95,7 @@ try {
   await click('#cat-search-run');
   await until(() => q('#cat-search-advice', '!el.hidden'), 'catalog advice', 600000);
   assert.match(await q('#cat-search-summary', 'el.textContent'), /^Not found: refined mesh misses target/);
-  assert.match(await q('#cat-search-advice', 'el.textContent'), /^Refinement shift 0\.210 Ω .*≈ 0\.24 Ω would accept this width\./);
+  assert.match(await q('#cat-search-advice', 'el.textContent'), /^Refinement shift 0\.210 Ω .*for reference, residual \+ shift ≈ 0\.24 Ω would have accepted this width\./);
 
   // 4. Korean: the advice and the engine message (as written, with a note) read in Korean.
   await cdp.evaluate(`document.getElementById('lang-toggle').click()`); await pause(300);
