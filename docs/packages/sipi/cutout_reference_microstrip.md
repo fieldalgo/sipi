@@ -53,6 +53,39 @@ The template is in the template catalog: `TemplateSectionDocument` (/1 and
 /2), impedance studies with `z0` and design goals, for example with
 `cutout_width` as the goal variable.
 
+## Conductor loss: the default panel line fails
+
+A `sipi.transmission-line/8` line of this section with the default panel
+controls (`panels_per_edge` 64, `ground_modes` 512, `interpolation_degree` 14)
+stops in `analyze()`, and also in `execute_saved` and `sipi run`, with:
+
+```text
+ValueError: ground Fourier/quadrature refinement did not converge
+```
+
+The panel solver requires the bottom-ground current computed with M and with
+2M Fourier modes to agree to 1e-10. That series decays more slowly when a
+conductor lies close to the bottom ground compared with the box width. The
+inner-plane strips sit at `lower_height` in a box sized for the whole stack,
+so box width / strip height is about 200 at the default box with 0.2/0.3 mm
+layers, against 80 for `layered_microstrip` in the same box. Measured on that
+geometry: 512 modes miss the check (6e-10 to 6e-9), 1024 pass (1e-16), and C0
+and the current Gram matrices at 1024, 2048 and 4096 modes agree to 1e-16. With
+a 0.1 mm lower under a 0.4 mm upper layer (ratio 400), 1024 modes also miss
+(4.5e-10) and 2048 pass. The panel current factors take about 2 s at 1024
+modes and 2.1–2.8 s at 2048 (one thread).
+
+Until the default changes, choose one explicitly:
+
+- `panel: {"panels_per_edge": 64, "ground_modes": 2048, "interpolation_degree": 14}`
+  (1024 is enough when box width / `lower_height` is about 200 or less);
+- `current_method: "volume-p1"`, the P1 volume-mesh surface currents.
+
+A very wide cutout (for example 10 mm cutout and 5 mm strips) is refused by
+the panel method for another reason, `box_size: width/height must lie in
+[0.25, 4]`; use `volume-p1` there. `tools/cutout_panel/ground_modes.py`
+reproduces these numbers.
+
 ## Validation
 
 `tests/sipi/test_cutout_reference_microstrip.py` checks, on one explicit box
