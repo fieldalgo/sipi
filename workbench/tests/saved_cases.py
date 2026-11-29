@@ -23,6 +23,10 @@ line = TransmissionLineDocument(CrossSectionDocument(microstrip(width=.4e-3,
     substrate_height=.5e-3, eps_r=4, air_height=.5e-3, box_width=2e-3),
     mesh=dict(edge_size=20e-6, far_size=.2e-3, grade=.2)), [0, 1e3],
     materials={}, conductor={'kind':'perfect'}, length=.01)
+# A coarse explicit cross-section for the optional accuracy estimate (one
+# refined solve); a plain cross-section has no recorded box bound.
+section = CrossSectionDocument(microstrip(width=.4e-3, substrate_height=.5e-3, eps_r=4,
+    air_height=.5e-3, box_width=2e-3), mesh=dict(edge_size=40e-6, far_size=.2e-3, grade=.2))
 from galerkin.mesh3d import box_mesh
 from sipi.capacitance3d_document import Capacitance3DDocument
 import numpy as np
@@ -57,4 +61,5 @@ for kind in ('pair-goal', 'constant', 'debye', 'tensor', 'mixed-normal'):
 print(json.dumps(dict(lumped=lumped.dumps(), study=study.dumps(), goal=goal.dumps(),
                      mesh_goal=mesh_goal.dumps(), material_goals=material_goals, material_batch=material_batch,
                      line=line.dumps(), expected=execute_saved(lumped.dumps()),
+                     section=section.dumps(), section_accuracy=execute_saved(section.dumps(), diagnostics=['accuracy']),
                      capacitance3d=capacitance3d), allow_nan=False))

@@ -169,7 +169,7 @@ function request(action) {
   if (bytes(text) > 200 * 1024) throw new Error('Input exceeds 200 KiB.');
   const input = {action, text};
   const accuracy = $('accuracy').checked;
-  if (accuracy && (action !== 'saved-analyze' || projectText))
+  if (accuracy && (action === 'saved-record' || (action === 'saved-analyze' && projectText)))
     throw new Error('The accuracy estimate runs with Run analysis outside a project; records and projects do not keep it.');
   if (action === 'saved-analyze') input.diagnostics = [...['characteristic', 'modes'].filter(id => $(id).checked), ...(accuracy ? ['accuracy'] : [])];
   if (action === 'saved-record') input.controls = executionControls();
@@ -277,7 +277,7 @@ $('example').onclick = () => {
   const example = SAVED_EXAMPLES.find(item => item.id === $('example-choice').value);
   if (!example) { state('Choose an example before loading it.', true); return; }
   materialEditor.clearDraft(); invalidate(); $('input-text').value = JSON.stringify(example.document, null, 2);
-  $('characteristic').checked = $('modes').checked = false;
+  $('characteristic').checked = $('modes').checked = $('accuracy').checked = false;
   controls();
   state(`${example.label} example loaded. Edit its values, check the input or run the analysis.`);
 };
