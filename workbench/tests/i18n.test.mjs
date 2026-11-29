@@ -108,7 +108,8 @@ const message = s => !/^[WSHT](?:\s|$)/.test(s) && /^[A-Z][a-z]*[ ,.:…?·’]|
 // '(changed to … Ω on request)' is part of the port summary, also translated as a whole.
 // The comparison summary and diagnostics sentences are also translated as wholes.
 // 'the termination of …' is part of an 'Enter a number for …' message.
-const NOT_TEXT = new Set(['the termination of \u0000', 'No limits set', 'All \u0000 limits met', 'Limits not met', 'result from \u0000',
+const NOT_TEXT = new Set(['the termination of \u0000', 'the PRBS order of aggressor \u0000', 'the bit rate of aggressor \u0000', 'the drive of aggressor \u0000',
+  'the offset of aggressor \u0000', 'the pattern length of aggressor \u0000', 'the swing of aggressor \u0000', 'No limits set', 'All \u0000 limits met', 'Limits not met', 'result from \u0000',
   'largest singular value \u0000 at \u0000 GHz, \u0000 samples above one, largest |S − Sᵀ| \u0000', 'Last calculation finished', 'Last calculation failed', '(changed to \u0000 Ω on request)', 'Design 1', 'AbortError', 'HandoffRequired', 'ArrowUp', 'ArrowDown', 'Enter', 'Content-Type', 'Escape']);
 const wildcard = s => new RegExp('^' + s.split('\u0000').map(p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[\\s\\S]*?') + '$');
 const KEYS = STRINGS.map(([en]) => en);
