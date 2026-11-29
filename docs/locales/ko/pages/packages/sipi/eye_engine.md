@@ -150,4 +150,4 @@ R = 1e-3*sqrt(f) ohm/m 1.8e-3, 둘 다 2.9e-3. 거친 데이터를 재표본하�
 쓰지 않습니다. 이 확인은 변환과 단자 풀이를 검증할 뿐, 특정 S 파라미터 파일이나
 추출 선로 모델의 정확도는 말하지 않습니다.
 
-[주기 응답](periodic.md) · [종단](termination.md) · [네트워크](network.md)
+[비트 아이와 통계 아이](eye_diagram.md) · [주기 응답](periodic.md) · [종단](termination.md) · [네트워크](network.md)
