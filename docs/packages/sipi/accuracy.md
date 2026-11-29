@@ -39,15 +39,30 @@ pair) it gives:
 |---|---|
 | `value`, `refined` | base and refined result; `value` equals the result field |
 | `difference_relative` | (refined − base) / base |
-| `estimated_error_relative` | \|difference\| · 2^p / (2^p − 1), with assumed order p |
+| `estimated_error_relative` | \|difference\| · 2^p / (2^p − 1) · `safety_factor`, with assumed order p |
 | `extrapolated` | refined + (refined − base) / (2^p − 1) |
 
-`assumed_order` is 1, so the estimate is twice the refinement change. This is
-a stated assumption, not a measured order. On Cohn's zero-thickness
-striplines the default mesh's actual error was 1.47–1.67 times the change (an
-independent comparison found 1.4–1.8), and Z0 was low; order 1 covers those
-cases with a small margin. `matrices` gives the largest relative change of C
-and L, and `mesh` gives both settings and node counts.
+`assumed_order` is 1 and `safety_factor` is 2.65, so the estimate is 5.3 times
+the refinement change. Order 1 was chosen on Cohn's zero-thickness striplines,
+where the default mesh's actual error was 1.47–1.67 times the change (an
+independent comparison found 1.4–1.8) and Z0 was low. The factor comes from an
+order check on twelve template sections with criteria fixed before the run
+(`tools/accuracy_order`):
+
+| Quantities | Observed order | Order-1 estimate / actual error | Covered by order 1 |
+|---|---:|---:|---:|
+| Z0, Zdiff, Zcommon (15) | 1.25–1.95 | 1.25–1.48 | 15 of 15 |
+| `eps_eff`, odd/even `eps_eff` (11) | 0.11–2.09 | 0.48–1.45 | 6 of 11 |
+
+The five misses were in four of eight families (microstrip, coupled microstrip,
+grounded and coupled grounded coplanar), worst a zero-thickness microstrip
+`eps_eff` (0.020 % actual against 0.009 % estimated). The registered rule then
+sets one factor, 1.25 times the worst under-estimate (2.10), rounded up to
+0.05. With it Z0-type estimates are 3.3–3.9 times the actual error on those
+sections. The actual error is against levels 2–3 extrapolated with their
+observed order; Z0 was low in every case. These are observations on the
+listed sections, not a bound. `matrices` gives the largest relative change of
+C and L, and `mesh` gives both settings and node counts.
 
 `box_truncation` is a recorded one-sided bound for open-wall templates:
 
