@@ -362,7 +362,8 @@ def _shape(g):
 
 
 def test_edge_jitter_limits():
-    with pytest.raises(ValueError, match='aggressors'):
+    with pytest.raises(ValueError, match='edge_jitter with aggressors .* victim pattern .* '
+                                         'statistical_eye rj_ui'):
         data = jitter_fields()
         data['link'] = dict(data['link'], aggressors=[dict(name='x', drive={'near:n': 1.},
             pattern=dict(kind='bits', bits='01'), offset_ui=0., swing_v=.8)])
@@ -458,9 +459,90 @@ def test_equalization_search_document_applies_the_best_setting():
     assert direct['bit_eye']['heights_v'] == r['bit_eye']['heights_v']
     assert direct['statistical_eye']['ber'] == r['statistical_eye']['ber']
     assert 'equalization_search' not in direct
+    with_aggressor = copy.deepcopy(data)
+    with_aggressor['link']['aggressors'] = [dict(name='x', drive={'near:n': 1.},
+        pattern=dict(kind='bits', bits='01'), offset_ui=0., swing_v=.8)]
+    with pytest.raises(ValueError, match='equalization_search with aggressors .* re-equalized .* '
+                                         'write the chosen'):
+        EyeDocument(network(), **with_aggressor)
     for change in (dict(objective='best'), dict(ctle_dc_gain_db=[]),
                    dict(ffe=[dict(taps=[1.], main=0)]*300)):
         broken = copy.deepcopy(data)
         broken['analysis']['equalization_search'].update(change)
         with pytest.raises(ValueError):
             EyeDocument(network(), **broken)
+
+
+def test_touchstone_and_assembly_networks_run_end_to_end():
+    # A SIPI-written .s4p of the test pair (17 significant digits) gives the
+    # same eyes as the RLGC object; two cascaded 5 cm halves match the 10 cm
+    # line (cascade roundoff only).
+    from sipi.assembly_document import NetworkAssemblyDocument
+    rlgc = network()
+    net = rlgc_network(np.array(FREQUENCY), length=.1, z_ref=50., names=['p', 'n'], **PAIR)
+    touchstone = dict(kind='touchstone', text=net.touchstone(), ports=4,
+                      port_names=list(net.port_names))
+    base = execute_saved(document().dumps())['result']
+    text = EyeDocument(touchstone, **fields()).dumps()
+    assert len(text.encode()) > 262144                       # real files need a larger limit
+    with pytest.raises(ValueError, match='max_input_bytes'):
+        execute_saved(text)
+    via_file = execute_saved(text, max_input_bytes=2**22)['result']
+    assert via_file['bit_eye']['heights_v'] == base['bit_eye']['heights_v']
+    assert via_file['statistical_eye']['ber'] == base['statistical_eye']['ber']
+    half = dict(rlgc, length_m=.05)
+    second = dict(half, names=['p2', 'n2'])
+    assembly = NetworkAssemblyDocument(half, connections=[dict(network=second,
+        ports=[['far:p', 'near:p2'], ['far:n', 'near:n2']])])
+    link = dict(drive={'near:p': .5, 'near:n': -.5}, observe={'far:p2': 1., 'far:n2': -1.},
+                terminations_ohms={'near:p': 45., 'near:n': 55., 'far:p2': 50., 'far:n2': 50.},
+                aggressors=[])
+    cascade = execute_saved(EyeDocument(dict(kind='network-assembly', document=assembly.to_dict()),
+                                        **fields(link=link)).dumps())['result']
+    assert np.max(abs(np.array(cascade['bit_eye']['heights_v'])-base['bit_eye']['heights_v'])) < 1e-9
+    assert cascade['diagnostics']['max_abs_scd21'] is None        # far ports renamed p2/n2
+
+
+def test_field_solved_pair_runs_end_to_end():
+    # A transmission-line/8 coupled microstrip (panel currents, rough copper,
+    # constant tan(delta)) solved at 8 frequencies: complete, the pair's mode
+    # conversion is reported, and the coarse 25 GHz/8 spacing is noted.
+    from sipi import CrossSectionDocument
+    from sipi.templates import coupled_microstrip
+    from sipi.default_line import DefaultPanelTransmissionLineDocument
+    section = coupled_microstrip(width=.12e-3, gap=.15e-3, substrate_height=.1e-3, eps_r=3.7,
+                                 thickness=35e-6, tan_delta=.01)
+    rough = dict(kind='surface', conductivity=58e6, ground_thickness=35e-6, relative_permeability=1.,
+                 roughness=dict(kind='hammerstad', rms_m=.5e-6))
+    line = DefaultPanelTransmissionLineDocument(
+        CrossSectionDocument(section, mesh=dict(edge_size=2.5e-6, far_size=.1e-3, grade=.05)),
+        list(np.linspace(1e9, 25e9, 8)), materials={}, conductor=rough, length=.02)
+    ports = ['near:positive', 'near:negative', 'far:positive', 'far:negative']
+    link = dict(drive={ports[0]: .5, ports[1]: -.5}, observe={ports[2]: 1., ports[3]: -1.},
+                terminations_ohms={p: 50. for p in ports}, aggressors=[])
+    data = fields(link=link, rx=dict(ctle=None, dfe=None),
+                  budgets=dict(max_waveform_samples=2**20, max_seconds=300.))
+    out = execute_saved(EyeDocument(dict(kind='transmission-line', document=line.to_dict()),
+                                    **data).dumps())
+    d = out['result']['diagnostics']
+    assert out['status'] == 'complete' and d['max_abs_scd21'] is not None
+    assert d['passivity_max_sigma'] <= 1 and any('data spacing' in n for n in d['notes'])
+    assert out['result']['bit_eye']['height_v'] > 0
+
+
+def test_nested_field_line_still_counts_against_max_evaluations(monkeypatch):
+    from test_execution import line
+    from sipi.assembly_document import NetworkAssemblyDocument
+    monkeypatch.setattr(CrossSection, 'mesh', lambda *a, **k: pytest.fail('meshed'))
+    field = line().to_dict()
+    field['frequency_hz'] = [1e3, 2e3, 3e3]
+    rlgc = dict(kind='rlgc', frequency_hz=[1e3, 2e3, 3e3], R=[[0.]], L=[[250e-9]], G=[[0.]],
+                C=[[100e-12]], length_m=.01, reference_ohms=50., names=['s2'])
+    assembly = NetworkAssemblyDocument(dict(kind='transmission-line', document=field),
+                                       connections=[dict(network=rlgc, ports=[['far:signal', 'near:s2']])])
+    link = dict(drive={'near:signal': 1.}, observe={'far:s2': 1.},
+                terminations_ohms={'near:signal': 50., 'far:s2': 50.}, aggressors=[])
+    text = EyeDocument(dict(kind='network-assembly', document=assembly.to_dict()),
+                       **fields(link=link, rx=dict(ctle=None, dfe=None))).dumps()
+    with pytest.raises(ValueError, match='max_evaluations'):
+        execute_saved(text, max_evaluations=2)
