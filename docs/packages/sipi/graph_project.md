@@ -204,12 +204,14 @@ IDs use `[A-Za-z0-9._:-]{1,128}`; run IDs are unique across the project.
 
 ## Converting version 1
 
-`upgrade_project(project, node_id='main', node_label=None)` takes a
+`upgrade_project(project, node_id='main', node_label=None, max_project_bytes=None)` takes a
 `SavedProject` and returns a `SavedGraphProject` with one node. The node holds
 the first design's original text and controls; each design whose text or
 controls differ overrides it. Design order, IDs and labels, records (byte for
 byte, with empty `consumed`) and selections are kept. The original snapshot is
-not modified.
+not modified. The result keeps the original's byte limit unless
+`max_project_bytes` is given; version 2 wraps each record, so a project at its
+limit can need a few more bytes.
 
 Lossless means that every field of the version-1 project can be read back: the
 tests rebuild the version-1 JSON from the converted project alone and get the
