@@ -42,7 +42,8 @@
 
 비교는 맞춤(fitting), 지그 디임베딩, 측정 불확도 추정, 수동성 판정을 하지 않는다(엔진 비교
 문서 참조). 256 KiB보다 큰 비교(큰 측정 파일)는 8 MiB 입력 한계를 기록하므로
-`sipi run FILE --max-input-bytes 8388608 --output result.json`으로 실행한다. 없는 것: 채널
+`sipi run FILE --max-input-bytes 8388608 --output result.json`으로 실행한다. 비교 아래의
+[TDR과 TDT](TDR.ko.md) 패널은 이 네트워크로 `sipi.tdr/1`을 실행한다. 없는 것: 채널
 네트워크의 프로젝트 저장.
 
 어댑터 동작: `network-view`(표시 배열), `network-group-delay`(고른 항목의 엔진 군지연),

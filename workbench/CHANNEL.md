@@ -56,7 +56,8 @@ returned arrays.
 The comparison does not fit, de-embed fixtures, estimate measurement uncertainty
 or judge passivity; see the engine's comparison document. A comparison of more
 than 256 KiB (a large measured file) records an 8 MiB input limit; run it with
-`sipi run FILE --max-input-bytes 8388608 --output result.json`. Not included:
+`sipi run FILE --max-input-bytes 8388608 --output result.json`. The
+[TDR and TDT](TDR.md) panel below the comparison runs `sipi.tdr/1` on these networks. Not included:
 saving channel networks in projects.
 
 Adapter actions: `network-view` (display arrays), `network-group-delay`
