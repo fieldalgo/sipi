@@ -29,7 +29,7 @@ from dataclasses import dataclass, field
 import hashlib
 import json
 
-from ._validation import _json_copy, _keys
+from ._validation import _integer, _json_copy, _keys
 from .execution import _load, saved_schemas
 from .execution_record import (SavedExecutionRecord, _artifact_declaration, _canonical, _matches, _RUN)
 from .execution_request import SavedExecutionRequest
@@ -39,6 +39,9 @@ __all__ = ['ProjectGraph', 'NodeResult', 'NodeStatus', 'references', 'REFERENCE_
 REFERENCE_MODES = ('definition', 'result')
 _REF = '$ref'
 _MAX_NODES = 256
+_MAX_DEPTH = 32  # longest reference path; real SIPI nesting is at most a few levels
+_DEFAULT_GRAPH_BYTES = 16 * 1024 * 1024  # as sipi.project/1
+_MAX_GRAPH_BYTES = 64 * 1024 * 1024
 _CONTROLS = ('max_input_bytes', 'max_evaluations', 'diagnostics')
 
 
@@ -145,7 +148,6 @@ class NodeResult:
         object.__setattr__(self, 'record', record)
 
 
-@dataclass(frozen=True, init=False)
 class ProjectGraph:
     """Immutable nodes with references, checked for unknown nodes and cycles.
 
@@ -154,48 +156,78 @@ class ProjectGraph:
     ``max_evaluations``, ``diagnostics``). Construction performs no field solve
     and does not normalize documents; ``definition_sha256``, ``resolve`` and
     ``request`` use the existing SIPI document readers.
-    """
-    _nodes_json: str = field(repr=False)
-    _controls_json: str = field(repr=False)
-    _order: tuple = field(repr=False)
 
-    def __init__(self, nodes, *, controls=None):
+    Limits, checked at construction: 1..256 nodes, a canonical node set of at
+    most ``max_graph_bytes`` (default 16 MiB, at most 64 MiB, as saved
+    projects), each node document within its own ``max_input_bytes`` and
+    reference paths at most 32 nodes deep. A resolved document is also held to
+    its node's ``max_input_bytes`` by the existing reader.
+
+    The graph is immutable, so resolved documents and hashes are computed once
+    per graph and shared by every later call.
+    """
+    __slots__ = ('_documents', '_controls', '_references', '_order', '_holds', '_resolved', '_hash_cache')
+
+    def __init__(self, nodes, *, controls=None, max_graph_bytes=_DEFAULT_GRAPH_BYTES):
+        limit = _integer('max_graph_bytes', max_graph_bytes, 1, _MAX_GRAPH_BYTES)
         if not isinstance(nodes, Mapping) or not 1 <= len(nodes) <= _MAX_NODES:
             raise ValueError(f'a project graph needs 1..{_MAX_NODES} nodes')
-        documents = {node: _node_document(node, document) for node, document in nodes.items()}
+        # Canonical key order: reference rows, and so hashes, never follow input key order.
+        documents = json.loads(_canonical({node: _node_document(node, document) for node, document in nodes.items()}))
+        size = len(_canonical(documents).encode('utf-8'))
+        if size > limit:
+            raise ValueError(f'project graph nodes take {size} canonical bytes, more than max_graph_bytes {limit}')
         controls = {} if controls is None else controls
         if not isinstance(controls, Mapping) or any(node not in documents for node in controls):
             raise ValueError('controls must map existing node IDs')
         merged = {node: _controls(node, controls.get(node)) for node in documents}
-        object.__setattr__(self, '_nodes_json', _canonical(documents))
-        object.__setattr__(self, '_controls_json', _canonical(merged))
-        object.__setattr__(self, '_order', self._topological(documents))
+        for node, document in documents.items():
+            own = len(_canonical(document).encode('utf-8'))
+            if own > merged[node]['max_input_bytes']:
+                raise ValueError(f'node {node}: document of {own} canonical bytes exceeds its max_input_bytes')
+        refs = {node: references(document) for node, document in documents.items()}
+        order = self._topological(refs)
+        depth, holds = {}, {}
+        for node in order:
+            depth[node] = 1 + max((depth[t] for _, t, _ in refs[node]), default=0)
+            if depth[node] > _MAX_DEPTH:
+                raise ValueError(f'node {node}: reference path of {depth[node]} nodes exceeds {_MAX_DEPTH}')
+            holds[node] = any(mode == 'result' or holds[t] for _, t, mode in refs[node])
+        for name, value in (('_documents', documents), ('_controls', merged), ('_references', refs),
+                            ('_order', order), ('_holds', holds), ('_resolved', {}), ('_hash_cache', {})):
+            object.__setattr__(self, name, value)
+
+    def __setattr__(self, name, value):
+        raise AttributeError('ProjectGraph is immutable')
 
     @staticmethod
-    def _topological(documents):
+    def _topological(refs):
         upstream = {}
-        for node, document in documents.items():
-            ups = set()
-            for pointer, target, _ in references(document):
-                if target not in documents:
+        for node, rows in refs.items():
+            for pointer, target, _ in rows:
+                if target not in refs:
                     raise ValueError(f'node {node}: {pointer} references unknown node {target!r}')
-                ups.add(target)
-            upstream[node] = ups
+            upstream[node] = sorted({target for _, target, _ in rows})
         order, state = [], {}
-
-        def visit(node, trail):
-            if state.get(node) == 'done':
-                return
-            if state.get(node) == 'open':
-                cycle = trail[trail.index(node):] + (node,)
-                raise ValueError('reference cycle: ' + ' -> '.join(cycle))
-            state[node] = 'open'
-            for target in sorted(upstream[node]):
-                visit(target, trail + (node,))
-            state[node] = 'done'
-            order.append(node)
-        for node in sorted(documents):
-            visit(node, ())
+        for root in sorted(refs):  # iterative depth-first search, ties by ID
+            if state.get(root) == 'done':
+                continue
+            stack = [(root, iter(upstream[root]))]
+            state[root] = 'open'
+            while stack:
+                node, pending = stack[-1]
+                target = next(pending, None)
+                if target is None:
+                    stack.pop()
+                    state[node] = 'done'
+                    order.append(node)
+                elif state.get(target) == 'open':
+                    trail = [n for n, _ in stack]
+                    cycle = trail[trail.index(target):] + [target]
+                    raise ValueError('reference cycle: ' + ' -> '.join(cycle))
+                elif state.get(target) != 'done':
+                    state[target] = 'open'
+                    stack.append((target, iter(upstream[target])))
         return tuple(order)
 
     # -- inspection -------------------------------------------------------
@@ -205,26 +237,25 @@ class ProjectGraph:
         return self._order
 
     def document(self, node):
-        """The node's document as given, references included."""
-        return json.loads(self._nodes_json)[self._known(node)]
+        """A copy of the node's document as given, references included."""
+        return _json_copy(self._documents[self._known(node)])
 
     def controls(self, node):
-        return json.loads(self._controls_json)[self._known(node)]
+        return _json_copy(self._controls[self._known(node)])
 
     def references(self, node):
-        return references(self.document(node))
+        return self._references[self._known(node)]
 
     def downstream(self, node):
         """Every node that depends on ``node`` through any reference, in order."""
-        self._known(node)
-        reached = {node}
+        reached = {self._known(node)}
         for other in self._order:
-            if any(target in reached for _, target, _ in self.references(other)):
+            if any(target in reached for _, target, _ in self._references[other]):
                 reached.add(other)
         return tuple(n for n in self._order if n in reached and n != node)
 
     def _known(self, node):
-        if node not in json.loads(self._nodes_json):
+        if not isinstance(node, str) or node not in self._documents:
             raise ValueError(f'unknown node {node!r}')
         return node
 
@@ -236,27 +267,27 @@ class ProjectGraph:
         existing reader). A ``result`` reference anywhere in the closure is
         refused: inlining a stored result is not part of this stage.
         """
-        return json.loads(self._resolved_text(node, {}))
+        return json.loads(self._resolved_text(self._known(node)))
 
-    def _resolved_text(self, node, memo):
-        if node in memo:
-            return memo[node]
-
-        def inline(ref, path):
-            if ref['mode'] == 'result':
-                raise ValueError(f'node {node}: {_pointer(path)} is a result reference; inlining stored '
-                                 'results is not available in this stage')
-            return json.loads(self._resolved_text(ref['node'], memo))
-        document = _walk(self.document(node), inline)
+    def _resolved_text(self, node):
+        if node in self._resolved:
+            return self._resolved[node]
+        if self._holds[node]:
+            pointer = next(p for p, t, m in self._references[node] if m == 'result' or self._holds[t])
+            raise ValueError(f'node {node}: {pointer} leads to a result reference; inlining stored '
+                             'results is not available in this stage')
+        for _, target, _ in self._references[node]:
+            self._resolved_text(target)  # upstream first; depth is at most the reference limit
+        document = _walk(self._documents[node], lambda ref, path: json.loads(self._resolved[ref['node']]))
         text = _load(json.dumps(document, ensure_ascii=False, allow_nan=False),
-                     self.controls(node)['max_input_bytes']).dumps()
-        memo[node] = text
+                     self._controls[node]['max_input_bytes']).dumps()
+        self._resolved[node] = text
         return text
 
     def request(self, node):
         """The existing ``SavedExecutionRequest`` of the resolved document."""
-        controls = self.controls(node)
-        return SavedExecutionRequest(self._resolved_text(node, {}), **dict(
+        controls = self._controls[self._known(node)]
+        return SavedExecutionRequest(self._resolved_text(node), **dict(
             controls, diagnostics=tuple(controls['diagnostics'])))
 
     def definition_sha256(self, node):
@@ -266,27 +297,30 @@ class ProjectGraph:
         pointer, target, mode and the target's own definition hash. A
         meaningful upstream change therefore changes every downstream hash;
         key order and number formatting that the readers normalize do not.
+
         A node whose closure holds a result reference cannot yet be read by
-        the existing readers, so its own fields are hashed lexically (strict
-        JSON, sorted keys) with each reference replaced by its marker; that
-        provisional form changes when stored results can be inlined.
+        the existing readers, so its hash is provisional: its own fields are
+        hashed as written (strict JSON, sorted keys) with each reference
+        replaced by its marker. That hash changes when stored results can be
+        inlined, and it can never be bound to a record, because ``request``
+        and ``bind`` refuse such nodes.
         """
         return self._hashes()[self._known(node)]
 
-    def _holds_result(self, node):
-        """Whether the definition closure of ``node`` contains a result reference."""
-        return any(mode == 'result' or self._holds_result(target) for _, target, mode in self.references(node))
-
     def _hashes(self):
-        hashes, memo = {}, {}
+        hashes = self._hash_cache
+        if len(hashes) == len(self._order):
+            return hashes
         for node in self._order:
+            if node in hashes:
+                continue
             rows = [dict(pointer=p, node=t, mode=m, definition_sha256=hashes[t])
-                    for p, t, m in self.references(node)]
-            if self._holds_result(node):
-                marked = _walk(self.document(node), lambda ref, path: {_REF: dict(ref)})
+                    for p, t, m in self._references[node]]
+            if self._holds[node]:
+                marked = _walk(self._documents[node], lambda ref, path: {_REF: dict(ref)})
                 body = dict(basis='lexical-with-result-references', input=marked)
             else:
-                body = dict(basis='canonical-input', input=json.loads(self._resolved_text(node, memo)))
+                body = dict(basis='canonical-input', input=json.loads(self._resolved_text(node)))
             hashes[node] = _sha256(_canonical(dict(body, references=rows)))
         return hashes
 
@@ -307,19 +341,18 @@ class ProjectGraph:
         the item form of execution records. A node is current when a bound
         result has its definition hash and the same declared artifacts.
         """
-        current = _artifact_declaration(_json_copy(artifacts))['items']
+        current = _canonical(_artifact_declaration(_json_copy(artifacts))['items'])
         hashes = self._hashes()
         by_node = {}
         for result in results:
             if not isinstance(result, NodeResult):
                 raise ValueError('results must be NodeResult bindings')
-            self._known(result.node)
-            by_node.setdefault(result.node, []).append(result)
+            by_node.setdefault(self._known(result.node), []).append(result)
         out = {}
         for node in self._order:
             h = hashes[node]
             same = [r for r in by_node.get(node, ()) if r.definition_sha256 == h]
-            engine = [r for r in same if _canonical(r.record.artifacts['items']) == _canonical(current)]
+            engine = [r for r in same if _canonical(r.record.artifacts['items']) == current]
             if engine:
                 out[node] = NodeStatus('current', None, h, engine[-1].record.run_id)
             elif same:
@@ -336,20 +369,27 @@ class ProjectGraph:
         A target that is current needs nothing. A ``result`` reference needs a
         current upstream result before the downstream node runs. A
         ``definition`` reference is resolved inside the downstream run, so the
-        upstream node is not executed for it (its cost is part of that run).
+        upstream node is not executed for it (its cost is part of that run),
+        but every result reference in the inlined definitions is required.
         """
         if isinstance(targets, str) or not targets:
             raise ValueError('targets must be a nonempty list of node IDs')
+        targets = [self._known(target) for target in targets]
         status = self.status(results, artifacts=artifacts)
-        need = set()
-
-        def require(node):
+        need, pending = set(), list(targets)
+        while pending:
+            node = pending.pop()
             if node in need or status[node].state == 'current':
-                return
+                continue
             need.add(node)
-            for _, target, mode in self.references(node):
-                if mode == 'result':
-                    require(target)
-        for target in targets:
-            require(self._known(target))
+            # Definitions are inlined into this run, so their result references
+            # are this run's too: every one of them needs a current upstream.
+            inlined, stack = set(), [node]
+            while stack:
+                for _, target, mode in self._references[stack.pop()]:
+                    if mode == 'result':
+                        pending.append(target)
+                    elif target not in inlined:
+                        inlined.add(target)
+                        stack.append(target)
         return tuple(node for node in self._order if node in need)
