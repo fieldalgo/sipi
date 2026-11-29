@@ -57,6 +57,8 @@ def test_automatic_width_goal_against_independent_free_space_reference(factory):
 def test_explicit_and_automatic_mesh_transport_preserves_existing_failure(factory,explicit,monkeypatch):
     p=params(factory);expected=dict(VAC_FINE) if explicit else factory(**p).mesh_settings()
     if not explicit:expected['far_size']/=4
+    # coupled_coated_unbacked_coplanar has the coarser automatic search mesh (COST.md).
+    if not explicit and factory.__name__=='coupled_coated_unbacked_coplanar':expected['edge_size']*=2;expected['far_size']*=2
     sentinel=ValueError('unchanged numerical failure')
     def seek(make,bounds,target,**kw):
         assert kw['mesh']==expected and kw['max_evaluations']==32 and kw['return_line'] is True
