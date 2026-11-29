@@ -5,6 +5,14 @@ import {mkdtemp, readFile, writeFile, mkdir, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import assert from 'node:assert/strict';
+// Mesh settings: the same fields; edge_size and far_size within 1e-12 relative, others exact.
+function sameMesh(actual,expected){
+  assert.deepEqual(Object.keys(actual).sort(),Object.keys(expected).sort());
+  for(const [key,value] of Object.entries(expected)){
+    if(key==='edge_size'||key==='far_size')assert.ok(Math.abs(actual[key]-value)<=1e-12*Math.abs(value),`${key}: ${actual[key]} vs ${value}`);
+    else assert.equal(actual[key],value,key);
+  }
+}
 
 import {chromiumEnv} from './chromium-env.mjs';
 const paired=process.env.SIPI_COATED_PAIR==='1';
@@ -173,7 +181,9 @@ print(json.dumps(out))`,paired?'coated_unbacked_coplanar':'coupled_coated_unback
   assert.equal(automaticRequest.action,'design');assert.equal(Object.hasOwn(automaticRequest,'mesh'),false);
   assert.ok(Math.abs(automaticGoal.design.residual)<=1&&Math.abs(automaticGoal.design.refined_residual)<=1);
   assert.ok(Math.abs(automaticGoal.design.width/.0005-1)<.04);
-  assert.deepEqual(automaticGoal.document.mesh,{edge_size:1e-6,far_size:.00025625,grade:.15,min_angle:28});
+  // edge_size comes from gaps measured at the found width, so its last bit follows that
+  // width: lengths compare to 1e-12 relative, the other fields exactly.
+  sameMesh(automaticGoal.document.mesh,{edge_size:1e-6,far_size:.00025625,grade:.15,min_angle:28});
   const automaticDesign=await save();assert.deepEqual(automaticDesign.cross_section.mesh,automaticGoal.document.mesh);
   assert.equal(automaticDesign.parameters.width,automaticGoal.design.width);
   for(const key of ['gap',...(paired?['ground_gap']:[]),'ground_width','lower_air_height','air_height','box_width','coating_height','coating_eps_r','coating_tan_delta'])assert.equal(automaticDesign.parameters[key],vacuum.parameters[key]);
