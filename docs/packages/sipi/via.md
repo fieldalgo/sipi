@@ -68,7 +68,8 @@ reverses the two ports exactly.
    (`galerkin.solve_electrostatics`, `coordinate_system="axisymmetric"`) holds the 1 V
    barrel and pads, the grounded planes with their antipads and the grounded
    wall at `r_eq`; air extends `2 r_eq` above and below the board, with zero
-   normal field at its ends. The graded tensor grid resolves every metal edge
+   normal field at its ends (moving these lids from 2 to 8 `r_eq` changes the
+   section capacitances by at most 1.1e-5, a tenth of the discretization error or less). The graded tensor grid resolves every metal edge
    down to 1/300 of the smallest feature. The nodal charge is split by height
    into **sections** between consecutive metals the barrel reaches (a
    boundary's charge goes half to each side); the sum equals the total
