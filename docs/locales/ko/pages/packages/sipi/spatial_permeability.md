@@ -69,7 +69,7 @@ Z 변화는 1e-9 미만이어야 합니다. 이 기준은 해당 사례에 한�
 C/G 불변, 수동 네트워크 및 잘못된 계수도 검사합니다. 기존 스칼라 경로의
 연산과 수치 기준은 보존합니다.
 
-[English](../../../../packages/sipi/spatial_permeability.md)
+[English](../../../../../packages/sipi/spatial_permeability.md)
 
 ## volume-line v4의 이름별 자기 재료 저장
 
