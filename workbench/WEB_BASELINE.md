@@ -61,6 +61,6 @@ With a plumbing-only stub engine, the script showed that the current Worker
 requests every runtime file twice per engine load: once for its SHA-256 check
 and again when Pyodide loads it. A cache-permitting server answers the second
 request from the HTTP cache; a server that sends `Cache-Control: no-store`
-would double the transfer. The engine timings (first engine load about 7.5 s,
+would double the transfer. The static site build removes the second request: the Worker now gives Pyodide the checked bytes ([STATIC_SITE.md](STATIC_SITE.md)). The engine timings (first engine load about 7.5 s,
 3.3–3.7 s per loss preset, about 2 min and 1.3 GB for a width search) come
 from earlier sessions and are not re-measured here.
