@@ -168,4 +168,74 @@ No third-party library is used at runtime. These checks verify the
 transforms and the terminal solve; they say nothing about the accuracy of a
 given S-parameter file or extracted line model.
 
+## Independent comparison (scikit-rf)
+
+`tests/sipi/test_eye_crosscheck_skrf.py` compares the engine with scikit-rf
+2.2.0 (BSD-3-Clause, https://github.com/scikit-rf/scikit-rf). scikit-rf is
+pinned in the `sipi[test]` extra only and imported inside the test module;
+it is never a runtime dependency. Locally the tests skip when it is missing,
+and CI (`OPENPHYSICS_REQUIRE_CROSSCHECK=1`) fails instead. Each test prints a
+comparison record (tool, version, license, what was and was not matched).
+
+Matched conditions: DC included, the same uniform frequency grid and
+transform length, no window, low-pass transform. Both tools use the NumPy
+FFT, so the agreement checks grids, normalization and the time origin, not
+the transform itself. The closed-form checks above stay the acceptance
+references. scikit-rf conventions that differ from `TimeGrid`:
+
+- `impulse_response` returns fftshift(irfft(S, n)), with lag 0 at sample
+  n//2; it is compared with SIPI by lag (SIPI lag l is index l + pre_samples).
+- Its time labels are linspace(-dt (n//2), dt (n//2), n). They are exact for
+  odd n; for even n the spacing is n/(n-1) dt (9.8e-4 too long at n = 1024).
+- `step_response` is the cumulative trapezoid of the impulse in sample units
+  (no dt factor), starting at lag -n//2.
+
+| Check | Measured | Gate |
+|---|---|---|
+| SIPI lossy line S21 and all 16 coupled-pair entries, impulse by lag, n = 1024 and 201 | 0.0 | 1e-15 |
+| Time labels, odd n = 201 | 3.3e-14 dt | 1e-11 dt |
+| Time label spacing, even n = 1024 | n/(n-1), relative 9.8e-4 | reported (convention) |
+| Step S21, trapezoid rule written out over the full period | 0.0 | 1e-14 |
+| `ntwk1.s2p` extended to DC by scikit-rf, same input: resampled S21 | 1.6e-16 | 1e-14 |
+| Same, impulse S21 by lag | 2.5e-17 | 1e-14 |
+| `ntwk1.s2p` DC: SIPI 0.963161 vs scikit-rf 0.963159 (both linear from 1 GHz) | 2.5e-6 | reported |
+| Impulse change from that DC difference (peak 0.54) | 8.6e-5 | reported |
+
+The gates have the measured 0.0 or 1e-16 level plus room for one rounding
+per sample; they are not loosened to make a case pass.
+
+### Bundled Touchstone files
+
+scikit-rf ships example Touchstone files in its distribution (`skrf/data`,
+same BSD-3-Clause license). The tests read them from the installed package
+and do not copy them into this repository. The distribution has no four-port
+file and no two-port labelled as a measured baseband channel (only a
+one-port is labelled measured):
+
+| File | Content | Use here |
+|---|---|---|
+| `ntwk1.s2p` | 1–10 GHz, 91 points, no DC, provenance not stated; σmax 1 + 7.6e-10; spacing rounded at 2.9e-6 Hz | through channel, same-input comparison |
+| `line.s2p` | 75–110 GHz waveguide band, ideal line (S11 = 0, abs S21 = 1) | through channel (see below) |
+| `ring slot.s2p`, `wr1p5*`, `wr2p2*` | 75–110 and 330–750 GHz waveguide bands | not run: bandpass, same as `line.s2p` |
+| `ind.s2p`, `open.s2p`, `short.s2p` | 10-point simulated circuit blocks | not run: no channel |
+
+`sipi.eye/1` runs from those files (NRZ, PRBS9, 32 samples/UI, 64-UI
+window, 50 ohm ends, linear DC extrapolation, 10 % band taper), with the
+cause of each warning:
+
+| File, rate, 20–80 % rise | Status, time | Warning | Value | Cause |
+|---|---|---|---|---|
+| `ntwk1.s2p`, 2.5 Gb/s, 100 ps | complete, 0.04 s | precursor area | 3.0e-3 | 0–1 GHz has no data and is filled by linear extrapolation from 1 and 1.1 GHz |
+| | | window tail | 1.23e-8 | slow tail of the same filled low band |
+| | | band edge | 0.002 | data stop at 10 GHz while a 100 ps rise still passes 0.2 % there |
+| `line.s2p`, 50 Gb/s, 10 ps | complete, 0.07 s | precursor area | 8.6e-3 | 0–75 GHz has no data; a waveguide passes nothing below cutoff |
+| | | window tail | 7.9e-7 | 1.28 ns window shorter than 1/spacing = 5.7 ns (also a note) |
+| | | band edge | 0.00105 | data stop at 110 GHz |
+
+The `ntwk1.s2p` eye is 0.378 V (bit eye, width 0.998 UI) and 0.363 V
+(statistical, 1e-12). The `line.s2p` run completes with a 0.27 V eye, but
+the result has no physical meaning: the band below 75 GHz is invented by
+DC extrapolation. The warnings above flag it only indirectly; there is no
+diagnostic yet that names data starting far above 0 Hz (bandpass data).
+
 [Saved eye analysis](eye_document.md) · [Bit and statistical eyes](eye_diagram.md) · [Periodic response](periodic.md) · [Terminations](termination.md) · [Networks](network.md)
