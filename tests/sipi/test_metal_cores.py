@@ -160,7 +160,11 @@ def test_independent_piecewise_field_on_actual_core_interface(rectangular, recor
     sk = require_tool('scikit-fem')
     from skfem.helpers import dot, grad
     from scipy.constants import mu_0
-    from scipy.sparse import bmat, csc_matrix
+    from scipy.sparse import csc_array
+    try:
+        from scipy.sparse import block_array
+    except ImportError:  # scipy < 1.12
+        from scipy.sparse import bmat as block_array
     from scipy.sparse.linalg import spsolve
     v, _ = rectangular
     mesh = v.mesh
@@ -192,8 +196,8 @@ def test_independent_piecewise_field_on_actual_core_interface(rectangular, recor
         free = np.setdiff1d(np.arange(basis.N), v.magnetic_boundary)
         q = q[free]
         omega = 2*np.pi*1e4
-        operator = bmat([[k[free][:, free]+1j*omega*m[free][:, free], csc_matrix(-q)],
-                         [csc_matrix(-1j*omega*q.T), csc_matrix(d)]], format='csc')
+        operator = block_array([[k[free][:, free]+1j*omega*m[free][:, free], csc_array(-q)],
+                         [csc_array(-1j*omega*q.T), csc_array(d)]], format='csc')
         solved = spsolve(operator, np.r_[np.zeros(len(free)), 1., -1.])
         z = solved[-2]-solved[-1]
         az = np.zeros(mesh.num_nodes, complex)
