@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import replace
 from functools import wraps
-from inspect import signature
+from inspect import cleandoc, signature
 from numbers import Real
 
 import numpy as np
@@ -1920,6 +1920,15 @@ def _unbacked_scale(factory):
 for _name in __all__:
     if 'lower_air_height' in signature(globals()[_name]).parameters:
         globals()[_name] = _unbacked_scale(globals()[_name])
+# One units paragraph, kept here, ends the docstring of every template factory so that
+# help() and the API reference show it.
+_UNITS = ('Units: every length argument (widths, gaps, heights, thicknesses, offsets\n'
+          'and the box_width, air_height and lower_air_height box dimensions) is in\n'
+          'metres. Every eps_r argument is a relative permittivity and every tan_delta\n'
+          'argument a loss tangent, both dimensionless. Where a factory takes box\n'
+          'dimensions, omitted ones follow the active box rule (see box_rule).')
+for _name in __all__:
+    globals()[_name].__doc__ = cleandoc(globals()[_name].__doc__ or '') + '\n\n' + _UNITS
 del _name
 __all__ += ['BOX_RULES', 'DEFAULT_BOX_RULE', 'box_rule', 'current_box_rule']
 
