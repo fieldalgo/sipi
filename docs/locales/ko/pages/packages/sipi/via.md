@@ -140,7 +140,7 @@ FR-4에서 접지 비아가 10 mm 떨어져 있으면 `f_max`는 수백 MHz이�
 ## 채널에 넣기
 
 저장한 비아를 `{"kind": "via", "document": ...}`로 감싸
-[`sipi.network-assembly/3`](network_assembly.md#버전-3-비아)에 넣으면 선로 추출과 연쇄할 수
+[`sipi.network-assembly/4`](network_assembly.md#버전-4-비아)에 넣으면 선로 추출과 연쇄할 수
 있습니다. 이전 컨테이너는 이를 거절합니다.
 
 ## 검증

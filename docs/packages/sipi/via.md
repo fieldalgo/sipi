@@ -162,7 +162,7 @@ frequencies above `f_max` are rejected. Results are not stored;
 ## In a channel
 
 Wrap the saved via as `{"kind": "via", "document": ...}` in a
-[`sipi.network-assembly/3`](network_assembly.md#version-3-vias) to cascade it
+[`sipi.network-assembly/4`](network_assembly.md#version-4-vias) to cascade it
 with line extractions; older containers refuse it.
 
 ## Validation
