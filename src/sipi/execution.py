@@ -120,6 +120,7 @@ from .line_study import LineQuantityStudyDocument
 from .line_yield import LineQuantityYieldDocument
 from .periodic_document import PeriodicNetworkDocument
 from .eye_document import EyeDocument
+from .tdr_document import TdrDocument, TdrCancelled
 from .eye_diagram import EyeCancelled
 from .periodic_circuit import PeriodicCircuitDocument
 from .norton_circuit import NortonCircuitDocument
@@ -326,6 +327,7 @@ _REGISTRY = {
     'sipi.line-quantity-yield/3': LineQuantityYieldDocument,
     'sipi.periodic-network/1': PeriodicNetworkDocument,
     'sipi.eye/1': EyeDocument,
+    'sipi.tdr/1': TdrDocument,
     'sipi.periodic-circuit/1': PeriodicCircuitDocument,
     'sipi.norton-circuit/1': NortonCircuitDocument,
     'sipi.mixed-circuit/1': MixedCircuitDocument,
@@ -712,6 +714,11 @@ def execute_saved(text, *, max_input_bytes=262144, max_evaluations=128, diagnost
         try:
             out['result'] = doc.analyze(max_evaluations=budget).to_dict()
         except EyeCancelled as exc:
+            out.update(status='failed', error=dict(type=type(exc).__name__, message=str(exc)))
+    elif isinstance(doc, TdrDocument):
+        try:
+            out['result'] = doc.analyze(max_evaluations=budget).to_dict()
+        except TdrCancelled as exc:
             out.update(status='failed', error=dict(type=type(exc).__name__, message=str(exc)))
     elif isinstance(doc, PeriodicNetworkDocument):
         out['result'] = _periodic(doc.analyze(max_evaluations=budget))

@@ -1,6 +1,6 @@
 # Eye analysis time-domain engine (experimental)
 
-[한국어](../../locales/ko/pages/packages/sipi/eye_engine.md)
+[한국어](../../locales/ko/pages/packages/sipi/eye_engine.md) · [TDR/TDT built on this engine](tdr.md)
 
 `sipi.eye_engine` turns a sampled network into pulse responses on a uniform
 time grid, the first stage of eye analysis. It is **experimental**: names can
