@@ -61,8 +61,9 @@ linalg 1.13, interpolate 0.53, io 0.51, signal 0.42. `tests/` 디렉터리는 �
 ## 측정한 선택지
 
 값: 빠른 단계(코팅 템플릿 3개, 쌍 analyze, document, network, study, 손실)는
-모든 변형에서 결과 해시가 바이트 단위로 같았습니다. 72개 템플릿과 찾기를 포함한
-전체 실행은 진행 중이며 결과를 여기에 덧붙입니다.
+모든 변형에서 결과 해시가 바이트 단위로 같았습니다. Pyodide에서 전체 실행(80단계: 템플릿 72개 전부, analyze, document, network,
+study, 손실, 100옴 찾기)도 현재 빌드와 비교해 (a2)와 (b) + 코어 + optimize/fft
+모두 결과 해시가 바이트 단위로 같았습니다.
 
 | 변형 | scipy wheel | 엔진 준비까지 적재(Node) | import 뒤 힙 | 결과 |
 | --- | ---: | ---: | ---: | --- |
@@ -133,6 +134,7 @@ wheel을 압축 없이(`ZIP_STORED`) 다시 묶고 brotli가 압축하게 하면
 - 실제 네트워크의 내려받기 시간, 다른 브라우저, 휴대폰.
 - `unpackArchive`가 scipy 조각의 공유 라이브러리를 적재하는지. 시제품은 파일
   경로로 `loadPackage`를 썼습니다.
+- (a1)과 (b) 코어 변형은 빠른 단계에서만 비교했습니다.
 - 네이티브 프로파일러의 사각지대(ufunc, 클래스 생성)는 galerkin과 meshine이
   import하는 패키지를 남기는 것으로만 메웠습니다.
 

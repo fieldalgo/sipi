@@ -66,7 +66,9 @@ search (`design`).
 
 Values: every quick step (three coated templates, pair analyze, document,
 network, study, loss) gave a byte-identical result hash with each variant.
-The full 72-template run with search is pending and will be added here.
+The full run (80 steps: all 72 templates, analyze, document, network, study,
+loss and the 100-ohm search) in Pyodide gave byte-identical result hashes for
+(a2) and for (b) + core + optimize/fft, against the current build.
 
 | Variant | scipy wheel | Load to engine ready (Node) | Heap after import | Results |
 | --- | ---: | ---: | ---: | --- |
@@ -140,6 +142,7 @@ file on each load.
 - Download times over real networks, other browsers, phones.
 - Whether `unpackArchive` loads the shared libraries of a scipy chunk;
   the prototype used `loadPackage` with a file path.
+- The (a1) and (b)-core variants were compared on the quick steps only.
 - Native-profiler blind spots (ufuncs, class construction) are covered only
   by keeping the packages that galerkin and meshine import.
 
