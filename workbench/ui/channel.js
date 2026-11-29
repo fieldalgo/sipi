@@ -64,8 +64,8 @@ function svgNode(name, attrs, text) {
   if (text !== undefined) e.textContent = text;
   return e;
 }
-// Line plot of engine arrays against frequency in GHz.
-export function plot(svg, series, {yLabel}) {
+// Line plot of engine arrays; x is frequency in Hz drawn in GHz unless xLabel/xScale say otherwise.
+export function plot(svg, series, {yLabel, xLabel = 'Frequency · GHz', xScale = 1e-9}) {
   const W = 760, H = 300, L = 64, R = 12, T = 12, B = 40;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.replaceChildren();
   const xs = series.flatMap(s => s.x), ys = series.flatMap(s => s.y).filter(y => y !== null && Number.isFinite(y));
@@ -81,9 +81,9 @@ export function plot(svg, series, {yLabel}) {
   for (let i = 0; i <= 4; i++) {
     const yv = y0 + (y1 - y0) * i / 4, xv = x0 + (x1 - x0) * i / 4;
     svg.append(svgNode('text', {x: L - 6, y: Y(yv) + 4, class: 'plot-tick', 'text-anchor': 'end'}, yv.toPrecision(3)));
-    svg.append(svgNode('text', {x: X(xv), y: H - B + 16, class: 'plot-tick', 'text-anchor': 'middle'}, (xv / 1e9).toPrecision(3)));
+    svg.append(svgNode('text', {x: X(xv), y: H - B + 16, class: 'plot-tick', 'text-anchor': 'middle'}, (xv * xScale).toPrecision(3)));
   }
-  svg.append(svgNode('text', {x: (L + W - R) / 2, y: H - 6, class: 'plot-label', 'text-anchor': 'middle'}, 'Frequency · GHz'));
+  svg.append(svgNode('text', {x: (L + W - R) / 2, y: H - 6, class: 'plot-label', 'text-anchor': 'middle'}, xLabel));
   svg.append(svgNode('text', {x: 14, y: T + (H - T - B) / 2, class: 'plot-label', transform: `rotate(-90 14 ${T + (H - T - B) / 2})`, 'text-anchor': 'middle'}, yLabel));
   series.forEach((s, i) => {
     // Undefined samples (null or non-finite) break the line; nothing is drawn across them.
@@ -104,7 +104,7 @@ export function serialTransport(transport) {
   return {run(request) { const next = tail.then(() => transport.run(request)); tail = next.catch(() => {}); return next; }};
 }
 
-export function mountChannel(root, {transport: session, crossSection}) {
+export function mountChannel(root, {transport: session, crossSection, onNetworks = () => {}}) {
   const transport = serialTransport(session);
   const networks = []; // {id, label, kind, view, source (assembly component), line?}
   // The view the user chose; shown whenever the current network supports it.
@@ -174,7 +174,7 @@ export function mountChannel(root, {transport: session, crossSection}) {
   function addNetwork(entry) {
     networks.push(entry); active = entry;
     $('ch-match').append(Object.assign(document.createElement('option'), {value: entry.id, textContent: entry.label}));
-    renderList(); renderView(); comparison.refresh();
+    renderList(); renderView(); comparison.refresh(); onNetworks();
   }
   function renderList() {
     $('ch-list').replaceChildren(...networks.map(n => {
@@ -397,5 +397,13 @@ export function mountChannel(root, {transport: session, crossSection}) {
   const comparison = mountComparison($('ch-compare-root'), {transport, plot, download,
     measuredOptions: () => networks.filter(n => n.component?.kind === 'touchstone').map(n => ({id: n.id, label: n.label, network: n.component, ports: n.viewNames, fileName: n.label})),
     modelOptions: () => networks.filter(modelOf).map(n => ({id: n.id, label: n.label, model: modelOf(n), ports: n.viewNames}))});
-  return {networks: () => networks.map(n => ({label: n.label, ports: n.view.network.port_names}))};
+  // Channels for module 3: Touchstone files as opened; lines and cascades as the engine's
+  // own Touchstone text of their single-ended network (17 significant digits, no re-solve).
+  async function touchstoneOf(n) {
+    if (n.component?.kind === 'touchstone') return n.component;
+    const reply = await transport.run({action: 'network-view', source: n.viewSource});
+    return {kind: 'touchstone', text: reply.touchstone, ports: n.viewNames.length, port_names: [...n.viewNames]};
+  }
+  return {networks: () => networks.map(n => ({label: n.label, ports: n.view.network.port_names})),
+    sources: () => networks.map(n => ({id: n.id, label: n.label, ports: [...n.viewNames], frequency_hz: n.view.network.frequency_hz, network: () => touchstoneOf(n)}))};
 }

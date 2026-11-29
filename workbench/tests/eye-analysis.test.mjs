@@ -1,0 +1,79 @@
+// Eye analysis helpers (ui/eye.js): the sipi.eye/1 document is explicit, display units become
+// SI exactly, a saved document reopens to the same document, and the drawn bathtubs and
+// outline are plain selections of the engine's BER map.
+//   node --test workbench/tests/eye-analysis.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {EYE_SCHEMA, linkPreset, dcMode, defaultState, eyeDocument, stateFromDocument, bathtubs, contourSegments, logBer, LOG_FLOOR, berColor} from '../ui/eye.js';
+
+const network = {kind: 'touchstone', text: '# GHz S RI R 50\n1 0 0 1 0 1 0 0 0\n', ports: 2, port_names: ['in', 'out']};
+
+test('link presets: a near/far pair is differential, two ports end to end', () => {
+  const pair = linkPreset(['near:p', 'near:n', 'far:p', 'far:n']);
+  assert.deepEqual(Object.fromEntries(Object.entries(pair).map(([k, v]) => [k, [v.drive, v.observe, v.termination]])),
+    {'near:p': ['0.5', '0', '50'], 'near:n': ['-0.5', '0', '50'], 'far:p': ['0', '1', '50'], 'far:n': ['0', '-1', '50']});
+  const two = linkPreset(['in', 'out']);
+  assert.deepEqual([two.in.drive, two.out.observe, two.in.observe], ['1', '1', '0']);
+  assert.equal(dcMode([0, 1e9]), 'given'); assert.equal(dcMode([5e7, 1e8]), 'extrapolate'); assert.equal(dcMode(undefined), 'extrapolate');
+});
+
+test('the default document is explicit and in SI units', () => {
+  const doc = eyeDocument(network, linkPreset(['in', 'out']), defaultState());
+  assert.equal(doc.schema, EYE_SCHEMA);
+  assert.deepEqual(doc.signal, {bit_rate_bps: 10e9, modulation: 'nrz', samples_per_ui: 16, pattern: {kind: 'prbs', order: 7, bits: null}, swing_v: 0.8});
+  assert.deepEqual(doc.link, {drive: {in: 1}, observe: {out: 1}, terminations_ohms: {in: 50, out: 50}, aggressors: []});
+  assert.deepEqual(doc.tx, {model: 'builtin', rise: {kind: 'gaussian', t20_80_s: 30e-12}, ffe: null});
+  assert.deepEqual(doc.rx, {ctle: null, dfe: null});
+  assert.deepEqual(doc.time_domain, {window_ui: 64, pre_ui: 4, post_cursors: 50, dc: 'extrapolate', band_taper: 0.1, causality: 'report', passivity: 'report'});
+  assert.deepEqual(doc.analysis.statistical_eye, {target_ber: 1e-12, noise_sigma_v: 1e-3, rj_ui: 0.01, dj_ui: 0.05, sj_ui: 0, voltage_bins: 256, isi_oversample: 16});
+  assert.deepEqual(doc.budgets, {max_waveform_samples: 2 ** 20, max_seconds: 30});
+});
+
+test('equalization, explicit bits and GHz/ps/mV fields convert exactly', () => {
+  const s = defaultState();
+  Object.assign(s.tx, {ffe: true, ffe_taps: '-0.1, 0.8, -0.1', ffe_main: '1', rise_ps: '25'});
+  Object.assign(s.rx, {ctle: true, dc_gain_db: '-6', fz_ghz: '2.5', fp1_ghz: '10', fp2_ghz: '25', dfe: true, dfe_taps: '3'});
+  Object.assign(s.signal, {pattern: 'bits', bits: '0110 1001', gbps: '16'});
+  Object.assign(s.stat, {noise_mv: '2.5'}); s.bit.on = false;
+  const doc = eyeDocument(network, linkPreset(['in', 'out']), s);
+  assert.deepEqual(doc.tx.ffe, {taps: [-0.1, 0.8, -0.1], main: 1}); assert.equal(doc.tx.rise.t20_80_s, 25e-12);
+  assert.deepEqual(doc.rx, {ctle: {dc_gain_db: -6, fz_hz: 2.5e9, fp1_hz: 10e9, fp2_hz: 25e9}, dfe: {taps: 3, phase: 'main-cursor'}});
+  assert.deepEqual(doc.signal.pattern, {kind: 'bits', bits: '01101001'}); assert.equal(doc.signal.bit_rate_bps, 16e9);
+  assert.equal(doc.analysis.bit_eye, null); assert.equal(doc.analysis.statistical_eye.noise_sigma_v, 2.5e-3);
+});
+
+test('refusals before the engine: no channel, no drive, non-numbers, fractions', () => {
+  assert.throws(() => eyeDocument(null, {}, defaultState()), /Choose a channel/);
+  const quiet = linkPreset(['in', 'out']); quiet.in.drive = '0';
+  assert.throws(() => eyeDocument(network, quiet, defaultState()), /Drive at least one port/);
+  const blind = linkPreset(['in', 'out']); blind.out.observe = '0';
+  assert.throws(() => eyeDocument(network, blind, defaultState()), /Observe at least one port/);
+  const s = defaultState(); s.signal.samples_per_ui = '16.5';
+  assert.throws(() => eyeDocument(network, linkPreset(['in', 'out']), s), /whole number for samples per UI/);
+  const t = linkPreset(['in', 'out']); t.out.termination = 'x';
+  assert.throws(() => eyeDocument(network, t, defaultState()), /termination of out/);
+});
+
+test('a saved document reopens to the same document, aggressors kept', () => {
+  const s = defaultState();
+  Object.assign(s.rx, {ctle: true, dfe: true}); s.tx.ffe = true; s.signal.prbs_bits = '1000';
+  s.aggressors = [{name: 'x', drive: {in: 1}, pattern: {kind: 'prbs', order: 9, bits: null}, offset_ui: 0.25, swing_v: 0.4}];
+  const doc = eyeDocument(network, linkPreset(['in', 'out']), s);
+  const {link, state} = stateFromDocument(JSON.parse(JSON.stringify(doc)));
+  assert.deepEqual(eyeDocument(network, link, state), doc);
+  assert.deepEqual(state.aggressors, s.aggressors);
+});
+
+test('bathtubs are a row and a column of the BER map; the outline follows the target', () => {
+  const stat = {phase_ui: [-0.5, 0, 0.5], voltage_v: [-0.1, -0.001, 0.1], best_phase_ui: 0,
+    ber: [[0.5, 0.5, 0.5], [0.5, 1e-15, 0.5], [0.5, 0.5, 0.5]]};
+  const t = bathtubs(stat);
+  assert.deepEqual(t.timing.ber, [0.5, 1e-15, 0.5]); assert.equal(t.timing.voltage_v, -0.001);
+  assert.deepEqual(t.voltage.ber, [0.5, 1e-15, 0.5]); assert.equal(t.voltage.phase_ui, 0);
+  assert.equal(logBer(0), LOG_FLOOR); assert.equal(logBer(1e-12), -12);
+  const logs = stat.ber.map(r => r.map(logBer));
+  const segments = contourSegments(logs, stat.phase_ui, stat.voltage_v, -12);
+  assert.equal(segments.length, 4, 'a closed outline around the single open cell');
+  for (const [x1, y1, x2, y2] of segments) for (const x of [x1, x2]) assert.ok(Math.abs(x) < 0.5);
+  assert.equal(berColor(-16), null, 'the open eye is blank'); assert.ok(berColor(-1) && berColor(-13));
+});

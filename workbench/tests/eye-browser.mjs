@@ -1,0 +1,197 @@
+// Real-browser check of module 3 (eye & signal quality) on a staged browser workspace.
+//   node workbench/tests/eye-browser.mjs STAGED_DIR
+// A synthetic differential 4-port (0–20 GHz, written here) is opened in module 2 and used
+// as the eye channel; no field solve. Covers: channel and differential link preset; an eye
+// calculation with pulse, bit-eye histogram, statistical BER map with the target outline
+// and bathtubs; out-of-date marking; export, save and reopen of the document and receipt;
+// the engine time budget; cancelling a running calculation; the phone hand-off and no
+// overflow at 390 px; the result in Korean; no remote request. Time budget: about 2 min.
+import {spawn, spawnSync} from 'node:child_process';
+import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join, resolve} from 'node:path';
+import assert from 'node:assert/strict';
+
+const staged = resolve(process.argv[2] || '.validation/sipi-web');
+const profile = await mkdtemp(join(tmpdir(), 'sipi-eye-'));
+const files = await mkdtemp(join(tmpdir(), 'sipi-eye-files-'));
+const owned = [], errors = [], remote = [];
+const pause = ms => new Promise(r => setTimeout(r, ms));
+async function until(fn, label, timeout = 180000) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) { const v = await fn(); if (v) return v; await pause(150); }
+  throw new Error('Timed out: ' + label);
+}
+// Ports near:p, near:n, far:p, far:n: each conductor a delayed low-pass through, S11 = 0.02.
+function differentialThrough() {
+  const lines = ['! synthetic differential through', '# Hz S RI R 50'];
+  for (let k = 0; k <= 400; k++) {
+    const f = k * 50e6, w = 2 * Math.PI * f, mag = 0.95 * Math.exp(-((f / 15e9) ** 2)), tau = 600e-12;
+    const t = [mag * Math.cos(w * tau), -mag * Math.sin(w * tau)], r = [0.02, 0], z = [0, 0];
+    const S = [[r, z, t, z], [z, r, z, t], [t, z, r, z], [z, t, z, r]];
+    lines.push([f, ...S.flatMap(row => row.flat())].join(' '));
+  }
+  return lines.join('\n') + '\n';
+}
+async function connect(url) {
+  const ws = new WebSocket(url); let id = 0; const pending = new Map();
+  await new Promise((ok, fail) => { ws.addEventListener('open', ok, {once: true}); ws.addEventListener('error', fail, {once: true}); });
+  ws.addEventListener('message', event => {
+    const data = JSON.parse(event.data);
+    if (data.id && pending.has(data.id)) { const p = pending.get(data.id); pending.delete(data.id); data.error ? p.reject(new Error(JSON.stringify(data.error))) : p.resolve(data.result); }
+    else if (data.method === 'Runtime.exceptionThrown') errors.push(data.params.exceptionDetails);
+    else if (data.method === 'Network.requestWillBeSent' && /^https?:/.test(data.params.request.url) && !data.params.request.url.startsWith('http://127.0.0.1:')) remote.push(data.params.request.url);
+  });
+  const call = (method, params = {}) => new Promise((resolve, reject) => { const n = ++id; pending.set(n, {resolve, reject}); ws.send(JSON.stringify({id: n, method, params})); });
+  return {call, async evaluate(expression) {
+    const r = await call('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true});
+    if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
+    return r.result.value;
+  }};
+}
+try {
+  const server = spawn(process.env.SIPI_PYTHON || 'python', ['-u', '-m', 'http.server', '0', '--bind', '127.0.0.1', '--directory', staged], {stdio: ['ignore', 'pipe', 'pipe']});
+  owned.push(server); let log = ''; server.stdout.on('data', d => log += d); server.stderr.on('data', d => log += d);
+  const origin = await until(() => log.match(/http:\/\/127\.0\.0\.1:\d+\//)?.[0], 'server launch', 30000);
+  const chrome = process.env.CHROME || spawnSync('which', ['chromium', 'google-chrome', 'chromium-browser'], {encoding: 'utf8'}).stdout?.trim().split('\n')[0];
+  assert.ok(chrome, 'Chrome/Chromium is required (set CHROME)');
+  owned.push(spawn(chrome, ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--no-first-run', '--lang=en-US', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], {stdio: 'ignore'}));
+  const port = await until(async () => { try { return (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]; } catch { return null; } }, 'browser port', 30000);
+  const target = await until(async () => (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(t => t.type === 'page'), 'page target', 30000);
+  const cdp = await connect(target.webSocketDebuggerUrl);
+  await cdp.call('Runtime.enable'); await cdp.call('Page.enable'); await cdp.call('Network.enable'); await cdp.call('DOM.enable');
+  await cdp.call('Emulation.setDeviceMetricsOverride', {width: 1280, height: 900, deviceScaleFactor: 1, mobile: false});
+  const q = (selector, expression = 'el') => cdp.evaluate(`(el => ${expression})(document.querySelector(${JSON.stringify(selector)}))`);
+  const set = (selector, value, event = 'input') => cdp.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (e.type === 'checkbox') e.checked = ${JSON.stringify(value)}; else e.value = ${JSON.stringify(value)}; e.dispatchEvent(new Event(${JSON.stringify(event)}, {bubbles: true})); return true; })()`);
+  const click = selector => cdp.evaluate(`document.querySelector(${JSON.stringify(selector)}).click() || true`);
+  const text = id => q('#' + id, 'el.textContent');
+  const settled = async (pattern, label, timeout) => {
+    await until(async () => pattern.test(await text('eye-status')) || await q('#eye-status', "el.classList.contains('error')"), label, timeout);
+    return text('eye-status');
+  };
+  const setFile = async (input, name, body) => {
+    const path = join(files, name); await writeFile(path, body);
+    const {root} = await cdp.call('DOM.getDocument', {depth: 0});
+    const {nodeId} = await cdp.call('DOM.querySelector', {nodeId: root.nodeId, selector: input});
+    await cdp.call('DOM.setFileInputFiles', {nodeId, files: [path]});
+    await cdp.evaluate(`document.querySelector(${JSON.stringify(input)}).dispatchEvent(new Event('change')) || true`);
+  };
+  const lastDownload = () => cdp.evaluate(`(async () => { const d = window.downloads.at(-1); return {name: d.name, text: await (await fetch(d.href)).text()}; })()`);
+  const channel = differentialThrough();
+  let loads = 0;
+  const open = async () => {
+    await cdp.call('Page.navigate', {url: origin + 'sipi.html?load=' + (++loads) + '#/channel'});
+    await until(() => cdp.evaluate(`location.search === '?load=${loads}' && document.getElementById('project-bar')?.hidden === false && !!document.getElementById('eye-run')`), 'modules mounted', 60000);
+    await cdp.evaluate(`(() => { window.downloads = []; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.downloads.push({name: this.download, href: this.href}); else click.call(this); }; return true; })()`);
+    await set('#ch-names', 'near:p, near:n, far:p, far:n');
+    await setFile('#ch-ts-file', 'through.s4p', channel);
+    await until(() => cdp.evaluate(`document.querySelectorAll('#ch-list label').length === 1`), 'channel opened');
+    await cdp.evaluate(`location.hash = '#/eye'`);
+    await until(() => cdp.evaluate(`!document.querySelector('#routes > section[data-route=eye]').hidden`), 'eye route', 5000);
+  };
+
+  // 1. The channel from module 2 with a differential link and data from 0 Hz.
+  await open();
+  assert.equal(await q('#eye-source', 'el.options.length'), 1);
+  assert.equal(await q('#eye-dc', 'el.value'), 'given', 'the file starts at 0 Hz');
+  assert.deepEqual(await cdp.evaluate(`[...document.querySelectorAll('#eye-link tr')].map(r => [r.querySelector('th').textContent, ...[...r.querySelectorAll('input')].map(i => i.value)])`),
+    [['near:p', '0.5', '0', '50'], ['near:n', '-0.5', '0', '50'], ['far:p', '0', '1', '50'], ['far:n', '0', '-1', '50']]);
+
+  // 2. An eye calculation and its drawings.
+  await set('#eye-dfe', true, 'change');
+  await click('#eye-run');
+  assert.match(await settled(/Eye calculated/, 'eye'), /^Eye calculated: \d+ engine warnings\.$/);
+  const metrics = await cdp.evaluate(`[...document.querySelectorAll('#eye-metrics tr')].map(r => [...r.children].map(c => c.textContent))`);
+  assert.deepEqual(metrics.map(r => r[0]), ['Peak distortion', 'Bit eye', 'Statistical eye at BER 1e-12']);
+  for (const row of metrics) { assert.ok(Number(row[1]) > 0 && Number(row[2]) > 0, row.join(' ')); assert.match(row[4], /^-?[\d.]+(e-?\d+)?, -?[\d.]+(e-?\d+)?$/, 'two DFE weights'); }
+  assert.ok(await cdp.evaluate(`document.querySelectorAll('#eye-pulse polyline').length >= 1`));
+  assert.ok(await cdp.evaluate(`document.querySelectorAll('#eye-bit-map .eye-cells rect').length > 100`), 'bit-eye histogram cells');
+  assert.ok(await cdp.evaluate(`document.querySelectorAll('#eye-ber-map .eye-contour').length > 4`), 'target BER outline');
+  assert.ok(await cdp.evaluate(`document.querySelectorAll('#eye-bathtub-t polyline').length >= 1 && document.querySelectorAll('#eye-bathtub-v polyline').length >= 1`));
+  assert.ok(await cdp.evaluate(`document.querySelectorAll('#eye-diag tr').length >= 10`), 'engine diagnostics');
+
+  // 3. Editing marks the result out of date; a new calculation clears it.
+  await set('#eye-swing', '0.6');
+  assert.equal(await q('#eye-result', "el.classList.contains('stale')"), true);
+  assert.equal(await q('#eye-export', 'el.disabled'), true);
+  await click('#eye-run'); await settled(/Eye calculated/, 'eye again');
+  assert.equal(await q('#eye-result', "el.classList.contains('stale')"), false);
+
+  // 4. Export the receipt, save the document, reopen both.
+  await click('#eye-export');
+  await until(() => cdp.evaluate('window.downloads.length === 1'), 'export', 10000);
+  const receipt = await lastDownload();
+  assert.equal(receipt.name, 'sipi-eye-result.json');
+  const parsed = JSON.parse(receipt.text);
+  assert.equal(parsed.schema, 'sipi.execution-receipt/1'); assert.equal(parsed.request.input.schema, 'sipi.eye/1');
+  assert.equal(parsed.request.input.signal.swing_v, 0.6); assert.deepEqual(parsed.request.input.rx.dfe, {phase: 'main-cursor', taps: 2});
+  assert.equal(parsed.request.controls.max_input_bytes, 262144, 'the `sipi run` default limit for an input under 256 KiB');
+  await click('#eye-save');
+  await until(() => cdp.evaluate('window.downloads.length === 2'), 'save', 10000);
+  const saved = await lastDownload();
+  assert.equal(saved.name, 'sipi-eye.json');
+  assert.deepEqual(JSON.parse(saved.text), parsed.request.input);
+  assert.match(await text('eye-status'), /Run it with “sipi run FILE --output result\.json”/);
+  await set('#eye-swing', '0.9');
+  await setFile('#eye-file', 'saved-eye.json', saved.text);
+  assert.match(await settled(/Opened saved-eye\.json\./, 'open document'), /Calculate to run it/);
+  assert.equal(await q('#eye-swing', 'el.value'), '0.6', 'the form shows the saved document');
+  assert.equal(await q('#eye-source', 'el.selectedOptions[0].textContent'), 'saved-eye.json · touchstone');
+  await setFile('#eye-file', 'result.json', receipt.text);
+  assert.match(await settled(/Opened result\.json: /, 'open receipt'), /checked against its own input/);
+  assert.equal(await q('#eye-result', 'el.hidden'), false);
+  assert.equal(await q('#eye-export', 'el.disabled'), false);
+
+  // 5. The engine's time budget stops a run.
+  await set('#eye-max-seconds', '0.000001');
+  await click('#eye-run');
+  await until(() => q('#eye-status', "el.classList.contains('error')"), 'time budget');
+  assert.match(await text('eye-status'), /^Stopped by the 0\.000001 s time budget: /);
+  await set('#eye-max-seconds', '30');
+
+  // 6. Cancelling a running calculation: no result is retained and the next run works.
+  await set('#eye-spu', '64'); await set('#eye-prbs-order', '15'); await set('#eye-max-samples', String(2 ** 25));
+  await click('#eye-run');
+  await until(() => q('#eye-cancel', '!el.disabled'), 'running');
+  await pause(300);
+  await click('#eye-cancel');
+  await until(async () => /cancelled/i.test(await text('eye-status')), 'cancelled', 60000);
+  assert.match(await text('eye-status'), /^Calculation cancelled\. No result retained\.$/);
+  await set('#eye-spu', '16'); await set('#eye-prbs-order', '7');
+  await click('#eye-run'); await settled(/Eye calculated/, 'after cancel', 180000);
+
+  // 7. The result in Korean: interface text translated; numbers and engine warnings unchanged.
+  const englishMetrics = await cdp.evaluate(`[...document.querySelectorAll('#eye-metrics td')].map(c => c.textContent)`);
+  const warnings = await cdp.evaluate(`[...document.querySelectorAll('#eye-warnings p')].map(p => p.textContent)`);
+  await click('#lang-toggle'); await pause(200);
+  assert.match(await text('eye-title'), /NRZ 아이 분석/);
+  assert.deepEqual(await cdp.evaluate(`[...document.querySelectorAll('#eye-metrics th')].map(c => c.textContent)`), ['최대 왜곡(PDA)', '비트 아이', 'BER 1e-12에서 통계 아이']);
+  assert.deepEqual(await cdp.evaluate(`[...document.querySelectorAll('#eye-metrics td')].map(c => c.textContent)`), englishMetrics);
+  assert.deepEqual(await cdp.evaluate(`[...document.querySelectorAll('#eye-warnings p')].map(p => p.textContent)`), warnings, 'engine warnings in their own words');
+  const leftovers = await cdp.evaluate(`(() => { const out = []; const w = document.createTreeWalker(document.querySelector('#routes > section[data-route=eye]'), NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) { const el = n.parentElement; if (!el.getClientRects().length || el.closest('#eye-warnings p, #eye-notes, #eye-diag, #eye-link th, option')) continue;
+      const words = (n.data.replace(/[-+]?\\d[\\d.]*e[-+]?\\d+/gi, ' ').match(/[A-Za-z]{3,}/g) ?? []).filter(x => !/^(?:PRBS|NRZ|FFE|CTLE|DFE|BER|ISI|GHz|log|sipi|eye|PDA|EMF|mV|UI|ns|ps|SJ|RJ|DJ)$/i.test(x));
+      if (words.length && !/[\\uac00-\\ud7a3]/.test(n.data)) out.push(n.data.trim()); } return out; })()`);
+  assert.deepEqual(leftovers, [], 'no English interface text in Korean');
+  await click('#lang-toggle'); await pause(200);
+
+  // 8. Phone: the eye is saved for a computer instead of running; no overflow at 390 px.
+  await cdp.call('Emulation.setDeviceMetricsOverride', {width: 390, height: 844, deviceScaleFactor: 1, mobile: true});
+  await cdp.call('Emulation.setTouchEmulationEnabled', {enabled: true, maxTouchPoints: 5});
+  await open();
+  await click('#eye-run');
+  await until(() => q('#handoff', '!el.hidden'), 'hand-off', 20000);
+  assert.match(await text('eye-status'), /limited to a computer/);
+  await click('#handoff-save');
+  await until(() => cdp.evaluate('window.downloads.length === 1'), 'hand-off download', 20000);
+  const handoff = await lastDownload();
+  assert.equal(handoff.name, 'sipi-eye.json'); assert.equal(JSON.parse(handoff.text).schema, 'sipi.eye/1');
+  assert.ok(await cdp.evaluate('document.scrollingElement.scrollWidth - innerWidth') <= 0, 'no horizontal overflow at 390 px');
+
+  assert.deepEqual(remote, [], 'no requests leave the local origin');
+  assert.deepEqual(errors, [], 'no uncaught exceptions');
+  console.log(JSON.stringify({staged, checks: 8}));
+} finally {
+  for (const child of owned.reverse()) child.kill('SIGTERM');
+  await pause(300); await rm(profile, {recursive: true, force: true}); await rm(files, {recursive: true, force: true});
+}
