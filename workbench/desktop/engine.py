@@ -629,6 +629,16 @@ def execute_study(request, nominal):
                 mesh_policy='fixed resolved nominal mesh; no per-sample refinement check')
 
 
+# Form templates whose refined check exceeded the 300,000-point limit at every measured
+# width with the search mesh below (tools/width_search/results/drift.json). Their automatic
+# search mesh takes the measured candidate "far x2, edge x2" of
+# tools/width_search/results/meshes.json: edge_size and far_size twice as large. A request
+# with an explicit mesh (a reopened document) is not changed.
+COARSER_SEARCH_MESH = frozenset((
+    'grounded_coplanar', 'layered_grounded_coplanar', 'coupled_layered_grounded_coplanar',
+    'asymmetric_coupled_coated_grounded_coplanar', 'asymmetric_coupled_coated_unbacked_coplanar'))
+
+
 def design_inputs(request, doc):
     settings = request.get('design', {})
     if not isinstance(settings, dict) or not {'bounds', 'target'} <= settings.keys() or not settings.keys() <= {'bounds', 'target', 'variable', 'tolerance', 'search_tolerance'}:
@@ -667,6 +677,9 @@ def design_inputs(request, doc):
         elif policy not in ('conformal_coated_unbacked_coplanar', 'coupled_conformal_coated_unbacked_coplanar', 'conformal_coated_grounded_coplanar', 'coupled_conformal_coated_grounded_coplanar', 'conformal_coated_microstrip', 'coupled_conformal_coated_microstrip', 'unbacked_coplanar', 'coupled_unbacked_coplanar', 'coated_unbacked_coplanar', 'coupled_coated_unbacked_coplanar', 'coupled_grounded_coplanar', 'coupled_coated_microstrip', 'coated_grounded_coplanar', 'coupled_coated_grounded_coplanar'):
             mesh['edge_size'] /= 4
             mesh['grade'] /= 2
+        if policy in COARSER_SEARCH_MESH:
+            mesh['edge_size'] *= 2
+            mesh['far_size'] *= 2
     search_options = {}
     if not asymmetric and 'variable' in settings and settings['variable'] != 'width':
         raise ValueError('This target searches width only.')
