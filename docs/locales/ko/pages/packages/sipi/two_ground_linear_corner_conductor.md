@@ -10,6 +10,7 @@
 메타데이터는 이 전류 인자를 바꾸지 않습니다. 유전체 경계 모서리나
 유한 금속 내부 확산을 푸는 기능은 아닙니다.
 
+<!-- example: not run, fragment, section is a two-ground cross-section prepared elsewhere -->
 ```python
 from sipi.two_ground_linear_corner_conductor import (
     two_ground_linear_corner_face_current_factors,

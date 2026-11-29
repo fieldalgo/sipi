@@ -12,6 +12,7 @@ filename or comment. The format reference is the
 [IBIS Touchstone 2.0 specification](https://ibis.org/touchstone_ver2.0/touchstone_ver2_0.pdf).
 The parser is an independent implementation of the subset below.
 
+<!-- example: not run, fragment, needs a measured coupon.s2p file and a calculated model network -->
 ```python
 from pathlib import Path
 from sipi.touchstone import loads_touchstone, compare_networks

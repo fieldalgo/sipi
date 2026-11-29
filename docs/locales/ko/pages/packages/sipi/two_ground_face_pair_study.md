@@ -31,6 +31,7 @@ corners·sweep·uniform·normal 표본의 원래 순서·seed·상관을 보존�
 [준비한 쌍 선로 목표](two_ground_face_pair_goal_document.md)를 계산 없이 네 모서리
 표본 연구로 바꾼다.
 
+<!-- example: not run, fragment, goal is a prepared paired goal document from its own page -->
 ```python
 from sipi.two_ground_face_pair_study import TwoGroundFaceForwardPairStudyDocument
 
