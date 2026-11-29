@@ -1,5 +1,8 @@
 # Changelog
 
+- Tools: the per-kind factor study ran on its 13 validation sections. Every quantity was covered, but three `eps_eff` quantities were over-estimated by 4.03–4.10 times, past the registered limit of 4, so the kind factors are not adopted and the accuracy estimate keeps the global factor 2.65. Impedances alone, with factor 1.05, were covered at 1.31–1.56 times. Raw results are kept with the study; no product code changes.
+  도구: 종류별 계수 연구를 검증 단면 13개에서 실행했습니다. 모든 양이 덮였지만 `eps_eff` 세 개가 4.03–4.10배로 등록 한도 4를 넘게 과대 추정되어 종류별 계수는 채택하지 않고 정확도 추정은 전체 계수 2.65를 유지합니다. 임피던스만 보면 계수 1.05로 1.31–1.56배에서 덮였습니다. 원자료는 연구와 함께 보관하며 제품 코드 변경은 없습니다.
+
 - Tools: `tools/accuracy_order` registers, before its validation run, a second study: one factor per quantity kind (impedance 1.05, permittivity 2.65, set from the first run) judged on 13 other template sections with the same coverage and over-estimation criteria; if they fail, the global factor 2.65 stays. No product code changes.
   도구: `tools/accuracy_order`에 검증 실행 전에 두 번째 연구를 등록했습니다: 첫 실행에서 정한 양 종류별 계수(임피던스 1.05, 유효 유전율 2.65)를 다른 템플릿 단면 13개에서 같은 덮음·과대 추정 기준으로 판정하고, 실패하면 전체 계수 2.65를 유지합니다. 제품 코드 변경은 없습니다.
 
