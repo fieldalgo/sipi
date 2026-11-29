@@ -27,6 +27,11 @@ class DebyeReactiveLadderDocument:
 
     max_evaluations counts actual time rows, separately from the physical
     1..128 cell and 1..2 pole limits. It is not a convergence/runtime guarantee.
+
+    Units of the inputs, as saved: time in s; source_voltages in V; R in ohm/m; L in
+    H/m; G in S/m; C_inf and delta_C in F/m; relaxation_hz in Hz; length in m;
+    source_resistance, load_resistance and load_branch_resistance in ohm;
+    load_capacitance in F; load_branch_inductance in H; cells is a count.
     """
     def __init__(self, time, source_voltages, *, R, L, G, C_inf, delta_C,
                  relaxation_hz, length, cells, source_resistance, load_resistance, load_capacitance,

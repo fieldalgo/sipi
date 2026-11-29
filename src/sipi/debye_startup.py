@@ -21,6 +21,14 @@ class DebyeRLGCLadderResponse:
     Polarization arrays have shape (time, node, declared pole), retaining zero
     strengths and input order. Charge/current are lumped node quantities, C/A.
     This is deliberately separate from constant-capacitance response classes.
+
+    Units of the fields, as written by to_dict(): time in s; source_voltages,
+    node_voltage, voltage and polarization_voltage in V; segment_current, current and
+    polarization_current in A; energy and polarization_energy in J; energy_rate,
+    series_loss, shunt_loss, line_power, source_power, source_resistor_loss,
+    load_resistor_loss, polarization_energy_rate and relaxation_loss in W;
+    polarization_charge in C; power_balance_relative_error and
+    total_power_balance_relative_error are dimensionless.
     """
     input_json: str
     time: np.ndarray

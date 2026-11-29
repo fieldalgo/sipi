@@ -13,7 +13,13 @@ __all__ = ['MixedBoundaryRLGCLadderResponse', 'coupled_boundary_ladder_response'
 
 
 class MixedBoundaryRLGCLadderResponse(CoupledRLGCLadderResponse):
-    """Two-signal circuit response with explicit per-conductor mixed ends."""
+    """Two-signal circuit response with explicit per-conductor mixed ends.
+
+    Units of the fields, as written by to_dict(): time in s; source_voltages,
+    node_voltage and voltage in V; segment_current and current in A; energy in J;
+    energy_rate, series_loss, shunt_loss, line_power, source_power, source_resistor_loss
+    and load_resistor_loss in W; power_balance_relative_error is dimensionless.
+    """
     def to_dict(self, *, include_states=False):
         out = super().to_dict(include_states=include_states)
         out['scope'] = 'finite-passive-two-signal-mixed-boundary-rlgc-startup'
@@ -99,6 +105,10 @@ def coupled_boundary_ladder_response(time, source_voltages, *, R, L, G, C,
     All four port currents enter the line; short/ideal currents include full
     endpoint C*dV/dt+G*V. This is a finite circuit with input-specific spatial,
     source and time convergence requirements, not an exact continuous line.
+
+    Units of the inputs, as saved: time in s; source_voltages in V; R in ohm/m; L in
+    H/m; G in S/m; C in F/m; length in m; source_resistance and load_resistance in ohm;
+    cells is a count.
     """
     return _coupled_boundary_response(time, source_voltages, R=R, L=L, G=G, C=C,
         length=length, cells=cells, source_resistance=source_resistance,

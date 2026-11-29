@@ -22,6 +22,17 @@ class MixedSourceMulticonductorDebyeReactiveLadderResponse:
     source_values columns have explicit V/A units. Near current enters the
     line and differs from a current-source injection. Internal line energy
     excludes external C/RL storage; total energy includes it.
+
+    Units of the fields, as written by to_dict(): time in s; node_voltage, voltage and
+    polarization_voltage in V; segment_current, current, polarization_current,
+    load_capacitor_current and load_branch_current in A; energy, polarization_energy,
+    load_capacitor_energy and load_branch_energy in J; energy_rate, series_loss,
+    shunt_loss, line_power, source_power, source_series_resistor_loss,
+    source_shunt_resistor_loss, load_resistor_loss, polarization_energy_rate,
+    relaxation_loss, load_capacitor_power, load_branch_energy_rate and
+    load_branch_resistor_loss in W; polarization_charge in C; source_values are in V or
+    A per column, as source_units says; power_balance_relative_error and
+    total_power_balance_relative_error are dimensionless.
     """
     input_json: str
     time: np.ndarray
@@ -186,6 +197,12 @@ def psd_multiconductor_debye_mixed_reactive_ladder_response(time, sources, *, si
     Original PSD line/strength, SPD storage, external C/RL, pole, cell and
     finite-scale contracts remain. This typed boundary does not establish
     arbitrary continuous-transient accuracy or automatic saved/wave admission.
+
+    Units of the inputs, as saved: time in s; R in ohm/m; L in H/m; G in S/m; C_inf and
+    delta_C in F/m; relaxation_hz in Hz; length in m; load_resistance and
+    load_branch_resistance in ohm; load_capacitance in F; load_branch_inductance in H;
+    sources are in V for voltage sources and A for current sources; signals and cells
+    are counts.
     """
     data, cap, rb, lb, signals, gs, values, vm, rs, sources = _multiconductor_debye_mixed_input(
         time, sources, signals=signals, R=R, L=L, G=G, C_inf=C_inf,

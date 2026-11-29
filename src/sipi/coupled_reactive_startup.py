@@ -30,6 +30,15 @@ class ReactiveRLGCLadderResponse(CapacitiveRLGCLadderResponse):
     Branch current leaves the line toward the external series RL load. The
     inherited load_resistor_loss concerns only the parallel termination R;
     load_branch_resistor_loss is separate. All energies sum both conductors.
+
+    Units of the fields, as written by to_dict(): time in s; source_voltages,
+    node_voltage and voltage in V; segment_current, current, load_capacitor_current and
+    load_branch_current in A; energy, load_capacitor_energy and load_branch_energy in J;
+    energy_rate, series_loss, shunt_loss, line_power, source_power,
+    source_resistor_loss, load_resistor_loss, load_capacitor_power,
+    load_branch_energy_rate and load_branch_resistor_loss in W;
+    power_balance_relative_error and total_power_balance_relative_error are
+    dimensionless.
     """
     load_branch_current: np.ndarray
     load_branch_energy: np.ndarray

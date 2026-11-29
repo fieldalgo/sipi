@@ -20,6 +20,16 @@ class DebyeReactiveLadderResponse:
     current leaves the far line toward the load. load_resistor_loss refers to
     the parallel resistance; load_branch_resistor_loss is separate.
     This independent response does not implicitly enter existing wave APIs.
+
+    Units of the fields, as written by to_dict(): time in s; source_voltages,
+    node_voltage, voltage and polarization_voltage in V; segment_current, current,
+    polarization_current, load_capacitor_current and load_branch_current in A; energy,
+    polarization_energy, load_capacitor_energy and load_branch_energy in J; energy_rate,
+    series_loss, shunt_loss, line_power, source_power, source_resistor_loss,
+    load_resistor_loss, polarization_energy_rate, relaxation_loss, load_capacitor_power,
+    load_branch_energy_rate and load_branch_resistor_loss in W; polarization_charge in
+    C; power_balance_relative_error and total_power_balance_relative_error are
+    dimensionless.
     """
     input_json: str
     time: np.ndarray

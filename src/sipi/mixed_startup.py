@@ -19,6 +19,15 @@ class MixedSourceRLGCLadderResponse:
     source_values columns use source_units (V or A), determined by source_kinds.
     Port currents enter the line; injected currents differ from terminal currents.
     All state/diagnostic arrays are detached read-only values.
+
+    Units of the fields, as written by to_dict(): time in s; node_voltage and voltage in
+    V; segment_current, current, load_capacitor_current and load_branch_current in A;
+    energy, load_capacitor_energy and load_branch_energy in J; energy_rate, series_loss,
+    shunt_loss, line_power, source_power, source_series_resistor_loss,
+    source_shunt_resistor_loss, load_resistor_loss, load_capacitor_power,
+    load_branch_energy_rate and load_branch_resistor_loss in W; source_values are in V
+    or A per column, as source_units says; power_balance_relative_error and
+    total_power_balance_relative_error are dimensionless.
     """
     input_json: str
     time: np.ndarray
@@ -146,6 +155,11 @@ def coupled_mixed_source_ladder_response(time, sources, *, R, L, G, C,
 
     Finite circuit only; no arbitrary netlist,dispersion,initial energy or
     automatic settling/time-grid change. Saved/wave adapters are separate.
+
+    Units of the inputs, as saved: time in s; R in ohm/m; L in H/m; G in S/m; C in F/m;
+    length in m; load_resistance and load_branch_resistance in ohm; load_capacitance in
+    F; load_branch_inductance in H; sources are in V for voltage sources and A for
+    current sources; cells is a count.
     """
     cap, rb, lb = _branch_input(load_capacitance, load_branch_resistance, load_branch_inductance)
     line, ci, ce, cp, error, bi, be, br, bl = _coupled_boundary_response(time, sources,
