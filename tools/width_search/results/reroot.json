@@ -1,0 +1,77 @@
+{
+ "schema": "sipi.width-search-reroot/1",
+ "records": [
+  {
+   "template": "asymmetric_coupled_stripline",
+   "target": 101.71682261669675,
+   "tolerance": 0.1,
+   "search_tolerance": 0.05,
+   "search": {
+    "status": "failed",
+    "seconds": 24.0
+   },
+   "refined_solves": 1,
+   "reroot_seconds": 9.9,
+   "found": true,
+   "search_width": 0.000303125,
+   "width": 0.0003065635717114245,
+   "width_change_um": 3.439,
+   "steps": [
+    {
+     "width": 0.0003065635717114245,
+     "z": 101.71172773440088,
+     "seconds": 9.95,
+     "points": 39391
+    }
+   ]
+  },
+  {
+   "template": "unbacked_coplanar",
+   "target": 90.19338688973795,
+   "tolerance": 0.1,
+   "search_tolerance": 0.1,
+   "search": {
+    "status": "failed",
+    "seconds": 70.8
+   },
+   "refined_solves": 1,
+   "reroot_seconds": 24.8,
+   "found": true,
+   "search_width": 0.00029921875,
+   "width": 0.00030377670915421513,
+   "width_change_um": 4.558,
+   "steps": [
+    {
+     "width": 0.00030377670915421513,
+     "z": 90.19833507077392,
+     "seconds": 24.78,
+     "points": 119265
+    }
+   ]
+  },
+  {
+   "template": "coupled_conformal_coated_grounded_coplanar",
+   "target": 98.06390719397858,
+   "tolerance": 0.5,
+   "search_tolerance": 0.5,
+   "search": {
+    "status": "failed",
+    "seconds": 56.8
+   },
+   "refined_solves": 1,
+   "reroot_seconds": 18.1,
+   "found": true,
+   "search_width": 0.0002953125,
+   "width": 0.00029978577807066736,
+   "width_change_um": 4.473,
+   "steps": [
+    {
+     "width": 0.00029978577807066736,
+     "z": 98.05393801556254,
+     "seconds": 18.08,
+     "points": 104272
+    }
+   ]
+  }
+ ]
+}

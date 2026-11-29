@@ -1,0 +1,185 @@
+{
+ "schema": "sipi.width-search-precheck/1",
+ "records": [
+  {
+   "template": "stripline",
+   "target": 64.38015130417239,
+   "tolerance": 0.1,
+   "search_tolerance": 0.1,
+   "drift_at_middle": 0.03172175378732334,
+   "verdict": "depends on the stopping residual",
+   "without": {
+    "status": "complete",
+    "seconds": 27.1
+   },
+   "with_precheck": {
+    "stopped": false,
+    "precheck_seconds": 12.7,
+    "seconds": 39.8
+   },
+   "wrong_stop": false
+  },
+  {
+   "template": "microstrip",
+   "target": 59.88255910352989,
+   "tolerance": 0.1,
+   "search_tolerance": 0.1,
+   "drift_at_middle": 0.022336876966804198,
+   "verdict": "depends on the stopping residual",
+   "without": {
+    "status": "complete",
+    "seconds": 53.6
+   },
+   "with_precheck": {
+    "stopped": false,
+    "precheck_seconds": 24.2,
+    "seconds": 77.8
+   },
+   "wrong_stop": false
+  },
+  {
+   "template": "offset_stripline",
+   "target": 58.47158834754139,
+   "tolerance": 0.1,
+   "search_tolerance": 0.1,
+   "drift_at_middle": 0.027454370072888423,
+   "verdict": "depends on the stopping residual",
+   "without": {
+    "status": "complete",
+    "seconds": 30.0
+   },
+   "with_precheck": {
+    "stopped": false,
+    "precheck_seconds": 13.2,
+    "seconds": 43.1
+   },
+   "wrong_stop": false
+  },
+  {
+   "template": "layered_stripline",
+   "target": 43.90134305147109,
+   "tolerance": 0.1,
+   "search_tolerance": 0.1,
+   "drift_at_middle": 0.017045489355844268,
+   "verdict": "depends on the stopping residual",
+   "without": {
+    "status": "complete",
+    "seconds": 36.8
+   },
+   "with_precheck": {
+    "stopped": false,
+    "precheck_seconds": 16.2,
+    "seconds": 53.0
+   },
+   "wrong_stop": false
+  },
+  {
+   "template": "coupled_stripline",
+   "target": 98.27182947702144,
+   "tolerance": 0.1,
+   "search_tolerance": 0.1,
+   "drift_at_middle": 0.05228546593946248,
+   "verdict": "depends on the stopping residual",
+   "without": {
+    "status": "complete",
+    "seconds": 77.2
+   },
+   "with_precheck": {
+    "stopped": false,
+    "precheck_seconds": 41.2,
+    "seconds": 118.4
+   },
+   "wrong_stop": false
+  },
+  {
+   "template": "asymmetric_coupled_stripline",
+   "target": 101.71682261669675,
+   "tolerance": 0.1,
+   "search_tolerance": 0.05,
+   "drift_at_middle": 0.19932168825820895,
+   "verdict": "fail",
+   "without": {
+    "status": "failed",
+    "seconds": 24.9
+   },
+   "with_precheck": {
+    "stopped": true,
+    "precheck_seconds": 15.0,
+    "seconds": 15.0
+   },
+   "wrong_stop": false
+  },
+  {
+   "template": "asymmetric_coupled_microstrip",
+   "target": 108.25619233537844,
+   "tolerance": 0.1,
+   "search_tolerance": 0.05,
+   "drift_at_middle": 0.17089273027788465,
+   "verdict": "fail",
+   "without": {
+    "status": "failed",
+    "seconds": 40.1
+   },
+   "with_precheck": {
+    "stopped": true,
+    "precheck_seconds": 15.5,
+    "seconds": 15.5
+   },
+   "wrong_stop": false
+  },
+  {
+   "template": "unbacked_coplanar",
+   "target": 90.19338688973795,
+   "tolerance": 0.1,
+   "search_tolerance": 0.1,
+   "drift_at_middle": 0.23444184306460158,
+   "verdict": "fail",
+   "without": {
+    "status": "failed",
+    "seconds": 70.1
+   },
+   "with_precheck": {
+    "stopped": true,
+    "precheck_seconds": 32.7,
+    "seconds": 32.7
+   },
+   "wrong_stop": false
+  },
+  {
+   "template": "layered_microstrip",
+   "target": 92.36701532739642,
+   "tolerance": 0.1,
+   "search_tolerance": 0.1,
+   "drift_at_middle": 0.036691036145711564,
+   "verdict": "depends on the stopping residual",
+   "without": {
+    "status": "failed",
+    "seconds": 65.6
+   },
+   "with_precheck": {
+    "stopped": false,
+    "precheck_seconds": 28.3,
+    "seconds": 93.9
+   },
+   "wrong_stop": false
+  },
+  {
+   "template": "coupled_layered_stripline",
+   "target": 80.12611076376933,
+   "tolerance": 0.1,
+   "search_tolerance": 0.1,
+   "drift_at_middle": 0.03774476131962956,
+   "verdict": "depends on the stopping residual",
+   "without": {
+    "status": "failed",
+    "seconds": 91.9
+   },
+   "with_precheck": {
+    "stopped": false,
+    "precheck_seconds": 37.7,
+    "seconds": 129.6
+   },
+   "wrong_stop": false
+  }
+ ]
+}
