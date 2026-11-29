@@ -149,12 +149,10 @@ installed runner, use `--shard-count=24 --shard-index=0`; it copies the plugin a
 durations tables outside the checkout and still audits all four wheels and clears
 PYTHONPATH.
 
-Until a complete CI run records them, the table entries of `tests/docs/test_examples.py`
-are estimates: the seconds of one local Linux run of each page or example script on one
-core (about 65 minutes in all, the longest page 6.2 minutes), multiplied by 1.14 for macOS
-and 1.30 for Windows (the ratio of those tables' totals to Linux). With them the largest
-recorded part is 32/34/40 minutes on Linux/macOS/Windows instead of 29/30/36. Refresh the
-three tables from the first complete run with the examples.
+The table entries of `tests/docs/test_examples.py` are recorded by CI: about 37, 47 and 48
+minutes in all on Linux, macOS and Windows, the longest page 4.3, 4.9 and 6.9 minutes (the
+local estimates they replace summed to 65, 74 and 85 minutes). The largest recorded part is
+29.8/33.6/38.0 minutes on Linux/macOS/Windows.
 
 Refresh the tables when modules are added or their times change much: download the
 `validation-<os>-<suite>-<i>` artifacts of one complete run
@@ -287,9 +285,10 @@ locally and requires it to match the variant of its own mesh.
 
 The durations tables leave out the study cases (`--collected` with the node IDs collected
 now); the reproduction tests are recorded with their modules. Computed from the current
-tables (`tools/shards/durations-<linux|darwin|win32>.json`), one suite records about 691, 729
-and 870 minutes on Linux, macOS and Windows, a mean of 28.8, 30.4 and 36.3 minutes per
-partition of twenty-four. Earlier figures for eight and sixteen partitions are in the changelog.
+tables (`tools/shards/durations-<linux|darwin|win32>.json`), the installed suite records about
+716, 807 and 913 minutes on Linux, macOS and Windows, a mean of 29.8, 33.6 and 38.0 minutes
+per partition of twenty-four; without the documentation examples, which the source suite
+does not run, about 679, 760 and 865 minutes. Earlier figures for eight and sixteen partitions are in the changelog.
 
 Five further heavy tests compared several resolutions or ran a study through another path.
 Each was read and decided as below. Times are minutes in Validate run 46099046636 (main
