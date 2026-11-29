@@ -4,6 +4,7 @@
 from dataclasses import dataclass
 import json
 
+from ._validation import _json_loads
 from ._validation import _json_copy, _keys, _unique_object
 from .sampled_panel_pair_yield import SampledPanelPairYieldAssessment, _acceptance, _assess_sampled_pair_yield
 from .two_ground_sampled_pair_study import TwoGroundSampledForwardPairStudy, TwoGroundSampledForwardPairStudyDocument, TwoGroundSampledForwardPairStudyRow
@@ -71,7 +72,7 @@ class TwoGroundSampledForwardPairYieldDocument:
     def loads(cls, text):
         def reject(value):
             raise ValueError('nonfinite JSON number: '+value)
-        return cls.from_dict(json.loads(text, object_pairs_hook=_unique_object, parse_constant=reject))
+        return cls.from_dict(_json_loads(text, object_pairs_hook=_unique_object, parse_constant=reject))
 
     def dumps(self):
         return json.dumps(self._data, sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False)

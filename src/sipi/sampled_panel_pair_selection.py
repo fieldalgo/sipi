@@ -4,6 +4,7 @@
 from dataclasses import dataclass
 import json
 
+from sipi._validation import _json_loads
 from sipi.document import _keys, _unique_object
 from sipi.sampling import _integer
 from sipi.sampled_panel_pair_study import SampledPanelForwardPairStudyDocument, _QUANTITIES
@@ -106,7 +107,7 @@ class SampledPanelForwardPairSelectionDocument:
     def loads(cls, text):
         def reject(value):
             raise ValueError('nonfinite JSON number: '+value)
-        return cls.from_dict(json.loads(text, object_pairs_hook=_unique_object, parse_constant=reject))
+        return cls.from_dict(_json_loads(text, object_pairs_hook=_unique_object, parse_constant=reject))
 
     def dumps(self):
         return json.dumps(self._data, sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False)

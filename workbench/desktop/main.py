@@ -17,6 +17,7 @@ if __package__:
     from .engine import worker
 else:
     from engine import worker
+from sipi._validation import _json_loads  # sipi is already loaded by engine
 
 MAX_BODY = 256 * 1024
 MAX_SECONDS = 300
@@ -212,7 +213,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             def reject(value):
                 raise ValueError('Nonfinite JSON number: '+value)
-            request = json.loads(self.rfile.read(length), parse_constant=reject)
+            # Bounded nesting and valid Unicode; deep bodies are a 400, not a handler error.
+            request = _json_loads(self.rfile.read(length), parse_constant=reject)
             if not isinstance(request, dict):
                 raise ValueError('Input must be a JSON object.')
         except (ValueError, TimeoutError) as exc:

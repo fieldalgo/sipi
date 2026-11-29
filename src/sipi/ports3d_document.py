@@ -7,6 +7,7 @@ import json
 
 from galerkin.mesh3d import Mesh3D
 
+from ._validation import _json_loads
 from .document import _unique_object
 from .capacitance3d_document import _keys, _real, _indices
 from .ports3d import TEMPort3D, _prepare_tem_inputs, solve_tem_ports_3d
@@ -74,7 +75,7 @@ class TEMPorts3DDocument:
             raise TypeError('saved input must be JSON text')
         def reject(value):
             raise ValueError(f'nonfinite JSON number: {value}')
-        return cls.from_dict(json.loads(text, object_pairs_hook=_unique_object,
+        return cls.from_dict(_json_loads(text, object_pairs_hook=_unique_object,
             parse_constant=reject, parse_float=lambda value: _real(float(value))))
 
     def dumps(self):

@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Strict saved inputs for fixed-pole, fixed-orientation tensor fitting."""
 import json
+from ._validation import _json_loads
 from .tensor_dielectric_fit import _tensor_fit_inputs,fit_tensor_debye
 from .circuit_document import _json_copy
 from .document import _keys,_unique_object
@@ -43,7 +44,7 @@ class TensorDebyeFitDocument:
     @classmethod
     def loads(cls,text):
         def reject(value):raise ValueError(f'nonfinite JSON number: {value}')
-        return cls.from_dict(json.loads(text,object_pairs_hook=_unique_object,parse_constant=reject))
+        return cls.from_dict(_json_loads(text,object_pairs_hook=_unique_object,parse_constant=reject))
 
     def dumps(self):
         return json.dumps(self._data,sort_keys=True,indent=2,ensure_ascii=False,allow_nan=False)

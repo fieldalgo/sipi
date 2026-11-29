@@ -4,6 +4,7 @@
 from dataclasses import dataclass, field
 import json
 
+from ._validation import _json_loads
 from .circuit_document import _json_copy
 from .document import _keys, _number, _unique_object
 from .fem_shape_goal_document import FEMShapeLineQuantityDesignDocument
@@ -56,7 +57,7 @@ class CornerFEMShapeLineQuantityDesignDocument:
     @classmethod
     def loads(cls, text):
         def reject(value): raise ValueError(f'nonfinite JSON number: {value}')
-        return cls.from_dict(json.loads(text, object_pairs_hook=_unique_object, parse_constant=reject))
+        return cls.from_dict(_json_loads(text, object_pairs_hook=_unique_object, parse_constant=reject))
 
     def dumps(self): return self._data_json
     def to_dict(self): return json.loads(self._data_json)

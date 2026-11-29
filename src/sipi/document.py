@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 
+from ._validation import _json_loads
 from ._validation import _keys, _number, _name, _unique_object
 
 from .crosssection import CrossSection, Layer, Trace
@@ -150,7 +151,7 @@ class CrossSectionDocument:
         """Decode JSON, rejecting duplicate fields and nonfinite numbers."""
         def reject(value):
             raise ValueError(f'nonfinite JSON number: {value}')
-        return cls.from_dict(json.loads(text, object_pairs_hook=_unique_object,
+        return cls.from_dict(_json_loads(text, object_pairs_hook=_unique_object,
                                        parse_constant=reject))
 
     def to_dict(self):
