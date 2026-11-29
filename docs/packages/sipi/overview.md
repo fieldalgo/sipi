@@ -44,6 +44,7 @@
 [Local circular-aperture capacitance](circular_aperture.md) supports eccentric conductors and strict saved inputs.
 
 [Single signal via](via.md) gives a two-port network from a stackup, pads, antipads, backdrill and a ground-via ring, with a recorded upper frequency.
+[Differential via pairs](via_pair.md) give four-port and mixed-mode networks with odd/even section impedances.
 
 [Passive lumped RLC branches](lumped_network.md) connect to saved circuit and assembly inputs.
 
