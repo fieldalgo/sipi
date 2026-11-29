@@ -23,6 +23,7 @@ keep refusing that combination; every other input of version 10 runs exactly
 what version 9 runs.
 """
 import dataclasses
+import math
 import json
 
 from ._validation import _json_loads
@@ -31,7 +32,8 @@ from .line_model import TransmissionLineDocument
 from .method_line import (MethodTransmissionLineDocument, METHODS_BY_SCHEMA, RECOVERED_METHOD,
                           FACE_PANEL_SCHEMAS)
 
-__all__ = ['DefaultPanelTransmissionLineDocument', 'DEFAULT_PANEL_CONTROLS', 'DEFAULT_RECOVERY_CONTROLS']
+__all__ = ['DefaultPanelTransmissionLineDocument', 'DEFAULT_PANEL_CONTROLS', 'DEFAULT_RECOVERY_CONTROLS',
+           'default_panel_controls']
 
 _SCHEMA = 'sipi.transmission-line/8'
 # Each line version and the method-line version its calculation delegates to.
@@ -54,6 +56,36 @@ DEFAULT_PANEL_CONTROLS = {
     ('ground', 'ground', 'open'): dict(panels_per_edge=64, ground_modes=512, interpolation_degree=14),
     ('open', 'open', 'open'): dict(panels_per_edge=64, interpolation_degree=12),
 }
+# With one bottom ground the panel solver requires the bottom-ground current from
+# M and 2M Fourier modes to agree to 1e-10. That series converges more slowly as
+# box width / height of the lowest conductor above the ground grows: measured,
+# 512 modes pass at 80 with ~1e-15, 1024 are needed at 200 and 2048 at 400. The
+# default is therefore the next power of two >= 5 x that ratio, 512 to 4096.
+# On the typical inputs of all 76 templates this changes only
+# cutout_reference_microstrip with v2 boxes (ratio 200 -> 1024).
+_GROUND_MODES_PER_RATIO = 5
+_GROUND_MODES_RANGE = (512, 4096)
+
+
+def default_panel_controls(section):
+    """Panel controls written for a section when a document omits them.
+
+    DEFAULT_PANEL_CONTROLS by boundary combination, except that with a bottom
+    ground and open top and sides ground_modes is the next power of two at
+    least 5 x (box width / height of the lowest conductor bottom above the
+    ground), kept within 512 to 4096. Explicit controls are never changed.
+    """
+    boundaries = (section.bottom, section.top, section.sides)
+    controls = dict(DEFAULT_PANEL_CONTROLS[boundaries])
+    if boundaries == ('ground', 'open', 'open'):
+        lowest = min(trace.y for trace in section.traces)
+        if lowest > 0:
+            needed = _GROUND_MODES_PER_RATIO * section.width / lowest
+            low, high = _GROUND_MODES_RANGE
+            controls['ground_modes'] = min(high, max(low, 2 ** math.ceil(math.log2(needed))))
+    return controls
+
+
 # Recovered-current controls written when transmission-line/9 names the method
 # without them; 0.4 is the support fraction the recovery was characterised with.
 DEFAULT_RECOVERY_CONTROLS = dict(support_fraction=0.4)
@@ -82,9 +114,11 @@ class DefaultPanelTransmissionLineDocument:
     ``surface-boundaries`` conductors use ``'panel'``; ``perfect`` conductors
     have no default and ``surface-faces`` conductors (per-face metals) are
     refused for the panel method, so ``'volume-p1'`` must be named for them.
-    Omitted panel controls take ``DEFAULT_PANEL_CONTROLS`` for the boundary
-    combination: a bottom ground with open top and sides, two grounds with open
-    sides, or open bottom, top and sides. Other combinations are refused for
+    Omitted panel controls take ``default_panel_controls(section)``: the
+    ``DEFAULT_PANEL_CONTROLS`` entry for the boundary combination (a bottom
+    ground with open top and sides, two grounds with open sides, or open
+    bottom, top and sides), with ground_modes raised under one bottom ground
+    when a conductor sits low in a wide box. Other combinations are refused for
     the panel method. Normalization checks what it can decide without a field
     solve (boundaries, conductor kind, thickness, controls, panel count);
     kernel range and refinement checks run in analyze(). A panel refusal never
@@ -166,7 +200,7 @@ class DefaultPanelTransmissionLineDocument:
         if boundaries not in DEFAULT_PANEL_CONTROLS:
             raise ValueError('panel current method requires a bottom ground with open top and sides, '
                              'two grounds with open sides, or open bottom, top and sides; ' + _VOLUME)
-        panel = data['panel'] if 'panel' in data else dict(DEFAULT_PANEL_CONTROLS[boundaries])
+        panel = data['panel'] if 'panel' in data else default_panel_controls(section)
         try:
             normalized = _method(line, method, panel, schema).to_dict()['panel']
         except ValueError as error:

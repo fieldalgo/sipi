@@ -53,40 +53,43 @@ The template is in the template catalog: `TemplateSectionDocument` (/1 and
 /2), impedance studies with `z0` and design goals, for example with
 `cutout_width` as the goal variable.
 
-## Conductor loss: the default panel line fails
+## Conductor loss: ground modes
 
-A `sipi.transmission-line/8` line of this section with the default panel
-controls (`panels_per_edge` 64, `ground_modes` 512, `interpolation_degree` 14)
-is refused in `analyze()` with a `PanelCurrentError` (a `ValueError`) whose
-message starts with the solver's text and names the alternatives below;
-`execute_saved` and `sipi run` record it as a failed receipt:
+The inner-plane strips sit at `lower_height` in a box sized for the whole
+stack, so box width / strip height is about 200 at the default (v2) box with
+0.2/0.3 mm layers, against 80 for `layered_microstrip` in the same box. The
+panel solver needs the bottom-ground current from M and 2M Fourier modes to
+agree to 1e-10, and that series converges more slowly as the ratio grows. The
+default panel controls of a `sipi.transmission-line/8` line therefore take
+`ground_modes` = next power of two at least 5 × that ratio, from 512 to 4096
+([default panel lines](default_line.md)): 1024 here, so the default loss line
+completes. Measured on this template (one frequency, one thread):
+
+| lower / upper (mm) | ratio | default `ground_modes` | result |
+|---|---:|---:|---|
+| 0.2 / 0.3 | 200 | 1024 | complete, 11.6 s |
+| 0.15 / 0.35 | 267 | 2048 | complete, 11.9 s |
+| 0.1 / 0.4 | 400 | 2048 | complete, 15.1 s |
+| 0.07 / 0.43 | 571 | 4096 | complete, 16.0 s |
+| 0.05 / 0.45 | 800 | 4096 | complete, 18.8 s |
+| 0.03 / 0.47 | 1333 | 4096 | complete, 27.8 s |
+| 0.02 / 0.48 and thinner | ≥ 2000 | 4096 | refused |
+
+C0 and the current Gram matrices at 1024, 2048 and 4096 modes agree to 1e-16.
+Past the 4096 maximum the line is refused in `analyze()` with a
+`PanelCurrentError` (a `ValueError`), and `execute_saved` and `sipi run` record
+a failed receipt:
 
 ```text
-ground Fourier/quadrature refinement did not converge. The panel current solve refused this input with these panel controls; nothing was computed. To proceed, raise panel ground_modes (1024 to 4096; ...), or set current_method "volume-p1" ...
+ground Fourier/quadrature refinement did not converge. The panel current solve refused this input with these panel controls; nothing was computed. To proceed, set current_method "volume-p1" for the P1 volume-mesh surface currents; ground_modes is already at its 4096 maximum.
 ```
 
-The panel solver requires the bottom-ground current computed with M and with
-2M Fourier modes to agree to 1e-10. That series decays more slowly when a
-conductor lies close to the bottom ground compared with the box width. The
-inner-plane strips sit at `lower_height` in a box sized for the whole stack,
-so box width / strip height is about 200 at the default box with 0.2/0.3 mm
-layers, against 80 for `layered_microstrip` in the same box. Measured on that
-geometry: 512 modes miss the check (6e-10 to 6e-9), 1024 pass (1e-16), and C0
-and the current Gram matrices at 1024, 2048 and 4096 modes agree to 1e-16. With
-a 0.1 mm lower under a 0.4 mm upper layer (ratio 400), 1024 modes also miss
-(4.5e-10) and 2048 pass. The panel current factors take about 2 s at 1024
-modes and 2.1–2.8 s at 2048 (one thread).
-
-Until the default changes, choose one explicitly:
-
-- `panel: {"panels_per_edge": 64, "ground_modes": 2048, "interpolation_degree": 14}`
-  (1024 is enough when box width / `lower_height` is about 200 or less);
-- `current_method: "volume-p1"`, the P1 volume-mesh surface currents.
-
-A very wide cutout (for example 10 mm cutout and 5 mm strips) is refused by
-the panel method for another reason, `box_size: width/height must lie in
-[0.25, 4]`; use `volume-p1` there. `tools/cutout_panel/ground_modes.py`
-reproduces these numbers.
+Use `current_method: "volume-p1"` there. Explicit panel controls are used as
+given; 512 ground modes are refused on this template (6e-10 to 6e-9). A very
+wide cutout (for example 10 mm cutout and 5 mm strips) is refused by the panel
+method for another reason, `box_size: width/height must lie in [0.25, 4]`;
+use `volume-p1` there too. `tools/cutout_panel/ground_modes.py` and
+`ground_modes_rule.py` reproduce these numbers.
 
 ## Validation
 
