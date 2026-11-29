@@ -1,5 +1,8 @@
 # Changelog
 
+- Tools: `tools/accuracy_order` (unshipped study, EN/KO README) fixes, before its first run, how the order assumed by the accuracy estimate is checked on twelve template sections at three refinements, and the pass criteria: the estimate covers the actual error of every judged quantity, and over-estimation stays within 4 times where the error is at least 0.01 %. No product code changes.
+  도구: `tools/accuracy_order`(배포하지 않는 연구, 영·한 README)에 첫 실행 전에 정확도 추정의 가정 차수를 템플릿 단면 12개·세분 3단계로 확인하는 방법과 판정 기준을 고정했습니다: 판정한 모든 양에서 추정이 실제 오차를 덮을 것, 오차 0.01 % 이상에서 과대 추정 4배 이내. 제품 코드 변경은 없습니다.
+
 - The accuracy diagnostic solves the base once and reuses it for the estimate instead of solving it again, so it costs 4.1–5.5 times the plain run on the same five templates instead of 5.0–6.6 times (one thread, Linux). Outputs with and without the option are unchanged byte for byte.
   정확도 diagnostic이 기본 해석을 한 번만 하고 추정에 그대로 재사용하므로, 같은 템플릿 다섯 개에서 비용이 일반 실행의 5.0–6.6배에서 4.1–5.5배로 줄었습니다(1 스레드, Linux). 옵션 유무와 관계없이 출력은 바이트 단위로 같습니다.
 
