@@ -1015,7 +1015,7 @@ export const PATTERNS = [
   [/^Expected in this browser: about (\S+) s, up to (\S+) s( \(estimate from the mesh size\))?\.$/, m => `이 브라우저에서 예상: 약 ${m[1]}초, 최대 ${m[2]}초${m[3] ? '(메시 크기로 추정)' : ''}.`, 'Expected in this browser: about 22 s, up to 52 s.'],
   [/^Refinement shift (\S+) Ω at (.+?) \(refined minus search mesh\); search residual (\S+) Ω\. (.+) The shift can differ at another width\. The tolerance setting is not changed here\.$/,
     m => `세분 차이 ${m[1]} Ω(${m[2]}에서 세분 메시 − 찾기 메시), 찾기 잔차 ${m[3]} Ω. ${adviceRuleKo(m[4])} 다른 선폭에서는 세분 차이가 다를 수 있습니다. 여기서는 허용오차 설정을 바꾸지 않습니다.`,
-    'Refinement shift 0.210 Ω at 0.2670 mm (refined minus search mesh); search residual 0.090 Ω. This template searches to the full tolerance, so no tolerance guarantees the refined check; for reference, residual + shift ≈ 0.30 Ω would have accepted this width. The shift can differ at another width. The tolerance setting is not changed here.'],
+    'Refinement shift 0.210 Ω at 0.2670 mm (refined minus search mesh); search residual 0.090 Ω. The search stops at half the tolerance, so a tolerance of at least 2 × shift ≈ 0.42 Ω guarantees the refined check at this shift. The shift can differ at another width. The tolerance setting is not changed here.'],
   [/^Last calculation (finished|failed) in ([\d.]+) s\.$/, m => `마지막 계산이 ${m[2]}초 만에 ${m[1] === 'finished' ? '끝났습니다' : '실패했습니다'}.`, 'Last calculation finished in 2.1 s.'],
   [/^(.+) · (in this browser|on this computer)$/, m => `${m[1]} · ${m[2] === 'in this browser' ? '이 브라우저' : '이 컴퓨터'}`, 'SIPI 0.1 · engine abc1234 · in this browser'],
   [/^Results from (.+), calculated (in this browser|on this computer)\.$/, m => `${m[1]} 결과, ${m[2] === 'in this browser' ? '이 브라우저' : '이 컴퓨터'}에서 계산.`, 'Results from SIPI 0.1, engine abc1234, calculated in this browser.'],
@@ -1131,12 +1131,12 @@ function expectKo(suffix) {
 }
 // The tolerance rule of the refined-check advice (search-advice.js).
 function adviceRuleKo(rule) {
-  let m = /^This template searches to half the tolerance, so a tolerance of at least 2 × shift ≈ (\S+) Ω guarantees the refined check at this shift\.$/.exec(rule);
-  if (m) return `이 템플릿은 허용오차의 절반까지 찾으므로, 허용오차가 2 × 차이 ≈ ${m[1]} Ω 이상이면 이 차이에서 세분 확인을 보장합니다.`;
+  let m = /^The search stops at half the tolerance, so a tolerance of at least 2 × shift ≈ (\S+) Ω guarantees the refined check at this shift\.$/.exec(rule);
+  if (m) return `찾기는 허용오차의 절반에서 멈추므로, 허용오차가 2 × 차이 ≈ ${m[1]} Ω 이상이면 이 차이에서 세분 확인을 보장합니다.`;
   m = /^With search tolerance (\S+) Ω, a tolerance of at least search tolerance \+ shift ≈ (\S+) Ω guarantees the refined check at this shift\.$/.exec(rule);
   if (m) return `찾기 허용오차 ${m[1]} Ω에서는 허용오차가 찾기 허용오차 + 차이 ≈ ${m[2]} Ω 이상이면 이 차이에서 세분 확인을 보장합니다.`;
-  m = /^This template searches to the full tolerance, so no tolerance guarantees the refined check; for reference, residual \+ shift ≈ (\S+) Ω would have accepted this width\.$/.exec(rule);
-  if (m) return `이 템플릿은 허용오차 전체까지 찾으므로 어떤 허용오차도 세분 확인을 보장하지 않습니다. 참고값으로, 잔차 + 차이 ≈ ${m[1]} Ω이면 이 선폭을 받아들였을 것입니다.`;
+  m = /^The saved search tolerance of this design equals its tolerance, so no tolerance guarantees the refined check; for reference, residual \+ shift ≈ (\S+) Ω would have accepted this width\.$/.exec(rule);
+  if (m) return `이 설계에 저장된 찾기 허용오차가 허용오차와 같아서 어떤 허용오차도 세분 확인을 보장하지 않습니다. 참고값으로, 잔차 + 차이 ≈ ${m[1]} Ω이면 이 선폭을 받아들였을 것입니다.`;
   return rule;
 }
 // An engine message the dictionary does not know: the original words, then a Korean note.
