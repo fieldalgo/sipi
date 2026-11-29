@@ -1,6 +1,6 @@
 # Multiline propagation-constant extraction (experimental)
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/multiline.md)
+[한국어](../../locales/ko/pages/packages/sipi/multiline.md)
 
 [Uniform-line networks](network.md) · [Touchstone input](touchstone.md)
 
