@@ -1,5 +1,8 @@
 # Changelog
 
+- Tools: `tools/width_search/drift.py` measures, for each workbench form template at the catalog starting values, the impedance on the default mesh, on the width search's mesh and on its refined check mesh, at the starting width and both search bounds. It records the refinement drift and the mesh points, or the stage that reached the point limit. Measurement only; no engine code changes.
+  도구: `tools/width_search/drift.py`가 workbench 양식 템플릿마다 카탈로그 시작값에서 기본 메시·선폭 찾기 메시·세분 확인 메시의 임피던스를 시작 선폭과 찾기 범위 양 끝에서 잽니다. 세분 차이와 메시 점 수, 또는 점 한도에 닿은 단계를 기록합니다. 측정 전용이며 엔진 코드는 바뀌지 않습니다.
+
 - Docs: the default-mesh and corner mesh control pages (EN/KO) and the `CrossSection.mesh` docstring give the default-mesh error an independent comparison measured across the templates: always low, zero-thickness conductors about −0.1 to −0.53 %, 35 µm traces −0.12 to −0.24 %. The option `corner_size = edge_size / 4` gave −0.06 to −0.22 % for a median 1.27 times the nodes and 1.6 times the run time, which is why it is not the default. Defaults, recorded values and tolerances are unchanged.
   문서: default-mesh와 모서리 메시 제어 문서(영·한), `CrossSection.mesh` docstring에 독립 비교가 템플릿 전반에서 잰 기본 메시 오차를 적습니다: 항상 낮은 쪽이며 두께 0 도체 약 −0.1~−0.53 %, 35 µm 트레이스 −0.12~−0.24 %. 선택 옵션 `corner_size = edge_size / 4`는 −0.06~−0.22 %였고 절점 수 중앙값 1.27배, 실행 시간 중앙값 1.6배가 들어 기본값으로 정하지 않았습니다. 기본값·기록값·허용오차는 그대로입니다.
 
