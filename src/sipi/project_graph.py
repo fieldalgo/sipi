@@ -29,14 +29,14 @@ through the existing ``SavedExecutionRequest``, so receipts and request IDs
 are those of the hand-written nested document. This module is not exported
 from the package top level and its interface may change.
 """
-from collections.abc import Mapping
+from collections.abc import Mapping, MutableMapping
 from dataclasses import dataclass, field
 import hashlib
 import json
 
 import numpy as np
 
-from ._validation import _integer, _json_copy, _keys
+from ._validation import _float, _integer, _json_copy, _keys, _reject_number, _unique_object
 from .execution import _load, saved_schemas
 from .execution_record import (SavedExecutionRecord, _artifact_declaration, _canonical, _matches, _RUN)
 from .execution_request import SavedExecutionRequest
@@ -253,17 +253,43 @@ class ProjectGraph:
     computed once per graph. A node that consumes results (directly or through
     an inlined definition) is resolved per call from the ``results`` and
     ``artifacts`` given: the upstream's current result is the one passed on.
+
+    ``source_texts`` optionally maps node IDs to the original JSON text of
+    their documents. The size of such a node is the size of that text, and a
+    node without references is read and requested from it, so an input that
+    was admitted as written stays admitted when its canonical form is larger
+    (as ``SavedExecutionRequest`` treats its source text). ``shared`` is an
+    optional mutable mapping that several graphs may share (for example the
+    design variants of one project): it keeps normalized documents, requests
+    and exported results, which depend only on their inputs. Neither changes
+    a resolved document, a hash or a request ID.
     """
     __slots__ = ('_documents', '_controls', '_references', '_order', '_holds', '_resolved', '_hash_cache',
-                 '_closure', '_exports', '_held', '_contexts')
+                 '_closure', '_exports', '_held', '_contexts', '_sources', '_shared', '_above')
 
-    def __init__(self, nodes, *, controls=None, max_graph_bytes=_DEFAULT_GRAPH_BYTES):
+    def __init__(self, nodes, *, controls=None, max_graph_bytes=_DEFAULT_GRAPH_BYTES, source_texts=None,
+                 shared=None):
         limit = _integer('max_graph_bytes', max_graph_bytes, 1, _MAX_GRAPH_BYTES)
         if not isinstance(nodes, Mapping) or not 1 <= len(nodes) <= _MAX_NODES:
             raise ValueError(f'a project graph needs 1..{_MAX_NODES} nodes')
         # Canonical key order: reference rows, and so hashes, never follow input key order.
         documents = json.loads(_canonical({node: _node_document(node, document) for node, document in nodes.items()}))
-        size = len(_canonical(documents).encode('utf-8'))
+        sources = {} if source_texts is None else source_texts
+        if not isinstance(sources, Mapping) or any(node not in documents for node in sources):
+            raise ValueError('source_texts must map existing node IDs')
+        sources = dict(sources)
+        for node, text in sources.items():
+            if not isinstance(text, str):
+                raise ValueError(f'node {node}: source text must be JSON text')
+            parsed = json.loads(text, object_pairs_hook=_unique_object, parse_constant=_reject_number,
+                                parse_float=_float)
+            if _canonical(parsed) != _canonical(documents[node]):
+                raise ValueError(f'node {node}: source text is not the text of its document')
+        if shared is not None and not isinstance(shared, MutableMapping):
+            raise ValueError('shared must be a mutable mapping')
+        size = len(_canonical(documents).encode('utf-8')) + sum(
+            len(text.encode('utf-8')) - len(_canonical(documents[node]).encode('utf-8'))
+            for node, text in sources.items())
         if size > limit:
             raise ValueError(f'project graph nodes take {size} canonical bytes, more than max_graph_bytes {limit}')
         controls = {} if controls is None else controls
@@ -271,6 +297,11 @@ class ProjectGraph:
             raise ValueError('controls must map existing node IDs')
         merged = {node: _controls(node, controls.get(node)) for node in documents}
         for node, document in documents.items():
+            if node in sources:
+                own = len(sources[node].encode('utf-8'))
+                if own > merged[node]['max_input_bytes']:
+                    raise ValueError(f'node {node}: source text of {own} bytes exceeds its max_input_bytes')
+                continue
             own = len(_canonical(document).encode('utf-8'))
             if own > merged[node]['max_input_bytes']:
                 raise ValueError(f'node {node}: document of {own} canonical bytes exceeds its max_input_bytes')
@@ -293,7 +324,9 @@ class ProjectGraph:
                 *(closure[t] for _, t, mode in refs[node] if mode == 'definition'))))
         for name, value in (('_documents', documents), ('_controls', merged), ('_references', refs),
                             ('_order', order), ('_holds', holds), ('_resolved', {}), ('_hash_cache', {}),
-                            ('_closure', closure), ('_exports', {}), ('_held', {}), ('_contexts', [])):
+                            ('_closure', closure), ('_exports', {}), ('_held', {}), ('_contexts', []),
+                            ('_sources', {node: text for node, text in sources.items() if not refs[node]}),
+                            ('_shared', shared), ('_above', {})):
             object.__setattr__(self, name, value)
 
     def __setattr__(self, name, value):
@@ -349,6 +382,10 @@ class ProjectGraph:
         """Whether the node, or a definition it inlines, holds a result reference."""
         return self._holds[self._known(node)]
 
+    def consumed_nodes(self, node):
+        """The nodes whose results one run of ``node`` consumes, through inlined definitions too."""
+        return self._closure[self._known(node)]
+
     def downstream(self, node):
         """Every node that depends on ``node`` through any reference, in order."""
         reached = {self._known(node)}
@@ -362,7 +399,19 @@ class ProjectGraph:
             raise ValueError(f'unknown node {node!r}')
         return node
 
-    def _context(self, node, results, artifacts):
+    def _upstream(self, node):
+        """The node and every node it references, directly or not."""
+        if node not in self._above:
+            reached, stack = {node}, [node]
+            while stack:
+                for _, target, _ in self._references[stack.pop()]:
+                    if target not in reached:
+                        reached.add(target)
+                        stack.append(target)
+            self._above[node] = frozenset(reached)
+        return self._above[node]
+
+    def _context(self, node, results, artifacts, *, own=False):
         if node is not None and self._holds[node] and artifacts is None:
             raise ValueError(f'node {node} consumes results: pass the bound results and the current artifacts')
         results = tuple(results)
@@ -374,6 +423,9 @@ class ProjectGraph:
             if (kept_artifacts == context.artifacts and len(kept_results) == len(results)
                     and all(a is b for a, b in zip(kept_results, results))):
                 return kept
+        if own:  # one node's question: only the node and its upstreams are examined, and nothing is kept
+            self._statuses(context, self._upstream(node))
+            return context
         self._statuses(context)
         self._contexts.append((results, context.artifacts, context))
         del self._contexts[:-_CONTEXTS]
@@ -384,8 +436,23 @@ class ProjectGraph:
         bound, status = context.selected[target], context.status[target]
         key = (target, status.definition_sha256, bound.request_id, bound._run_id, bound._network_sha256)
         if key not in self._exports:
-            self._exports[key] = json.dumps(_result_network(target, status, bound), ensure_ascii=False)
+            shared = None if self._shared is None else self._shared.get(('export',) + key)
+            if shared is None:
+                shared = json.dumps(_result_network(target, status, bound), ensure_ascii=False)
+                if self._shared is not None:
+                    self._shared[('export',) + key] = shared
+            self._exports[key] = shared
         return key, self._exports[key]
+
+    def _normalize(self, text, limit):
+        """The reader's normalized text of ``text``; kept in ``shared`` when given."""
+        if self._shared is None:
+            return _load(text, limit).dumps()
+        key = ('normalized', text, limit)
+        out = self._shared.get(key)
+        if out is None:
+            out = self._shared[key] = _load(text, limit).dumps()
+        return out
 
     # -- resolution and identity ------------------------------------------
     def resolve(self, node, results=(), *, artifacts=None):
@@ -405,9 +472,12 @@ class ProjectGraph:
             if node not in self._resolved:
                 for _, target, _ in self._references[node]:
                     self._text(target, context)
-                document = _walk(self._documents[node], lambda ref, path: json.loads(self._resolved[ref['node']]))
-                self._resolved[node] = _load(json.dumps(document, ensure_ascii=False, allow_nan=False),
-                                             self._controls[node]['max_input_bytes']).dumps()
+                if node in self._sources:
+                    text = self._sources[node]
+                else:
+                    document = _walk(self._documents[node], lambda ref, path: json.loads(self._resolved[ref['node']]))
+                    text = json.dumps(document, ensure_ascii=False, allow_nan=False)
+                self._resolved[node] = self._normalize(text, self._controls[node]['max_input_bytes'])
             return self._resolved[node], ()
         if node in context.texts:
             return context.texts[node]
@@ -442,8 +512,8 @@ class ProjectGraph:
         document = _walk(self._documents[node], inline)
         context.used[node] = tuple(dict.fromkeys(used))
         try:
-            text = _load(json.dumps(document, ensure_ascii=False, allow_nan=False),
-                         self._controls[node]['max_input_bytes']).dumps()
+            text = self._normalize(json.dumps(document, ensure_ascii=False, allow_nan=False),
+                                   self._controls[node]['max_input_bytes'])
         except ValueError as error:
             grids = '; '.join(self._describe(target, context) for target in context.used[node])
             refused = ValueError(f'node {node}: the document with the upstream result of {grids} was refused: '
@@ -473,16 +543,27 @@ class ProjectGraph:
 
     def _request(self, node, context):
         text = self._text(node, context)[0]
-        if not self._holds[node]:
-            return self._new_request(node, text)
-        key = ('request', node, text)  # requests of consumers are kept with their texts
+        key = ('request', node, text)  # requests are kept with their texts
         if key not in self._held:
             self._held[key] = self._new_request(node, text)
         return self._held[key]
 
     def _new_request(self, node, text):
         controls = self._controls[node]
-        return SavedExecutionRequest(text, **dict(controls, diagnostics=tuple(controls['diagnostics'])))
+        text = self._sources.get(node, text)  # a node without references runs from its text as written
+        if self._shared is None:
+            return SavedExecutionRequest(text, **dict(controls, diagnostics=tuple(controls['diagnostics'])))
+        key = ('request', text, _canonical(controls))
+        out = self._shared.get(key)
+        if out is None:
+            out = self._shared[key] = SavedExecutionRequest(
+                text, **dict(controls, diagnostics=tuple(controls['diagnostics'])))
+        return out
+
+    def input_sha256(self, node, results=(), *, artifacts=None):
+        """SHA-256 of the node's resolved, normalized document: its request's ``input_sha256``."""
+        context = self._context(self._known(node), results, artifacts)
+        return _sha256(self._text(node, context)[0])
 
     def definition_sha256(self, node, results=(), *, artifacts=None):
         """Merkle identity of a node's definition, or None when it is not yet known.
@@ -535,7 +616,7 @@ class ProjectGraph:
         """Bind a record run for the node's current resolved request."""
         if not isinstance(record, SavedExecutionRecord):
             raise ValueError('record must be a SavedExecutionRecord')
-        context = self._context(self._known(node), results, artifacts)
+        context = self._context(self._known(node), results, artifacts, own=True)
         if self._holds[node] and context.status[node].definition_sha256 is None:
             raise ValueError(f'node {node}: an upstream whose result it consumes has no current result')
         expected = self._request(node, context).to_dict()
@@ -562,9 +643,11 @@ class ProjectGraph:
             raise ValueError('status needs the declared artifacts of the engine in use')
         return dict(self._context(None, results, artifacts).status)
 
-    def _statuses(self, context):
+    def _statuses(self, context, only=None):
         hashes = self._hashes()
         for node in self._order:
+            if only is not None and node not in only:
+                continue
             bound = context.by_node.get(node, [])
             if self._holds[node]:
                 try:
