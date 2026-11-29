@@ -98,11 +98,17 @@ test('the session reports the wrapped engine lifecycle for status messages', () 
   assert.equal(new EngineSession({}).released, null);
 });
 
-test('an eye analysis is heavy and is saved for a computer as sipi-eye.json', async () => {
-  assert.equal(costClass({action: 'eye-run', text: '{}'}), 'heavy');
-  assert.equal(costClass({action: 'saved-analyze', text: JSON.stringify({schema: 'sipi.eye/1'})}), 'heavy');
+test('eye analyses are heavy when large or field-solving; heavy ones are saved as sipi-eye.json', async () => {
+  const eye = (pattern, spu = 16, stat = {voltage_bins: 256, isi_oversample: 16}, kind = 'touchstone') =>
+    JSON.stringify({schema: 'sipi.eye/1', network: {kind}, signal: {samples_per_ui: spu, pattern}, analysis: {statistical_eye: stat}});
+  assert.equal(costClass({action: 'eye-run', text: eye({kind: 'prbs', order: 7, bits: null})}), 'light', 'PRBS7 at 16 samples/UI runs on a phone');
+  assert.equal(costClass({action: 'eye-run', text: eye({kind: 'prbs', order: 15, bits: null})}), 'heavy', '32767 bits x 16 samples');
+  assert.equal(costClass({action: 'eye-run', text: eye({kind: 'bits', bits: '0110'}, 64, {voltage_bins: 1024, isi_oversample: 64})}), 'heavy', 'statistical grid');
+  assert.equal(costClass({action: 'eye-run', text: eye({kind: 'prbs', order: 7, bits: null}, 16, null, 'transmission-line')}), 'heavy', 'field solves');
+  assert.equal(costClass({action: 'saved-analyze', text: eye({kind: 'prbs', order: 15, bits: null})}), 'heavy');
   for (const action of ['eye-document', 'eye-open', 'comparison-run', 'network-group-delay']) assert.equal(costClass({action}), 'light', action);
+  const heavy = eye({kind: 'prbs', order: 15, bits: null});
   const session = new EngineSession({run: async () => assert.fail('a refused request must not reach the engine')}, {runtime: 'browser', constrained: true});
-  await assert.rejects(session.run({action: 'eye-run', text: '{"schema":"sipi.eye/1"}'}), HandoffRequired);
-  assert.deepEqual(await session.handoffDocument({action: 'eye-run', text: '{"schema":"sipi.eye/1"}'}), {name: 'sipi-eye.json', text: '{"schema":"sipi.eye/1"}'});
+  await assert.rejects(session.run({action: 'eye-run', text: heavy}), HandoffRequired);
+  assert.deepEqual(await session.handoffDocument({action: 'eye-run', text: heavy}), {name: 'sipi-eye.json', text: heavy});
 });
