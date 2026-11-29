@@ -162,20 +162,25 @@ try {
   await click('#eye-run'); await settled(/Eye calculated/, 'options off');
   assert.equal(await q('#eye-mask-box', 'el.hidden'), true); assert.equal(await q('#eye-search-box', 'el.hidden'), true);
 
-  // 2d. Aggressors: one synchronous and one asynchronous; an unsupported combination is refused
-  // by the engine in its own words (the page does not block it).
+  // 2d. Aggressors: one synchronous and one asynchronous. A search with aggressors runs; edge
+  // jitter with a synchronous aggressor whose symbols do not divide the victim's is refused by
+  // the engine in its own words (the page does not block it).
   await click('#eye-aggr-add'); await click('#eye-aggr-add');
   assert.equal(await cdp.evaluate(`document.querySelectorAll('#eye-aggr-rows .cmp-row').length`), 2);
-  assert.equal(await cdp.evaluate(`document.querySelector('#eye-aggr-rows .cmp-row input:nth-of-type(1)') && document.querySelectorAll('#eye-aggr-rows .cmp-row')[0].querySelectorAll('input')[1].value`), 'near:p=0.5, near:n=-0.5', 'the victim drive is the default');
+  assert.equal(await cdp.evaluate(`document.querySelectorAll('#eye-aggr-rows .cmp-row')[0].querySelectorAll('input')[1].value`), 'near:p=0.5, near:n=-0.5', 'the victim drive is the default');
   await cdp.evaluate(`(() => { const row = document.querySelectorAll('#eye-aggr-rows .cmp-row')[1]; const inputs = [...row.querySelectorAll('input')];
     const rate = inputs.at(-1); rate.value = '12.5'; rate.dispatchEvent(new Event('input')); const offset = inputs.at(-3); offset.value = '0.37'; offset.dispatchEvent(new Event('input')); return true; })()`);
   await click('#eye-run'); await settled(/Eye calculated/, 'aggressors');
   const withAggressors = await cdp.evaluate(`document.querySelectorAll('#eye-metrics td')[0].textContent`);
-  await set('#eye-search', true, 'change'); await set('#eye-search-ffe', '0, 1 | 1');
+  await set('#eye-search', true, 'change'); await set('#eye-search-ffe', '0, 1 | 1\n-0.1, 0.9 | 1');
+  await click('#eye-run'); await settled(/Eye calculated/, 'search with aggressors');
+  assert.equal(await cdp.evaluate(`document.querySelectorAll('#eye-search-rows tr').length`), 2);
+  await set('#eye-search', false, 'change');
+  await set('#eye-edge', true, 'change');            // the default synchronous aggressor is PRBS9 (511), the victim PRBS7 (127)
   await click('#eye-run');
   await until(() => q('#eye-status', "el.classList.contains('error')"), 'refused combination');
-  assert.match(await text('eye-status'), /^equalization_search with aggressors is not supported yet/);
-  await set('#eye-search', false, 'change');
+  assert.match(await text('eye-status'), /must divide the victim pattern/);
+  await set('#eye-edge', false, 'change');
   while (await cdp.evaluate(`document.querySelectorAll('#eye-aggr-rows button').length`)) await cdp.evaluate(`document.querySelector('#eye-aggr-rows button').click() || true`);
   await click('#eye-run'); await settled(/Eye calculated/, 'aggressors removed');
   assert.notEqual(await cdp.evaluate(`document.querySelectorAll('#eye-metrics td')[0].textContent`), withAggressors, 'crosstalk changed the eye');
