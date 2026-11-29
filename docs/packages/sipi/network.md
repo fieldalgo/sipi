@@ -131,6 +131,8 @@ For layer-dependent dispersive extraction, see [dielectric models](https://githu
 
 [Touchstone input and explicit measured-network comparison](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/touchstone.md) are available through a separate API.
 
+[Multiline propagation-constant extraction](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/multiline.md) (experimental) gives gamma, eps_eff and attenuation from lines of different length.
+
 [Terminated networks and frequency NEXT/FEXT](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/termination.md) accept explicit source/load impedances.
 
 
