@@ -419,3 +419,6 @@ __all__ += ["assess_corner_fem_shape_line_resolution", "CornerFEMShapeResolution
 
 from .group_delay import GroupDelay, group_delay
 __all__ += ["GroupDelay", "group_delay"]
+
+from .network_repair import NetworkDiagnosis, NetworkRepair, diagnose_network, repair_network
+__all__ += ["NetworkDiagnosis", "NetworkRepair", "diagnose_network", "repair_network"]
