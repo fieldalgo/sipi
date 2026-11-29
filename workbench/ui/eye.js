@@ -322,7 +322,7 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
         <label>Mask shape<select id="eye-mask-kind"><option value="hexagon">Hexagon</option><option value="polygon">Polygon</option></select></label>
         ${field('Mask width · UI', 'eye-mask-w')}${field('Mask height · mV', 'eye-mask-h')}${field('Mask flat top · UI', 'eye-mask-flat')}
         ${field('Mask points · UI, mV; …', 'eye-mask-points')}${field('Mask centre from the main cursor · UI', 'eye-mask-centre')}</div>
-      <p class="hint">The mask is centred at that phase from the main cursor and at the eye's level midpoint, and applied to every eye; the engine counts bit-eye samples inside it and reports the margin. A polygon must be convex and contain its centre.</p>
+      <p class="hint">The mask is centred at that phase from the main cursor and at the eye's level midpoint, and applied to every eye; the engine counts bit-eye samples inside it and reports the margin. A polygon may be non-convex but must be simple (no crossing edges) and contain its centre.</p>
       <div class="fields"><label><span><input id="eye-search" type="checkbox"> Equalization search</span></label>${field('CTLE DC gains · dB', 'eye-search-gains', 'placeholder="-9, -6, -3, 0"')}
         <label>FFE candidates<textarea id="eye-search-ffe" rows="3" autocomplete="off" spellcheck="false"></textarea></label>
         <label>Objective<select id="eye-search-objective"><option value="peak-distortion">Peak distortion</option><option value="statistical">Statistical eye</option></select></label></div>
