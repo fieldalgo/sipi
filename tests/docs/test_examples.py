@@ -1,6 +1,6 @@
 # Copyright 2026 Yongha Kim (FieldAlgo)
 # SPDX-License-Identifier: Apache-2.0
-"""Run the Python examples of README.md and docs/ (English and Korean).
+"""Run the Python examples of README.md and docs/ (English and Korean) and examples/sipi.
 
 Every fenced ``python``/``py`` block is run. The blocks of one page run in order in one
 namespace, in a fresh temporary working directory, so a later block may use the names of an
@@ -11,9 +11,12 @@ earlier one. A block is left out only when the line just before its fence is the
 which Markdown does not render. A Korean page whose runnable blocks are the same code as its
 English page, in the same order, is not run again: the identical code is already run once
 (``test_korean_pages_run_or_match_english`` checks the pairing). The installed-artifact
-runner copies README.md and docs/ beside the tests, so the examples run against the installed
-wheels there; the source suite (``tests/sipi``) does not collect this directory.
+runner copies README.md, docs/ and examples/ beside the tests, so the examples run against the
+installed wheels there; the source suite (``tests/sipi``) does not collect this directory.
+
+Each script of examples/sipi runs as ``__main__`` in its own temporary working directory.
 """
+import runpy
 from pathlib import Path
 import re
 import pytest
@@ -87,8 +90,17 @@ def test_examples_run(page, tmp_path, monkeypatch):
         exec(compile(code, f'{page}:{line}', 'exec'), namespace)
 
 
+SCRIPTS = sorted(path.relative_to(ROOT).as_posix() for path in (ROOT / 'examples/sipi').glob('*.py'))
+
+
+@pytest.mark.parametrize('script', SCRIPTS, ids=SCRIPTS)
+def test_example_scripts_run(script, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    runpy.run_path(str(ROOT / script), run_name='__main__')
+
+
 def test_the_pages_are_found_and_markers_are_well_formed():
-    assert 'README.md' in PAGES and len(PAGES) > 300
+    assert 'README.md' in PAGES and len(PAGES) > 300 and len(SCRIPTS) >= 16
     for page in pages():
         text = (ROOT / page).read_text(encoding='utf-8').splitlines()
         for number, line in enumerate(text):
