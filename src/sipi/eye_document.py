@@ -28,6 +28,8 @@ from .eye_engine import (TimeGrid, terminated_transfer, resample_transfer, gauss
                          impulse_response, pulse_response, network_diagnostics,
                          causality_report, mode_conversion)
 from .eye_edge_jitter import edge_jitter_waveform, waveform_eye, MAX_EXACT_TERMS
+from .eye_engine import TimeResponse
+from .eye_diagram import _async_terms, _async_wave
 from .eye_diagram import (pam4_symbols, prbs, tx_ffe, ctle_spectrum, bit_eye, peak_distortion,
                           statistical_eye, cursors, Aggressor, AsyncAggressor, EyeCancelled, EyeMask,
                           search_equalization, MAX_SEARCH_CANDIDATES, pam4_bit_eye,
@@ -341,12 +343,17 @@ class EyeDocument:
         window = time_domain['window_ui']*spui
         waveform = count*spui if analysis['bit_eye'] is not None else 0
         if 'edge_jitter' in tx:
-            if link['aggressors']:
-                raise ValueError('edge_jitter with aggressors is not supported yet: the exact edge '
-                                 'waveform covers one period of the victim pattern only. Use '
-                                 'edge_jitter without aggressors, or keep the aggressors and '
-                                 'model jitter with statistical_eye rj_ui/dj_ui/sj_ui (sampling '
-                                 'jitter)')
+            for i, item in enumerate(link['aggressors']):
+                if 'bit_rate_bps' in item:
+                    continue            # free-running: evaluated at the victim sample times
+                _, agg_count = _pattern(item['pattern'], f'aggressor {i} pattern')
+                if signal['modulation'] == 'pam4':
+                    agg_count = (agg_count+agg_count % 2*agg_count)//2
+                if count % agg_count:
+                    raise ValueError(
+                        f'edge_jitter with synchronous aggressor {i}: its {agg_count} symbols must '
+                        f'divide the victim pattern\'s {count} so that one victim period is a '
+                        'steady state; repeat or shorten its pattern, or give it bit_rate_bps')
             waveform = count*spui
             if count*(count*spui//2+1) > _EDGE_TERMS:
                 raise ValueError(f'edge_jitter over {count} symbols needs more than '
@@ -502,7 +509,8 @@ class EyeDocument:
         if 'edge_jitter' in data['tx']:
             jitter_eye = self._edge_jitter_eye(data, network, transfer,
                                                shaping_of=lambda g: _shaping(data, g),
-                                               worst=worst, remaining=remaining)
+                                               worst=worst, remaining=remaining,
+                                               aggressors=aggressors)
         return EyeResult(self.dumps(), network, extraction, grid, transfer, resampled, pulse, table,
                          diagnostics, causality, conversion, worst, bit, stat,
                          tuple(item['name'] for item in link['aggressors']), band_edge, jitter_eye,
@@ -544,8 +552,11 @@ class EyeDocument:
             chosen['tx']['ffe'] = dict(taps=list(best.ffe_taps), main=best.ffe_main)
         return result, chosen
 
-    def _edge_jitter_eye(self, data, network, transfer, *, shaping_of, worst, remaining):
-        """Exact transmitted-edge jitter over one pattern period."""
+    def _edge_jitter_eye(self, data, network, transfer, *, shaping_of, worst, remaining,
+                         aggressors=()):
+        """Exact transmitted-edge jitter over one pattern period. Aggressors carry
+        no jitter: synchronous ones are superposed on the same period grid,
+        free-running ones are evaluated at the victim sample times."""
         s, td, e = data['signal'], data['time_domain'], data['tx']['edge_jitter']
         pam4 = s['modulation'] == 'pam4'
         bits = _pattern_bits(s['pattern'])
@@ -572,9 +583,35 @@ class EyeDocument:
         pulse = pulse_response(grid, spectrum)
         if ffe is not None:
             pulse = tx_ffe(pulse, ffe['taps'], ffe['main'])
+        peak = int(np.argmax(pulse.values))
+        spui = grid.samples_per_ui
+        total = wave.values.copy()
+        crosstalk = None
+        link = data['link']
+        for item, agg in zip(link['aggressors'], aggressors):
+            if isinstance(agg, AsyncAggressor):
+                times = (np.arange(n)[None, :]*grid.unit_interval
+                         + (peak+np.arange(-spui, spui))[:, None]*grid.dt)
+                term = _async_wave(_async_terms([agg])[0], times)
+                crosstalk = term if crosstalk is None else crosstalk+term
+                continue
+            h = terminated_transfer(network, drive=item['drive'], observe=link['observe'],
+                                    terminations=link['terminations_ohms'])
+            agg_spectrum = resample_transfer(network.frequency, h.transfer, grid, dc=td['dc'],
+                                             band_taper=td['band_taper']).transfer*shaping_of(grid)
+            agg_bits = _pattern_bits(item['pattern'])
+            agg_index = pam4_symbols(agg_bits) if pam4 else agg_bits.astype(np.int8)
+            agg_symbols = item['swing_v']/2*levels[np.resize(agg_index, n)]
+            if ffe is not None:
+                agg_symbols = sum(w*np.roll(agg_symbols, i-ffe['main'])
+                                  for i, w in enumerate(ffe['taps']))
+            agg_wave = edge_jitter_waveform(grid, agg_spectrum, agg_symbols, None,
+                                            max_seconds=remaining())
+            total += np.roll(agg_wave.values, agg.offset)
+        wave = TimeResponse(grid, wave.time, total, 'waveform')
         weights = worst.dfe_weights
-        eyes = waveform_eye(wave, index, int(np.argmax(pulse.values)),
-                            dfe=(weights, levels) if len(weights) else None)
+        eyes = waveform_eye(wave, index, peak, dfe=(weights, levels) if len(weights) else None,
+                            crosstalk=crosstalk)
         return dict(eyes=eyes, jitter=jitter, symbols=n)
 
 
