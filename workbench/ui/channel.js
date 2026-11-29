@@ -277,11 +277,12 @@ export function mountChannel(root, {transport, crossSection}) {
     const renormalize = $('ch-renorm').checked ? Number($('ch-renorm-value').value) : null;
     run('Updating the view…', async current => {
       const options = {portMap: active.view.network.port_names.length === 4 ? map : null, renormalize};
+      let fallback = false; // the status text may be translated, so the fallback is tracked here
       const next = await transport.run({action: 'network-view', source: active.viewSource, ...(options.portMap ? {port_map: options.portMap} : {}), ...(renormalize ? {renormalize_to: renormalize} : {})})
-        .catch(async error => { if (options.portMap) { say(`${error.message} Showing single-ended S only.`, 'error'); return transport.run({action: 'network-view', source: active.viewSource, ...(renormalize ? {renormalize_to: renormalize} : {})}); } throw error; });
+        .catch(async error => { if (options.portMap) { fallback = true; say(`${error.message} Showing single-ended S only.`, 'error'); return transport.run({action: 'network-view', source: active.viewSource, ...(renormalize ? {renormalize_to: renormalize} : {})}); } throw error; });
       if (!current()) return;
       active.view = next; active.portMap = options.portMap; renderView();
-      if (!/Showing single-ended/.test($('ch-status').textContent)) say('View updated.', 'success');
+      if (!fallback) say('View updated.', 'success');
     });
   };
   for (let i = 0; i < 4; i++) $(`ch-map${i}`).addEventListener('change', reView);
