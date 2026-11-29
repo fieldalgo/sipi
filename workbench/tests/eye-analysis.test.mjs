@@ -4,7 +4,7 @@
 //   node --test workbench/tests/eye-analysis.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {EYE_SCHEMA, linkPreset, dcMode, defaultState, eyeDocument, stateFromDocument, bathtubs, statEye, contourSegments, logBer, LOG_FLOOR, berColor, warningKind, WARNING_GUIDANCE, eyeCost, maskShape, searchBlock, maskOutline} from '../ui/eye.js';
+import {EYE_SCHEMA, linkPreset, dcMode, defaultState, eyeDocument, stateFromDocument, bathtubs, statEye, contourSegments, logBer, LOG_FLOOR, berColor, warningKind, WARNING_GUIDANCE, eyeCost, maskShape, searchBlock, maskOutline, aggressorDoc, aggressorRow} from '../ui/eye.js';
 
 const network = {kind: 'touchstone', text: '# GHz S RI R 50\n1 0 0 1 0 1 0 0 0\n', ports: 2, port_names: ['in', 'out']};
 
@@ -57,11 +57,12 @@ test('refusals before the engine: no channel, no drive, non-numbers, fractions',
 test('a saved document reopens to the same document, aggressors kept', () => {
   const s = defaultState();
   Object.assign(s.rx, {ctle: true, dfe: true}); s.tx.ffe = true; s.signal.prbs_bits = '1000';
-  s.aggressors = [{name: 'x', drive: {in: 1}, pattern: {kind: 'prbs', order: 9, bits: null}, offset_ui: 0.25, swing_v: 0.4}];
+  s.aggressors = [{name: 'x', drive: 'in=1', pattern: 'prbs', order: '9', length: '', bits: '', offset_ui: '0.25', swing_v: '0.4', gbps: ''}];
   const doc = eyeDocument(network, linkPreset(['in', 'out']), s);
   const {link, state} = stateFromDocument(JSON.parse(JSON.stringify(doc)));
   assert.deepEqual(eyeDocument(network, link, state), doc);
   assert.deepEqual(state.aggressors, s.aggressors);
+  assert.deepEqual(doc.link.aggressors, [{name: 'x', drive: {in: 1}, pattern: {kind: 'prbs', order: 9, bits: null}, offset_ui: 0.25, swing_v: 0.4}]);
 });
 
 test('bathtubs are a row and a column of the BER map; the outline follows the target', () => {
@@ -150,4 +151,17 @@ test('eye cost counts search candidates and edge-jitter work', () => {
   assert.equal(eyeCost(search(256)), 'heavy');
   assert.equal(eyeCost({...base, tx: {...base.tx, edge_jitter: {}}}), 'light', 'PRBS7 edge jitter');
   assert.equal(eyeCost({...base, signal: {...base.signal, pattern: {kind: 'prbs', order: 11, bits: null}}, tx: {...base.tx, edge_jitter: {}}}), 'heavy', 'PRBS11 edge jitter');
+});
+
+test('aggressors: synchronous without a bit rate, asynchronous with one; rows round-trip', () => {
+  const sync = aggressorDoc({name: ' near ', drive: 'in=0.5, out=-0.5', pattern: 'prbs', order: '9', length: '1000', bits: '', offset_ui: '0.5', swing_v: '0.4', gbps: ''});
+  assert.deepEqual(sync, {name: 'near', drive: {in: 0.5, out: -0.5}, pattern: {kind: 'prbs', order: 9, bits: 1000}, offset_ui: 0.5, swing_v: 0.4});
+  const async = aggressorDoc({name: 'far', drive: 'in=1', pattern: 'bits', order: '9', length: '', bits: '01 10', offset_ui: '0.37', swing_v: '0.8', gbps: '12.5'});
+  assert.deepEqual(async, {name: 'far', drive: {in: 1}, pattern: {kind: 'bits', bits: '0110'}, offset_ui: 0.37, swing_v: 0.8, bit_rate_bps: 12.5e9});
+  for (const a of [sync, async]) assert.deepEqual(aggressorDoc(aggressorRow(a)), a);
+  assert.throws(() => aggressorDoc({name: 'x', drive: 'in', pattern: 'prbs', order: '9', length: '', offset_ui: '0', swing_v: '1', gbps: ''}), /port=weight/);
+  // Only nested line extractions count as field solves for the device hand-off.
+  const base = eyeDocument(network, linkPreset(['in', 'out']), defaultState());
+  assert.equal(eyeCost({...base, network: {kind: 'network-assembly', document: {network: {kind: 'touchstone'}}}}), 'light');
+  assert.equal(eyeCost({...base, network: {kind: 'network-assembly', document: {network: {kind: 'transmission-line'}}}}), 'heavy');
 });

@@ -157,3 +157,26 @@ def test_the_engine_refuses_inconsistent_masks_and_searches(analysis, message):
     doc['analysis'] = dict(doc['analysis'], **analysis)
     with pytest.raises(ValueError, match=message):
         execute(dict(action='eye-document', document=doc))
+
+
+def test_synchronous_and_asynchronous_aggressors_run_like_the_cli(tmp_path):
+    doc = document()
+    doc['link'] = dict(doc['link'], aggressors=[
+        dict(name='sync', drive={'near:s': .3}, pattern=dict(kind='prbs', order=9, bits=None), offset_ui=.5, swing_v=.4),
+        dict(name='async', drive={'near:s': .2}, pattern=dict(kind='prbs', order=7, bits=None), offset_ui=.37, swing_v=.4, bit_rate_bps=12.5e9)])
+    text, reply = run(doc)
+    execution = reply['receipt']['execution']
+    assert execution['status'] == 'complete', execution.get('error')
+    assert execution['result']['aggressors'] == ['sync', 'async']
+    source, out = tmp_path / 'eye.json', tmp_path / 'r.json'
+    source.write_text(text, encoding='utf-8')
+    assert cli.main(['run', str(source), '--output', str(out)]) == 0
+    assert out.read_text(encoding='utf-8') == reply['receipt_text']
+
+
+def test_unsupported_aggressor_combinations_are_refused_by_the_engine_in_its_own_words():
+    doc = document()
+    doc['link'] = dict(doc['link'], aggressors=[dict(name='a', drive={'near:s': .3}, pattern=dict(kind='prbs', order=7, bits=None), offset_ui=0., swing_v=.4)])
+    doc['analysis'] = dict(doc['analysis'], equalization_search=dict(ctle_dc_gain_db=None, ffe=[dict(taps=[1.], main=0)], objective='peak-distortion'))
+    with pytest.raises(ValueError, match='equalization_search with aggressors is not supported yet'):
+        execute(dict(action='eye-document', document=doc))
