@@ -41,6 +41,7 @@
 | `analysis` | `bit_eye` | `null` 또는 `{"voltage_bins": 2..1024, "block_bits"}` | `bit_eye` |
 | | `statistical_eye` | `null` 또는 `{"target_ber", "noise_sigma_v", "rj_ui", "dj_ui", "sj_ui", "voltage_bins", "isi_oversample"}` | `statistical_eye` |
 | | `mask` | 선택, 쓸 때만 존재: `{"shape": {"kind": "hexagon", "width_ui", "height_v", "flat_ui"} 또는 {"kind": "polygon", "points": [[ui, v], ...]}, "centre_ui"}`, 요청한 모든 눈에 적용 | `EyeMask`, `mask_centre_ui` |
+| | `equalization_search` | 선택, 쓸 때만 존재: `{"ctle_dc_gain_db": [..] 또는 null, "ffe": [{"taps", "main"}, ...] 또는 null, "objective": "peak-distortion" 또는 "statistical"}`. 이득 목록은 `rx.ctle`, 통계 목적은 `statistical_eye`가 필요하고 후보는 최대 256개, 공격자는 아직 불가. 최적 설정이 모든 눈의 CTLE 이득과 FFE를 대신함 | `search_equalization` |
 | `budgets` | `max_waveform_samples` | 최대 2^25, `bits*samples_per_ui`와 `window_ui*samples_per_ui`가 들어가야 함 | |
 | | `max_seconds` | (0, 3600], 비트 블록·통계 위상 사이에서 확인 | `max_seconds` |
 
@@ -94,6 +95,9 @@
   필드)가 있고 비트 아이에 `symbols`·`levels_v`가 더해지며, `statistical_eye`에는
   `ber[eye][phase][voltage]`(문턱별 Gray 부호 비트 오류율), `target_ber`에서의 최적
   위상·높이·폭을 담은 `eyes`, `levels_v`가 있습니다. NRZ 문서와 결과는 바뀌지 않습니다.
+- `analysis.equalization_search`가 있으면 `equalization_search`에 평가 순서대로 모든
+  후보(`ctle_dc_gain_db`, `ffe_taps`, `ffe_main`, `height_v`, `width_ui`)와 다른 눈이 쓴
+  설정의 `best` 번호가 있습니다. 저장 입력은 원래 값을 유지합니다.
 - `analysis.mask`가 있으면 `bit_eye`·`statistical_eye`에 `mask`(NRZ) 또는
   `masks`(PAM4)가 더해집니다: `centre_phase_ui`, `centre_v`, `violations`(통계 아이는
   `null`), `margin_v`, `passed`.

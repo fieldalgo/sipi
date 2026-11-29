@@ -434,3 +434,33 @@ def test_mask_document_matches_engine(modulation):
         broken['analysis']['mask']['shape'] = bad
         with pytest.raises(ValueError):
             EyeDocument(network(), **broken)
+
+
+def test_equalization_search_document_applies_the_best_setting():
+    data = fields()
+    data['analysis'] = dict(data['analysis'], equalization_search=dict(
+        ctle_dc_gain_db=[-6., -3., 0.], ffe=[dict(taps=[1.], main=0), dict(taps=[1., -.1], main=0),
+                                            dict(taps=[1., -.2], main=0)],
+        objective='peak-distortion'))
+    doc = EyeDocument(network(), **data)
+    assert normalize_saved(doc.dumps()) == doc.dumps()
+    r = execute_saved(doc.dumps())['result']
+    q = r['equalization_search']
+    heights = [c['height_v'] for c in q['candidates']]
+    assert len(heights) == 9 and q['best'] == int(np.argmax(heights))
+    best = q['candidates'][q['best']]
+    assert r['peak_distortion']['height_v'] == best['height_v']
+    # The final eyes equal a document with the chosen setting written in.
+    fixed = fields(tx=dict(fields()['tx'], ffe=dict(taps=best['ffe_taps'], main=best['ffe_main'])),
+                   rx=dict(fields()['rx'], ctle=dict(fields()['rx']['ctle'],
+                                                     dc_gain_db=best['ctle_dc_gain_db'])))
+    direct = execute_saved(EyeDocument(network(), **fixed).dumps())['result']
+    assert direct['bit_eye']['heights_v'] == r['bit_eye']['heights_v']
+    assert direct['statistical_eye']['ber'] == r['statistical_eye']['ber']
+    assert 'equalization_search' not in direct
+    for change in (dict(objective='best'), dict(ctle_dc_gain_db=[]),
+                   dict(ffe=[dict(taps=[1.], main=0)]*300)):
+        broken = copy.deepcopy(data)
+        broken['analysis']['equalization_search'].update(change)
+        with pytest.raises(ValueError):
+            EyeDocument(network(), **broken)

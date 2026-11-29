@@ -34,7 +34,8 @@ __all__ = ['prbs', 'Cursors', 'cursors', 'Aggressor', 'tx_ffe', 'ctle_spectrum',
            'StatisticalEye', 'statistical_eye', 'EyeCancelled', 'pam4_symbols', 'pam4_levels',
            'Pam4BitEye', 'pam4_bit_eye', 'Pam4PeakDistortion', 'pam4_peak_distortion',
            'EyeOpening', 'Pam4StatisticalEye', 'pam4_statistical_eye', 'AsyncAggressor',
-           'EyeMask', 'MaskResult',
+           'EyeMask', 'MaskResult', 'EqualizationCandidate', 'EqualizationSearch',
+           'search_equalization', 'MAX_SEARCH_CANDIDATES',
            'MAX_SAMPLES_PER_UI', 'MAX_BITS', 'MAX_POST_CURSORS', 'MAX_VOLTAGE_BINS',
            'DEFAULT_MAX_SECONDS']
 
@@ -43,6 +44,7 @@ MAX_BITS = 2**20
 MAX_POST_CURSORS = 1000
 MAX_VOLTAGE_BINS = 1024
 DEFAULT_MAX_SECONDS = 30.
+MAX_SEARCH_CANDIDATES = 256
 
 # ITU-T O.150 generators x^p + x^q + 1: out[n] = out[n-p] xor out[n-q].
 _PRBS = {7: 6, 9: 5, 11: 9, 15: 14, 20: 3, 23: 18, 31: 28}
@@ -951,3 +953,88 @@ def pam4_statistical_eye(pulse: TimeResponse, *, amplitude=1., inner_level=1/3, 
     return Pam4StatisticalEye(_readonly(np.arange(-spui, spui)/spui), _readonly(voltage),
                               _readonly(maps), target, tuple(openings), _readonly(weights),
                               _readonly(levels*_scalar('amplitude', amplitude)), checked)
+
+
+@dataclass(frozen=True)
+class EqualizationCandidate:
+    """One evaluated setting: CTLE DC gain [dB] (None when no CTLE is
+    searched), FFE taps and main index, the objective height [V] and width
+    [UI] (for PAM4 the smallest eye)."""
+    ctle_dc_gain_db: float | None
+    ffe_taps: tuple[float, ...]
+    ffe_main: int
+    height: float
+    width: float
+
+
+@dataclass(frozen=True)
+class EqualizationSearch:
+    """All candidates in evaluation order and the index of the best one."""
+    objective: str
+    candidates: tuple[EqualizationCandidate, ...]
+    best: int
+
+    @property
+    def best_candidate(self):
+        return self.candidates[self.best]
+
+
+def search_equalization(make_pulse: Callable[[float | None], TimeResponse], *,
+                        ctle_dc_gains_db=(None,), ffe=(((1.,), 0),), objective='peak-distortion',
+                        modulation='nrz', inner_level=1/3, amplitude=1., dfe_taps=0,
+                        aggressors=(), post_cursors=None, statistical=None,
+                        max_candidates=MAX_SEARCH_CANDIDATES, max_seconds=DEFAULT_MAX_SECONDS,
+                        should_stop: Callable[[], bool] | None = None) -> EqualizationSearch:
+    """Deterministic grid search for the equalization with the tallest eye.
+
+    ``make_pulse(gain_db)`` returns the received pulse (before FFE) with the
+    CTLE at ``gain_db`` (None: the caller's fixed receiver); every FFE
+    candidate ``(taps, main)`` is applied with ``tx_ffe``. Candidates run CTLE
+    gains in the outer loop and FFE settings in the inner loop, in the given
+    order; the first of equal heights wins. ``objective`` is
+    'peak-distortion' (worst-case height) or 'statistical' (height at the
+    target BER, with ``statistical`` holding the statistical_eye keywords:
+    noise_sigma, rj, dj, sj, voltage_bins, isi_oversample, target_ber).
+    Width breaks no ties. Aggressor pulses are not re-equalized here.
+    """
+    if objective not in ('peak-distortion', 'statistical'):
+        raise ValueError("objective must be 'peak-distortion' or 'statistical'")
+    if modulation not in ('nrz', 'pam4'):
+        raise ValueError('modulation must be nrz or pam4')
+    gains = list(ctle_dc_gains_db)
+    settings = [(tuple(float(x) for x in _real('ffe taps', taps)), int(main)) for taps, main in ffe]
+    count = len(gains)*len(settings)
+    if not count or count > min(_integer('max_candidates', max_candidates, 1),
+                                MAX_SEARCH_CANDIDATES):
+        raise ValueError(f'the search needs 1..{min(max_candidates, MAX_SEARCH_CANDIDATES)} '
+                         f'candidates, not {count}')
+    if objective == 'statistical' and not isinstance(statistical, dict):
+        raise ValueError('the statistical objective needs statistical keywords')
+    check = _clock(max_seconds, should_stop)
+    common = dict(amplitude=amplitude, dfe_taps=dfe_taps, aggressors=aggressors,
+                  post_cursors=post_cursors)
+    if modulation == 'pam4':
+        common['inner_level'] = inner_level
+    rows = []
+    for gain in gains:
+        base = make_pulse(gain)
+        for taps, main in settings:
+            check()
+            pulse = tx_ffe(base, taps, main)
+            if objective == 'peak-distortion':
+                if modulation == 'pam4':
+                    worst = min(pam4_peak_distortion(pulse, **common).eyes, key=lambda m: m.height)
+                else:
+                    worst = peak_distortion(pulse, **common).metrics
+                height, width = worst.height, worst.width
+            else:
+                if modulation == 'pam4':
+                    eye = min(pam4_statistical_eye(pulse, **statistical, **common).eyes,
+                              key=lambda o: o.height)
+                else:
+                    eye = statistical_eye(pulse, **statistical, **common)
+                height, width = eye.height, eye.width
+            rows.append(EqualizationCandidate(None if gain is None else float(gain), taps, main,
+                                              float(height), float(width)))
+    best = max(range(len(rows)), key=lambda i: (rows[i].height, -i))
+    return EqualizationSearch(objective, tuple(rows), best)
