@@ -1,0 +1,1178 @@
+{
+ "schema": "sipi.refined-root-study/1",
+ "records": [
+  {
+   "template": "asymmetric_coupled_conformal_coated_grounded_coplanar",
+   "target": 102.56514045603485,
+   "tolerance": 0.1,
+   "search_tolerance": 0.05,
+   "check": {
+    "status": "failed",
+    "error": "refined mesh misses target; tighten mesh settings and rerun",
+    "evaluations": 12,
+    "stage": null,
+    "seconds": 111.5
+   },
+   "root": {
+    "status": "complete",
+    "width": 0.0003005401666358769,
+    "impedance": 102.38789380747775,
+    "refined_impedance": 102.55835350645407,
+    "refined_error": 0.006786949580785517,
+    "evaluations": 14,
+    "root_steps": 1,
+    "basis": "refined",
+    "search_width": 0.0002982421875,
+    "seconds": 150.5
+   },
+   "finer": {
+    "status": "MeshSizeLimitError",
+    "error_text": "more than 300000 points; check sizes / min_angle. SIPI: far_size 4.167e-05 m is small for this 0.016 m x 0.00822 m box ("
+   },
+   "group": "refine miss"
+  },
+  {
+   "template": "asymmetric_coupled_conformal_coated_microstrip",
+   "target": 104.4917427775591,
+   "tolerance": 0.1,
+   "search_tolerance": 0.05,
+   "check": {
+    "status": "failed",
+    "error": "refined mesh misses target; tighten mesh settings and rerun",
+    "evaluations": 10,
+    "stage": null,
+    "seconds": 58.2
+   },
+   "root": {
+    "status": "complete",
+    "width": 0.0003009800765387435,
+    "impedance": 104.36062998375124,
+    "refined_impedance": 104.49291589376496,
+    "refined_error": 0.0011731162058623568,
+    "evaluations": 12,
+    "root_steps": 1,
+    "basis": "refined",
+    "search_width": 0.00029921875,
+    "seconds": 83.7
+   },
+   "finer": {
+    "status": "MeshSizeLimitError",
+    "error_text": "more than 300000 points; check sizes / min_angle. SIPI: far_size 4.167e-05 m is small for this 0.016 m x 0.00822 m box ("
+   },
+   "group": "refine miss"
+  },
+  {
+   "template": "asymmetric_coupled_conformal_coated_unbacked_coplanar",
+   "target": 126.7404997821246,
+   "tolerance": 0.1,
+   "search_tolerance": 0.05,
+   "check": {
+    "status": "failed",
+    "error": "refined mesh misses target; tighten mesh settings and rerun",
+    "evaluations": 11,
+    "stage": null,
+    "seconds": 108.5
+   },
+   "root": {
+    "status": "complete",
+    "width": 0.000301318624107388,
+    "impedance": 126.49388241150115,
+    "refined_impedance": 126.739880765701,
+    "refined_error": 0.0006190164235988505,
+    "evaluations": 13,
+    "root_steps": 1,
+    "basis": "refined",
+    "search_width": 0.000297265625,
+    "seconds": 153.1
+   },
+   "finer": {
+    "status": "MeshSizeLimitError",
+    "error_text": "more than 300000 points; check sizes / min_angle. SIPI: far_size 2.141e-05 m is small for this 0.008 m x 0.00822 m box ("
+   },
+   "group": "refine miss"
+  },
+  {
+   "template": "asymmetric_coupled_coplanar_stripline",
+   "target": 93.95532164268425,
+   "tolerance": 0.1,
+   "search_tolerance": 0.05,
+   "check": {
+    "status": "failed",
+    "error": "refined mesh misses target; tighten mesh settings and rerun",
+    "evaluations": 8,
+    "stage": null,
+    "seconds": 57.1
+   },
+   "root": {
+    "status": "complete",
+    "width": 0.0003053375459354778,
+    "impedance": 93.77783732040369,
+    "refined_impedance": 93.95144226410258,
+    "refined_error": 0.0038793785816721993,
+    "evaluations": 10,
+    "root_steps": 1,
+    "basis": "refined",
+    "search_width": 0.000303125,
+    "seconds": 86.4
+   },
+   "finer": {
+    "status": "MeshSizeLimitError",
+    "error_text": "more than 300000 points; check sizes / min_angle. SIPI: far_size 3.125e-05 m is small for this 0.012 m x 0.001 m box (th"
+   },
+   "group": "refine miss"
+  },
+  {
+   "template": "asymmetric_coupled_grounded_coplanar",
+   "target": 106.46008372277707,
+   "tolerance": 0.1,
+   "search_tolerance": 0.05,
+   "check": {
+    "status": "failed",
+    "error": "refined mesh misses target; tighten mesh settings and rerun",
+    "evaluations": 12,
+    "stage": null,
+    "seconds": 101.8
+   },
+   "root": {
+    "status": "complete",
+    "width": 0.00030448455020029786,
+    "impedance": 106.274602748367,
+    "refined_impedance": 106.45223390252468,
+    "refined_error": 0.007849820252388895,
+    "evaluations": 14,
+    "root_steps": 1,
+    "basis": "refined",
+    "search_width": 0.0003021484375,
+    "seconds": 144.7
+   },
+   "finer": {
+    "status": "MeshSizeLimitError",
+    "error_text": "more than 300000 points; check sizes / min_angle. SIPI: far_size 4.167e-05 m is small for this 0.016 m x 0.0082 m box (t"
+   },
+   "group": "refine miss"
+  },
+  {
+   "template": "asymmetric_coupled_layered_coplanar_stripline",
+   "target": 83.26397376095936,
+   "tolerance": 0.1,
+   "search_tolerance": 0.05,
+   "check": {
+    "status": "failed",
+    "error": "refined mesh misses target; tighten mesh settings and rerun",
+    "evaluations": 12,
+    "stage": null,
+    "seconds": 64.8
+   },
+   "root": {
+    "status": "complete",
+    "width": 0.00030391083017255284,
+    "impedance": 83.12865449724131,
+    "refined_impedance": 83.26656553829457,
+    "refined_error": 0.0025917773352119866,
+    "evaluations": 14,
+    "root_steps": 1,
+    "basis": "refined",
+    "search_width": 0.0003021484375,
+    "seconds": 90.1
+   },
+   "finer": {
+    "status": "MeshSizeLimitError",
+    "error_text": "more than 300000 points; check sizes / min_angle. SIPI: far_size 1.563e-05 m is small for this 0.006 m x 0.0005 m box (t"
+   },
+   "group": "refine miss"
+  },
+  {
+   "template": "asymmetric_coupled_layered_grounded_coplanar",
+   "target": 123.96307991992421,
+   "tolerance": 0.1,
+   "search_tolerance": 0.05,
+   "check": {
+    "status": "failed",
+    "error": "refined mesh misses target; tighten mesh settings and rerun",
+    "evaluations": 8,
+    "stage": null,
+    "seconds": 80.7
+   },
+   "root": {
+    "status": "complete",
+    "width": 0.00030641701322161496,
+    "impedance": 123.7186419236017,
+    "refined_impedance": 123.95662928690537,
+    "refined_error": 0.006450633018843632,
+    "evaluations": 10,
+    "root_steps": 1,
+    "basis": "refined",
+    "search_width": 0.000303125,
+    "seconds": 120.5
+   },
+   "finer": {
+    "status": "MeshSizeLimitError",
+    "error_text": "more than 300000 points; check sizes / min_angle. SIPI: far_size 0.0001042 m is small for this 0.04 m x 0.0205 m box (th"
+   },
+   "group": "refine miss"
+  },
+  {
+   "template": "asymmetric_coupled_layered_microstrip",
+   "target": 131.3644007606955,
+   "tolerance": 0.1,
+   "search_tolerance": 0.05,
+   "check": {
+    "status": "failed",
+    "error": "refined mesh misses target; tighten mesh settings and rerun",
+    "evaluations": 8,
+    "stage": null,
+    "seconds": 31.2
+   },
+   "root": {
+    "status": "complete",
+    "width": 0.0003061010521595082,
+    "impedance": 131.1115398284859,
+    "refined_impedance": 131.35833790418604,
+    "refined_error": 0.006062856509458925,
+    "evaluations": 10,
+    "root_steps": 1,
+    "basis": "refined",
+    "search_width": 0.000303125,
+    "seconds": 48.5
+   },
+   "finer": {
+    "impedance": 131.4417994061566,
+    "error": 0.07739864546110198,
+    "seconds": 70.9
+   },
+   "group": "refine miss"
+  },
+  {
+   "template": "asymmetric_coupled_layered_stripline",
+   "target": 84.18135641910607,
+   "tolerance": 0.1,
+   "search_tolerance": 0.05,
+   "check": {
+    "status": "failed",
+    "error": "refined mesh misses target; tighten mesh settings and rerun",
+    "evaluations": 11,
+    "stage": null,
+    "seconds": 18.9
+   },
+   "root": {
+    "status": "complete",
+    "width": 0.00030372158582569374,
+    "impedance": 84.04160259777089,
+    "refined_impedance": 84.18212072417947,
+    "refined_error": 0.0007643050734031931,
+    "evaluations": 13,
+    "root_steps": 1,
+    "basis": "refined",
+    "search_width": 0.000301171875,
+    "seconds": 28.0
+   },
+   "finer": {
+    "impedance": 84.23135098244678,
+    "error": 0.049994563340717946,
+    "seconds": 31.1
+   },
+   "group": "refine miss"
+  },
+  {
+   "template": "asymmetric_coupled_microstrip",
+   "target": 108.25619233537844,
+   "tolerance": 0.1,
+   "search_tolerance": 0.05,
+   "check": {
+    "status": "failed",
+    "error": "refined mesh misses target; tighten mesh settings and rerun",
+    "evaluations": 12,
+    "stage": null,
+    "seconds": 38.8
+   },
+   "root": {
+    "status": "complete",
+    "width": 0.0003041130963291679,
+    "impedance": 108.07543616309194,
+    "refined_impedance": 108.2565713916054,
+    "refined_error": 0.00037905622696143837,
+    "evaluations": 14,
+    "root_steps": 1,
+    "basis": "refined",
+    "search_width": 0.0003021484375,
+    "seconds": 53.3
+   },
+   "finer": {
+    "impedance": 108.31750581069696,
+    "error": 0.06131347531851361,
+    "seconds": 68.9
+   },
+   "group": "refine miss"
+  },
+  {
+   "template": "asymmetric_coupled_stripline",
+   "target": 101.71682261669675,
+   "tolerance": 0.1,
+   "search_tolerance": 0.05,
+   "check": {
+    "status": "failed",
+    "error": "refined mesh misses target; tighten mesh settings and rerun",
+    "evaluations": 8,
+    "stage": null,
+    "seconds": 22.6
+   },
+   "root": {
+    "status": "complete",
+    "width": 0.0003065635717114245,
+    "impedance": 101.50355996932036,
+    "refined_impedance": 101.71172773440088,
+    "refined_error": 0.005094882295864522,
+    "evaluations": 10,
+    "root_steps": 1,
+    "basis": "refined",
+    "search_width": 0.000303125,
+    "seconds": 34.8
+   },
+   "finer": {
+    "impedance": 101.7737090630911,
+    "error": 0.05688644639435836,
+    "seconds": 57.2
+   },
+   "group": "refine miss"
+  },
+  {
+   "template": "asymmetric_coupled_unbacked_coplanar",
+   "target": 132.82714866193467,
+   "tolerance": 0.1,
+   "search_tolerance": 0.05,
+   "check": {
+    "status": "failed",
+    "error": "refined mesh misses target; tighten mesh settings and rerun",
+    "evaluations": 11,
+    "stage": null,
+    "seconds": 137.8
+   },
+   "root": {
+    "status": "complete",
+    "width": 0.00030917400709181005,
+    "impedance": 132.56942846618506,
+    "refined_impedance": 132.82323508061853,
+    "refined_error": 0.003913581316140835,
+    "evaluations": 13,
+    "root_steps": 1,
+    "basis": "refined",
+    "search_width": 0.000305078125,
+    "seconds": 192.5
+   },
+   "finer": {
+    "status": "MeshSizeLimitError",
+    "error_text": "more than 300000 points; check sizes / min_angle. SIPI: far_size 2.135e-05 m is small for this 0.008 m x 0.0082 m box (t"
+   },
+   "group": "refine miss"
+  },
+  {
+   "template": "coated_grounded_coplanar",
+   "target": 53.922433260256824,
+   "tolerance": 0.1,
+   "search_tolerance": null,
+   "check": {
+    "status": "failed",
+    "error": "refined mesh misses target; tighten mesh settings and rerun",
+    "evaluations": 10,
+    "stage": null,
+    "seconds": 162.2
+   },
+   "root": {
+    "status": "complete",
+    "width": 0.0003005703933591927,
+    "impedance": 53.86983645985183,
+    "refined_impedance": 53.923004911294484,
+    "refined_error": 0.0005716510376601036,
+    "evaluations": 12,
+    "root_steps": 1,
+    "basis": "refined",
+    "search_width": 0.00029921875,
+    "seconds": 241.1
+   },
+   "finer": {
+    "status": "MeshSizeLimitError",
+    "error_text": "more than 300000 points; check sizes / min_angle. SIPI: far_size 4.167e-05 m is small for this 0.016 m x 0.00825 m box ("
+   },
+   "group": "refine miss"
+  },
+  {
+   "template": "coated_unbacked_coplanar",
+   "target": 82.61436194792628,
+   "tolerance": 0.1,
+   "search_tolerance": null,
+   "check": {
+    "status": "failed",
+    "error": "refined mesh misses target; tighten mesh settings and rerun",
+    "evaluations": 10,
+    "stage": null,
+    "seconds": 196.1
+   },
+   "root": {
+    "status": "complete",
+    "width": 0.00030191835317439173,
+    "impedance": 82.50770041986168,
+    "refined_impedance": 82.61705296200769,
+    "refined_error": 0.0026910140814067063,
+    "evaluations": 12,
+    "root_steps": 1,
+    "basis": "refined",
+    "search_width": 0.00029921875,
+    "seconds": 287.6
+   },
+   "finer": {
+    "status": "MeshSizeLimitError",
+    "error_text": "more than 300000 points; check sizes / min_angle. SIPI: far_size 2.148e-05 m is small for this 0.008 m x 0.00825 m box ("
+   },
+   "group": "refine miss"
+  },
+  {
+   "template": "conformal_coated_microstrip",
+   "target": 58.44685690154027,
+   "tolerance": 0.1,
+   "search_tolerance": null,
+   "check": {
+    "status": "failed",
+    "error": "refined mesh misses target; tighten mesh settings and rerun",
+    "evaluations": 10,
+    "stage": null,
+    "seconds": 33.2
+   },
+   "root": {
+    "status": "complete",
+    "width": 0.0003003075776879864,
+    "impedance": 58.36337483658087,
+    "refined_impedance": 58.44452447604311,
+    "refined_error": 0.0023324254971655023,
+    "evaluations": 12,
+    "root_steps": 1,
+    "basis": "refined",
+    "search_width": 0.00029921875,
+    "seconds": 43.9
+   },
+   "finer": {
+    "impedance": 58.47072158999335,
+    "error": 0.023864688453080873,
+    "seconds": 49.8
+   },
+   "group": "refine miss"
+  },
+  {
+   "template": "conformal_coated_unbacked_coplanar",
+   "target": 86.34601773237388,
+   "tolerance": 0.1,
+   "search_tolerance": null,
+   "check": {
+    "status": "failed",
+    "error": "refined mesh misses target; tighten mesh settings and rerun",
+    "evaluations": 9,
+    "stage": null,
+    "seconds": 51.4
+   },
+   "root": {
+    "status": "complete",
+    "width": 0.0002994932522259249,
+    "impedance": 86.1415034124888,
+    "refined_impedance": 86.3595752130153,
+    "refined_error": 0.013557480641424036,
+    "evaluations": 11,
+    "root_steps": 1,
+    "basis": "refined",
+    "search_width": 0.0002953125,
+    "seconds": 71.3
+   },
+   "finer": {
+    "status": "MeshSizeLimitError",
+    "error_text": "more than 300000 points; check sizes / min_angle. SIPI: far_size 2.141e-05 m is small for this 0.008 m x 0.00822 m box ("
+   },
+   "group": "refine miss"
+  },
+  {
+   "template": "coupled_coated_unbacked_coplanar",
+   "target": 118.1083100112895,
+   "tolerance": 0.1,
+   "search_tolerance": null,
+   "check": {
+    "status": "failed",
+    "error": "refined mesh misses target; tighten mesh settings and rerun",
+    "evaluations": 10,
+    "stage": null,
+    "seconds": 265.0
+   },
+   "root": {
+    "status": "complete",
+    "width": 0.00030170755660955794,
+    "impedance": 117.94259600767072,
+    "refined_impedance": 118.10952892839305,
+    "refined_error": 0.001218917103543049,
+    "evaluations": 12,
+    "root_steps": 1,
+    "basis": "refined",
+    "search_width": 0.00029921875,
+    "seconds": 380.5
+   },
+   "finer": {
+    "status": "MeshSizeLimitError",
+    "error_text": "more than 300000 points; check sizes / min_angle. SIPI: far_size 2.148e-05 m is small for this 0.008 m x 0.00825 m box ("
+   },
+   "group": "refine miss"
+  },
+  {
+   "template": "coupled_conformal_coated_grounded_coplanar",
+   "target": 98.06390719397858,
+   "tolerance": 0.1,
+   "search_tolerance": null,
+   "check": {
+    "status": "failed",
+    "error": "refined mesh misses target; tighten mesh settings and rerun",
+    "evaluations": 12,
+    "stage": null,
+    "seconds": 68.0
+   },
+   "root": {
+    "status": "complete",
+    "width": 0.00029972519274448555,
+    "impedance": 97.83054506224889,
+    "refined_impedance": 98.06117826701518,
+    "refined_error": 0.0027289269633996582,
+    "evaluations": 14,
+    "root_steps": 1,
+    "basis": "refined",
+    "search_width": 0.0002982421875,
+    "seconds": 94.1
+   },
+   "finer": {
+    "status": "MeshSizeLimitError",
+    "error_text": "more than 300000 points; check sizes / min_angle. SIPI: far_size 4.167e-05 m is small for this 0.016 m x 0.00822 m box ("
+   },
+   "group": "refine miss"
+  },
+  {
+   "template": "coupled_conformal_coated_microstrip",
+   "target": 99.87654189266969,
+   "tolerance": 0.1,
+   "search_tolerance": null,
+   "check": {
+    "status": "failed",
+    "error": "refined mesh misses target; tighten mesh settings and rerun",
+    "evaluations": 10,
+    "stage": null,
+    "seconds": 47.6
+   },
+   "root": {
+    "status": "complete",
+    "width": 0.00030023487905004247,
+    "impedance": 99.71080028579465,
+    "refined_impedance": 99.88144343909376,
+    "refined_error": 0.004901546424065373,
+    "evaluations": 12,
+    "root_steps": 1,
+    "basis": "refined",
+    "search_width": 0.00029921875,
+    "seconds": 66.7
+   },
+   "finer": {
+    "status": "MeshSizeLimitError",
+    "error_text": "more than 300000 points; check sizes / min_angle. SIPI: far_size 4.167e-05 m is small for this 0.016 m x 0.00822 m box ("
+   },
+   "group": "refine miss"
+  },
+  {
+   "template": "coupled_conformal_coated_unbacked_coplanar",
+   "target": 123.68065122727403,
+   "tolerance": 0.1,
+   "search_tolerance": null,
+   "check": {
+    "status": "failed",
+    "error": "refined mesh misses target; tighten mesh settings and rerun",
+    "evaluations": 11,
+    "stage": null,
+    "seconds": 73.7
+   },
+   "root": {
+    "status": "complete",
+    "width": 0.0002995744943770141,
+    "impedance": 123.35996830698689,
+    "refined_impedance": 123.69575541968052,
+    "refined_error": 0.015104192406496963,
+    "evaluations": 13,
+    "root_steps": 1,
+    "basis": "refined",
+    "search_width": 0.000297265625,
+    "seconds": 99.9
+   },
+   "finer": {
+    "status": "MeshSizeLimitError",
+    "error_text": "more than 300000 points; check sizes / min_angle. SIPI: far_size 2.141e-05 m is small for this 0.008 m x 0.00822 m box ("
+   },
+   "group": "refine miss"
+  },
+  {
+   "template": "coupled_coplanar_stripline",
+   "target": 90.47547987774516,
+   "tolerance": 0.1,
+   "search_tolerance": 0.05,
+   "check": {
+    "status": "failed",
+    "error": "refined mesh misses target; tighten mesh settings and rerun",
+    "evaluations": 11,
+    "stage": null,
+    "seconds": 75.9
+   },
+   "root": {
+    "status": "complete",
+    "width": 0.0003023719405995754,
+    "impedance": 90.313980495347,
+    "refined_impedance": 90.4749693722512,
+    "refined_error": 0.0005105054939633646,
+    "evaluations": 13,
+    "root_steps": 1,
+    "basis": "refined",
+    "search_width": 0.000301171875,
+    "seconds": 105.3
+   },
+   "finer": {
+    "status": "MeshSizeLimitError",
+    "error_text": "more than 300000 points; check sizes / min_angle. SIPI: far_size 3.125e-05 m is small for this 0.012 m x 0.001 m box (th"
+   },
+   "group": "refine miss"
+  },
+  {
+   "template": "coupled_grounded_coplanar",
+   "target": 101.60203409729425,
+   "tolerance": 0.1,
+   "search_tolerance": null,
+   "check": {
+    "status": "failed",
+    "error": "refined mesh misses target; tighten mesh settings and rerun",
+    "evaluations": 12,
+    "stage": null,
+    "seconds": 66.4
+   },
+   "root": {
+    "status": "complete",
+    "width": 0.00030154146838622066,
+    "impedance": 101.33203948412189,
+    "refined_impedance": 101.59976684414274,
+    "refined_error": 0.002267253151515547,
+    "evaluations": 14,
+    "root_steps": 1,
+    "basis": "refined",
+    "search_width": 0.0003001953125,
+    "seconds": 92.7
+   },
+   "finer": {
+    "status": "MeshSizeLimitError",
+    "error_text": "more than 300000 points; check sizes / min_angle. SIPI: far_size 4.167e-05 m is small for this 0.016 m x 0.0082 m box (t"
+   },
+   "group": "refine miss"
+  },
+  {
+   "template": "coupled_layered_stripline",
+   "target": 80.12611076376933,
+   "tolerance": 0.1,
+   "search_tolerance": null,
+   "check": {
+    "status": "failed",
+    "error": "refined mesh misses target; tighten mesh settings and rerun",
+    "evaluations": 11,
+    "stage": null,
+    "seconds": 86.4
+   },
+   "root": {
+    "status": "complete",
+    "width": 0.00030197598868125574,
+    "impedance": 80.0816130171011,
+    "refined_impedance": 80.12591937758503,
+    "refined_error": 0.00019138618429792587,
+    "evaluations": 13,
+    "root_steps": 1,
+    "basis": "refined",
+    "search_width": 0.000301171875,
+    "seconds": 118.9
+   },
+   "finer": {
+    "status": "MeshSizeLimitError",
+    "error_text": "more than 300000 points; check sizes / min_angle. SIPI: far_size 1.563e-05 m is small for this 0.006 m x 0.0005 m box (t"
+   },
+   "group": "refine miss"
+  },
+  {
+   "template": "coupled_unbacked_coplanar",
+   "target": 129.48361721208894,
+   "tolerance": 0.1,
+   "search_tolerance": null,
+   "check": {
+    "status": "failed",
+    "error": "refined mesh misses target; tighten mesh settings and rerun",
+    "evaluations": 10,
+    "stage": null,
+    "seconds": 83.9
+   },
+   "root": {
+    "status": "complete",
+    "width": 0.00030334435566222194,
+    "impedance": 129.0998936990631,
+    "refined_impedance": 129.49656094461955,
+    "refined_error": 0.012943732530601437,
+    "evaluations": 12,
+    "root_steps": 1,
+    "basis": "refined",
+    "search_width": 0.00029921875,
+    "seconds": 123.7
+   },
+   "finer": {
+    "status": "MeshSizeLimitError",
+    "error_text": "more than 300000 points; check sizes / min_angle. SIPI: far_size 2.135e-05 m is small for this 0.008 m x 0.0082 m box (t"
+   },
+   "group": "refine miss"
+  },
+  {
+   "template": "layered_microstrip",
+   "target": 92.36701532739642,
+   "tolerance": 0.1,
+   "search_tolerance": null,
+   "check": {
+    "status": "failed",
+    "error": "refined mesh misses target; tighten mesh settings and rerun",
+    "evaluations": 11,
+    "stage": null,
+    "seconds": 63.5
+   },
+   "root": {
+    "status": "complete",
+    "width": 0.00030200143207621415,
+    "impedance": 92.32617439588549,
+    "refined_impedance": 92.36717109332936,
+    "refined_error": 0.00015576593294497343,
+    "evaluations": 13,
+    "root_steps": 1,
+    "basis": "refined",
+    "search_width": 0.000301171875,
+    "seconds": 91.1
+   },
+   "finer": {
+    "status": "MeshSizeLimitError",
+    "error_text": "more than 300000 points; check sizes / min_angle. SIPI: far_size 0.0001042 m is small for this 0.04 m x 0.0205 m box (th"
+   },
+   "group": "refine miss"
+  },
+  {
+   "template": "unbacked_coplanar",
+   "target": 90.19338688973795,
+   "tolerance": 0.1,
+   "search_tolerance": null,
+   "check": {
+    "status": "failed",
+    "error": "refined mesh misses target; tighten mesh settings and rerun",
+    "evaluations": 10,
+    "stage": null,
+    "seconds": 68.6
+   },
+   "root": {
+    "status": "complete",
+    "width": 0.00030377670915421513,
+    "impedance": 89.94516136821629,
+    "refined_impedance": 90.19833507077392,
+    "refined_error": 0.004948181035970833,
+    "evaluations": 12,
+    "root_steps": 1,
+    "basis": "refined",
+    "search_width": 0.00029921875,
+    "seconds": 96.5
+   },
+   "finer": {
+    "status": "MeshSizeLimitError",
+    "error_text": "more than 300000 points; check sizes / min_angle. SIPI: far_size 2.135e-05 m is small for this 0.008 m x 0.0082 m box (t"
+   },
+   "group": "refine miss"
+  },
+  {
+   "template": "asymmetric_coupled_coated_grounded_coplanar",
+   "target": 98.90016538876667,
+   "tolerance": 0.1,
+   "search_tolerance": 0.05,
+   "check": {
+    "status": "failed",
+    "error": "mesh point limit during refinement: more than 300000 points; check sizes / min_angle. SIPI: far_size 8.333e-05 m is small for this 0.016 m x 0.00825 m box (the default rule would use max(width, height) / 24 = 0.0006667 m), so the far field ",
+    "evaluations": 10,
+    "stage": "refinement",
+    "seconds": 377.2
+   },
+   "root": {
+    "status": "failed",
+    "error": "mesh point limit during refinement: more than 300000 points; check sizes / min_angle. SIPI: far_size 8.333e-05 m is small for this 0.016 m x 0.00825 m box (the default rule would use max(width, height) / 24 = 0.0006667 m), so the far field ",
+    "evaluations": 10,
+    "stage": "refinement",
+    "seconds": 378.0
+   },
+   "group": "point limit"
+  },
+  {
+   "template": "asymmetric_coupled_coated_unbacked_coplanar",
+   "target": 120.93126231079661,
+   "tolerance": 0.1,
+   "search_tolerance": 0.05,
+   "check": {
+    "status": "failed",
+    "error": "mesh point limit during refinement: more than 300000 points; check sizes / min_angle. SIPI: far_size 4.297e-05 m is small for this 0.008 m x 0.00825 m box (the default rule would use max(width, height) / 24 = 0.0003438 m), so the far field ",
+    "evaluations": 10,
+    "stage": "refinement",
+    "seconds": 397.8
+   },
+   "root": {
+    "status": "failed",
+    "error": "mesh point limit during refinement: more than 300000 points; check sizes / min_angle. SIPI: far_size 4.297e-05 m is small for this 0.008 m x 0.00825 m box (the default rule would use max(width, height) / 24 = 0.0003438 m), so the far field ",
+    "evaluations": 10,
+    "stage": "refinement",
+    "seconds": 378.2
+   },
+   "group": "point limit"
+  },
+  {
+   "template": "coupled_layered_grounded_coplanar",
+   "target": 119.96242865942206,
+   "tolerance": 0.1,
+   "search_tolerance": null,
+   "check": {
+    "status": "failed",
+    "error": "mesh point limit during refinement: more than 300000 points; check sizes / min_angle. SIPI: far_size 0.0002083 m is small for this 0.04 m x 0.0205 m box (the default rule would use max(width, height) / 24 = 0.001667 m), so the far field tak",
+    "evaluations": 7,
+    "stage": "refinement",
+    "seconds": 226.4
+   },
+   "root": {
+    "status": "failed",
+    "error": "mesh point limit during refinement: more than 300000 points; check sizes / min_angle. SIPI: far_size 0.0002083 m is small for this 0.04 m x 0.0205 m box (the default rule would use max(width, height) / 24 = 0.001667 m), so the far field tak",
+    "evaluations": 7,
+    "stage": "refinement",
+    "seconds": 232.5
+   },
+   "group": "point limit"
+  },
+  {
+   "template": "grounded_coplanar",
+   "target": 57.02886055162112,
+   "tolerance": 0.1,
+   "search_tolerance": null,
+   "check": {
+    "status": "failed",
+    "error": "mesh point limit during refinement: more than 300000 points; check sizes / min_angle. SIPI: far_size 8.333e-05 m is small for this 0.016 m x 0.0082 m box (the default rule would use max(width, height) / 24 = 0.0006667 m), so the far field t",
+    "evaluations": 10,
+    "stage": "refinement",
+    "seconds": 245.3
+   },
+   "root": {
+    "status": "failed",
+    "error": "mesh point limit during refinement: more than 300000 points; check sizes / min_angle. SIPI: far_size 8.333e-05 m is small for this 0.016 m x 0.0082 m box (the default rule would use max(width, height) / 24 = 0.0006667 m), so the far field t",
+    "evaluations": 10,
+    "stage": "refinement",
+    "seconds": 226.8
+   },
+   "group": "point limit"
+  },
+  {
+   "template": "layered_grounded_coplanar",
+   "target": 75.16728626462786,
+   "tolerance": 0.1,
+   "search_tolerance": null,
+   "check": {
+    "status": "failed",
+    "error": "mesh point limit during refinement: more than 300000 points; check sizes / min_angle. SIPI: far_size 0.0002083 m is small for this 0.04 m x 0.0205 m box (the default rule would use max(width, height) / 24 = 0.001667 m), so the far field tak",
+    "evaluations": 7,
+    "stage": "refinement",
+    "seconds": 181.7
+   },
+   "root": {
+    "status": "failed",
+    "error": "mesh point limit during refinement: more than 300000 points; check sizes / min_angle. SIPI: far_size 0.0002083 m is small for this 0.04 m x 0.0205 m box (the default rule would use max(width, height) / 24 = 0.001667 m), so the far field tak",
+    "evaluations": 7,
+    "stage": "refinement",
+    "seconds": 169.0
+   },
+   "group": "point limit"
+  },
+  {
+   "template": "stripline",
+   "target": 64.38015130417239,
+   "tolerance": 0.1,
+   "search_tolerance": null,
+   "check": {
+    "status": "complete",
+    "width": 0.000303125,
+    "impedance": 64.29119259871769,
+    "refined_impedance": 64.32769710163632,
+    "refined_error": 0.052454202536068806,
+    "evaluations": 8,
+    "root_steps": 0,
+    "basis": null,
+    "search_width": null,
+    "seconds": 26.4
+   },
+   "root": {
+    "status": "complete",
+    "width": 0.000303125,
+    "impedance": 64.29119259871769,
+    "refined_impedance": 64.32769710163632,
+    "refined_error": 0.052454202536068806,
+    "evaluations": 8,
+    "root_steps": 0,
+    "basis": null,
+    "search_width": null,
+    "seconds": 24.0
+   },
+   "finer": {
+    "impedance": 64.34188435415795,
+    "error": 0.0382669500144317,
+    "seconds": 57.1
+   },
+   "group": "passing"
+  },
+  {
+   "template": "microstrip",
+   "target": 59.88255910352989,
+   "tolerance": 0.1,
+   "search_tolerance": null,
+   "check": {
+    "status": "complete",
+    "width": 0.000301171875,
+    "impedance": 59.89072884058768,
+    "refined_impedance": 59.91713621632157,
+    "refined_error": 0.03457711279168052,
+    "evaluations": 11,
+    "root_steps": 0,
+    "basis": null,
+    "search_width": null,
+    "seconds": 50.3
+   },
+   "root": {
+    "status": "complete",
+    "width": 0.000301171875,
+    "impedance": 59.89072884058768,
+    "refined_impedance": 59.91713621632157,
+    "refined_error": 0.03457711279168052,
+    "evaluations": 11,
+    "root_steps": 0,
+    "basis": null,
+    "search_width": null,
+    "seconds": 51.5
+   },
+   "finer": {
+    "status": "MeshSizeLimitError",
+    "error_text": "more than 300000 points; check sizes / min_angle. SIPI: far_size 4.167e-05 m is small for this 0.016 m x 0.0082 m box (t"
+   },
+   "group": "passing"
+  },
+  {
+   "template": "offset_stripline",
+   "target": 58.47158834754139,
+   "tolerance": 0.1,
+   "search_tolerance": null,
+   "check": {
+    "status": "complete",
+    "width": 0.000301171875,
+    "impedance": 58.52665455541634,
+    "refined_impedance": 58.55906656565668,
+    "refined_error": 0.08747821811528667,
+    "evaluations": 11,
+    "root_steps": 0,
+    "basis": null,
+    "search_width": null,
+    "seconds": 28.6
+   },
+   "root": {
+    "status": "complete",
+    "width": 0.000301171875,
+    "impedance": 58.52665455541634,
+    "refined_impedance": 58.55906656565668,
+    "refined_error": 0.08747821811528667,
+    "evaluations": 11,
+    "root_steps": 0,
+    "basis": null,
+    "search_width": null,
+    "seconds": 27.9
+   },
+   "finer": {
+    "impedance": 58.57054133955266,
+    "error": 0.09895299201127017,
+    "seconds": 45.4
+   },
+   "group": "passing"
+  },
+  {
+   "template": "layered_stripline",
+   "target": 43.90134305147109,
+   "tolerance": 0.1,
+   "search_tolerance": null,
+   "check": {
+    "status": "complete",
+    "width": 0.000301171875,
+    "impedance": 43.91897419632007,
+    "refined_impedance": 43.93935258108212,
+    "refined_error": 0.03800952961103121,
+    "evaluations": 11,
+    "root_steps": 0,
+    "basis": null,
+    "search_width": null,
+    "seconds": 36.2
+   },
+   "root": {
+    "status": "complete",
+    "width": 0.000301171875,
+    "impedance": 43.91897419632007,
+    "refined_impedance": 43.93935258108212,
+    "refined_error": 0.03800952961103121,
+    "evaluations": 11,
+    "root_steps": 0,
+    "basis": null,
+    "search_width": null,
+    "seconds": 36.3
+   },
+   "finer": {
+    "impedance": 43.94664812788453,
+    "error": 0.045305076413441725,
+    "seconds": 64.6
+   },
+   "group": "passing"
+  },
+  {
+   "template": "coupled_stripline",
+   "target": 98.27182947702144,
+   "tolerance": 0.1,
+   "search_tolerance": null,
+   "check": {
+    "status": "complete",
+    "width": 0.000303125,
+    "impedance": 98.25009083060904,
+    "refined_impedance": 98.30810988478869,
+    "refined_error": 0.03628040776725072,
+    "evaluations": 8,
+    "root_steps": 0,
+    "basis": null,
+    "search_width": null,
+    "seconds": 72.9
+   },
+   "root": {
+    "status": "complete",
+    "width": 0.000303125,
+    "impedance": 98.25009083060904,
+    "refined_impedance": 98.30810988478869,
+    "refined_error": 0.03628040776725072,
+    "evaluations": 8,
+    "root_steps": 0,
+    "basis": null,
+    "search_width": null,
+    "seconds": 72.6
+   },
+   "finer": {
+    "status": "MeshSizeLimitError",
+    "error_text": "more than 300000 points; check sizes / min_angle. SIPI: far_size 3.125e-05 m is small for this 0.012 m x 0.001 m box (th"
+   },
+   "group": "passing"
+  },
+  {
+   "template": "coupled_microstrip",
+   "target": 103.29314526529623,
+   "tolerance": 0.1,
+   "search_tolerance": null,
+   "check": {
+    "status": "complete",
+    "width": 0.0003021484375,
+    "impedance": 103.23472741042018,
+    "refined_impedance": 103.2916313067672,
+    "refined_error": 0.0015139585290313562,
+    "evaluations": 12,
+    "root_steps": 0,
+    "basis": null,
+    "search_width": null,
+    "seconds": 115.1
+   },
+   "root": {
+    "status": "complete",
+    "width": 0.0003021484375,
+    "impedance": 103.23472741042018,
+    "refined_impedance": 103.2916313067672,
+    "refined_error": 0.0015139585290313562,
+    "evaluations": 12,
+    "root_steps": 0,
+    "basis": null,
+    "search_width": null,
+    "seconds": 115.2
+   },
+   "finer": {
+    "status": "MeshSizeLimitError",
+    "error_text": "more than 300000 points; check sizes / min_angle. SIPI: far_size 4.167e-05 m is small for this 0.016 m x 0.0082 m box (t"
+   },
+   "group": "passing"
+  },
+  {
+   "template": "coplanar_stripline",
+   "target": 53.32467425300856,
+   "tolerance": 0.1,
+   "search_tolerance": 0.05,
+   "check": {
+    "status": "complete",
+    "width": 0.000301171875,
+    "impedance": 53.29880153459392,
+    "refined_impedance": 53.3788022214952,
+    "refined_error": 0.05412796848663959,
+    "evaluations": 11,
+    "root_steps": 0,
+    "basis": null,
+    "search_width": null,
+    "seconds": 55.3
+   },
+   "root": {
+    "status": "complete",
+    "width": 0.000301171875,
+    "impedance": 53.29880153459392,
+    "refined_impedance": 53.3788022214952,
+    "refined_error": 0.05412796848663959,
+    "evaluations": 11,
+    "root_steps": 0,
+    "basis": null,
+    "search_width": null,
+    "seconds": 57.5
+   },
+   "finer": {
+    "status": "MeshSizeLimitError",
+    "error_text": "more than 300000 points; check sizes / min_angle. SIPI: far_size 3.125e-05 m is small for this 0.012 m x 0.001 m box (th"
+   },
+   "group": "passing"
+  },
+  {
+   "template": "conformal_coated_grounded_coplanar",
+   "target": 55.41809917398596,
+   "tolerance": 0.1,
+   "search_tolerance": null,
+   "check": {
+    "status": "complete",
+    "width": 0.00029921875,
+    "impedance": 55.36039792321707,
+    "refined_impedance": 55.47240212149762,
+    "refined_error": 0.05430294751166542,
+    "evaluations": 10,
+    "root_steps": 0,
+    "basis": null,
+    "search_width": null,
+    "seconds": 51.7
+   },
+   "root": {
+    "status": "complete",
+    "width": 0.00029921875,
+    "impedance": 55.36039792321707,
+    "refined_impedance": 55.47240212149762,
+    "refined_error": 0.05430294751166542,
+    "evaluations": 10,
+    "root_steps": 0,
+    "basis": null,
+    "search_width": null,
+    "seconds": 50.6
+   },
+   "finer": {
+    "status": "MeshSizeLimitError",
+    "error_text": "more than 300000 points; check sizes / min_angle. SIPI: far_size 4.167e-05 m is small for this 0.016 m x 0.00822 m box ("
+   },
+   "group": "passing"
+  }
+ ]
+}
