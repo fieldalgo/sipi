@@ -34,3 +34,22 @@ def test_rows_match_the_measured_table():
 
 def test_module_stays_small():
     assert len(cost_table.TARGET.read_bytes()) < 32 * 1024
+
+
+def test_half_search_tolerance_templates_match_the_adapter():
+    """ui/search-advice.js names the templates the adapter searches to tolerance / 2."""
+    text = (ROOT / 'workbench/ui/search-advice.js').read_text(encoding='utf-8')
+    listed = set(re.findall(r"'([a-z_]+)'", re.search(r'HALF_SEARCH_TOLERANCE = new Set\(\[(.*?)\]\)', text, re.S).group(1)))
+    cost_table.default_edges(set())     # puts the adapter on the path
+    import engine
+    measure = cost_table.load_measure()
+    half = set()
+    for row in engine.catalog()['templates']:
+        if not row['search_variables']:
+            continue
+        request, _ = measure.requests(engine, row['template'], 'search')
+        request = dict(request, design=dict(request['design'], tolerance=.2))
+        options = engine.design_inputs(request, engine.document(request))[-1]
+        if options.get('search_tolerance', .2) < .2:
+            half.add(row['template'])
+    assert listed == half
