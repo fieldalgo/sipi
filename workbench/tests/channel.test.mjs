@@ -44,3 +44,13 @@ test('assembly documents are version 2 with one join per added network', () => {
   assert.deepEqual(doc, {schema: 'sipi.network-assembly/2', network: {kind: 'touchstone'}, connections: [{network: {kind: 'transmission-line'}, ports: [['a', 'b']], port_names: ['x']}]});
   assert.throws(() => assemblyDocument([{}], []), /at least two/);
 });
+
+test('engine requests of module 2 run one at a time, in order, and a failure does not block the next', async () => {
+  const {serialTransport} = await import('../ui/channel.js');
+  const log = []; let running = 0;
+  const session = {run: async request => { running++; assert.equal(running, 1, 'no overlap'); log.push(request.n); await new Promise(r => setTimeout(r, 5)); running--; if (request.fail) throw new Error('refused'); return request.n; }};
+  const engine = serialTransport(session);
+  const results = await Promise.allSettled([engine.run({n: 1}), engine.run({n: 2, fail: true}), engine.run({n: 3})]);
+  assert.deepEqual(log, [1, 2, 3]);
+  assert.deepEqual(results.map(r => r.status), ['fulfilled', 'rejected', 'fulfilled']);
+});
