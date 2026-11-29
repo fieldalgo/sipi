@@ -1,0 +1,2570 @@
+{
+ "schema": "sipi.width-search-drift/1",
+ "bounds_m": [
+  0.0001,
+  0.0006
+ ],
+ "records": [
+  {
+   "template": "asymmetric_coupled_coated_grounded_coplanar",
+   "quantity": "z_diff_forward",
+   "variable": "left_width",
+   "search_tolerance": 0.05,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 98.90016538876667,
+     "points": 54607,
+     "seconds": 12.41
+    },
+    "search": {
+     "z": 98.94373122384843,
+     "points": 106975,
+     "seconds": 34.38
+    },
+    "refined": {
+     "error": "point limit: more than 300000 points; check sizes / min_angle. SIPI: far_size 8.333e-05 m is small for this 0.016 m x 0.00825 m box (the default rule would use max(width, he",
+     "seconds": 72.97
+    }
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 125.60089470901855,
+     "points": 100788,
+     "seconds": 42.97
+    },
+    "refined": {
+     "error": "point limit: more than 300000 points; check sizes / min_angle. SIPI: far_size 8.333e-05 m is small for this 0.016 m x 0.00825 m box (the default rule would use max(width, he",
+     "seconds": 85.72
+    }
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 84.99192742884526,
+     "points": 117072,
+     "seconds": 46.67
+    },
+    "refined": {
+     "error": "point limit: more than 300000 points; check sizes / min_angle. SIPI: far_size 8.333e-05 m is small for this 0.016 m x 0.00825 m box (the default rule would use max(width, he",
+     "seconds": 64.11
+    }
+   }
+  },
+  {
+   "template": "asymmetric_coupled_coated_microstrip",
+   "quantity": "z_diff_forward",
+   "variable": "left_width",
+   "search_tolerance": 0.05,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 100.99321720849827,
+     "points": 16099,
+     "seconds": 3.06
+    },
+    "search": {
+     "z": 101.03835890456503,
+     "points": 33777,
+     "seconds": 8.16
+    },
+    "refined": {
+     "z": 101.14309965988845,
+     "points": 130887,
+     "seconds": 42.7
+    },
+    "drift": 0.10474075532341942,
+    "default_minus_refined": -0.14988245139018375
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 128.39510654713666,
+     "points": 27375,
+     "seconds": 6.86
+    },
+    "refined": {
+     "z": 128.56077969176215,
+     "points": 104930,
+     "seconds": 46.89
+    },
+    "drift": 0.16567314462548666
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 86.76486792455029,
+     "points": 43857,
+     "seconds": 11.21
+    },
+    "refined": {
+     "z": 86.8446114026639,
+     "points": 171033,
+     "seconds": 71.93
+    },
+    "drift": 0.07974347811361326
+   }
+  },
+  {
+   "template": "asymmetric_coupled_coated_unbacked_coplanar",
+   "quantity": "z_diff_forward",
+   "variable": "left_width",
+   "search_tolerance": 0.05,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 120.93126231079661,
+     "points": 55200,
+     "seconds": 13.09
+    },
+    "search": {
+     "z": 120.9947945976014,
+     "points": 113907,
+     "seconds": 34.94
+    },
+    "refined": {
+     "error": "point limit: more than 300000 points; check sizes / min_angle. SIPI: far_size 4.297e-05 m is small for this 0.008 m x 0.00825 m box (the default rule would use max(width, he",
+     "seconds": 57.42
+    }
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 141.29565818905562,
+     "points": 107644,
+     "seconds": 35.81
+    },
+    "refined": {
+     "error": "point limit: more than 300000 points; check sizes / min_angle. SIPI: far_size 4.297e-05 m is small for this 0.008 m x 0.00825 m box (the default rule would use max(width, he",
+     "seconds": 90.25
+    }
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 112.5288871608683,
+     "points": 124006,
+     "seconds": 49.83
+    },
+    "refined": {
+     "error": "point limit: more than 300000 points; check sizes / min_angle. SIPI: far_size 4.297e-05 m is small for this 0.008 m x 0.00825 m box (the default rule would use max(width, he",
+     "seconds": 73.62
+    }
+   }
+  },
+  {
+   "template": "asymmetric_coupled_conformal_coated_grounded_coplanar",
+   "quantity": "z_diff_forward",
+   "variable": "left_width",
+   "search_tolerance": 0.05,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 102.56514045603485,
+     "points": 127100,
+     "seconds": 28.31
+    },
+    "search": {
+     "z": 102.4314002312081,
+     "points": 40969,
+     "seconds": 8.36
+    },
+    "refined": {
+     "z": 102.59760457436212,
+     "points": 155067,
+     "seconds": 39.05
+    },
+    "drift": 0.16620434315402122,
+    "default_minus_refined": -0.03246411832726892
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 131.10579494847096,
+     "points": 39253,
+     "seconds": 8.6
+    },
+    "refined": {
+     "z": 131.38067612669306,
+     "points": 148019,
+     "seconds": 39.9
+    },
+    "drift": 0.27488117822210256
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 87.62905120643234,
+     "points": 43354,
+     "seconds": 6.57
+    },
+    "refined": {
+     "z": 87.7567713457688,
+     "points": 164031,
+     "seconds": 48.92
+    },
+    "drift": 0.12772013933646065
+   }
+  },
+  {
+   "template": "asymmetric_coupled_conformal_coated_microstrip",
+   "quantity": "z_diff_forward",
+   "variable": "left_width",
+   "search_tolerance": 0.05,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 104.4917427775591,
+     "points": 36980,
+     "seconds": 9.44
+    },
+    "search": {
+     "z": 104.4386636777595,
+     "points": 27644,
+     "seconds": 5.78
+    },
+    "refined": {
+     "z": 104.57122143169829,
+     "points": 102335,
+     "seconds": 26.9
+    },
+    "drift": 0.13255775393879787,
+    "default_minus_refined": -0.0794786541391943
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 133.81637775464193,
+     "points": 24364,
+     "seconds": 7.37
+    },
+    "refined": {
+     "z": 134.03717634949493,
+     "points": 89269,
+     "seconds": 22.87
+    },
+    "drift": 0.2207985948529938
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 89.31875977815311,
+     "points": 32657,
+     "seconds": 7.57
+    },
+    "refined": {
+     "z": 89.42034819628975,
+     "points": 121921,
+     "seconds": 34.32
+    },
+    "drift": 0.1015884181366431
+   }
+  },
+  {
+   "template": "asymmetric_coupled_conformal_coated_unbacked_coplanar",
+   "quantity": "z_diff_forward",
+   "variable": "left_width",
+   "search_tolerance": 0.05,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 126.7404997821246,
+     "points": 126812,
+     "seconds": 34.4
+    },
+    "search": {
+     "z": 126.56745950101129,
+     "points": 46916,
+     "seconds": 12.32
+    },
+    "refined": {
+     "z": 126.8025436681321,
+     "points": 184339,
+     "seconds": 49.24
+    },
+    "drift": 0.23508416712081726,
+    "default_minus_refined": -0.062043886007501214
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 148.44955324525205,
+     "points": 45317,
+     "seconds": 9.82
+    },
+    "refined": {
+     "z": 148.79530927698272,
+     "points": 177427,
+     "seconds": 46.55
+    },
+    "drift": 0.34575603173067293
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 117.48755972383692,
+     "points": 49300,
+     "seconds": 9.55
+    },
+    "refined": {
+     "z": 117.7035541493259,
+     "points": 193517,
+     "seconds": 50.47
+    },
+    "drift": 0.2159944254889723
+   }
+  },
+  {
+   "template": "asymmetric_coupled_coplanar_stripline",
+   "quantity": "z_diff_forward",
+   "variable": "left_width",
+   "search_tolerance": 0.05,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 93.95532164268425,
+     "points": 16050,
+     "seconds": 3.85
+    },
+    "search": {
+     "z": 94.10187537654161,
+     "points": 29405,
+     "seconds": 6.57
+    },
+    "refined": {
+     "z": 94.27462297221274,
+     "points": 114859,
+     "seconds": 32.48
+    },
+    "drift": 0.17274759567112596,
+    "default_minus_refined": -0.31930132952848567
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 117.11636470905096,
+     "points": 27681,
+     "seconds": 5.95
+    },
+    "refined": {
+     "z": 117.38861098425221,
+     "points": 108420,
+     "seconds": 26.81
+    },
+    "drift": 0.27224627520125466
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 82.4931507965419,
+     "points": 31701,
+     "seconds": 6.42
+    },
+    "refined": {
+     "z": 82.63269726380716,
+     "points": 124167,
+     "seconds": 36.23
+    },
+    "drift": 0.1395464672652622
+   }
+  },
+  {
+   "template": "asymmetric_coupled_grounded_coplanar",
+   "quantity": "z_diff_forward",
+   "variable": "left_width",
+   "search_tolerance": 0.05,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 106.46008372277707,
+     "points": 17166,
+     "seconds": 3.84
+    },
+    "search": {
+     "z": 106.65627356703718,
+     "points": 37020,
+     "seconds": 6.49
+    },
+    "refined": {
+     "z": 106.83464370795339,
+     "points": 145233,
+     "seconds": 45.58
+    },
+    "drift": 0.17837014091621484,
+    "default_minus_refined": -0.37455998517631883
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 138.46832811436173,
+     "points": 35557,
+     "seconds": 7.29
+    },
+    "refined": {
+     "z": 138.77937263069362,
+     "points": 139034,
+     "seconds": 47.62
+    },
+    "drift": 0.31104451633189
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 90.78599929215261,
+     "points": 39378,
+     "seconds": 10.41
+    },
+    "refined": {
+     "z": 90.92241911012118,
+     "points": 154266,
+     "seconds": 37.15
+    },
+    "drift": 0.13641981796857294
+   }
+  },
+  {
+   "template": "asymmetric_coupled_layered_coplanar_stripline",
+   "quantity": "z_diff_forward",
+   "variable": "left_width",
+   "search_tolerance": 0.05,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 83.26397376095936,
+     "points": 15184,
+     "seconds": 1.58
+    },
+    "search": {
+     "z": 83.40180137542491,
+     "points": 27909,
+     "seconds": 3.32
+    },
+    "refined": {
+     "z": 83.54027482949266,
+     "points": 109539,
+     "seconds": 24.84
+    },
+    "drift": 0.1384734540677499,
+    "default_minus_refined": -0.27630106853330005
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 109.06209530286404,
+     "points": 26317,
+     "seconds": 6.94
+    },
+    "refined": {
+     "z": 109.29486766179642,
+     "points": 103153,
+     "seconds": 29.22
+    },
+    "drift": 0.23277235893237957
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 70.26284462501694,
+     "points": 30038,
+     "seconds": 4.68
+    },
+    "refined": {
+     "z": 70.36653407544135,
+     "points": 118265,
+     "seconds": 30.75
+    },
+    "drift": 0.10368945042441169
+   }
+  },
+  {
+   "template": "asymmetric_coupled_layered_grounded_coplanar",
+   "quantity": "z_diff_forward",
+   "variable": "left_width",
+   "search_tolerance": 0.05,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 123.96307991992421,
+     "points": 18764,
+     "seconds": 4.91
+    },
+    "search": {
+     "z": 124.16251498952056,
+     "points": 38636,
+     "seconds": 7.89
+    },
+    "refined": {
+     "z": 124.40084110757829,
+     "points": 150997,
+     "seconds": 39.25
+    },
+    "drift": 0.23832611805772785,
+    "default_minus_refined": -0.43776118765407546
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 151.52955033246164,
+     "points": 37054,
+     "seconds": 9.77
+    },
+    "refined": {
+     "z": 151.8873902071348,
+     "points": 144078,
+     "seconds": 39.24
+    },
+    "drift": 0.357839874673175
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 111.15537644535642,
+     "points": 41009,
+     "seconds": 8.02
+    },
+    "refined": {
+     "z": 111.35648390470425,
+     "points": 160419,
+     "seconds": 35.71
+    },
+    "drift": 0.20110745934782415
+   }
+  },
+  {
+   "template": "asymmetric_coupled_layered_microstrip",
+   "quantity": "z_diff_forward",
+   "variable": "left_width",
+   "search_tolerance": 0.05,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 131.3644007606955,
+     "points": 7736,
+     "seconds": 1.18
+    },
+    "search": {
+     "z": 131.54803315935118,
+     "points": 18367,
+     "seconds": 2.91
+    },
+    "refined": {
+     "z": 131.79681080265996,
+     "points": 71565,
+     "seconds": 13.3
+    },
+    "drift": 0.2487776433087845,
+    "default_minus_refined": -0.4324100419644594
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 159.53182875167676,
+     "points": 16699,
+     "seconds": 3.21
+    },
+    "refined": {
+     "z": 159.901179061496,
+     "points": 64755,
+     "seconds": 17.65
+    },
+    "drift": 0.36935030981925365
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 118.01060561011587,
+     "points": 20734,
+     "seconds": 4.95
+    },
+    "refined": {
+     "z": 118.21960081555868,
+     "points": 81413,
+     "seconds": 24.65
+    },
+    "drift": 0.20899520544280392
+   }
+  },
+  {
+   "template": "asymmetric_coupled_layered_stripline",
+   "quantity": "z_diff_forward",
+   "variable": "left_width",
+   "search_tolerance": 0.05,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 84.18135641910607,
+     "points": 5139,
+     "seconds": 1.13
+    },
+    "search": {
+     "z": 84.30727784236475,
+     "points": 9239,
+     "seconds": 1.73
+    },
+    "refined": {
+     "z": 84.44700619111404,
+     "points": 36110,
+     "seconds": 8.79
+    },
+    "drift": 0.13972834874928708,
+    "default_minus_refined": -0.26564977200797557
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 110.45529520437,
+     "points": 7693,
+     "seconds": 1.73
+    },
+    "refined": {
+     "z": 110.70467547368001,
+     "points": 29915,
+     "seconds": 8.28
+    },
+    "drift": 0.24938026931000934
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 70.96258303930924,
+     "points": 11599,
+     "seconds": 1.75
+    },
+    "refined": {
+     "z": 71.06675927334884,
+     "points": 45109,
+     "seconds": 9.3
+    },
+    "drift": 0.10417623403959908
+   }
+  },
+  {
+   "template": "asymmetric_coupled_microstrip",
+   "quantity": "z_diff_forward",
+   "variable": "left_width",
+   "search_tolerance": 0.05,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 108.25619233537844,
+     "points": 6370,
+     "seconds": 0.93
+    },
+    "search": {
+     "z": 108.43695159588992,
+     "points": 17590,
+     "seconds": 2.76
+    },
+    "refined": {
+     "z": 108.61407782507897,
+     "points": 68483,
+     "seconds": 14.22
+    },
+    "drift": 0.1771262291890423,
+    "default_minus_refined": -0.3578854897005215
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 140.8422799025471,
+     "points": 16075,
+     "seconds": 3.07
+    },
+    "refined": {
+     "z": 141.1630851911017,
+     "points": 62321,
+     "seconds": 15.46
+    },
+    "drift": 0.32080528855459534
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 92.29070077463093,
+     "points": 20010,
+     "seconds": 2.88
+    },
+    "refined": {
+     "z": 92.42822792698445,
+     "points": 78199,
+     "seconds": 15.27
+    },
+    "drift": 0.13752715235351332
+   }
+  },
+  {
+   "template": "asymmetric_coupled_stripline",
+   "quantity": "z_diff_forward",
+   "variable": "left_width",
+   "search_tolerance": 0.05,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 101.71682261669675,
+     "points": 5803,
+     "seconds": 1.5
+    },
+    "search": {
+     "z": 101.89363863536633,
+     "points": 10053,
+     "seconds": 2.1
+    },
+    "refined": {
+     "z": 102.10325847342037,
+     "points": 39111,
+     "seconds": 10.76
+    },
+    "drift": 0.2096198380540386,
+    "default_minus_refined": -0.38643585672362235
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 124.63033090870354,
+     "points": 8472,
+     "seconds": 1.85
+    },
+    "refined": {
+     "z": 124.96031421434549,
+     "points": 32560,
+     "seconds": 7.38
+    },
+    "drift": 0.3299833056419459
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 90.45367701249565,
+     "points": 12198,
+     "seconds": 2.17
+    },
+    "refined": {
+     "z": 90.62352842231016,
+     "points": 48995,
+     "seconds": 14.67
+    },
+    "drift": 0.16985140981451252
+   }
+  },
+  {
+   "template": "asymmetric_coupled_unbacked_coplanar",
+   "quantity": "z_diff_forward",
+   "variable": "left_width",
+   "search_tolerance": 0.05,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 132.82714866193467,
+     "points": 18379,
+     "seconds": 2.76
+    },
+    "search": {
+     "z": 133.08483357811858,
+     "points": 44842,
+     "seconds": 8.84
+    },
+    "refined": {
+     "z": 133.33919591237355,
+     "points": 177134,
+     "seconds": 50.5
+    },
+    "drift": 0.2543623342549779,
+    "default_minus_refined": -0.5120472504388829
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 157.63044841614294,
+     "points": 43372,
+     "seconds": 10.95
+    },
+    "refined": {
+     "z": 158.00254087975136,
+     "points": 171583,
+     "seconds": 51.88
+    },
+    "drift": 0.37209246360842485
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 123.22333509730086,
+     "points": 47115,
+     "seconds": 10.58
+    },
+    "refined": {
+     "z": 123.44640034311246,
+     "points": 186438,
+     "seconds": 51.56
+    },
+    "drift": 0.22306524581159692
+   }
+  },
+  {
+   "template": "broadside_stripline",
+   "quantity": "z_diff",
+   "variable": "width",
+   "search_tolerance": null,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 59.89725733079412,
+     "points": 8409,
+     "seconds": 1.56
+    },
+    "search": {
+     "z": 59.96852668026655,
+     "points": 40862,
+     "seconds": 6.79
+    },
+    "refined": {
+     "z": 59.981685980409665,
+     "points": 157058,
+     "seconds": 34.6
+    },
+    "drift": 0.013159300143115615,
+    "default_minus_refined": -0.08442864961554619
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 103.21542574896164,
+     "points": 28650,
+     "seconds": 4.75
+    },
+    "refined": {
+     "z": 103.25364971119151,
+     "points": 108885,
+     "seconds": 19.87
+    },
+    "drift": 0.03822396222987834
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 37.2334950334295,
+     "points": 59980,
+     "seconds": 10.45
+    },
+    "refined": {
+     "z": 37.23860245414967,
+     "points": 230649,
+     "seconds": 50.87
+    },
+    "drift": 0.005107420720172229
+   }
+  },
+  {
+   "template": "coated_grounded_coplanar",
+   "quantity": "z0",
+   "variable": "width",
+   "search_tolerance": null,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 53.922433260256824,
+     "points": 48262,
+     "seconds": 9.97
+    },
+    "search": {
+     "z": 53.92229746642987,
+     "points": 55604,
+     "seconds": 12.98
+    },
+    "refined": {
+     "z": 53.975607420939646,
+     "points": 214236,
+     "seconds": 60.34
+    },
+    "drift": 0.05330995450977838,
+    "default_minus_refined": -0.05317416068282199
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 85.29082161112234,
+     "points": 52582,
+     "seconds": 14.9
+    },
+    "refined": {
+     "z": 85.41790039966392,
+     "points": 201651,
+     "seconds": 74.94
+    },
+    "drift": 0.1270787885415814
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 36.24113882430695,
+     "points": 60671,
+     "seconds": 13.62
+    },
+    "refined": {
+     "z": 36.26557501583955,
+     "points": 234030,
+     "seconds": 75.75
+    },
+    "drift": 0.024436191532601015
+   }
+  },
+  {
+   "template": "coated_microstrip",
+   "quantity": "z0",
+   "variable": "width",
+   "search_tolerance": null,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 57.20343896190869,
+     "points": 9711,
+     "seconds": 1.34
+    },
+    "search": {
+     "z": 57.275217138255755,
+     "points": 62086,
+     "seconds": 10.69
+    },
+    "refined": {
+     "z": 57.29091315184318,
+     "points": 245112,
+     "seconds": 55.02
+    },
+    "drift": 0.015696013587422897,
+    "default_minus_refined": -0.08747418993448974
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 91.71150294676347,
+     "points": 35829,
+     "seconds": 8.06
+    },
+    "refined": {
+     "z": 91.74891053775191,
+     "points": 140598,
+     "seconds": 49.39
+    },
+    "drift": 0.03740759098843682
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 37.96980440212229,
+     "points": 102499,
+     "seconds": 17.79
+    },
+    "refined": {
+     "error": "point limit: more than 300000 points; check sizes / min_angle. SIPI: far_size 8.333e-05 m is small for this 0.016 m x 0.00825 m box (the default rule would use max(width, he",
+     "seconds": 26.39
+    }
+   }
+  },
+  {
+   "template": "coated_unbacked_coplanar",
+   "quantity": "z0",
+   "variable": "width",
+   "search_tolerance": null,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 82.61436194792628,
+     "points": 48589,
+     "seconds": 8.41
+    },
+    "search": {
+     "z": 82.62151089891867,
+     "points": 62693,
+     "seconds": 14.86
+    },
+    "refined": {
+     "z": 82.73103681091446,
+     "points": 245669,
+     "seconds": 85.53
+    },
+    "drift": 0.10952591199578876,
+    "default_minus_refined": -0.11667486298817664
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 105.75932600480651,
+     "points": 59522,
+     "seconds": 16.34
+    },
+    "refined": {
+     "z": 105.93570318266673,
+     "points": 233074,
+     "seconds": 84.5
+    },
+    "drift": 0.17637717786021767
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 71.71755981399959,
+     "points": 67534,
+     "seconds": 15.11
+    },
+    "refined": {
+     "z": 71.80274330127004,
+     "points": 265657,
+     "seconds": 83.92
+    },
+    "drift": 0.08518348727045577
+   }
+  },
+  {
+   "template": "conformal_coated_grounded_coplanar",
+   "quantity": "z0",
+   "variable": "width",
+   "search_tolerance": null,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 55.41809917398596,
+     "points": 114143,
+     "seconds": 24.31
+    },
+    "search": {
+     "z": 55.28417213594912,
+     "points": 25508,
+     "seconds": 3.27
+    },
+    "refined": {
+     "z": 55.403238997109604,
+     "points": 95305,
+     "seconds": 18.36
+    },
+    "drift": 0.11906686116048348,
+    "default_minus_refined": 0.014860176876354103
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 88.56491645990036,
+     "points": 24893,
+     "seconds": 3.44
+    },
+    "refined": {
+     "z": 88.83581640733591,
+     "points": 92458,
+     "seconds": 16.53
+    },
+    "drift": 0.27089994743555224
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 36.84702640289339,
+     "points": 26734,
+     "seconds": 3.59
+    },
+    "refined": {
+     "z": 36.89527730058521,
+     "points": 100058,
+     "seconds": 16.0
+    },
+    "drift": 0.04825089769181545
+   }
+  },
+  {
+   "template": "conformal_coated_microstrip",
+   "quantity": "z0",
+   "variable": "width",
+   "search_tolerance": null,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 58.44685690154027,
+     "points": 23912,
+     "seconds": 4.17
+    },
+    "search": {
+     "z": 58.39551314958243,
+     "points": 17935,
+     "seconds": 2.8
+    },
+    "refined": {
+     "z": 58.475907529166165,
+     "points": 64309,
+     "seconds": 10.52
+    },
+    "drift": 0.08039437958373696,
+    "default_minus_refined": -0.02905062762589239
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 94.55902593417211,
+     "points": 16343,
+     "seconds": 2.03
+    },
+    "refined": {
+     "z": 94.73982920284628,
+     "points": 58015,
+     "seconds": 8.59
+    },
+    "drift": 0.1808032686741683
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 38.446833064364384,
+     "points": 20350,
+     "seconds": 3.02
+    },
+    "refined": {
+     "z": 38.4814687326778,
+     "points": 73954,
+     "seconds": 13.05
+    },
+    "drift": 0.03463566831341325
+   }
+  },
+  {
+   "template": "conformal_coated_unbacked_coplanar",
+   "quantity": "z0",
+   "variable": "width",
+   "search_tolerance": null,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 86.34601773237388,
+     "points": 113933,
+     "seconds": 21.38
+    },
+    "search": {
+     "z": 86.11334869315199,
+     "points": 31660,
+     "seconds": 4.52
+    },
+    "refined": {
+     "z": 86.3276421023621,
+     "points": 124554,
+     "seconds": 23.4
+    },
+    "drift": 0.2142934092101143,
+    "default_minus_refined": 0.018375630011775
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 110.92485157364088,
+     "points": 31075,
+     "seconds": 3.88
+    },
+    "refined": {
+     "z": 111.29097968481734,
+     "points": 121301,
+     "seconds": 19.94
+    },
+    "drift": 0.36612811117646515
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 74.48752314438228,
+     "points": 32788,
+     "seconds": 3.59
+    },
+    "refined": {
+     "z": 74.65049614053072,
+     "points": 129118,
+     "seconds": 22.24
+    },
+    "drift": 0.16297299614844007
+   }
+  },
+  {
+   "template": "coplanar_stripline",
+   "quantity": "z0",
+   "variable": "width",
+   "search_tolerance": 0.05,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 53.32467425300856,
+     "points": 13868,
+     "seconds": 2.39
+    },
+    "search": {
+     "z": 53.391813182804306,
+     "points": 25843,
+     "seconds": 4.01
+    },
+    "refined": {
+     "z": 53.47207483171593,
+     "points": 100648,
+     "seconds": 19.99
+    },
+    "drift": 0.08026164891162324,
+    "default_minus_refined": -0.14740057870736933
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 81.28541522273501,
+     "points": 24115,
+     "seconds": 4.24
+    },
+    "refined": {
+     "z": 81.47260045262503,
+     "points": 93989,
+     "seconds": 17.71
+    },
+    "drift": 0.1871852298900194
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 37.39674439881278,
+     "points": 28020,
+     "seconds": 4.38
+    },
+    "refined": {
+     "z": 37.43716614282254,
+     "points": 109979,
+     "seconds": 22.76
+    },
+    "drift": 0.040421744009762506
+   }
+  },
+  {
+   "template": "coupled_coated_grounded_coplanar",
+   "quantity": "z_diff",
+   "variable": "width",
+   "search_tolerance": null,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 94.7042051537292,
+     "points": 55323,
+     "seconds": 13.73
+    },
+    "search": {
+     "z": 94.70452884012732,
+     "points": 62533,
+     "seconds": 16.97
+    },
+    "refined": {
+     "z": 94.81535317892677,
+     "points": 241740,
+     "seconds": 83.56
+    },
+    "drift": 0.11082433879944631,
+    "default_minus_refined": -0.11114802519756495
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 146.6438226669484,
+     "points": 56396,
+     "seconds": 15.91
+    },
+    "refined": {
+     "z": 146.89834009914586,
+     "points": 216638,
+     "seconds": 89.32
+    },
+    "drift": 0.2545174321974457
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 65.23688993178025,
+     "points": 72626,
+     "seconds": 17.41
+    },
+    "refined": {
+     "z": 65.2912221202463,
+     "points": 280680,
+     "seconds": 101.9
+    },
+    "drift": 0.05433218846604859
+   }
+  },
+  {
+   "template": "coupled_coated_microstrip",
+   "quantity": "z_diff",
+   "variable": "width",
+   "search_tolerance": null,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 96.68272815987955,
+     "points": 16888,
+     "seconds": 3.78
+    },
+    "search": {
+     "z": 96.6821949417614,
+     "points": 24343,
+     "seconds": 5.67
+    },
+    "refined": {
+     "z": 96.79958865030865,
+     "points": 93591,
+     "seconds": 25.75
+    },
+    "drift": 0.1173937085472545,
+    "default_minus_refined": -0.1168604904291044
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 149.84298981587153,
+     "points": 17991,
+     "seconds": 4.41
+    },
+    "refined": {
+     "z": 150.1157827746989,
+     "points": 68219,
+     "seconds": 20.98
+    },
+    "drift": 0.27279295882738097
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 66.37918480671884,
+     "points": 34510,
+     "seconds": 7.19
+    },
+    "refined": {
+     "z": 66.43653908496945,
+     "points": 133101,
+     "seconds": 35.03
+    },
+    "drift": 0.05735427825061379
+   }
+  },
+  {
+   "template": "coupled_coated_unbacked_coplanar",
+   "quantity": "z_diff",
+   "variable": "width",
+   "search_tolerance": null,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 118.1083100112895,
+     "points": 55918,
+     "seconds": 14.8
+    },
+    "search": {
+     "z": 118.11223615237482,
+     "points": 69373,
+     "seconds": 19.55
+    },
+    "refined": {
+     "z": 118.27820050367802,
+     "points": 272857,
+     "seconds": 104.04
+    },
+    "drift": 0.1659643513032023,
+    "default_minus_refined": -0.16989049238851806
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 157.85450265818986,
+     "points": 63516,
+     "seconds": 17.02
+    },
+    "refined": {
+     "z": 158.13901986229308,
+     "points": 248242,
+     "seconds": 98.98
+    },
+    "drift": 0.28451720410322423
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 100.158655854561,
+     "points": 79641,
+     "seconds": 19.05
+    },
+    "refined": {
+     "error": "point limit: more than 300000 points; check sizes / min_angle. SIPI: far_size 4.297e-05 m is small for this 0.008 m x 0.00825 m box (the default rule would use max(width, he",
+     "seconds": 54.36
+    }
+   }
+  },
+  {
+   "template": "coupled_conformal_coated_grounded_coplanar",
+   "quantity": "z_diff",
+   "variable": "width",
+   "search_tolerance": null,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 98.06390719397858,
+     "points": 129678,
+     "seconds": 31.18
+    },
+    "search": {
+     "z": 97.78164567582024,
+     "points": 27891,
+     "seconds": 4.61
+    },
+    "refined": {
+     "z": 98.02881728097893,
+     "points": 104552,
+     "seconds": 18.54
+    },
+    "drift": 0.24717160515868386,
+    "default_minus_refined": 0.03508991299965203
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 153.52076247974742,
+     "points": 26382,
+     "seconds": 4.25
+    },
+    "refined": {
+     "z": 154.13379726334963,
+     "points": 98395,
+     "seconds": 18.83
+    },
+    "drift": 0.6130347836022167
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 66.67747583644534,
+     "points": 30119,
+     "seconds": 5.53
+    },
+    "refined": {
+     "z": 66.79309240515032,
+     "points": 113605,
+     "seconds": 22.01
+    },
+    "drift": 0.11561656870497927
+   }
+  },
+  {
+   "template": "coupled_conformal_coated_microstrip",
+   "quantity": "z_diff",
+   "variable": "width",
+   "search_tolerance": null,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 99.87654189266969,
+     "points": 39447,
+     "seconds": 7.15
+    },
+    "search": {
+     "z": 99.76539857937745,
+     "points": 21933,
+     "seconds": 4.0
+    },
+    "refined": {
+     "z": 99.92034109949226,
+     "points": 80152,
+     "seconds": 15.54
+    },
+    "drift": 0.15494252011481535,
+    "default_minus_refined": -0.04379920682256966
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 156.88463681203558,
+     "points": 18735,
+     "seconds": 3.09
+    },
+    "refined": {
+     "z": 157.26828134203902,
+     "points": 67224,
+     "seconds": 11.2
+    },
+    "drift": 0.383644530003437
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 67.80281427605259,
+     "points": 26807,
+     "seconds": 4.9
+    },
+    "refined": {
+     "z": 67.87366653525169,
+     "points": 99285,
+     "seconds": 19.96
+    },
+    "drift": 0.07085225919909988
+   }
+  },
+  {
+   "template": "coupled_conformal_coated_unbacked_coplanar",
+   "quantity": "z_diff",
+   "variable": "width",
+   "search_tolerance": null,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 123.68065122727403,
+     "points": 129559,
+     "seconds": 25.32
+    },
+    "search": {
+     "z": 123.32054652670352,
+     "points": 33865,
+     "seconds": 4.57
+    },
+    "refined": {
+     "z": 123.6479878858226,
+     "points": 133688,
+     "seconds": 26.35
+    },
+    "drift": 0.3274413591190779,
+    "default_minus_refined": 0.0326633414514248
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 166.0344873753768,
+     "points": 32404,
+     "seconds": 4.18
+    },
+    "refined": {
+     "z": 166.66489731586006,
+     "points": 127822,
+     "seconds": 24.61
+    },
+    "drift": 0.630409940483247
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 104.1282594391537,
+     "points": 35970,
+     "seconds": 4.84
+    },
+    "refined": {
+     "z": 104.37295110516264,
+     "points": 142534,
+     "seconds": 27.01
+    },
+    "drift": 0.2446916660089471
+   }
+  },
+  {
+   "template": "coupled_coplanar_stripline",
+   "quantity": "z_diff",
+   "variable": "width",
+   "search_tolerance": 0.05,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 90.47547987774516,
+     "points": 16341,
+     "seconds": 2.72
+    },
+    "search": {
+     "z": 90.60815450776106,
+     "points": 29947,
+     "seconds": 4.97
+    },
+    "refined": {
+     "z": 90.76853493756535,
+     "points": 116874,
+     "seconds": 25.65
+    },
+    "drift": 0.16038042980429168,
+    "default_minus_refined": -0.2930550598201904
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 135.5840055761379,
+     "points": 26445,
+     "seconds": 4.64
+    },
+    "refined": {
+     "z": 135.9380726230439,
+     "points": 103326,
+     "seconds": 21.25
+    },
+    "drift": 0.3540670469059819
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 65.76025518543788,
+     "points": 34458,
+     "seconds": 6.12
+    },
+    "refined": {
+     "z": 65.84941090573442,
+     "points": 135527,
+     "seconds": 29.9
+    },
+    "drift": 0.08915572029653163
+   }
+  },
+  {
+   "template": "coupled_grounded_coplanar",
+   "quantity": "z_diff",
+   "variable": "width",
+   "search_tolerance": null,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 101.60203409729425,
+     "points": 17259,
+     "seconds": 2.59
+    },
+    "search": {
+     "z": 101.59700267962033,
+     "points": 24820,
+     "seconds": 3.91
+    },
+    "refined": {
+     "z": 101.86807600150765,
+     "points": 96770,
+     "seconds": 22.77
+    },
+    "drift": 0.2710733218873145,
+    "default_minus_refined": -0.26604190421339524
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 163.49556799254498,
+     "points": 23419,
+     "seconds": 4.31
+    },
+    "refined": {
+     "z": 164.21924404286406,
+     "points": 91229,
+     "seconds": 24.56
+    },
+    "drift": 0.7236760503190851
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 68.3768037887932,
+     "points": 27041,
+     "seconds": 4.02
+    },
+    "refined": {
+     "z": 68.49858338885379,
+     "points": 105370,
+     "seconds": 21.88
+    },
+    "drift": 0.12177960006059152
+   }
+  },
+  {
+   "template": "coupled_layered_coplanar_stripline",
+   "quantity": "z_diff",
+   "variable": "width",
+   "search_tolerance": 0.05,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 79.29369314243188,
+     "points": 15444,
+     "seconds": 2.09
+    },
+    "search": {
+     "z": 79.42080847196887,
+     "points": 28349,
+     "seconds": 4.21
+    },
+    "refined": {
+     "z": 79.54144861910189,
+     "points": 111540,
+     "seconds": 20.3
+    },
+    "drift": 0.12064014713301674,
+    "default_minus_refined": -0.24775547667000808
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 129.54225823247066,
+     "points": 25259,
+     "seconds": 5.67
+    },
+    "refined": {
+     "z": 129.87109697840583,
+     "points": 98773,
+     "seconds": 27.41
+    },
+    "drift": 0.3288387459351725
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 51.89088258570882,
+     "points": 32789,
+     "seconds": 5.63
+    },
+    "refined": {
+     "z": 51.94467088415098,
+     "points": 128690,
+     "seconds": 27.76
+    },
+    "drift": 0.053788298442157156
+   }
+  },
+  {
+   "template": "coupled_layered_grounded_coplanar",
+   "quantity": "z_diff",
+   "variable": "width",
+   "search_tolerance": null,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 119.96242865942206,
+     "points": 19067,
+     "seconds": 2.75
+    },
+    "search": {
+     "z": 120.37197938624222,
+     "points": 127123,
+     "seconds": 27.13
+    },
+    "refined": {
+     "error": "point limit: more than 300000 points; check sizes / min_angle. SIPI: far_size 0.0002083 m is small for this 0.04 m x 0.0205 m box (the default rule would use max(width, heig",
+     "seconds": 31.19
+    }
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 174.20191055156877,
+     "points": 113491,
+     "seconds": 24.26
+    },
+    "refined": {
+     "error": "point limit: more than 300000 points; check sizes / min_angle. SIPI: far_size 0.0002083 m is small for this 0.04 m x 0.0205 m box (the default rule would use max(width, heig",
+     "seconds": 40.61
+    }
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 92.43575207513005,
+     "points": 146484,
+     "seconds": 32.03
+    },
+    "refined": {
+     "error": "point limit: more than 300000 points; check sizes / min_angle. SIPI: far_size 0.0002083 m is small for this 0.04 m x 0.0205 m box (the default rule would use max(width, heig",
+     "seconds": 42.02
+    }
+   }
+  },
+  {
+   "template": "coupled_layered_microstrip",
+   "quantity": "z_diff",
+   "variable": "width",
+   "search_tolerance": null,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 127.20331930694573,
+     "points": 7985,
+     "seconds": 1.23
+    },
+    "search": {
+     "z": 127.60557415009255,
+     "points": 47519,
+     "seconds": 7.97
+    },
+    "refined": {
+     "z": 127.6837758162543,
+     "points": 187978,
+     "seconds": 42.61
+    },
+    "drift": 0.07820166616174618,
+    "default_minus_refined": -0.4804565093085671
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 182.26940451547944,
+     "points": 33947,
+     "seconds": 5.52
+    },
+    "refined": {
+     "z": 182.4349488193055,
+     "points": 132478,
+     "seconds": 29.37
+    },
+    "drift": 0.1655443038260671
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 97.92966368656474,
+     "points": 66775,
+     "seconds": 11.02
+    },
+    "refined": {
+     "z": 97.97637453976657,
+     "points": 265050,
+     "seconds": 73.31
+    },
+    "drift": 0.046710853201830105
+   }
+  },
+  {
+   "template": "coupled_layered_stripline",
+   "quantity": "z_diff",
+   "variable": "width",
+   "search_tolerance": null,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 80.12611076376933,
+     "points": 5406,
+     "seconds": 0.78
+    },
+    "search": {
+     "z": 80.36988294161357,
+     "points": 34908,
+     "seconds": 6.03
+    },
+    "refined": {
+     "z": 80.41374573124283,
+     "points": 138236,
+     "seconds": 32.4
+    },
+    "drift": 0.043862789629258714,
+    "default_minus_refined": -0.28763496747349393
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 131.6072561639897,
+     "points": 21929,
+     "seconds": 5.55
+    },
+    "refined": {
+     "z": 131.73402139069125,
+     "points": 86588,
+     "seconds": 25.21
+    },
+    "drift": 0.12676522670156487
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 52.30477828429074,
+     "points": 53204,
+     "seconds": 9.19
+    },
+    "refined": {
+     "z": 52.32321925498157,
+     "points": 210646,
+     "seconds": 51.57
+    },
+    "drift": 0.01844097069082551
+   }
+  },
+  {
+   "template": "coupled_microstrip",
+   "quantity": "z_diff",
+   "variable": "width",
+   "search_tolerance": null,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 103.29314526529623,
+     "points": 6555,
+     "seconds": 0.99
+    },
+    "search": {
+     "z": 103.61641257764558,
+     "points": 44104,
+     "seconds": 7.18
+    },
+    "refined": {
+     "z": 103.67432504501484,
+     "points": 175112,
+     "seconds": 36.68
+    },
+    "drift": 0.057912467369263254,
+    "default_minus_refined": -0.3811797797186074
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 167.16689882040953,
+     "points": 31532,
+     "seconds": 6.54
+    },
+    "refined": {
+     "z": 167.3209210765844,
+     "points": 124491,
+     "seconds": 38.87
+    },
+    "drift": 0.1540222561748692
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 69.5003213400081,
+     "points": 63594,
+     "seconds": 11.03
+    },
+    "refined": {
+     "z": 69.52704525415346,
+     "points": 251479,
+     "seconds": 65.35
+    },
+    "drift": 0.026723914145364347
+   }
+  },
+  {
+   "template": "coupled_stripline",
+   "quantity": "z_diff",
+   "variable": "width",
+   "search_tolerance": null,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 98.27182947702144,
+     "points": 5891,
+     "seconds": 0.82
+    },
+    "search": {
+     "z": 98.63537742476258,
+     "points": 36548,
+     "seconds": 5.38
+    },
+    "refined": {
+     "z": 98.69367991419685,
+     "points": 145256,
+     "seconds": 35.01
+    },
+    "drift": 0.05830248943426852,
+    "default_minus_refined": -0.42185043717540793
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 143.05604835273198,
+     "points": 23880,
+     "seconds": 4.49
+    },
+    "refined": {
+     "z": 143.17843348125373,
+     "points": 93275,
+     "seconds": 18.05
+    },
+    "drift": 0.12238512852175631
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 73.54822980846781,
+     "points": 55954,
+     "seconds": 11.22
+    },
+    "refined": {
+     "z": 73.58081557495116,
+     "points": 223293,
+     "seconds": 56.76
+    },
+    "drift": 0.03258576648335065
+   }
+  },
+  {
+   "template": "coupled_unbacked_coplanar",
+   "quantity": "z_diff",
+   "variable": "width",
+   "search_tolerance": null,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 129.48361721208894,
+     "points": 18586,
+     "seconds": 2.63
+    },
+    "search": {
+     "z": 129.49179520208858,
+     "points": 32340,
+     "seconds": 5.83
+    },
+    "refined": {
+     "z": 129.88248278200132,
+     "points": 128413,
+     "seconds": 36.26
+    },
+    "drift": 0.3906875799127363,
+    "default_minus_refined": -0.398865569912374
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 177.45336816848481,
+     "points": 31295,
+     "seconds": 8.26
+    },
+    "refined": {
+     "z": 178.18727033216928,
+     "points": 123068,
+     "seconds": 44.62
+    },
+    "drift": 0.733902163684462
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 108.6714902197151,
+     "points": 34704,
+     "seconds": 7.31
+    },
+    "refined": {
+     "z": 108.94771489361283,
+     "points": 136737,
+     "seconds": 38.0
+    },
+    "drift": 0.27622467389772964
+   }
+  },
+  {
+   "template": "grounded_coplanar",
+   "quantity": "z0",
+   "variable": "width",
+   "search_tolerance": null,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 57.02886055162112,
+     "points": 14773,
+     "seconds": 2.13
+    },
+    "search": {
+     "z": 57.19131516018085,
+     "points": 105634,
+     "seconds": 20.37
+    },
+    "refined": {
+     "error": "point limit: more than 300000 points; check sizes / min_angle. SIPI: far_size 8.333e-05 m is small for this 0.016 m x 0.0082 m box (the default rule would use max(width, hei",
+     "seconds": 28.24
+    }
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 93.8579312177295,
+     "points": 99610,
+     "seconds": 25.67
+    },
+    "refined": {
+     "error": "point limit: more than 300000 points; check sizes / min_angle. SIPI: far_size 8.333e-05 m is small for this 0.016 m x 0.0082 m box (the default rule would use max(width, hei",
+     "seconds": 58.36
+    }
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 37.653266458182905,
+     "points": 115493,
+     "seconds": 23.9
+    },
+    "refined": {
+     "error": "point limit: more than 300000 points; check sizes / min_angle. SIPI: far_size 8.333e-05 m is small for this 0.016 m x 0.0082 m box (the default rule would use max(width, hei",
+     "seconds": 30.41
+    }
+   }
+  },
+  {
+   "template": "layered_broadside_stripline",
+   "quantity": "z_diff_forward",
+   "variable": "width",
+   "search_tolerance": null,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 56.5136169066603,
+     "points": 8195,
+     "seconds": 1.32
+    },
+    "search": {
+     "z": 56.576744731202346,
+     "points": 40282,
+     "seconds": 7.07
+    },
+    "refined": {
+     "z": 56.58832522869588,
+     "points": 154686,
+     "seconds": 39.26
+    },
+    "drift": 0.01158049749353296,
+    "default_minus_refined": -0.0747083220355762
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 99.20391932536026,
+     "points": 27799,
+     "seconds": 5.55
+    },
+    "refined": {
+     "z": 99.2388721061324,
+     "points": 106492,
+     "seconds": 26.64
+    },
+    "drift": 0.034952780772144365
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 34.64977834680438,
+     "points": 59325,
+     "seconds": 11.17
+    },
+    "refined": {
+     "z": 34.654163314610145,
+     "points": 227517,
+     "seconds": 60.63
+    },
+    "drift": 0.004384967805762585
+   }
+  },
+  {
+   "template": "layered_coplanar_stripline",
+   "quantity": "z0",
+   "variable": "width",
+   "search_tolerance": 0.05,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 42.91850035927931,
+     "points": 13007,
+     "seconds": 1.79
+    },
+    "search": {
+     "z": 42.97436659244381,
+     "points": 24407,
+     "seconds": 3.72
+    },
+    "refined": {
+     "z": 43.031040242578634,
+     "points": 95647,
+     "seconds": 19.7
+    },
+    "drift": 0.05667365013482595,
+    "default_minus_refined": -0.11253988329932696
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 72.35631114886439,
+     "points": 22784,
+     "seconds": 3.84
+    },
+    "refined": {
+     "z": 72.51984212939172,
+     "points": 89542,
+     "seconds": 21.74
+    },
+    "drift": 0.16353098052732662
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 27.323795836239817,
+     "points": 26564,
+     "seconds": 3.1
+    },
+    "refined": {
+     "z": 27.34685065922698,
+     "points": 104407,
+     "seconds": 18.02
+    },
+    "drift": 0.023054822987162993
+   }
+  },
+  {
+   "template": "layered_grounded_coplanar",
+   "quantity": "z0",
+   "variable": "width",
+   "search_tolerance": null,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 75.16728626462786,
+     "points": 16372,
+     "seconds": 2.54
+    },
+    "search": {
+     "z": 75.39216776557392,
+     "points": 110223,
+     "seconds": 22.75
+    },
+    "refined": {
+     "error": "point limit: more than 300000 points; check sizes / min_angle. SIPI: far_size 0.0002083 m is small for this 0.04 m x 0.0205 m box (the default rule would use max(width, heig",
+     "seconds": 35.61
+    }
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 108.59501759961552,
+     "points": 103341,
+     "seconds": 23.19
+    },
+    "refined": {
+     "error": "point limit: more than 300000 points; check sizes / min_angle. SIPI: far_size 0.0002083 m is small for this 0.04 m x 0.0205 m box (the default rule would use max(width, heig",
+     "seconds": 34.83
+    }
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 56.63341228656352,
+     "points": 120021,
+     "seconds": 26.01
+    },
+    "refined": {
+     "error": "point limit: more than 300000 points; check sizes / min_angle. SIPI: far_size 0.0002083 m is small for this 0.04 m x 0.0205 m box (the default rule would use max(width, heig",
+     "seconds": 40.72
+    }
+   }
+  },
+  {
+   "template": "layered_microstrip",
+   "quantity": "z0",
+   "variable": "width",
+   "search_tolerance": null,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 92.36701532739642,
+     "points": 5194,
+     "seconds": 0.82
+    },
+    "search": {
+     "z": 92.57133715257602,
+     "points": 30675,
+     "seconds": 5.14
+    },
+    "refined": {
+     "z": 92.61296053968617,
+     "points": 121473,
+     "seconds": 24.71
+    },
+    "drift": 0.04162338711014968,
+    "default_minus_refined": -0.24594521228975452
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 133.75439095160556,
+     "points": 24045,
+     "seconds": 4.18
+    },
+    "refined": {
+     "z": 133.84768529327252,
+     "points": 93807,
+     "seconds": 18.61
+    },
+    "drift": 0.0932943416669616
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 67.61391652919447,
+     "points": 41040,
+     "seconds": 5.93
+    },
+    "refined": {
+     "z": 67.63643455212825,
+     "points": 162124,
+     "seconds": 36.76
+    },
+    "drift": 0.022518022933780912
+   }
+  },
+  {
+   "template": "layered_stripline",
+   "quantity": "z0",
+   "variable": "width",
+   "search_tolerance": null,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 43.90134305147109,
+     "points": 2985,
+     "seconds": 0.38
+    },
+    "search": {
+     "z": 44.02033952232181,
+     "points": 18976,
+     "seconds": 2.84
+    },
+    "refined": {
+     "z": 44.03975139903392,
+     "points": 75188,
+     "seconds": 16.48
+    },
+    "drift": 0.019411876712105425,
+    "default_minus_refined": -0.13840834756283016
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 74.93918842316893,
+     "points": 12359,
+     "seconds": 2.19
+    },
+    "refined": {
+     "z": 75.00314022182103,
+     "points": 49362,
+     "seconds": 8.92
+    },
+    "drift": 0.06395179865209855
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 27.74923703983085,
+     "points": 28748,
+     "seconds": 5.14
+    },
+    "refined": {
+     "z": 27.757214189568774,
+     "points": 113630,
+     "seconds": 26.41
+    },
+    "drift": 0.007977149737925515
+   }
+  },
+  {
+   "template": "microstrip",
+   "quantity": "z0",
+   "variable": "width",
+   "search_tolerance": null,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 59.88255910352989,
+     "points": 4046,
+     "seconds": 0.5
+    },
+    "search": {
+     "z": 60.020208504832446,
+     "points": 28054,
+     "seconds": 4.91
+    },
+    "refined": {
+     "z": 60.04666934884511,
+     "points": 111144,
+     "seconds": 21.42
+    },
+    "drift": 0.0264608440126608,
+    "default_minus_refined": -0.16411024531521434
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 99.28121972903848,
+     "points": 21747,
+     "seconds": 3.12
+    },
+    "refined": {
+     "z": 99.35863308543776,
+     "points": 86086,
+     "seconds": 16.36
+    },
+    "drift": 0.07741335639927627
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 39.114584259978855,
+     "points": 37915,
+     "seconds": 5.54
+    },
+    "refined": {
+     "z": 39.12587753220832,
+     "points": 149452,
+     "seconds": 28.8
+    },
+    "drift": 0.011293272229465856
+   }
+  },
+  {
+   "template": "offset_stripline",
+   "quantity": "z0",
+   "variable": "width",
+   "search_tolerance": null,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 58.47158834754139,
+     "points": 2795,
+     "seconds": 0.54
+    },
+    "search": {
+     "z": 58.63430486485571,
+     "points": 16348,
+     "seconds": 2.27
+    },
+    "refined": {
+     "z": 58.66935921203769,
+     "points": 64635,
+     "seconds": 11.63
+    },
+    "drift": 0.0350543471819833,
+    "default_minus_refined": -0.19777086449629877
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 90.66681256070916,
+     "points": 11764,
+     "seconds": 1.86
+    },
+    "refined": {
+     "z": 90.74873174869373,
+     "points": 46651,
+     "seconds": 8.18
+    },
+    "drift": 0.08191918798456754
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 40.11324943812956,
+     "points": 22908,
+     "seconds": 4.54
+    },
+    "refined": {
+     "z": 40.127964765559895,
+     "points": 90603,
+     "seconds": 18.98
+    },
+    "drift": 0.014715327430337766
+   }
+  },
+  {
+   "template": "stripline",
+   "quantity": "z0",
+   "variable": "width",
+   "search_tolerance": null,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 64.38015130417239,
+     "points": 2776,
+     "seconds": 0.32
+    },
+    "search": {
+     "z": 64.59020791240376,
+     "points": 16353,
+     "seconds": 2.04
+    },
+    "refined": {
+     "z": 64.62728819460743,
+     "points": 64387,
+     "seconds": 11.79
+    },
+    "drift": 0.0370802822036751,
+    "default_minus_refined": -0.24713689043504417
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 96.94642307271363,
+     "points": 12021,
+     "seconds": 1.68
+    },
+    "refined": {
+     "z": 97.0390414325024,
+     "points": 47433,
+     "seconds": 7.18
+    },
+    "drift": 0.09261835978877286
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 45.27648347964244,
+     "points": 22894,
+     "seconds": 3.68
+    },
+    "refined": {
+     "z": 45.293790589978244,
+     "points": 90042,
+     "seconds": 16.54
+    },
+    "drift": 0.017307110335806897
+   }
+  },
+  {
+   "template": "unbacked_coplanar",
+   "quantity": "z0",
+   "variable": "width",
+   "search_tolerance": null,
+   "start": {
+    "width": 0.0003,
+    "default": {
+     "z": 90.19338688973795,
+     "points": 15980,
+     "seconds": 2.42
+    },
+    "search": {
+     "z": 90.20888720303527,
+     "points": 30196,
+     "seconds": 4.96
+    },
+    "refined": {
+     "z": 90.45990196045004,
+     "points": 119233,
+     "seconds": 25.76
+    },
+    "drift": 0.2510147574147652,
+    "default_minus_refined": -0.2665150707120887
+   },
+   "lower": {
+    "width": 0.0001,
+    "search": {
+     "z": 117.82002837593296,
+     "points": 29485,
+     "seconds": 6.28
+    },
+    "refined": {
+     "z": 118.26874804558415,
+     "points": 116342,
+     "seconds": 34.64
+    },
+    "drift": 0.44871966965118304
+   },
+   "upper": {
+    "width": 0.0006,
+    "search": {
+     "z": 77.63209366512493,
+     "points": 31178,
+     "seconds": 4.93
+    },
+    "refined": {
+     "z": 77.81933399018264,
+     "points": 124226,
+     "seconds": 27.62
+    },
+    "drift": 0.18724032505771504
+   }
+  }
+ ],
+ "environment": {
+  "adapter": "workbench/desktop/engine.py at aaa036f (claude/sipi-web-p5-target-study)",
+  "sipi": "main 77ea601 sources",
+  "engine": "openphysics 96aad05f (galerkin, meshine src)",
+  "python": "3.13",
+  "cpu": "Intel Xeon @ 2.10 GHz, one thread per template",
+  "inputs": "catalog starting values, sipi.template-section/2 resolved boxes"
+ }
+}
