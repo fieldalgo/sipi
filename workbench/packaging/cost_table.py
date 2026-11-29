@@ -30,7 +30,13 @@ def load_measure():
     return measure
 
 
-def default_edges(templates):
+def default_edges(templates, failed=frozenset()):
+    """Default edge_size of the measured starting values per catalog template.
+
+    failed: templates whose measured analysis ended in an error. Their starting values
+    may not build a cross-section at all (the measurement had no mesh either); they get
+    no default edge instead of stopping the build. Any other template must build.
+    """
     if str(ROOT / 'workbench/desktop') not in sys.path:
         sys.path.insert(0, str(ROOT / 'workbench/desktop'))
     import engine
@@ -39,14 +45,20 @@ def default_edges(templates):
     edges = {}
     for template in sorted(templates & known):
         request, _ = measure.requests(engine, template, 'analyze')
-        document = engine.execute(dict(request, action='catalog-document'))['document']
+        try:
+            document = engine.execute(dict(request, action='catalog-document'))['document']
+        except ValueError:
+            if template not in failed:
+                raise
+            continue
         edges[template] = document['mesh']['edge_size']
     return edges
 
 
 def build():
     table = json.loads(SOURCE.read_text(encoding='utf-8'))
-    edges = default_edges({row['template'] for row in table['rows']})
+    failed = {row['template'] for row in table['rows'] if row['operation'] == 'analyze' and row['status'] == 'error'}
+    edges = default_edges({row['template'] for row in table['rows']}, failed)
     rows = {}
     for row in table['rows']:
         if 'browser_s_estimate' not in row:
