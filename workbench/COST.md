@@ -1,5 +1,7 @@
 # Calculation cost in the web app
 
+[한국어](COST.ko.md)
+
 The web app tells you how long a calculation is expected to take in the browser before
 and while it runs, and saves the heaviest ones for a computer on phones and other
 constrained devices. The numbers come from the measured web cost table
