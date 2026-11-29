@@ -314,6 +314,11 @@ can edit, calculate, search a target width or run a study. This uses
 template arguments, their resolved geometry and all mesh settings stay together.
 Opening checks that the current engine reproduces the saved geometry exactly.
 A mismatched or unsupported file leaves your current design intact.
+New designs are saved as version 1. **Open design** also accepts
+`sipi.template-section/2` (v2 boxes, resolved box sizes written into the
+parameters) and **Save editable design** writes it back as version 2, also inside
+projects. A version-2 design needs explicit box width and air heights before it
+is saved, because this page builds automatic boxes with the v1 rule.
 
 The 48 forms include unequal surface and buried pairs, two-dielectric coplanar stripline (single and pair), two-dielectric stripline (single and pair), broadside stripline, coplanar stripline (single and pair), normal-film unbacked coplanar (single and pair), normal-film grounded coplanar (single and pair), normal-film microstrip (single and pair), coated unbacked coplanar (single and pair), unbacked coplanar, coupled unbacked coplanar, microstrip, stripline, offset stripline, coupled microstrip, coupled stripline, grounded coplanar,
 coupled grounded coplanar, planar coated microstrip, planar coated pair, coated grounded coplanar and coupled coated grounded coplanar. The remaining forms cover eleven unequal layered, coplanar and coated pairs and the three-dielectric broadside pair. Other analysis-document types use **Saved analysis**;

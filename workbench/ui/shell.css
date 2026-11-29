@@ -13,3 +13,7 @@
 #routes>section[data-route=impedance]>.status{margin:24px}
 .statusbar{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:4px 24px;justify-content:space-between;padding:8px 24px;background:var(--slate);color:#eef6f8;font-size:13px}
 @media(max-width:700px){.shell-bar{gap:10px}.shell-bar .badge{display:none}.engine-chip{max-width:60vw}.module-tabs{padding:0 8px}.module-tabs a{padding:10px 8px;font-size:14px}.handoff{margin:12px 16px 0}.statusbar{padding:8px 16px}.engine-panel{right:16px}}
+.project-bar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 16px;margin:12px 24px 0;padding:12px 16px;background:#fff;border:1px solid var(--line);border-radius:8px}
+.project-bar label{font-size:13px;gap:4px;min-width:10ch}.project-bar input,.project-bar select{padding:6px 8px;border:1px solid var(--line);border-radius:5px;background:#fff;min-width:0}
+.project-title{flex:1 1 18ch}.project-actions{display:flex;flex-wrap:wrap;gap:6px}.project-bar .hint{flex-basis:100%;margin:0}
+@media(max-width:700px){.project-bar{margin:12px 16px 0}.project-bar label{flex:1 1 100%}}
