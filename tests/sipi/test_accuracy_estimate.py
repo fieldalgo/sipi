@@ -119,7 +119,7 @@ def test_refined_mesh_limit_keeps_the_base_result(monkeypatch):
     original, calls = crosssection.generate, []
     def bounded(*args, **kwargs):
         calls.append(1)
-        if len(calls) > 2:            # base result, accuracy base, then the refined mesh
+        if len(calls) > 1:            # the shared base solve, then the refined mesh
             kwargs['max_points'] = 50
         return original(*args, **kwargs)
     monkeypatch.setattr(crosssection, 'generate', bounded)
@@ -127,6 +127,7 @@ def test_refined_mesh_limit_keeps_the_base_result(monkeypatch):
     accuracy = out['result'].pop('accuracy')
     assert out == plain and accuracy['status'] == 'failed'
     assert accuracy['error']['type'] == 'MeshSizeLimitError'
+    assert len(calls) == 2            # the base is meshed once, not again for the estimate
 
 
 def test_cli_run_with_accuracy(tmp_path, capsys):
