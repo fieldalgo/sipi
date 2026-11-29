@@ -1,5 +1,8 @@
 # Changelog
 
+- Docs: `cutout_reference_microstrip` (EN/KO) records that a `sipi.transmission-line/8` line with the default panel controls stops with "ValueError: ground Fourier/quadrature refinement did not converge". It also names the alternatives (`ground_modes` 2048, or 1024 up to box width / `lower_height` of about 200; or `current_method: "volume-p1"`) and the box-aspect refusal of very wide cutouts. `tools/cutout_panel/ground_modes.py` reproduces the study. No engine change.
+  문서: `cutout_reference_microstrip`(영·한)에 기본 panel 제어의 `sipi.transmission-line/8` 선로가 "ValueError: ground Fourier/quadrature refinement did not converge"로 멈춘다는 사실을 적었습니다. 대안(`ground_modes` 2048, 상자 폭 / `lower_height`가 약 200 이하이면 1024, 또는 `current_method: "volume-p1"`)과 아주 넓은 cutout의 상자 비율 거부도 함께 적었습니다. `tools/cutout_panel/ground_modes.py`가 이 연구를 재현합니다. 엔진 변경 없음.
+
 - `cutout_reference_microstrip` refuses, before meshing, inner-plane strips whose outer edge (`cutout_width/2 + plane_width`) lies within the mesher's merge distance of a trace face, as it already did for the inner edge. Example: `width` 0.3 mm with `cutout_width` and `plane_width` 0.1 mm put the outer edge about 1e-20 m from the trace edge, which failed in the mesher with "zero-length edge". The message names the edge, the distance and what to change. Valid inputs are unchanged.
   `cutout_reference_microstrip`은 이미 안쪽 가장자리에 그랬듯이, 바깥 가장자리(`cutout_width/2 + plane_width`)가 선로 면과 메시 병합 거리 안에 있는 안쪽 면 띠를 메시 전에 거부합니다. 예: `width` 0.3 mm, `cutout_width`·`plane_width` 0.1 mm에서는 바깥 가장자리가 선로 가장자리와 약 1e-20 m 떨어져 메시 생성기가 "zero-length edge"로 실패했습니다. 메시지가 가장자리·거리·바꿀 값을 알려 줍니다. 유효한 입력은 그대로입니다.
 
