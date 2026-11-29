@@ -30,7 +30,7 @@ from .execution_record import (SavedExecutionRecord, _artifact_declaration, _can
                                _DIGEST)
 from .execution_request import SavedExecutionRequest
 from .project import SavedProject, _label
-from .project_graph import NodeStatus, ProjectGraph
+from .project_graph import ProjectGraph
 
 __all__ = ['SavedGraphProject', 'upgrade_project']
 
