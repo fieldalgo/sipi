@@ -62,7 +62,7 @@
 [galerkin](https://github.com/fieldalgo/openphysics/blob/b8f7c0427b75362ed5e8298bc81682e7076abe4e/docs/locales/ko/pages/packages/galerkin/overview.md) 엔진으로 2차원 정전 문제를 풉니다. 의존성은 numpy, scipy,
 galerkin, meshine입니다.
 
-[인과적 표면 거칠기와 버전 2 선로 입력](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/roughness.md).
+[인과적 표면 거칠기와 버전 2 선로 입력](roughness.md).
 
 ```python
 from sipi import CrossSection, Layer, Trace
@@ -78,12 +78,12 @@ line.C, line.L, line.G(1e9)           # F/m, H/m, S/m 행렬
 ```
 
 길이는 모두 미터이고 결과는 모두 선로 1 m당 값입니다.
-[`examples/sipi/pcb_lines.py`](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/pcb_lines.py)는 50 Ω급 마이크로스트립과
+[`examples/sipi/pcb_lines.py`](../../../../../../examples/sipi/pcb_lines.py)는 50 Ω급 마이크로스트립과
 가장자리 결합 차동 쌍의 임피던스를 출력합니다.
 
-[템플릿·JSON 문서·목표 임피던스 설계](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/design.md).
+[템플릿·JSON 문서·목표 임피던스 설계](design.md).
 
-[상관 공차 분석과 고정 피치 샘플링](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/study.md).
+[상관 공차 분석과 고정 피치 샘플링](study.md).
 
 ## 계산하는 양
 
@@ -159,19 +159,19 @@ meshine 문구·예외 타입·원인을 유지한 채 그 경로의 설정과 �
 
 유한 두께 트레이스의 기본값은 도체 옆면을 `두께 / 10` 이하로 분할하면서 선 전체에
 `두께 / 100`을 강제하지 않습니다. 오차 추정기가 아닌 메시 규칙이므로 새 형상마다 세분 검사를
-해야 합니다. [유한 두께 검증](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/default-mesh.md)을 참고하세요.
+해야 합니다. [유한 두께 검증](default-mesh.md)을 참고하세요.
 
 모든 결과에는 오차 두 가지가 남으며, 둘 다 사용자가 확인해야 합니다.
 
 1. **이산화.** `edge_size`, `grade`, `far_size`를 함께 반으로 줄여 비교하세요. 기본 옵션에서 아래 V3–V5
    형상의 임피던스 오차는 0.07–0.44 %였습니다. 기본/세분 차이는 민감도이지 오차가 아닙니다. 독립 기준 대비
    기본 Z0는 0.13–0.52 % 낮았고(그 차이의 약 1.4–1.8배), 두께 0 단면 세 개에서는 0.5 %를 넘었습니다.
-   [독립 기준 대비 기본 메시](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/default-mesh.md#독립-기준-대비-기본-메시)를 참고하세요.
+   [독립 기준 대비 기본 메시](default-mesh.md#독립-기준-대비-기본-메시)를 참고하세요.
 2. **상자 절단.** `"open"` 벽은 절연체, `"ground"` 벽은 도체이며 열린 공간의 선로는 둘 사이에 있습니다. 둘 다
    풀거나 벽을 바깥으로 옮기세요. 예제 마이크로스트립에서 상자 폭과 공기 층을 두 배로 하면 `z0`가 0.14 %
    바뀌었고, 열린 벽과 접지 벽의 차이는 0.4 %였습니다. 열린 벽은 마이크로스트립의 `eps_eff`와 Z0를 높게
    만듭니다. `eps_eff` 기준 40h × 20h 상자에서 약 +0.1~+0.4 %, 마이크로스트립 템플릿의 v1 기본 상자(20h × 10h)에서
-   +0.4~+1.6 %, v2 기본 상자(80h × 40h)에서 +0.02~+0.08 %입니다. [측정 표](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/design.md)를 참고하세요.
+   +0.4~+1.6 %, v2 기본 상자(80h × 40h)에서 +0.02~+0.08 %입니다. [측정 표](design.md)를 참고하세요.
 
 ## 검증
 
@@ -213,7 +213,7 @@ r = plane.solve()
 r.drop("cpu"), r.terminals["cpu"]["min"], r.power_loss, r.max_current_density
 ```
 
-[`examples/sipi/plane_ir_drop.py`](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/plane_ir_drop.py)가 이 판을 출력합니다.
+[`examples/sipi/plane_ir_drop.py`](../../../../../../examples/sipi/plane_ir_drop.py)가 이 판을 출력합니다.
 CPU 강하는 13.2 mV, 판 손실은 0.17 W입니다.
 
 - **판.** 외곽선은 다각형이나 `circle`이고, `holes`는 절연된 절개입니다. 전도도 기본값은
@@ -264,24 +264,24 @@ CPU 강하는 13.2 mV, 판 손실은 0.17 W입니다.
 ## 구현하지 않은 것
 
 - 실측 재료 추정과 형상/전파 분산.
-- 시간 영역 응답. [균일 전송선 S·Touchstone 출력](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/network.md)은 명시한 RLGC를 받습니다.
+- 시간 영역 응답. [균일 전송선 S·Touchstone 출력](network.md)은 명시한 RLGC를 받습니다.
 - 완전한 3D 전이 모델과 DC 전원면을 넘는 전원 분배망: 비아, 여러 층, 평면 쌍 사이의 결합. 실험 기능인 [평면 쌍 임피던스](plane_pair.md)와 [전원 분배망](pdn.md)은 디커플링 커패시터, 레귤레이터, 목표 임피던스를 갖춘 평면 쌍 하나를 다룹니다.
-- 레이아웃 가져오기(Gerber, ODB++, IPC-2581), 곡선/구멍을 가진 도체와 Studio 화면. [단순 다각형·국소 마스크·JSONv3](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/polygon_sections.md)와 [사다리꼴·평탄 코팅](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/manufacturing_sections.md)은 지원합니다.
+- 레이아웃 가져오기(Gerber, ODB++, IPC-2581), 곡선/구멍을 가진 도체와 Studio 화면. [단순 다각형·국소 마스크·JSONv3](polygon_sections.md)와 [사다리꼴·평탄 코팅](manufacturing_sections.md)은 지원합니다.
 - 자성 기판: `L`은 모든 곳에서 `mu = mu0`를 가정합니다.
 
-[주파수 의존 유전체 모델·추출](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/dielectrics.md).
+[주파수 의존 유전체 모델·추출](dielectrics.md).
 
-[공유 메시의 주파수 선로 모델·입력 JSON](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/line_model.md)은 재료·도체 추출을 RLGC/S와 연결합니다.
+[공유 메시의 주파수 선로 모델·입력 JSON](line_model.md)은 재료·도체 추출을 RLGC/S와 연결합니다.
 
-[DC·AC 금속 내부 전류 확산과 유한 귀환 판](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/conductor_diffusion.md).
+[DC·AC 금속 내부 전류 확산과 유한 귀환 판](conductor_diffusion.md).
 
-[동일 기하 유한 금속·유전체 DC/AC RLGC와 버전 JSON](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/volume_line.md).
+[동일 기하 유한 금속·유전체 DC/AC RLGC와 버전 JSON](volume_line.md).
 
-[Touchstone 입력과 명시적 네트워크 비교](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/touchstone.md).
+[Touchstone 입력과 명시적 네트워크 비교](touchstone.md).
 
-[종단 네트워크와 주파수 NEXT/FEXT](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/termination.md)는 소스/부하 임피던스를 명시적으로 받습니다.
+[종단 네트워크와 주파수 NEXT/FEXT](termination.md)는 소스/부하 임피던스를 명시적으로 받습니다.
 
-[회로 입력 저장: 형상/네트워크·소스·부하·누화](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/circuit_document.md).
+[회로 입력 저장: 형상/네트워크·소스·부하·누화](circuit_document.md).
 
 [주축 방향별 분산 재료](principal_dielectrics.md)는 저장 선로의 재료 매핑을 재사용합니다.
 

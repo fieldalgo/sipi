@@ -8,7 +8,7 @@
 별도의 [Groiss RMS 옵션](groiss.md)은 비인과적이며 전체 표면 임피던스에 실수 계수를
 곱합니다. 아래 모델의 정의는 유지합니다.
 
-[표면 추출](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/conductor.md) · [주파수 선로 JSON](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/line_model.md)
+[표면 추출](conductor.md) · [주파수 선로 JSON](line_model.md)
 
 `sipi.roughness.CausalHuray`는 구형 돌기의 반지름(m)과 구 전체 표면적 비율을
 명시합니다. 양도체 반공간의 저항과 리액턴스를 함께 보정합니다. 아래의 공통 금속
@@ -80,7 +80,7 @@ relative_permeability는 여전히 필수입니다. 누락·미지 필드·버�
 유효하지 않은 집단은 메시 생성 전에 거부합니다. `dumps()`는 선택한 버전과
 해결된 메시 설정을 보존합니다. 자동 마이그레이션이나 결과 직렬화는 없습니다.
 생성자 기본값도 버전 1입니다. 실행 예제:
-[`causal_roughness.py`](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/causal_roughness.py).
+[`causal_roughness.py`](../../../../../../examples/sipi/causal_roughness.py).
 
 ## 모델 고르기와 면별 지정
 

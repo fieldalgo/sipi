@@ -5,7 +5,7 @@
 [Saved network transformations](network_document.md) are also accepted as `network-transform` inputs.
 [Saved network assembly](network_assembly.md) is accepted as `network-assembly`.
 
-[Overview](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/overview.md) · [Terminations](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/termination.md) · [Touchstone](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/touchstone.md)
+[Overview](overview.md) · [Terminations](termination.md) · [Touchstone](touchstone.md)
 
 `CircuitDocument` in `sipi.circuit_document` stores the network definition,
 excitation and all explicit source/load impedances in strict `sipi.circuit/1`
@@ -43,8 +43,8 @@ executed. `to_dict()` returns a fresh copy; construction snapshots all inputs.
 |---|---|---|
 | `rlgc` | `frequency_hz`, `R`, `L`, `G`, `C`, `length_m`, `reference_ohms`, `names` | Existing uniform-line API; explicit conductor name array, SI RLGC, scalar common reference |
 | `touchstone` | `text`, `ports`, `port_names` | Embedded supported single-ended Touchstone S text; positive integer count and explicit name array, in file order |
-| `transmission-line` | `document` | Complete [shared-mesh line document](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/line_model.md), including its schema; explicit perfect/surface conductor choice |
-| `volume-line` | `document` | Complete [matched finite-metal/dielectric document](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/volume_line.md), including its schema and all volume mesh settings |
+| `transmission-line` | `document` | Complete [shared-mesh line document](line_model.md), including its schema; explicit perfect/surface conductor choice |
+| `volume-line` | `document` | Complete [matched finite-metal/dielectric document](volume_line.md), including its schema and all volume mesh settings |
 | `network-transform` | `document` | Complete [saved transformation sequence](network_document.md), including an optional assembly source |
 | `network-assembly` | `document` | Complete [saved explicit assembly](network_assembly.md), with final current port metadata |
 | `lumped-network` | `document` | Complete [passive RLC branch input](lumped_network.md); no geometry extraction |
@@ -57,11 +57,11 @@ and loads are checked against the documented port names and frequency count
 match those inputs. Input acceptance does not bypass later extraction failures.
 
 Nested `transmission-line` inputs accept both version 1 and version 2. Version 2
-retains the explicit [smooth, Hammerstad or causal-Huray selection](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/roughness.md),
+retains the explicit [smooth, Hammerstad or causal-Huray selection](roughness.md),
 along with the dielectric dispersion, sphere populations and resolved mesh.
 The outer circuit schema remains `sipi.circuit/1`; it does not downgrade the
 inner schema or flatten roughness into frequency-independent resistance.
-[Loaded rough-line example](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/loaded_rough_line.py) saves
+[Loaded rough-line example](../../../examples/sipi/loaded_rough_line.py) saves
 and restores a dispersive coupled line with complex mismatched loads, then
 computes NEXT/FEXT against the actual incident voltage. Its limits remain
 frequency-domain ratios, not peak-time crosstalk or measured coupon accuracy.
@@ -171,4 +171,4 @@ Those direct-API checks verify composition and serialization, not independent
 physics accuracy. Use the linked line, material, network and termination contracts
 for their analytical/reference-tool acceptance and geometry/frequency limits.
 No measurement agreement or browser/portable execution is established by these
-Python checks. [Executable example](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/circuit_document.py).
+Python checks. [Executable example](../../../examples/sipi/circuit_document.py).

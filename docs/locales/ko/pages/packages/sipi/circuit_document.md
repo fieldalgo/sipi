@@ -5,7 +5,7 @@
 [저장형 네트워크 변환](network_document.md)을 `network-transform` 입력으로 사용할 수 있습니다.
 [저장형 네트워크 조립](network_assembly.md)은 `network-assembly`로 받습니다.
 
-[개요](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/overview.md) · [종단 회로](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/termination.md) · [Touchstone](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/touchstone.md)
+[개요](overview.md) · [종단 회로](termination.md) · [Touchstone](touchstone.md)
 
 `sipi.circuit_document.CircuitDocument`는 네트워크 정의·구동 조건·명시한 소스와
 부하 임피던스를 strict `sipi.circuit/1` JSON으로 저장합니다. 기존 선로·종단
@@ -42,8 +42,8 @@ NumPy 배열, 문자열이 아닌 객체 키는 거부합니다. 문자열 실�
 |---|---|---|
 | `rlgc` | `frequency_hz`, `R`, `L`, `G`, `C`, `length_m`, `reference_ohms`, `names` | 기존 균일 선로 API, 명시 도체 이름 배열, SI RLGC와 공통 실수 기준 임피던스 |
 | `touchstone` | `text`, `ports`, `port_names` | 지원하는 single-ended S 본문, 양의 정수 포트 수와 파일 순서의 명시 이름 배열 |
-| `transmission-line` | `document` | 스키마까지 포함한 [공유 메시 선로 문서](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/line_model.md), perfect/surface 도체 선택 명시 |
-| `volume-line` | `document` | 스키마와 전체 메시 설정을 포함한 [동일 기하 금속·유전체 문서](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/volume_line.md) |
+| `transmission-line` | `document` | 스키마까지 포함한 [공유 메시 선로 문서](line_model.md), perfect/surface 도체 선택 명시 |
+| `volume-line` | `document` | 스키마와 전체 메시 설정을 포함한 [동일 기하 금속·유전체 문서](volume_line.md) |
 | `network-transform` | `document` | 조립 원본을 포함할 수 있는 [저장형 변환 순서](network_document.md) 전체 |
 | `network-assembly` | `document` | 최종 포트 메타데이터가 있는 [저장형 명시 조립](network_assembly.md) 전체 |
 | `lumped-network` | `document` | [수동 RLC 가지 입력](lumped_network.md) 전체, 기하 추출 없음 |
@@ -55,10 +55,10 @@ NumPy 배열, 문자열이 아닌 객체 키는 거부합니다. 문자열 실�
 입력 수락이 이후 물리 해석의 성공을 보장하지는 않습니다.
 
 내부 `transmission-line`은 버전 1과 2를 모두 받습니다. 버전 2는
-[명시 smooth/Hammerstad/causal-Huray 선택](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/roughness.md), 유전체 분산,
+[명시 smooth/Hammerstad/causal-Huray 선택](roughness.md), 유전체 분산,
 구형 돌기 파라미터와 해결된 메시 설정을 보존합니다. 바깥 스키마는
 `sipi.circuit/1`을 유지하며 내부 버전을 낮추거나 거칠기를 주파수 독립 저항으로
-바꾸지 않습니다. [부하가 있는 거친 선로 예제](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/loaded_rough_line.py)는
+바꾸지 않습니다. [부하가 있는 거친 선로 예제](../../../../../../examples/sipi/loaded_rough_line.py)는
 분산 결합 선로와 복소 비정합 부하를 저장·복원하고 실제 입사 전압 기준
 NEXT/FEXT를 계산합니다. 시간영역 최대 누화나 실측 쿠폰 정확도와는 구분합니다.
 
@@ -158,4 +158,4 @@ DC 표면 입력은 메시 생성 전에 거부해야 합니다.
 직접 API 대조는 조합·직렬화 검증이며 독립 물리 정확도 검증이 아닙니다.
 형상·주파수 한계와 해석해/참조 도구 검증은 연결된 각 엔진 계약을 따릅니다.
 실측 일치·브라우저·portable 실행 검증을 뜻하지 않습니다.
-[실행 예제](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/circuit_document.py).
+[실행 예제](../../../../../../examples/sipi/circuit_document.py).

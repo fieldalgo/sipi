@@ -12,13 +12,13 @@
 
 [Measured-network diagnostics and explicit repairs](network_repair.md)
 
-[Cross-section overview](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/overview.md) · [Validation](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/network_validation.md)
+[Cross-section overview](overview.md) · [Validation](network_validation.md)
 
 `rlgc_network` converts supplied per-unit-length RLGC into a uniform line's
 frequency-dependent scattering matrix. `quasistatic_network` connects the
 existing cross-section extraction to it. Neither API extracts conductor loss,
 roughness, skin effect, internal inductance or dispersive dielectric properties.
-[Conductor surface loss](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/conductor.md) is a separate extraction API with a
+[Conductor surface loss](conductor.md) is a separate extraction API with a
 high-frequency validity gate and a bridge using external plus internal L.
 
 ```python
@@ -131,13 +131,13 @@ measurement plotting UI, time-domain conversion and a general circuit solver are
 not implemented. The Python APIs do not add a website interface or alter the
 cross-section JSON schema.
 
-For layer-dependent dispersive extraction, see [dielectric models](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/dielectrics.md).
+For layer-dependent dispersive extraction, see [dielectric models](dielectrics.md).
 
-[Touchstone input and explicit measured-network comparison](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/touchstone.md) are available through a separate API.
+[Touchstone input and explicit measured-network comparison](touchstone.md) are available through a separate API.
 
-[Multiline propagation-constant extraction](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/multiline.md) (experimental) gives gamma, eps_eff and attenuation from lines of different length.
+[Multiline propagation-constant extraction](multiline.md) (experimental) gives gamma, eps_eff and attenuation from lines of different length.
 
-[Terminated networks and frequency NEXT/FEXT](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/termination.md) accept explicit source/load impedances.
+[Terminated networks and frequency NEXT/FEXT](termination.md) accept explicit source/load impedances.
 
 
 [Explicit physical Z/Y samples](parameter_network.md) use the same power-wave network representation.

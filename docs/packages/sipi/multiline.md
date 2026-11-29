@@ -1,8 +1,8 @@
 # Multiline propagation-constant extraction (experimental)
 
-**English** | [한국어](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/multiline.md)
+**English** | [한국어](../../locales/ko/pages/packages/sipi/multiline.md)
 
-[Uniform-line networks](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/network.md) · [Touchstone input](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/touchstone.md)
+[Uniform-line networks](network.md) · [Touchstone input](touchstone.md)
 
 `sipi.multiline.extract_multiline(networks, lengths, eps_eff_hint=None)` turns
 two or more two-port measurements of the **same line at different lengths with
@@ -73,7 +73,7 @@ share, for example different launches on every line or a wrong length scale.
   - In tests it stays True at heavy noise (S noise 1e-2 on five lines: at most 5 flagged of 6000 samples).
   - In the 2026-11-29 public-measurement comparison, the previous own-history tracking left 22 % of the frequencies flagged and biased εeff by about 0.5 % above 100 GHz.
 - **Reliable band:** choose lengths so that at least one pair has \|sinh(γΔL)\| well above zero at each frequency of interest. The common thru-reflect-line rule is a phase difference between 20° and 160°.
-- **Not provided:** the line impedance, de-embedded launch S-parameters, and causality or passivity checks. A VNA calibration is also out of scope. Comparing a measured network with a model is described on the [Touchstone](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/touchstone.md) page.
+- **Not provided:** the line impedance, de-embedded launch S-parameters, and causality or passivity checks. A VNA calibration is also out of scope. Comparing a measured network with a model is described on the [Touchstone](touchstone.md) page.
 - **Units and conventions:** SI units and exp(+jωt). Forward transmission has negative phase, so β > 0.
 
 ## Validation

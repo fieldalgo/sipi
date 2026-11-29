@@ -28,7 +28,7 @@
 
 [Planar-coated paired traces](coated_pair.md) also support saved studies and width goals.
 
-[Overview](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/overview.md) · [Templates and JSON](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/design.md)
+[Overview](overview.md) · [Templates and JSON](design.md)
 
 `Trace(..., top_width=...)` describes a **centred trapezoid**, not an equivalent
 rectangular width. `width` is the bottom width, `top_width` the top width, `x`
@@ -88,7 +88,7 @@ Thin layers, narrow gaps, strong taper and small top widths can be expensive;
 mesher failures are propagated rather than replaced by a rectangular model.
 Check edge/far/grade refinement and domain truncation for each design.
 
-The executable [coated-trace example](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/coated_trace.py)
+The executable [coated-trace example](../../../examples/sipi/coated_trace.py)
 saves/restores the input and compares the initial and halved mesh.
 
 ## JSON versions
@@ -141,7 +141,7 @@ OPENPHYSICS_REQUIRE_CROSSCHECK=1 OPENBLAS_NUM_THREADS=1 \
 These models do not add arbitrary polygons, offset top faces, curved corners,
 conductor loss, frequency dispersion, manufacturing distributions or website support.
 
-[Subsequent polygon/local-mask and JSON v3 support](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/polygon_sections.md) has a separate contract and validation. The historical manufacturing validation above retains its original scope and measurements.
+[Subsequent polygon/local-mask and JSON v3 support](polygon_sections.md) has a separate contract and validation. The historical manufacturing validation above retains its original scope and measurements.
 
 - [Two-substrate planar-coated surface lines](layered_coated_microstrip.md).
 

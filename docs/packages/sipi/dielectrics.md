@@ -6,7 +6,7 @@
 
 Only datasheet Dk/Df at a few frequencies? See [choosing a dielectric model](datasheet_dielectric.md): a constant loss tangent is not causal, and `fit_datasheet_dielectric` or `causal_replacement` give causal models through those values.
 
-[Cross-sections](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/overview.md) · [Uniform-line networks](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/network.md)
+[Cross-sections](overview.md) · [Uniform-line networks](network.md)
 
 `sipi.dielectric` evaluates a material at each requested frequency and solves
 the layered cross-section's complex electrostatic problem on one fixed mesh.
@@ -29,7 +29,7 @@ material_json = json.dumps(dielectric_to_dict(material), allow_nan=False)
 
 R=0 explicitly assumes perfect conductors. Use the same resolved mesh for a
 direct comparison; separately check finer meshes and box truncation over the
-frequency range. The executable [example](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/dispersive_line.py)
+frequency range. The executable [example](../../../examples/sipi/dispersive_line.py)
 prints sampled material values, capacitance, conductance and transmission.
 
 ## Material contracts
@@ -112,7 +112,7 @@ internal conductor inductance or radiation. Causal material formulas do not
 by themselves certify a finite sampled network's time-domain causality or an
 actual laminate's behavior. Material fitting and measurement validation remain
 separate work. General mixed-mode conventions and Touchstone output follow
-the [network contract](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/network.md).
+the [network contract](network.md).
 
 ## Validation and reproduction
 
@@ -155,5 +155,5 @@ and time-domain causality*, IEEE Transactions on EMC 43(4), 662–667 (2001).
 The independent formula is also documented in
 [scikit-rf's MLine implementation](https://github.com/scikit-rf/scikit-rf/blob/v2.2.0/skrf/media/mline.py).
 
-[Shared-mesh frequency-line input](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/line_model.md) combines this extraction with
+[Shared-mesh frequency-line input](line_model.md) combines this extraction with
 the other material/conductor components and saves the complete input as JSON.

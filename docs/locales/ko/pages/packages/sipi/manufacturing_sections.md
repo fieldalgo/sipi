@@ -28,7 +28,7 @@
 
 [평탄 코팅 차동선](coated_pair.md)은 공차·목표 폭 설정 저장도 지원합니다.
 
-[개요](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/overview.md) · [템플릿·JSON](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/design.md)
+[개요](overview.md) · [템플릿·JSON](design.md)
 
 `Trace(..., top_width=...)`는 등가 직사각형 폭이 아닌 **중심이 같은 사다리꼴**입니다.
 `width`는 밑폭, `top_width`는 윗폭, `x`는 공통 중심, `y`는 밑면, `thickness`는 수직 두께이며
@@ -75,7 +75,7 @@ conformal 코팅·국소 레지스트·meniscus·임의 마스크는 아닙니�
 유지합니다. 명시 메시 설정은 같습니다. 얇은 층·좁은 틈·큰 경사·작은 윗폭은 비용이 클 수 있고
 메시 실패를 직사각형 근사로 숨기지 않습니다. 각 설계에서 edge/far/grade 세분과 영역 절단을 확인하세요.
 
-[실행 가능한 코팅 예제](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/coated_trace.py)는
+[실행 가능한 코팅 예제](../../../../../../examples/sipi/coated_trace.py)는
 입력 저장/복원과 원/반분 메시를 비교합니다.
 
 ## JSON 버전
@@ -116,7 +116,7 @@ OPENPHYSICS_REQUIRE_CROSSCHECK=1 OPENBLAS_NUM_THREADS=1 \
 
 임의 다각형·중심이 어긋난 윗면·둥근 모서리·도체 손실·주파수 분산·제조 분포·웹 화면은 이 변경에 포함되지 않습니다.
 
-[후속 다각형·국소 마스크·JSONv3](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/polygon_sections.md)는 별도 계약과 검증을 제공합니다. 위 기존 제조 단면 검증의 범위와 수치는 유지됩니다.
+[후속 다각형·국소 마스크·JSONv3](polygon_sections.md)는 별도 계약과 검증을 제공합니다. 위 기존 제조 단면 검증의 범위와 수치는 유지됩니다.
 
 - [두 기판층 평면 코팅 표면선로](layered_coated_microstrip.md).
 

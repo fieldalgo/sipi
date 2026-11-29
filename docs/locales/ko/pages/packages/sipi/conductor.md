@@ -2,7 +2,7 @@
 
 [English](../../../../../packages/sipi/conductor.md)
 
-[단면](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/overview.md) · [균일 전송선 네트워크](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/network.md)
+[단면](overview.md) · [균일 전송선 네트워크](network.md)
 
 `sipi.conductor.surface_conductor_loss`는 유한 두께 단면의 **신호·접지** 표면에서
 도체 R과 고주파 내부 L을 구합니다. 완전도체 장에 표면 임피던스를 적용하는 1차 섭동 모델이며,
@@ -26,7 +26,7 @@ loss.R, loss.L_internal, loss.skin_depth, loss.factors.current_error
 ```
 
 매끈한 금속과 무손실·주파수 불변 유전체의 예입니다. 모든 단위는 SI입니다.
-실행 예제: [`conductor_loss.py`](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/conductor_loss.py).
+실행 예제: [`conductor_loss.py`](../../../../../../examples/sipi/conductor_loss.py).
 
 ## 계약과 유효 범위
 
@@ -41,7 +41,7 @@ loss.R, loss.L_internal, loss.skin_depth, loss.factors.current_error
 - 기본 `roughness_rms=0`입니다. 양수이면 Hammerstad 경험식
   `1 + (2/pi)*atan(1.4*(Rq/delta)**2)`를 **R에만** 곱하며 매끈한 금속의 리액턴스는 유지합니다.
   인과적 광대역 거칠기 모델, 실측 표면 보정 또는 형상 변경이 아닙니다.
-  [인과적 Huray](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/roughness.md)는 명시 구 반지름·면적비를 받아 R과 내부 L을 함께
+  [인과적 Huray](roughness.md)는 명시 구 반지름·면적비를 받아 R과 내부 L을 함께
   보정합니다. `roughness=CausalHuray(...)`로 선택합니다. 별도 [Groiss RMS](groiss.md)는
   전체 임피던스에 실수인 비인과적 주파수영역 계수를 곱합니다.
   [Cannonball Huray](cannonball.md)는 명시적 10점 Rz를 인과적 구형 법칙에 연결합니다.
@@ -163,7 +163,7 @@ test extra를 설치한 환경에서 관련 검증을 실행합니다:
 OPENPHYSICS_REQUIRE_CROSSCHECK=1 python -m pytest -q tests/sipi/test_conductor.py
 ```
 
-[공유 메시의 주파수 선로 입력](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/line_model.md)은 이 추출과 재료/도체 모델을 연결하고 전체 입력을 JSON으로 저장합니다.
+[공유 메시의 주파수 선로 입력](line_model.md)은 이 추출과 재료/도체 모델을 연결하고 전체 입력을 JSON으로 저장합니다.
 
 [명시적 경계 패널 전류와 금속별 손실](panel_conductor.md)은 고정 전위 접지 도체를 다루는 선택적 공유 커널 경로이며 패널·외곽 수렴을 별도로 검증합니다.
 

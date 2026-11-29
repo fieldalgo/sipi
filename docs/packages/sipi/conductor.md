@@ -2,7 +2,7 @@
 
 [한국어](../../locales/ko/pages/packages/sipi/conductor.md)
 
-[Cross-sections](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/overview.md) · [Uniform-line networks](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/network.md)
+[Cross-sections](overview.md) · [Uniform-line networks](network.md)
 
 `sipi.conductor.surface_conductor_loss` extracts conductor R and high-frequency
 internal L from the signal **and reference** surfaces of a finite-thickness
@@ -29,7 +29,7 @@ loss.R, loss.L_internal, loss.skin_depth, loss.factors.current_error
 
 The example uses a smooth metal and lossless, frequency-independent dielectrics.
 All values are SI. A runnable example is
-[`conductor_loss.py`](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/conductor_loss.py).
+[`conductor_loss.py`](../../../examples/sipi/conductor_loss.py).
 
 ## Contract and validity
 
@@ -49,7 +49,7 @@ All values are SI. A runnable example is
   factor `1 + (2/pi)*atan(1.4*(Rq/delta)**2)` multiplies **R only**. Smooth-metal
   reactance is retained. This is not a causal broadband roughness model, a
   measured surface fit, or a correction to the geometry. Alternatively,
-  [causal Huray roughness](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/roughness.md) changes both R and internal L using
+  [causal Huray roughness](roughness.md) changes both R and internal L using
   explicit sphere radii/area ratios; choose `roughness=CausalHuray(...)`.
   [Groiss RMS](groiss.md) instead multiplies the full impedance by a real,
   noncausal frequency-domain factor. [Cannonball Huray](cannonball.md) maps
@@ -201,7 +201,7 @@ Run the related validation with the test extra installed:
 OPENPHYSICS_REQUIRE_CROSSCHECK=1 python -m pytest -q tests/sipi/test_conductor.py
 ```
 
-[Shared-mesh frequency-line input](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/line_model.md) combines this extraction with
+[Shared-mesh frequency-line input](line_model.md) combines this extraction with
 the other material/conductor components and saves the complete input as JSON.
 
 [Explicit boundary-panel currents and per-boundary loss](panel_conductor.md) provide an optional shared-kernel path with fixed grounded traces and separate panel/domain convergence checks.

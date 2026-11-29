@@ -12,8 +12,8 @@
 
 [Saved signal-face lines](face_line.md) use transmission-line/4 with strict face assignments and one shared mesh/C0.
 
-[Geometry JSON](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/design.md) · [Dielectrics](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/dielectrics.md) ·
-[Conductor loss](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/conductor.md) · [Networks](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/network.md)
+[Geometry JSON](design.md) · [Dielectrics](dielectrics.md) ·
+[Conductor loss](conductor.md) · [Networks](network.md)
 
 `sipi.line_model.TransmissionLineDocument` combines geometry, layer materials,
 an explicit conductor model, frequencies, line length and port reference in one
@@ -45,7 +45,7 @@ touchstone = result.network.touchstone()
 ```
 
 The example is illustrative, not a measured material/copper fit. A runnable
-version is [`frequency_line.py`](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/frequency_line.py).
+version is [`frequency_line.py`](../../../examples/sipi/frequency_line.py).
 
 ## Choosing the conductor-current method
 
@@ -125,7 +125,7 @@ change the older geometry JSON contracts.
 
 Version 2 (`sipi.transmission-line/2`) keeps these top-level fields and replaces
 only the surface `roughness_rms` with an explicit smooth/Hammerstad/Groiss/causal-Huray/Cannonball
-object. Its [roughness contract](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/roughness.md#versioned-line-input) defines all
+object. Its [roughness contract](roughness.md#versioned-line-input) defines all
 fields. Version 1 and the constructor default remain unchanged; saved versions
 are preserved.
 

@@ -1,8 +1,8 @@
 # 다중 길이 선로의 전파 상수 추출 (실험)
 
-[English](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/multiline.md) | **한국어**
+[English](../../../../../packages/sipi/multiline.md) | **한국어**
 
-[균일 선로 네트워크](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/network.md) · [Touchstone 입력](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/touchstone.md)
+[균일 선로 네트워크](network.md) · [Touchstone 입력](touchstone.md)
 
 `sipi.multiline.extract_multiline(networks, lengths, eps_eff_hint=None)`는 **같은 선로를 길이만 달리하고 같은
 발(launch)로 잰** 2포트 측정 2개 이상에서 다음을 구합니다.
@@ -87,7 +87,7 @@ M_j M_i⁻¹ = A T(L_j − L_i) A⁻¹
   - 시험에서는 큰 잡음(5선, S 잡음 1e-2)에서도 True를 유지합니다(6000 표본 중 최대 5개 False).
   - 2026-11-29 공개 측정 비교에서는 이전의 자기 이력 추적이 주파수의 22 %를 False로 남겼고, 100 GHz 이상에서 εeff를 약 0.5 % 치우치게 했습니다.
 - **믿을 수 있는 대역:** 관심 주파수마다 적어도 한 쌍의 \|sinh(γΔL)\|가 0에서 충분히 떨어지도록 길이를 고르십시오. TRL의 흔한 규칙은 위상 차 20°–160°입니다.
-- **제공하지 않는 것:** 선로 임피던스, 발 디임베딩 S, 인과성·수동성 검사, VNA 보정입니다. 측정 네트워크와 모델 비교는 [Touchstone](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/touchstone.md) 문서를 보십시오.
+- **제공하지 않는 것:** 선로 임피던스, 발 디임베딩 S, 인과성·수동성 검사, VNA 보정입니다. 측정 네트워크와 모델 비교는 [Touchstone](touchstone.md) 문서를 보십시오.
 - **단위와 규약:** SI 단위, exp(+jωt)입니다. 앞방향 투과의 위상이 음수이므로 β > 0입니다.
 
 ## 검증

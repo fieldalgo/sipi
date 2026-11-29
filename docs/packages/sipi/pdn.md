@@ -39,7 +39,7 @@ result.network()         # the bare planes as a LineNetwork
 text = document.dumps()  # sipi.pdn/1; PdnDocument.loads(text) reads it back
 ```
 
-[`examples/sipi/pdn_target_impedance.py`](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/pdn_target_impedance.py)
+[`examples/sipi/pdn_target_impedance.py`](../../../examples/sipi/pdn_target_impedance.py)
 runs a pair with three capacitors and a regulator (1.5 s on four cores).
 
 ## Model
