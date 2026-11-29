@@ -156,3 +156,5 @@ See [unequal broadside conductors in three dielectrics](asymmetric_broadside.md)
 See [trapezoidal broadside conductors](tapered_broadside.md) for independent top/bottom widths and etch faces.
 
 See [broadside with an interface inside the gap](split_gap_broadside.md) for four explicit dielectric layers and movable gap material boundaries.
+
+See [dual stripline](dual_stripline.md) for one signal layer of a dual stripline with three independent dielectric layers.
