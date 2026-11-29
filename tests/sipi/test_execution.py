@@ -473,6 +473,14 @@ def documents():
         ports=[['far:signal', 'near:signal']])], schema='sipi.network-assembly/2'))
     base.append(NetworkTransformDocument(line8_network, operations=[dict(kind='renormalize', reference_ohms=75)],
         schema='sipi.network-transforms/3'))
+    from sipi import DifferentialViaDocument, ViaDocument
+    from test_via import four_layer
+    from test_via_pair import pair
+    via = ViaDocument(four_layer(), [0, 1e9])
+    base.append(via)
+    base.append(DifferentialViaDocument(pair(), [0, 1e9]))
+    base.append(NetworkAssemblyDocument(source(), connections=[dict(network=dict(kind='via', document=via.to_dict()),
+        ports=[['far', 'entry']])], schema='sipi.network-assembly/4'))
     from sipi.band import NetworkBandDocument
     from sipi.length_design import LineLengthDesignDocument
     line8_limits = [dict(name='loss', input_port='near:signal', output_port='far:signal',

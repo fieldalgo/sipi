@@ -42,6 +42,14 @@ _GATED_V2 = (*_GATED, _LINE10, _ASSEMBLY3, _TRANSFORMS4)
 _CONTAINERS_V2 = ('circuit/3, network-assembly/3, network-transforms/4, network-band/3 '
                   'or line-length-design/4')
 _ADMIT = {'sipi.circuit/2': _GATED, 'sipi.circuit/3': _GATED_V2}
+# Via documents and the container version that admits them form a third gate:
+# network-assembly/4 admits everything network-assembly/3 admits plus vias;
+# every other container version refuses them.
+_VIA = 'sipi.via/1'
+_DIFFERENTIAL_VIA = 'sipi.differential-via/1'
+_VIAS = (_VIA, _DIFFERENTIAL_VIA)
+_ASSEMBLY4 = 'sipi.network-assembly/4'
+_VIA_GATED = (*_VIAS, _ASSEMBLY4)
 
 
 def _gate(document, admit):
@@ -50,6 +58,8 @@ def _gate(document, admit):
         raise ValueError(f'nested {schema[5:]} requires {_CONTAINERS}')
     if schema in _GATED_V2 and schema not in admit:
         raise ValueError(f'nested {schema[5:]} requires {_CONTAINERS_V2}')
+    if schema in _VIA_GATED and schema not in admit:
+        raise ValueError(f'nested {schema[5:]} requires network-assembly/4')
 
 
 def _network_input(data, *, admit=()):
@@ -97,6 +107,23 @@ def _network_input(data, *, admit=()):
         canonical = doc.to_dict()
         names = tuple(t.name for t in doc.cross_section.section.traces if not t.ground)
         ports = tuple('near:'+name for name in names) + tuple('far:'+name for name in names)
+        return doc, dict(kind=kind, document=canonical), np.array(canonical['frequency_hz']), ports
+    if kind == 'via':
+        _keys(data, ('kind', 'document'), where='via network input')
+        document = data['document']
+        _gate(document, admit)
+        schema = document.get('schema') if isinstance(document, dict) else None
+        if schema not in _VIAS:
+            raise ValueError('via network input needs a sipi.via/1 or sipi.differential-via/1 document')
+        if schema == _VIA:
+            from .via import ViaDocument as cls
+            ports = ('entry', 'exit')
+        else:
+            from .via_pair import DifferentialViaDocument as cls, _PORTS as ports
+        # Parsing checks the frequency samples against the via's f_max, so a
+        # frequency above it is refused here, before any mesh, with its rule.
+        doc = cls.from_dict(document)
+        canonical = doc.to_dict()
         return doc, dict(kind=kind, document=canonical), np.array(canonical['frequency_hz']), ports
     if kind == 'network-transform':
         _keys(data, ('kind', 'document'), where='network transformation input')
