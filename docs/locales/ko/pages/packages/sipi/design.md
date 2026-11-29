@@ -41,8 +41,9 @@
 약 0.1 % 안에 두도록 정했고(아래 표) 메시 절점이 약 5–40 % 늘어납니다. 저장 문서는 상자를 유지합니다.
 템플릿 이름과 인자로 다시 만드는 문서(template section /1, 임피던스·쌍·sampled·corner·line-quantity 설계와
 연구, panel forward-pair 문서, FEM-shape, yield)와 workbench 양식은 계속 v1 상자를 만들므로 결과가 같습니다.
-v2 상자를 기록하는 것은 [`sipi.template-section/2`](template_document.md#버전-2-v2-상자)뿐이며, v2 상자를 쓰는
-설계·연구 문서의 새 버전은 후속 작업입니다.
+[`sipi.template-section/2`](template_document.md#버전-2-v2-상자)는 v2 상자를 기록하고,
+[`sipi.impedance-study/5`](study.md#v2-기본-상자버전-5)(`box_rule='v2'`)는 자기 표본과 이를 중첩한 문서의 표본을
+v2 상자로 만듭니다. v2 상자를 쓰는 설계 문서의 새 버전은 후속 작업입니다.
 
 **v2 상자에서 고정 메시 크기.** 기본 메시 규칙(`far_size` = max(width, height) / 24)에서는 원격 영역이 상자에
 비례하므로 v2가 더하는 점은 적습니다. 절대 `far_size`와 `grade`를 주면 그 크기로 최대 16배 넓은 원격 영역을
