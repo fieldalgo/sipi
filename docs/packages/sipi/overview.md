@@ -281,6 +281,8 @@ prints this plane. The CPU drop is 13.2 mV and the plane loss 0.17 W.
 Not modelled: vias and several layers, temperature-dependent copper
 (galerkin has a [σ(T) Joule iteration](https://github.com/fieldalgo/openphysics/blob/b8f7c0427b75362ed5e8298bc81682e7076abe4e/docs/packages/galerkin/temperature_joule_heating.md)
 that this API does not use yet), current through the thickness, AC effects.
+The AC impedance of a power/ground plane pair is a separate, experimental
+module: [plane-pair impedance](plane_pair.md).
 
 ### Validation (`tests/sipi/test_sipi_plane.py`)
 
@@ -307,7 +309,8 @@ alongside. It is a plain dictionary and adds no dependency. See [the adapters](h
 - Measured material fitting and geometric/full-wave dispersion.
 - Time-domain responses. [Uniform-line S and Touchstone export](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/network.md) accept explicit RLGC.
 - Full 3D interconnect transitions and power-delivery networks beyond DC planes: vias, several layers,
-  plane resonances, AC PDN impedance, decoupling.
+  decoupling and regulator models. The experimental [plane-pair impedance](plane_pair.md)
+  gives the resonances and port impedance of one bare plane pair.
 - Layout import (Gerber, ODB++, IPC-2581), curved or holed conductors and a Studio view.
   [Simple polygons, local masks and JSON v3](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/polygon_sections.md) and
   [centred trapezoids and planar coatings](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/manufacturing_sections.md) are supported.

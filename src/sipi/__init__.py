@@ -26,7 +26,9 @@ Finite-metal current diffusion is available in ``sipi.conductor_diffusion``.
 Bounded static 3D capacitance is available in ``sipi.capacitance3d``.
 Bounded homogeneous Maxwell fields with local TEM-admittance ports are
 available in ``sipi.ports3d``; this is not a full multimode port model.
-Distributed AC power-plane impedance and full 3D interconnect transitions are not implemented.
+The impedance of one bare power/ground plane pair is in the experimental
+``sipi.plane_pair`` (not exported here). Decoupled power-distribution networks and
+full 3D interconnect transitions are not implemented.
 """
 
 from .volume_grid_strip import VolumeGridStripCell, VolumeGridStripCapacitance, volume_grid_strip_cell, extract_volume_grid_strip_capacitance
