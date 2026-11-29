@@ -95,7 +95,7 @@ try {
   // 1. The channel from module 2 with a differential link and data from 0 Hz.
   await open();
   assert.equal(await q('#eye-source', 'el.options.length'), 1);
-  assert.equal(await q('#eye-dc', 'el.value'), 'given', 'the file starts at 0 Hz');
+  assert.equal(await q('#eye-dc', 'el.value'), 'auto', 'new forms start on Automatic');
   assert.deepEqual(await cdp.evaluate(`[...document.querySelectorAll('#eye-link tr')].map(r => [r.querySelector('th').textContent, ...[...r.querySelectorAll('input')].map(i => i.value)])`),
     [['near:p', '0.5', '0', '50'], ['near:n', '-0.5', '0', '50'], ['far:p', '0', '1', '50'], ['far:n', '0', '-1', '50']]);
 
@@ -103,6 +103,7 @@ try {
   await set('#eye-dfe', true, 'change');
   await click('#eye-run');
   assert.match(await settled(/Eye calculated/, 'eye'), /^Eye calculated: \d+ engine warnings\.$/);
+  assert.match(await q('#eye-dc-info', 'el.textContent'), /^Automatic: given at 0 Hz — the data start at 0 Hz\./, 'the file starts at 0 Hz');
   const metrics = await cdp.evaluate(`[...document.querySelectorAll('#eye-metrics tr')].map(r => [...r.children].map(c => c.textContent))`);
   assert.deepEqual(metrics.map(r => r[0]), ['Peak distortion', 'Bit eye', 'Statistical eye at BER 1e-12']);
   for (const row of metrics) { assert.ok(Number(row[1]) > 0 && Number(row[2]) > 0, row.join(' ')); assert.match(row[4], /^-?[\d.]+(e-?\d+)?, -?[\d.]+(e-?\d+)?$/, 'two DFE weights'); }

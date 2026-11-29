@@ -14,7 +14,7 @@ test('window rule: at least 1/Δf of the data, suggested in whole nanoseconds', 
   assert.ok(Math.abs(windowRule([0, 30e6, 60e6]).suggested_s - 34e-9) < 1e-21, '33.3 ns rounds up');
   assert.equal(windowRule([1e9]), null);
   const s = defaultState(grid);
-  assert.equal(s.duration_ns, '20'); assert.equal(s.dc, 'given'); assert.equal(defaultState([1e8, 2e8]).dc, 'extrapolate'); assert.equal(dcMode([0]), 'given');
+  assert.equal(s.duration_ns, '20'); assert.equal(s.dc, 'auto'); assert.equal(s.dc_fallback, 'given'); assert.equal(defaultState([1e8, 2e8]).dc_fallback, 'extrapolate'); assert.equal(dcMode([0]), 'given');
 });
 
 test('ports: mixed-mode names, far end of the first port, saved networks', () => {
