@@ -4,6 +4,7 @@
 
 import {eyeCost} from './eye.js';
 import {tdrCost} from './tdr.js';
+import {pdnCostClass} from './power.js';
 import {requestEstimate} from './cost.js';
 
 // Target searches and parameter studies solve many cross-sections. An eye analysis is
@@ -16,12 +17,13 @@ export function costClass(input) {
   if (HEAVY_ACTIONS.has(input.action)) return 'heavy';
   // Calculations with a measured cost: heavy when the table (or the mesh model) says so.
   if (requestEstimate(input)?.tier === 'heavy') return 'heavy';
-  if (['saved-analyze', 'saved-receipt', 'saved-record', 'eye-run', 'tdr-run'].includes(input.action) && typeof input.text === 'string') {
+  if (['saved-analyze', 'saved-receipt', 'saved-record', 'eye-run', 'tdr-run', 'pdn-run'].includes(input.action) && typeof input.text === 'string') {
     try {
       const doc = JSON.parse(input.text);
       if (HEAVY_SAVED.test(doc?.schema)) return 'heavy';
       if (/^sipi\.eye\/\d+$/.test(doc?.schema)) return eyeCost(doc);
       if (/^sipi\.tdr\/\d+$/.test(doc?.schema)) return tdrCost(doc);
+      if (/^sipi\.pdn\/\d+$/.test(doc?.schema)) return pdnCostClass(doc);
     } catch { /* the engine reports invalid text */ }
   }
   return 'light';
@@ -94,7 +96,7 @@ export class EngineSession {
   // Builds the saved document for a refused request without the size gate (no field solve).
   async handoffDocument(input) {
     const request = handoffRequest(input);
-    if (!request) return {name: {'eye-run': 'sipi-eye.json', 'tdr-run': 'sipi-tdr.json'}[input.action] ?? 'sipi-saved-input.json', text: input.text};
+    if (!request) return {name: {'eye-run': 'sipi-eye.json', 'tdr-run': 'sipi-tdr.json', 'pdn-run': 'sipi-pdn.json'}[input.action] ?? 'sipi-saved-input.json', text: input.text};
     const result = await this.transport.run(request);
     return {name: {design: 'sipi-width-search.json', study: 'sipi-study.json'}[input.action] ?? 'sipi-design.json', text: result.document_text};
   }
