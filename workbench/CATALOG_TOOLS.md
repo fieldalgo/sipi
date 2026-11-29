@@ -1,0 +1,97 @@
+# Find a value and tolerance studies for catalog templates
+
+[한국어](CATALOG_TOOLS.ko.md)
+
+The catalog view offers **Find a value** and **Tolerance study** for the 48 templates
+with a guided form. This page records how the 24 registered templates without a form
+were checked for the same tools, and which ones pass. Passing templates are listed in
+`CATALOG_TOOLS` in `desktop/engine.py`; the rest offer only **Calculate**.
+
+## Method (fixed before any run)
+
+- Path: the real adapter, as the catalog calls it. Parameters are resolved by
+  `catalog-document` (version 2, boxes written explicitly), with no explicit mesh, so the
+  automatic search policy applies. Each template uses the policy of its nearest form
+  template (the name without `layered_`; the three broadside variants use
+  `layered_broadside_stripline`).
+- Find a value, inputs A and B (two different stacks and materials): tolerance 0.1 Ω,
+  32 evaluations, the analogue's search threshold. A pass needs both the initial and the
+  separately refined residual within 0.1 Ω, no 300,000-point error, at most 300 s native
+  wall time, and a search history monotone in the searched width. The target is 50 Ω
+  (single) or 100 Ω (pair) when 0.08–0.8 mm brackets it, otherwise the rounded impedance
+  at 0.3 mm.
+- Range handling (input A): a target outside the bounds must fail with the search
+  history, not return a value.
+- Studies (input A): corners on the search variable and one stack input, ±10 %; and
+  8 independent uniform samples (seed 1) on two other study inputs, ±10 %. Every row must
+  complete, each study within 300 s.
+- A template passes only if every item passes. Nothing was relaxed after the results.
+  For unequal pairs the second variable (right or upper width) was then checked with the
+  same rules; a variable that fails is not offered.
+- Reported but not gated: refined minus initial impedance (Δ), initial/refined mesh points.
+- Native Linux, one thread per run, four runs in parallel. Browser (Pyodide) times are not
+  measured; they are typically several times longer.
+
+## Results
+
+Times are native wall times; points are initial/refined mesh points at the found value;
+studies are corners / uniform times. "Refined miss" means the refined solve was more
+than 0.1 Ω from the target; "point limit" means the refinement exceeded 300,000 points.
+
+| Template | Search policy of | Variable | Input A | Input B | Studies | Result |
+|---|---|---|---|---|---|---|
+| `asymmetric_coupled_layered_coated_grounded_coplanar` | `asymmetric_coupled_coated_grounded_coplanar` | left_width | **fail** 359 s (point limit) | **fail** 451 s (point limit) | 47 s / 117 s | Calculate only |
+| `asymmetric_coupled_layered_coated_microstrip` | `asymmetric_coupled_coated_microstrip` | left_width | pass 120 s, 31k/117k pts, Δ 0.089 Ω | pass 203 s, 55k/193k pts, Δ 0.095 Ω; right_width: A **fail** 178 s (refined miss), B **fail** 220 s (refined miss) | 14 s / 37 s | **validated** |
+| `asymmetric_coupled_layered_coated_unbacked_coplanar` | `asymmetric_coupled_coated_unbacked_coplanar` | left_width | **fail** 317 s (point limit) | **fail** 450 s (point limit) | 50 s / 126 s | Calculate only |
+| `asymmetric_coupled_layered_conformal_coated_grounded_coplanar` | `asymmetric_coupled_conformal_coated_grounded_coplanar` | left_width | pass 128 s, 42k/164k pts, Δ 0.106 Ω | **fail** 228 s (refined miss) | 129 s / 264 s | Calculate only |
+| `asymmetric_coupled_layered_conformal_coated_microstrip` | `asymmetric_coupled_conformal_coated_microstrip` | left_width | pass 94 s, 31k/114k pts, Δ 0.088 Ω | pass 184 s, 49k/175k pts, Δ 0.094 Ω; right_width: A pass 58 s, 31k/114k pts, Δ 0.090 Ω, B **fail** 168 s (refined miss) | 36 s / 72 s | **validated** |
+| `asymmetric_coupled_layered_conformal_coated_unbacked_coplanar` | `asymmetric_coupled_conformal_coated_unbacked_coplanar` | left_width | **fail** 164 s (refined miss) | pass 222 s, 61k/232k pts, Δ 0.132 Ω | 137 s / 268 s | Calculate only |
+| `asymmetric_coupled_layered_unbacked_coplanar` | `asymmetric_coupled_unbacked_coplanar` | left_width | **fail** 295 s (refined miss) | **fail** 320 s (refined miss) | 28 s / 55 s | Calculate only |
+| `asymmetric_layered_broadside_stripline` | `layered_broadside_stripline` | lower_width | pass 133 s, 43k/165k pts, Δ 0.010 Ω | pass 164 s, 48k/189k pts, Δ 0.011 Ω; upper_width: A pass 160 s, 41k/159k pts, Δ 0.012 Ω, B **fail** 61 s (mesh coincidence) | 5 s / 11 s | **validated** |
+| `coupled_layered_coated_grounded_coplanar` | `coupled_coated_grounded_coplanar` | width | pass 252 s, 58k/217k pts, Δ 0.092 Ω | **fail** 311 s (refined miss) | 50 s / 122 s | Calculate only |
+| `coupled_layered_coated_microstrip` | `coupled_coated_microstrip` | width | pass 69 s, 23k/85k pts, Δ 0.100 Ω | pass 87 s, 36k/119k pts, Δ 0.103 Ω | 13 s / 44 s | **validated** |
+| `coupled_layered_coated_unbacked_coplanar` | `coupled_coated_unbacked_coplanar` | width | pass 207 s, 69k/267k pts, Δ 0.096 Ω | **fail** 204 s (point limit) | 51 s / 105 s | Calculate only |
+| `coupled_layered_conformal_coated_grounded_coplanar` | `coupled_conformal_coated_grounded_coplanar` | width | pass 78 s, 28k/108k pts, Δ 0.152 Ω | pass 147 s, 40k/138k pts, Δ 0.139 Ω | 126 s / 273 s | **validated** |
+| `coupled_layered_conformal_coated_microstrip` | `coupled_conformal_coated_microstrip` | width | pass 75 s, 23k/86k pts, Δ 0.111 Ω | **fail** 124 s (refined miss) | 33 s / 67 s | Calculate only |
+| `coupled_layered_conformal_coated_unbacked_coplanar` | `coupled_conformal_coated_unbacked_coplanar` | width | **fail** 81 s (refined miss) | pass 137 s, 45k/169k pts, Δ 0.142 Ω | 126 s / 274 s | Calculate only |
+| `coupled_layered_unbacked_coplanar` | `coupled_unbacked_coplanar` | width | pass 170 s, 54k/211k pts, Δ 0.115 Ω | **fail** 192 s (refined miss) | 26 s / 57 s | Calculate only |
+| `layered_coated_grounded_coplanar` | `coated_grounded_coplanar` | width | pass 160 s, 54k/200k pts, Δ 0.034 Ω | pass 215 s, 71k/252k pts, Δ 0.039 Ω | 39 s / 129 s | **validated** |
+| `layered_coated_microstrip` | `coated_microstrip` | width | pass 147 s, 68k/263k pts, Δ 0.010 Ω | **fail** 258 s (point limit) | 7 s / 15 s | Calculate only |
+| `layered_coated_unbacked_coplanar` | `coated_unbacked_coplanar` | width | **fail** 185 s (refined miss) | pass 230 s, 72k/267k pts, Δ 0.072 Ω | 34 s / 75 s | Calculate only |
+| `layered_conformal_coated_grounded_coplanar` | `conformal_coated_grounded_coplanar` | width | pass 61 s, 26k/98k pts, Δ 0.057 Ω | **fail** 102 s (refined miss) | 94 s / 200 s | Calculate only |
+| `layered_conformal_coated_microstrip` | `conformal_coated_microstrip` | width | pass 40 s, 20k/71k pts, Δ 0.039 Ω | pass 77 s, 29k/98k pts, Δ 0.033 Ω | 25 s / 42 s | **validated** |
+| `layered_conformal_coated_unbacked_coplanar` | `conformal_coated_unbacked_coplanar` | width | **fail** 56 s (refined miss) | **fail** 91 s (refined miss) | 102 s / 181 s | Calculate only |
+| `layered_unbacked_coplanar` | `unbacked_coplanar` | width | pass 133 s, 44k/170k pts, Δ 0.101 Ω | pass 115 s, 48k/177k pts, Δ 0.101 Ω | 21 s / 44 s | **validated** |
+| `split_gap_broadside_stripline` | `layered_broadside_stripline` | lower_width | pass 223 s, 76k/296k pts, Δ 0.010 Ω | **fail** 304 s (point limit) | 9 s / 20 s | Calculate only |
+| `tapered_layered_broadside_stripline` | `layered_broadside_stripline` | lower_width | pass 109 s, 43k/164k pts, Δ 0.015 Ω | pass 121 s, 47k/183k pts, Δ 0.015 Ω; upper_width: A pass 153 s, 40k/154k pts, Δ 0.016 Ω, B pass 168 s, 45k/175k pts, Δ 0.017 Ω | 7 s / 12 s | **validated** |
+
+
+Range handling passed for all 24 templates and every study row completed.
+
+Validated (9): `layered_conformal_coated_microstrip`, `layered_coated_grounded_coplanar`,
+`layered_unbacked_coplanar`, `coupled_layered_coated_microstrip`,
+`coupled_layered_conformal_coated_grounded_coplanar`,
+`asymmetric_coupled_layered_coated_microstrip` (left width only),
+`asymmetric_coupled_layered_conformal_coated_microstrip` (left width only),
+`asymmetric_layered_broadside_stripline` (lower width only) and
+`tapered_layered_broadside_stripline` (lower and upper width).
+
+## Findings
+
+- Most failures are refinement-stage failures with the version-2 boxes the catalog
+  writes: the form policies were reviewed on version-1 boxes. The form template
+  `layered_microstrip`, run through the same catalog path as a baseline, passes input A
+  (119 s, 196k points) but exceeds the point limit on input B. The guided forms
+  themselves keep version-1 boxes and are not affected; catalog searches of form
+  templates are.
+- `asymmetric_layered_broadside_stripline` with an upper-width search and offset
+  0.1 mm met two trace edges 3e-20 m apart, which the mesher rejects. Lower-width
+  searches did not meet it in either input, but other values can.
+- Studies of conformal-coated coplanar templates take 100–275 s natively for 8 samples.
+
+## Checks
+
+`python -m pytest -q workbench/tests/test_catalog_search.py` checks the list, the
+routing to the analogue's mesh policy, one short coarse-mesh search per template and
+the refusal of unvalidated variables (about 2 minutes). The full validation is not part
+of the test suite.

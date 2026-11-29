@@ -62,14 +62,31 @@ def catalog_quantity(name):
 # studies. Each uses the automatic search-mesh policy of the named form template (its
 # nearest reviewed analogue) and the forms' 32-evaluation, point and time limits; the
 # measurements are in CATALOG_TOOLS.md. Templates left out offer only Calculate.
-CATALOG_TOOLS = {}
+CATALOG_TOOLS = {
+    'layered_conformal_coated_microstrip': 'conformal_coated_microstrip',
+    'layered_coated_grounded_coplanar': 'coated_grounded_coplanar',
+    'layered_unbacked_coplanar': 'unbacked_coplanar',
+    'coupled_layered_coated_microstrip': 'coupled_coated_microstrip',
+    'coupled_layered_conformal_coated_grounded_coplanar': 'coupled_conformal_coated_grounded_coplanar',
+    'asymmetric_coupled_layered_coated_microstrip': 'asymmetric_coupled_coated_microstrip',
+    'asymmetric_coupled_layered_conformal_coated_microstrip': 'asymmetric_coupled_conformal_coated_microstrip',
+    'asymmetric_layered_broadside_stripline': 'layered_broadside_stripline',
+    'tapered_layered_broadside_stripline': 'layered_broadside_stripline',
+}
 # Search variables where a template has neither width nor left/right widths.
-CATALOG_SEARCH = {name: ('lower_width', 'upper_width') for name in (
-    'asymmetric_layered_broadside_stripline', 'tapered_layered_broadside_stripline', 'split_gap_broadside_stripline')}
+# Only variables that passed the validation are offered (CATALOG_TOOLS.md): the
+# right/upper width searches of the other unequal templates missed the refined
+# check or hit a mesh coincidence for one of the two inputs.
+CATALOG_SEARCH = {
+    'asymmetric_coupled_layered_coated_microstrip': ('left_width',),
+    'asymmetric_coupled_layered_conformal_coated_microstrip': ('left_width',),
+    'asymmetric_layered_broadside_stripline': ('lower_width',),
+    'tapered_layered_broadside_stripline': ('lower_width', 'upper_width'),
+}
 
 
 def tool_factory(name):
-    """Factory (v1 default boxes) for searches and studies, or None if they are not offered."""
+    """Factory for searches and studies (forms: v1 default boxes), or None if they are not offered."""
     from sipi._template_registry import _TEMPLATES as registry
     return TEMPLATES.get(name) or (registry[name] if name in CATALOG_TOOLS else None)
 
@@ -576,7 +593,8 @@ def design_inputs(request, doc):
     if not isinstance(settings, dict) or not {'bounds', 'target'} <= settings.keys() or not settings.keys() <= {'bounds', 'target', 'variable', 'tolerance', 'search_tolerance'}:
         raise ValueError('A width target needs bounds, target and supported search options.')
     choices = search_variables(request['template'])
-    asymmetric = len(choices) > 1
+    # Any variable other than width is named explicitly (unequal pairs; broadside catalog pairs).
+    asymmetric = choices != ['width']
     variable = 'width'
     if asymmetric:
         if not isinstance(settings, dict) or not {'bounds', 'target', 'variable'} <= settings.keys() or not settings.keys() <= {'bounds', 'target', 'variable', 'tolerance', 'search_tolerance'}:
@@ -690,7 +708,8 @@ def saved_controls(request):
     if not required <= request.keys() or not request.keys() <= required | {'mesh'}:
         raise ValueError('Saving analysis inputs requires a template, parameters and explicit controls.')
     doc = document(request)
-    quantity = 'z_diff_forward' if request['template'] in FORWARD_PAIR_TEMPLATES else 'z_diff' if request['template'] in PAIR_TEMPLATES else 'z0'
+    # Same as the forms' sets for their 48 templates (test_catalog); also covers CATALOG_TOOLS.
+    quantity = catalog_quantity(request['template'])
     if kind == 'design':
         settings, _, variable, params, _, mesh, search = design_inputs(request, doc)
         saved = ImpedanceDesignDocument(request['template'], params, variable=variable,
