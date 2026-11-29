@@ -7,7 +7,9 @@ connects named template variables to the [sampled impedance API](sampled_design.
 It saves exactly two positive bounded variables and one real quasi-static
 quantity (`z0`, `z_diff` or `z_common`) at 2..64 explicitly ordered frequencies.
 Compatible named templates reuse the existing scalar/symmetric-pair study
-registry. No functions or executable code are serialized.
+registry. No functions or executable code are serialized. With `box_rule='v2'`
+it stores `sipi.sampled-impedance-design/2`, which adds `box_rule: "v2"` and builds
+every candidate with the [v2 default boxes](design.md#saved-designs-with-v2-boxes).
 
 The example starts at the reference dimensions, so two attempts cover the
 requested and refined meshes. A distant initial point needs a larger saved

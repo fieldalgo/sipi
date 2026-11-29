@@ -43,7 +43,7 @@
 연구, panel forward-pair 문서, FEM-shape, yield)와 workbench 양식은 계속 v1 상자를 만들므로 결과가 같습니다.
 [`sipi.template-section/2`](template_document.md#버전-2-v2-상자)는 v2 상자를 기록하고,
 [`sipi.impedance-study/5`](study.md#v2-기본-상자버전-5)(`box_rule='v2'`)는 자기 표본과 이를 중첩한 문서의 표본을
-v2 상자로 만듭니다. v2 상자를 쓰는 설계 문서의 새 버전은 후속 작업입니다.
+v2 상자로 만듭니다. [`box_rule='v2'` 설계 버전](#v2-상자로-저장하는-설계)도 v2 상자를 씁니다.
 
 **v2 상자에서 고정 메시 크기.** 기본 메시 규칙(`far_size` = max(width, height) / 24)에서는 원격 영역이 상자에
 비례하므로 v2가 더하는 점은 적습니다. 절대 `far_size`와 `grade`를 주면 그 크기로 최대 16배 넓은 원격 영역을
@@ -266,6 +266,22 @@ v4는 v1–3의 기하·고정 피치/평면 간격·선택 재료 평가/변수
 실패를 성공 설계로 반환하지 않습니다. 세분 검사 실패 시 메시를 더 촘촘하게 설정해
 다시 탐색하세요. 이는 수치적 목표 검사이지 제조 공차 보장이나 임의 factory의 단조성 증명이
 아닙니다. 영역·재료 불확실성은 별도로 분석해야 합니다.
+
+### v2 상자로 저장하는 설계
+
+`box_rule='v2'`를 주면 위 v2 기본 상자로 모든 후보를 만드는 설계를 저장합니다.
+`ImpedanceDesignDocument`는 `sipi.impedance-design/6`, `PairImpedanceDesignDocument`는
+`sipi.pair-impedance-design/3`, `SampledImpedanceDesignDocument`는 `sipi.sampled-impedance-design/2`를
+씁니다. 각각 `box_rule: "v2"`를 기록하고 [`sipi.impedance-study/5`](study.md#v2-기본-상자버전-5) 계획으로
+검증·계산하므로, nominal 메시는 v2 단면에서 해결되고 자동 상자 인자는 null로 남습니다.
+impedance design /6은 [버전 5](#버전-5-세분-메시에서-선폭-다시-잡기)에 `box_rule`을 더한 것입니다.
+`material_evaluation`·`material_variables`·`search_tolerance_ohm`은 줄 때만 있고, 정규화는 `refinement`를
+항상 기록합니다(주지 않으면 `{"policy": "check"}`). 고친 근이면 결과에 버전 5처럼 `basis`와
+`search_parameter`가 더해집니다. pair design /3은 버전 1 필드를 유지하고 `material_variables`는 줄 때만
+더합니다. `sipi.corner-impedance-design/1`은 버전 5처럼 중첩된 impedance design /6을 거부합니다.
+기본값 `box_rule='v1'`은 이전 버전을 바이트 단위로 같게 쓰고, 이 버전들은 계속 v1 상자를 만듭니다.
+읽기는 `sipi.templates.box_rule`을 따르지 않습니다. 다른 규칙은 거부하며, 이전 버전은 `box_rule` 필드를
+거부합니다.
 
 ## 저장 요청 검증
 

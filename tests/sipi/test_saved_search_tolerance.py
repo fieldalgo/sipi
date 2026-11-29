@@ -44,7 +44,7 @@ def test_invalid_serialized_threshold_rejects_before_meshing(value,monkeypatch):
 @pytest.mark.parametrize('edit',[
     lambda d:d.pop('search_tolerance_ohm'),lambda d:d.update(extra=1),
     lambda d:d.update(material_variables={}),lambda d:d.update(material_evaluation=None),
-    lambda d:d.update(schema='sipi.impedance-design/6')])
+    lambda d:d.update(schema='sipi.impedance-design/7')])
 def test_strict_v4_fields(edit):
     raw=goal().to_dict();edit(raw)
     with pytest.raises(ValueError): ImpedanceDesignDocument.from_dict(raw)
