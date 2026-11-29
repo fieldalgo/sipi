@@ -1,6 +1,6 @@
 # 아이 해석 시간 영역 엔진 (실험)
 
-[English](../../../../../packages/sipi/eye_engine.md)
+[English](../../../../../packages/sipi/eye_engine.md) · [이 엔진 위의 TDR/TDT](tdr.md)
 
 `sipi.eye_engine`은 표본 네트워크를 균일 시간 격자의 펄스 응답으로 바꾸며,
 아이 해석의 첫 단계입니다. **실험** API입니다. 저장 아이 문서 스키마를 정하기

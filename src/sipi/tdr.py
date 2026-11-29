@@ -1,0 +1,163 @@
+# Copyright 2026 Yongha Kim (FieldAlgo)
+# SPDX-License-Identifier: Apache-2.0
+"""Experimental TDR/TDT step responses and impedance profiles from S-parameters.
+
+A matched source launches a step with a Gaussian 20-80 % rise into one port.
+TDR is the band-limited step response of S[port, port]: the reflection
+coefficient rho(t) and the impedance profile Z(t) = Zref (1 + rho)/(1 - rho).
+TDT is the step response of S[output, input]. Mixed-mode entries (Sdd11,
+Sdd21, ...) use LineNetwork.mixed_mode, so a differential profile refers to
+2 Zref.
+
+The time-domain path is the eye engine's: resample_transfer (DC 'given' or
+'extrapolate', band edge taper, wraparound notes), gaussian_limit,
+impulse_response and causality_report; the step is the trapezoidal running
+sum of the impulse weights. Time zero is the 50 % point of the incident step at the
+port. Distance is shown only from a velocity or effective permittivity the
+caller gives; nothing is estimated.
+
+Z(t) is the first-order (single-reflection) reading of rho(t): multiple
+reflections, the loss of the path to a discontinuity and the transmission
+through earlier discontinuities are not corrected, so it is exact only up to
+the first discontinuity and approximate after it. No layer peeling.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import math
+
+import numpy as np
+
+from .constants import SPEED_OF_LIGHT
+from .eye_engine import (TimeGrid, causality_report, gaussian_limit, impulse_response,
+                         network_diagnostics, resample_transfer)
+from .network import LineNetwork, _scalar
+
+__all__ = ['StepResponse', 'tdr', 'tdt', 'FIRST_ORDER_NOTE']
+
+FIRST_ORDER_NOTE = ('Z(t) is a first-order reflection reading: multiple reflections, path loss and '
+                    'transmission through earlier discontinuities are not corrected; it is exact up '
+                    'to the first discontinuity only.')
+
+
+@dataclass(frozen=True)
+class StepResponse:
+    """Band-limited step response on a uniform time axis (t = 0 at the incident 50 % point).
+
+    ``values`` is rho(t) for TDR or the transmitted step for TDT (V/V of the
+    incident step). ``impedance`` (TDR only) is Zref (1 + rho)/(1 - rho), NaN
+    where rho >= 1. ``distance`` [m] is v t/2 (TDR) or v t (TDT) when a
+    velocity was given, else None.
+    """
+    kind: str
+    entry: tuple
+    basis: str
+    reference_ohms: float
+    t20_80: float
+    time: np.ndarray
+    values: np.ndarray
+    impedance: np.ndarray | None
+    distance: np.ndarray | None
+    velocity: float | None
+    data_band: float
+    notes: tuple
+
+    def to_dict(self):
+        def listed(a):
+            return None if a is None else [None if not np.isfinite(x) else float(x) for x in a]
+        return dict(kind=self.kind, entry=list(self.entry), basis=self.basis,
+                    reference_ohms=self.reference_ohms, t20_80_s=self.t20_80, time_s=listed(self.time),
+                    values=listed(self.values), impedance_ohms=listed(self.impedance),
+                    distance_m=listed(self.distance), velocity_m_per_s=self.velocity,
+                    data_band_hz=self.data_band, notes=list(self.notes))
+
+
+def _velocity(velocity, eps_eff):
+    if velocity is not None and eps_eff is not None:
+        raise ValueError('give velocity or eps_eff, not both')
+    if velocity is not None:
+        return float(_scalar('velocity', velocity))
+    if eps_eff is not None:
+        eps = float(_scalar('eps_eff', eps_eff))
+        if eps < 1:
+            raise ValueError('eps_eff must be >= 1')
+        return SPEED_OF_LIGHT/math.sqrt(eps)
+    return None
+
+
+def _grid(dt, duration, pre_time):
+    step = float(_scalar('dt', dt))
+    span = float(_scalar('duration', duration))
+    pre = float(_scalar('pre_time', pre_time, zero=True))
+    ui = 2*step     # two samples per grid unit; the grid unit has no physical meaning here
+    window = max(2, math.ceil(span/ui - 1e-9))
+    early = math.ceil(pre/ui - 1e-9)
+    if early >= window:
+        raise ValueError('pre_time must be shorter than duration')
+    return TimeGrid(ui, 2, window, early)
+
+
+def _step(network, output, input_, *, kind, mixed_mode, t20_80, dt, duration, pre_time, dc,
+          band_taper, velocity, eps_eff):
+    if not isinstance(network, LineNetwork):
+        raise TypeError('network must be a LineNetwork')
+    notes = [w for w in network_diagnostics(network).warnings]
+    if mixed_mode:
+        network = network.mixed_mode()
+    names = network.port_names
+    for port in (output, input_):
+        if port not in names:
+            raise ValueError(f'port {port!r} is not one of {", ".join(names)}')
+    o, i = names.index(output), names.index(input_)
+    grid = _grid(dt, duration, pre_time)
+    resampled = resample_transfer(network.frequency, network.s[:, o, i], grid, dc=dc, band_taper=band_taper)
+    notes.extend(resampled.notes)
+    limit = gaussian_limit(grid.frequency, t20_80)
+    impulse = impulse_response(grid, resampled.transfer*limit.spectrum)
+    notes.extend(causality_report(impulse).warnings)
+    if grid.nyquist < 3/(2*math.pi*limit.sigma):
+        notes.append(f'grid Nyquist {grid.nyquist:.6g} Hz is below 3/(2 pi sigma) of the rise; '
+                     'reduce dt so the Gaussian edge is resolved')
+    # Trapezoidal running sum: the step at t_n integrates the impulse up to t_n,
+    # so half of sample n's weight belongs after it. A plain cumsum is dt/2 early.
+    values = np.cumsum(impulse.values) - impulse.values/2
+    time = grid.time - limit.delay
+    reference = float(network.z_ref[i])
+    impedance = None
+    if kind == 'tdr':
+        with np.errstate(divide='ignore', invalid='ignore'):
+            impedance = np.where(values < 1, reference*(1 + values)/(1 - values), np.nan)
+        if np.any(values >= 1):
+            notes.append('rho reaches 1 (open or overshoot); Z(t) is NaN there')
+        notes.append(FIRST_ORDER_NOTE)
+    v = _velocity(velocity, eps_eff)
+    distance = None if v is None else v*time/(2 if kind == 'tdr' else 1)
+    for array in (time, values, impedance, distance):
+        if array is not None:
+            array.setflags(write=False)
+    return StepResponse(kind, (output, input_), network.basis, reference, float(t20_80), time, values,
+                        impedance, distance, v, resampled.data_band, tuple(notes))
+
+
+def tdr(network, port, *, t20_80, dt, duration, pre_time=0.0, dc='given', mixed_mode=False,
+        band_taper=0.1, velocity=None, eps_eff=None):
+    """Reflection step response rho(t) and impedance profile Z(t) at ``port``.
+
+    ``t20_80`` is the incident Gaussian 20-80 % rise [s]; ``dt`` [s] and
+    ``duration`` [s] set the uniform time grid, and ``pre_time`` [s] of it lies
+    before t = 0. ``dc`` is passed to resample_transfer. With mixed_mode=True
+    a four-port near+, near-, far+, far- network is converted first and
+    ``port`` is 'd_near', 'c_near', ...; Zref is then 2 Zref or Zref/2.
+    ``velocity`` [m/s] or ``eps_eff`` converts time to distance v t/2.
+    """
+    return _step(network, port, port, kind='tdr', mixed_mode=mixed_mode, t20_80=t20_80, dt=dt,
+                 duration=duration, pre_time=pre_time, dc=dc, band_taper=band_taper,
+                 velocity=velocity, eps_eff=eps_eff)
+
+
+def tdt(network, input_port, output_port, *, t20_80, dt, duration, pre_time=0.0, dc='given',
+        mixed_mode=False, band_taper=0.1, velocity=None, eps_eff=None):
+    """Transmitted step response of S[output_port, input_port]; distance v t."""
+    return _step(network, output_port, input_port, kind='tdt', mixed_mode=mixed_mode, t20_80=t20_80,
+                 dt=dt, duration=duration, pre_time=pre_time, dc=dc, band_taper=band_taper,
+                 velocity=velocity, eps_eff=eps_eff)
