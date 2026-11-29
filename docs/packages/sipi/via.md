@@ -1,5 +1,7 @@
 # Single signal via (`sipi.via/1`)
 
+[한국어](../../locales/ko/pages/packages/sipi/via.md)
+
 `Via` models one plated signal via through a planar stackup as a two-port
 `LineNetwork` with ports `entry` and `exit`, ready for `cascade_networks`
 with trace networks. It is a quasi-static model with a stated upper
@@ -215,5 +217,3 @@ about; open rings in a cavity are rejected), and power planes at a potential
 other than ground.
 
 A coupled pair of signal vias is modelled by [`DifferentialVia`](via_pair.md).
-
-[한국어](../../locales/ko/pages/packages/sipi/via.md)
