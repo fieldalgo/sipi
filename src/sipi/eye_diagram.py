@@ -385,11 +385,32 @@ def _prepare(pulse, aggressors, dfe_taps, post_cursors, *, with_async=False):
     return grid, table, lags, matrix, weights, others
 
 
+def _segments_cross(p1, p2, q1, q2):
+    def orient(a, b, c):
+        return np.sign((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]))
+    return (orient(p1, p2, q1)*orient(p1, p2, q2) < 0
+            and orient(q1, q2, p1)*orient(q1, q2, p2) < 0)
+
+
+def _crossings(points, t):
+    """Sorted y of a simple polygon's edges crossing the vertical line x = t,
+    with the half-open rule x1 <= t < x2 so vertices count once."""
+    p, q = points, np.roll(points, -1, axis=0)
+    ys = []
+    for (x1, y1), (x2, y2) in zip(p, q):
+        if (x1 <= t < x2) or (x2 <= t < x1):
+            ys.append(y1+(t-x1)*(y2-y1)/(x2-x1))
+    return sorted(ys)
+
+
 @dataclass(frozen=True)
 class EyeMask:
-    """Convex polygon ``points[i] = (time [UI], voltage [V])`` relative to the
-    eye centre, which it must strictly contain. ``EyeMask.hexagon(width_ui,
-    height_v, flat_ui)`` is the usual hexagon (flat_ui = 0 gives a diamond)."""
+    """Simple polygon ``points[i] = (time [UI], voltage [V])`` relative to the
+    eye centre, which it must strictly contain. Convex masks keep their
+    closed boundary; a non-convex (simple, not self-intersecting) mask uses
+    the even-odd rule, so a phase can cross it in several voltage intervals.
+    ``EyeMask.hexagon(width_ui, height_v, flat_ui)`` is the usual hexagon
+    (flat_ui = 0 gives a diamond)."""
     points: object
 
     def __post_init__(self):
@@ -399,9 +420,35 @@ class EyeMask:
         edge = np.roll(pts, -1, axis=0)-pts
         turn = edge[:, 0]*np.roll(edge, -1, axis=0)[:, 1]-edge[:, 1]*np.roll(edge, -1, axis=0)[:, 0]
         side = edge[:, 0]*(-pts[:, 1])-edge[:, 1]*(-pts[:, 0])       # origin vs each edge
-        if not (np.all(turn > 0) or np.all(turn < 0)) or not (np.all(side*turn[0] > 0)):
-            raise ValueError('mask must be a convex polygon strictly containing its centre')
+        convex = bool((np.all(turn > 0) or np.all(turn < 0)) and np.all(side*turn[0] > 0))
+        if not convex:
+            n = len(pts)
+            area = .5*np.sum(pts[:, 0]*np.roll(pts[:, 1], -1)-np.roll(pts[:, 0], -1)*pts[:, 1])
+            crossing = any(_segments_cross(pts[i], pts[(i+1) % n], pts[j], pts[(j+1) % n])
+                           for i in range(n) for j in range(i+2, n) if (j+1) % n != i)
+            ys = _crossings(pts, 0.)
+            inside = sum(y > 0 for y in ys) % 2 == 1 and all(y != 0 for y in ys)
+            on_edge = np.any(np.all(np.isclose(pts, 0.), axis=1)) or np.any(side == 0)
+            if area == 0 or crossing or not inside or on_edge:
+                raise ValueError('mask must be a simple polygon strictly containing its centre')
         object.__setattr__(self, 'points', _readonly(pts))
+        object.__setattr__(self, 'convex', convex)
+
+    def intervals(self, t):
+        """Relative voltage intervals ``(low[k, i], high[k, i])`` of the mask at
+        times ``t`` [UI]; unused slots are (+inf, -inf). One interval for a
+        convex mask (as ``interval``), several for a non-convex one."""
+        t = np.atleast_1d(np.asarray(t, dtype=float))
+        if self.convex:
+            low, high = self.interval(t)
+            return low[None, :], high[None, :]
+        pairs = [np.reshape(_crossings(self.points, x), (-1, 2)) for x in t]
+        count = max(1, max(len(p) for p in pairs))
+        low = np.full((count, len(t)), np.inf)
+        high = np.full((count, len(t)), -np.inf)
+        for i, p in enumerate(pairs):
+            low[:len(p), i], high[:len(p), i] = p[:, 0], p[:, 1]
+        return low, high
 
     @classmethod
     def hexagon(cls, width_ui, height_v, flat_ui=0.):
@@ -450,11 +497,11 @@ class MaskResult:
 
 
 def _mask_bounds(mask, centre_ui, centre_v, spui):
-    """Absolute mask (low, high) [V] per window phase."""
+    """Absolute mask intervals (low[k, phase], high[k, phase]) [V]."""
     if not isinstance(mask, EyeMask):
         raise TypeError('mask must be an EyeMask')
     phase = np.arange(-spui, spui)/spui
-    low, high = mask.interval(phase-centre_ui)
+    low, high = mask.intervals(phase-centre_ui)
     if not np.any(np.isfinite(low)):
         raise ValueError('mask does not cover any sampled phase')
     return low+centre_v, high+centre_v
@@ -532,10 +579,16 @@ def _level_eye(pulse, index_seq, levels, amplitude, dfe_taps, aggressors, post_c
         index = np.clip(((wave-edges[0])/(edges[-1]-edges[0])*nbins).astype(np.int64), 0, nbins-1)
         histogram += np.stack([np.bincount(row, minlength=nbins) for row in index])
         for i, (lo, hi) in enumerate(bounds):
-            violations[i] += np.count_nonzero((wave > lo[:, None]) & (wave < hi[:, None]))
-            reach = np.isfinite(lo)
-            # Signed distance to the mask edge: > 0 outside, < 0 inside.
-            distance = np.maximum(lo[reach, None]-wave[reach], wave[reach]-hi[reach, None])
+            inside = np.zeros(wave.shape, dtype=bool)
+            for k in range(lo.shape[0]):
+                inside |= (wave > lo[k][:, None]) & (wave < hi[k][:, None])
+            violations[i] += np.count_nonzero(inside)
+            reach = np.isfinite(lo[0])
+            # Signed distance to the nearest mask interval: > 0 outside, < 0 inside.
+            distance = np.full(wave[reach].shape, np.inf)
+            for k in range(lo.shape[0]):
+                part = np.maximum(lo[k][reach, None]-wave[reach], wave[reach]-hi[k][reach, None])
+                distance = np.minimum(distance, np.where(np.isfinite(part), part, np.inf))
             nearest[i] = min(nearest[i], float(distance.min()))
     results = [MaskResult(float(_real('mask_centre_ui', mask_centre_ui)), centres[i],
                           int(violations[i]), float(nearest[i]), bool(violations[i] == 0))
@@ -831,15 +884,19 @@ def _stat_mask(ber, voltage, centre_v, mask, centre_ui, target, spui):
     centre_ui = float(_real('mask_centre_ui', centre_ui))
     lo, hi = _mask_bounds(mask, centre_ui, centre_v, spui)
     margins = []
-    for row in np.flatnonzero(np.isfinite(lo)):
+    for row in np.flatnonzero(np.isfinite(lo[0])):
         bad = voltage[ber[row] > target]
-        inside = bad[(bad > lo[row]) & (bad < hi[row])]
-        if len(inside):
-            margins.append(-float(np.max(np.minimum(inside-lo[row], hi[row]-inside))))
-        else:
-            above, below = bad[bad >= hi[row]], bad[bad <= lo[row]]
-            margins.append(min(above.min()-hi[row] if len(above) else np.inf,
-                               lo[row]-below.max() if len(below) else np.inf))
+        best = np.inf
+        for k in np.flatnonzero(np.isfinite(lo[:, row])):
+            a, b = lo[k, row], hi[k, row]
+            inside = bad[(bad > a) & (bad < b)]
+            if len(inside):
+                best = min(best, -float(np.max(np.minimum(inside-a, b-inside))))
+            else:
+                above, below = bad[bad >= b], bad[bad <= a]
+                best = min(best, above.min()-b if len(above) else np.inf,
+                           a-below.max() if len(below) else np.inf)
+        margins.append(best)
     margin = float(min(margins))
     return MaskResult(centre_ui, float(centre_v), None, margin, margin >= 0)
 
