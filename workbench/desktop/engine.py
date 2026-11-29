@@ -668,15 +668,17 @@ def design_inputs(request, doc):
             mesh['edge_size'] /= 4
             mesh['grade'] /= 2
     search_options = {}
-    if policy in ASYMMETRIC_PAIR_TEMPLATES or policy in ('coplanar_stripline', 'coupled_coplanar_stripline', 'layered_coplanar_stripline', 'coupled_layered_coplanar_stripline'):
+    if not asymmetric and 'variable' in settings and settings['variable'] != 'width':
+        raise ValueError('This target searches width only.')
+    if 'search_tolerance' not in settings:
         tolerance = settings.get('tolerance', 0.1)
         if (isinstance(tolerance, bool) or not isinstance(tolerance, Real)
                 or not math.isfinite(tolerance) or tolerance <= 0):
             raise ValueError('tolerance must be a positive finite real number')
-        # Leave room for refinement drift without changing final acceptance.
+        # Every template: stop the search at half the tolerance, so a refined check that
+        # moves by up to tolerance / 2 still passes. Final acceptance is unchanged. A
+        # request that names its search tolerance (a reopened document) keeps it.
         search_options['search_tolerance'] = tolerance / 2
-    if not asymmetric and 'variable' in settings and settings['variable'] != 'width':
-        raise ValueError('This target searches width only.')
     if 'search_tolerance' in settings:
         value = settings['search_tolerance']
         if isinstance(value, bool) or not isinstance(value, Real) or not math.isfinite(value) or not 0 < value <= settings.get('tolerance', .1):

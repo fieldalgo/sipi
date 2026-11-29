@@ -31,8 +31,10 @@ def test_open_domain_editable_roundtrip_without_solving(lower,monkeypatch):
 @pytest.mark.parametrize('explicit_mesh',[False,True],ids=['automatic','fixed'])
 def test_width_goal_against_independent_free_space_reference(explicit_mesh):
     target=float(2*reference(sipi.coupled_unbacked_coplanar)[1])
+    # The search tolerance is named: this test compares the search result with its refined
+    # check for a search that stops at the full tolerance (a new form request stops at half).
     result=execute(dict(action='design',template='coupled_unbacked_coplanar',parameters=VACUUM,**({'mesh':VAC_FINE} if explicit_mesh else {}),
-        design=dict(bounds=[.4e-3,.6e-3],target=target,tolerance=1.)))
+        design=dict(bounds=[.4e-3,.6e-3],target=target,tolerance=1.,search_tolerance=1.)))
     goal=result['design']
     assert abs(goal['residual'])<=1 and abs(goal['refined_residual'])<=1
     assert goal['width']==pytest.approx(.5e-3,rel=.04) and goal['history'][-1]['stage']=='refinement'

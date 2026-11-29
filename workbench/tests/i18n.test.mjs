@@ -112,9 +112,9 @@ const message = s => !/^[WSHT](?:\s|$)/.test(s) && /^[A-Z][a-z]*[ ,.:…?·’]|
 // The refined-check advice is composed of a head and one tolerance rule, translated as a whole
 // (each variant is checked in cost.test.mjs).
 const ADVICE_PARTS = ['Refinement shift \u0000 Ω at \u0000 (refined minus search mesh); search residual \u0000 Ω.',
-  'This template searches to half the tolerance, so a tolerance of at least 2 × shift ≈ \u0000 Ω guarantees the refined check at this shift.',
+  'The search stops at half the tolerance, so a tolerance of at least 2 × shift ≈ \u0000 Ω guarantees the refined check at this shift.',
   'With search tolerance \u0000 Ω, a tolerance of at least search tolerance + shift ≈ \u0000 Ω guarantees the refined check at this shift.',
-  'This template searches to the full tolerance, so no tolerance guarantees the refined check; for reference, residual + shift ≈ \u0000 Ω would have accepted this width.'];
+  'The saved search tolerance of this design equals its tolerance, so no tolerance guarantees the refined check; for reference, residual + shift ≈ \u0000 Ω would have accepted this width.'];
 // Power delivery: parts of the input, cost and summary messages, translated as wholes.
 const PDN_PARTS = ['port \u0000 size', 'port \u0000 segments', ', judged from \u0000 to \u0000', 'Heavy: saved for a computer on phones and small devices.',
   '\u0000 mesh nodes', '--max-input-bytes \u0000', '--max-evaluations \u0000'];

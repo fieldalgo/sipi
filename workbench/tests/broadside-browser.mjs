@@ -153,7 +153,7 @@ try {
   await set('study-high-2','1');await click('study-calculate',true);await open(precise);
   for(const [id,value] of [['width','.3'],['gap','.2'],['offset','.1'],['lower','.05'],['upper','.65'],['target','100'],['tolerance','.5']])await set(id,value);
   await click('mesh-auto');const goalInput=await save();await click('design');const goal=await cdp.evaluate('window.completedResults.at(-1)');
-  assert.ok(Math.abs(goal.design.residual)<=.5&&Math.abs(goal.design.refined_residual)<=.5);assert.equal(Object.hasOwn(goal.design,'search_tolerance'),false);
+  assert.ok(Math.abs(goal.design.residual)<=.25&&Math.abs(goal.design.refined_residual)<=.5);assert.equal(goal.design.search_tolerance,.25);
   assert.equal(Object.hasOwn(await cdp.evaluate('window.domainRequests.at(-1)'),'mesh'),false);
   assert.equal(goal.line.z_diff,goal.design.impedance);const design=await save();assert.equal(design.parameters.width,goal.design.width);assert.deepEqual(design.cross_section.mesh,goal.document.mesh);exactGeometry(design);
   for(const key of ['plane_spacing','offset','eps_r','tan_delta','thickness','box_width','gap'])assert.equal(design.parameters[key],goalInput.parameters[key]);
