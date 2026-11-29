@@ -63,23 +63,32 @@ def catalog_quantity(name):
 # nearest reviewed analogue) and the forms' 32-evaluation, point and time limits; the
 # measurements are in CATALOG_TOOLS.md. Templates left out offer only Calculate.
 CATALOG_TOOLS = {
-    'layered_conformal_coated_microstrip': 'conformal_coated_microstrip',
-    'layered_coated_grounded_coplanar': 'coated_grounded_coplanar',
-    'layered_unbacked_coplanar': 'unbacked_coplanar',
+    'asymmetric_coupled_layered_coated_grounded_coplanar': 'asymmetric_coupled_coated_grounded_coplanar',
+    'asymmetric_coupled_layered_coated_microstrip': 'asymmetric_coupled_coated_microstrip',
+    'asymmetric_coupled_layered_coated_unbacked_coplanar': 'asymmetric_coupled_coated_unbacked_coplanar',
+    'asymmetric_coupled_layered_conformal_coated_grounded_coplanar': 'asymmetric_coupled_conformal_coated_grounded_coplanar',
+    'asymmetric_coupled_layered_conformal_coated_microstrip': 'asymmetric_coupled_conformal_coated_microstrip',
+    'asymmetric_coupled_layered_conformal_coated_unbacked_coplanar': 'asymmetric_coupled_conformal_coated_unbacked_coplanar',
+    'asymmetric_coupled_layered_unbacked_coplanar': 'asymmetric_coupled_unbacked_coplanar',
+    'asymmetric_layered_broadside_stripline': 'layered_broadside_stripline',
+    'coupled_layered_coated_grounded_coplanar': 'coupled_coated_grounded_coplanar',
     'coupled_layered_coated_microstrip': 'coupled_coated_microstrip',
     'coupled_layered_conformal_coated_grounded_coplanar': 'coupled_conformal_coated_grounded_coplanar',
-    'asymmetric_coupled_layered_coated_microstrip': 'asymmetric_coupled_coated_microstrip',
-    'asymmetric_coupled_layered_conformal_coated_microstrip': 'asymmetric_coupled_conformal_coated_microstrip',
-    'asymmetric_layered_broadside_stripline': 'layered_broadside_stripline',
+    'coupled_layered_conformal_coated_microstrip': 'coupled_conformal_coated_microstrip',
+    'coupled_layered_conformal_coated_unbacked_coplanar': 'coupled_conformal_coated_unbacked_coplanar',
+    'coupled_layered_unbacked_coplanar': 'coupled_unbacked_coplanar',
+    'layered_coated_grounded_coplanar': 'coated_grounded_coplanar',
+    'layered_coated_unbacked_coplanar': 'coated_unbacked_coplanar',
+    'layered_conformal_coated_grounded_coplanar': 'conformal_coated_grounded_coplanar',
+    'layered_conformal_coated_microstrip': 'conformal_coated_microstrip',
+    'layered_conformal_coated_unbacked_coplanar': 'conformal_coated_unbacked_coplanar',
+    'layered_unbacked_coplanar': 'unbacked_coplanar',
     'tapered_layered_broadside_stripline': 'layered_broadside_stripline',
 }
-# Search variables where a template has neither width nor left/right widths.
-# Only variables that passed the validation are offered (CATALOG_TOOLS.md): the
-# right/upper width searches of the other unequal templates missed the refined
-# check or hit a mesh coincidence for one of the two inputs.
+# Search variables where a template has neither width nor left/right widths, or where
+# only one of its two widths passed (CATALOG_TOOLS.md): the upper-width search of the
+# asymmetric broadside pair met a mesh coincidence for one of the two inputs.
 CATALOG_SEARCH = {
-    'asymmetric_coupled_layered_coated_microstrip': ('left_width',),
-    'asymmetric_coupled_layered_conformal_coated_microstrip': ('left_width',),
     'asymmetric_layered_broadside_stripline': ('lower_width',),
     'tapered_layered_broadside_stripline': ('lower_width', 'upper_width'),
 }
