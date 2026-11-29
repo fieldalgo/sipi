@@ -34,6 +34,7 @@ __all__ = ['prbs', 'Cursors', 'cursors', 'Aggressor', 'tx_ffe', 'ctle_spectrum',
            'StatisticalEye', 'statistical_eye', 'EyeCancelled', 'pam4_symbols', 'pam4_levels',
            'Pam4BitEye', 'pam4_bit_eye', 'Pam4PeakDistortion', 'pam4_peak_distortion',
            'EyeOpening', 'Pam4StatisticalEye', 'pam4_statistical_eye', 'AsyncAggressor',
+           'EyeMask', 'MaskResult',
            'MAX_SAMPLES_PER_UI', 'MAX_BITS', 'MAX_POST_CURSORS', 'MAX_VOLTAGE_BINS',
            'DEFAULT_MAX_SECONDS']
 
@@ -383,6 +384,81 @@ def _prepare(pulse, aggressors, dfe_taps, post_cursors, *, with_async=False):
 
 
 @dataclass(frozen=True)
+class EyeMask:
+    """Convex polygon ``points[i] = (time [UI], voltage [V])`` relative to the
+    eye centre, which it must strictly contain. ``EyeMask.hexagon(width_ui,
+    height_v, flat_ui)`` is the usual hexagon (flat_ui = 0 gives a diamond)."""
+    points: object
+
+    def __post_init__(self):
+        pts = _real('mask points', self.points)
+        if pts.ndim != 2 or pts.shape[1] != 2 or len(pts) < 3:
+            raise ValueError('mask points need shape (n >= 3, 2)')
+        edge = np.roll(pts, -1, axis=0)-pts
+        turn = edge[:, 0]*np.roll(edge, -1, axis=0)[:, 1]-edge[:, 1]*np.roll(edge, -1, axis=0)[:, 0]
+        side = edge[:, 0]*(-pts[:, 1])-edge[:, 1]*(-pts[:, 0])       # origin vs each edge
+        if not (np.all(turn > 0) or np.all(turn < 0)) or not (np.all(side*turn[0] > 0)):
+            raise ValueError('mask must be a convex polygon strictly containing its centre')
+        object.__setattr__(self, 'points', _readonly(pts))
+
+    @classmethod
+    def hexagon(cls, width_ui, height_v, flat_ui=0.):
+        w, h = _scalar('width_ui', width_ui), _scalar('height_v', height_v)
+        f = _scalar('flat_ui', flat_ui, zero=True)
+        if f >= w:
+            raise ValueError('flat_ui must be smaller than width_ui')
+        if f == 0:
+            return cls([[-w/2, 0.], [0., -h/2], [w/2, 0.], [0., h/2]])
+        return cls([[-w/2, 0.], [-f/2, -h/2], [f/2, -h/2], [w/2, 0.], [f/2, h/2], [-f/2, h/2]])
+
+    def interval(self, t):
+        """Relative (low, high) voltage of the mask at times ``t`` [UI];
+        (+inf, -inf) where the mask does not reach."""
+        t = np.asarray(t, dtype=float)
+        p, q = self.points, np.roll(self.points, -1, axis=0)
+        low = np.full(t.shape, np.inf)
+        high = np.full(t.shape, -np.inf)
+        for (x1, y1), (x2, y2) in zip(p, q):
+            if x1 == x2:
+                hit = t == x1
+                low = np.where(hit, np.minimum(low, min(y1, y2)), low)
+                high = np.where(hit, np.maximum(high, max(y1, y2)), high)
+                continue
+            u = (t-x1)/(x2-x1)
+            hit = (u >= 0) & (u <= 1)
+            y = y1+u*(y2-y1)
+            low = np.where(hit, np.minimum(low, y), low)
+            high = np.where(hit, np.maximum(high, y), high)
+        return low, high
+
+
+@dataclass(frozen=True)
+class MaskResult:
+    """Mask placed at ``centre_phase_ui`` and ``centre_v``: samples strictly
+    inside (bit eyes; None for statistical eyes), the margin [V] and whether
+    it passed. Bit eyes: the smallest signed vertical distance from any sample
+    to the mask edge at its phase (negative: the deepest intrusion).
+    Statistical eyes: the same signed distance to the threshold voltages whose
+    BER exceeds the target (resolution one voltage bin)."""
+    centre_phase_ui: float
+    centre_v: float
+    violations: int | None
+    margin_v: float
+    passed: bool
+
+
+def _mask_bounds(mask, centre_ui, centre_v, spui):
+    """Absolute mask (low, high) [V] per window phase."""
+    if not isinstance(mask, EyeMask):
+        raise TypeError('mask must be an EyeMask')
+    phase = np.arange(-spui, spui)/spui
+    low, high = mask.interval(phase-centre_ui)
+    if not np.any(np.isfinite(low)):
+        raise ValueError('mask does not cover any sampled phase')
+    return low+centre_v, high+centre_v
+
+
+@dataclass(frozen=True)
 class BitEye:
     """Block-processed bit eye of one pattern period.
 
@@ -395,6 +471,7 @@ class BitEye:
     voltage_edges: np.ndarray
     dfe_weights: np.ndarray
     bits: int
+    mask: MaskResult | None = None
 
 
 def _segment(symbols, start, stop):
@@ -402,8 +479,9 @@ def _segment(symbols, start, stop):
 
 
 def _level_eye(pulse, index_seq, levels, amplitude, dfe_taps, aggressors, post_cursors,
-               voltage_bins, block_bits, max_seconds, should_stop):
-    """Per-level min and max of the sampled waveform, per phase, plus histogram."""
+               voltage_bins, block_bits, max_seconds, should_stop, mask=None, mask_centre_ui=0.):
+    """Per-level min and max of the sampled waveform, per phase, plus histogram
+    and, with a mask, the samples strictly inside it for each eye."""
     check = _clock(max_seconds, should_stop)
     grid, table, lags, matrix, weights, others, unsync = _prepare(
         pulse, aggressors, dfe_taps, post_cursors, with_async=True)
@@ -424,6 +502,15 @@ def _level_eye(pulse, index_seq, levels, amplitude, dfe_taps, aggressors, post_c
     low = np.full((len(levels), 2*spui), np.inf)
     high = np.full((len(levels), 2*spui), -np.inf)
     sources = [(lags, matrix, symbols)]+[(la, ma, va[ia]) for la, ma, ia, va in others]
+    bounds, centres = [], []
+    if mask is not None:
+        centre_ui = float(_real('mask_centre_ui', mask_centre_ui))
+        c0 = level*matrix[spui, lags == 0][0]           # main cursor at phase 0
+        for i in range(len(levels)-1):
+            centres.append(float(c0*(levels[i]+levels[i+1])/2))
+            bounds.append(_mask_bounds(mask, centre_ui, centres[-1], spui))
+    violations = np.zeros(len(bounds), dtype=np.int64)
+    nearest = np.full(len(bounds), np.inf)
     for start in range(0, len(symbols), block):
         check()
         stop = min(start+block, len(symbols))
@@ -442,7 +529,16 @@ def _level_eye(pulse, index_seq, levels, amplitude, dfe_taps, aggressors, post_c
                 high[m] = np.maximum(high[m], wave[:, chosen].max(axis=1))
         index = np.clip(((wave-edges[0])/(edges[-1]-edges[0])*nbins).astype(np.int64), 0, nbins-1)
         histogram += np.stack([np.bincount(row, minlength=nbins) for row in index])
-    return grid, low, high, histogram, edges, weights*level
+        for i, (lo, hi) in enumerate(bounds):
+            violations[i] += np.count_nonzero((wave > lo[:, None]) & (wave < hi[:, None]))
+            reach = np.isfinite(lo)
+            # Signed distance to the mask edge: > 0 outside, < 0 inside.
+            distance = np.maximum(lo[reach, None]-wave[reach], wave[reach]-hi[reach, None])
+            nearest[i] = min(nearest[i], float(distance.min()))
+    results = [MaskResult(float(_real('mask_centre_ui', mask_centre_ui)), centres[i],
+                          int(violations[i]), float(nearest[i]), bool(violations[i] == 0))
+               for i in range(len(bounds))]
+    return grid, low, high, histogram, edges, weights*level, results
 
 
 def _async_wave(term, times):
@@ -472,7 +568,8 @@ def _opening(low, high):
 
 def bit_eye(pulse: TimeResponse, bits, *, amplitude=1., dfe_taps=0, aggressors=(),
             post_cursors=None, voltage_bins=256, block_bits=4096, max_seconds=DEFAULT_MAX_SECONDS,
-            should_stop: Callable[[], bool] | None = None) -> BitEye:
+            should_stop: Callable[[], bool] | None = None, mask: EyeMask | None = None,
+            mask_centre_ui=0.) -> BitEye:
     """NRZ bit eye: y_k(phase) = sum_j a_(k-j) c_j(phase) + aggressor terms.
 
     Bits repeat periodically and every bit of one period is evaluated, in
@@ -480,15 +577,20 @@ def bit_eye(pulse: TimeResponse, bits, *, amplitude=1., dfe_taps=0, aggressors=(
     O(bits). Ideal DFE with ``dfe_taps`` taps subtracts the phase-0 post-cursors
     1..n times the decided bits over the whole two-UI window. Aggressor bit
     k is aligned with victim bit k. The budget is checked between blocks.
+
+    A ``mask`` is placed ``mask_centre_ui`` from the main-cursor phase (the
+    DFE phase) at the level midpoint (0 V for NRZ); every sample strictly
+    inside counts as a violation, and the margin is the smallest signed
+    vertical distance from a sample to the mask edge (see MaskResult).
     """
     index, levels = _symbol_source('nrz', bits, None)
-    grid, low, high, histogram, edges, weights = _level_eye(
+    grid, low, high, histogram, edges, weights, masks = _level_eye(
         pulse, index, levels, amplitude, dfe_taps, aggressors, post_cursors, voltage_bins,
-        block_bits, max_seconds, should_stop)
+        block_bits, max_seconds, should_stop, mask, mask_centre_ui)
     spui = grid.samples_per_ui
     metrics = _metrics(np.arange(-spui, spui)/spui, _opening(low[1], high[0]), spui)
     return BitEye(metrics, _readonly(histogram, np.int64), _readonly(edges),
-                  _readonly(weights), len(index))
+                  _readonly(weights), len(index), masks[0] if masks else None)
 
 
 @dataclass(frozen=True)
@@ -501,12 +603,14 @@ class Pam4BitEye:
     dfe_weights: np.ndarray
     symbols: int
     levels: np.ndarray
+    masks: tuple[MaskResult, ...] | None = None
 
 
 def pam4_bit_eye(pulse: TimeResponse, bits, *, amplitude=1., inner_level=1/3, dfe_taps=0,
                  aggressors=(), post_cursors=None, voltage_bins=256, block_bits=4096,
                  max_seconds=DEFAULT_MAX_SECONDS,
-                 should_stop: Callable[[], bool] | None = None) -> Pam4BitEye:
+                 should_stop: Callable[[], bool] | None = None, mask: EyeMask | None = None,
+                 mask_centre_ui=0.) -> Pam4BitEye:
     """PAM4 bit eye of Gray-coded bit pairs at levels amplitude*(-1, -e, e, 1).
 
     Same block processing, DFE and aggressor rules as ``bit_eye``; the DFE
@@ -514,14 +618,15 @@ def pam4_bit_eye(pulse: TimeResponse, bits, *, amplitude=1., inner_level=1/3, df
     symbols here.
     """
     index, levels = _symbol_source('pam4', bits, inner_level)
-    grid, low, high, histogram, edges, weights = _level_eye(
+    grid, low, high, histogram, edges, weights, masks = _level_eye(
         pulse, index, levels, amplitude, dfe_taps, aggressors, post_cursors, voltage_bins,
-        block_bits, max_seconds, should_stop)
+        block_bits, max_seconds, should_stop, mask, mask_centre_ui)
     spui = grid.samples_per_ui
     phase = np.arange(-spui, spui)/spui
     eyes = tuple(_metrics(phase, _opening(low[i+1], high[i]), spui) for i in range(3))
     return Pam4BitEye(eyes, _readonly(histogram, np.int64), _readonly(edges), _readonly(weights),
-                      len(index), _readonly(levels*_scalar('amplitude', amplitude)))
+                      len(index), _readonly(levels*_scalar('amplitude', amplitude)),
+                      tuple(masks) if masks else None)
 
 
 @dataclass(frozen=True)
@@ -597,6 +702,7 @@ class StatisticalEye:
     height: float
     width: float
     dfe_weights: np.ndarray
+    mask: MaskResult | None = None
 
 
 def _isi_pmf(shift_sets, size):
@@ -715,7 +821,25 @@ def _statistical_maps(pulse, levels, amplitude, noise_sigma, dfe_taps, aggressor
         maps = np.stack([np.einsum('psv,s->pv', m[index], kernel) for m in maps])
     centres = level*matrix[:, main][:, 0][None, :]*(levels[:-1]+levels[1:])[:, None]/2
     openings = [_stat_opening(maps[i], voltage, centres[i], target, spui) for i in range(count-1)]
-    return grid, voltage, maps, target, openings, weights*level
+    return grid, voltage, maps, target, openings, weights*level, centres[:, spui]
+
+
+def _stat_mask(ber, voltage, centre_v, mask, centre_ui, target, spui):
+    """Signed distance between a mask and the voltages with BER > target."""
+    centre_ui = float(_real('mask_centre_ui', centre_ui))
+    lo, hi = _mask_bounds(mask, centre_ui, centre_v, spui)
+    margins = []
+    for row in np.flatnonzero(np.isfinite(lo)):
+        bad = voltage[ber[row] > target]
+        inside = bad[(bad > lo[row]) & (bad < hi[row])]
+        if len(inside):
+            margins.append(-float(np.max(np.minimum(inside-lo[row], hi[row]-inside))))
+        else:
+            above, below = bad[bad >= hi[row]], bad[bad <= lo[row]]
+            margins.append(min(above.min()-hi[row] if len(above) else np.inf,
+                               lo[row]-below.max() if len(below) else np.inf))
+    margin = float(min(margins))
+    return MaskResult(centre_ui, float(centre_v), None, margin, margin >= 0)
 
 
 def _stat_opening(ber, voltage, centre_v, target, spui):
@@ -757,7 +881,8 @@ class EyeOpening:
 def statistical_eye(pulse: TimeResponse, *, amplitude=1., noise_sigma=0., dfe_taps=0,
                     aggressors=(), post_cursors=None, rj=0., dj=0., sj=0., voltage_bins=512,
                     isi_oversample=16, target_ber=1e-12, max_seconds=DEFAULT_MAX_SECONDS,
-                    should_stop: Callable[[], bool] | None = None) -> StatisticalEye:
+                    should_stop: Callable[[], bool] | None = None, mask: EyeMask | None = None,
+                    mask_centre_ui=0.) -> StatisticalEye:
     """Statistical NRZ eye from cursors with independent equiprobable symbols.
 
     Per phase, the ISI (and aggressor) distribution is built by convolving
@@ -770,16 +895,20 @@ def statistical_eye(pulse: TimeResponse, *, amplitude=1., noise_sigma=0., dfe_ta
     Timing jitter (rj rms, dj dual-Dirac peak-to-peak, sj sinusoidal amplitude,
     all in UI) averages BER over sampling-phase shifts; phases beyond the
     two-UI window repeat the edge value. This models sampling-clock jitter;
-    transmitted-edge jitter is in ``eye_edge_jitter``.
+    transmitted-edge jitter is in ``eye_edge_jitter``. A ``mask`` placed as in
+    ``bit_eye`` passes when no threshold voltage inside it has BER > target
+    (voltage resolution one bin).
     """
-    grid, voltage, maps, target, openings, weights = _statistical_maps(
+    grid, voltage, maps, target, openings, weights, centres = _statistical_maps(
         pulse, np.array([-1., 1.]), amplitude, noise_sigma, dfe_taps, aggressors, post_cursors,
         rj, dj, sj, voltage_bins, isi_oversample, target_ber, max_seconds, should_stop)
     spui = grid.samples_per_ui
     o = openings[0]
+    checked = None if mask is None else _stat_mask(maps[0], voltage, centres[0], mask,
+                                                   mask_centre_ui, target, spui)
     return StatisticalEye(_readonly(np.arange(-spui, spui)/spui), _readonly(voltage),
                           _readonly(maps[0]), target, o.best_phase, o.height, o.width,
-                          _readonly(weights))
+                          _readonly(weights), checked)
 
 
 @dataclass(frozen=True)
@@ -795,13 +924,15 @@ class Pam4StatisticalEye:
     eyes: tuple[EyeOpening, EyeOpening, EyeOpening]
     dfe_weights: np.ndarray
     levels: np.ndarray
+    masks: tuple[MaskResult, ...] | None = None
 
 
 def pam4_statistical_eye(pulse: TimeResponse, *, amplitude=1., inner_level=1/3, noise_sigma=0.,
                          dfe_taps=0, aggressors=(), post_cursors=None, rj=0., dj=0., sj=0.,
                          voltage_bins=512, isi_oversample=16, target_ber=1e-12,
                          max_seconds=DEFAULT_MAX_SECONDS,
-                         should_stop: Callable[[], bool] | None = None) -> Pam4StatisticalEye:
+                         should_stop: Callable[[], bool] | None = None,
+                         mask: EyeMask | None = None, mask_centre_ui=0.) -> Pam4StatisticalEye:
     """Statistical PAM4 eye: four equiprobable levels amplitude*(-1, -e, e, 1).
 
     Each ISI term takes the four levels; map_i(v) = [P(L_i c0 + X + N > v) +
@@ -811,10 +942,12 @@ def pam4_statistical_eye(pulse: TimeResponse, *, amplitude=1., inner_level=1/3, 
     noise and jitter rules as ``statistical_eye`` apply.
     """
     levels = pam4_levels(inner_level)
-    grid, voltage, maps, target, openings, weights = _statistical_maps(
+    grid, voltage, maps, target, openings, weights, centres = _statistical_maps(
         pulse, levels, amplitude, noise_sigma, dfe_taps, aggressors, post_cursors,
         rj, dj, sj, voltage_bins, isi_oversample, target_ber, max_seconds, should_stop)
     spui = grid.samples_per_ui
+    checked = None if mask is None else tuple(
+        _stat_mask(maps[i], voltage, centres[i], mask, mask_centre_ui, target, spui) for i in range(3))
     return Pam4StatisticalEye(_readonly(np.arange(-spui, spui)/spui), _readonly(voltage),
                               _readonly(maps), target, tuple(openings), _readonly(weights),
-                              _readonly(levels*_scalar('amplitude', amplitude)))
+                              _readonly(levels*_scalar('amplitude', amplitude)), checked)

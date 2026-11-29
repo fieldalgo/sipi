@@ -40,6 +40,7 @@
 | | `causality`, `passivity` | `"report"`만, 보정 없음 | |
 | `analysis` | `bit_eye` | `null` 또는 `{"voltage_bins": 2..1024, "block_bits"}` | `bit_eye` |
 | | `statistical_eye` | `null` 또는 `{"target_ber", "noise_sigma_v", "rj_ui", "dj_ui", "sj_ui", "voltage_bins", "isi_oversample"}` | `statistical_eye` |
+| | `mask` | 선택, 쓸 때만 존재: `{"shape": {"kind": "hexagon", "width_ui", "height_v", "flat_ui"} 또는 {"kind": "polygon", "points": [[ui, v], ...]}, "centre_ui"}`, 요청한 모든 눈에 적용 | `EyeMask`, `mask_centre_ui` |
 | `budgets` | `max_waveform_samples` | 최대 2^25, `bits*samples_per_ui`와 `window_ui*samples_per_ui`가 들어가야 함 | |
 | | `max_seconds` | (0, 3600], 비트 블록·통계 위상 사이에서 확인 | `max_seconds` |
 
@@ -93,6 +94,9 @@
   필드)가 있고 비트 아이에 `symbols`·`levels_v`가 더해지며, `statistical_eye`에는
   `ber[eye][phase][voltage]`(문턱별 Gray 부호 비트 오류율), `target_ber`에서의 최적
   위상·높이·폭을 담은 `eyes`, `levels_v`가 있습니다. NRZ 문서와 결과는 바뀌지 않습니다.
+- `analysis.mask`가 있으면 `bit_eye`·`statistical_eye`에 `mask`(NRZ) 또는
+  `masks`(PAM4)가 더해집니다: `centre_phase_ui`, `centre_v`, `violations`(통계 아이는
+  `null`), `margin_v`, `passed`.
 - `tx.edge_jitter`가 있으면 `edge_jitter_eye`에 `eyes`(NRZ 하나, PAM4 셋, 각각 지표
   필드), `symbols`, `rms_jitter_ui`, `peak_jitter_ui`, `method: "exact-edge-phase"`가 있고,
   없으면 이 키가 없습니다.

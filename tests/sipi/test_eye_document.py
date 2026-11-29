@@ -406,3 +406,31 @@ def test_async_aggressor_document_matches_engine():
         bad = copy.deepcopy(link)
         bad['aggressors'][0]['bit_rate_bps'] = 0.
         EyeDocument(network(), **fields(link=bad))
+
+
+@pytest.mark.parametrize('modulation', ['nrz', 'pam4'])
+def test_mask_document_matches_engine(modulation):
+    from sipi.eye_diagram import EyeMask, pam4_bit_eye, pam4_statistical_eye
+    data = pam4_fields() if modulation == 'pam4' else fields()
+    data['analysis'] = dict(data['analysis'], mask=dict(
+        shape=dict(kind='hexagon', width_ui=.3, height_v=.02, flat_ui=.1), centre_ui=-.25))
+    doc = EyeDocument(network(), **data)
+    assert normalize_saved(doc.dumps()) == doc.dumps()
+    r = execute_saved(doc.dumps())['result']
+    key = 'masks' if modulation == 'pam4' else 'mask'
+    got = r['bit_eye'][key] if modulation == 'pam4' else [r['bit_eye'][key]]
+    stat = r['statistical_eye'][key] if modulation == 'pam4' else [r['statistical_eye'][key]]
+    assert all(m['centre_phase_ui'] == -.25 for m in got+stat)
+    assert all(m['violations'] is None for m in stat)
+    assert all((m['violations'] == 0) == m['passed'] == (m['margin_v'] >= 0) for m in got)
+    polygon = copy.deepcopy(data)
+    polygon['analysis']['mask']['shape'] = dict(kind='polygon', points=[[-.15, 0.], [-.05, -.01],
+        [.05, -.01], [.15, 0.], [.05, .01], [-.05, .01]])
+    same = execute_saved(EyeDocument(network(), **polygon).dumps())['result']
+    assert same['bit_eye'][key] == r['bit_eye'][key]        # the same hexagon as points
+    for bad in (dict(kind='polygon', points=[[0, 0], [1, 0], [0, 1]]),
+                dict(kind='circle', radius=.1)):
+        broken = copy.deepcopy(data)
+        broken['analysis']['mask']['shape'] = bad
+        with pytest.raises(ValueError):
+            EyeDocument(network(), **broken)
