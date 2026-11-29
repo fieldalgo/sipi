@@ -106,12 +106,13 @@ workbench 양식은 바꾸지 않는다. `node --test workbench/tests/catalog.te
 
 ### 값 찾기, 공차 연구, 컴퓨터 결과
 
-안내 workbench 양식이 있는 48개 단면에서는 카탈로그 화면에 도구 세 가지가 더해진다.
-다른 등록 템플릿은 탐색·연구 정책이 검증될 때까지 **Calculate**만 쓸 수 있다고 분명히
-표시한다.
+안내 workbench 양식이 있는 48개 단면과, 가장 가까운 양식의 탐색 정책으로 검증한 카탈로그
+템플릿 9개([CATALOG_TOOLS.ko.md](CATALOG_TOOLS.ko.md): 방법, 템플릿별 시간·메시 점 수)에서는
+카탈로그 화면에 도구 세 가지가 더해진다. 나머지 등록 템플릿 15개는 탐색·연구 정책이 검증될
+때까지 **Calculate**만 쓸 수 있다고 분명히 표시한다.
 
 - **Find a value**는 명시한 범위 안에서 목표 임피던스가 되는 선폭(비대칭 쌍은 고른 왼쪽
-  또는 오른쪽 선폭)을 찾는다. 그 템플릿에 대해 검토된 workbench 탐색을 쓴다. 처음 결과와
+  또는 오른쪽 선폭, 검증된 카탈로그 템플릿은 그 문서에 적힌 선폭만)을 찾는다. 그 템플릿에 대해 검토된 workbench 탐색을 쓴다. 처음 결과와
   따로 세분한 결과가 모두 허용오차를 만족해야 하며, 기존 32회 평가·300,000점·5분 한계가
   그대로다. 범위가 목표를 감싸지 않으면 탐색 이력과 함께 실패한다. **Use this value**는 찾은
   값을 양식에 넣으며, 결과는 다시 계산해야 한다.
@@ -132,7 +133,8 @@ workbench 양식은 바꾸지 않는다. `node --test workbench/tests/catalog.te
 `node workbench/tests/catalog-browser.mjs STAGED_DIR`,
 `node workbench/tests/catalog-tools-browser.mjs STAGED_DIR`(실엔진에서는 허용오차의 절반까지
 찾는 `layered_coplanar_stripline`으로 선폭 찾기를 두 번 실행하며, 허용오차 0.25 Ω은 실측 세분 차이
-0.057 Ω의 두 배보다 크다), `python -m pytest -q workbench/tests/test_receipt_open.py`로 확인한다.
+0.057 Ω의 두 배보다 크다), `python -m pytest -q workbench/tests/test_receipt_open.py`,
+`python -m pytest -q workbench/tests/test_catalog_search.py`로 확인한다.
 
 ## 검사
 
