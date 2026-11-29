@@ -9,6 +9,8 @@ code. The exactly two positive bounded variables can be one geometry parameter
 and one material alias, or two material aliases. Both real symmetric-pair
 impedance targets remain ordered `z_diff`, `z_common` in ohms at one fixed
 nonnegative frequency. This does not add a complex lossy or broadband objective.
+With `box_rule='v2'` it stores `sipi.pair-impedance-design/3` instead, with the
+bindings when given and the [v2 default boxes](design.md#saved-designs-with-v2-boxes).
 
 The example's midpoint already satisfies the independently checked thin-stripline
 targets, so it needs only requested/refined evaluations. A distant initial point

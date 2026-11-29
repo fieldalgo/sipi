@@ -52,7 +52,7 @@ forms still build v1 boxes, so their results are unchanged.
 [`sipi.template-section/2`](template_document.md#version-2-v2-boxes) records v2
 boxes, and [`sipi.impedance-study/5`](study.md#v2-default-boxes-version-5)
 (`box_rule='v2'`) builds its samples, and those of documents that nest it, with
-v2 boxes. New design versions with v2 boxes are follow-up work.
+v2 boxes, as do the [design versions with `box_rule='v2'`](#saved-designs-with-v2-boxes).
 
 **Fixed mesh sizes on v2 boxes.** With the default mesh rule (`far_size` =
 max(width, height) / 24) the far field scales with the box, so v2 adds few
@@ -325,6 +325,28 @@ propagate unchanged; a failure is never returned as a successful design. On a re
 failure, tighten mesh settings and rerun. This is a numerical target check, not
 a manufacturing-tolerance guarantee or a proof of monotonicity for arbitrary
 factories. Box/material uncertainty needs separate analysis.
+
+### Saved designs with v2 boxes
+
+Pass `box_rule='v2'` to save a design that builds every candidate with the
+v2 default boxes above: `ImpedanceDesignDocument` writes
+`sipi.impedance-design/6`, `PairImpedanceDesignDocument` writes
+`sipi.pair-impedance-design/3` and `SampledImpedanceDesignDocument` writes
+`sipi.sampled-impedance-design/2`. Each records `box_rule: "v2"` and validates
+and solves through a [`sipi.impedance-study/5`](study.md#v2-default-boxes-version-5)
+plan, so the nominal mesh is resolved on the v2 section and automatic box
+parameters stay null. Impedance design /6 is
+[version 5](#version-5-correcting-the-width-on-the-refined-mesh) plus
+`box_rule`: `material_evaluation`, `material_variables` and
+`search_tolerance_ohm` are present only when given, and normalization always
+writes `refinement` (`{"policy": "check"}` when not given); results add `basis`
+and `search_parameter` for a corrected root, as in version 5. Pair design /3
+keeps the version 1 fields and adds `material_variables` only when given.
+`sipi.corner-impedance-design/1` refuses a nested impedance design /6, as it
+refuses version 5. The default `box_rule='v1'` writes the earlier versions
+byte for byte, and they keep building v1 boxes; loading never follows
+`sipi.templates.box_rule`. Loading refuses another rule, and earlier versions
+refuse a `box_rule` field.
 
 ## Validation
 

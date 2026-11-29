@@ -54,6 +54,7 @@
         "sipi.impedance-design/3",
         "sipi.impedance-design/4",
         "sipi.impedance-design/5",
+        "sipi.impedance-design/6",
         "sipi.impedance-study/1",
         "sipi.impedance-study/2",
         "sipi.impedance-study/3",
@@ -111,6 +112,7 @@
         "sipi.open-panel-transmission-line/1",
         "sipi.pair-impedance-design/1",
         "sipi.pair-impedance-design/2",
+        "sipi.pair-impedance-design/3",
         "sipi.panel-forward-pair-design/1",
         "sipi.panel-forward-pair-design/2",
         "sipi.panel-forward-pair-selection/1",
@@ -134,6 +136,7 @@
         "sipi.rlgc-startup/1",
         "sipi.roughness-fit/1",
         "sipi.sampled-impedance-design/1",
+        "sipi.sampled-impedance-design/2",
         "sipi.sampled-panel-forward-pair-design/1",
         "sipi.sampled-panel-forward-pair-design/2",
         "sipi.sampled-panel-forward-pair-selection/1",
@@ -944,6 +947,21 @@
       },
       "then": {
         "$ref": "impedance-design/5.schema.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
+            "const": "sipi.impedance-design/6"
+          }
+        },
+        "required": [
+          "schema"
+        ]
+      },
+      "then": {
+        "$ref": "impedance-design/6.schema.json"
       }
     },
     {
@@ -1805,6 +1823,21 @@
       "if": {
         "properties": {
           "schema": {
+            "const": "sipi.pair-impedance-design/3"
+          }
+        },
+        "required": [
+          "schema"
+        ]
+      },
+      "then": {
+        "$ref": "pair-impedance-design/3.schema.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
             "const": "sipi.panel-forward-pair-design/1"
           }
         },
@@ -2144,6 +2177,21 @@
       },
       "then": {
         "$ref": "sampled-impedance-design/1.schema.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
+            "const": "sipi.sampled-impedance-design/2"
+          }
+        },
+        "required": [
+          "schema"
+        ]
+      },
+      "then": {
+        "$ref": "sampled-impedance-design/2.schema.json"
       }
     },
     {

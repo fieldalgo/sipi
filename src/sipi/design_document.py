@@ -16,6 +16,7 @@ __all__ = ['ImpedanceDesignDocument']
 
 _SCHEMA = 'sipi.impedance-design/1'
 _SCHEMA5 = 'sipi.impedance-design/5'
+_SCHEMA6 = 'sipi.impedance-design/6'
 _FIELDS = ('schema', 'template', 'parameters', 'variable', 'bounds', 'target_ohm',
            'quantity', 'tolerance_ohm', 'max_evaluations', 'mesh', 'fixed_pitch_m',
            'fixed_plane_spacing_m')
@@ -32,6 +33,10 @@ class ImpedanceDesignDocument:
     Version 3 binds the single search variable to a numeric material-model leaf.
     Bounds remain positive, including for parameters that otherwise allow zero
     or signed values in a study. No global or multi-variable optimum is implied.
+    Version 6 (box_rule='v2') is version 5 plus box_rule "v2": every candidate
+    and the nominal mesh are built with the v2 default boxes, through a
+    sipi.impedance-study/5 plan. The default box_rule='v1' writes versions 1 to
+    5 exactly as before.
 
     Units: target, tolerance and search_tolerance in ohm (saved as target_ohm,
     tolerance_ohm, search_tolerance_ohm); bounds in the units of the searched template
@@ -41,7 +46,9 @@ class ImpedanceDesignDocument:
     def __init__(self, template, parameters, *, variable, bounds, target, quantity='z0',
                  tolerance=.1, max_evaluations=40, mesh=None, fixed_pitch_m=None,
                  fixed_plane_spacing_m=None, frequency=None, materials=None, material_variables=None,
-                 search_tolerance=None, refinement=None):
+                 search_tolerance=None, refinement=None, box_rule='v1'):
+        if box_rule not in ('v1', 'v2'):
+            raise ValueError("box_rule must be 'v1' or 'v2'")
         data = dict(schema=_SCHEMA, template=template, parameters=parameters,
             variable=variable, bounds=bounds, target_ohm=target, quantity=quantity,
             tolerance_ohm=tolerance, max_evaluations=max_evaluations,
@@ -58,6 +65,9 @@ class ImpedanceDesignDocument:
         if refinement is not None:
             # Version 5: /4's fields (material and search tolerance optional) plus refinement.
             data.update(schema=_SCHEMA5, refinement=refinement)
+        if box_rule == 'v2':
+            # Version 6: version 5 (refinement written as 'check' when not given) plus box_rule.
+            data.update(schema=_SCHEMA6, box_rule='v2')
         self._data = self._validate(data)
 
     @staticmethod
@@ -70,12 +80,14 @@ class ImpedanceDesignDocument:
         return ImpedanceStudyDocument(data['template'], data['parameters'], quantity=data['quantity'],
             sampling=dict(kind='sweep', count=2, variables=[dict(name=data['variable'],
                           lower=data['bounds'][0], upper=data['bounds'][1])]), mesh=data['mesh'],
-            fixed_pitch_m=data['fixed_pitch_m'], fixed_plane_spacing_m=data['fixed_plane_spacing_m'], **kwargs)
+            fixed_pitch_m=data['fixed_pitch_m'], fixed_plane_spacing_m=data['fixed_plane_spacing_m'],
+            box_rule=data.get('box_rule', 'v1'), **kwargs)
 
     @classmethod
     def _validate(cls, data):
         data = _copy(data)
-        version5 = isinstance(data, dict) and data.get('schema') == _SCHEMA5
+        version6 = isinstance(data, dict) and data.get('schema') == _SCHEMA6
+        version5 = isinstance(data, dict) and data.get('schema') in (_SCHEMA5, _SCHEMA6)
         version4 = isinstance(data, dict) and data.get('schema') == 'sipi.impedance-design/4'
         superset = version4 or version5
         material_version = isinstance(data, dict) and (data.get('schema') in ('sipi.impedance-design/2', 'sipi.impedance-design/3')
@@ -87,14 +99,18 @@ class ImpedanceDesignDocument:
             fields = (*fields, 'material_variables')
         if version4 or version5 and 'search_tolerance_ohm' in data:
             fields = (*fields, 'search_tolerance_ohm')
+        if version6:
+            fields = (*fields, 'box_rule')
         if version5:
             # refinement is optional on input and always written on normalization.
             _keys(data, fields, ('refinement',), where='impedance design')
         else:
             _keys(data, fields, where='impedance design')
         if data['schema'] not in (_SCHEMA, 'sipi.impedance-design/2', 'sipi.impedance-design/3',
-                                  'sipi.impedance-design/4', _SCHEMA5):
+                                  'sipi.impedance-design/4', _SCHEMA5, _SCHEMA6):
             raise ValueError('unsupported impedance-design schema')
+        if version6 and data['box_rule'] != 'v2':
+            raise ValueError("sipi.impedance-design/6 records box_rule 'v2'")
         if version5:
             policy, count = _refinement(data.get('refinement', {'policy': 'check'}))
             data['refinement'] = ({'policy': policy} if policy == 'check'

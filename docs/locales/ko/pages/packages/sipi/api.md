@@ -729,7 +729,7 @@ seek_impedance(factory, bounds, target, *, quantity='z0', tolerance=0.1, mesh=No
 ### `ImpedanceDesignDocument`
 
 ```text
-ImpedanceDesignDocument(template, parameters, *, variable, bounds, target, quantity='z0', tolerance=0.1, max_evaluations=40, mesh=None, fixed_pitch_m=None, fixed_plane_spacing_m=None, frequency=None, materials=None, material_variables=None, search_tolerance=None, refinement=None)
+ImpedanceDesignDocument(template, parameters, *, variable, bounds, target, quantity='z0', tolerance=0.1, max_evaluations=40, mesh=None, fixed_pitch_m=None, fixed_plane_spacing_m=None, frequency=None, materials=None, material_variables=None, search_tolerance=None, refinement=None, box_rule='v1')
 ```
 
 클래스. 설명: [design](design.md).
@@ -1513,7 +1513,7 @@ seek_pair_impedances(factory, bounds, targets, *, tolerances, initial=None, mesh
 ### `PairImpedanceDesignDocument`
 
 ```text
-PairImpedanceDesignDocument(template, parameters, *, variables, bounds, targets, tolerances, initial=None, max_evaluations=64, mesh=None, fixed_pitch_m=None, fixed_plane_spacing_m=None, frequency=None, materials=None, material_variables=None)
+PairImpedanceDesignDocument(template, parameters, *, variables, bounds, targets, tolerances, initial=None, max_evaluations=64, mesh=None, fixed_pitch_m=None, fixed_plane_spacing_m=None, frequency=None, materials=None, material_variables=None, box_rule='v1')
 ```
 
 클래스. 설명: [pair_design_document](pair_design_document.md).
@@ -1903,7 +1903,7 @@ seek_sampled_impedance(factory, bounds, frequencies, targets, *, tolerances, qua
 ### `SampledImpedanceDesignDocument`
 
 ```text
-SampledImpedanceDesignDocument(template, parameters, *, variables, bounds, frequencies, targets, tolerances, quantity='z0', initial=None, max_evaluations=64, mesh=None, fixed_pitch_m=None, fixed_plane_spacing_m=None, materials=None, material_variables=None)
+SampledImpedanceDesignDocument(template, parameters, *, variables, bounds, frequencies, targets, tolerances, quantity='z0', initial=None, max_evaluations=64, mesh=None, fixed_pitch_m=None, fixed_plane_spacing_m=None, materials=None, material_variables=None, box_rule='v1')
 ```
 
 클래스. 설명: [sampled_design_document](sampled_design_document.md).
