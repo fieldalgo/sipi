@@ -76,6 +76,34 @@
 계산 중에는 프로젝트 줄이 잠긴다. `node --test workbench/tests/workspace.test.mjs`와
 `node workbench/tests/project-workspace-browser.mjs STAGED_DIR`로 확인한다.
 
+## 등록된 모든 단면
+
+프로젝트 줄의 **Add any cross-section**은 두 안내 쌍 양식이 아니라 엔진에 등록된 모든
+템플릿(`sipi._template_registry`)의 카탈로그에서 설계를 시작한다. 레지스트리에 템플릿이
+추가되면 workbench를 고치지 않아도 나타난다. 화면은 카탈로그의 템플릿 인수마다 입력란을
+만든다. 길이는 mm(`offset`은 부호 있음), 상대 유전율과 손실각은 그냥 수다. 엔진 기본값이
+`None`인 인수(상자, 공기 높이, 위쪽 폭, 신호 높이)는 **Automatic**으로 시작한다. 시작값은
+모든 템플릿에서 유효한 단면을 만드는 예시이며 공급사 적층이 아니다.
+
+- **Calculate impedance**는 그 템플릿에 양식이 쓰는 값을 보여 준다. 단선은 특성 임피던스,
+  대칭 쌍은 차동·공통 임피던스, 비대칭·broadside 계열 쌍은 정방향 차동 임피던스(Ic = 0)다.
+  **Save design**이 쓰는 바로 그 문서의 준정적·무손실 결과이므로 자동 상자는 문서 버전을
+  따른다(새 설계는 v2). 선폭 찾기와 연구는 계속 안내 양식에만 있으며, 카탈로그는 그 탐색·메시
+  정책을 적용하지 않는다.
+- **Check geometry**는 전계 풀이 없이 단면을 만들고 개략도를 그린다. 계산 상자는 그림보다 넓다.
+- **Save design**과 **Open design**은 `sipi.template-section/2`를 쓴다(연 버전 1 파일은 `/1`
+  유지). 연 뒤 고치지 않은 값은 파일의 정확한 수 그대로 저장한다. 입력을 고치면 결과가
+  오래됨으로 표시된다.
+- 프로젝트에서 카탈로그 설계도 쌍 설계처럼 내보내고 다시 연다. 안내 쌍 양식이 보여 줄 수
+  없는 설계(다른 템플릿, 위쪽 폭이 있는 쌍)는 카탈로그 화면에서 열린다. `index.html`은 모든
+  설계에 양식이 있을 때만 그런 프로젝트를 연다.
+
+어댑터 동작은 `catalog`(인수 종류·기본값·요약·임피던스 양이 든 템플릿 목록),
+`catalog-document`, `catalog-open`, `catalog-analyze`다. 등록된 모든 템플릿을 받으며 48개
+workbench 양식은 바꾸지 않는다. `node --test workbench/tests/catalog.test.mjs`,
+`node workbench/tests/catalog-browser.mjs STAGED_DIR`,
+`python -m pytest -q workbench/tests/test_catalog.py`로 확인한다.
+
 ## 검사
 
 ```sh
