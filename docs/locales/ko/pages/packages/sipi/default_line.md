@@ -75,7 +75,7 @@ P1을 명시해 고를 수 있다고 알려 줍니다.
   적분 수렴이 그것입니다.
 
 전송선을 담는 문서(회로, 스터디, panel 선로, 방법 명시 선로 등)는 transmission-line/1–/7을
-받고 /8·/9·/10은 거절합니다. P1으로 조용히 계산하지 않습니다. 새 컨테이너 버전은 /8·/9를 명시적으로
+받고, 아래 새 버전이 아니면 /8·/9·/10은 거절합니다. P1으로 조용히 계산하지 않습니다. 새 컨테이너 버전은 /8·/9를 명시적으로
 받습니다. [`sipi.circuit/2`](circuit_document.md#버전-2-기본-panel-선로)는 내부
 transmission-line/8·/9를 그대로 실행하며 결과는 선로 단독 결과와 비트 단위로 같습니다.
 [`sipi.network-assembly/2`](network_assembly.md#버전-2-기본-panel-선로)와
@@ -166,4 +166,6 @@ result = saved.analyze()
 result.conductor.boundary_labels    # 신호 면들, 그다음 reference:bottom과 reference:top
 ```
 
-/8·/9를 받는 컨테이너(회로, 네트워크 조립 등)는 아직 /10을 받지 않습니다.
+컨테이너는 새 버전에서만 /10을 받습니다. `sipi.circuit/3`, `sipi.network-assembly/3`,
+`sipi.network-transforms/4`, `sipi.network-band/3`, `sipi.line-length-design/4`가 중첩 /10을
+그대로 실행하고, 이전 버전은 계속 거절합니다.

@@ -92,7 +92,7 @@ A refusal never falls back to the P1 method. Each panel refusal says that
   convergence.
 
 Documents that contain a transmission line (circuits, studies, panel lines,
-method lines and others) accept transmission-line/1 to /7 and refuse /8, /9 and /10.
+method lines and others) accept transmission-line/1 to /7 and refuse /8, /9 and /10 unless a newer version admits them (below).
 They are not silently computed with P1. New container versions admit /8
 and /9 explicitly: [`sipi.circuit/2`](circuit_document.md#version-2-default-panel-lines)
 runs a nested transmission-line/8 or /9 unchanged, bit-identical to the line alone, as do
@@ -197,5 +197,7 @@ result = saved.analyze()
 result.conductor.boundary_labels    # signal faces, then reference:bottom and reference:top
 ```
 
-Containers that admit /8 and /9 (circuits, network assemblies and others) do
-not yet admit /10.
+Containers admit /10 in new versions only: `sipi.circuit/3`,
+`sipi.network-assembly/3`, `sipi.network-transforms/4`, `sipi.network-band/3`
+and `sipi.line-length-design/4` run a nested /10 unchanged. Their earlier
+versions keep refusing it.

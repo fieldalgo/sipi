@@ -83,6 +83,10 @@ Version 1 is unchanged and refuses transmission-line/8 components. A version-2
 assembly can be nested in `sipi.circuit/2` and `sipi.network-transforms/3`;
 older circuits and transformations refuse it.
 
+## Version 3: transmission-line/10
+
+Explicit `sipi.network-assembly/3` is `sipi.network-assembly/2` that also admits a nested [`sipi.transmission-line/10`](default_line.md#version-10-per-face-roughness-between-two-grounds) as a component. A per-face stripline line runs unchanged, bit-identical to the line alone. Versions 1 and 2 keep refusing /10 with `nested transmission-line/10 requires circuit/3, network-assembly/3, network-transforms/4, network-band/3 or line-length-design/4`, so their saved documents and results do not change. A version-3 document without /10 is the version-2 document with only the schema name changed.
+
 ## Checks and limits
 
 Saved open/short shunt stubs reproduce analytic driven voltages and currents at

@@ -76,6 +76,10 @@ CircuitDocument와 NetworkTransformDocument 모두
 transmission-line/8 구성 요소를 거절합니다. 버전 2 조립은 `sipi.circuit/2`와
 `sipi.network-transforms/3` 안에 넣을 수 있고, 이전 회로·변환은 이를 거절합니다.
 
+## 버전 3: transmission-line/10
+
+명시적 `sipi.network-assembly/3`는 중첩 [`sipi.transmission-line/10`](default_line.md#버전-10-두-접지-사이의-면별-거칠기)도 구성 요소로 받는 `sipi.network-assembly/2`입니다. 면별 stripline 선로는 그대로 실행되며 선로 단독 결과와 비트 단위로 같습니다. 버전 1·2는 `nested transmission-line/10 requires circuit/3, network-assembly/3, network-transforms/4, network-band/3 or line-length-design/4`로 /10을 계속 거절하므로, 저장 문서와 결과가 바뀌지 않습니다. /10이 없는 버전 3 문서는 스키마 이름만 바뀐 버전 2 문서입니다.
+
 ## 검증과 한계
 
 저장형 개방/단락 스텁의 구동 전압·전류를 DC·1/4파장·1/2파장 해석해와 절대

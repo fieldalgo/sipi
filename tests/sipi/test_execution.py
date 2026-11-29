@@ -469,6 +469,19 @@ def documents():
     zero = dict(line8_network, document=dict(line8_network['document'], length_m=0.))
     base.append(LineLengthDesignDocument(zero, bounds=[0, 10], limits=line8_limits,
                                          schema='sipi.line-length-design/3'))
+    line10 = DefaultPanelTransmissionLineDocument(cross(), [1e3, 2e3], materials={}, conductor={'kind': 'perfect'},
+                                                  length=.1, current_method='volume-p1',
+                                                  schema='sipi.transmission-line/10')
+    line10_network = dict(kind='transmission-line', document=line10.to_dict())
+    base.append(CircuitDocument(line10_network, excitation=dict(kind='sources', voltages={'near:signal': 1}),
+                                terminations={}, schema='sipi.circuit/3'))
+    base.append(NetworkAssemblyDocument(line10_network, connections=[dict(network=line10_network,
+        ports=[['far:signal', 'near:signal']])], schema='sipi.network-assembly/3'))
+    base.append(NetworkTransformDocument(line10_network, operations=[dict(kind='renormalize', reference_ohms=75)],
+        schema='sipi.network-transforms/4'))
+    base.append(NetworkBandDocument(line10_network, limits=line8_limits, schema='sipi.network-band/3'))
+    base.append(LineLengthDesignDocument(dict(line10_network, document=dict(line10_network['document'], length_m=0.)),
+                                         bounds=[0, 10], limits=line8_limits, schema='sipi.line-length-design/4'))
     surface = dict(kind='surface', conductivity=58e6, ground_thickness=35e-6, relative_permeability=1.,
                    roughness=dict(kind='hammerstad', rms_m=0.))
     surface_line = TransmissionLineDocument(cross(), [1e9, 2e9], materials={}, conductor=surface, length=.1,
