@@ -57,10 +57,12 @@ The template is in the template catalog: `TemplateSectionDocument` (/1 and
 
 A `sipi.transmission-line/8` line of this section with the default panel
 controls (`panels_per_edge` 64, `ground_modes` 512, `interpolation_degree` 14)
-stops in `analyze()`, and also in `execute_saved` and `sipi run`, with:
+is refused in `analyze()` with a `PanelCurrentError` (a `ValueError`) whose
+message starts with the solver's text and names the alternatives below;
+`execute_saved` and `sipi run` record it as a failed receipt:
 
 ```text
-ValueError: ground Fourier/quadrature refinement did not converge
+ground Fourier/quadrature refinement did not converge. The panel current solve refused this input with these panel controls; nothing was computed. To proceed, raise panel ground_modes (1024 to 4096; ...), or set current_method "volume-p1" ...
 ```
 
 The panel solver requires the bottom-ground current computed with M and with

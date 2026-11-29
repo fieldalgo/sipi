@@ -81,6 +81,13 @@ P1을 명시해 고를 수 있다고 알려 줍니다.
   폭/높이 범위(한 접지 [0.25, 4], 두 접지 [0.25, 64], 접지 없음 [0.25, 16]), 벽 거리,
   적분 수렴이 그것입니다.
 
+panel 전류 단계(한 접지 또는 접지 없음)의 거부는 `sipi.panel_line.PanelCurrentError`로 올라옵니다.
+`ValueError`이며 메시지는 풀이기 원문으로 시작해 대안을 말합니다("ground Fourier/quadrature refinement did
+not converge"이면 `ground_modes`를 늘리거나 `current_method: "volume-p1"`). `execute_saved`와 `sipi run`은
+이를 예외로 던지지 않고 실패 영수증으로 기록합니다(`status: "failed"`, 오류의 `type`, `message`,
+`stage: "panel currents"`, `cause_type`, `cause_message`, panel 선로 `input`). `sipi run`의 종료 코드는
+그대로 1입니다. 성공하는 선로는 바뀌지 않습니다.
+
 전송선을 담는 문서(회로, 스터디, panel 선로, 방법 명시 선로 등)는 transmission-line/1–/7을
 받고 /8·/9는 거절합니다. P1으로 조용히 계산하지 않습니다. 새 컨테이너 버전은 /8·/9를 명시적으로
 받습니다. [`sipi.circuit/2`](circuit_document.md#버전-2-기본-panel-선로)는 내부

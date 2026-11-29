@@ -99,6 +99,15 @@ A refusal never falls back to the P1 method. Each panel refusal says that
   grounds [0.25, 64], no ground [0.25, 16]), wall clearance and quadrature
   convergence.
 
+A refusal of the panel current stage (one ground or no ground) is raised as
+`sipi.panel_line.PanelCurrentError`, a `ValueError` whose message starts with
+the solver's own text and names the alternatives (for "ground Fourier/quadrature
+refinement did not converge": raise `ground_modes`, or set
+`current_method: "volume-p1"`). `execute_saved` and `sipi run` record it as a
+failed receipt (`status: "failed"`, error `type`, `message`, `stage: "panel
+currents"`, `cause_type`, `cause_message` and the panel-line `input`) instead
+of raising; `sipi run` still exits 1. Successful lines are unchanged.
+
 Documents that contain a transmission line (circuits, studies, panel lines,
 method lines and others) accept transmission-line/1 to /7 and refuse /8 and /9.
 They are not silently computed with P1. New container versions admit /8
