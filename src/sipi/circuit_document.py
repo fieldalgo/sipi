@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import json
+import re
 
 import numpy as np
 
@@ -19,7 +20,7 @@ from .touchstone import loads_touchstone
 
 __all__ = ['CircuitDocument', 'CircuitResult']
 
-_SCHEMAS = ('sipi.circuit/1', 'sipi.circuit/2', 'sipi.circuit/3')
+_SCHEMAS = ('sipi.circuit/1', 'sipi.circuit/2', 'sipi.circuit/3', 'sipi.circuit/4')
 # Nested schemas that only newer container versions admit. Older containers
 # keep refusing them, so a deployed reader never meets a document it rejects.
 _LINE8 = 'sipi.transmission-line/8'
@@ -49,6 +50,22 @@ _DIFFERENTIAL_VIA = 'sipi.differential-via/1'
 _VIAS = (_VIA, _DIFFERENTIAL_VIA)
 _ASSEMBLY4 = 'sipi.network-assembly/4'
 _VIA_GATED = (*_VIAS, _ASSEMBLY4)
+# A fourth gate: the network-result kind (a stored network with its origin)
+# and the container versions that admit it, each its predecessor plus that
+# kind. Every version number of this generation is set here.
+_RESULT = 'sipi.network-result'  # admit token of the kind, not a saved schema
+_CIRCUIT4 = 'sipi.circuit/4'
+_ASSEMBLY5 = 'sipi.network-assembly/5'
+_TRANSFORMS5 = 'sipi.network-transforms/5'
+_BAND4 = 'sipi.network-band/4'
+_RESULT_GATED = (_RESULT, _ASSEMBLY5, _TRANSFORMS5)
+_CONTAINERS_RESULT = 'circuit/4, network-assembly/5, network-transforms/5 or network-band/4'
+# Containers of this generation also nest the newest assemblies (which may
+# hold vias or results) and transformations.
+_NEWEST_NESTED = (_ASSEMBLY4, _ASSEMBLY5, _TRANSFORMS5)
+_ADMIT[_CIRCUIT4] = (*_GATED_V2, _RESULT, *_NEWEST_NESTED)
+_SHA256 = re.compile(r'[0-9a-f]{64}')
+_NODE = re.compile(r'[A-Za-z0-9._:-]{1,128}')
 
 
 def _gate(document, admit):
@@ -59,6 +76,19 @@ def _gate(document, admit):
         raise ValueError(f'nested {schema[5:]} requires {_CONTAINERS_V2}')
     if schema in _VIA_GATED and schema not in admit:
         raise ValueError(f'nested {schema[5:]} requires network-assembly/4')
+    if schema in _RESULT_GATED and schema not in admit:
+        raise ValueError(f'nested {schema[5:]} requires {_CONTAINERS_RESULT}')
+
+
+def _touchstone(data, where):
+    _keys(data, ('text', 'ports', 'port_names') if where != 'Touchstone network' else
+          ('kind', 'text', 'ports', 'port_names'), where=where)
+    if not isinstance(data['port_names'], list):
+        raise ValueError('Touchstone port_names must be an explicit array')
+    if (type(data['ports']) is not int or data['ports'] <= 0
+            or len(data['port_names']) != data['ports']):
+        raise ValueError('Touchstone ports must match the explicit names count')
+    return loads_touchstone(data['text'], ports=data['ports'], port_names=data['port_names'])
 
 
 def _network_input(data, *, admit=()):
@@ -76,14 +106,24 @@ def _network_input(data, *, admit=()):
                            z_ref=data['reference_ohms'], names=data['names'])
         return net, data, net.frequency, net.port_names
     if kind == 'touchstone':
-        _keys(data, ('kind', 'text', 'ports', 'port_names'), where='Touchstone network')
-        if not isinstance(data['port_names'], list):
-            raise ValueError('Touchstone port_names must be an explicit array')
-        if (type(data['ports']) is not int or data['ports'] <= 0
-                or len(data['port_names']) != data['ports']):
-            raise ValueError('Touchstone ports must match the explicit names count')
-        net = loads_touchstone(data['text'], ports=data['ports'], port_names=data['port_names'])
+        net = _touchstone(data, 'Touchstone network')
         return net, data, net.frequency, net.port_names
+    if kind == 'network-result':
+        # A stored network and where it came from. The origin is recorded,
+        # not verified; the network is read exactly as a Touchstone input.
+        if _RESULT not in admit:
+            raise ValueError(f'network-result requires {_CONTAINERS_RESULT}')
+        _keys(data, ('kind', 'touchstone', 'provenance'), where='network-result input')
+        net = _touchstone(data['touchstone'], 'network-result Touchstone')
+        origin = data['provenance']
+        _keys(origin, ('node', 'definition_sha256', 'request_id'), where='network-result provenance')
+        if (not isinstance(origin['node'], str) or not _NODE.fullmatch(origin['node'])
+                or any(not isinstance(origin[k], str) or not _SHA256.fullmatch(origin[k])
+                       for k in ('definition_sha256', 'request_id'))):
+            raise ValueError('network-result provenance needs a node ID and two SHA-256 hex digests')
+        canonical = dict(kind=kind, touchstone={k: data['touchstone'][k] for k in ('text', 'ports', 'port_names')},
+                         provenance={k: origin[k] for k in ('node', 'definition_sha256', 'request_id')})
+        return net, canonical, net.frequency, net.port_names
     if kind == 'lumped-network':
         _keys(data, ('kind', 'document'), where='lumped network input')
         from .lumped import LumpedNetworkDocument

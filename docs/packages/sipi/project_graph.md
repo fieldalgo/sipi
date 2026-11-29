@@ -1,4 +1,4 @@
-# Project graph (experimental, stage 0)
+# Project graph (experimental, stages 0 and 1)
 
 [한국어](../../locales/ko/pages/packages/sipi/project_graph.md) · [Saved projects](project.md) · [Requests](execution_request.md) · [Execution records](execution_record.md)
 
@@ -59,13 +59,18 @@ existing reader when the node is resolved.
   the node's current request and keeps the definition hash with it.
 - `graph.status(results, artifacts=...)` gives each node `current`, `stale` or
   `none`. `stale` says `definition-changed` (no bound result has the current
-  definition) or `engine-changed` (one has, but its host-declared artifacts
-  differ from `artifacts`, in the item form of execution records). Results are
-  never removed, so undoing an edit makes the old result current again.
+  definition), `engine-changed` (one has, but its host-declared artifacts
+  differ from `artifacts`, in the item form of execution records),
+  `upstream-result-changed`, `upstream-not-current` or
+  `upstream-result-refused` (result references, below). Results are never
+  removed, so undoing an edit makes the old result current again.
 - `graph.plan(targets, results, artifacts=...)` lists the nodes to run, upstream
   first, so every target is current. A `definition` upstream is inlined into the
-  downstream run and is not run for it; a `result` upstream must be current
-  first.
+  downstream run and is not run for it; a `result` upstream, also one inside an
+  inlined definition, must be current first. Run the listed nodes in order and
+  bind each record before the next. `inlined_definitions(node)` counts how many
+  times each upstream document is inlined into one run (a count above one
+  repeats that work; a result reference would run it once).
 
 ```python
 from sipi.project_graph import ProjectGraph
@@ -79,6 +84,74 @@ graph = ProjectGraph({
 request = graph.request('circuit')          # same request ID as the nested circuit
 graph.plan(['circuit'], results, artifacts=engine)
 ```
+
+## Result references (stage 1)
+
+A `result` reference stands for a network object, so it must be the value of a
+`network` key (a circuit's network, an assembly's network or connection
+network, a transformation's network or fixture, a band's network). Anywhere
+else it is refused when the graph is built.
+
+```json
+{"schema": "sipi.circuit/4", "network": {"$ref": {"node": "line", "mode": "result"}}, "...": "..."}
+```
+
+It is resolved with the upstream node's **current** result (see status below)
+for the declared engine. That result's network is written as Touchstone 2.0 by
+the existing `LineNetwork.touchstone` (Hz, S, real/imaginary, every port's
+reference, `%.17g`, so the samples read back exactly) and placed in a new
+network kind:
+
+```json
+{"kind": "network-result",
+ "touchstone": {"text": "[Version] 2.0 ...", "ports": 2, "port_names": ["near:signal", "far:signal"]},
+ "provenance": {"node": "line", "definition_sha256": "...", "request_id": "..."}}
+```
+
+The reader records `provenance` (a node ID and two SHA-256 digests, checked for
+form only, not verified) and reads the network exactly as a `touchstone`
+input: the same document with a `touchstone` network gives bit-identical
+results. Only `sipi.circuit/4`, `sipi.network-assembly/5`,
+`sipi.network-transforms/5` and `sipi.network-band/4` read it; earlier versions
+refuse it with `network-result requires circuit/4, network-assembly/5,
+network-transforms/5 or network-band/4`. Each is its predecessor plus that
+kind; circuit/4, network-transforms/5 and network-band/4 also nest
+network-assembly/4 and /5 and network-transforms/5. Line-length designs need a
+field line to extract RLGC from, so they get no new version.
+
+The stored frequency grid and ports are passed on as they are. If the
+downstream reader does not accept them (for example an assembly whose other
+components use other frequencies), resolution is refused with the upstream's
+grid and the reader's reason, never interpolated or reordered.
+
+`resolve`, `request`, `definition_sha256` and `bind` take `results` and
+`artifacts` for a node that consumes results, directly or through an inlined
+definition (`consumes_results(node)`). Its definition hash replaces each
+`network-result` with the upstream node and its definition hash, so it names
+the upstream definition, not the run that supplied the result. It is None
+until every consumed upstream is current.
+
+### When an upstream is run again
+
+A consumer's request contains the upstream's exported bytes, so the status
+rule follows from the request:
+
+- Same upstream definition and the same exported bytes (for example a re-run
+  under a new engine that reproduces the samples exactly): the consumer's
+  request ID is unchanged, so its result stays usable; it is stale only if its
+  own engine changed.
+- Same definition, different bytes: the consumer is `stale` with reason
+  `upstream-result-changed` and runs again.
+- Upstream not current: the consumer is `stale` (`upstream-not-current`) or
+  `none`, with no definition hash until the upstream runs.
+
+Two other rules were considered: marking every consumer stale whenever the
+upstream's selected run changes, even with identical bytes (always safe, but an
+engine update recomputes every chain), and keeping consumers current on the
+upstream definition alone with a warning (fewest runs, but a consumer could
+silently differ from its upstream's current result). The rule above recomputes
+nothing when nothing changed and never mixes a different result in silently.
+No tolerance is applied: one differing bit makes the consumer stale.
 
 ## Limits
 
@@ -130,34 +203,35 @@ PyPI and the sources of sipi, galerkin and meshine copied in, the import takes
 4.8 s (1306 modules) and the three test chains give the same definition hashes
 and request IDs as on Linux. A browser build was not tested.
 
-## Limits of stage 0
+## Remaining limits
 
-- `result` references are validated, hashed and planned but not resolved:
-  `resolve`, `request` and `bind` refuse every node whose definition closure
-  holds one. The hash of such a node is **provisional**: it uses the node's
-  fields as written (strict JSON, sorted keys, not the reader's
-  normalization), so number spelling matters there, and it **will change**
-  when stored results can be inlined (stage 1). It cannot be bound to a record
-  and no return value says which basis a hash used; do not store it.
-- `plan` treats result references inside inlined definitions as the
-  downstream run's own: their upstream nodes run first.
 - Only saved documents with a registered schema can be nodes. Records nested
   without a schema of their own, such as dielectric materials inside a line,
   cannot be shared as nodes yet.
-- A `definition` reference repeats the upstream work inside each downstream
-  run, exactly as nested documents do today.
+- A result is passed on only as a single-ended network; results without a
+  network (studies, designs) cannot be consumed.
+- `NodeResult` can still be constructed directly; hosts should bind records
+  with `graph.bind`, which checks the request.
+- A browser Pyodide build was not tested.
 
 ## Tests
 
-`tests/sipi/test_project_graph.py` (25 tests) builds real chains: cross-section
+`tests/sipi/test_project_graph.py` (30 tests) builds real chains: cross-section
 → transmission-line/7 → circuit/1, cross-section → transmission-line/8 →
 circuit/2, and cross-section → transmission-line/8 → network-assembly/2 (both
 components) → network-transforms/3. Each resolved document has the same
 normalized bytes and request ID as the hand-written nested document, and no
 `$ref` remains. Their definition hashes and request IDs are pinned, also with
-every object's keys reversed and with or without cached work. The tests also
-check the strict reference syntax, refusals, pointer escaping, the limits,
-hash invariance to key order, number spelling and written defaults, edit and
-undo propagation, engine changes, plans through inlined result references and
-that a provisional hash cannot be bound. Only the status tests execute
-anything (lumped networks); no test solves fields.
+every object's keys reversed and with or without cached work.
+
+For result references, a lumped network and a field-solved microstrip line are
+run, bound and passed on: the consumer's request ID, input and receipt equal
+those of the same document written by hand with that `network-result`; the
+`network-result` gives the same execution result as a `touchstone` input in an
+older circuit; the passed-on S equals the upstream's. The tests also check
+where result references may stand, waiting for a current upstream, status
+under another run with different bytes, a new engine with identical bytes,
+an upstream edit and undo, a refused frequency grid, which container versions
+read the kind, plans through inlined definitions and inlined counts. The
+stage-0 checks of syntax, limits and hash invariance remain. Only lumped
+networks and one small microstrip are solved.

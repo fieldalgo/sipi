@@ -112,6 +112,10 @@ circuit = CircuitDocument(dict(kind='transmission-line', document=line8.to_dict(
 
 명시적 `sipi.circuit/3`는 중첩 [`sipi.transmission-line/10`](default_line.md#버전-10-두-접지-사이의-면별-거칠기)도, 그것을 담은 [`sipi.network-assembly/3`](network_assembly.md)나 [`sipi.network-transforms/4`](network_document.md)도 받는 `sipi.circuit/2`입니다. 면별 stripline 선로는 그대로 실행되며 선로 단독 결과와 비트 단위로 같습니다. 버전 1·2는 `nested transmission-line/10 requires circuit/3, network-assembly/3, network-transforms/4, network-band/3 or line-length-design/4`로 /10을 계속 거절하므로, 저장 문서와 결과가 바뀌지 않습니다. /10이 없는 버전 3 문서는 스키마 이름만 바뀐 버전 2 문서입니다.
 
+## 버전 4: 저장된 결과(network-result)
+
+명시적 `sipi.circuit/4`는 `network-result` 네트워크도 읽는 `sipi.circuit/3`입니다. Touchstone 본문으로 된 저장 네트워크(`touchstone`: `text`, `ports`, `port_names`)와 그 출처(`provenance`: `node`, `definition_sha256`, `request_id`, 기록하며 형식만 확인)를 담습니다. `touchstone` 입력과 똑같이 읽으므로 같은 Touchstone 네트워크를 쓴 문서와 결과가 비트 단위로 같습니다. network-assembly/4·/5와 network-transforms/5도 중첩합니다. 버전 1–3은 `network-result requires circuit/4, network-assembly/5, network-transforms/5 or network-band/4`로 거절하므로 문서와 결과가 바뀌지 않습니다. [프로젝트 그래프](project_graph.md#결과-참조1단계)가 다른 노드의 현재 결과로 이 입력을 씁니다.
+
 ## 실행과 출력
 
 `from_dict(data)`와 `loads(text)`는 입력을 검사합니다. `dumps()`는 키를

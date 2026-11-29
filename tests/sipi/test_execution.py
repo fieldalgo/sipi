@@ -469,6 +469,19 @@ def documents():
     base.append(DifferentialViaDocument(pair(), [0, 1e9]))
     base.append(NetworkAssemblyDocument(source(), connections=[dict(network=dict(kind='via', document=via.to_dict()),
         ports=[['far', 'entry']])], schema='sipi.network-assembly/4'))
+    stored = lumped().analyze()
+    result_network = dict(kind='network-result', touchstone=dict(text=stored.touchstone(), ports=2,
+        port_names=list(stored.port_names)), provenance=dict(node='lumped', definition_sha256='0'*64,
+        request_id='1'*64))
+    base.append(CircuitDocument(result_network, excitation=dict(kind='sources', voltages={'near': 1}),
+                                terminations={}, schema='sipi.circuit/4'))
+    base.append(NetworkAssemblyDocument(result_network, connections=[dict(network=source(), ports=[['far', 'near']])],
+                                        schema='sipi.network-assembly/5'))
+    base.append(NetworkTransformDocument(result_network, operations=[dict(kind='renormalize', reference_ohms=75)],
+                                         schema='sipi.network-transforms/5'))
+    from sipi.band import NetworkBandDocument as _Band
+    base.append(_Band(result_network, limits=[dict(name='loss', input_port='near', output_port='far',
+        frequency_hz=[0, 1e9], minimum=.1, maximum=None)], schema='sipi.network-band/4'))
     from sipi.band import NetworkBandDocument
     from sipi.length_design import LineLengthDesignDocument
     line8_limits = [dict(name='loss', input_port='near:signal', output_port='far:signal',

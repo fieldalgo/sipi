@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Experimental project graph core: node references, identity, status and plans.
 
-Stage 0 of connecting saved documents inside a project. A node holds one saved
+Stages 0 and 1 of connecting saved documents inside a project. A node holds one saved
 document in which a nested document may be replaced by a reference to another
 node, ``{"$ref": {"node": "<id>", "mode": "definition" | "result"}}``.
 
@@ -14,9 +14,14 @@ slot is written by the downstream author: a network input stays
 stays ``"cross_section": {"$ref": ...}``. Nothing is wrapped implicitly, so a
 mismatched slot is refused by the existing document reader.
 
-``result`` references are validated, hashed and planned (their upstream node
-must have a current result first) but are not resolved in this stage; the
-network form that carries a stored result is a later stage.
+``result`` references stand where a network object goes (a key ``network``)
+and are resolved with the upstream node's current result: its network,
+exported as Touchstone 2.0 text exactly as ``LineNetwork.touchstone`` writes
+it, inside a ``network-result`` input that also records the upstream node,
+definition hash and request ID. Only the container versions that admit that
+kind (circuit/4, network-assembly/5, network-transforms/5, network-band/4)
+read it; a frequency grid or port set that the downstream reader does not
+accept is refused with the reason, never interpolated or reordered.
 
 Everything here is a pure function of its inputs: no file I/O, no processes,
 no field solves and no change to any saved schema. Resolved documents run
@@ -29,10 +34,13 @@ from dataclasses import dataclass, field
 import hashlib
 import json
 
+import numpy as np
+
 from ._validation import _integer, _json_copy, _keys
 from .execution import _load, saved_schemas
 from .execution_record import (SavedExecutionRecord, _artifact_declaration, _canonical, _matches, _RUN)
 from .execution_request import SavedExecutionRequest
+from .network import LineNetwork
 
 __all__ = ['ProjectGraph', 'NodeResult', 'NodeStatus', 'references', 'REFERENCE_MODES']
 
@@ -118,11 +126,19 @@ class NodeStatus:
 
     ``definition-changed``: no bound result has the node's current definition.
     ``engine-changed``: a result has it, but its declared artifacts differ from
-    the ones given to ``status``. Results are never removed by a status check.
+    the ones given to ``status``. ``upstream-result-changed``: a result has the
+    definition and engine, but it consumed a different upstream result than
+    the upstream's current one (different exported bytes).
+    ``upstream-not-current``: an upstream whose result this node consumes has
+    no current result, so the node's definition hash is not known
+    (``definition_sha256`` is None). ``upstream-result-refused``: the reader
+    refused the document with the upstream's current result (for example a
+    different frequency grid); ``resolve``, ``request`` and ``plan`` give the
+    reason. Results are never removed by a check.
     """
     state: str
     reason: str | None = None
-    definition_sha256: str = ''
+    definition_sha256: str | None = None
     run_id: str | None = None
 
 
@@ -130,9 +146,11 @@ class NodeStatus:
 class NodeResult:
     """A saved execution record bound to the node definition it was run for.
 
-    Binding checks that the record's request is the node's resolved request at
-    that definition; the binding then keeps that definition hash, so the record
-    is current again if the graph later returns to the same definition.
+    Made by ``ProjectGraph.bind``, which checks that the record's request is
+    the node's resolved request at that definition; the binding keeps that
+    definition hash, so the record is current again if the graph returns to
+    the same definition (and, with result references, the same upstream
+    results).
     """
     node: str
     definition_sha256: str
@@ -146,6 +164,52 @@ class NodeResult:
         object.__setattr__(self, 'node', node)
         object.__setattr__(self, 'definition_sha256', definition_sha256)
         object.__setattr__(self, 'record', record)
+
+    @property
+    def request_id(self):
+        return self.record.receipt['request']['request_id']
+
+
+class _Unavailable(Exception):
+    """An upstream whose result is consumed has no current result."""
+
+
+def _at(value, parts):
+    for part in parts:
+        value = value[part]
+    return value
+
+
+def _result_network(node, status, bound):
+    """The network-result input carrying the upstream's current result."""
+    execution = bound.record.receipt['execution']
+    result = execution.get('result') if execution.get('status') == 'complete' else None
+    network = result.get('network') if isinstance(result, dict) else None
+    if not isinstance(network, dict):
+        raise ValueError(f'node {node}: its current result has no network to pass on')
+    s = network['s']
+    s = np.asarray(s['real']) + 1j * np.asarray(s['imag']) if isinstance(s, dict) else s
+    net = LineNetwork(network['frequency_hz'], s, network['reference_ohms'], tuple(network['port_names']),
+                      network['basis'])
+    if net.basis != 'single-ended':
+        raise ValueError(f'node {node}: only single-ended results can be passed on as Touchstone')
+    return dict(kind='network-result',
+                touchstone=dict(text=net.touchstone(), ports=len(net.port_names), port_names=list(net.port_names)),
+                provenance=dict(node=node, definition_sha256=status.definition_sha256, request_id=bound.request_id))
+
+
+class _Context:
+    """Bound results and the declared engine for one call; statuses in order."""
+    def __init__(self, graph, results, artifacts):
+        self.graph = graph
+        self.artifacts = None if artifacts is None else _canonical(
+            _artifact_declaration(_json_copy(artifacts))['items'])
+        self.by_node = {}
+        for result in results:
+            if not isinstance(result, NodeResult):
+                raise ValueError('results must be NodeResult bindings')
+            self.by_node.setdefault(graph._known(result.node), []).append(result)
+        self.status, self.selected, self.texts, self.hashes, self.used, self.errors = {}, {}, {}, {}, {}, {}
 
 
 class ProjectGraph:
@@ -163,8 +227,10 @@ class ProjectGraph:
     reference paths at most 32 nodes deep. A resolved document is also held to
     its node's ``max_input_bytes`` by the existing reader.
 
-    The graph is immutable, so resolved documents and hashes are computed once
-    per graph and shared by every later call.
+    Work that depends on the graph alone (nodes without result references) is
+    computed once per graph. A node that consumes results (directly or through
+    an inlined definition) is resolved per call from the ``results`` and
+    ``artifacts`` given: the upstream's current result is the one passed on.
     """
     __slots__ = ('_documents', '_controls', '_references', '_order', '_holds', '_resolved', '_hash_cache')
 
@@ -186,6 +252,11 @@ class ProjectGraph:
             if own > merged[node]['max_input_bytes']:
                 raise ValueError(f'node {node}: document of {own} canonical bytes exceeds its max_input_bytes')
         refs = {node: references(document) for node, document in documents.items()}
+        for node, rows in refs.items():
+            for pointer, _, mode in rows:
+                if mode == 'result' and not pointer.endswith('/network'):
+                    raise ValueError(f'node {node}: {pointer}: a result reference stands for a network and '
+                                     'must be the value of a "network" key')
         order = self._topological(refs)
         depth, holds = {}, {}
         for node in order:
@@ -246,6 +317,10 @@ class ProjectGraph:
     def references(self, node):
         return self._references[self._known(node)]
 
+    def consumes_results(self, node):
+        """Whether the node, or a definition it inlines, holds a result reference."""
+        return self._holds[self._known(node)]
+
     def downstream(self, node):
         """Every node that depends on ``node`` through any reference, in order."""
         reached = {self._known(node)}
@@ -259,109 +334,191 @@ class ProjectGraph:
             raise ValueError(f'unknown node {node!r}')
         return node
 
+    def _context(self, node, results, artifacts):
+        if node is not None and self._holds[node] and artifacts is None:
+            raise ValueError(f'node {node} consumes results: pass the bound results and the current artifacts')
+        context = _Context(self, results, artifacts)
+        if context.artifacts is not None:
+            self._statuses(context)
+        return context
+
     # -- resolution and identity ------------------------------------------
-    def resolve(self, node):
-        """The self-contained document of ``node`` with definitions inlined.
+    def resolve(self, node, results=(), *, artifacts=None):
+        """The self-contained document of ``node``.
 
-        Each upstream document is inlined in its canonical form (that of the
-        existing reader). A ``result`` reference anywhere in the closure is
-        refused: inlining a stored result is not part of this stage.
+        ``definition`` references are inlined with the upstream's canonical
+        document. ``result`` references become a ``network-result`` input with
+        the upstream's current result among ``results`` for the declared
+        ``artifacts``; an upstream without one is refused.
         """
-        return json.loads(self._resolved_text(self._known(node)))
+        context = self._context(self._known(node), results, artifacts)
+        return json.loads(self._text(node, context)[0])
 
-    def _resolved_text(self, node):
-        if node in self._resolved:
-            return self._resolved[node]
-        if self._holds[node]:
-            pointer = next(p for p, t, m in self._references[node] if m == 'result' or self._holds[t])
-            raise ValueError(f'node {node}: {pointer} leads to a result reference; inlining stored '
-                             'results is not available in this stage')
-        for _, target, _ in self._references[node]:
-            self._resolved_text(target)  # upstream first; depth is at most the reference limit
-        document = _walk(self._documents[node], lambda ref, path: json.loads(self._resolved[ref['node']]))
-        text = _load(json.dumps(document, ensure_ascii=False, allow_nan=False),
-                     self._controls[node]['max_input_bytes']).dumps()
-        self._resolved[node] = text
-        return text
+    def _text(self, node, context):
+        """Normalized text and the JSON paths of its network-result inputs."""
+        if not self._holds[node]:
+            if node not in self._resolved:
+                for _, target, _ in self._references[node]:
+                    self._text(target, context)
+                document = _walk(self._documents[node], lambda ref, path: json.loads(self._resolved[ref['node']]))
+                self._resolved[node] = _load(json.dumps(document, ensure_ascii=False, allow_nan=False),
+                                             self._controls[node]['max_input_bytes']).dumps()
+            return self._resolved[node], ()
+        if node in context.texts:
+            return context.texts[node]
+        paths, used = [], []
 
-    def request(self, node):
+        def inline(ref, path):
+            target = ref['node']
+            if ref['mode'] == 'definition':
+                text, inner = self._text(target, context)
+                paths.extend(tuple(path) + tuple(p) for p in inner)
+                used.extend(context.used.get(target, ()))
+                return json.loads(text)
+            status = context.status.get(target)
+            if status is None or status.state != 'current':
+                raise _Unavailable(target)
+            paths.append(tuple(path))
+            used.append(target)
+            return _result_network(target, status, context.selected[target])
+        document = _walk(self._documents[node], inline)
+        context.used[node] = tuple(dict.fromkeys(used))
+        try:
+            text = _load(json.dumps(document, ensure_ascii=False, allow_nan=False),
+                         self._controls[node]['max_input_bytes']).dumps()
+        except ValueError as error:
+            grids = '; '.join(self._describe(target, context) for target in context.used[node])
+            raise ValueError(f'node {node}: the document with the upstream result of {grids} was refused: '
+                             f'{error}. Results are passed on as stored, never interpolated or reordered') from error
+        normalized = json.loads(text)
+        for path in paths:
+            if not isinstance(_at(normalized, path), dict) or _at(normalized, path).get('kind') != 'network-result':
+                raise RuntimeError(f'node {node}: a result input moved during normalization')
+        context.texts[node] = (text, tuple(paths))
+        return context.texts[node]
+
+    @staticmethod
+    def _describe(target, context):
+        network = context.selected[target].record.receipt['execution']['result']['network']
+        f = network['frequency_hz']
+        return (f'{target} ({len(f)} frequencies {f[0]:g} to {f[-1]:g} Hz, ports '
+                f'{", ".join(network["port_names"])})')
+
+    def request(self, node, results=(), *, artifacts=None):
         """The existing ``SavedExecutionRequest`` of the resolved document."""
-        controls = self._controls[self._known(node)]
-        return SavedExecutionRequest(self._resolved_text(node), **dict(
+        context = self._context(self._known(node), results, artifacts)
+        return self._request(node, context)
+
+    def _request(self, node, context):
+        controls = self._controls[node]
+        return SavedExecutionRequest(self._text(node, context)[0], **dict(
             controls, diagnostics=tuple(controls['diagnostics'])))
 
-    def definition_sha256(self, node):
-        """Merkle identity of a node's definition.
+    def definition_sha256(self, node, results=(), *, artifacts=None):
+        """Merkle identity of a node's definition, or None when it is not yet known.
 
         It covers the node's canonical input and, for every reference, its
         pointer, target, mode and the target's own definition hash. A
         meaningful upstream change therefore changes every downstream hash;
         key order and number formatting that the readers normalize do not.
-
-        A node whose closure holds a result reference cannot yet be read by
-        the existing readers, so its hash is provisional: its own fields are
-        hashed as written (strict JSON, sorted keys) with each reference
-        replaced by its marker. That hash changes when stored results can be
-        inlined, and it can never be bound to a record, because ``request``
-        and ``bind`` refuse such nodes.
+        Each ``network-result`` input is replaced by its upstream node and
+        definition hash, so the hash does not depend on which run of that
+        definition supplied the result. A node that consumes results is read
+        with them, so its hash is None until every such upstream is current.
         """
-        return self._hashes()[self._known(node)]
+        context = self._context(self._known(node), results, artifacts)
+        if not self._holds[node]:
+            return self._hashes()[node]
+        return context.status[node].definition_sha256
 
     def _hashes(self):
+        """Definition hashes of every node without result references (cached)."""
         hashes = self._hash_cache
-        if len(hashes) == len(self._order):
-            return hashes
         for node in self._order:
-            if node in hashes:
-                continue
-            rows = [dict(pointer=p, node=t, mode=m, definition_sha256=hashes[t])
-                    for p, t, m in self._references[node]]
-            if self._holds[node]:
-                marked = _walk(self._documents[node], lambda ref, path: {_REF: dict(ref)})
-                body = dict(basis='lexical-with-result-references', input=marked)
-            else:
-                body = dict(basis='canonical-input', input=json.loads(self._resolved_text(node)))
-            hashes[node] = _sha256(_canonical(dict(body, references=rows)))
+            if node not in hashes and not self._holds[node]:
+                hashes[node] = self._hash(node, json.loads(self._text(node, None)[0]), hashes)
         return hashes
 
+    def _hash(self, node, normalized, hashes):
+        rows = [dict(pointer=p, node=t, mode=m, definition_sha256=hashes[t])
+                for p, t, m in self._references[node]]
+        return _sha256(_canonical(dict(basis='canonical-input', input=normalized, references=rows)))
+
+    def _held_hash(self, node, context):
+        text, paths = self._text(node, context)
+        normalized = json.loads(text)
+        for path in paths:
+            origin = _at(normalized, path)['provenance']
+            marker = {_REF: dict(node=origin['node'], mode='result', definition_sha256=origin['definition_sha256'])}
+            parent = _at(normalized, path[:-1])
+            parent[path[-1]] = marker
+        return self._hash(node, normalized, context.hashes)
+
     # -- results, status and plans ----------------------------------------
-    def bind(self, node, record):
+    def bind(self, node, record, results=(), *, artifacts=None):
         """Bind a record run for the node's current resolved request."""
         if not isinstance(record, SavedExecutionRecord):
             raise ValueError('record must be a SavedExecutionRecord')
-        expected = self.request(node).to_dict()
+        context = self._context(self._known(node), results, artifacts)
+        if self._holds[node] and context.status[node].definition_sha256 is None:
+            raise ValueError(f'node {node}: an upstream whose result it consumes has no current result')
+        expected = self._request(node, context).to_dict()
         if _canonical(record.receipt['request']) != _canonical(expected):
             raise ValueError(f'node {node}: the record was not run for this node\'s current request')
-        return NodeResult(node, self.definition_sha256(node), record)
+        h = context.hashes[node] if self._holds[node] else self._hashes()[node]
+        return NodeResult(node, h, record)
 
     def status(self, results=(), *, artifacts):
         """Status of every node from bound results and the current engine artifacts.
 
         ``artifacts`` is the host's declaration of the engine now in use, in
         the item form of execution records. A node is current when a bound
-        result has its definition hash and the same declared artifacts.
+        result has its definition hash and the same declared artifacts and,
+        for a node that consumes results, was run on the upstreams' current
+        results (the same request).
         """
-        current = _canonical(_artifact_declaration(_json_copy(artifacts))['items'])
+        if artifacts is None:
+            raise ValueError('status needs the declared artifacts of the engine in use')
+        return dict(self._context(None, results, artifacts).status)
+
+    def _statuses(self, context):
         hashes = self._hashes()
-        by_node = {}
-        for result in results:
-            if not isinstance(result, NodeResult):
-                raise ValueError('results must be NodeResult bindings')
-            by_node.setdefault(self._known(result.node), []).append(result)
-        out = {}
         for node in self._order:
-            h = hashes[node]
-            same = [r for r in by_node.get(node, ()) if r.definition_sha256 == h]
-            engine = [r for r in same if _canonical(r.record.artifacts['items']) == current]
-            if engine:
-                out[node] = NodeStatus('current', None, h, engine[-1].record.run_id)
-            elif same:
-                out[node] = NodeStatus('stale', 'engine-changed', h, None)
-            elif node in by_node:
-                out[node] = NodeStatus('stale', 'definition-changed', h, None)
+            bound = context.by_node.get(node, [])
+            if self._holds[node]:
+                try:
+                    h = self._held_hash(node, context)
+                except _Unavailable:
+                    context.status[node] = NodeStatus('stale' if bound else 'none',
+                                                      'upstream-not-current' if bound else None, None, None)
+                    continue
+                except ValueError as error:  # the reader refused the upstream result as passed on
+                    context.errors[node] = error
+                    context.status[node] = NodeStatus('stale' if bound else 'none', 'upstream-result-refused',
+                                                      None, None)
+                    continue
+                context.hashes[node] = h
             else:
-                out[node] = NodeStatus('none', None, h, None)
-        return out
+                h = hashes[node]
+                context.hashes[node] = h
+            same = [r for r in bound if r.definition_sha256 == h]
+            engine = [r for r in same if _canonical(r.record.artifacts['items']) == context.artifacts]
+            if engine and self._holds[node]:
+                request_id = self._request(node, context).request_id
+                consumed = [r for r in engine if r.request_id == request_id]
+            else:
+                consumed = engine
+            if consumed:
+                context.status[node] = NodeStatus('current', None, h, consumed[-1].record.run_id)
+                context.selected[node] = consumed[-1]
+            elif engine:
+                context.status[node] = NodeStatus('stale', 'upstream-result-changed', h, None)
+            elif same:
+                context.status[node] = NodeStatus('stale', 'engine-changed', h, None)
+            elif bound:
+                context.status[node] = NodeStatus('stale', 'definition-changed', h, None)
+            else:
+                context.status[node] = NodeStatus('none', None, h, None)
 
     def plan(self, targets, results=(), *, artifacts):
         """Nodes to execute, upstream first, so every target has a current result.
@@ -371,11 +528,15 @@ class ProjectGraph:
         ``definition`` reference is resolved inside the downstream run, so the
         upstream node is not executed for it (its cost is part of that run),
         but every result reference in the inlined definitions is required.
+        Run the nodes in the order given, binding each record before the next.
         """
         if isinstance(targets, str) or not targets:
             raise ValueError('targets must be a nonempty list of node IDs')
         targets = [self._known(target) for target in targets]
-        status = self.status(results, artifacts=artifacts)
+        if artifacts is None:
+            raise ValueError('plan needs the declared artifacts of the engine in use')
+        context = self._context(None, results, artifacts)
+        status = context.status
         need, pending = set(), list(targets)
         while pending:
             node = pending.pop()
@@ -392,4 +553,22 @@ class ProjectGraph:
                     elif target not in inlined:
                         inlined.add(target)
                         stack.append(target)
+        for node in self._order:
+            if node in need and node in context.errors:
+                raise context.errors[node]
         return tuple(node for node in self._order if node in need)
+
+    def inlined_definitions(self, node):
+        """How many times each upstream document is inlined into one run of ``node``.
+
+        A count above one means that run repeats the upstream work (as nested
+        documents do); a ``result`` reference would run it once instead.
+        """
+        counts = {}
+        stack = [self._known(node)]
+        while stack:
+            for _, target, mode in self._references[stack.pop()]:
+                if mode == 'definition':
+                    counts[target] = counts.get(target, 0) + 1
+                    stack.append(target)
+        return dict(sorted(counts.items()))

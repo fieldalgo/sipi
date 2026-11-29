@@ -7,7 +7,8 @@ from dataclasses import dataclass
 import json
 import numpy as np
 
-from .circuit_document import _GATED, _GATED_V2, _json_copy, _network_input
+from .circuit_document import (_BAND4, _GATED, _GATED_V2, _NEWEST_NESTED, _RESULT, _json_copy,
+                               _network_input)
 from .document import _keys, _unique_object
 from .network import LineNetwork, _real, _references
 
@@ -137,11 +138,12 @@ def assess_band(network, limits):
     return BandAssessment(network, tuple(checks))
 
 
-_SCHEMAS = ('sipi.network-band/1', 'sipi.network-band/2', 'sipi.network-band/3')
+_SCHEMAS = ('sipi.network-band/1', 'sipi.network-band/2', 'sipi.network-band/3', _BAND4)
 
 
 def _admit(schema):
-    return {'sipi.network-band/2': _GATED, 'sipi.network-band/3': _GATED_V2}.get(schema, ())
+    return {'sipi.network-band/2': _GATED, 'sipi.network-band/3': _GATED_V2,
+            _BAND4: (*_GATED_V2, _RESULT, *_NEWEST_NESTED)}.get(schema, ())
 
 
 def _metadata(data, admit=()):

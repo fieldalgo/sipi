@@ -119,6 +119,10 @@ circuit = CircuitDocument(dict(kind='transmission-line', document=line8.to_dict(
 
 Explicit `sipi.circuit/3` is `sipi.circuit/2` that also admits a nested [`sipi.transmission-line/10`](default_line.md#version-10-per-face-roughness-between-two-grounds), and a nested [`sipi.network-assembly/3`](network_assembly.md) or [`sipi.network-transforms/4`](network_document.md) that contains one. A per-face stripline line runs unchanged, bit-identical to the line alone. Versions 1 and 2 keep refusing /10 with `nested transmission-line/10 requires circuit/3, network-assembly/3, network-transforms/4, network-band/3 or line-length-design/4`, so their saved documents and results do not change. A version-3 document without /10 is the version-2 document with only the schema name changed.
 
+## Version 4: stored results (network-result)
+
+Explicit `sipi.circuit/4` is `sipi.circuit/3` that also reads a `network-result` network: a stored network as Touchstone text (`touchstone`: `text`, `ports`, `port_names`) with its origin (`provenance`: `node`, `definition_sha256`, `request_id`, recorded and checked for form only). It is read exactly as a `touchstone` input, so results are bit-identical to the same document with that Touchstone network. It also nests network-assembly/4 and /5 and network-transforms/5. Versions 1 to 3 refuse it with `network-result requires circuit/4, network-assembly/5, network-transforms/5 or network-band/4`, so their documents and results do not change. The [project graph](project_graph.md#result-references-stage-1) writes these inputs from the current result of another node.
+
 ## Execution and outputs
 
 `CircuitDocument.from_dict(data)` and `.loads(text)` validate inputs.

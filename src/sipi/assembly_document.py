@@ -8,20 +8,22 @@ import json
 
 import numpy as np
 
-from .circuit_document import _LINES, _LINES_V2, _VIAS, _json_copy, _network_input
+from .circuit_document import (_ASSEMBLY5, _LINES, _LINES_V2, _RESULT, _VIAS, _json_copy,
+                               _network_input)
 from .connection import _connection_layout, connect_networks, ideal_junction
 from .document import _keys, _unique_object
 from .network import LineNetwork, _references
 
 __all__ = ['NetworkAssemblyDocument', 'NetworkAssemblyResult']
-_KINDS = ('rlgc', 'touchstone', 'transmission-line', 'volume-line', 'lumped-network', 'via')
+_KINDS = ('rlgc', 'touchstone', 'transmission-line', 'volume-line', 'lumped-network', 'via', 'network-result')
 _SCHEMAS = ('sipi.network-assembly/1', 'sipi.network-assembly/2', 'sipi.network-assembly/3',
-            'sipi.network-assembly/4')
+            'sipi.network-assembly/4', _ASSEMBLY5)
 
 
 def _admit(schema):
     return {'sipi.network-assembly/2': _LINES, 'sipi.network-assembly/3': _LINES_V2,
-            'sipi.network-assembly/4': (*_LINES_V2, *_VIAS)}.get(schema, ())
+            'sipi.network-assembly/4': (*_LINES_V2, *_VIAS),
+            _ASSEMBLY5: (*_LINES_V2, *_VIAS, _RESULT)}.get(schema, ())
 
 
 def _component(data, admit=()):
