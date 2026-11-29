@@ -87,6 +87,41 @@ The project bar is locked while a calculation runs. Check with
 `node --test workbench/tests/workspace.test.mjs` and
 `node workbench/tests/project-workspace-browser.mjs STAGED_DIR`.
 
+## Any registered cross-section
+
+**Add any cross-section** in the project bar starts a design from the engine's
+catalog of every registered template (`sipi._template_registry`), not only the
+two guided pairs. A template added to the registry appears without workbench
+changes. The view generates one field per template argument from the catalog:
+lengths in mm (`offset` is signed), relative permittivities and loss tangents as
+plain numbers. Arguments whose engine default is `None` (boxes, air heights, top
+widths, trace heights) start as **Automatic**. Starting values are examples that
+build a valid section for every template; they are not a supplier stack-up.
+
+- **Calculate impedance** shows the scalar the forms use for that template:
+  characteristic impedance for single lines, differential and common impedance
+  for symmetric pairs, and the forward differential impedance (Ic = 0) for
+  unequal and broadside-type pairs. It is the quasi-static, lossless result of the
+  same document that **Save design** writes, so automatic boxes follow its
+  version (v2 for new designs). Width searches and studies remain limited to the
+  guided forms; the catalog does not apply their search or mesh policies.
+- **Check geometry** builds the section without a field solve and draws a
+  schematic; the calculation box extends beyond it.
+- **Save design** and **Open design** use `sipi.template-section/2` (or keep
+  `/1` for an opened version-1 file). Values not edited after opening are saved
+  as the exact numbers in the file. Edits mark a result out of date.
+- In a project, catalog designs are exported and reopened like pair designs. A
+  design the guided pair form cannot show (any other template, or a pair with a
+  top width) opens in the catalog view. `index.html` opens such projects only
+  when it has a form for every design.
+
+The adapter actions are `catalog` (template list with argument kinds, defaults,
+summary and impedance quantity), `catalog-document`, `catalog-open` and
+`catalog-analyze`; they accept any registered template and do not change the
+48 workbench forms. Check with `node --test workbench/tests/catalog.test.mjs`,
+`node workbench/tests/catalog-browser.mjs STAGED_DIR` and
+`python -m pytest -q workbench/tests/test_catalog.py`.
+
 ## Checks
 
 ```sh
