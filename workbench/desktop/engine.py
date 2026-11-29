@@ -81,8 +81,15 @@ def catalog():
                                    default=default if default is None or isinstance(default, (int, float)) else None,
                                    nullable=not required and p.default is None))
         doc = (getdoc(factory) or '').strip()
+        names = [p['name'] for p in parameters]
+        form = name in TEMPLATES
+        # Searches and studies keep the forms' reviewed policies, so only form templates offer them.
+        search = ([v for v in ('left_width', 'right_width') if v in names] if name in ASYMMETRIC_PAIR_TEMPLATES
+                  else ['width'] if 'width' in names else []) if form else []
+        study = sorted(study_variables(name, {'trace_height': 1}) & set(names)) if form else []
         rows.append(dict(template=name, quantity=catalog_quantity(name), parameters=parameters,
-                         summary=' '.join(doc.split('\n\n')[0].split()), form=name in TEMPLATES))
+                         summary=' '.join(doc.split('\n\n')[0].split()), form=form,
+                         search_variables=search, study_variables=study))
     return {'engine': engine_info(), 'schema': 'sipi.workbench-catalog/1', 'templates': rows}
 
 
@@ -107,6 +114,40 @@ def catalog_reply(editable, extra=None):
     return {'engine': engine_info(), 'schema': data['schema'], 'template': editable.template,
             'parameters': editable.parameters, 'quantity': catalog_quantity(editable.template),
             'document_text': editable.dumps(), 'document': editable.cross_section.to_dict(), **(extra or {})}
+
+
+def receipt_open(request):
+    """Read a receipt written by `sipi run` (or the desktop application) without running it.
+
+    The request identity is recomputed from the receipt's own input and controls, so a
+    receipt whose input, controls or identity were edited is reported, not trusted.
+    """
+    from sipi.execution_request import SavedExecutionRequest
+    if set(request) != {'action', 'text'}:
+        raise ValueError('Opening a result needs only raw text.')
+    text = request['text']
+    if not isinstance(text, str) or len(text.encode('utf-8')) > 2*1024*1024:
+        raise ValueError('Result files must be UTF-8 text up to 2 MiB.')
+    def reject(value):
+        raise ValueError(f'invalid JSON constant: {value}')
+    data = json.loads(text, parse_constant=reject)
+    if not isinstance(data, dict) or data.get('schema') != 'sipi.execution-receipt/1':
+        raise ValueError('Choose a sipi.execution-receipt/1 file written by “sipi run”.')
+    claimed, execution = data.get('request'), data.get('execution')
+    if not isinstance(claimed, dict) or not isinstance(execution, dict) or execution.get('schema') != 'sipi.execution/1':
+        raise ValueError('The receipt has no request or sipi.execution/1 result.')
+    controls = claimed.get('controls')
+    if not isinstance(controls, dict) or set(controls) != {'max_input_bytes', 'max_evaluations', 'diagnostics'}:
+        raise ValueError('The receipt request has no complete execution controls.')
+    prepared = SavedExecutionRequest(json.dumps(claimed.get('input'), ensure_ascii=False, allow_nan=False), **controls)
+    checks = dict(request_id=prepared.request_id == claimed.get('request_id'),
+                  input_sha256=prepared.input_sha256 == claimed.get('input_sha256'),
+                  execution_input=execution.get('input') == json.loads(prepared.input_json))
+    data_input = json.loads(prepared.input_json)
+    return {'engine': engine_info(), 'request_id': prepared.request_id, 'checks': checks,
+            'consistent': all(checks.values()), 'input': data_input,
+            'input_schema': data_input.get('schema'), 'template': data_input.get('template'),
+            'status': execution.get('status'), 'result': execution.get('result'), 'error': execution.get('error')}
 
 
 def engine_info():
@@ -204,6 +245,24 @@ def serialize_network(line, settings):
     return out
 
 
+def study_variables(template, parameters):
+    """Template inputs a quick study may vary (the workbench forms' reviewed set)."""
+    allowed = {'width', 'top_width', 'substrate_height', 'plane_spacing', 'thickness',
+               'gap', 'ground_gap', 'ground_width', 'eps_r', 'coating_thickness', 'coating_height', 'coating_eps_r'}
+    if template in ('coupled_stripline', 'offset_stripline', 'coplanar_stripline', 'coupled_coplanar_stripline') and parameters.get('trace_height') is not None:
+        allowed.add('trace_height')
+    if template in ('broadside_stripline', 'layered_broadside_stripline'):
+        allowed.add('offset')
+    if template in ASYMMETRIC_PAIR_TEMPLATES:
+        allowed.update(('left_width', 'right_width', 'left_thickness', 'right_thickness',
+                        'left_top_width', 'right_top_width'))
+    if template in LAYERED_SURFACE_TEMPLATES or template in ('layered_stripline', 'coupled_layered_stripline', 'layered_coplanar_stripline', 'coupled_layered_coplanar_stripline'):
+        allowed.update(('lower_height', 'upper_height', 'lower_eps_r', 'upper_eps_r'))
+    if template in EXTENDED_TEMPLATES or template in LAYERED_SURFACE_TEMPLATES:
+        allowed.update(('ground_thickness', 'trace_height', 'lower_height', 'upper_height', 'lower_eps_r', 'upper_eps_r', 'gap_eps_r'))
+    return allowed
+
+
 def study_documents(request, nominal):
     """Validate all sampled inputs before any solve; independent bounded inputs."""
     if 'document' in request or 'document_text' in request:
@@ -221,19 +280,7 @@ def study_documents(request, nominal):
     if type(settings['seed']) is not int or not 0 <= settings['seed'] < 2**32:
         raise ValueError('Seed must be an integer from 0 through 4294967295.')
     parameters = request['parameters']
-    allowed = {'width', 'top_width', 'substrate_height', 'plane_spacing', 'thickness',
-               'gap', 'ground_gap', 'ground_width', 'eps_r', 'coating_thickness', 'coating_height', 'coating_eps_r'}
-    if request['template'] in ('coupled_stripline', 'offset_stripline', 'coplanar_stripline', 'coupled_coplanar_stripline') and parameters.get('trace_height') is not None:
-        allowed.add('trace_height')
-    if request['template'] in ('broadside_stripline', 'layered_broadside_stripline'):
-        allowed.add('offset')
-    if request['template'] in ASYMMETRIC_PAIR_TEMPLATES:
-        allowed.update(('left_width', 'right_width', 'left_thickness', 'right_thickness',
-                        'left_top_width', 'right_top_width'))
-    if request['template'] in LAYERED_SURFACE_TEMPLATES or request['template'] in ('layered_stripline', 'coupled_layered_stripline', 'layered_coplanar_stripline', 'coupled_layered_coplanar_stripline'):
-        allowed.update(('lower_height', 'upper_height', 'lower_eps_r', 'upper_eps_r'))
-    if request['template'] in EXTENDED_TEMPLATES or request['template'] in LAYERED_SURFACE_TEMPLATES:
-        allowed.update(('ground_thickness', 'trace_height', 'lower_height', 'upper_height', 'lower_eps_r', 'upper_eps_r', 'gap_eps_r'))
+    allowed = study_variables(request['template'], parameters)
     names, low, high = [], [], []
     for variable in variables:
         if not isinstance(variable, dict) or set(variable) != {'parameter', 'lower', 'upper'}:
@@ -574,6 +621,8 @@ def execute(request, *, record_provider=None):
                 'schema': editable.to_dict()['schema'],
                 'template': editable.template, 'parameters': editable.parameters,
                 'document': editable.cross_section.to_dict()}
+    if action == 'receipt-open':
+        return receipt_open(request)
     if action == 'catalog':
         if set(request) != {'action'}:
             raise ValueError('The catalog request takes no options.')

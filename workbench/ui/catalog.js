@@ -16,8 +16,9 @@ const STARTERS = {width: '0.3', left_width: '0.3', right_width: '0.25', lower_wi
   lower_thickness: '0.035', upper_thickness: '0.035', coating_height: '0.05', coating_thickness: '0.02', offset: '0'};
 
 export function humanize(name) {
-  const text = name.replace(/_/g, ' ').replace(/\beps r\b/, 'εr').replace(/\btan delta\b/, 'tan δ');
-  return text.charAt(0).toUpperCase() + text.slice(1);
+  // Capitalise the words first: a leading symbol (εr, tan δ) keeps its own case.
+  const text = name.replace(/_/g, ' ');
+  return (text.charAt(0).toUpperCase() + text.slice(1)).replace(/\beps r\b/i, 'εr').replace(/\btan delta\b/i, 'tan δ');
 }
 export function family(name) {
   const signals = name.startsWith('asymmetric_') ? 'Unequal pairs' : (name.startsWith('coupled_') || name.includes('broadside')) ? 'Pairs' : 'Single lines';
@@ -74,6 +75,29 @@ export function stateFromReply(reply, entry, label = '') {
 }
 export function quantityLabel(quantity) { return QUANTITY[quantity] ?? quantity; }
 
+const toSI = (entry, name, value) => LENGTH_KINDS.has(entry.parameters.find(p => p.name === name)?.kind) ? value * 1e-3 : value;
+const fromSI = (entry, name, value) => LENGTH_KINDS.has(entry.parameters.find(p => p.name === name)?.kind) ? Number((value * 1e3).toPrecision(10)) : value;
+// Searches and studies use the engine's resolved parameters (explicit boxes), so the
+// version-1 form policies describe the same geometry as the saved document.
+export function searchRequest(entry, resolved, mesh, {variable, target, lower, upper, tolerance}) {
+  if (!entry.search_variables?.includes(variable)) throw new Error('Searches are not validated for this cross-section or input.');
+  if (![target, lower, upper, tolerance].every(Number.isFinite) || lower >= upper) throw new Error('Enter a target, increasing bounds and a tolerance.');
+  return {action: 'design', template: entry.template, parameters: {...resolved}, ...(mesh ? {mesh: {...mesh}} : {}),
+    design: {target, bounds: [toSI(entry, variable, lower), toSI(entry, variable, upper)], tolerance, ...(variable === 'width' ? {} : {variable})}};
+}
+export function studyRequest(entry, resolved, mesh, {mode, variables, points, seed}) {
+  const used = variables.filter(v => v.parameter);
+  if (!used.length || used.length > (mode === 'sweep' ? 1 : 2)) throw new Error(mode === 'sweep' ? 'A sweep varies one input.' : 'Choose one or two inputs.');
+  for (const v of used) {
+    if (!entry.study_variables?.includes(v.parameter)) throw new Error(`Studies are not validated for ${humanize(v.parameter).toLowerCase()} here.`);
+    if (!Number.isFinite(v.lower) || !Number.isFinite(v.upper) || v.lower >= v.upper) throw new Error('Each input needs increasing finite bounds.');
+  }
+  return {action: 'study', template: entry.template, parameters: {...resolved}, ...(mesh ? {mesh: {...mesh}} : {}),
+    study: {mode, variables: used.map(v => ({parameter: v.parameter, lower: toSI(entry, v.parameter, v.lower), upper: toSI(entry, v.parameter, v.upper)})), points, seed}};
+}
+// The value a design result or receipt sets, in the form's display unit.
+export function displayValue(entry, name, value) { return String(fromSI(entry, name, value)); }
+
 // Schematic of an engine cross-section document: layers stacked from y=0, traces as boxes.
 export function drawSection(svg, section) {
   const ns = 'http://www.w3.org/2000/svg', node = (name, attrs, text) => {
@@ -125,14 +149,46 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
       <p class="hint">Quasi-static, lossless line quantities of this cross-section; not a channel, loss or compliance result. Check mesh and box sensitivity separately.</p>
       <button id="cat-export" data-current-only type="button">Export calculation record</button>
       <details><summary>Calculation details &amp; resolved mesh</summary><pre id="cat-details"></pre></details></div>
+    <p id="cat-tools-note" class="hint"></p>
+    <section class="cat-tool" aria-labelledby="cat-search-heading"><h3 id="cat-search-heading">Find a value</h3>
+      <form id="cat-search-form"><div class="fields">
+        <label>Change<select id="cat-search-variable"></select></label>
+        <label>Target · Ω<input id="cat-target" type="number" value="100" min="0.01" step="any" required></label>
+        <label>Minimum<input id="cat-lower" type="number" value="0.1" step="any" required></label>
+        <label>Maximum<input id="cat-upper" type="number" value="0.6" step="any" required></label>
+        <label>Tolerance · Ω<input id="cat-tolerance" type="number" value="0.1" min="0.001" step="any" required></label></div>
+        <button id="cat-search-run" class="primary" type="submit">Find value</button></form>
+      <p class="hint">The engine searches with this template's reviewed mesh policy; the initial and a separately refined result must both meet the tolerance. Bounds must bracket the target.</p>
+      <div id="cat-search-result" hidden><p id="cat-search-summary"></p><button id="cat-search-apply" type="button">Use this value</button>
+        <details><summary>Search history</summary><pre id="cat-search-history"></pre></details></div></section>
+    <section class="cat-tool" aria-labelledby="cat-study-heading"><h3 id="cat-study-heading">Tolerance study</h3>
+      <form id="cat-study-form"><div class="fields">
+        <label>Mode<select id="cat-study-mode"><option value="corners">Corners of the bounds</option><option value="monte_carlo">Independent uniform samples</option><option value="sweep">Sweep one input</option></select></label>
+        <label>Input 1<select id="cat-study-var1"></select></label><label>Low<input id="cat-study-low1" type="number" step="any"></label><label>High<input id="cat-study-high1" type="number" step="any"></label>
+        <label>Input 2<select id="cat-study-var2"></select></label><label>Low<input id="cat-study-low2" type="number" step="any"></label><label>High<input id="cat-study-high2" type="number" step="any"></label>
+        <label>Samples<input id="cat-study-points" type="number" value="8" min="2" max="32" step="1"></label><label>Seed<input id="cat-study-seed" type="number" value="1" min="0" step="1"></label></div>
+        <button id="cat-study-run" class="primary" type="submit">Run study</button></form>
+      <p class="hint">All samples use the nominal resolved mesh. Failed samples stay in the table and withhold the summary. Independent uniform samples do not certify manufacturing yield.</p>
+      <div id="cat-study-result" hidden><p id="cat-study-summary"></p><div class="table-scroll"><table><thead><tr id="cat-study-head"></tr></thead><tbody id="cat-study-rows"></tbody></table></div>
+        <button id="cat-study-export" type="button">Export study</button></div></section>
+    <section class="cat-tool" aria-labelledby="cat-receipt-heading"><h3 id="cat-receipt-heading">Result from a computer</h3>
+      <p class="hint">Open the receipt that “sipi run FILE --output result.json” wrote for a saved search or study. It is checked against its own input, not run again.</p>
+      <button id="cat-receipt-open" type="button">Open result…</button><input id="cat-receipt-file" type="file" accept=".json,application/json" hidden>
+      <div id="cat-receipt" hidden><p id="cat-receipt-summary"></p><button id="cat-receipt-apply" type="button" hidden>Use this value</button>
+        <details><summary>Receipt details</summary><pre id="cat-receipt-details"></pre></details></div></section>
   </section>`;
   const $ = id => root.querySelector('#' + id);
   const say = (text, tone = '') => { const s = $('cat-status'); s.textContent = text; s.classList.toggle('error', tone === 'error'); s.classList.toggle('busy', tone === 'busy'); s.classList.toggle('success', tone === 'success'); };
   const entry = () => entries.get(state.template);
   function setStale(on) { const r = $('cat-result'); r.classList.toggle('stale', on); r.querySelector('.stale-note').hidden = !on; $('cat-export').disabled = on; }
-  function lock(on) { busy = on; for (const e of root.querySelectorAll('button, input, select')) e.disabled = on || (e.id === 'cat-export' && $('cat-result').classList.contains('stale')); }
+  function lock(on) {
+    busy = on;
+    const e = state && entries.get(state.template), validated = Boolean(e && (e.search_variables.length || e.study_variables.length));
+    for (const el of root.querySelectorAll('button, input, select'))
+      el.disabled = on || (el.id === 'cat-export' && $('cat-result').classList.contains('stale')) || (!validated && Boolean(el.closest('#cat-search-form, #cat-study-form')));
+  }
   function renderFields() {
-    const e = entry(); $('cat-template').value = state.template;
+    const e = entry(); $('cat-template').value = state.template; renderTools();
     $('cat-summary').textContent = e.summary; $('cat-quantity').textContent = `Result: ${quantityLabel(e.quantity)}.`;
     $('cat-fields').replaceChildren(...e.parameters.map(p => {
       const label = document.createElement('label'); label.dataset.parameter = p.name;
@@ -151,7 +207,31 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
     }));
   }
   function mark(name) { if (state.si) state.changed = [...new Set([...(state.changed ?? []), name])]; }
-  function edited() { ++generation; if (latest) { setStale(true); latest = null; } say('Inputs changed. Calculate to update the result.'); onEdit(); }
+  function edited() { ++generation; if (latest) { setStale(true); latest = null; } hideTools(); say('Inputs changed. Calculate to update the result.'); onEdit(); }
+  // Search and study results describe the inputs they ran with; any edit removes them.
+  let searchResult = null, studyResult = null, receiptResult = null;
+  function hideTools() { searchResult = studyResult = null; $('cat-search-result').hidden = true; $('cat-study-result').hidden = true; }
+  function options(select, names, blank) {
+    select.replaceChildren(...(blank ? [Object.assign(document.createElement('option'), {value: '', textContent: 'None'})] : []),
+      ...names.map(n => Object.assign(document.createElement('option'), {value: n, textContent: humanize(n) + (LENGTH_KINDS.has(entry().parameters.find(p => p.name === n)?.kind) ? ' · mm' : '')})));
+  }
+  function studyDefaults(i) {
+    const name = $(`cat-study-var${i}`).value, value = Number(state.values[name]);
+    $(`cat-study-low${i}`).value = name && Number.isFinite(value) ? String(Number((value * 0.9).toPrecision(6))) : '';
+    $(`cat-study-high${i}`).value = name && Number.isFinite(value) ? String(Number((value * 1.1).toPrecision(6))) : '';
+  }
+  function renderTools() {
+    const e = entry(), validated = e.search_variables.length > 0 || e.study_variables.length > 0;
+    $('cat-tools-note').textContent = validated ? '' : 'Find a value and tolerance studies are not validated for this cross-section yet: only Calculate is available. They run for the 48 cross-sections that have a guided form.';
+    options($('cat-search-variable'), e.search_variables); options($('cat-study-var1'), e.study_variables); options($('cat-study-var2'), e.study_variables, true);
+    $('cat-study-var2').value = ''; studyDefaults(1); studyDefaults(2);
+    lock(busy);
+    hideTools();
+  }
+  async function resolved() {
+    const reply = await transport.run(catalogRequest({...state, mesh: null}, entry(), 'catalog-document'));
+    return reply.parameters;
+  }
   function show(reply, kind) {
     drawSection($('cat-drawing'), reply.document); $('cat-drawing').hidden = false;
     if (kind !== 'analyze') return;
@@ -227,6 +307,91 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
     $('cat-form').hidden = false; renderFields(); say('Choose a cross-section, enter its dimensions, then calculate.');
     return catalog;
   })().catch(error => { ready = null; say(`The template catalog could not be loaded: ${error.message}`, 'error'); throw error; });
+  async function tool(kind, build, done) {
+    if (busy) return;
+    const version = ++generation; let request;
+    lock(true); say(kind === 'design' ? 'Searching, then checking a separate refined mesh…' : 'Running the study…', 'busy');
+    try {
+      request = build(await resolved());
+      if (version !== generation) return;
+      const reply = await transport.run(request);
+      if (version !== generation) return;
+      done(reply, request);
+    } catch (error) {
+      if (version !== generation) return;
+      const history = Array.isArray(error.history) ? `\n${JSON.stringify(error.history, null, 2)}` : '';
+      say(error.message, 'error');
+      if (kind === 'design' && history) { $('cat-search-summary').textContent = `Not found: ${error.message}`; $('cat-search-history').textContent = history.trim(); $('cat-search-apply').hidden = true; $('cat-search-result').hidden = false; }
+    } finally { if (version === generation) lock(false); else busy = false; }
+  }
+  $('cat-search-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const settings = {variable: $('cat-search-variable').value, target: Number($('cat-target').value), lower: Number($('cat-lower').value),
+      upper: Number($('cat-upper').value), tolerance: Number($('cat-tolerance').value)};
+    tool('design', parameters => searchRequest(entry(), parameters, state.mesh, settings), (reply, request) => {
+      const d = reply.design, name = d.variable ?? 'width', value = d.parameter ?? d.width;
+      searchResult = {request, reply, name, value};
+      $('cat-search-summary').textContent = `${humanize(name)} ${displayValue(entry(), name, value)}${LENGTH_KINDS.has(entry().parameters.find(p => p.name === name)?.kind) ? ' mm' : ''}: initial ${d.impedance.toFixed(4)} Ω, refined ${d.refined_impedance.toFixed(4)} Ω (target ${d.target} Ω). Both meet the requested tolerance.`;
+      $('cat-search-history').textContent = JSON.stringify(d.history, null, 2); $('cat-search-apply').hidden = false; $('cat-search-result').hidden = false;
+      say('Value found. Use it to update the design, then calculate.', 'success');
+    });
+  });
+  $('cat-search-apply').addEventListener('click', () => {
+    if (!searchResult) return;
+    const {name, value} = searchResult; state.values[name] = displayValue(entry(), name, value); mark(name);
+    renderFields(); edited(); say(`${humanize(name)} set to the found value. Calculate to produce a result for it.`, 'success');
+  });
+  for (const i of [1, 2]) $(`cat-study-var${i}`).addEventListener('change', () => studyDefaults(i));
+  $('cat-study-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const variables = [1, 2].map(i => ({parameter: $(`cat-study-var${i}`).value, lower: Number($(`cat-study-low${i}`).value), upper: Number($(`cat-study-high${i}`).value)}));
+    const settings = {mode: $('cat-study-mode').value, variables, points: Number($('cat-study-points').value), seed: Number($('cat-study-seed').value)};
+    tool('study', parameters => studyRequest(entry(), parameters, state.mesh, settings), (reply, request) => {
+      const s = reply.study, names = s.settings.variables.map(v => v.parameter);
+      studyResult = {request, reply};
+      $('cat-study-summary').textContent = s.summary
+        ? `${s.rows.length} samples: ${s.summary.minimum.toFixed(3)} to ${s.summary.maximum.toFixed(3)} Ω, mean ${s.summary.mean.toFixed(3)} Ω, sample standard deviation ${s.summary.sample_std.toFixed(3)} Ω.`
+        : `Incomplete: ${s.failed} of ${s.rows.length} samples failed, so no summary is given.`;
+      $('cat-study-head').replaceChildren(...[...names.map(n => humanize(n)), quantityLabel(s.quantity) + ' · Ω', 'Status'].map(text => Object.assign(document.createElement('th'), {scope: 'col', textContent: text})));
+      $('cat-study-rows').replaceChildren(...s.rows.map(row => {
+        const tr = document.createElement('tr');
+        tr.append(...[...names.map(n => displayValue(entry(), n, row.parameters[n])), row.status === 'complete' ? row.impedance.toFixed(4) : '—', row.status === 'complete' ? 'complete' : row.error]
+          .map(text => Object.assign(document.createElement('td'), {textContent: String(text)})));
+        return tr;
+      }));
+      $('cat-study-result').hidden = false;
+      say(s.summary ? 'Study complete.' : 'Study incomplete: failed samples are kept and the summary is withheld.', s.summary ? 'success' : 'error');
+    });
+  });
+  $('cat-study-export').addEventListener('click', () => { if (studyResult) download('sipi-cross-section-study.json', JSON.stringify(studyResult, null, 2)); });
+  $('cat-receipt-open').addEventListener('click', () => $('cat-receipt-file').click());
+  $('cat-receipt-file').addEventListener('change', async () => {
+    const file = $('cat-receipt-file').files[0]; $('cat-receipt-file').value = ''; if (!file || busy) return;
+    const version = ++generation; lock(true); say('Checking the receipt…', 'busy');
+    try {
+      const r = await transport.run({action: 'receipt-open', text: await file.text()});
+      if (version !== generation) return;
+      receiptResult = r;
+      const design = r.result && Object.hasOwn(r.result, 'target') && Object.hasOwn(r.result, 'parameter');
+      const name = r.input?.variable ?? 'width', sameTemplate = r.template === state.template && entries.get(r.template);
+      const parts = [r.consistent ? 'Receipt consistent with its own input.' : 'Warning: the receipt does not match its own input or identity; do not rely on it.',
+        `Status ${r.status}. Input ${r.input_schema}${r.template ? ` for ${humanize(r.template)}` : ''}.`];
+      if (design && r.status === 'complete') parts.push(`${humanize(name)} ${sameTemplate ? displayValue(entry(), name, r.result.parameter) : r.result.parameter}: ${r.result.value.toFixed(4)} ${r.result.unit ?? ''}, refined ${r.result.refined_value.toFixed(4)} (target ${r.result.target}).`);
+      else if (r.result?.summary) parts.push(`Study: ${r.result.rows.length} samples, ${r.result.summary.minimum.toFixed(3)} to ${r.result.summary.maximum.toFixed(3)} ${r.result.unit ?? ''}.`);
+      else if (r.error) parts.push(`Error: ${r.error.message ?? JSON.stringify(r.error)}`);
+      $('cat-receipt-summary').textContent = parts.join(' ');
+      $('cat-receipt-apply').hidden = !(design && r.status === 'complete' && r.consistent && sameTemplate && state.values[name] !== undefined);
+      $('cat-receipt-details').textContent = JSON.stringify({request_id: r.request_id, checks: r.checks, engine: r.engine, result: r.result, error: r.error}, null, 2);
+      $('cat-receipt').hidden = false;
+      say(`Opened ${file.name}.`, r.consistent ? 'success' : 'error');
+    } catch (error) { if (version === generation) say(`Not opened: ${error.message}`, 'error'); }
+    finally { if (version === generation) lock(false); else busy = false; }
+  });
+  $('cat-receipt-apply').addEventListener('click', () => {
+    const r = receiptResult; if (!r) return;
+    const name = r.input?.variable ?? 'width'; state.values[name] = displayValue(entry(), name, r.result.parameter); mark(name);
+    renderFields(); edited(); say(`${humanize(name)} set from the computer's result. Calculate to produce a result here.`, 'success');
+  });
   return {ensure, state: () => structuredClone(state), load, entry: name => entries.get(name),
     newDesign: () => newState(entries.get('coupled_microstrip') ?? catalog.templates[0]),
     documentRequest: s => catalogRequest(s, entries.get(s.template), 'catalog-document')};
