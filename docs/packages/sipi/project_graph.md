@@ -56,7 +56,12 @@ existing reader when the node is resolved.
   Key order, number spelling and defaults that the readers write do not change
   it; any meaningful upstream change changes every downstream hash.
 - `graph.bind(node, record)` checks that a `SavedExecutionRecord` was run for
-  the node's current request and keeps the definition hash with it.
+  the node's current request and keeps the definition hash with it. Bindings
+  (`NodeResult`) are made only this way. For a node that consumes results,
+  `consumed` lists each upstream result the run used: node, request ID, run ID
+  and declared artifacts. That record sits beside the request, not in it, so
+  a re-run of the upstream that exports the same bytes leaves the consumer's
+  request unchanged.
 - `graph.status(results, artifacts=...)` gives each node `current`, `stale` or
   `none`. `stale` says `definition-changed` (no bound result has the current
   definition), `engine-changed` (one has, but its host-declared artifacts
@@ -210,8 +215,6 @@ and request IDs as on Linux. A browser build was not tested.
   cannot be shared as nodes yet.
 - A result is passed on only as a single-ended network; results without a
   network (studies, designs) cannot be consumed.
-- `NodeResult` can still be constructed directly; hosts should bind records
-  with `graph.bind`, which checks the request.
 - A browser Pyodide build was not tested.
 
 ## Tests

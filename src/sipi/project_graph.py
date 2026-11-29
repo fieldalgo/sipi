@@ -142,28 +142,39 @@ class NodeStatus:
     run_id: str | None = None
 
 
+_BIND = object()  # only ProjectGraph.bind makes bindings
+
+
 @dataclass(frozen=True, init=False)
 class NodeResult:
     """A saved execution record bound to the node definition it was run for.
 
-    Made by ``ProjectGraph.bind``, which checks that the record's request is
-    the node's resolved request at that definition; the binding keeps that
+    Made only by ``ProjectGraph.bind``, which checks that the record's request
+    is the node's resolved request at that definition; the binding keeps that
     definition hash, so the record is current again if the graph returns to
     the same definition (and, with result references, the same upstream
     results).
+
+    ``consumed`` records, for each upstream result the run consumed, the
+    upstream node, its request ID, run ID and declared artifacts. It is kept
+    beside the request, not in it: a re-run of the upstream with the same
+    exported bytes leaves the consumer's request, and so its status, unchanged.
     """
     node: str
     definition_sha256: str
     record: SavedExecutionRecord = field(repr=False)
+    consumed: tuple = ()
 
-    def __init__(self, node, definition_sha256, record):
-        if not isinstance(record, SavedExecutionRecord):
-            raise ValueError('record must be a SavedExecutionRecord')
-        if not _matches(_RUN, node) or not isinstance(definition_sha256, str) or len(definition_sha256) != 64:
-            raise ValueError('node and definition_sha256 must be valid')
-        object.__setattr__(self, 'node', node)
-        object.__setattr__(self, 'definition_sha256', definition_sha256)
-        object.__setattr__(self, 'record', record)
+    def __init__(self, *args, **kwargs):
+        raise TypeError('NodeResult bindings are made by ProjectGraph.bind')
+
+    @classmethod
+    def _bound(cls, node, definition_sha256, record, consumed):
+        out = object.__new__(cls)
+        for name, value in (('node', node), ('definition_sha256', definition_sha256), ('record', record),
+                            ('consumed', tuple(json.loads(_canonical(row)) for row in consumed))):
+            object.__setattr__(out, name, value)
+        return out
 
     @property
     def request_id(self):
@@ -466,7 +477,12 @@ class ProjectGraph:
         if _canonical(record.receipt['request']) != _canonical(expected):
             raise ValueError(f'node {node}: the record was not run for this node\'s current request')
         h = context.hashes[node] if self._holds[node] else self._hashes()[node]
-        return NodeResult(node, h, record)
+        consumed = []
+        for target in context.used.get(node, ()) if self._holds[node] else ():
+            upstream = context.selected[target]
+            consumed.append(dict(node=target, request_id=upstream.request_id, run_id=upstream.record.run_id,
+                                 artifacts=upstream.record.artifacts['items']))
+        return NodeResult._bound(node, h, record, consumed)
 
     def status(self, results=(), *, artifacts):
         """Status of every node from bound results and the current engine artifacts.
