@@ -392,6 +392,28 @@ def eye(request):
     return saved_input(request, 'sipi.eye/1', EyeDocument)
 
 
+def dc_choice(request):
+    """The low-frequency handling a time-domain document (sipi.eye/1, sipi.tdr/1) would
+    best use for a saved network object, by the engine's own rules and without any
+    field solve: "given" when the data start at 0 Hz; "model" when every nested model
+    has a 0 Hz response (``sipi.model_dc.with_dc_sample`` accepts it); otherwise
+    "extrapolate", with the engine's reason for refusing "model"."""
+    from sipi.circuit_document import _GATED, _network_input
+    from sipi.model_dc import with_dc_sample, has_surface_conductor
+    if set(request) != {'action', 'network'} or not isinstance(request['network'], dict):
+        raise ValueError('A dc choice needs only the network object.')
+    network = request['network']
+    frequency = _network_input(network, admit=_GATED)[2]
+    surface = has_surface_conductor(network)
+    if frequency[0] == 0:
+        return dict(engine=engine_info(), dc='given', reason='data start at 0 Hz', refused=None, surface_conductor=surface)
+    try:
+        with_dc_sample(network, admit=_GATED)
+    except ValueError as error:
+        return dict(engine=engine_info(), dc='extrapolate', reason='no 0 Hz sample and no 0 Hz model', refused=str(error), surface_conductor=surface)
+    return dict(engine=engine_info(), dc='model', reason='every nested model has a 0 Hz response', refused=None, surface_conductor=surface)
+
+
 def pdn(request):
     """Saved power distribution network (sipi.pdn/1): document, run, open."""
     from sipi.pdn import PdnDocument
@@ -902,6 +924,8 @@ def execute(request, *, record_provider=None):
         return tdr(request)
     if action in ('pdn-document', 'pdn-run', 'pdn-open'):
         return pdn(request)
+    if action == 'dc-choice':
+        return dc_choice(request)
     if action == 'receipt-open':
         return receipt_open(request)
     if action == 'catalog':
