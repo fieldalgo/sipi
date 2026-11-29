@@ -853,9 +853,13 @@ export const PATTERNS = [
     'Data spacing 100.0 MHz up to 40.00 GHz: make the window at least 1/Δf = 10.00 ns, or the response wraps around (measured: a 60 Ω line with 100 MHz data read 1.09 Ω low with a 4 ns window and within 5e-6 Ω with 10 ns).'],
   [/^Saved sipi-tdr\.json\. It is larger than 256 KiB: run it with “(sipi run FILE --max-input-bytes \d+ --output result\.json)”\.$/,
     m => `sipi-tdr.json을 저장했습니다. 256 KiB보다 크므로 “${m[1]}”로 실행하세요.`, 'Saved sipi-tdr.json. It is larger than 256 KiB: run it with “sipi run FILE --max-input-bytes 8388608 --output result.json”.'],
-  [/^Loading the calculation engine: (reading the asset list|verifying files|starting Python|loading numerical packages|loading the SIPI engine|starting)(.*?)… (\d+) s$/,
-    (m, tr) => `계산 엔진을 불러오는 중: ${tr(m[1])}${m[2]}… ${m[3]}초`, 'Loading the calculation engine: verifying files 1.0 / 30.5 MB… 3 s'],
-  [/^Calculating… (\d+) s$/, m => `계산 중… ${m[1]}초`, 'Calculating… 4 s'],
+  [/^Loading the calculation engine: (reading the asset list|verifying files|starting Python|loading numerical packages|loading the SIPI engine|starting)(.*?)… (\d+) s((?: · expected .*)?)$/,
+    (m, tr) => `계산 엔진을 불러오는 중: ${tr(m[1])}${m[2]}… ${m[3]}초${expectKo(m[4])}`, 'Loading the calculation engine: verifying files 1.0 / 30.5 MB… 3 s · expected about 12 s, up to 28 s'],
+  [/^Calculating… (\d+) s((?: · expected .*)?)$/, m => `계산 중… ${m[1]}초${expectKo(m[2])}`, 'Calculating… 4 s · expected about 3.0 s, up to 7.0 s (estimate from the mesh size)'],
+  [/^Expected in this browser: about (\S+) s, up to (\S+) s( \(estimate from the mesh size\))?\.$/, m => `이 브라우저에서 예상: 약 ${m[1]}초, 최대 ${m[2]}초${m[3] ? '(메시 크기로 추정)' : ''}.`, 'Expected in this browser: about 22 s, up to 52 s.'],
+  [/^Refinement shift (\S+) Ω at (.+?) \(refined minus search mesh\); search residual (\S+) Ω\. A tolerance of at least residual \+ shift ≈ (\S+) Ω would accept this width\. The tolerance setting is not changed here\.$/,
+    m => `세분 차이 ${m[1]} Ω(${m[2]}에서 세분 메시 − 찾기 메시), 찾기 잔차 ${m[3]} Ω. 허용오차가 잔차 + 차이 ≈ ${m[4]} Ω 이상이면 이 선폭을 받아들입니다. 여기서는 허용오차 설정을 바꾸지 않습니다.`,
+    'Refinement shift 0.210 Ω at 0.2670 mm (refined minus search mesh); search residual 0.090 Ω. A tolerance of at least residual + shift ≈ 0.30 Ω would accept this width. The tolerance setting is not changed here.'],
   [/^Last calculation (finished|failed) in ([\d.]+) s\.$/, m => `마지막 계산이 ${m[2]}초 만에 ${m[1] === 'finished' ? '끝났습니다' : '실패했습니다'}.`, 'Last calculation finished in 2.1 s.'],
   [/^(.+) · (in this browser|on this computer)$/, m => `${m[1]} · ${m[2] === 'in this browser' ? '이 브라우저' : '이 컴퓨터'}`, 'SIPI 0.1 · engine abc1234 · in this browser'],
   [/^Results from (.+), calculated (in this browser|on this computer)\.$/, m => `${m[1]} 결과, ${m[2] === 'in this browser' ? '이 브라우저' : '이 컴퓨터'}에서 계산.`, 'Results from SIPI 0.1, engine abc1234, calculated in this browser.'],
@@ -934,6 +938,11 @@ export const PATTERNS = [
   [/^(.+) added to the cascade as network (\d+)\.$/, m => `${m[1]}을(를) 캐스케이드의 ${m[2]}번째 네트워크로 추가했습니다.`, 'thru.s4p added to the cascade as network 2.'],
 ];
 
+// The expected-time suffix of the status bar (numbers kept).
+function expectKo(suffix) {
+  const m = /^ · expected about (\S+) s, up to (\S+) s( \(estimate from the mesh size\))?$/.exec(suffix ?? '');
+  return m ? ` · 예상 약 ${m[1]}초, 최대 ${m[2]}초${m[3] ? '(메시 크기로 추정)' : ''}` : (suffix ?? '');
+}
 // An engine message the dictionary does not know: the original words, then a Korean note.
 export function engineNote(message) {
   const text = String(message ?? '').trim();
