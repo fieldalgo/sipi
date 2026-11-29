@@ -1,14 +1,15 @@
 import {LocalTransport} from './transport.js';
 import {BrowserTransport} from './browser-transport.js';
 import {EngineSession, constrainedDevice, currentDevice} from './jobs.js';
-import {mountPairPreview} from './pair-preview.js';
+import {mountPairPreview, requestFromState, editableState} from './pair-preview.js';
+import {openStore, emptyWorkspace, activeDesign, savedDesignIds, withDesign, withState, withLabel, withoutDesign, nextLabel, exportProject, importProject} from './workspace.js';
 
 const $ = id => document.getElementById(id);
 const runtime = document.documentElement.dataset.runtime === 'browser' ? 'browser' : 'local';
 const ROUTES = ['impedance', 'channel', 'eye', 'power'];
 const session = new EngineSession(runtime === 'browser' ? new BrowserTransport() : new LocalTransport(),
   {runtime, constrained: constrainedDevice(currentDevice()), onState: render});
-let ticker = null;
+let ticker = null, module = null, store = null, ws = null, dirty = false, saveTimer = null, opening = '';
 
 function routeOf(hash) {
   const name = /^#\/([a-z]+)/.exec(hash)?.[1];
@@ -54,6 +55,7 @@ function render(state) {
     : 'Calculations run on this computer through the local SIPI engine. Files stay on this device.';
   $('engine-load').hidden = runtime !== 'browser' || Boolean(id?.engine_commit) || state.phase !== 'idle';
   $('handoff').hidden = !state.handoff;
+  projectControls();
 }
 function download(name, text) {
   const url = URL.createObjectURL(new Blob([text], {type: 'application/json'}));
@@ -68,7 +70,8 @@ async function mountImpedance() {
     const main = page.querySelector('main');
     for (const link of main.querySelectorAll('a[href="./"]')) link.remove();
     section.replaceChildren(document.adoptNode(main));
-    mountPairPreview({transport: session, staleResults: true});
+    module = mountPairPreview({transport: session, staleResults: true, newDesignSchema: 'sipi.template-section/2', onEdit: edited});
+    await startWorkspace();
   } catch (error) {
     $('module-status').textContent = error.message; $('module-status').classList.add('error');
   }
@@ -86,6 +89,110 @@ $('handoff-save').addEventListener('click', async () => {
     download(file.name, file.text);
     $('handoff-status').textContent = `Saved ${file.name}. It holds the inputs and search settings, not a result.`;
   } catch (error) { $('handoff-status').textContent = error.message; }
+});
+
+// ---- Project workspace (browser storage; exported as an engine sipi.project/1 file) ----
+let firstState = null;
+async function startWorkspace() {
+  firstState = module.state();
+  store = await openStore();
+  try { ws = await store.load(); } catch { ws = null; }
+  if (ws) { module.load(activeDesign(ws).state); ws.active = activeDesign(ws).id; dirty = !ws.exported || ws.modified > ws.exported; }
+  else { ws = emptyWorkspace(firstState); ws.active = ws.designs[0].id; }
+  $('project-bar').hidden = false; projectControls();
+}
+function persist() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => store.save(ws).catch(error => { $('storage-note').textContent = `Not stored: ${error.message}`; }), 250);
+}
+function edited() {
+  if (!ws) return;
+  ws = withState(ws, ws.active, module.state()); dirty = true; projectControls(); persist();
+}
+function projectControls() {
+  if (!ws) return;
+  const busy = session.state.phase !== 'idle';
+  const current = activeDesign(ws), saved = savedDesignIds(ws);
+  $('project-title').value = ws.title; $('project-title').readOnly = Boolean(ws.project_text);
+  $('project-title').title = ws.project_text ? 'The title is fixed once the project file exists.' : '';
+  const select = $('design-select');
+  select.replaceChildren(...ws.designs.map(d => { const o = document.createElement('option'); o.value = d.id; o.textContent = d.label; return o; }));
+  select.value = current.id;
+  if (document.activeElement !== $('design-label')) $('design-label').value = current.label;
+  for (const id of ['design-select', 'design-label', 'design-copy', 'project-open', 'project-export', 'project-new']) $(id).disabled = busy;
+  $('design-delete').disabled = busy || ws.designs.length === 1 || saved.has(current.id);
+  $('design-delete').title = saved.has(current.id) ? 'This design is in the project file with its history and cannot be removed.' : '';
+  const note = !store?.persistent ? `${store?.reason ?? 'Browser storage is unavailable.'} Export the project to keep it.`
+    : dirty ? 'Stored in this browser only. Export the project to keep a file you can open in the desktop application.'
+    : ws.exported ? `Exported at ${new Date(ws.exported).toLocaleTimeString()}. Later edits stay in this browser until you export again.`
+    : opening ? `Opened from ${opening}.` : 'Stored in this browser only.';
+  $('storage-note').textContent = note;
+}
+function switchTo(id) {
+  ws = withState(ws, ws.active, module.state());
+  const target = ws.designs.find(d => d.id === id); if (!target) return;
+  module.load(target.state); ws = {...ws, active: id}; projectControls(); persist();
+}
+const engineRun = input => session.run(input);
+const documentFor = async (state, label) => (await engineRun(requestFromState({...state, label}, 'template-document'))).document_text;
+function unsavedWarning(action) {
+  return !dirty || confirm(`The current project has changes that are stored only in this browser and not exported. ${action} anyway?`);
+}
+$('design-select').addEventListener('change', () => { try { switchTo($('design-select').value); } catch (error) { $('storage-note').textContent = error.message; projectControls(); } });
+$('design-label').addEventListener('change', () => {
+  try { ws = withLabel(ws, ws.active, $('design-label').value); dirty = true; persist(); } catch (error) { $('storage-note').textContent = error.message; return; }
+  projectControls();
+});
+$('project-title').addEventListener('change', () => {
+  if (ws.project_text || !$('project-title').value.trim()) { projectControls(); return; }
+  ws = {...ws, title: $('project-title').value, modified: Date.now()}; dirty = true; persist(); projectControls();
+});
+$('design-copy').addEventListener('click', () => {
+  ws = withState(ws, ws.active, module.state());
+  const state = module.state();
+  ws = withDesign(ws, nextLabel(ws), state); dirty = true; module.load(state); persist(); projectControls();
+});
+$('design-delete').addEventListener('click', () => {
+  const current = activeDesign(ws);
+  if (!confirm(`Delete “${current.label}” from this browser? It is not in an exported file.`)) return;
+  try { ws = withoutDesign(ws, current.id); module.load(activeDesign(ws).state); dirty = true; persist(); } catch (error) { $('storage-note').textContent = error.message; return; }
+  projectControls();
+});
+$('project-new').addEventListener('click', () => {
+  if (!unsavedWarning('Start a new project')) return;
+  ws = emptyWorkspace(firstState); ws.active = ws.designs[0].id; opening = ''; dirty = false;
+  module.load(firstState); persist(); projectControls();
+});
+$('project-export').addEventListener('click', async () => {
+  ws = withState(ws, ws.active, module.state());
+  $('storage-note').textContent = 'Preparing the project file…';
+  try {
+    const text = await exportProject(ws, engineRun, documentFor);
+    ws = {...ws, project_text: text, exported: Date.now()}; dirty = false;
+    download('sipi-project.json', text); await store.save(ws).catch(() => {});
+  } catch (error) { $('storage-note').textContent = `Not exported: ${error.message}`; return; }
+  projectControls();
+});
+$('project-open').addEventListener('click', () => $('project-file').click());
+$('project-file').addEventListener('change', async () => {
+  const file = $('project-file').files[0]; $('project-file').value = ''; if (!file) return;
+  try {
+    if (file.size > 200 * 1024) throw new Error('Files must be at most 200 KiB.');
+    const text = await file.text(); let schema;
+    try { schema = JSON.parse(text)?.schema; } catch { throw new Error('This file is not JSON.'); }
+    if (schema === 'sipi.project/1') {
+      if (!unsavedWarning('Open another project')) return;
+      $('storage-note').textContent = 'Checking the project…';
+      const next = await importProject(text, engineRun, editableState);
+      ws = next; opening = file.name; dirty = false; module.load(activeDesign(ws).state);
+    } else if (schema === 'sipi.template-section/1' || schema === 'sipi.template-section/2') {
+      const state = editableState(await engineRun({action: 'template-open', text}), file.name);
+      ws = withState(ws, ws.active, module.state());
+      ws = withDesign(ws, file.name.replace(/\.json$/i, '').slice(0, 512) || nextLabel(ws), state); dirty = true; module.load(state);
+    } else throw new Error('Open a sipi.project/1 project or a sipi.template-section/1 or /2 design. Other inputs open in the full workbench.');
+    persist();
+  } catch (error) { projectControls(); $('storage-note').textContent = `Not opened: ${error.message} The current project is unchanged.`; return; }
+  projectControls();
 });
 addEventListener('hashchange', show);
 addEventListener('pagehide', () => { session.close().catch(() => {}); });

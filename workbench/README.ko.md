@@ -269,6 +269,10 @@ gap과 접지 폭은 기존 고정 nominal 메시 정책으로 표본 계산할 
 원래 템플릿 인수와 확정 기하·메시를 함께 보존합니다. 열 때 현재 엔진으로 같은
 기하가 재생성되는지 확인하며, 불일치하거나 지원하지 않는 파일은 현재 설계를
 바꾸지 않고 거부합니다.
+새 설계는 버전 1로 저장합니다. **Open design**은 `sipi.template-section/2`(v2 상자,
+확정한 상자 크기를 parameters에 기록)도 열며, **Save editable design**은 프로젝트 안에서도
+다시 버전 2로 저장합니다. 이 페이지는 자동 상자를 v1 규칙으로 만들므로 버전 2 설계는
+상자 폭과 공기 높이를 명시해야 저장할 수 있습니다.
 
 폼은 microstrip, stripline, offset stripline, coupled microstrip, coupled stripline, grounded coplanar,
 coupled grounded coplanar, planar coated microstrip, planar coated pair, coated grounded coplanar, coupled coated grounded coplanar, unbacked coplanar, coupled unbacked coplanar, coated unbacked coplanar(single/pair), normal-film microstrip(single/pair), normal-film grounded coplanar(single/pair), normal-film unbacked coplanar(single/pair), coplanar stripline(single/pair), broadside stripline, two-dielectric stripline(single/pair), two-dielectric coplanar stripline(single/pair), unequal surface/buried pair 48종입니다. 추가 12종은 비대칭 적층·coplanar·코팅 쌍 11종과 3유전체 broadside 쌍입니다. 다른 해석 문서는 **Saved analysis**를 이용합니다.
