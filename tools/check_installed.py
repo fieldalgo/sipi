@@ -50,8 +50,9 @@ def main():
                                        ('numpy', 'scipy', 'shapely', 'scikit-rf', 'scikit-fem')}
             for name in ('tests', 'integration'):
                 shutil.copytree(root / name, outside / name)
-            # tests/docs runs the README and docs/ examples against the installed wheels.
+            # tests/docs runs the README, docs/ and examples/ code against the installed wheels.
             shutil.copytree(root / 'docs', outside / 'docs')
+            shutil.copytree(root / 'examples', outside / 'examples')
             shutil.copy2(root / 'README.md', outside / 'README.md')
             shutil.copy2(root / 'pyproject.toml', outside / 'pyproject.toml')
             partition_args = []
