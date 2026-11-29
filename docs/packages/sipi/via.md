@@ -86,6 +86,25 @@ reverses the two ports exactly.
 energy capacitance, loss tangents) for a given wall, and
 `ground_ring_equivalent_radius(drill_diameter, ring)` exposes step 1.
 
+## Pads and antipads
+
+Pads (signal discs of the given diameter on their layer) and antipads (the
+hole in each grounded plane) enter the axisymmetric solve as exact geometry.
+Their effect is reported per section as the **excess capacitance**,
+`ViaCapacitance.excess` and `ViaSection.excess_capacitance`
+(`excess_capacitance_f` in the record): the section's capacitance minus the
+uniform coaxial value `2π ε0 εr h / ln(r_eq/a)` of its own dielectric
+(`ViaCapacitance.coaxial`). Barrel ends and the backdrill hole contribute to
+it as well. A section far from pads and planes has no excess (within 0.1 %).
+
+Checks: growing a 1.2 mm pad to 1.6 mm over a plane 50 µm away (εr = 4)
+raises the excess by 1.060 times the parallel-plate value `ε π (ρ2² − ρ1²)/h`,
+and by 1.032 times at 25 µm; the difference halves with `h`, as the field
+above the pad should, and extrapolates to 1.004. Widening the antipad
+underneath from 0.6 to 0.9 mm removes 0.80 of the plate term: the larger hole
+perimeter adds edge fringing. In the four-layer reference case the excess changes by
+0.3 % between refinements 0 and 1.
+
 ## Upper frequency and rejected inputs
 
 `frequency_limit()` returns `f_max` and its basis; `analyze` and `ViaDocument`
@@ -147,5 +166,7 @@ frequencies above `f_max` are rejected. Results are not stored;
 Not modelled: metal thickness, conductor loss, trace-to-pad transitions,
 non-functional pads on ground vias, plane-pair resonances (rejected or
 excluded by `f_max`), and power planes at a potential other than ground.
+
+A coupled pair of signal vias is modelled by [`DifferentialVia`](via_pair.md).
 
 [한국어](../../locales/ko/pages/packages/sipi/via.md)
