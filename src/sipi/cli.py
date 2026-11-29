@@ -22,7 +22,7 @@ def _input_limit(value):
     return number
 
 
-def _read_input(path, limit):
+def _read_bytes(path, limit):
     if path == '-':
         data = sys.stdin.buffer.read(limit + 1)
     else:
@@ -30,11 +30,15 @@ def _read_input(path, limit):
             data = stream.read(limit + 1)
     if len(data) > limit:
         raise ValueError('saved input exceeds max_input_bytes')
-    return data.decode('utf-8')
+    return data
+
+
+def _read_input(path, limit):
+    return _read_bytes(path, limit).decode('utf-8')
 
 
 def _write_output(path, text):
-    data = text.encode('utf-8')
+    data = text if isinstance(text, bytes) else text.encode('utf-8')
     if path == '-':
         sys.stdout.buffer.write(data)
         sys.stdout.buffer.flush()
@@ -87,18 +91,25 @@ def _parser():
         if name == 'run':
             command.add_argument('--max-evaluations', type=int, default=128)
             command.add_argument('--diagnostic', action='append', default=[], choices=['characteristic', 'modes'])
-    table = subcommands.add_parser('table', help='Exchange stackup inputs and result tables as CSV.')
+    table = subcommands.add_parser('table', help='Exchange stackup inputs and result tables as CSV or .xlsx.')
     actions = table.add_subparsers(dest='table_command', required=True)
     for name, help_text, source in [
-            ('import', 'Read a stackup CSV table and write the canonical input JSON.', 'Stackup CSV path'),
-            ('export', 'Write a stackup CSV table for a saved input JSON.', 'Input JSON path'),
-            ('results', 'Write result CSV tables from a run receipt.', 'Receipt JSON path')]:
+            ('import', 'Read a stackup CSV or .xlsx table and write the canonical input JSON.', 'Stackup CSV/.xlsx path'),
+            ('export', 'Write a stackup CSV or .xlsx table for a saved input JSON.', 'Input JSON path'),
+            ('results', 'Write result CSV or .xlsx tables from a run receipt.', 'Receipt JSON path'),
+            ('ipc2581', 'Write a stackup table draft from an IPC-2581 stackup.', 'IPC-2581 XML path')]:
         command = actions.add_parser(name, help=help_text)
-        command.add_argument('input', help=source + ', or - for UTF-8 standard input.')
-        command.add_argument('--output', default='-', help='New output path, or - for UTF-8 standard output; existing paths are never overwritten.')
+        command.add_argument('input', help=source + ', or - for standard input.')
+        command.add_argument('--output', default='-', help='New output path, or - for standard output; existing paths are never overwritten.')
         command.add_argument('--max-input-bytes', type=_input_limit, default=262144)
+        command.add_argument('--format', default='auto', choices=['auto', 'csv', 'xlsx'],
+            help='Table format; auto uses the .xlsx suffix of the table path (input for import, output otherwise). '
+                 '.xlsx needs the optional extra sipi[xlsx].')
         if name != 'import':
             command.add_argument('--bom', action='store_true', help='Start the CSV with a UTF-8 byte order mark for spreadsheet programs.')
+        if name == 'ipc2581':
+            command.add_argument('--stackup', help='Stackup name when the file has several.')
+            command.add_argument('--length-unit', default='um', choices=['m', 'mm', 'um', 'mil', 'in'])
         if name == 'export':
             command.add_argument('--length-unit', default='m', choices=['m', 'mm', 'um', 'mil', 'in'])
             command.add_argument('--frequency-unit', default='Hz', choices=['Hz', 'kHz', 'MHz', 'GHz'])
@@ -134,15 +145,35 @@ def _launch_gui(args):
     return 0
 
 
-def _table(args, text):
+def _table(args, data):
     from . import table_exchange
+    path = args.input if args.table_command == 'import' else args.output
+    xlsx = args.format == 'xlsx' or (args.format == 'auto' and path.lower().endswith('.xlsx'))
     if args.table_command == 'import':
-        return table_exchange.stackup_table_to_json(text) + '\n'
+        if xlsx:
+            from .stackup_formats import stackup_xlsx_to_json
+            return stackup_xlsx_to_json(data) + '\n'
+        return table_exchange.stackup_table_to_json(data.decode('utf-8')) + '\n'
+    if xlsx and getattr(args, 'bom', False):
+        raise ValueError('--bom applies to CSV output only')
     if args.table_command == 'export':
-        output = table_exchange.json_to_stackup_table(text, length_unit=args.length_unit,
+        output = table_exchange.json_to_stackup_table(data.decode('utf-8'), length_unit=args.length_unit,
             frequency_unit=args.frequency_unit, layer_order=args.layer_order)
+    elif args.table_command == 'results':
+        if xlsx and args.section:
+            raise ValueError('--section writes one plain CSV table; omit it for .xlsx output')
+        output = table_exchange.receipt_to_result_table(data.decode('utf-8'), section=args.section)
     else:
-        output = table_exchange.receipt_to_result_table(text, section=args.section)
+        from .stackup_formats import read_ipc2581_stackup
+        stackup = read_ipc2581_stackup(data, stackup=args.stackup)
+        for item in stackup.unsupported:
+            print('sipi: ipc2581: not used: ' + item, file=sys.stderr)
+        for item in stackup.missing:
+            print('sipi: ipc2581: missing: ' + item, file=sys.stderr)
+        output = stackup.to_table(length_unit=args.length_unit)
+    if xlsx:
+        from .stackup_formats import table_to_xlsx
+        return table_to_xlsx(output)
     return ('\ufeff' if args.bom else '') + output
 
 
@@ -156,18 +187,19 @@ def main(argv=None):
             print('sipi: output already exists; choose a new path.', file=sys.stderr)
             return 3
         try:
-            text = _read_input(args.input, args.max_input_bytes)
             if args.command == 'table':
-                output, status = _table(args, text), 0
+                output, status = _table(args, _read_bytes(args.input, args.max_input_bytes)), 0
             elif args.command == 'validate':
+                text = _read_input(args.input, args.max_input_bytes)
                 from .execution import normalize_saved
                 output = normalize_saved(text, max_input_bytes=args.max_input_bytes) + '\n'
                 status = 0
             else:
+                text = _read_input(args.input, args.max_input_bytes)
                 from .execution_request import SavedExecutionRequest
                 request = SavedExecutionRequest(text, max_input_bytes=args.max_input_bytes,
                     max_evaluations=args.max_evaluations, diagnostics=args.diagnostic)
-        except (OSError, ValueError, TypeError) as exc:
+        except (OSError, ValueError, TypeError, ImportError) as exc:
             print('sipi: input: ' + str(exc), file=sys.stderr)
             return 2
         if args.command == 'run':

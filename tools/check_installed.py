@@ -47,7 +47,7 @@ def main():
             outcome['artifacts'] = json.loads(checked.stdout)
             outcome['phase'] = 'reference-audit'
             outcome['dependencies'] = {name: metadata.version(name) for name in
-                                       ('numpy', 'scipy', 'shapely', 'scikit-rf', 'scikit-fem')}
+                                       ('numpy', 'scipy', 'shapely', 'scikit-rf', 'scikit-fem', 'openpyxl')}
             for name in ('tests', 'integration'):
                 shutil.copytree(root / name, outside / name)
             # tests/docs runs the README, docs/ and examples/ code against the installed wheels.

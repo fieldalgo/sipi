@@ -132,6 +132,8 @@ Version ranges are the package requirements; the exact CI versions are pinned in
 | `uvicorn` | `simcase[studio]` (`>=0.20`) | BSD-3-Clause |
 | `starlette`, `idna` | fastapi | BSD-3-Clause |
 | `click` | uvicorn | BSD-3-Clause |
+| `openpyxl` | `sipi[xlsx]` (`==3.1.5`), also `sipi[test]` | MIT | Only for `.xlsx` stackup/result tables; pure Python `py2.py3-none-any` wheel (251 KB). Imported lazily; without it `.xlsx` use fails with an install hint and CSV is unaffected |
+| `et-xmlfile` | openpyxl (2.0.0) | MIT | Pure Python (18 KB); also ships `LICENCE.python` for Python standard-library code it includes (PSF license, permissive) |
 | `pydantic`, `pydantic-core`, `annotated-types`, `annotated-doc`, `typing-inspection`, `anyio`, `h11` | fastapi, uvicorn | MIT |
 | `typing-extensions` | fastapi, pydantic | PSF-2.0 |
 | `opentelemetry-api` | fastapi | Apache-2.0 |
