@@ -473,6 +473,11 @@ class CrossSection:
         the validation cases; that is a sensitivity, not the error. Against
         independent references the default Z0 was 0.13-0.52 % low, about
         1.4-1.8 times the default/refined difference (docs: default-mesh).
+        Across the templates an independent comparison found the default
+        always low: zero-thickness conductors about 0.1-0.53 %, 35 micrometre
+        traces 0.12-0.24 %. corner_size = edge_size / 4 (the resolved edge_size)
+        gave -0.06 to -0.22 % for a median 1.27 times the nodes and 1.6
+        times the run time; it is an option, not the default.
         Halve edge_size, grade and far_size together to check convergence.
         """
         edge_size_given = edge_size is not None

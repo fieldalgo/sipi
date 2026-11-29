@@ -30,6 +30,13 @@ same target function. Geometry, materials, mesher ordering and boundary
 labels are unchanged. To refine all length scales, halve `corner_size`
 together with `edge_size`, `far_size` and `grade`; retain `min_angle`.
 
+For the default mesh, `corner_size = mesh_settings()["edge_size"] / 4` is the
+measured option for conductor ends: in an independent comparison over the
+templates it reduced the always-low default error (zero thickness about
+−0.1 to −0.53 %, 35 µm −0.12 to −0.24 %) to −0.06 to −0.22 %, for a median
+1.27 times the nodes and 1.6 times the run time. It is not the default; see
+[default mesh](default-mesh.md).
+
 Use the separate [saved corner section](corner_document.md) to retain this
 control with an original geometry snapshot. Existing cross-section versions
 1–3 reject the key, as do their saved study and goal paths. Do not insert it
