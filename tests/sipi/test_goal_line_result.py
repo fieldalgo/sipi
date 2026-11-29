@@ -77,7 +77,9 @@ def test_requested_snapshot_matches_selection_without_extra_solves(
     selected_index = dict(lower=1, upper=2, interior=3, tie=1)[selection]
     assert type(result) is sipi.ImpedanceDesign
     assert [f.name for f in fields(result)] == ['parameter', 'target', 'impedance',
-        'refined_impedance', 'quantity', 'document', 'history', 'material_evaluation_json']
+        'refined_impedance', 'quantity', 'document', 'history', 'material_evaluation_json',
+        'basis', 'search_parameter']
+    assert result.basis is None and result.search_parameter is None
     assert result.parameter == width
     assert len(calls) == len(result.history) == (4 if selection == 'interior' else 3)
     assert result.history[-1].stage == 'refinement'
