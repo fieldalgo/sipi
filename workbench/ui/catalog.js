@@ -161,7 +161,7 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
         <label>Target · Ω<input id="cat-target" type="number" value="100" min="0.01" step="any" required></label>
         <label>Minimum<input id="cat-lower" type="number" value="0.1" step="any" required></label>
         <label>Maximum<input id="cat-upper" type="number" value="0.6" step="any" required></label>
-        <label>Tolerance · Ω<input id="cat-tolerance" type="number" value="0.1" min="0.001" step="any" required></label></div>
+        <label>Tolerance · Ω<input id="cat-tolerance" type="number" value="0.5" min="0.001" step="any" required></label></div>
         <button id="cat-search-run" class="primary" type="submit">Find value</button></form>
       <p class="hint">The engine searches with this template's reviewed mesh policy; the initial and a separately refined result must both meet the tolerance. Bounds must bracket the target.</p>
       <div id="cat-search-result" hidden><p id="cat-search-summary"></p><p id="cat-search-advice" class="hint" hidden></p><button id="cat-search-apply" type="button">Use this value</button>
