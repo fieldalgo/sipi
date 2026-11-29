@@ -162,6 +162,11 @@ def documents():
         'far': dict(kind='norton', source_current=0., admittance=0.)}))
     base.append(NetworkBandDocument(source(),limits=[dict(name='through',input_port='near',output_port='far',
         frequency_hz=[0,1e9],minimum=0,maximum=None)]))
+    from sipi.network_comparison import NetworkComparisonDocument
+    base.append(NetworkComparisonDocument(source(), source(), provenance=dict(label='synthetic'),
+        ports=[dict(measured='near', model='near'), dict(measured='far', model='far')],
+        reference=dict(kind='require-equal'), frequency=dict(grid='model', interpolation='none', outside='reject'),
+        quantities=[dict(name='through', kind='complex', output_port='far', input_port='near', limit=0.)]))
     from sipi.length_design import LineLengthDesignDocument
     base.append(LineLengthDesignDocument(dict(kind='rlgc',frequency_hz=[0,1e9],R=[[10]],L=[[2.5e-7]],
         G=[[.004]],C=[[1e-10]],length_m=0,reference_ohms=50,names=['s']),bounds=[0,10],
