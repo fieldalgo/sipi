@@ -30,6 +30,7 @@ of the experimental function each field becomes.
 | `link` | `drive`, `observe` | real EMF and voltage weights by port name | `drive`, `observe` |
 | | `terminations_ohms` | every port, finite passive [ohm]; also the source impedance | `terminations` |
 | | `aggressors` | `[{"name", "drive", "pattern", "offset_ui", "swing_v"}]`; offset a whole number of samples | `Aggressor(pulse, bits, offset, swing_v/2)` |
+| | aggressor `bit_rate_bps` | optional, absent unless used: the aggressor's own rate; it then runs asynchronously from `offset_ui` (any real, victim UI), on a grid with the victim's samples per UI and the same window and pre-window duration | `AsyncAggressor` |
 | `tx` | `model` | `"builtin"` | |
 | | `rise` | `{"kind": "gaussian", "t20_80_s"}` [s] | `gaussian_limit(f, t20_80)` |
 | | `ffe` | `null` or `{"taps": [...], "main"}` (1..64 taps) | `tx_ffe` |

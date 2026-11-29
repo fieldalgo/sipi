@@ -124,6 +124,16 @@ channel), growing linearly with RJ; an independent prototype reported
   the same grid, for example from `terminated_transfer` with the aggressor's
   drive), its own repeating bits aligned bit for bit, and a whole-sample edge
   offset.
+- `AsyncAggressor(pulse, bits, start=0., amplitude=1.)` is an aggressor at
+  its own bit rate: its pulse is on its own `TimeGrid`. The statistical eye
+  treats its phase as uniform: the aggressor's samples split into one cursor
+  set per sample in its UI, and its ISI distribution is the average over
+  those sets, the same at every victim phase. The worst case adds the largest
+  set's absolute sum at every phase. The bit eye runs its bits freely from
+  `start` [s] and evaluates its exactly superposed waveform at the victim
+  sample times by linear interpolation; the interpolation error is second
+  order in the aggressor's samples per UI (3.5e-3, 9.0e-4, 2.3e-4 at 8, 16,
+  32 for a 0.2 V aggressor).
 
 ## Limits and budget
 
@@ -189,6 +199,9 @@ implementation with margin.
 | Exact edge jitter, RJ 0.02 UI | closed-form Gaussian steps | 3.3e-14 | 1e-12 |
 | Constant edge jitter 2 samples | 2-sample shift | 2.4e-15 | 1e-13 |
 | Linear vs exact edge jitter, RJ 0.005-0.05 UI | ratio bands | 1.7-16.6 % | per-RJ bands |
+| Async aggressor bit eye, rate 0.77 and 1.31 | closed-form Gaussian boxes at victim times | 5.2e-11, 4.3e-13 | 1e-9 |
+| Async statistical eye | enumeration averaged over aggressor phases | 0.0046 in log10 BER | 0.01 |
+| Async worst case | 2 x largest phase-set absolute sum | 1e-14 relative | 1e-14 |
 
 An independent prototype measured 0.9657 vs 0.9658 UI for the RC width,
 0.004 for the enumeration comparison and 36 MB streamed against 1.8 GB

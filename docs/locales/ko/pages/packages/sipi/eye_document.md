@@ -26,6 +26,7 @@
 | `link` | `drive`, `observe` | 포트 이름별 실수 기전력·전압 가중치 | `drive`, `observe` |
 | | `terminations_ohms` | 모든 포트, 유한 수동[ohm], 소스 임피던스이기도 함 | `terminations` |
 | | `aggressors` | `[{"name", "drive", "pattern", "offset_ui", "swing_v"}]`, offset은 정수 표본 | `Aggressor(pulse, bits, offset, swing_v/2)` |
+| | 공격자 `bit_rate_bps` | 선택, 쓸 때만 존재: 공격자 자체 비트율. 그러면 `offset_ui`(임의 실수, 희생 UI)부터 비동기로 흐르며, 희생과 같은 UI당 표본 수와 같은 창·앞 창 시간의 격자를 씁니다 | `AsyncAggressor` |
 | `tx` | `model` | `"builtin"` | |
 | | `rise` | `{"kind": "gaussian", "t20_80_s"}`[s] | `gaussian_limit(f, t20_80)` |
 | | `ffe` | `null` 또는 `{"taps": [...], "main"}`(탭 1..64) | `tx_ffe` |
