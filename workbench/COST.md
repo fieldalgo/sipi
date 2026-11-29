@@ -50,27 +50,83 @@ tolerance. The engine message is shown as written, and under it the app reads th
 engine's own search history and states, in the interface language:
 
 > Refinement shift 0.210 Ω at 0.2670 mm (refined minus search mesh); search residual
-> 0.030 Ω. This template searches to the full tolerance, so no tolerance guarantees the
-> refined check; for reference, residual + shift ≈ 0.24 Ω would have accepted this
-> width. The shift can differ at another width. The tolerance setting is not changed
-> here.
+> 0.030 Ω. The search stops at half the tolerance, so a tolerance of at least 2 × shift
+> ≈ 0.42 Ω guarantees the refined check at this shift. The shift can differ at another
+> width. The tolerance setting is not changed here.
 
 The search stops within its search tolerance on the search mesh and the refined check
 needs the tolerance, so the check is certain to pass when |shift| ≤ tolerance − search
-tolerance. The tolerance line therefore depends on the template:
+tolerance. The tolerance line therefore depends on the search tolerance of the request:
 
-| Search tolerance | Templates | Line shown |
+| Search tolerance | When | Line shown |
 | --- | --- | --- |
-| tolerance / 2 | every unequal pair and the coplanar striplines | a tolerance ≥ 2 × \|shift\| guarantees the check at this shift |
-| an explicit value below the tolerance (saved inputs) | any | a tolerance ≥ search tolerance + \|shift\| guarantees it |
-| the tolerance | all other templates | no tolerance guarantees it; residual + \|shift\| is a reference value only |
+| tolerance / 2 | every new search (the request names no search tolerance) | a tolerance ≥ 2 × \|shift\| guarantees the check at this shift |
+| a saved value below the tolerance | a reopened design | a tolerance ≥ search tolerance + \|shift\| guarantees it |
+| a saved value equal to the tolerance | a design saved before the half-tolerance rule | no tolerance guarantees it; residual + \|shift\| is a reference value only |
 
 The shift is the one measured at the width the search found; at another width it can
 differ. A separate pre-check before the search was measured and not adopted: it made
 successful searches 43–53 % slower.
 
-No calculation is added and the saved receipt is unchanged. The default tolerance
-(0.1 Ω), the search tolerance and the search mesh policy are not changed.
+The advice adds no calculation and the saved receipt is unchanged.
+
+## Width-search defaults
+
+New width searches from the guided forms and the catalog use these defaults. The
+engine's own defaults, the final acceptance rule (the refined result within the
+tolerance) and saved documents are not changed: a saved design names its mesh and its
+search tolerance, and a reopened one keeps both and its tolerance
+(`test_saved_controls.py` reopens the designs the earlier adapter wrote and gets the
+same text and request identity).
+
+- **Tolerance 0.5 Ω** (was 0.1 Ω). The value in the form can be edited as before.
+- **Search tolerance = tolerance / 2 for every template** (before, only the unequal
+  pairs and the coplanar striplines; the others searched to the full tolerance, which
+  leaves no room for the refinement shift).
+- **A coarser search mesh for five templates**: `grounded_coplanar`,
+  `layered_grounded_coplanar`, `coupled_layered_grounded_coplanar`,
+  `asymmetric_coupled_coated_grounded_coplanar` and
+  `asymmetric_coupled_coated_unbacked_coplanar` use twice the edge size and twice the
+  far size of the earlier search mesh.
+
+**Why 0.5 Ω.** The refined check passes for certain when the refinement shift is at
+most tolerance − search tolerance, which is tolerance / 2 with the rule above.
+`tools/width_search/results/drift.json` records the shift of the 48 form templates at
+the catalog starting values. At the starting width (0.3 mm) it is 0.012–0.391 Ω on the
+43 templates whose refined solve completed. 9 of the 43 are within 0.05 Ω (half of the
+earlier 0.1 Ω) and 38 are within 0.25 Ω (half of 0.5 Ω). The five above 0.25 Ω
+(`unbacked_coplanar`, `asymmetric_coupled_unbacked_coplanar`,
+`coupled_grounded_coplanar`, `coupled_conformal_coated_unbacked_coplanar`,
+`coupled_unbacked_coplanar`, 0.251–0.391 Ω) can still miss at 0.5 Ω; the advice line
+then states the tolerance their shift needs. In the full searches of the
+[web cost table](../docs/packages/sipi/web_cost.md), run with the earlier search rule, 25
+of the 26 searches that missed their refined check at 0.1 Ω succeeded at 0.5 Ω. The
+shift grows toward narrow traces: at
+0.1 mm it is 0.035–0.734 Ω and 21 of 43 are within 0.25 Ω; at 0.6 mm 40 of 41 are.
+
+**Why the coarser search mesh.** For the five templates above, the refined check of
+the earlier search mesh exceeded the 300,000-point limit at 0.1, 0.3 and 0.6 mm, so
+every search failed. With the candidate recorded as "far x2, edge x2" in
+`tools/width_search/results/meshes.json` the refined mesh has at most 233,800–282,309
+points and the shift at 0.3 mm is 0.044–0.177 Ω. One case stays over the limit:
+`coupled_layered_grounded_coplanar` at 0.6 mm. `coated_microstrip` and
+`coupled_coated_unbacked_coplanar` reach the limit only at 0.6 mm and keep their search
+mesh. A coarser search mesh also makes the refined check coarser (it halves the search
+mesh), so for these five templates the accepted result is checked on a mesh with the edge
+and far size of the earlier search mesh and half its grade.
+
+Full searches with the new defaults were run natively for six templates (catalog
+starting values, bounds 0.1–0.6 mm, 0.5 Ω, one core, other jobs running). The five
+templates above, each with the default-mesh impedance at 0.3 mm as the target, all
+complete: 8 evaluations, the search within 0.11–0.23 Ω and the refined check within
+0.0002–0.146 Ω of the target, 149–224 s. `coupled_microstrip` at 100 Ω completes in 11
+evaluations (search 100.069 Ω, refined 100.123 Ω, 143 s); with the earlier defaults the
+same request missed its refined check by 0.023 Ω.
+
+Not measured: full width searches of the other templates with the new defaults (the
+shift figures above are single solves at three widths), searches in the browser, and
+the validated catalog templates of [CATALOG_TOOLS.md](CATALOG_TOOLS.md) under the new
+rule.
 
 ## Wide lines
 
