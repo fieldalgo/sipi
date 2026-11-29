@@ -9,7 +9,7 @@ import {STRINGS, PATTERNS, translate, preferredLanguage, engineNote, LANGUAGES} 
 const ui = name => readFile(new URL(`../ui/${name}`, import.meta.url), 'utf8');
 const HANGUL = /[가-힣]/;
 // Identifiers, units and names that read the same in both languages.
-const SAME = new Set(['SIPI', 'SIPI · FieldAlgo', 'by FieldAlgo', 'FieldAlgo / SIPI', 'Pyodide', 'mm', 'Hammerstad · RMS', 'NEXT / FEXT', 'p1, p2, …', 'εr', 'tan δ', 'RMS Δ', 'GHz', 'PRBS', 'V/V', 'log10 BER']);
+const SAME = new Set(['SIPI', 'SIPI · FieldAlgo', 'by FieldAlgo', 'FieldAlgo / SIPI', 'Pyodide', 'mm', 'Hammerstad · RMS', 'NEXT / FEXT', 'p1, p2, …', 'εr', 'tan δ', 'RMS Δ', 'GHz', 'PRBS', 'V/V', 'log10 BER', 'ρ', 'ρ(t)']);
 
 test('both languages have every key', () => {
   assert.deepEqual(LANGUAGES, ['en', 'ko']);
@@ -133,7 +133,7 @@ test('every text of sipi.html and the impedance form page has an entry', async (
 
 test('every interface message of the module scripts has an entry', async () => {
   const missing = [];
-  for (const file of ['shell.js', 'pair-preview.js', 'catalog.js', 'channel.js', 'comparison.js', 'eye.js', 'jobs.js', 'workspace.js']) {
+  for (const file of ['shell.js', 'pair-preview.js', 'catalog.js', 'channel.js', 'comparison.js', 'eye.js', 'tdr.js', 'jobs.js', 'workspace.js']) {
     for (const literal of literals(await ui(file))) {
       const texts = literal.includes('<') && /<\/?[a-z]/.test(literal) ? htmlTexts(literal.replace(/\u0000/g, '')) : [literal];
       for (const text of texts) {
