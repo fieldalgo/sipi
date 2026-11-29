@@ -1,3 +1,4 @@
+import {dcNoteKind, DC_GUIDANCE} from './dc.js';
 import {refinementAdvice, adviceText} from './search-advice.js';
 import {LocalTransport} from './transport.js';
 import {BrowserTransport} from './browser-transport.js';
@@ -87,6 +88,7 @@ function invalidate() {
 // Conductor loss depends on the geometry and on its own copper and frequency
 // inputs; it is cleared with every geometry edit and on its own input edits.
 function clearLoss() {
+  $('loss-guidance').hidden = true;
   if (staleMode && latestLoss) setStale('loss-result', true); else $('loss-result').hidden = true;
   latestLoss = null;
   status('Set the copper and frequencies, then calculate conductor loss.', false, 'loss');
@@ -124,7 +126,9 @@ function modeColumns(modes, f) {
 const dbPerNeper = 20 / Math.LN10;
 function showLoss(record) {
   const result = record.result.execution.result, modes = result.diagnostics?.modes;
-  if (record.result.execution.status !== 'complete' || modes?.status !== 'complete') throw new Error('The engine did not complete the line and its modes diagnostic.');
+  // A failed run keeps the engine's own message (for example a width the fast loss path refuses).
+  if (record.result.execution.status !== 'complete') throw new Error(record.result.execution.error?.message ?? 'The engine did not complete the line and its modes diagnostic.');
+  if (modes?.status !== 'complete') throw new Error('The engine did not complete the line and its modes diagnostic.');
   const rows = result.frequency_hz.map((f, i) => {
     const {differential, common} = modeColumns(modes, i), R = result.R_ohm_per_m[i];
     const values = [f / 1e9, (R[0][0] + R[1][1]) / 2, R[0][1], modes.alpha_conductor[i][differential] * dbPerNeper,
@@ -168,6 +172,8 @@ async function runLoss() {
   } catch (error) {
     if (version !== generation) return;
     clearLoss(); status(error.message, true, 'loss');
+    const wide = dcNoteKind(error.message) === 'wide-line';
+    $('loss-guidance').hidden = !wide; $('loss-guidance').textContent = wide ? DC_GUIDANCE['wide-line'] : '';
   } finally { clearInterval(lossTimer); lossTimer = null; if (version === generation) lock(false); }
 }
 function showRangeFailure(error, request) {
