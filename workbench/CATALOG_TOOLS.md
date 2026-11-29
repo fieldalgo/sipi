@@ -163,6 +163,12 @@ widths stay under 300,000 points):
   because their searches stopped at +0.061 and −0.071 Ω. The catalog template using this
   policy passed both inputs, whose widths (0.395 and 0.328 mm) are above that range; its
   narrow-width searches were not measured. Not changed here.
+- Worse, form test: `test_coated_unbacked_forms.py::test_automatic_width_goal_against_independent_free_space_reference[coupled_coated_unbacked_coplanar]`
+  passes with the five-template adapter and fails with seven: its search (0.4–0.6 mm,
+  1 Ω tolerance) meets the target, but the refined impedance is no longer closer to the
+  independent free-space reference than the search value (reference 181.051 Ω, search
+  181.141 Ω, refined 181.545 Ω). The test's expected document mesh was updated to the
+  coarser mesh; this reference assertion was left unchanged and fails.
 
 ## Earlier criteria (0.1 Ω, before the web defaults)
 
