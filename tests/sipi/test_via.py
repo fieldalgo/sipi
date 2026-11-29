@@ -260,6 +260,26 @@ def test_stub_lowers_transmission_towards_its_quarter_wave(stub):
     assert np.all(np.diff(s21) < 0)
 
 
+def test_end_capacitance_is_an_exact_share_of_the_total(through, stub):
+    # The field beyond the barrel ends (air above/below the board, inside the
+    # coaxial wall) is part of the end sections; it is reported, not removed.
+    from sipi.via import _cell_charge
+    via = four_layer()
+    coords, triangles, _, _, signal, solution = via._solve(through[0].equivalent_radius.radius, 0)
+    cells = _cell_charge(coords, triangles, signal, solution)
+    assert cells.sum() == pytest.approx(through[0].capacitance, rel=1e-12)
+    top, bottom = through[0].end_capacitance
+    print('end capacitance four-layer fF', top*1e15, bottom*1e15, 'share', top/through[0].capacitance)
+    assert top == pytest.approx(bottom, rel=1e-3)          # mirror-symmetric board
+    assert 0 < top < through[0].sections[0].capacitance
+    record = through[0].record()
+    assert record['end_capacitance_f'] == dict(top=top, bottom=bottom)
+    assert 'pad layer' in record['port_reference']
+    top, bottom = stub.end_capacitance
+    print('end capacitance stub via fF', top*1e15, bottom*1e15)
+    assert 0 < bottom < top < stub.sections[0].capacitance
+
+
 def test_result_record_is_json_and_names_f_max(through):
     record = through[0].record()
     text = json.dumps(record, allow_nan=False)

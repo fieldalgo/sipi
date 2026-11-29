@@ -19,10 +19,14 @@ __all__ = ['AxisymmetricField', 'solve_axisymmetric']
 
 @dataclass(frozen=True)
 class AxisymmetricField:
-    """Potential [V], nodal charge [C] over the full revolution and cell energy [J]."""
+    """Potential [V], nodal charge [C] over the full revolution and cell energy [J].
+
+    flux_density is the (r, z) displacement field [C/m^2] of each cell.
+    """
     potential: np.ndarray
     charge: np.ndarray
     cell_energy: np.ndarray
+    flux_density: np.ndarray = None
 
 
 def solve_axisymmetric(nodes, triangles, regions, region_eps, signal, ground):
@@ -47,4 +51,5 @@ def solve_axisymmetric(nodes, triangles, regions, region_eps, signal, ground):
     density = .5*np.sum(np.asarray(result.electric_field)*np.asarray(result.electric_flux_density), axis=1)
     energy = density*2*np.pi*radius*mesh.areas()
     return AxisymmetricField(np.asarray(result.electric_potential, dtype=float),
-                             np.asarray(result.reaction_charge, dtype=float), energy)
+                             np.asarray(result.reaction_charge, dtype=float), energy,
+                             np.asarray(result.electric_flux_density, dtype=float))
