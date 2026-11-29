@@ -43,6 +43,14 @@ _SPEED = SPEED_OF_LIGHT
 # Air above and below the board, in wall radii, ending in a zero-normal-field
 # lid; the lid's truncation error is checked in tests/sipi/test_via.py.
 _AIR_HEIGHT = 2.
+# Ring radius at or above which the coaxial-wall inductance is known to be low:
+# an independent finite-element full-wave comparison found L -5.5 to -8 % at
+# 1.0 mm and -13.9 to -18 % at 1.5 mm.
+LARGE_RING_RADIUS = 1.0e-3
+CAVITY_WARNING = (
+    'Plane-pair cavity resonances of the board outline are outside this model; on low-loss '
+    'dielectrics they can cause large errors in narrow bands (about 0.02-0.05 GHz wide) even '
+    'below f_max.')
 PORT_REFERENCE = (
     'Each port is the barrel at its pad layer. The barrel stops at the top metal and at the bottom metal '
     '(or the backdrill end); the field beyond those ends, inside the coaxial wall (air above and below the '
@@ -199,10 +207,11 @@ class ViaResult:
     mesh_nodes: int
     refinement: int
     end_capacitance: tuple = (0., 0.)
+    warnings: tuple = ()
 
     def record(self):
         """JSON-ready model record (no S-parameters; use network.touchstone())."""
-        return dict(schema='sipi.via-result/1', port_reference=PORT_REFERENCE,
+        return dict(schema='sipi.via-result/1', port_reference=PORT_REFERENCE, warnings=list(self.warnings),
                     end_capacitance_f=dict(top=self.end_capacitance[0], bottom=self.end_capacitance[1]),
                     capacitance_f=self.capacitance, energy_capacitance_f=self.energy_capacitance,
                     equivalent_radius_m=self.equivalent_radius.radius,
@@ -408,17 +417,20 @@ class Via:
         largest = max([*pads.values(), *antipads.values(),
                        *([self.backdrill.diameter] if self.backdrill else [])])/2
         self._check_ring_clearance(largest)
-        if ring.count < 3:
-            # A ring of fewer than three vias does not enclose the barrel, so a
-            # plane-pair cavity the barrel enters radiates into the board, whose
-            # outline (and so its resonances) is not part of this input.
+        if ring.count < 4:
+            # Fewer than four return vias do not stop the plane-pair cavity the
+            # barrel enters from resonating with the board outline, which is not
+            # part of this input: an independent finite-element full-wave
+            # comparison on an 8 mm board found |dS21| 0.60 near 9.4 GHz with
+            # three vias, below f_max.
             planes = [z[m.name] for m in metals if m.role == 'plane']
             for upper in planes[:-1]:
                 if end < upper:
                     raise ValueError(
-                        'the barrel enters a plane-pair cavity but fewer than three ground vias surround '
-                        'it: cavity resonances set by the board outline (not part of this input) govern '
-                        'the return path; use at least three ground vias')
+                        'the barrel enters a plane-pair cavity but fewer than four return (ground) vias '
+                        'surround it: with three or fewer, plane-pair cavity resonances set by the board '
+                        'outline (not part of this input) are not suppressed and govern the return path '
+                        'even below f_max; use at least four ground vias')
 
     def _check_ring_clearance(self, largest):
         ring = self.ground_vias
@@ -471,6 +483,16 @@ class Via:
                       'pad and antipad fringing charge is spread uniformly along each section'),
         )
         return min(x['limit_hz'] for x in basis), basis
+
+    def model_warnings(self):
+        """Warnings every result of this via records (no mesh needed)."""
+        out = [CAVITY_WARNING]
+        radius = self.ground_vias.ring_radius
+        if radius >= LARGE_RING_RADIUS:
+            out.append(f'ring_radius {radius*1e3:.3g} mm is at least {LARGE_RING_RADIUS*1e3:.3g} mm: the coaxial '
+                       'return model underestimates the inductance there (independent full-wave comparison: '
+                       '-5.5 to -8 % at 1.0 mm, -13.9 to -18 % at 1.5 mm)')
+        return tuple(out)
 
     def equivalent_radius(self, *, refinement=0):
         return ground_ring_equivalent_radius(self.drill_diameter, self.ground_vias, refinement=refinement)
@@ -579,7 +601,8 @@ class Via:
         else:
             network = _swap(network, ('entry', 'exit'))
         return ViaResult(network, tuple(sections), solved.capacitance, solved.energy_capacitance, radius,
-                         inductance, f_max, tuple(basis), solved.mesh_nodes, refinement, solved.end_capacitance)
+                         inductance, f_max, tuple(basis), solved.mesh_nodes, refinement, solved.end_capacitance,
+                         self.model_warnings())
 
     def capacitance(self, wall_radius, *, refinement=0):
         """Axisymmetric barrel capacitance inside a grounded wall of wall_radius [m].

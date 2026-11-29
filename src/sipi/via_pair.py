@@ -84,6 +84,7 @@ class DifferentialViaResult:
     mesh_nodes: int
     refinement: int
     end_capacitance: tuple = (0., 0.)
+    warnings: tuple = ()
 
     def mixed_mode(self):
         """LineNetwork with ports d_near, d_far, c_near, c_far (Zd = 2 Z0, Zc = Z0/2)."""
@@ -93,6 +94,7 @@ class DifferentialViaResult:
         """JSON-ready model record (no S-parameters; use network.touchstone())."""
         c = self.pair_capacitance
         return dict(schema='sipi.differential-via-result/1', port_reference=PORT_REFERENCE,
+                    warnings=list(self.warnings),
                     end_capacitance_f=dict(top=self.end_capacitance[0], bottom=self.end_capacitance[1]),
                     pair_capacitance_vacuum_f_per_m=c.matrix.tolist(), pair_asymmetry=c.asymmetry,
                     self_radius_m=self.self_radius.radius,
@@ -236,7 +238,8 @@ class DifferentialVia(Via):
             network = LineNetwork(f, network.s[:, [2, 3, 0, 1]][:, :, [2, 3, 0, 1]], network.z_ref, _PORTS)
         return DifferentialViaResult(network, tuple(sections), pair, radius, single.capacitance,
                                      single.energy_capacitance, f_max, tuple(basis),
-                                     single.mesh_nodes+pair.mesh_nodes, refinement, single.end_capacitance)
+                                     single.mesh_nodes+pair.mesh_nodes, refinement, single.end_capacitance,
+                                     self.model_warnings())
 
 
 def _line(f, section, z_ref, k):

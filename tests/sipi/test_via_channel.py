@@ -126,7 +126,7 @@ def test_frequency_above_f_max_is_refused_with_the_via_reason(monkeypatch):
     (lambda via: via.update(extra=1), 'unknown fields'),
     (lambda via: via.update(schema='sipi.lumped-network/1'), 'sipi.via/1 or sipi.differential-via/1'),
     (lambda via: via.pop('pitch', None) or via.update(schema='sipi.differential-via/1'), 'missing'),
-    (lambda via: via['ground_vias'].update(count=2), 'plane-pair cavity'),
+    (lambda via: via['ground_vias'].update(count=3), 'fewer than four'),
 ], ids=['extra', 'schema', 'pitch', 'cavity'])
 def test_nested_via_documents_are_strict(monkeypatch, edit, message):
     no_fields(monkeypatch)
