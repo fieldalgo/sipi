@@ -2,7 +2,8 @@
 
 [English](../../../../../../packages/sipi/tutorials/11-periodic-response.md)
 
-[안내서](README.md) · 이전: [10. 채널 연결](10-cascading-a-channel.md)
+[안내서](README.md) · 이전: [10. 채널 연결](10-cascading-a-channel.md) ·
+다음: [12. 채널에서 펄스로](12-channel-pulse-response.md)
 
 `periodic_response`는 S 파라미터를 클록 같은 주기 입력의 시간 파형으로 바꿉니다. 고른 주기로
 반복하는 신호에 대해서는 정확합니다. 네트워크를 DC와 그 주기의 모든 고조파에서 표본화하며,
