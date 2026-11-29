@@ -17,7 +17,7 @@ import, CLI, 버전 있는 문서 형식은 유지합니다. SIPI는 제품이�
 | 공통 네트워크·회로 | 포트 순서·기준 임피던스·네트워크 자료·연결·종단·여기·교환 형식. 여러 물리 모델이 사용 | [network.py](../src/sipi/network.py), [connection.py](../src/sipi/connection.py), [termination.py](../src/sipi/termination.py), [circuit_document.py](../src/sipi/circuit_document.py), [touchstone.py](../src/sipi/touchstone.py) |
 | 다른 물리 영역 | 고유 모델 계약을 가진 전원면 전도와 경계가 명시된 3D 해석 | [plane.py](../src/sipi/plane.py), [capacitance3d.py](../src/sipi/capacitance3d.py), [ports3d.py](../src/sipi/ports3d.py) |
 | 제품 애플리케이션 | 저장 문서 실행 분배, 요청·결과 결합, 여러 설계를 담는 프로젝트 | [execution.py](../src/sipi/execution.py), [execution_request.py](../src/sipi/execution_request.py), [execution_record.py](../src/sipi/execution_record.py), [project.py](../src/sipi/project.py) |
-| 실행 호스트·화면 | 입력폼·그림·파일 접근·프로세스/Worker 수명·취소·오래된 결과 차단·패키징 | [workbench](../workbench/README.md), [cli.py](../src/sipi/cli.py), [project_io.py](../src/sipi/project_io.py), [setup.py](../setup.py) |
+| 실행 호스트·화면 | 입력폼·그림·파일 접근·프로세스/Worker 수명·취소·오래된 결과 차단·패키징 | [workbench](../workbench/README.ko.md), [cli.py](../src/sipi/cli.py), [project_io.py](../src/sipi/project_io.py), [setup.py](../setup.py) |
 
 이 표는 책임 경계이며 파일 이동 목록이 아닙니다. 예를 들어 `network.py`에는
 공통 표현인 `LineNetwork`와 선로 전용 `rlgc_network`/`quasistatic_network`가
