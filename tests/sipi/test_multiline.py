@@ -9,6 +9,7 @@ the exact gamma = sqrt((R + j w L)(G + j w C)) without sharing its T-matrix code
 import numpy as np
 import pytest
 
+from crosscheck import Stopwatch, emit, make_record, observable, require_tool
 from sipi import LineNetwork, rlgc_network
 from sipi.multiline import extract_multiline
 from sipi.touchstone import loads_touchstone
@@ -60,10 +61,13 @@ def abcd_to_s(m, z0=50.0):
     return s
 
 
+def launches(f):
+    return launch_abcd(f, 0.3, 0.4e-9, 0.15e-12), launch_abcd(f, 0.2, 0.25e-9, 0.3e-12, flip=True)
+
+
 def measured(f, lengths, noise=0.0, seed=0):
     """Same asymmetric launches on every line; optional complex Gaussian S noise."""
-    a = launch_abcd(f, 0.3, 0.4e-9, 0.15e-12)
-    b = launch_abcd(f, 0.2, 0.25e-9, 0.3e-12, flip=True)
+    a, b = launches(f)
     rng = np.random.default_rng(seed)
     out = []
     for length in lengths:
@@ -124,8 +128,11 @@ def test_wrong_hint_is_flagged_as_branch_inconsistent():
     beta = 2*np.pi*F[0]*np.sqrt(true)/C0
     wrong = ((beta+60.0)*C0/(2*np.pi*F[0]))**2   # 60 rad/m off: pairs round differently
     r = extract_multiline(measured(F, lengths), lengths, eps_eff_hint=wrong)
-    assert not r.branch_consistent.any()
-    assert np.nanmin(r.residual_beta) > 10.0
+    # The pairs start on different branches, which the first sample shows. Every
+    # pair then follows the combined (wrong) prediction, so later samples can look
+    # consistent: only the start of the band reveals a wrong hint.
+    assert not r.branch_consistent[0] and r.residual_beta[0] > 5.0
+    assert np.max(np.abs(r.gamma.imag-exact_gamma(F).imag)) > 10.0
 
 
 def test_residual_grows_with_measurement_noise():
@@ -194,3 +201,87 @@ def test_rejects_mismatched_networks():
     zero = LineNetwork(F, np.zeros_like(b.s), 50.0, b.port_names)
     with pytest.raises(ValueError, match='S21 is zero'):
         extract_multiline([a, zero], [0.1, 0.2])
+
+
+def beta_rms(f, lengths, sigma, seeds, estimate):
+    """Median over frequency of the RMS-over-seeds relative beta error."""
+    g = exact_gamma(f)
+    err = [np.abs(estimate(measured(f, lengths, noise=sigma, seed=s)).imag-g.imag)/g.imag
+           for s in seeds]
+    return float(np.median(np.sqrt(np.mean(np.square(err), axis=0))))
+
+
+def test_short_pair_through_half_wave_degeneracy_does_not_derail():
+    # Pair (10, 14 mm) passes beta dL = pi near 22 GHz, where its two eigenvalues
+    # meet. Tracking each pair on its own history let noise swap the assignment
+    # there for good (1051 flagged frequencies over 20 seeds at this noise, median
+    # beta error 2.5e-4); predicting every pair from the combined gamma keeps all
+    # pairs on one branch.
+    lengths = [0.010, 0.014, 0.060, 0.150]
+    for seed in range(10):
+        r = extract_multiline(measured(F, lengths, noise=3e-3, seed=seed), lengths)
+        assert r.branch_consistent.all()
+    err = beta_rms(F, lengths, 3e-3, range(10), lambda n: extract_multiline(n, lengths).gamma)
+    assert err < 1.5e-4
+
+
+def test_five_lines_heavy_noise_stay_on_branch():
+    lengths = [0.010, 0.020, 0.045, 0.090, 0.180]
+    flagged = sum(int(np.sum(~extract_multiline(measured(F, lengths, noise=1e-2, seed=s),
+                                                lengths).branch_consistent)) for s in range(20))
+    assert flagged <= 5          # was 3173 of 6000 before combined tracking
+    err = beta_rms(F, lengths, 1e-2, range(20), lambda n: extract_multiline(n, lengths).gamma)
+    assert err < 5e-4            # was 0.11
+
+
+def reflect_short(f):
+    """Ideal short at the line reference plane seen through each launch."""
+    a, b = (abcd_to_s(m) for m in launches(f))
+    s = np.zeros((len(f), 2, 2), complex)
+    s[:, 0, 0] = a[:, 0, 0] - a[:, 0, 1]*a[:, 1, 0]/(1 + a[:, 1, 1])
+    s[:, 1, 1] = b[:, 1, 1] - b[:, 1, 0]*b[:, 0, 1]/(1 + b[:, 0, 0])
+    return s
+
+
+def test_five_lines_heavy_noise_against_nist_multiline_trl():
+    # Pre-registered limit of the sipi-lab comparison (2026-11-29): median beta
+    # error at most 1.5 times scikit-rf NISTMultilineTRL on the same noisy data.
+    skrf = require_tool('scikit-rf')
+    from skrf.calibration import NISTMultilineTRL
+    import warnings
+    lengths, sigma, seeds = [0.010, 0.020, 0.045, 0.090, 0.180], 1e-2, range(20)
+    freq = skrf.Frequency.from_f(F, unit='Hz')
+    g = exact_gamma(F)
+    ours, ref = [], []
+    clock = Stopwatch()
+    for seed in seeds:
+        rng = np.random.default_rng(1000+seed)
+        nets = measured(F, lengths, noise=sigma, seed=seed)
+        refl = reflect_short(F)
+        refl = refl + sigma*(rng.standard_normal(refl.shape)+1j*rng.standard_normal(refl.shape))
+        with clock('openphysics'):
+            ours.append(extract_multiline(nets, lengths).gamma)
+        meas = [skrf.Network(frequency=freq, s=np.array(nets[0].s), z0=50),
+                skrf.Network(frequency=freq, s=refl, z0=50)]
+        meas += [skrf.Network(frequency=freq, s=np.array(n.s), z0=50) for n in nets[1:]]
+        with clock('reference'), warnings.catch_warnings():
+            warnings.simplefilter('ignore')
+            cal = NISTMultilineTRL(meas, Grefls=[-1], l=lengths, er_est=3.0)
+            cal.run()
+            ref.append(np.asarray(cal.gamma))
+
+    def med(est):
+        e = [np.abs(x.imag-g.imag)/g.imag for x in est]
+        return float(np.median(np.sqrt(np.mean(np.square(e), axis=0))))
+    ratio = med(ours)/med(ref)
+    record = make_record(case='multiline-gamma-noisy-5-lines', physics='multiline propagation constant',
+        api='sipi.multiline.extract_multiline', discretization='pair eigenvalues, combined-gamma tracking',
+        tool='scikit-rf', tool_discretization='NISTMultilineTRL gamma (DeGroot, Jargon, Marks 2002)',
+        matched=['same noisy line S (20 seeds, sigma 1e-2)', 'lengths, frequencies, 50 ohm'],
+        not_matched=['scikit-rf also receives a noisy reflect standard and er_est 3.0'],
+        observables=[observable('beta error ratio', '1', 'median RMS beta error, sipi / NIST', ratio, 1.5)],
+        analytical_acceptance='exact gamma of closed-form lines (this module)', stopwatch=clock)
+    record['openphysics']['distribution'] = 'sipi'
+    emit(record)
+    assert ratio <= 1.5
+
