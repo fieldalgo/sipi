@@ -98,6 +98,7 @@ from .circuit_document import CircuitDocument
 from .modes import ModeTrackingError
 from .capacitance3d_document import Capacitance3DDocument
 from .band import NetworkBandDocument, BandAssessment
+from .network_comparison import NetworkComparisonDocument, NetworkComparisonResult
 from .length_design import LineLengthDesignDocument, LengthGoalError
 from .ports3d_document import TEMPorts3DDocument
 from .boundary_conductor import BoundaryConductorLoss
@@ -296,6 +297,7 @@ _REGISTRY = {
     'sipi.capacitance-3d/1': Capacitance3DDocument,
     'sipi.network-band/1': NetworkBandDocument,
     'sipi.network-band/2': NetworkBandDocument,
+    'sipi.network-comparison/1': NetworkComparisonDocument,
     'sipi.line-length-design/1': LineLengthDesignDocument,
     'sipi.line-length-design/2': LineLengthDesignDocument,
     'sipi.line-length-design/3': LineLengthDesignDocument,
@@ -873,7 +875,7 @@ def execute_saved(text, *, max_input_bytes=262144, max_evaluations=128, diagnost
                 raise
             out.update(status='failed', error=exc.to_dict())
             return json.loads(json.dumps(out, ensure_ascii=False, allow_nan=False))
-        if isinstance(result, BandAssessment):
+        if isinstance(result, (BandAssessment, NetworkComparisonResult)):
             out['result'] = result.to_dict()
         elif isinstance(doc, (CrossSectionDocument, TemplateSectionDocument, CornerCrossSectionDocument)):
             out['result'] = dict(names=list(result.names), C_f_per_m=_array(result.C),
