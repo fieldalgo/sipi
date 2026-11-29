@@ -283,7 +283,7 @@ _REGISTRY = {
     'sipi.corner-impedance-design/1': CornerImpedanceDesignDocument,
     'sipi.quasistatic-line/1': QuasistaticLineDocument,
     **{f'sipi.impedance-study/{v}': ImpedanceStudyDocument for v in (1, 2, 3, 4)},
-    **{f'sipi.impedance-design/{v}': ImpedanceDesignDocument for v in (1, 2, 3, 4)},
+    **{f'sipi.impedance-design/{v}': ImpedanceDesignDocument for v in (1, 2, 3, 4, 5)},
     'sipi.circular-aperture/1': ApertureDocument,
     'sipi.aperture-section/1': ApertureSectionDocument,
     'sipi.aperture-study/1': ApertureStudyDocument,
@@ -453,6 +453,9 @@ def _design(result, value, unit):
     if value == 'impedance':
         out['material_evaluation'] = (None if result.material_evaluation_json is None
                                       else json.loads(result.material_evaluation_json))
+    if getattr(result, 'basis', None) is not None:
+        # Refinement policy 'root' only; other results keep their keys.
+        out.update(basis=result.basis, search_parameter=result.search_parameter)
     return out
 
 
