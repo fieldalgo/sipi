@@ -8,6 +8,8 @@
 
 [Group delay of S entries](group_delay.md)
 
+[Measured-network diagnostics and explicit repairs](network_repair.md)
+
 **English** | [한국어](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/network.md)
 
 [Cross-section overview](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/overview.md) · [Validation](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/network_validation.md)
