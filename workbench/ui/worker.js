@@ -71,11 +71,13 @@ except Exception as exc:
 json.dumps(_sipi_result, allow_nan=False)
 `);
     const result = JSON.parse(text);
+    const calculation_ms = performance.now() - started;
+    const heap_bytes = pyodide._module?.HEAPU8?.buffer.byteLength ?? null;
     if (result.status === 'complete') result.result.runtime = {pyodide: manifest.pyodide,
-      initialization_ms, calculation_ms: performance.now() - started,
-      wasm_heap_bytes: pyodide._module?.HEAPU8?.buffer.byteLength ?? null,
+      initialization_ms, calculation_ms, wasm_heap_bytes: heap_bytes,
       engine_commit: manifest.engine_commit};
-    self.postMessage({id, ...result});
+    // The page uses these to decide whether to end this Worker and free its heap.
+    self.postMessage({id, ...result, calculation_ms, heap_bytes});
   } catch (error) {
     runtime = null;
     self.postMessage({id, status: 'error', message: error.message, fatal: true});
