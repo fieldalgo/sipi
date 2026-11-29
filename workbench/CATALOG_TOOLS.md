@@ -7,6 +7,41 @@ with a guided form. This page records how the 24 registered templates without a 
 were checked for the same tools, and which ones pass. Passing templates are listed in
 `CATALOG_TOOLS` in `desktop/engine.py`; the rest offer only **Calculate**.
 
+## Revalidation at the 0.5 Ω web default: criteria (committed before the runs)
+
+The user set the web width-search defaults to a 0.5 Ω tolerance, a search that stops at
+half the tolerance for every template, and a coarser automatic search mesh (edge and far
+size ×2) for five form templates over the point limit ([defaults](COST.md#width-search-defaults)).
+All 24 catalog templates are measured again under those defaults. The criteria are those of
+the earlier run below with one change, the tolerance, which follows the user's decision;
+nothing else differs, and these criteria are not edited after this commit.
+
+- Path: the real adapter as the catalog calls it: parameters resolved by `catalog-document`
+  (version 2, boxes written explicitly), no explicit mesh, the automatic search policy of
+  the nearest form template (the name without `layered_`; the three broadside variants use
+  `layered_broadside_stripline`). The request names `tolerance` 0.5 Ω and no search
+  tolerance, as the catalog view sends it, so the search stops at 0.25 Ω.
+- Find a value, inputs A and B (the same inputs as before): 32 evaluations. A pass needs
+  both the initial and the separately refined residual within 0.5 Ω, no 300,000-point
+  error, at most 300 s native wall time, and a search history monotone in the searched
+  width. Targets are chosen as before (50 Ω single or 100 Ω pair when 0.08–0.8 mm brackets
+  it, otherwise the rounded impedance at 0.3 mm).
+- Range handling (input A): a target outside the bounds must fail with the search history.
+- Studies (input A): corners on the search variable and one stack input, ±10 %; 8
+  independent uniform samples (seed 1) on two other study inputs, ±10 %. Every row must
+  complete, each study within 300 s.
+- A template passes only if every item passes. For templates with two width variables
+  the second one is checked with the same rules; only passing variables are offered.
+- Templates whose form analogue now has the coarser search mesh
+  (`asymmetric_coupled_layered_coated_grounded_coplanar`,
+  `asymmetric_coupled_layered_coated_unbacked_coplanar`) are marked in the results.
+- Baselines, reported and not gated: the form templates `layered_microstrip`,
+  `coated_microstrip` and `grounded_coplanar` through the same catalog path.
+- Reported, not gated: refined minus initial impedance (Δ), initial/refined mesh points.
+  Native Linux, one thread per run, four runs in parallel; browser times are not measured.
+- A template that passed the earlier run and fails now is reported as a regression before
+  any change to the list.
+
 ## Method (fixed before any run)
 
 - Path: the real adapter, as the catalog calls it. Parameters are resolved by
