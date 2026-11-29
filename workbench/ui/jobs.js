@@ -1,0 +1,94 @@
+// Calculation session for the application shell: one engine, cost classes,
+// constrained-device hand-off and the engine identity seen in results.
+// It wraps a BrowserTransport or LocalTransport and keeps their run/cancel/close API.
+
+// Target searches and parameter studies solve many cross-sections.
+const HEAVY_ACTIONS = new Set(['design', 'study']);
+const HEAVY_SAVED = /^sipi\.[a-z0-9-]*(?:design|study|yield)\/\d+$/;
+
+export function costClass(input) {
+  if (!input || typeof input !== 'object') return 'light';
+  if (HEAVY_ACTIONS.has(input.action)) return 'heavy';
+  if (['saved-analyze', 'saved-receipt', 'saved-record'].includes(input.action) && typeof input.text === 'string') {
+    try { if (HEAVY_SAVED.test(JSON.parse(input.text)?.schema)) return 'heavy'; } catch { /* the engine reports invalid text */ }
+  }
+  return 'light';
+}
+
+// A phone or small touch device, or a browser reporting at most 4 GB of memory.
+export function constrainedDevice({deviceMemory, maxTouchPoints = 0, width = Infinity, mobile = false} = {}) {
+  return mobile || (Number.isFinite(deviceMemory) && deviceMemory <= 4) || (maxTouchPoints > 0 && width <= 820);
+}
+export function currentDevice() {
+  const n = globalThis.navigator ?? {};
+  return {deviceMemory: n.deviceMemory, maxTouchPoints: n.maxTouchPoints ?? 0,
+    width: Math.min(globalThis.screen?.width ?? Infinity, globalThis.innerWidth ?? Infinity), mobile: n.userAgentData?.mobile === true};
+}
+
+export class HandoffRequired extends Error {
+  constructor(input) {
+    super('This calculation is limited to a computer on this device. Save it below and run it in the SIPI desktop application or with “sipi run”.');
+    this.name = 'HandoffRequired'; this.input = input;
+  }
+}
+
+// The saved document a computer can run for a refused heavy request.
+export function handoffRequest(input) {
+  if (input.action === 'design' || input.action === 'study') return {...input, action: input.action + '-document'};
+  return null; // saved-* requests already carry their document text
+}
+
+export class EngineSession {
+  constructor(transport, {runtime, constrained = false, onState = () => {}} = {}) {
+    this.transport = transport; this.runtime = runtime; this.constrained = constrained; this.onState = onState;
+    this.state = {phase: 'idle', identity: null, stage: null, loaded: null, total: null, started: null, last: null, handoff: null};
+  }
+  update(change) { this.state = {...this.state, ...change}; this.onState(this.state); }
+  // The wrapped transport's engine lifecycle (browser: loaded engine, memory released after a long run).
+  get engineLoaded() { return this.transport.engineLoaded ?? true; }
+  get released() { return this.transport.released ?? null; }
+  identityFrom(result) {
+    const runtime = result?.runtime ?? null, engine = result?.engine ?? null;
+    if (!runtime && !engine) return;
+    this.update({identity: {...this.state.identity, ...(engine ? {sipi: engine.sipi, build: engine.build ?? null} : {}),
+      ...(runtime ? {engine_commit: runtime.engine_commit, pyodide: runtime.pyodide, manifest_sha256: runtime.manifest_sha256 ?? null,
+        wasm_heap_bytes: runtime.wasm_heap_bytes} : {})}});
+  }
+  progress = message => this.update({phase: message.stage === 'calculating' ? 'calculating' : 'loading', stage: message.stage,
+    loaded: message.loaded ?? null, total: message.total ?? null});
+  async run(input) {
+    if (this.constrained && costClass(input) === 'heavy') {
+      const error = new HandoffRequired(input); this.update({handoff: input}); throw error;
+    }
+    const started = Date.now();
+    this.update({phase: this.runtime === 'browser' && !this.state.identity?.engine_commit ? 'loading' : 'calculating', stage: null, started});
+    try {
+      const result = await (this.runtime === 'browser' ? this.transport.run(input, {onProgress: this.progress}) : this.transport.run(input));
+      this.identityFrom(result);
+      this.update({phase: 'idle', stage: null, last: {ok: true, ms: Date.now() - started, action: input?.action}});
+      return result;
+    } catch (error) {
+      if (error.name === 'AbortError' && this.runtime === 'browser') this.update({identity: null});
+      this.update({phase: 'idle', stage: null, last: {ok: false, ms: Date.now() - started, action: input?.action, cancelled: error.name === 'AbortError'}});
+      throw error;
+    }
+  }
+  // Builds the saved document for a refused request without the size gate (no field solve).
+  async handoffDocument(input) {
+    const request = handoffRequest(input);
+    if (!request) return {name: 'sipi-saved-input.json', text: input.text};
+    const result = await this.transport.run(request);
+    return {name: input.action === 'design' ? 'sipi-width-search.json' : 'sipi-study.json', text: result.document_text};
+  }
+  async info() {
+    if (!this.transport.info) return this.state.identity;
+    this.update({phase: 'loading', stage: null, started: Date.now()});
+    try {
+      const identity = await this.transport.info({onProgress: this.progress});
+      this.update({identity: {...this.state.identity, ...identity}});
+      return identity;
+    } finally { this.update({phase: 'idle', stage: null}); }
+  }
+  async cancel() { return this.transport.cancel(); }
+  async close() { return this.transport.close(); }
+}

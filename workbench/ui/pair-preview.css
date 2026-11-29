@@ -13,3 +13,4 @@ main{max-width:1800px;margin:auto;padding:0 24px 24px}.titlebar{display:flex;ali
 @media(pointer:coarse){.number-arrows{flex-basis:40px}.number-arrows button{min-height:22px;font-size:10px}}
 
 #section.compact .dimension text{font-size:18px}#section.compact .layer-label,#section.compact .trace-label{font-size:15px}
+.stale-note{margin:0 0 12px;padding:8px 12px;border-left:4px solid #b7791f;background:#fff7e6;color:#5c3d00;font-size:14px}.stale>:not(.stale-note){opacity:.55}.stale>:not(.stale-note) output{text-decoration:line-through}

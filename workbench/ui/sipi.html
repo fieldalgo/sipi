@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" data-runtime="local">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SIPI · FieldAlgo</title><link rel="stylesheet" href="./pair-preview.css"><link rel="stylesheet" href="./shell.css"><script type="module" src="./shell.js"></script></head>
+<body>
+<header class="appbar shell-bar"><a class="brand" href="#/impedance"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 8h22M5 24h22M9 16h5m4 0h5"/></svg><strong>SIPI</strong><span>by FieldAlgo</span></a>
+  <button id="engine-chip" class="engine-chip" type="button" aria-haspopup="dialog" aria-controls="engine-panel" aria-expanded="false">Engine</button>
+  <span class="badge">DEVELOPMENT PREVIEW</span></header>
+<nav class="module-tabs" aria-label="Modules">
+  <a href="#/impedance" data-route="impedance"><b>1</b> Impedance &amp; stackup</a>
+  <a href="#/channel" data-route="channel"><b>2</b> Loss &amp; channel</a>
+  <a href="#/eye" data-route="eye"><b>3</b> Eye &amp; signal quality</a>
+  <a href="#/power" data-route="power"><b>4</b> Power delivery</a>
+</nav>
+<section id="engine-panel" class="engine-panel" role="dialog" aria-label="Calculation engine" hidden>
+  <h2>Calculation engine</h2>
+  <dl id="engine-details"></dl>
+  <p id="engine-where" class="hint"></p>
+  <button id="engine-load" type="button" hidden>Load the engine now</button>
+</section>
+<div id="handoff" class="handoff" role="alert" hidden>
+  <p><strong>Run this on a computer.</strong> Width searches and studies are limited to a computer on this device. Save the input, then open it in the SIPI desktop application or run <code>sipi run FILE --output result.json</code>.</p>
+  <button id="handoff-save" type="button" class="primary">Save input for a computer</button> <button id="handoff-close" type="button">Dismiss</button>
+  <p id="handoff-status" class="hint" role="status"></p>
+</div>
+<div id="routes">
+  <section data-route="impedance" aria-label="Impedance and stackup"><p id="module-status" class="status" role="status">Loading the cross-section workspace…</p></section>
+  <section data-route="channel" class="placeholder" aria-labelledby="channel-heading" hidden><h1 id="channel-heading">Loss &amp; channel</h1><p>Not available yet. RLGC, S-parameters, crosstalk, Touchstone export and measurement comparison are planned for this module.</p><p>Per-metre conductor loss of a differential pair is available in <a href="#/impedance">Impedance &amp; stackup</a>.</p></section>
+  <section data-route="eye" class="placeholder" aria-labelledby="eye-heading" hidden><h1 id="eye-heading">Eye &amp; signal quality</h1><p>Not available yet. The formulation of this module is being specified.</p></section>
+  <section data-route="power" class="placeholder" aria-labelledby="power-heading" hidden><h1 id="power-heading">Power delivery</h1><p>Not available yet. IR drop and PDN impedance are planned for this module.</p></section>
+</div>
+<footer class="statusbar"><span id="job-status" role="status" aria-live="polite">Ready.</span><span id="engine-summary"></span></footer>
+</body></html>
