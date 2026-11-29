@@ -13,6 +13,9 @@ PCB·CCL 실무에서는 적층, 재료값, 결과를 스프레드시트 표로 
 | 표 → 입력 | `sipi table import stackup.csv` | `stackup/1` 표 | `sipi.cross-section/1`·`/2`, `sipi.template-section/1`·`/2`, `sipi.transmission-line/2` |
 | 입력 → 표 | `sipi table export input.json` | 위 네 문서 | `stackup/1` 표 |
 | 영수증 → 표 | `sipi table results result.json` | `sipi run` 영수증 | `result/1` 표 |
+| IPC-2581 → 표 | `sipi table ipc2581 board.xml` | IPC-2581 rev. B/C 적층 | 채워 넣을 `stackup/1` 초안 |
+
+모든 표 명령은 CSV와 함께 `.xlsx`도 읽고 씁니다. [통합 문서](#통합-문서-xlsx)를 보십시오.
 
 `--output`, `--max-input-bytes`는 [저장 입력 명령](cli.md)과 같습니다. 이미 있는
 출력 경로는 덮어쓰지 않고(종료 코드 3), 거절된 표나 문서는 이유를 stderr에 쓰고
@@ -128,6 +131,45 @@ Zeven/2)입니다. `delay`는 위상 지연 β/ω(s/m), `eps_eff`는 (c·β/ω)�
 `--section 이름`은 그 표 하나만, 버전 줄 없이 머리글 한 줄과 함께 씁니다. 스프레드시트나
 그래프 도구에 바로 넣을 때 씁니다.
 
+## 통합 문서 (.xlsx)
+
+통합 문서는 표의 행을 그대로 담습니다. 첫 시트 `sipi`에 버전 줄과 앞쪽 주석이 있고, 나머지
+시트는 구역 하나씩이며 이름이 구역 이름(`layers`, `traces`, `box` …)이고 머리글 행과 자료 행을
+가집니다. 읽을 때는 CSV 글자로 되돌려 같은 판독기를 쓰므로 위의 규칙이 모두 적용되고, 오류는
+시트와 행을 밝힙니다. 수식 셀과 날짜 셀은 거절합니다(값으로 붙여 넣으십시오). Excel TRUE/FALSE는
+`true`/`false`로 읽습니다. 값은 유효숫자 15자리로 정확히 담기고 같은 글자로 다시 읽힐 때만
+스프레드시트 숫자로 쓰고, 아니면 글자 셀로 써서 반올림되는 값이 없습니다. 그래서 내보낸 표는
+CSV → .xlsx → CSV 뒤에도 같은 CSV 글자입니다. 예제는 [영문 문서](../../../../../packages/sipi/table_exchange.md)와
+같습니다.
+
+`.xlsx`에는 선택 extra `pip install 'sipi[xlsx]'`(openpyxl 3.1.5, MIT, et-xmlfile 2.0.0 MIT 포함)가
+필요합니다. 없으면 `.xlsx` 함수가 설치 방법을 적은 ImportError를 내고, CSV는 영향을 받지 않습니다.
+CLI는 파일 확장자(`import`는 입력, 나머지는 출력)나 `--format xlsx`로 `.xlsx`를 고릅니다.
+`--bom`과 `--section`은 CSV에만 씁니다. 입력은 `--max-input-bytes`로 제한되고, 풀었을 때 64 MiB를
+넘는 통합 문서는 거절합니다.
+
+## IPC-2581 적층 초안
+
+`sipi table ipc2581 board.xml --output draft.csv`(또는 `read_ipc2581_stackup`)는 IPC-2581
+revision B·C 문서의 적층을 읽어 `stackup/1` 초안을 씁니다. 읽는 범위(요소 로컬 이름, 이름공간
+무시): `CadHeader@units`(MILLIMETER, MICRON, INCH), `Spec`의 `Dielectric@type`
+DIELECTRIC_CONSTANT·LOSS_TANGENT와 `Conductor@type` CONDUCTIVITY(각각 `Property@value`),
+`Layer@name/@layerFunction/@side`, `Stackup/StackupGroup/StackupLayer@layerOrGroupRef/@thickness/
+@sequence`와 `SpecRef@id`. 층은 `sequence` 순서(위가 먼저)이고 두께는 머리말 단위에서 십진
+연산으로 바꿉니다.
+
+초안은 유전층을 Dk·Df와 함께 `[layers]`에 적고, 구리층마다 두께와 놓이는 층·면을 주석으로
+적습니다. 트레이스(어느 구리가 선로인지, x, 폭, 간격은 적층에 없음), 바깥층 위의 공기, 상자 폭과
+경계, 빠진 Dk/Df를 사용자가 넣기 전에는 일부러 가져오기가 되지 않습니다. 쓰지 않은 것은 조용히
+버리지 않고 모두 적습니다: 다른 요소(`Step`, `Bom`, `Content` …), 다른 `Spec` 항목(재료, 표면
+처리, 임피던스), 유전체도 도체도 아닌 층(솔더 마스크, 실크스크린 …). 초안의 `# not used:`,
+`# missing:` 주석과 표준 오류에 나옵니다. 예제는 영문 문서와 같습니다.
+
+표준 라이브러리 XML 판독기만 쓰며 DTD나 엔티티 선언이 있는 문서는 거절합니다. 판독기는 위 요소
+이름으로 만들고 시험용으로 직접 쓴 작은 합성 문서로 시험했으며, 설계 도구가 내보낸 파일로는 아직
+확인하지 않았습니다. 사용 전에 초안을 제조사 적층과 비교하십시오. IPC-2581 표준 본문은 IPC
+간행물이며 여기에 옮기지 않았습니다.
+
 ## 설계 메모와 제안
 
 아래는 설계일 뿐이며 이번 변경에서 구현하지 않았습니다.
@@ -143,22 +185,6 @@ Zeven/2)입니다. `delay`는 위상 지연 β/ω(s/m), `eps_eff`는 (c·β/ω)�
 라이브러리만 쓰고(엔진과 NumPy는 필요할 때 불러옴) 브라우저 Worker에 새 패키지가
 필요 없습니다. 기본 양식과 차동 쌍 미리보기는 이 제안으로 바뀌지 않습니다.
 
-**선택적 `.xlsx`.** 교환 형식은 CSV로 유지합니다. 통합 문서가 필요하면 선택 extra
-`sipi[xlsx]`로 `openpyxl==3.1.5`(MIT, 251 KB 순수 Python `py2.py3-none-any` 휠)와 그
-의존성 `et-xmlfile==2.0.0`(MIT와 Python 라이선스의 표준 라이브러리 코드, 18 KB,
-`py3-none-any`)을 제안합니다. 순수 Python 휠은 Linux·macOS·Windows에 같은 방식으로
-설치되고 Pyodide에서도 불러올 수 있으나, 채택 전에 고정된 Pyodide 판에서 확인하고 두
-라이선스 파일을 [제3자 소프트웨어](../../../../../third-party.md)에 더해야 합니다. 구역마다
-같은 머리글의 시트 하나를 두면 CSV 규칙을 그대로 쓸 수 있습니다. 내보내기만 필요하면
-표준 라이브러리(zip + XML) 작성기가 대안입니다.
-
-**생산 데이터(조사만).** IPC-2581(IPC, XML)은 CAD 자료 안에 적층을 담습니다. 층 기능과
-두께를 가진 순서 있는 층 목록, 그리고 유전율·손실 탄젠트·도체 성질을 담을 수 있는 재료
-사양이 있으며 Rev B에서 적층 교환이 더해졌습니다. 표준 문서는 IPC 간행물이므로 이를
-바탕으로 구현하기 전에 이용 조건을 확인해야 합니다. 컨소시엄 가입은 무료입니다. 필요한
-작업: 적층 부분만 읽는 XML 판독기, 유전층·도체층을 층과 트레이스 두께·위치로 옮기는
-매핑(구리층은 유전층이 아니라 트레이스 `thickness`와 `y`로), 단위 속성 처리, SIPI에 대응이
-없는 성질의 거절. Gerber job 파일(`.gbrjob`, JSON, Ucamco가 무료 공개)도 위→아래 재료
-적층을 두께·재료·유전율·손실 탄젠트와 함께 적으며, 읽기가 더 단순해 첫 대상으로
-알맞습니다. 두 형식 모두 단면을 정할 만큼의 트레이스 형상이나 임피던스 목표를 담지
-않으므로, 가져오기는 `[layers]`와 구리 두께를 채우고 트레이스는 사용자가 넣어야 합니다.
+**통합 문서와 IPC-2581**은 여기서 제안이었으며 이제 위의 두 절에 구현되어 있습니다. 남은 생산
+자료 후보는 위→아래 재료 적층을 두께·유전율·손실 탄젠트와 함께 적는 Gerber job 파일(`.gbrjob`,
+JSON, Ucamco 무료 공개)입니다.

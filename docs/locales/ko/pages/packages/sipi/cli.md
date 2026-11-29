@@ -77,3 +77,5 @@ stdout 쓰기·flush 실패 시 종료 전에 실패한 파일 디스크립터�
 
 `sipi table import`, `export`, `results`는 CSV 적층 표를 이 입력으로, 영수증을 CSV 결과 표로
 바꾸며 출력·종료 코드 규칙은 같습니다. [적층·결과 표](table_exchange.md)를 보십시오.
+`sipi table ipc2581`은 IPC-2581 파일에서 적층 표 초안을 쓰고, 모든 표 명령은 선택 extra
+`sipi[xlsx]`가 있으면 `.xlsx`도 다룹니다.
