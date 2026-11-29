@@ -23,11 +23,13 @@ VALIDATED = {
     'asymmetric_layered_broadside_stripline': 'layered_broadside_stripline',
     'coupled_layered_coated_grounded_coplanar': 'coupled_coated_grounded_coplanar',
     'coupled_layered_coated_microstrip': 'coupled_coated_microstrip',
+    'coupled_layered_coated_unbacked_coplanar': 'coupled_coated_unbacked_coplanar',
     'coupled_layered_conformal_coated_grounded_coplanar': 'coupled_conformal_coated_grounded_coplanar',
     'coupled_layered_conformal_coated_microstrip': 'coupled_conformal_coated_microstrip',
     'coupled_layered_conformal_coated_unbacked_coplanar': 'coupled_conformal_coated_unbacked_coplanar',
     'coupled_layered_unbacked_coplanar': 'coupled_unbacked_coplanar',
     'layered_coated_grounded_coplanar': 'coated_grounded_coplanar',
+    'layered_coated_microstrip': 'coated_microstrip',
     'layered_coated_unbacked_coplanar': 'coated_unbacked_coplanar',
     'layered_conformal_coated_grounded_coplanar': 'conformal_coated_grounded_coplanar',
     'layered_conformal_coated_microstrip': 'conformal_coated_microstrip',
@@ -58,11 +60,13 @@ FOUND = {
     'asymmetric_layered_broadside_stripline': (0.00029375000000000007, 52.0),
     'coupled_layered_coated_grounded_coplanar': (0.000198125, 100.0),
     'coupled_layered_coated_microstrip': (0.00020937500000000003, 100.0),
+    'coupled_layered_coated_unbacked_coplanar': (0.00039500000000000006, 100.0),
     'coupled_layered_conformal_coated_grounded_coplanar': (0.00021500000000000002, 100.0),
     'coupled_layered_conformal_coated_microstrip': (0.00022625000000000002, 100.0),
     'coupled_layered_conformal_coated_unbacked_coplanar': (0.00047375, 100.0),
     'coupled_layered_unbacked_coplanar': (0.00065375, 100.0),
     'layered_coated_grounded_coplanar': (0.0002881250000000001, 50.0),
+    'layered_coated_microstrip': (0.00035000000000000005, 50.0),
     'layered_coated_unbacked_coplanar': (0.00031625, 72.0),
     'layered_conformal_coated_grounded_coplanar': (0.00030500000000000004, 50.0),
     'layered_conformal_coated_microstrip': (0.00036125, 50.0),
@@ -104,7 +108,7 @@ def test_automatic_search_mesh_follows_the_form_analogue(name):
     doc = execute(dict(action='catalog-document', template=name, parameters=parameters))
     assert doc['parameters'] == parameters
     # Every reviewed policy quarters far_size of the template's own default mesh; the
-    # coarser search mesh of five form templates doubles it again.
+    # coarser search mesh of seven form templates doubles it again.
     from sipi._template_registry import _TEMPLATES as registry
     default = registry[name](**parameters).mesh_settings()
     factor = 2 if VALIDATED[name] in COARSER_SEARCH_MESH else 4
