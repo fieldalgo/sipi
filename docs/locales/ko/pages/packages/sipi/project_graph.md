@@ -49,7 +49,10 @@ SIPI는 문서를 두 가지 모양으로 중첩하며, 참조는 어느 쪽에�
   담은 Merkle 해시입니다. 키 순서, 숫자 표기, 판독기가 적어 넣는 기본값은 바꾸지 않고, 상류의
   의미 있는 변경은 모든 하류 해시를 바꿉니다.
 - `graph.bind(node, record)`는 `SavedExecutionRecord`가 노드의 현재 요청으로 실행됐는지
-  확인하고 정의 해시를 함께 보관합니다.
+  확인하고 정의 해시를 함께 보관합니다. 묶음(`NodeResult`)은 이 방법으로만 만듭니다. 결과를
+  소비하는 노드에서는 `consumed`가 실행이 쓴 상류 결과마다 노드·request ID·run ID·선언된
+  아티팩트를 담습니다. 이 기록은 요청 안이 아니라 옆에 있으므로, 같은 바이트를 내보내는 상류
+  재실행은 소비자의 요청을 바꾸지 않습니다.
 - `graph.status(results, artifacts=...)`는 노드마다 `current`, `stale`, `none`을 줍니다.
   `stale`의 이유는 `definition-changed`(현재 정의의 결과가 없음), `engine-changed`(있지만
   호스트가 선언한 아티팩트가 `artifacts`와 다름, 실행 기록의 item 형식),
@@ -177,8 +180,6 @@ galerkin, meshine과 함께 패키지를 import합니다. Linux에서 약 1270�
   스키마 없이 중첩되는 기록은 아직 노드로 공유할 수 없습니다.
 - 결과는 single-ended 네트워크로만 넘깁니다. 네트워크가 없는 결과(스터디, 설계)는 소비할 수
   없습니다.
-- `NodeResult`는 아직 직접 만들 수 있습니다. 호스트는 요청을 확인하는 `graph.bind`로 기록을
-  묶으세요.
 - 브라우저 Pyodide 빌드는 시험하지 않았습니다.
 
 ## 시험

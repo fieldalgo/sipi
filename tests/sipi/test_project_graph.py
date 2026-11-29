@@ -548,3 +548,20 @@ def test_inlined_definition_counts():
     assert graph.inlined_definitions('after') == {'line': 2, 'section': 2, 'twice': 1}
     assert graph.inlined_definitions('section') == {}
     del cs
+
+
+def test_bindings_come_only_from_bind_and_record_what_they_consumed(monkeypatch):
+    monkeypatch.undo()
+    graph = results_graph()
+    a = record(graph, 'a', 'ra')
+    with pytest.raises(TypeError, match='made by ProjectGraph.bind'):
+        NodeResult('a', '0' * 64, a.record)
+    assert a.consumed == ()
+    cr = record(graph, 'cr', 'rcr', [a])
+    assert cr.consumed == (dict(node='a', request_id=a.request_id, run_id='ra', artifacts=ENGINE),)
+    tr = record(graph, 'tr', 'rtr', [a])  # consumed through the inlined assembly
+    assert [row['node'] for row in tr.consumed] == ['a']
+    # The consumed run is kept beside the request: a re-run with identical bytes keeps the request.
+    again = record(graph, 'a', 'ra-again')
+    assert graph.request('cr', [a, again], artifacts=ENGINE).request_id == cr.request_id
+    assert graph.bind('cr', cr.record, [a, again], artifacts=ENGINE).consumed[0]['run_id'] == 'ra-again'
