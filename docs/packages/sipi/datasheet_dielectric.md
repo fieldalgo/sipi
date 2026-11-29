@@ -129,6 +129,68 @@ refused by the engine. Spectral (FFT) time-domain use evaluates the permittivity
 frequency grid, so it can keep the full model at little cost. A wider band needs more
 poles: 10 MHz–100 GHz reached 1.5 % with four.
 
+## Why the default does not change
+
+This section is decision material: what would change if a lossy constant loss tangent were
+replaced by the causal model by default.
+
+### Where a lossy constant tangent is used
+
+- Library defaults: none. Every `tan_delta` default (templates, `Layer`,
+  `ConstantDielectric`) is 0, which is lossless and already causal.
+- Examples: 4 of the 16 scripts in `examples/sipi` (`coated_trace`, `pcb_lines`,
+  `polygon_mask`, `volume_line`), each with tan δ 0.02.
+- Documentation examples: 110 English pages (mirrored in Korean). Most use 0.02, some
+  0.003, others 0.01–0.03.
+- Workbench forms: tan δ defaults to 0 for the uniform dielectric and the coating, 0.01
+  and 0.02 for the layered lower and upper dielectrics, and 0.01 for the gap; one preset
+  sets 0.02. The saved examples use 0.01 and 0.02.
+- Tests: 105 of 519 test modules and 8 reference-data JSON files.
+
+### What changes in results
+
+`causal_replacement` with the reference at 1 GHz or 10 GHz, against the constant tangent.
+Dielectric only (R = 0), on a 0.1 m line. S21 is the matched-line transfer exp(−γl), and
+the precursor uses a 20 ps edge. A microstrip's C depends on the substrate's complex
+permittivity through one field solve per value; a cubic fit in ε to 12 solves reproduced a
+held-out solve to 1.7e-7. Entries are at 1 / 10 / 20 GHz.
+
+| Line (constant-tangent values) | Reference | Z0 | εeff | α (dB/m) | S21 phase (°) | Group delay (ps) | Precursor area |
+|---|---|---|---|---|---|---|---|
+| Microstrip w 0.5 mm, h 1 mm, εr 4, tan δ 0.02 (Z0 99.05 Ω, εeff 2.815, α 2.60/26.0/52.0, delay 559.6 ps, precursor 2.6e-3) | 1 GHz | 0 / +1.27 / +1.67 % | 0 / −2.50 / −3.25 % | 0 / +0.72 / +0.47 % | 0 / +25.3 / +66.0 | −3.0 / −10.1 / −12.2 | 1.2e-5 |
+| | 10 GHz | −1.23 / 0 / +0.38 % | +2.51 / 0 / −0.76 % | −0.69 / 0 / −0.26 % | −2.5 / 0 / +15.3 | +4.0 / −3.1 / −5.2 | 1.1e-5 |
+| Stripline w 0.5 mm, b 1 mm, εr 4, tan δ 0.02 (Z0 50.0 Ω, εeff 4.00, α 3.64/36.4/72.8, delay 667.2 ps, precursor 3.1e-3) | 1 GHz | 0 / +1.50 / +1.96 % | 0 / −2.93 / −3.82 % | 0 / +0.92 / +0.73 % | 0 / +35.5 / +92.5 | −4.2 / −14.2 / −17.2 | 1.6e-5 |
+| | 10 GHz | −1.44 / 0 / +0.45 % | +2.95 / 0 / −0.89 % | −0.88 / 0 / −0.20 % | −3.5 / 0 / +21.4 | +5.6 / −4.3 / −7.3 | 1.6e-5 |
+| Microstrip as above, tan δ 0.003 (α 0.39/3.90/7.80, precursor 4.0e-4) | 1 GHz | 0 / +0.19 / +0.25 % | 0 / −0.38 / −0.49 % | 0 / −0.38 / −0.96 % | 0 / +3.8 / +9.8 | −0.46 / −1.5 / −1.8 | 1.8e-6 |
+| | 10 GHz | −0.19 / 0 / +0.06 % | +0.38 / 0 / −0.11 % | +0.38 / 0 / −0.58 % | −0.38 / 0 / +2.3 | +0.60 / −0.46 / −0.78 | 1.8e-6 |
+
+The results match at the reference frequency. Away from it εeff moves by about
+(2/π)·tan δ·ln(f/f_ref), and Z0 and phase follow. The constant tangent has a
+frequency-independent group delay, while the causal model's delay falls with frequency.
+Loss changes by under 1 %. The time-domain precursor falls by two orders of magnitude.
+
+### What a default change would break or cost
+
+- Saved formats: `tan_delta` in `sipi.cross-section` layers and regions, template
+  documents and workbench projects means a constant tangent. A causal default needs a
+  reference frequency (and band) per material. That means new versions of the
+  cross-section, template-section and line documents and of workbench projects, while
+  old files keep giving their old results.
+- Recorded values: the 105 test modules and 8 reference files with lossy `tan_delta`
+  change wherever f differs from the reference. The independent cross-checks built on a
+  constant tangent would need causal counterparts.
+- Computation: a constant tangent needs one complex field solve for every frequency; a
+  frequency-dependent material needs one per frequency. Microstrip at the default mesh:
+  one analysis 0.53 s; dispersive extraction at 1/10/100 frequencies 0.55/0.79/3.97 s.
+
+### Options
+
+| Option | What changes | Cost | Results that change |
+|---|---|---|---|
+| Recommend only (now) | this page | none | none |
+| New examples causal | new pages and examples use `fit_datasheet_dielectric` or `causal_replacement`; existing ones unchanged | low, page by page | only new examples |
+| Switch the default with new versions | lossy `tan_delta` with a reference frequency becomes causal in new document versions; old versions unchanged | high: schemas, workbench forms and projects, 105 test modules reviewed, recorded values, a solve per frequency | every lossy result away from the reference frequency, in the new versions |
+
 ## What does not change
 
 `Layer(..., tan_delta=...)`, template `tan_delta` arguments, saved documents and every
