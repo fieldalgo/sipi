@@ -156,4 +156,7 @@ not blocked by the app; the engine's own message is shown.
 * Tests: `node --test tests/cost.test.mjs`, `pytest tests/test_cost_table.py` and the
   browser check `node workbench/tests/cost-browser.mjs STAGED_DIR` (guided and catalog
   search advice in English and Korean, the expected time while calculating, a heavy
-  catalog template saved for a computer on a 390 px phone).
+  catalog template saved for a computer on a 390 px phone). The advice is checked
+  against the sentence derived in the test from the search history the page lists
+  (same reply), so the check holds on the real engine and on the test harness alike;
+  the harness's fixed history is checked as well when the harness engine is detected.
