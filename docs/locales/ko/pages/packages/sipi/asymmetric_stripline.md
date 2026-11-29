@@ -32,10 +32,10 @@ pitch   = gap + (left_width + right_width)/2
 
 ## 저장·공차·역산
 
-기존 기하/study/design 계약에 템플릿을 등록합니다. 양쪽 중 하나 또는 두 폭을 샘플링할 때
+기존 기하/study/design 계약에 템플릿을 등록합니다. 양쪽 중 하나 또는 두 폭을 표집할 때
 [두 폭 고정 피치 규칙](asymmetric_pitch.md)을 적용해
 `gap = fixed_pitch_m - (left_width+right_width)/2`를 계산합니다. nominal 폭/gap이 이미
-피치와 맞아야 하며 제약을 쓰면 gap을 독립 샘플링하지 않습니다. 윗폭은 피치 정의에
+피치와 맞아야 하며 제약을 쓰면 gap을 독립 표집하지 않습니다. 윗폭은 피치 정의에
 쓰지 않으며 고정 피치가 각 도체의 절대 중심 좌표를 고정하지는 않습니다.
 
 sweep/corners/uniform/상관 normal의 기존 규칙을 유지합니다. 유계의 잘못된 모서리는

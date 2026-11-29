@@ -1,4 +1,4 @@
-# 서로 구분되는 전진 모드와 주파수 샘플 추적
+# 서로 구분되는 전진 모드와 주파수 표본 추적
 
 [English](../../../../../packages/sipi/modes.md)
 
@@ -39,7 +39,7 @@ SI·peak phasor·`exp(+jωt)` 규약입니다. `TransmissionLineResult.modes()`�
 | `gamma` | (F,N) | 진폭 감쇠+j 위상 상수, 1/m |
 | `voltage`, `current` | (F,N,N) | 도체 행·모드 열, 기준 단면의 V/A |
 | `alpha_conductor`, `alpha_dielectric` | (F,N) | 단일 모드 진폭 감쇠 기여, Np/m |
-| `overlap` | (F,N) | 배정된 인접 샘플 전력 overlap |
+| `overlap` | (F,N) | 배정된 인접 표본 전력 overlap |
 | `assignment_gap` | (F,) | 최선과 차선 배정의 총 점수 차이 |
 
 각 열은 `Gamma_v V = gamma V`, `I = Yc V`,
@@ -65,7 +65,7 @@ alpha_conductor + alpha_dielectric = Re(gamma)
 정규화한 절대 H 내적을 old/new 전압의 overlap으로 사용합니다. 일대일 최적
 배정으로 총 점수를 최대화하고 배정된 복소 내적이 양의 실수가 되도록 위상을
 맞춘 뒤 전력 정규화합니다. 고정 실수 전력 쌍대 도체 좌표 변환에 불변인 metric입니다.
-첫 overlap/gap은 앞 샘플이 없으므로 1입니다.
+첫 overlap/gap은 앞 표본이 없으므로 1입니다.
 
 반복·근접 근(최소 차이 `1e-8*max(abs(gamma))` 이하), 고유벡터 condition
 `1e10` 초과, overlap 0.7 미만, 최선/차선 총 점수 차이 `1e-6` 이하는
@@ -78,8 +78,8 @@ alpha_conductor + alpha_dielectric = Re(gamma)
 반올림 허용 범위 안에 있어도 이 더 엄격한 선택적 모드 계산은 거부할 수 있습니다.
 1 W 전력 오차는 `1e-10` 미만이어야 합니다.
 
-추적은 **입력한 샘플**에 대한 것입니다. 샘플 사이 유일한 물리 모드 정체성,
-모든 미샘플 교차 탐지, 축퇴 부분공간 추적, 재료 적합·메시 정확도·시간영역 진화를
+추적은 **입력한 표본**에 대한 것입니다. 표본 사이 유일한 물리 모드 정체성,
+모든 미표본 교차 탐지, 축퇴 부분공간 추적, 재료 적합·메시 정확도·시간영역 진화를
 보장하지 않습니다. 교차 뒤 모드 순서는 위상 속도 순서와 달라질 수 있습니다.
 
 ## 독립 검증
@@ -87,7 +87,7 @@ alpha_conductor + alpha_dielectric = Re(gamma)
 Scikit-rf 2.2.0의 스칼라 `DistributedCircuit` 모드를 알려진 실수 비직교 행렬로
 비대칭 3도체 선로로 변환합니다. 손실/무손실 gamma·모드 전력/손실 분리·복원 전진
 전달이 `1e-10` 이내로 일치합니다. 별도 전체 block telegrapher 지수로 가환하지 않는
-RLGC를 확인합니다. 샘플 사이 교차, 축퇴·모호/낮은 overlap 회전 거부, 더 고운
+RLGC를 확인합니다. 표본 사이 교차, 축퇴·모호/낮은 overlap 회전 거부, 더 고운
 주파수의 성공, 위상 연속, 전력 쌍대 좌표 변환, 정확한 무손실 기여를 검사합니다.
 실제 비대칭 tensor 유전체의 공유 메시·유한 금속 결과에서 추가 장 계산이 없음을
 확인합니다. 대수·어댑터 검증이며 새 물리 기하나 실측 검증은 아닙니다.

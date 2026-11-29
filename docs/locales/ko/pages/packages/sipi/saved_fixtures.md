@@ -43,7 +43,7 @@ fixture는 전체 rlgc·인라인 touchstone·transmission-line·volume-line·lu
 network-assembly일 수 있습니다. 재귀 계획·파일 검색·보간·실행 입력은 없습니다.
 
 새 연산마다 현재 네트워크와 fixture의 **2N single-ended 포트, 전체 near 다음
-전체 far 순서**와 주파수 샘플이 같아야 합니다. 순서는 호출자 계약이며 이름으로
+전체 far 순서**와 주파수 표본이 같아야 합니다. 순서는 호출자 계약이며 이름으로
 추정하지 않습니다. cascade는 도체 순서대로 왼쪽 far와 오른쪽 near를 연결하고
 그 기준은 정확히 같아야 합니다. side=left는 앞, right는 뒤에 붙입니다. 기본
 출력은 왼쪽 near 이름/기준 다음 오른쪽 far입니다. deembed는 알려진
@@ -72,7 +72,7 @@ CircuitDocument는 기존 network-transform kind로 v2를 받습니다. 소스/�
 
 기존 feedback/wave-chain 조건수 상한 1e12와 잔차 관문은 유지됩니다. 50 Ω 기준의
 직렬 100 Ω 저항처럼 S가 특이해도 제거 가능한 fixture가 있습니다. DC 직렬
-커패시터처럼 전송이 0이면 제거할 수 없습니다. 샘플 생략·정규화 보정·수동성
+커패시터처럼 전송이 0이면 제거할 수 없습니다. 표본 생략·정규화 보정·수동성
 복구·부분 결과 반환을 하지 않습니다. fixture 추정·측정 교정·손실/잡음 정보
 복구가 아니며 수치 관문 통과는 불확도 보증이 아닙니다.
 

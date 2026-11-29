@@ -102,7 +102,7 @@ D=Σ(요소 전도도×면적)에 대해 `diag(1/D_signal) + 1/D_ground`입니�
 | `Z`, `R`, `L` | (F,N,N); ohm/m, ohm/m, H/m |
 | `voltage_gradient` | (F,G,N), 단위 전류에 대한 V/m |
 | `current_integrals` | (F,G,N), A; S와 비교 |
-| `skin_depth`, `max_edge_over_skin_depth` | (F,), 금속 내 최소 표피 깊이(m)와 요소별 변/표피깊이 비의 최대; DC는 무한대와 0 |
+| `skin_depth`, `max_edge_over_skin_depth` | (F,), 금속 내 최소 표피 깊이(m)와 요소별 변/표피 깊이 비의 최대; DC는 무한대와 0 |
 | `current_error`, `power_error`, `magnetic_energy_error` | (F,), 최대 전류 잔차 A 및 상대 에너지 잔차 |
 | `vector_potential` | 선택적 (F,nodes,N), Wb/m |
 | `current_density` | 선택적 (F,triangles,N), A/m²; **요소 중심** Jz이며 금속 밖은 0, 피크 전류가 아님 |

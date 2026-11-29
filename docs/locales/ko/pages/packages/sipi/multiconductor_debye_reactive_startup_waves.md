@@ -4,7 +4,7 @@
 
 `startup_port_waves`는 `MulticonductorDebyeReactiveLadderResponse`를
 6·8개의 양의 실수 기준 저항과 함께 명시적으로 수락합니다.
-[3·4신호 reactive 회로](multiconductor_debye_reactive_startup.md)의 단자 샘플을
+[3·4신호 reactive 회로](multiconductor_debye_reactive_startup.md)의 단자 표본을
 그대로 쓰고 다시 전파하지 않습니다. 기준 저항은 시간에 대해 일정한 명시
 대각 벡터이며 특성/모드 임피던스를 추론하지 않습니다.
 

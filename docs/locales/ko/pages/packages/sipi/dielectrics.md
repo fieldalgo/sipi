@@ -42,7 +42,7 @@ R=0은 완전도체를 명시적으로 가정합니다. 직접 비교에는 동�
 
 | 모델 | 입력과 동작 |
 |---|---|
-| `ConstantDielectric(eps_r, tan_delta=0)` | εr=eps_r(1−j tan_delta). 기존 상수 손실탄젠트 계약을 보존합니다. 비영 상수 tanδ에 광대역 인과성을 주장하지 않습니다. |
+| `ConstantDielectric(eps_r, tan_delta=0)` | εr=eps_r(1−j tan_delta). 기존 상수 손실 탄젠트 계약을 보존합니다. 비영 상수 tanδ에 광대역 인과성을 주장하지 않습니다. |
 | `DebyeDielectric(eps_inf, strengths, relaxation_hz)` | εr=eps_inf+Σ strength_k/(1+j f/f_k). 비어 있지 않은 동일 길이 배열, strength>=0, f_k>0, eps_inf>=1. DC는 eps_inf+Σstrength, 무한주파수 극한은 eps_inf입니다. |
 | `WidebandDielectric(eps_ref, tan_delta_ref, reference_hz, low_hz=1e3, high_hz=1e12)` | 유한 완화 대역의 로그 모델. 기준점에서 ε′·tanδ를 재현합니다. low<high, low<=reference<=high이며 교정 결과 eps_inf>=1이어야 합니다. 손실 0이면 상수 유전체입니다. |
 | `TabulatedDielectric(frequency, eps_r, tan_delta)` | 최소 두 개의 양수·증가 주파수와 동일 길이 값 배열. log(f)에 대해 ε′와 ε″=eps_r·tan_delta를 각각 선형 보간하고 끝점을 포함합니다. 외삽·DC 평가는 거부합니다. 표본 수동성이 인과성을 보장하지 않습니다. |

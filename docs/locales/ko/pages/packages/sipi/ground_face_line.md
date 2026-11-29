@@ -56,7 +56,7 @@ skin-depth 위반은 메시 전에 거부합니다. 정규화는 field 계산 �
 뜻은 아닙니다.
 
 기존 회로 source가 이 버전을 받습니다. 길이 역산은 RLGC를 한 번 추출해 고정한
-다음 기존 샘플 주파수 bracket과 평가 예산을 재사용합니다.
+다음 기존 표본 주파수 bracket과 평가 예산을 재사용합니다.
 
 ```python
 from sipi.length_design import LineLengthDesignDocument
