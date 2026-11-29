@@ -2,6 +2,8 @@
 
 [Documentation](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/overview.md)
 
+[Tutorials](docs/packages/sipi/tutorials/README.md) ([한국어](docs/locales/ko/pages/packages/sipi/tutorials/README.md)): six short, tested walk-throughs for engineers new to SIPI.
+
 [Suite documentation](https://github.com/fieldalgo/openphysics/blob/main/docs/README.md)
 
 [Local UI](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/local_ui.md) ([한국어](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/local_ui.md)):
