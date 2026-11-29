@@ -145,7 +145,7 @@ Until a complete CI run records them, the table entries of `tests/docs/test_exam
 are estimates: the seconds of one local Linux run of each page or example script on one
 core (about 65 minutes in all, the longest page 6.2 minutes), multiplied by 1.14 for macOS
 and 1.30 for Windows (the ratio of those tables' totals to Linux). With them the largest
-recorded part is 32/37/42 minutes on Linux/macOS/Windows instead of 30/34/39. Refresh the
+recorded part is 32/34/40 minutes on Linux/macOS/Windows instead of 29/30/36. Refresh the
 three tables from the first complete run with the examples.
 
 Refresh the tables when modules are added or their times change much: download the
@@ -279,8 +279,8 @@ locally and requires it to match the variant of its own mesh.
 
 The durations tables leave out the study cases (`--collected` with the node IDs collected
 now); the reproduction tests are recorded with their modules. Computed from the current
-tables (`tools/shards/durations-<linux|darwin|win32>.json`), one suite records about 711, 812
-and 924 minutes on Linux, macOS and Windows, a mean of 29.6, 33.8 and 38.5 minutes per
+tables (`tools/shards/durations-<linux|darwin|win32>.json`), one suite records about 691, 729
+and 870 minutes on Linux, macOS and Windows, a mean of 28.8, 30.4 and 36.3 minutes per
 partition of twenty-four. Earlier figures for eight and sixteen partitions are in the changelog.
 
 Five further heavy tests compared several resolutions or ran a study through another path.
