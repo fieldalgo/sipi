@@ -444,6 +444,9 @@ def test_selection_is_explicit_and_the_selected_result_is_the_one_passed_on():
     assert chosen.current_record('a', 'a').run_id == 'run:a'
     assert states(chosen, 'a') == {'a': ('current', None, 'run:a'), 'cr': ('current', None, 'run:cr'),
                                    'ca': ('current', None, 'run:ca')}
+    # The plan follows: nothing to run with the selection, the consumer to run without it.
+    assert chosen.plan('a', ['cr', 'ca'], artifacts=ENGINE) == ()
+    assert saved.plan('a', ['cr', 'ca'], artifacts=ENGINE) == ('cr',)
     assert states(chosen.select_record('a', 'a', None), 'a') == states(saved, 'a')
     # A design may select a record kept in another design; selections are per design and per node.
     both = chosen.add_design('b', 'same')
