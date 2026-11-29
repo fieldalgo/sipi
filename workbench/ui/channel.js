@@ -88,7 +88,8 @@ export function plot(svg, series, {yLabel}) {
 
 export function mountChannel(root, {transport, crossSection}) {
   const networks = []; // {id, label, kind, view, source (assembly component), line?}
-  let active = null, busy = false, generation = 0;
+  // The view the user chose; shown whenever the current network supports it.
+  let active = null, busy = false, generation = 0, wantedMode = 'single';
   root.innerHTML = `<div class="channel catalog-main">
     <section class="panel" aria-labelledby="ch-heading"><div class="panel-heading"><div><p class="eyebrow">LOSS &amp; CHANNEL</p><h1 id="ch-heading">Networks and S-parameters</h1></div><span class="tag">ENGINE RESULTS</span></div>
       <p id="ch-status" class="status" role="status" aria-live="polite">Add a model line from the current design or open a Touchstone file.</p>
@@ -207,7 +208,7 @@ export function mountChannel(root, {transport, crossSection}) {
       if (map) select.value = map[i];
     }
     const mode = $('ch-mode');
-    if ((mode.value === 'mixed' && !v.mixed) || (mode.value === 'crosstalk' && !v.crosstalk)) mode.value = 'single';
+    mode.value = (wantedMode === 'mixed' && !v.mixed) || (wantedMode === 'crosstalk' && !v.crosstalk) ? 'single' : wantedMode;
     entries((mode.value === 'mixed' && v.mixed ? v.mixed : net).port_names);
     const line = active.line;
     $('ch-rlgc').hidden = !line;
@@ -286,7 +287,7 @@ export function mountChannel(root, {transport, crossSection}) {
   for (let i = 0; i < 4; i++) $(`ch-map${i}`).addEventListener('change', reView);
   $('ch-renorm').addEventListener('change', () => { refreshControls(); reView(); });
   $('ch-renorm-value').addEventListener('change', () => { if ($('ch-renorm').checked) reView(); });
-  $('ch-mode').addEventListener('change', () => renderView());
+  $('ch-mode').addEventListener('change', () => { wantedMode = $('ch-mode').value; renderView(); });
   $('ch-export').addEventListener('click', () => {
     const v = active?.view; if (!v?.touchstone) return;
     download(`${active.label.replace(/[^\w.-]+/g, '_').replace(/\.s\d+p$/i, '')}.${v.extension}`, v.touchstone);
