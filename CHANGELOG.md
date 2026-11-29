@@ -1,5 +1,8 @@
 # Changelog
 
+- Docs: the conductor-loss and boundary conductor-loss examples (EN/KO) no longer give `far_size=.1e-3`. With the v2 template boxes (0.08 m x 0.041 m instead of 0.02 m x 0.011 m) that absolute far size took the mesh past the 300,000-point limit, so both examples failed. They now keep `edge_size=2.5e-6` and `grade=.05` near the traces and use the default far size, max(width, height)/24, which is proportional to the box (the coupled microstrip of the conductor page: 49,243 nodes). Defaults, recorded values and tolerances are unchanged.
+  문서: 도체 손실과 경계별 도체 손실 예제(영·한)가 더는 `far_size=.1e-3`을 주지 않습니다. v2 템플릿 상자(0.02 m x 0.011 m 대신 0.08 m x 0.041 m)에서는 그 절대 원격 크기로 메시가 300,000점 한도를 넘어 두 예제가 실패했습니다. 이제 트레이스 근처의 `edge_size=2.5e-6`과 `grade=.05`는 그대로 두고 상자에 비례하는 기본 원격 크기 max(width, height)/24를 씁니다(도체 문서의 결합 마이크로스트립: 49,243 절점). 기본값·기록값·허용오차는 그대로입니다.
+
 - Docs: the default-mesh and corner mesh control pages (EN/KO) and the `CrossSection.mesh` docstring give the default-mesh error an independent comparison measured across the templates: always low, zero-thickness conductors about −0.1 to −0.53 %, 35 µm traces −0.12 to −0.24 %. The option `corner_size = edge_size / 4` gave −0.06 to −0.22 % for a median 1.27 times the nodes and 1.6 times the run time, which is why it is not the default. Defaults, recorded values and tolerances are unchanged.
   문서: default-mesh와 모서리 메시 제어 문서(영·한), `CrossSection.mesh` docstring에 독립 비교가 템플릿 전반에서 잰 기본 메시 오차를 적습니다: 항상 낮은 쪽이며 두께 0 도체 약 −0.1~−0.53 %, 35 µm 트레이스 −0.12~−0.24 %. 선택 옵션 `corner_size = edge_size / 4`는 −0.06~−0.22 %였고 절점 수 중앙값 1.27배, 실행 시간 중앙값 1.6배가 들어 기본값으로 정하지 않았습니다. 기본값·기록값·허용오차는 그대로입니다.
 
