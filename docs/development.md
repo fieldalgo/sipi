@@ -277,9 +277,11 @@ tests/sipi/reference_data/resolution_studies/generate_finite_resolution_studies.
 <platform>/<suite>=<xml> ... --source "<run>"`; the generator also solves each base line
 locally and requires it to match the variant of its own mesh.
 
-The durations table leaves out the four study cases (`--collected` with the node IDs collected
-now): 747 instead of 854 recorded minutes, 46.7 minutes per partition. The new reproduction
-tests have no CI time yet; locally they took 9 minutes together on one thread.
+The durations tables leave out the study cases (`--collected` with the node IDs collected
+now); the reproduction tests are recorded with their modules. Computed from the current
+tables (`tools/shards/durations-<linux|darwin|win32>.json`), one suite records about 711, 812
+and 924 minutes on Linux, macOS and Windows, a mean of 29.6, 33.8 and 38.5 minutes per
+partition of twenty-four. Earlier figures for eight and sixteen partitions are in the changelog.
 
 Five further heavy tests compared several resolutions or ran a study through another path.
 Each was read and decided as below. Times are minutes in Validate run 46099046636 (main
