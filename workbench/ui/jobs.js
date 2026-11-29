@@ -4,6 +4,7 @@
 
 import {eyeCost} from './eye.js';
 import {tdrCost} from './tdr.js';
+import {requestEstimate} from './cost.js';
 
 // Target searches and parameter studies solve many cross-sections. An eye analysis is
 // heavy when its waveform or statistical grid is large or its channel solves fields.
@@ -13,6 +14,8 @@ const HEAVY_SAVED = /^sipi\.[a-z0-9-]*(?:design|study|yield)\/\d+$/;
 export function costClass(input) {
   if (!input || typeof input !== 'object') return 'light';
   if (HEAVY_ACTIONS.has(input.action)) return 'heavy';
+  // Calculations with a measured cost: heavy when the table (or the mesh model) says so.
+  if (requestEstimate(input)?.tier === 'heavy') return 'heavy';
   if (['saved-analyze', 'saved-receipt', 'saved-record', 'eye-run', 'tdr-run'].includes(input.action) && typeof input.text === 'string') {
     try {
       const doc = JSON.parse(input.text);
@@ -43,7 +46,10 @@ export class HandoffRequired extends Error {
 
 // The saved document a computer can run for a refused heavy request.
 export function handoffRequest(input) {
-  if (input.action === 'design' || input.action === 'study') return {...input, action: input.action + '-document'};
+  const {_cost, ...request} = input;
+  if (request.action === 'design' || request.action === 'study') return {...request, action: request.action + '-document'};
+  if (request.action === 'analyze') return {...request, action: 'template-document'};
+  if (request.action === 'catalog-analyze') return {...request, action: 'catalog-document'};
   return null; // saved-* requests already carry their document text
 }
 
@@ -66,13 +72,16 @@ export class EngineSession {
   progress = message => this.update({phase: message.stage === 'calculating' ? 'calculating' : 'loading', stage: message.stage,
     loaded: message.loaded ?? null, total: message.total ?? null});
   async run(input) {
+    // The expected time from the cost table; the page's `_cost` hint never reaches the engine.
+    const expected = requestEstimate(input);
+    const {_cost, ...request} = input && typeof input === 'object' ? input : {};
     if (this.constrained && costClass(input) === 'heavy') {
-      const error = new HandoffRequired(input); this.update({handoff: input}); throw error;
+      const error = new HandoffRequired(input); this.update({handoff: input, expected}); throw error;
     }
     const started = Date.now();
-    this.update({phase: this.runtime === 'browser' && !this.state.identity?.engine_commit ? 'loading' : 'calculating', stage: null, started});
+    this.update({phase: this.runtime === 'browser' && !this.state.identity?.engine_commit ? 'loading' : 'calculating', stage: null, started, expected});
     try {
-      const result = await (this.runtime === 'browser' ? this.transport.run(input, {onProgress: this.progress}) : this.transport.run(input));
+      const result = await (this.runtime === 'browser' ? this.transport.run(request, {onProgress: this.progress}) : this.transport.run(request));
       this.identityFrom(result);
       this.update({phase: 'idle', stage: null, last: {ok: true, ms: Date.now() - started, action: input?.action}});
       return result;
@@ -87,7 +96,7 @@ export class EngineSession {
     const request = handoffRequest(input);
     if (!request) return {name: {'eye-run': 'sipi-eye.json', 'tdr-run': 'sipi-tdr.json'}[input.action] ?? 'sipi-saved-input.json', text: input.text};
     const result = await this.transport.run(request);
-    return {name: input.action === 'design' ? 'sipi-width-search.json' : 'sipi-study.json', text: result.document_text};
+    return {name: {design: 'sipi-width-search.json', study: 'sipi-study.json'}[input.action] ?? 'sipi-design.json', text: result.document_text};
   }
   async info() {
     if (!this.transport.info) return this.state.identity;

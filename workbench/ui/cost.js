@@ -1,0 +1,60 @@
+// Expected browser time of a calculation, from the measured web cost table
+// (tools/web_cost; ui/cost-table.js is generated from it) and, for an edited mesh, from
+// the mesh-point model of the same measurement. Tiers: fast < 2 s runs at once; moderate
+// < 15 s runs with its expected time shown; heavy shows its expected time and is saved
+// for a computer on a constrained device. Measurements are a guide, not a guarantee.
+import {COST_TABLE} from './cost-table.js';
+
+const TIER = {f: 'fast', m: 'moderate', h: 'heavy'};
+// Mesh-point model (native seconds per 10,000 points and WebAssembly heap per 1,000
+// points, medians of the measurement); browser = native x the median Pyodide ratio.
+export const MODEL = {per_1e4_s: {analyze: 1.64, lossy: 3.86}, heap_base_mib: 145, heap_per_1e3_mib: {analyze: 5.3, lossy: 9.3},
+  search_solves: 15};     // a width search: 8-12 evaluations plus a refinement of about 5 solves
+export const tierOf = seconds => seconds < COST_TABLE.tiers.fast ? 'fast' : seconds < COST_TABLE.tiers.moderate ? 'moderate' : 'heavy';
+
+export function tableRow(template, operation) {
+  const row = COST_TABLE.rows[`${template}|${operation}`];
+  return row ? {tier: TIER[row[0]], seconds: row[1], upper: row[2], points: row[3], status: row[4], edge_size: row[5]} : null;
+}
+// Browser seconds and heap for N mesh points (one solve of the given operation).
+export function modelFor(operation, points) {
+  const base = operation === 'lossy' ? 'lossy' : 'analyze';
+  let native = MODEL.per_1e4_s[base] * points / 1e4;
+  if (operation === 'search') native *= MODEL.search_solves;
+  let seconds = COST_TABLE.ratio.median * native;
+  if (seconds < 1) seconds += 1;         // the fixed cost of a short calculation in the browser
+  return {seconds, upper: seconds * COST_TABLE.ratio.max / COST_TABLE.ratio.median,
+    heap_mib: MODEL.heap_base_mib + MODEL.heap_per_1e3_mib[base] * points / 1e3};
+}
+// The estimate for one (template, operation) and an optional explicit mesh: the measured
+// row, or, when the mesh edge differs from the measured default, the point model with
+// N = N_table x (default edge / new edge), marked as an estimate.
+export const MEASURED_FREQUENCIES = 11;   // the lossy-line rows were measured at 11 frequencies
+export function estimate({template, operation, mesh, frequencies}) {
+  const row = tableRow(template, operation);
+  if (!row) return null;
+  // A lossy line at another frequency count: scaled linearly (an assumption, marked as such).
+  if (operation === 'lossy' && Number.isInteger(frequencies) && frequencies !== MEASURED_FREQUENCIES) {
+    const base = estimate({template, operation, mesh}), k = frequencies / MEASURED_FREQUENCIES;
+    const seconds = base.seconds * k;
+    return {...base, seconds, upper: base.upper * k, tier: tierOf(seconds), estimated: true, source: base.source + '+frequencies'};
+  }
+  const edge = mesh?.edge_size, base = row.edge_size;
+  if (edge && base && Math.abs(edge - base) > 1e-12 * base && row.points) {
+    const points = Math.round(row.points * base / edge), m = modelFor(operation, points);
+    return {tier: tierOf(m.seconds), seconds: m.seconds, upper: m.upper, heap_mib: m.heap_mib, points, source: 'model', estimated: true};
+  }
+  return {tier: row.tier, seconds: row.seconds, upper: row.upper, heap_mib: row.points ? modelFor(operation, row.points).heap_mib : null,
+    points: row.points, source: 'table', estimated: false, failed: row.status !== 'complete'};
+}
+// The estimate for an engine request; `_cost` ({template, operation}) is a hint the page
+// adds to requests whose input does not name the template (the session removes it).
+export function requestEstimate(input) {
+  if (!input || typeof input !== 'object') return null;
+  const hint = input._cost;
+  if (hint?.template) return estimate({...hint, mesh: hint.mesh ?? input.mesh});
+  if (['analyze', 'catalog-analyze'].includes(input.action) && input.template) return estimate({template: input.template, operation: 'analyze', mesh: input.mesh});
+  if (input.action === 'design' && input.template) return estimate({template: input.template, operation: 'search', mesh: input.mesh});
+  return null;
+}
+export const formatSeconds = s => s < 10 ? s.toFixed(1) : String(Math.round(s));
