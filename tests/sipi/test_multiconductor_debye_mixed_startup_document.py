@@ -12,6 +12,7 @@ from sipi.execution import execute_saved,normalize_saved,saved_schemas
 from test_multiconductor_debye_norton_startup_document import arguments as norton_arguments
 import sipi.multiconductor_debye_mixed_startup as api
 import sipi.multiconductor_debye_mixed_startup_document as module
+import scipy.signal
 
 
 def arguments(signals=3,kind='coupled',pulse=False,**changes):
@@ -150,7 +151,7 @@ def test_saved_strength_contract_before_propagation(signals,bad,monkeypatch):
     elif bad=='ratio':v[0]=np.diag([1.]*(signals-1)+[1e-13])
     elif bad=='boolean':v=v.astype(bool)
     else:v[0,0,0]=np.inf
-    data['delta_C_f_per_m']=v.tolist();monkeypatch.setattr(api,'lsim',forbidden)
+    data['delta_C_f_per_m']=v.tolist();monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     if bad in ('singular','ratio'):
         assert MixedSourceMulticonductorDebyeReactiveLadderDocument.from_dict(data).to_dict()==data
         assert json.loads(normalize_saved(json.dumps(data)))==data
@@ -163,7 +164,7 @@ def test_saved_strength_contract_before_propagation(signals,bad,monkeypatch):
 @pytest.mark.parametrize('signals',[3,4])
 @pytest.mark.parametrize('value',[[],[1.],[1.,2.,3.],[-1.,1.],[0.,1.],[1.,np.inf],[True,False],[[1.,2.]]])
 def test_saved_pole_contract_before_propagation(signals,value,monkeypatch):
-    data=document(signals).to_dict();data['relaxation_hz']=value;monkeypatch.setattr(api,'lsim',forbidden)
+    data=document(signals).to_dict();data['relaxation_hz']=value;monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises(ValueError):MixedSourceMulticonductorDebyeReactiveLadderDocument.from_dict(data)
     with pytest.raises(ValueError):normalize_saved(json.dumps(data))
 
@@ -236,7 +237,7 @@ def test_external_capacitance_rejected_before_propagation(signals,bad,monkeypatc
     elif bad=='string':v=v.astype(str)
     else:v[0,0]=np.inf
     data['load_capacitance_f']=v.tolist() if isinstance(v,np.ndarray) else v
-    monkeypatch.setattr(api,'lsim',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises(ValueError):MixedSourceMulticonductorDebyeReactiveLadderDocument.from_dict(data)
     with pytest.raises(ValueError):normalize_saved(json.dumps(data))
 
@@ -284,7 +285,7 @@ def test_explicit_branch_admission_without_propagation(signals,key,bad,monkeypat
     elif bad=='singular':v[-1,-1]=0.
     elif bad=='ratio':v[-1,-1]=1e-13
     data[key]=v.tolist() if isinstance(v,np.ndarray) else v
-    monkeypatch.setattr(api,'lsim',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     if key=='load_branch_resistance_ohm' and bad in ['zero','singular','ratio']:
         assert MixedSourceMulticonductorDebyeReactiveLadderDocument.from_dict(data).to_dict()==data
         assert json.loads(normalize_saved(json.dumps(data)))==data
@@ -319,7 +320,7 @@ def test_branch_resistance_full_state_replay_and_partition(signals,kind,pulse):
 
 @pytest.mark.parametrize('signals',[3,4])
 def test_canonical_sixteen_keys_copies_and_no_parse_propagation(signals,monkeypatch):
-    monkeypatch.setattr(api,'lsim',forbidden);monkeypatch.setattr(module,'psd_multiconductor_debye_mixed_reactive_ladder_response',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden);monkeypatch.setattr(module,'psd_multiconductor_debye_mixed_reactive_ladder_response',forbidden)
     a=arguments(signals);d=MixedSourceMulticonductorDebyeReactiveLadderDocument(**a);text=d.dumps()
     assert normalize_saved(text)==text and MixedSourceMulticonductorDebyeReactiveLadderDocument.loads(text).dumps()==text
     assert set(d.to_dict())=={'schema','time_s','sources','signals','R_ohm_per_m','L_h_per_m','G_s_per_m','C_inf_f_per_m','length_m','cells','load_resistance_ohm','delta_C_f_per_m','relaxation_hz','load_capacitance_f','load_branch_resistance_ohm','load_branch_inductance_h'}
@@ -333,7 +334,7 @@ def test_canonical_sixteen_keys_copies_and_no_parse_propagation(signals,monkeypa
 @pytest.mark.parametrize('signals',[3,4])
 @pytest.mark.parametrize('key',['schema','time_s','sources','signals','R_ohm_per_m','L_h_per_m','G_s_per_m','C_inf_f_per_m','length_m','cells','load_resistance_ohm','delta_C_f_per_m','relaxation_hz','load_capacitance_f','load_branch_resistance_ohm','load_branch_inductance_h'])
 def test_every_key_required_before_propagation(signals,key,monkeypatch):
-    data=document(signals).to_dict();data.pop(key);monkeypatch.setattr(api,'lsim',forbidden)
+    data=document(signals).to_dict();data.pop(key);monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises(ValueError):MixedSourceMulticonductorDebyeReactiveLadderDocument.from_dict(data)
     with pytest.raises(ValueError):normalize_saved(json.dumps(data))
 
@@ -349,7 +350,7 @@ def test_every_key_required_before_propagation(signals,key,monkeypatch):
     ('source_currents_a',[1.]),('source_voltages_v',[1.]),('source_shunt_conductance_s',[.02]*3),('source_resistance_ohm',[50.]*3),
     ('load_resistance_ohm',None),('load_resistance_ohm',[100.,0.,100.])])
 def test_strict_root_source_alias_and_resource_rejection(signals,key,value,monkeypatch):
-    data=document(signals).to_dict();data[key]=value;monkeypatch.setattr(api,'lsim',forbidden)
+    data=document(signals).to_dict();data[key]=value;monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises((ValueError,TypeError)):MixedSourceMulticonductorDebyeReactiveLadderDocument.from_dict(data)
     with pytest.raises((ValueError,TypeError)):normalize_saved(json.dumps(data))
 
@@ -378,7 +379,7 @@ def test_nested_typed_sources_reject_without_propagation(signals,kind,bad,monkey
     elif bad=='tiny-negative-parameter':s[param_key]=-1e-300
     elif bad=='infinite-parameter':s[param_key]=np.inf
     else:s[param_key]='1'
-    monkeypatch.setattr(api,'lsim',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises((ValueError,TypeError)):MixedSourceMulticonductorDebyeReactiveLadderDocument.from_dict(data)
     with pytest.raises((ValueError,TypeError)):normalize_saved(json.dumps(data))
 
@@ -391,7 +392,7 @@ def test_voltage_boundary_transformation_limits_survive_saved_validation(signals
     elif bad=='reciprocal-overflow':s['series_resistance_ohm']=1e-320
     elif bad=='drive-overflow':s['series_resistance_ohm']=1e-200;s['voltage_v'][1]=1e200
     else:s['series_resistance_ohm']=1e300;s['voltage_v'][1]=1e-300
-    monkeypatch.setattr(api,'lsim',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises(ValueError):MixedSourceMulticonductorDebyeReactiveLadderDocument.from_dict(data)
     with pytest.raises(ValueError):normalize_saved(json.dumps(data))
 

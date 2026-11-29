@@ -9,6 +9,7 @@ import pytest
 from crosscheck import Stopwatch, emit, make_record, observable, require_tool
 from sipi import coupled_capacitive_ladder_response, coupled_boundary_ladder_response
 import sipi.coupled_boundary_startup as engine
+import scipy.signal
 
 R=np.array([[20.,3.],[3.,20.]])
 L=np.array([[500.,100.],[100.,500.]])*1e-9
@@ -209,7 +210,7 @@ def test_permutation_time_impedance_scaling_and_copies():
     [[1.,1e-15],[0.,1.]],[[np.inf,0.],[0.,1.]],[[np.nan,0.],[0.,1.]],[[1j,0],[0,1]],
 ])
 def test_invalid_load_capacitance_precedes_propagation(cap,monkeypatch):
-    monkeypatch.setattr(engine,'lsim',lambda *a,**k:pytest.fail('invalid cap reached propagation'))
+    monkeypatch.setattr(scipy.signal,'lsim',lambda *a,**k:pytest.fail('invalid cap reached propagation'))
     with pytest.raises((ValueError,TypeError)):run(load_capacitance=cap)
 
 
@@ -219,7 +220,7 @@ def test_invalid_load_capacitance_precedes_propagation(cap,monkeypatch):
     dict(C=np.eye(2)*1e308,length=3.,cells=1,load_capacitance=np.eye(2)*1e308),
 ])
 def test_invalid_line_or_added_mass_precedes_propagation(changes,monkeypatch):
-    monkeypatch.setattr(engine,'lsim',lambda *a,**k:pytest.fail('invalid line reached propagation'))
+    monkeypatch.setattr(scipy.signal,'lsim',lambda *a,**k:pytest.fail('invalid line reached propagation'))
     with pytest.raises((ValueError,TypeError)):run(**changes)
 
 

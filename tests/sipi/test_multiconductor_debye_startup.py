@@ -12,6 +12,7 @@ from sipi import (debye_rlgc_ladder_response,coupled_debye_rlgc_ladder_response,
     multiconductor_rlgc_ladder_response,MulticonductorDebyeRLGCLadderResponse,
     multiconductor_debye_rlgc_ladder_response,startup_port_waves)
 import sipi.multiconductor_debye_startup as module
+import scipy.signal
 response=multiconductor_debye_rlgc_ladder_response
 
 def symmetric(a):return np.triu(a)+np.triu(a,1).T
@@ -311,20 +312,20 @@ def test_time_and_drive_validation(signals,bad):
 @pytest.mark.parametrize('signals',[3,4])
 @pytest.mark.parametrize('bad',['shape','nan','initial'])
 def test_propagator_state_guard(monkeypatch,signals,bad):
-    original=module.lsim
+    original=scipy.signal.lsim
     def faulty(*args,**kwargs):
         t,y,x=original(*args,**kwargs);x=x.copy()
         if bad=='shape':x=x[:,:-1]
         elif bad=='nan':x[-1,0]=np.nan
         else:x[0,0]=1e-12
         return t,y,x
-    monkeypatch.setattr(module,'lsim',faulty)
+    monkeypatch.setattr(scipy.signal,'lsim',faulty)
     with pytest.raises(ValueError,match='state propagation'):run(signals)
 
 
 def test_original_propagator_failure_retained(monkeypatch):
     def fail(*args,**kwargs):raise RuntimeError('deliberate propagation failure')
-    monkeypatch.setattr(module,'lsim',fail)
+    monkeypatch.setattr(scipy.signal,'lsim',fail)
     with pytest.raises(RuntimeError,match='deliberate'):run()
 
 

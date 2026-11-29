@@ -10,6 +10,7 @@ from scipy.optimize import lsq_linear
 from sipi.conductor import surface_impedance
 from sipi.roughness_fit import fit_huray
 from crosscheck import Stopwatch, emit, make_record, observable, require_tool
+import scipy.optimize
 
 F = np.geomspace(1e6, 1e11, 41)
 RADII = np.array([.2e-6, 1.2e-6, 4e-6])
@@ -126,13 +127,13 @@ def test_invalid_inputs_rejected_before_optimization(monkeypatch, change):
     args=dict(frequency=F,resistance=z.real,reactance=z.imag,radii_m=RADII,
               conductivity=SIGMA,max_error_ratio=1e-9)
     args.update(change)
-    monkeypatch.setattr(implementation,'nnls',lambda *a,**k:pytest.fail('Invalid fit optimized'))
+    monkeypatch.setattr(scipy.optimize,'nnls',lambda *a,**k:pytest.fail('Invalid fit optimized'))
     with pytest.raises(ValueError): fit_huray(**args)
 
 
 def test_unidentifiable_saturated_populations_rejected_before_optimization(monkeypatch):
     import sipi.roughness_fit as implementation
-    monkeypatch.setattr(implementation,'nnls',lambda *a,**k:pytest.fail('Rank deficient fit optimized'))
+    monkeypatch.setattr(scipy.optimize,'nnls',lambda *a,**k:pytest.fail('Rank deficient fit optimized'))
     z=independent()[0]
     with pytest.raises(ValueError, match='rank|condition'):
         fit_huray(F,resistance=z.real,reactance=z.imag,radii_m=[1e90,1e100],
@@ -142,9 +143,9 @@ def test_unidentifiable_saturated_populations_rejected_before_optimization(monke
 def test_failed_optimization_and_bad_kkt_do_not_fabricate_a_fit(monkeypatch):
     import sipi.roughness_fit as implementation
     def failed(*args,**kwargs): raise RuntimeError('iteration cap')
-    monkeypatch.setattr(implementation,'nnls',failed)
+    monkeypatch.setattr(scipy.optimize,'nnls',failed)
     with pytest.raises(RuntimeError,match='iteration cap'):fit()
-    monkeypatch.setattr(implementation,'nnls',lambda a,b,**kw:(np.zeros(a.shape[1]),0.))
+    monkeypatch.setattr(scipy.optimize,'nnls',lambda a,b,**kw:(np.zeros(a.shape[1]),0.))
     with pytest.raises(RuntimeError,match='optimality'):fit()
 
 

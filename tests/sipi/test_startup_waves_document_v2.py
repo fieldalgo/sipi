@@ -15,6 +15,7 @@ import sipi.startup as lossless_api
 import sipi.rlgc_startup as scalar_api
 import sipi.coupled_startup as coupled_api
 import sipi.coupled_boundary_startup as mixed_api
+import scipy.signal
 
 
 def source_document(kind='reactive',pulse=False):
@@ -113,7 +114,7 @@ def test_default_and_explicit_v1_reject_norton_without_upgrading():
     lambda d:d.update(z_ref_ohm=[35.,45.]),lambda d:d.update(z_ref_ohm=[True,45.,55.,65.]),
 ])
 def test_v2_rejects_recursive_wrong_unit_or_ambiguous_inputs_before_solving(mutate,monkeypatch):
-    data=document().to_dict();mutate(data);monkeypatch.setattr(mixed_api,'lsim',forbidden)
+    data=document().to_dict();mutate(data);monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises((ValueError,TypeError)):StartupPortWavesDocument.from_dict(data)
     with pytest.raises((ValueError,TypeError)):normalize_saved(json.dumps(data))
 
@@ -136,7 +137,7 @@ def test_v2_delegates_distinct_norton_time_rows_and_lossless_delay_terms(monkeyp
     lossless=LosslessStartupDocument(np.linspace(0,10e-9,1001),source_times=[0.,1e-9],source_voltages=[0.,1.],z0_ohm=50.,delay_s=1e-9,source_resistance=50.,load_resistance=None,max_terms=100)
     delay=StartupPortWavesDocument(lossless,z_ref=[50.,50.],version=2)
     assert len(execute_saved(delay.dumps(),max_evaluations=2)['result']['time_s'])==1001
-    monkeypatch.setattr(mixed_api,'lsim',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises(ValueError,match='time samples exceed'):execute_saved(d.dumps(),max_evaluations=2)
     with pytest.raises(ValueError,match='max_input_bytes'):execute_saved(d.dumps(),max_input_bytes=2)
     with pytest.raises(ValueError,match='diagnostics'):execute_saved(d.dumps(),diagnostics=['modes'])

@@ -14,6 +14,7 @@ from sipi import psd_multiconductor_debye_norton_reactive_ladder_response as nor
 api=response
 from test_multiconductor_debye_norton_startup_waves import arguments
 from sipi import startup_port_waves
+import scipy.signal
 
 
 def args(n=3,pulse=False):
@@ -43,7 +44,7 @@ def test_closed_typed_source_contract(signals,bad,monkeypatch):
  elif bad=='missing-parameter':s[i].pop('series_resistance_ohm')
  elif bad=='resistance-alias':s[0]['shunt_resistance_ohm']=s[0].pop('shunt_conductance_s')
  else:s[i]['series_resistance_ohm']=0.
- monkeypatch.setattr(module,'lsim',forbid)
+ monkeypatch.setattr(scipy.signal,'lsim',forbid)
  with pytest.raises((ValueError,TypeError)):response(**a)
 
 
@@ -63,7 +64,7 @@ def test_typed_waveform_shape_and_real_zero_first(signals,kind,bad,monkeypatch):
  elif bad=='nan':v[1]=np.nan
  elif bad=='inf':v[1]=np.inf
  else:v[0]=1e-30
- a['sources'][j][key]=v;monkeypatch.setattr(module,'lsim',forbid)
+ a['sources'][j][key]=v;monkeypatch.setattr(scipy.signal,'lsim',forbid)
  with pytest.raises((ValueError,TypeError)):response(**a)
 
 
@@ -72,7 +73,7 @@ def test_typed_waveform_shape_and_real_zero_first(signals,kind,bad,monkeypatch):
 @pytest.mark.parametrize('bad',[None,True,-1.,-1e-300,np.inf,np.nan,1+0j,'1',[1.]])
 def test_strict_finite_scalar_source_parameter(signals,kind,bad,monkeypatch):
  a=args(signals);j=1 if kind=='voltage' else 0;key='series_resistance_ohm' if j else 'shunt_conductance_s'
- a['sources'][j][key]=bad;monkeypatch.setattr(module,'lsim',forbid)
+ a['sources'][j][key]=bad;monkeypatch.setattr(scipy.signal,'lsim',forbid)
  with pytest.raises((ValueError,TypeError)):response(**a)
 
 
@@ -83,7 +84,7 @@ def test_unrepresentable_voltage_conversion_rejected_before_propagation(signals,
  if bad=='reciprocal-overflow':s['series_resistance_ohm']=1e-320
  elif bad=='injection-overflow':s['series_resistance_ohm']=1e-200;s['voltage_v'][1]=1e200
  else:s['series_resistance_ohm']=1e300;s['voltage_v'][1]=1e-300
- monkeypatch.setattr(module,'lsim',forbid)
+ monkeypatch.setattr(scipy.signal,'lsim',forbid)
  with pytest.raises(ValueError,match='source transformation'):response(**a)
 
 
@@ -153,7 +154,7 @@ def test_linearity_time_impedance_permutation_and_pole_order(signals):
 @pytest.mark.parametrize('signals',[3,4])
 @pytest.mark.parametrize('bad',['shape','nan','initial','exception'])
 def test_original_propagation_failures(signals,bad,monkeypatch):
- original=module.lsim
+ original=scipy.signal.lsim
  def corrupt(*args,**kwargs):
   if bad=='exception':raise RuntimeError('matrix propagation failed')
   t,y,x=original(*args,**kwargs)
@@ -161,14 +162,14 @@ def test_original_propagation_failures(signals,bad,monkeypatch):
   elif bad=='nan':x[:]=np.nan
   else:x[0]=1.
   return t,y,x
- monkeypatch.setattr(module,'lsim',corrupt)
+ monkeypatch.setattr(scipy.signal,'lsim',corrupt)
  with pytest.raises(RuntimeError if bad=='exception' else ValueError):response(**args(signals))
 
 
 @pytest.mark.parametrize('signals',[3,4])
 @pytest.mark.parametrize('key,value',[('cells',0),('cells',65),('signals',2),('signals',5),('length',0),('relaxation_hz',[0.,7e8])])
 def test_original_resource_contract_before_propagation(signals,key,value,monkeypatch):
- a=args(signals);a[key]=value;monkeypatch.setattr(module,'lsim',forbid)
+ a=args(signals);a[key]=value;monkeypatch.setattr(scipy.signal,'lsim',forbid)
  with pytest.raises(ValueError):response(**a)
 
 
@@ -415,5 +416,5 @@ def test_zero_strength_constant_mixed_block_limits(signals,pulse):
 def test_source_kind_arrays_reject_before_propagation(signals,kind,shape,monkeypatch):
     a=args(signals);j=1 if kind=='voltage' else 0
     a['sources'][j]['kind']=np.array(kind if shape=='scalar' else [kind])
-    monkeypatch.setattr(module,'lsim',forbid)
+    monkeypatch.setattr(scipy.signal,'lsim',forbid)
     with pytest.raises(ValueError,match='explicit voltage or current kind'):response(**a)

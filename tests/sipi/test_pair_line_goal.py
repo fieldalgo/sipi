@@ -58,6 +58,7 @@ def synthetic(monkeypatch, *, lossless=False, fail_at=None):
 import json
 from dataclasses import FrozenInstanceError
 import numpy as np
+import scipy.optimize
 import pytest
 from sipi.pair_line_goal import seek_forward_pair_impedances,ForwardPairGoalError
 import sipi.pair_line_goal as goal_module
@@ -183,7 +184,7 @@ def test_cache_hits_return_copies_and_preserve_real_attempt_budget(monkeypatch):
         for _ in range(5):np.testing.assert_array_equal(fun(initial),reference)
         for _ in range(5):fun(u)
         return SimpleNamespace(success=True,x=u)
-    monkeypatch.setattr(goal_module,'least_squares',optimizer)
+    monkeypatch.setattr(scipy.optimize,'least_squares',optimizer)
     result=seek_forward_pair_impedances(factory,BOUNDS,quantities(*root),tolerances=[1e-6,1e-6],max_evaluations=3)
     assert len(result.history)==len(calls)==3
     assert [row.stage for row in result.history]==['search','search','refinement']
@@ -195,7 +196,7 @@ def test_optimizer_failure_retains_completed_history(monkeypatch,kind):
     def optimizer(fun,initial,**kwargs):
         if kind=='raise':raise LookupError('retained optimizer failure')
         return SimpleNamespace(success=False,x=initial,message='stated nonconvergence')
-    monkeypatch.setattr(goal_module,'least_squares',optimizer)
+    monkeypatch.setattr(scipy.optimize,'least_squares',optimizer)
     with pytest.raises(ForwardPairGoalError) as caught:
         seek_forward_pair_impedances(factory,BOUNDS,quantities(1.35,.8),tolerances=[1e-8,1e-8])
     err=caught.value;assert err.attempts==len(calls)==len(err.history)==1

@@ -10,6 +10,7 @@ from crosscheck import Stopwatch,emit,make_record,observable,require_tool
 from sipi import (debye_rlgc_ladder_response,coupled_reactive_ladder_response,
     psd_coupled_debye_reactive_ladder_response,startup_port_waves)
 import sipi.debye_reactive_startup as module
+import scipy.signal
 R=np.array([[20.,3.],[3.,20.]])
 L=np.array([[500.,100.],[100.,500.]])*1e-9
 G=np.array([[.002,-.0003],[-.0003,.002]])
@@ -214,20 +215,20 @@ def test_strict_time_drive_contract(t,d):
 
 @pytest.mark.parametrize('bad',['shape','nan','initial'])
 def test_invalid_propagator_output_rejected(monkeypatch,bad):
-    original=module.lsim
+    original=scipy.signal.lsim
     def corrupt(*args,**kwargs):
         t,y,x=original(*args,**kwargs)
         if bad=='shape':x=x[:-1]
         elif bad=='nan':x[:]=np.nan
         else:x[0]=1.
         return t,y,x
-    monkeypatch.setattr(module,'lsim',corrupt)
+    monkeypatch.setattr(scipy.signal,'lsim',corrupt)
     with pytest.raises(ValueError):run()
 
 
 def test_original_propagation_exception_retained(monkeypatch):
     def fail(*args,**kwargs):raise RuntimeError('matrix propagation failed')
-    monkeypatch.setattr(module,'lsim',fail)
+    monkeypatch.setattr(scipy.signal,'lsim',fail)
     with pytest.raises(RuntimeError,match='matrix propagation failed'):run()
 
 

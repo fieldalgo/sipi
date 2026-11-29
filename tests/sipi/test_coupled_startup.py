@@ -9,6 +9,7 @@ import pytest
 from crosscheck import Stopwatch, emit, make_record, observable, require_tool
 from sipi import coupled_rlgc_ladder_response, rlgc_ladder_response, lossless_line_response
 import sipi.coupled_startup as module
+import scipy.signal
 
 R=np.array([[20.,3.],[3.,20.]])
 L=np.array([[500.,100.],[100.,500.]])*1e-9
@@ -181,7 +182,7 @@ def test_rank_one_loss_zero_drive_and_readonly_serialization():
     dict(L=np.eye(2)*1e-300,C=np.eye(2)*1e-300,length=1e-300),
 ])
 def test_invalid_matrices_boundaries_or_scales_precede_propagation(changes,monkeypatch):
-    monkeypatch.setattr(module,'lsim',lambda *a,**k:pytest.fail('invalid input reached state propagation'))
+    monkeypatch.setattr(scipy.signal,'lsim',lambda *a,**k:pytest.fail('invalid input reached state propagation'))
     with pytest.raises((ValueError,TypeError,np.linalg.LinAlgError)):run(**changes)
 
 
@@ -193,7 +194,7 @@ def test_invalid_matrices_boundaries_or_scales_precede_propagation(changes,monke
     (np.linspace(0,1,10001),np.zeros((10001,2))),
 ])
 def test_invalid_time_drive_precedes_propagation(time,drive,monkeypatch):
-    monkeypatch.setattr(module,'lsim',lambda *a,**k:pytest.fail('invalid input reached state propagation'))
+    monkeypatch.setattr(scipy.signal,'lsim',lambda *a,**k:pytest.fail('invalid input reached state propagation'))
     with pytest.raises((ValueError,TypeError)):run(time,drive)
 
 
@@ -203,7 +204,7 @@ def test_invalid_state_output_rejected(kind,monkeypatch):
         x=np.zeros((len(time),1 if kind=='shape' else system[0].shape[0]))
         if kind=='nonfinite':x[0,0]=np.nan
         return time,np.zeros(len(time)),x
-    monkeypatch.setattr(module,'lsim',fake)
+    monkeypatch.setattr(scipy.signal,'lsim',fake)
     with pytest.raises(ValueError,match='state propagation'):run(cells=1)
 
 

@@ -5,7 +5,6 @@ from dataclasses import dataclass
 import json
 
 import numpy as np
-from scipy.signal import lsim
 
 from .network import _real, _scalar
 from .sampling import _integer
@@ -116,6 +115,7 @@ def multiconductor_rlgc_ladder_response(time, source_voltages, *, signals,
     convergence. Dispersion, reactive/current/ideal/open/short ends and general
     singular PSD R/G require separate models. No saved/wave adapter is inferred.
     """
+    from scipy.signal import lsim
     time, drive, signals, r, l, g, c, length, n, rs, rl = _multiconductor_input(
         time, source_voltages, signals=signals, R=R, L=L, G=G, C=C,
         length=length, cells=cells, source_resistance=source_resistance,

@@ -13,6 +13,7 @@ from sipi import (multiconductor_boundary_ladder_response as response,
  coupled_boundary_ladder_response,rlgc_ladder_response,lossless_line_response,
  multiconductor_rlgc_ladder_response,psd_multiconductor_debye_rlgc_ladder_response,startup_port_waves)
 import sipi.multiconductor_boundary_startup as module
+import scipy.signal
 
 def fixture(signals=3,pulse=False,cells=8,rows=121):
  t=np.linspace(0,12e-9,rows);u=np.minimum(t/2e-9,1.)
@@ -47,7 +48,7 @@ def forbid(*a,**kw):pytest.fail('invalid input reached propagation')
  ('length',True),('length',0.),('length',-1.),('length',float('inf')),
  ('time',None),('time',[0.]),('time',[1.,2.]),('time',[0.,1.,3.]),('time',[0.,1.,1.]),('time',[0.,True,2.]),('time',[0.,complex(1),2.])])
 def test_general_input_rejected_before_propagation(n,key,bad,monkeypatch):
- a=fixture(n);a[key]=bad;monkeypatch.setattr(module,'lsim',forbid)
+ a=fixture(n);a[key]=bad;monkeypatch.setattr(scipy.signal,'lsim',forbid)
  with pytest.raises((ValueError,TypeError)):response(**a)
 
 @pytest.mark.parametrize('n',[3,4])
@@ -61,7 +62,7 @@ def test_explicit_boundary_vectors_reject(n,key,bad,monkeypatch):
  elif bad=='long':x.append(25.)
  elif bad=='matrix':x=np.diag(x)
  else:x[0]={'negative':-1.,'tinynegative':-1e-300,'boolean':True,'complex':25+0j,'string':'25','nonfinite':np.inf}[bad]
- a[key]=x;monkeypatch.setattr(module,'lsim',forbid)
+ a[key]=x;monkeypatch.setattr(scipy.signal,'lsim',forbid)
  with pytest.raises((ValueError,TypeError)):response(**a)
 
 @pytest.mark.parametrize('n',[3,4])
@@ -76,7 +77,7 @@ def test_matrix_contract(n,key,bad,monkeypatch):
  elif bad=='boolean':x=x.astype(bool)
  elif bad=='complex':x=x.astype(complex)
  else:x[0,0]=np.inf
- a[key]=x;monkeypatch.setattr(module,'lsim',forbid)
+ a[key]=x;monkeypatch.setattr(scipy.signal,'lsim',forbid)
  with pytest.raises((ValueError,TypeError)):response(**a)
 
 @pytest.mark.parametrize('n',[3,4])
@@ -86,7 +87,7 @@ def test_storage_conditioning_rejected(n,key,kind,monkeypatch):
  a=fixture(n);x=np.eye(n)
  if kind=='zero':x[:]=0
  else:x[-1,-1]=0 if kind=='singular' else 1e-13
- a[key]=x;monkeypatch.setattr(module,'lsim',forbid)
+ a[key]=x;monkeypatch.setattr(scipy.signal,'lsim',forbid)
  with pytest.raises(ValueError):response(**a)
 
 @pytest.mark.parametrize('n',[3,4])
@@ -102,7 +103,7 @@ def test_time_drive_identity_and_budget(n,bad,monkeypatch):
  elif bad=='nonfinite':x[1,0]=np.inf
  elif bad=='first':x[0,0]=1e-30
  else:a['time']=np.linspace(0,12e-9,10001);x=np.zeros((10001,n))
- a['source_voltages']=x;monkeypatch.setattr(module,'lsim',forbid)
+ a['source_voltages']=x;monkeypatch.setattr(scipy.signal,'lsim',forbid)
  with pytest.raises((ValueError,TypeError)):response(**a)
 
 @pytest.mark.parametrize('n',[3,4])
@@ -113,7 +114,7 @@ def test_nonrepresentable_coefficients_reject_before_propagation(n,kind,monkeypa
  elif kind=='source-conductance':a['source_resistance'][0]=1e-320
  elif kind=='load-conductance':a['load_resistance'][0]=1e-320
  else:a['source_voltages'][1,0]=1e308
- monkeypatch.setattr(module,'lsim',forbid)
+ monkeypatch.setattr(scipy.signal,'lsim',forbid)
  with pytest.raises(ValueError,match='finite scales'):response(**a)
 
 @pytest.mark.parametrize('n',[3,4])
@@ -124,7 +125,7 @@ def test_bad_propagation_shape_and_values(n,kind,monkeypatch):
   value=np.zeros((len(time),system[0].shape[0]+(kind=='shape')))
   if kind=='nan':value[1,0]=np.nan
   return time,np.zeros(len(time)),value
- monkeypatch.setattr(module,'lsim',broken)
+ monkeypatch.setattr(scipy.signal,'lsim',broken)
  with pytest.raises(ValueError,match='invalid shape or nonfinite'):response(**a)
 
 @pytest.mark.parametrize('n',[3,4])

@@ -4,7 +4,6 @@
 from dataclasses import dataclass, fields
 import json
 import numpy as np
-from scipy.signal import lsim
 from .network import _real, _scalar
 from .sampling import _integer
 from .multiconductor_debye_norton_startup import (
@@ -204,6 +203,7 @@ def psd_multiconductor_debye_mixed_reactive_ladder_response(time, sources, *, si
     sources are in V for voltage sources and A for current sources; signals and cells
     are counts.
     """
+    from scipy.signal import lsim
     data, cap, rb, lb, signals, gs, values, vm, rs, sources = _multiconductor_debye_mixed_input(
         time, sources, signals=signals, R=R, L=L, G=G, C_inf=C_inf,
         delta_C=delta_C, relaxation_hz=relaxation_hz, length=length, cells=cells,

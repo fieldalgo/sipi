@@ -4,7 +4,6 @@
 from dataclasses import dataclass
 import json
 import numpy as np
-from scipy.optimize import least_squares
 from .panel_line import PanelTransmissionLineDocument, PanelTransmissionLineResult
 from .pair_design import _least_squares_two
 from .sampling import _integer, _numbers
@@ -99,6 +98,7 @@ def _seek_panel_pair_goal(factory, bounds, targets, *, tolerances, initial,
                          max_evaluations, document_type, refinements, physical_line,
                          settings, refinement_type, design_type):
     """Shared bounded search; explicit callers own document and result contracts."""
+    from scipy.optimize import least_squares
     if not callable(factory):
         raise TypeError('factory must be callable')
     ranges = _numbers(bounds)

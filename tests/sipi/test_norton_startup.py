@@ -9,6 +9,7 @@ import pytest
 from crosscheck import Stopwatch, emit, make_record, observable, require_tool
 from sipi import coupled_norton_reactive_ladder_response, coupled_reactive_ladder_response
 import sipi.coupled_boundary_startup as engine
+import scipy.signal
 
 R=np.array([[20.,3.],[3.,20.]])
 L=np.array([[500.,100.],[100.,500.]])*1e-9
@@ -254,14 +255,14 @@ def test_copied_current_inputs_readonly_output_and_finite_json():
 @pytest.mark.parametrize('shunt',[None,50.,[50.],[[50.,50.]],[-1.,None],[True,37.],[np.inf,None],[50.+0j,None]])
 def test_invalid_source_shunt_rejects_before_propagation(shunt,monkeypatch):
     def forbidden(*a,**k):pytest.fail('invalid source reached propagation')
-    monkeypatch.setattr(engine,'lsim',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises((ValueError,TypeError)):run(source_shunt_resistance=shunt)
 
 
 @pytest.mark.parametrize('drive',[np.ones((121,2)),np.zeros(121),np.zeros((121,3)),np.full((121,2),np.nan),np.zeros((121,2),bool)])
 def test_invalid_current_drive_rejects_with_current_label(drive,monkeypatch):
     def forbidden(*a,**k):pytest.fail('invalid drive reached propagation')
-    monkeypatch.setattr(engine,'lsim',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises(ValueError,match='source_currents'):run(drive=drive)
 
 

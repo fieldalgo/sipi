@@ -5,7 +5,6 @@ from dataclasses import dataclass, fields
 import json
 
 import numpy as np
-from scipy.signal import lsim
 
 from .network import _real
 from .rlgc_startup import _ladder_input
@@ -152,6 +151,7 @@ def debye_rlgc_ladder_response(time, source_voltages, *, R, L, G, C_inf, delta_C
     skin effect, coupled conductors, reactive external loads, saved request
     or port-wave adaptation is inferred. Check time/source/space convergence.
     """
+    from scipy.signal import lsim
     time, drive, r, l, g, c, length, n, rs, rl, delta, poles = _debye_input(
         time, source_voltages, R=R, L=L, G=G, C_inf=C_inf, delta_C=delta_C,
         relaxation_hz=relaxation_hz, length=length, cells=cells,
