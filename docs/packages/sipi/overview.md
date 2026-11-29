@@ -2,7 +2,7 @@
 
 [한국어](../../locales/ko/pages/packages/sipi/overview.md)
 
-**New to SIPI?** Start with the [tutorials](tutorials/README.md): installation, a first microstrip, a differential pair, materials and loss, tolerance and yield, saved inputs, reading accuracy, and then S-parameters, Touchstone files, mixed mode and crosstalk, channel cascades and periodic time responses.
+**New to SIPI?** Start with the [tutorials](tutorials/README.md): installation, a first microstrip, a differential pair, materials and loss, tolerance and yield, saved inputs, reading accuracy, and then S-parameters, Touchstone files, mixed mode and crosstalk, channel cascades and periodic time responses. The [glossary](glossary.md) gives the standard Korean term for each concept.
 
 [Web calculation cost table](web_cost.md) records the measured time, mesh size and memory of the web calculations for every template, with proposed cost tiers.
 
