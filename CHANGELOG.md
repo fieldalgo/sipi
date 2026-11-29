@@ -1,5 +1,8 @@
 # Changelog
 
+- The accuracy diagnostic solves the base once and reuses it for the estimate instead of solving it again, so it costs 4.1–5.5 times the plain run on the same five templates instead of 5.0–6.6 times (one thread, Linux). Outputs with and without the option are unchanged byte for byte.
+  정확도 diagnostic이 기본 해석을 한 번만 하고 추정에 그대로 재사용하므로, 같은 템플릿 다섯 개에서 비용이 일반 실행의 5.0–6.6배에서 4.1–5.5배로 줄었습니다(1 스레드, Linux). 옵션 유무와 관계없이 출력은 바이트 단위로 같습니다.
+
 - Docs: the execution request page (EN/KO) says a request with the `accuracy` diagnostic needs an engine that includes it; earlier engines refuse it instead of running without the estimate, so the schema stays `sipi.execution-request/1` and earlier request bytes and ids are unchanged.
   문서: execution request 문서(영·한)에 `accuracy` diagnostic이 든 요청은 이를 포함한 엔진이 필요하다고 적었습니다. 이전 엔진은 추정 없이 실행하지 않고 거부하므로 스키마는 `sipi.execution-request/1`을 유지하고 기존 요청 바이트·id는 그대로입니다.
 
