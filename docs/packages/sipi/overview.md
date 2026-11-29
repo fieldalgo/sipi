@@ -335,3 +335,5 @@ material and conductor extraction with RLGC/S.
 [Full-matrix forward-wave diagnostics](characteristic.md) support asymmetric reciprocal RLGC without changing the scalar-mode contract.
 
 [Sampled network-band limits](band.md) evaluate explicit insertion, reflection and crosstalk requirements.
+
+[IBIS buffer data](ibis.md) (experimental) reads basic non-AMI `.ibs` models for edge times, output resistance and package drafts.
