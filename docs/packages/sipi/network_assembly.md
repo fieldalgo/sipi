@@ -119,6 +119,10 @@ via's `record()`. See `examples/sipi/via_channel.py` for a line + via + line
 channel (S21, reflection) and a coupled pair with a differential via (Sdd21,
 Scd21).
 
+## Version 5: stored results (network-result)
+
+Explicit `sipi.network-assembly/5` is `sipi.network-assembly/4` that also reads a `network-result` network: a stored network as Touchstone text (`touchstone`: `text`, `ports`, `port_names`) with its origin (`provenance`: `node`, `definition_sha256`, `request_id`, recorded and checked for form only). It is read exactly as a `touchstone` input, so results are bit-identical to the same document with that Touchstone network. A network-result can be the starting network or a connection network; vias are admitted as in version 4. Versions 1 to 4 refuse it with `network-result requires circuit/4, network-assembly/5, network-transforms/5 or network-band/4`, so their documents and results do not change. The [project graph](project_graph.md#result-references-stage-1) writes these inputs from the current result of another node.
+
 ## Checks and limits
 
 Saved open/short shunt stubs reproduce analytic driven voltages and currents at

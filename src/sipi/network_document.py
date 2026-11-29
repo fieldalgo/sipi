@@ -10,23 +10,26 @@ import numpy as np
 
 from ._validation import _json_loads
 from .circuit_document import (_ASSEMBLY2, _ASSEMBLY3, _LINES, _LINES_V2, _complex_value, _json_copy,
-                               _network_input)
+                               _network_input, _ASSEMBLY4, _ASSEMBLY5, _RESULT, _TRANSFORMS5)
 from .connection import _connection_layout, cascade_networks, deembed_network
 from .document import _keys, _unique_object
 from .network import LineNetwork, _references
 from .termination import terminate_ports
 
 __all__ = ['NetworkTransformDocument', 'NetworkTransformResult']
-_BASE_KINDS = ('rlgc', 'touchstone', 'transmission-line', 'volume-line', 'network-assembly', 'lumped-network')
-_FIXTURE_KINDS = ('rlgc', 'touchstone', 'transmission-line', 'volume-line', 'lumped-network')
+_BASE_KINDS = ('rlgc', 'touchstone', 'transmission-line', 'volume-line', 'network-assembly', 'lumped-network',
+               'network-result')
+_FIXTURE_KINDS = ('rlgc', 'touchstone', 'transmission-line', 'volume-line', 'lumped-network', 'network-result')
 _SCHEMAS = ('sipi.network-transforms/1', 'sipi.network-transforms/2', 'sipi.network-transforms/3',
-            'sipi.network-transforms/4')
-_FIXTURE_SCHEMAS = ('sipi.network-transforms/2', 'sipi.network-transforms/3', 'sipi.network-transforms/4')
+            'sipi.network-transforms/4', _TRANSFORMS5)
+_FIXTURE_SCHEMAS = ('sipi.network-transforms/2', 'sipi.network-transforms/3', 'sipi.network-transforms/4',
+                    _TRANSFORMS5)
 
 
 def _admit(schema):
     return {'sipi.network-transforms/3': (*_LINES, _ASSEMBLY2),
-            'sipi.network-transforms/4': (*_LINES_V2, _ASSEMBLY2, _ASSEMBLY3)}.get(schema, ())
+            'sipi.network-transforms/4': (*_LINES_V2, _ASSEMBLY2, _ASSEMBLY3),
+            _TRANSFORMS5: (*_LINES_V2, _ASSEMBLY2, _ASSEMBLY3, _ASSEMBLY4, _ASSEMBLY5, _RESULT)}.get(schema, ())
 
 
 def _source(value, admit=()):
