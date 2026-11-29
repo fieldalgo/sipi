@@ -3,6 +3,7 @@ import {BrowserTransport} from './browser-transport.js';
 import {EngineSession, constrainedDevice, currentDevice} from './jobs.js';
 import {mountPairPreview, requestFromState, editableState} from './pair-preview.js';
 import {mountCatalog, stateFromReply} from './catalog.js';
+import {mountChannel} from './channel.js';
 import {openStore, emptyWorkspace, activeDesign, savedDesignIds, withDesign, withState, withLabel, withoutDesign, nextLabel, exportProject, importProject} from './workspace.js';
 
 const $ = id => document.getElementById(id);
@@ -62,6 +63,20 @@ function download(name, text) {
   const url = URL.createObjectURL(new Blob([text], {type: 'application/json'}));
   const a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+// Module 2 uses the active design's cross-section as built by the engine (no field solve).
+async function currentCrossSection() {
+  const design = activeDesign(ws);
+  const request = activeKind === 'catalog' ? (await catalogView.ensure(), catalogView.documentRequest(catalogView.state()))
+    : {...module.request('document'), action: 'document'};
+  const reply = await engineRun(request);
+  return {document: reply.document, label: design?.label ?? 'design'};
+}
+function mountChannelModule() {
+  const section = document.querySelector('#routes > section[data-route="channel"]');
+  const holder = document.createElement('div');
+  section.classList.remove('placeholder'); section.replaceChildren(holder);
+  mountChannel(holder, {transport: session, crossSection: currentCrossSection});
+}
 async function mountImpedance() {
   const section = document.querySelector('#routes > section[data-route="impedance"]');
   try {
@@ -76,6 +91,7 @@ async function mountImpedance() {
     section.replaceChildren(pairMain, catalogRoot);
     module = mountPairPreview({transport: session, staleResults: true, newDesignSchema: 'sipi.template-section/2', onEdit: edited});
     catalogView = mountCatalog(catalogRoot, {transport: session, onEdit: edited});
+    mountChannelModule();
     await startWorkspace();
   } catch (error) {
     $('module-status').textContent = error.message; $('module-status').classList.add('error');

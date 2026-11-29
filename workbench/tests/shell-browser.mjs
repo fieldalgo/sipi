@@ -69,7 +69,8 @@ try {
     await cdp.evaluate(`document.querySelector('.module-tabs a[data-route=${route}]').click()`);
     await until(async () => await visibleRoute() === route, 'route ' + route, 5000);
     assert.equal(await current(), route);
-    assert.match(await cdp.evaluate(`document.querySelector('section[data-route=${route}]').textContent`), /Not available yet/);
+    // Module 2 is a working screen; modules 3 and 4 are still placeholders.
+    assert.match(await cdp.evaluate(`document.querySelector('section[data-route=${route}]').textContent`), route === 'channel' ? /Networks and S-parameters/ : /Not available yet/);
   }
   await cdp.evaluate('history.back()');
   await until(async () => await visibleRoute() === 'eye', 'history back', 5000);

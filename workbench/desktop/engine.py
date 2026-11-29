@@ -116,6 +116,76 @@ def catalog_reply(editable, extra=None):
             'document_text': editable.dumps(), 'document': editable.cross_section.to_dict(), **(extra or {})}
 
 
+def _db(values):
+    """20 log10 |S| with an explicit display floor; exported S is never clipped."""
+    return (20*np.log10(np.maximum(np.abs(values), 1e-15))).tolist()
+
+
+def _view(net):
+    s = np.asarray(net.s)
+    return dict(frequency_hz=net.frequency.tolist(), port_names=list(net.port_names), basis=net.basis,
+                reference_ohms=net.z_ref.tolist(), real=s.real.tolist(), imag=s.imag.tolist(),
+                db=_db(s), phase_deg=np.angle(s, deg=True).tolist(), db_floor=-300)
+
+
+def network_view(request):
+    """Display data for one network: a Touchstone file or a network returned by the engine.
+
+    No interpolation, fitting or new quantities: magnitude/phase of the given S, the
+    engine's mixed-mode conversion for an explicit near+/near-/far+/far- port order,
+    an explicit reference change only when asked, and Touchstone export.
+    """
+    from sipi.network import LineNetwork
+    from sipi.touchstone import loads_touchstone
+    allowed = {'action', 'source', 'port_map', 'renormalize_to'}
+    if not {'action', 'source'} <= request.keys() or not request.keys() <= allowed:
+        raise ValueError('A network view needs a source and optional port_map and renormalize_to.')
+    source = request['source']
+    if not isinstance(source, dict) or len(source) != 1 or not source.keys() <= {'touchstone', 'network'}:
+        raise ValueError('The source is either touchstone or network.')
+    if 'touchstone' in source:
+        data = source['touchstone']
+        if not isinstance(data, dict) or set(data) != {'text', 'ports', 'port_names'}:
+            raise ValueError('A Touchstone source needs text, ports and explicit port_names.')
+        if not isinstance(data['text'], str) or len(data['text'].encode('utf-8')) > 4*1024*1024:
+            raise ValueError('Touchstone files must be text up to 4 MiB.')
+        if type(data['ports']) is not int or not isinstance(data['port_names'], list) or len(data['port_names']) != data['ports']:
+            raise ValueError('Touchstone ports must match the explicit names count.')
+        net = loads_touchstone(data['text'], ports=data['ports'], port_names=data['port_names'])
+    else:
+        data = source['network']
+        if not isinstance(data, dict) or not {'frequency_hz', 'port_names', 'reference_ohms', 's'} <= data.keys() \
+                or not data.keys() <= {'frequency_hz', 'port_names', 'reference_ohms', 's', 'basis'}:
+            raise ValueError('A network source needs frequency_hz, port_names, reference_ohms and s.')
+        s = data['s']
+        if not isinstance(s, dict) or set(s) != {'real', 'imag'}:
+            raise ValueError('Network s must have real and imag parts.')
+        net = LineNetwork(data['frequency_hz'], np.asarray(s['real'], dtype=float) + 1j*np.asarray(s['imag'], dtype=float),
+                          data['reference_ohms'], tuple(data['port_names']), data.get('basis', 'single-ended'))
+    target = request.get('renormalize_to')
+    if target is not None:
+        if isinstance(target, bool) or not isinstance(target, Real) or not math.isfinite(target) or target <= 0:
+            raise ValueError('renormalize_to must be a positive reference impedance in ohms.')
+        net = net.renormalized(float(target))
+    out = {'engine': engine_info(), 'network': _view(net), 'renormalized_to': target}
+    if net.basis == 'single-ended':
+        out['touchstone'] = net.touchstone()
+        out['extension'] = f's{len(net.port_names)}p'
+    mapping = request.get('port_map')
+    if mapping is not None:
+        names = list(net.port_names)
+        if not isinstance(mapping, list) or len(mapping) != 4 or len(set(mapping)) != 4 or any(m not in names for m in mapping):
+            raise ValueError('port_map names four distinct ports in the order near+, near-, far+, far-.')
+        order = [names.index(m) for m in mapping]
+        ordered = LineNetwork(net.frequency, np.asarray(net.s)[:, order][:, :, order], net.z_ref[order],
+                              tuple(mapping), net.basis)
+        out['mixed'] = _view(ordered.mixed_mode())
+        out['crosstalk'] = dict(excitation=f'{mapping[0]} driven; every other port terminated in its reference',
+                                next_ports=[mapping[1], mapping[0]], fext_ports=[mapping[3], mapping[0]],
+                                next_db=_db(np.asarray(ordered.s)[:, 1, 0]), fext_db=_db(np.asarray(ordered.s)[:, 3, 0]))
+    return out
+
+
 def receipt_open(request):
     """Read a receipt written by `sipi run` (or the desktop application) without running it.
 
@@ -621,6 +691,8 @@ def execute(request, *, record_provider=None):
                 'schema': editable.to_dict()['schema'],
                 'template': editable.template, 'parameters': editable.parameters,
                 'document': editable.cross_section.to_dict()}
+    if action == 'network-view':
+        return network_view(request)
     if action == 'receipt-open':
         return receipt_open(request)
     if action == 'catalog':
