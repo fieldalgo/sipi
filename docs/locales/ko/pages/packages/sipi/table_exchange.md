@@ -58,7 +58,7 @@ Python 함수는 `sipi.table_exchange`에 있습니다: `stackup_table_to_json(t
 |---|---|---|
 | 길이 | `m`, `mm`, `um`, `mil`, `in` | m |
 | 주파수 | `Hz`, `kHz`, `MHz`, `GHz` | Hz |
-| 전도율 | `S/m`, `MS/m` | S/m |
+| 전도도 | `S/m`, `MS/m` | S/m |
 | 임피던스 | `ohm` | ohm |
 | 각도 | `deg` | 도 |
 | 무차원 | 빈 칸 또는 `-` | — |

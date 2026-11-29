@@ -50,7 +50,7 @@ basis 기본값은 single-ended여서 기존 다섯 인자 LineCharacteristic �
 
 공유 메시와 금속 체적 선로 결과 모두 `result.characteristic().mixed_mode()`를
 추가 장 해석 없이 사용합니다. 저장 선로 JSON은 그대로입니다. scalar propagation()
-API는 여전히 비대칭 쌍을 거부합니다. 좌표 변환이 독립 짝/홀 모드를 만드는 것은
+API는 여전히 비대칭 쌍을 거부합니다. 좌표 변환이 독립 even/odd 모드를 만드는 것은
 아닙니다. 공차/역산의 z_diff도 기존 대칭 준정적 정의를 유지합니다. 별도의
 LineNetwork.mixed_mode()는 네 포트 순서를 갖는 유한 선로 S 변환이며 이 API는
 두 전방 전압/전류 좌표를 다룹니다.

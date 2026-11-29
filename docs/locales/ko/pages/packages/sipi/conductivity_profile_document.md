@@ -1,4 +1,4 @@
-# 전도율 프로파일 입력 저장
+# 전도도 프로파일 입력 저장
 
 [English](../../../../../packages/sipi/conductivity_profile_document.md)
 

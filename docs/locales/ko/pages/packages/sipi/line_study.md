@@ -10,7 +10,7 @@
 
 `LineQuantityStudyDocument`는 기하·재료 표본마다 전체 유손실 R/L/G/C를 추출합니다.
 물리량은 `impedance_real`(Re(Zc), ohm) 또는 `attenuation`(Re(gamma), Np/m)입니다.
-단일 신호 순방향 진행파 물리량이며 abs(Zc), 유한 선로 삽입손실, 차동 모드 목표와
+단일 신호 순방향 진행파 물리량이며 abs(Zc), 유한 선로 삽입 손실, 차동 모드 목표와
 구별합니다.
 
 ```python

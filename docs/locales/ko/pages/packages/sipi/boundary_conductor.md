@@ -30,7 +30,7 @@ np.testing.assert_allclose(loss.resistance_parts.sum(axis=1), loss.R, rtol=1e-12
 ## 입력과 수치적 의미
 
 불변 객체 `SurfaceMetal(conductivity, relative_permeability=1, roughness_rms=0,
-roughness=None)`를 사용합니다. 도전율은 양의 S/m, 상대 투자율은 양수입니다.
+roughness=None)`를 사용합니다. 전도도는 양의 S/m, 상대 투자율은 양수입니다.
 미터 단위 RMS 거칠기는 기존 Hammerstad 저항 보정만 선택합니다. 또는
 `roughness_rms=0`으로 두고 `CausalHuray`, `CannonballHuray`, `GroissRMS` 중
 하나를 지정합니다. 기존 매개변수 정의와 한계를 유지합니다. Groiss는 비인과적이고
@@ -43,11 +43,11 @@ Cannonball은 명시적인 10점 Rz를 요구합니다. 자동 환산이나 동�
 거칠기를 지정하는 기능은 아닙니다.
 
 각 금속은 별도로 양의 주파수와 `sigma/(omega*eps0) >= 1000`을 만족해야 합니다.
-메시 생성 전에 각 신호의 표피깊이가 해당 trace 최소 치수의 1/5 이하여야 합니다.
+메시 생성 전에 각 신호의 표피 깊이가 해당 trace 최소 치수의 1/5 이하여야 합니다.
 기준 도체는 입력한 실제 `ground_thickness`, 단면 폭, 명시적 접지 trace의 최소
 치수 중 최솟값을 사용합니다. 신호 치수에도 단면 폭 제한을 적용합니다. 얇거나
-두께가 0인 도체는 거부합니다. 신호선의 높은 도전율로 기준 도체의 잘못된
-표피깊이를 숨길 수 없습니다. 이 조건은 필요조건이며 모든 곡률·거칠기·섭동
+두께가 0인 도체는 거부합니다. 신호선의 높은 전도도로 기준 도체의 잘못된
+표피 깊이를 숨길 수 없습니다. 이 조건은 필요조건이며 모든 곡률·거칠기·섭동
 오차를 제한하지는 않습니다.
 
 경계 b의 기존 단위 전류장으로 실수 행렬 `Q_b=integral(K_i K_j ds)`(1/m)를
@@ -59,7 +59,7 @@ Cannonball은 명시적인 10점 Rz를 요구합니다. 자동 환산이나 동�
 ## 결과와 검증 범위
 
 `BoundaryConductorLoss`는 읽기 전용 주파수·R·내부 L·복소
-`surface_impedance`·표피깊이·저항 거칠기 계수·원래 `SurfaceCurrentFactors`를
+`surface_impedance`·표피 깊이·저항 거칠기 계수·원래 `SurfaceCurrentFactors`를
 보존합니다. 금속 배열의 모양은 `(주파수, 신호 수+1)`이며 마지막이 기준
 도체입니다. `metals`는 같은 순서의 불변 입력 기록입니다. `boundary_labels`는
 `signal:<이름>`, 마지막 `reference`입니다. `resistance_parts`는
@@ -75,7 +75,7 @@ Cannonball은 명시적인 10점 Rz를 요구합니다. 자동 환산이나 동�
 대조합니다. 동축선은 경계별 전류 계수와 합성 임피던스가 세분에 따라 개선되어
 최종 2% 이내여야 합니다. 같은 금속으로 지정하면 지원되는 모든 거칠기 법칙에서
 기존 공통 금속 API와 `1e-12` 이내로 일치해야 합니다. 결합 PCB 사례는 서로 다른
-대각 손실·상호/귀환 항·PSD·상호성/수동성, 메시 세분과 횡방향 박스 폭 2배 변경을
+대각 손실·상호/귀환 항·PSD·상호성/수동성, 메시 세분과 횡방향 상자 폭 2배 변경을
 5% 기준으로 검사합니다. 이는 제한된 수렴 시험이며 보편적인 손실 오차 한계나
 모든 외곽 방향의 수렴을 뜻하지 않습니다. 경험적 동박 정확도·실제 거친 기하·
 도체 면별 지정·Gradient 모델은 범위 밖입니다. 앱 연결은 엔진 API와 별도입니다.

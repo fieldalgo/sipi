@@ -37,7 +37,7 @@ parameters = restored.analyze()
 
 | 함수 | 형상 / 추가 입력 |
 |---|---|
-| `with_surface_mask(section, thickness, eps_r, tan_delta=0, gap_fill_height=0)` | 마스크 입력은 키워드 전용. 같은 높이의 유한 직사각형/사다리꼴 도체 위·옆을 코팅하며 공면 접지 도체도 포함 |
+| `with_surface_mask(section, thickness, eps_r, tan_delta=0, gap_fill_height=0)` | 마스크 입력은 키워드 전용. 같은 높이의 유한 직사각형/사다리꼴 도체 위·옆을 코팅하며 코플래너 접지 도체도 포함 |
 | `offset_stripline` | `stripline` 입력에 필수 `trace_height` 추가. 아래 접지면부터 도체 밑면까지 높이 |
 | `coupled_stripline` | 필수 수평 밑면 간격 `gap`, 선택 `trace_height` 추가. 같은 폭의 positive/negative 신호 |
 | `broadside_stripline` | 필수 `width`, 수직 금속 간격 `gap`, `plane_spacing`, `eps_r`, 양의 `thickness`. 선택 부호 있는 수평 `offset`, `tan_delta`, `box_width`. 아래/위 직사각형 신호 이름 positive/negative |
@@ -71,8 +71,8 @@ masked = with_surface_mask(pair, thickness=.03e-3, eps_r=3.5,
 직사각형·사다리꼴 메시 경로를 유지합니다. 직사각형을 다각형으로 표현하면 분할이
 달라지므로 같은 메시라는 보장은 없습니다.
 
-기본 세분화에는 다각형 꼭짓점/변 간 최소 거리와 국소 영역의 해당 거리를 반영하고,
-국소 영역 꼭짓점에도 세분화를 적용합니다. 매우 좁은 간격·거의 일직선인 꼭짓점·예각은
+기본 세분에는 다각형 꼭짓점/변 간 최소 거리와 국소 영역의 해당 거리를 반영하고,
+국소 영역 꼭짓점에도 세분을 적용합니다. 매우 좁은 간격·거의 일직선인 꼭짓점·예각은
 계산이 비싸거나 메시 생성에 실패할 수 있습니다. 실패는 그대로 전달합니다.
 설계마다 edge/far/grade 세분 및 상자 확대 검증이 필요하며 아래 사례를 모든 형상의
 정확도 보증으로 사용하면 안 됩니다.

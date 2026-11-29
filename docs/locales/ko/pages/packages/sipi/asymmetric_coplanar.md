@@ -33,7 +33,7 @@ ground_thickness)`, 기본 상자 폭은 `max(20*substrate_height,
 
 두 신호가 같고 접지 두께도 같으면 `coupled_grounded_coplanar` 정규 기하와
 일치합니다. 비대칭 쌍의 저장 공차·역산에는 `z_diff_forward`가 필요합니다.
-이는 공통 발사 전류 0인 전방 차동 전류 기준이며 대칭 홀 모드나 종단 입력
+이는 공통 발사 전류 0인 전방 차동 전류 기준이며 대칭 odd 모드나 종단 입력
 임피던스를 뜻하지 않습니다. 유손실 쌍 line study/2는 별도의 명시적
 `differential_forward_impedance_real`과 전체 결합 행렬을 사용합니다.
 
@@ -43,7 +43,7 @@ ground_thickness)`, 기본 상자 폭은 `max(20*substrate_height,
 `gap=fixed_pitch_m-(left_width+right_width)/2`를 유도합니다. 접지선은 지정한
 접지 간격을 유지하도록 전체 신호 구간과 함께 움직이므로 절대 위치 고정이 아닙니다.
 접지 간격·폭·두께는 명시적 표본 변수입니다. nominal도 피치를 만족해야 하고
-피치 제약 아래 gap을 따로 샘플링할 수 없습니다. 전체 접지면 간격 고정 제약은
+피치 제약 아래 gap을 따로 표집할 수 없습니다. 전체 접지면 간격 고정 제약은
 이 구조에 적용하지 않습니다.
 
 ```python

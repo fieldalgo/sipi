@@ -5,7 +5,7 @@
 `CornerFEMShapeLineQuantityDesignDocument`는
 `sipi.corner-fem-shape-line-quantity-design/1`의 `schema`, `design`,
 `corner_size` 세 키를 저장합니다. 내부의 기존 FEM 목표는 양수 범위의 변수
-하나, count=2 sweep, 물리량, 목표값, 허용 오차와 평가 예산을 유지합니다.
+하나, count=2 sweep, 물리량, 목표값, 허용오차와 평가 예산을 유지합니다.
 별도 모서리 크기는 미터 단위의 유한 양수이며 nominal 해석 edge 크기보다
 클 수 없습니다. 입력 정규화는 장을 풀지 않습니다.
 

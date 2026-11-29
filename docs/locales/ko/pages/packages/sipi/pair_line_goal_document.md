@@ -91,7 +91,7 @@ conductor는 고정한 명시적 line/6 레코드이며 명목/초기 선로가 
 계산은 직접 두 변수 API에 위임합니다. 캐시되지 않은 시도 계수, 원래 실패,
 예약된 최종 세분, 두 목표 검사를 유지합니다. 선택/세분 입력은 길이 0,
 네트워크 기준 50 ohm인 line/6이며 기준값은 Zdd/Zcc를 정의하지 않습니다.
-source 샘플링·clipping·재표본·물리 모델 자동 보정은 하지 않습니다.
+source 표집·clipping·재표본·물리 모델 자동 보정은 하지 않습니다.
 
 직접 목표 실패 시 `execute_saved`는 `status='failed'`와 완료 history,
 attempts, stage, 실패 변수, 원인 형식·메시지, 가능한 실패 입력을 반환합니다.

@@ -15,14 +15,14 @@ factory의 양수 매개변수 하나를 바꿉니다. 지정한 표면 법칙�
 | Quantity | 정의 | 단위 |
 |---|---|---|
 | `impedance_real` | 단일 신호의 순방향 진행파 Zc 실수부 | ohm |
-| `attenuation` | 단일 신호의 순방향 전파상수 gamma 실수부 | Np/m |
+| `attenuation` | 단일 신호의 순방향 전파 상수 gamma 실수부 | Np/m |
 | `differential_forward_impedance_real` | 두 신호의 Ic=0 순방향 입력 Zdd 실수부 | ohm |
 | `common_forward_impedance_real` | 두 신호의 Id=0 순방향 입력 Zcc 실수부 | ohm |
 
 Re(Zc)는 크기나 종단 부하와 다릅니다. 감쇠량은 길이당 진폭 감소이며 부정합도
-포함하는 유한 선로 삽입손실과 다릅니다. 기존 `seek_impedance`는 실수 준정적
+포함하는 유한 선로 삽입 손실과 다릅니다. 기존 `seek_impedance`는 실수 준정적
 정의를 유지합니다. Zc 실수부 목표는 허수부를 제한하지 않으므로 보존된 복소
-전파 결과도 확인하세요. 주파수는 고정된 양수 샘플 하나이며 대역 전체가 아닙니다.
+전파 결과도 확인하세요. 주파수는 고정된 양수 표본 하나이며 대역 전체가 아닙니다.
 
 ```python
 from sipi import CrossSectionDocument, stripline
