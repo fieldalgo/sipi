@@ -51,7 +51,7 @@ print(restored.analyze().z0)
 
 기존 단면 JSON이 두 층의 재료와 도체 좌표를 저장하므로 스키마를 변경하지
 않습니다. `sipi.impedance-study/1`에서 `layered_stripline`은 `quantity='z0'`,
-`coupled_layered_stripline`은 `quantity='z_diff'`입니다. 네 샘플링 방식 모두 각
+`coupled_layered_stripline`은 `quantity='z_diff'`입니다. 네 표집 방식 모두 각
 재료·높이를 독립적으로 바꿀 수 있습니다. 이전 판독기는 새 이름을 거부하므로
 엔진 버전을 기록하세요.
 

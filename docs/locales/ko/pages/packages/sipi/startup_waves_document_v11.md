@@ -34,7 +34,7 @@ assert request.to_dict()['startup'] == startup.to_dict()
 중복/미지정 키와 비유한 값은 거부합니다.
 [물리 회로 저장](psd_multiconductor_debye_startup_document.md)의14키·선언한1–2pole·
 PSD 강도/손실·양의 저항 종단·cells1–64 계약을 유지합니다. 읽기/정규화는
-전파하지 않고 시간 샘플·pole 순서·강도·기준 저항을 바꾸지 않습니다.
+전파하지 않고 시간 표본·pole 순서·강도·기준 저항을 바꾸지 않습니다.
 
 ```python
 from sipi import startup_port_waves

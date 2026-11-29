@@ -36,7 +36,7 @@ assert request.to_dict()['startup'] == startup.to_dict()
 [물리 회로 저장](multiconductor_debye_capacitive_startup_document.md)의15키·선언한1–2pole·
 PSD 강도/손실·양의 저항 종단·F 단위 명시 PSD 외부 정전용량·cells1–64
 계약을 유지합니다. 읽기/정규화는
-전파하지 않고 시간 샘플·pole 순서·강도·부하 정전용량·기준 저항을 바꾸지 않습니다.
+전파하지 않고 시간 표본·pole 순서·강도·부하 정전용량·기준 저항을 바꾸지 않습니다.
 
 ```python
 from sipi import startup_port_waves

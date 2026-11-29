@@ -122,7 +122,7 @@ Tab은 화살표 버튼을 건너뜁니다. 칸에 포커스가 있을 때 Arrow
 
 ## 도체 손실
 
-**Conductor loss**는 선폭 찾기 아래에 있습니다. 전도율을 MS/m로(풀림 구리 58),
+**Conductor loss**는 선폭 찾기 아래에 있습니다. 전도도를 MS/m로(풀림 구리 58),
 표면 거칠기(매끈함, 또는 RMS 높이를 µm로 주는 경험식 Hammerstad 보정)와 최대
 16개의 주파수를 GHz 단위로 쉼표로 구분해 입력합니다. **Calculate conductor
 loss**는 기존 공개 엔진 경로만 씁니다. 먼저 일반 `document` 동작으로 현재 단면을

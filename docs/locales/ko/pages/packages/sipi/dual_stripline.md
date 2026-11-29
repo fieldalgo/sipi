@@ -13,7 +13,7 @@ plane / core / 신호 / prepreg / 신호 / core / plane. 두 신호층의 배선
   (prepreg). `thickness`는 이보다 작아야 합니다.
 - `upper_height`: 계면부터 위 기준면까지(위 core).
 
-층 이름은 `lower`, `middle`, `upper`이고 유전율과 손실탄젠트를 따로 가지며
+층 이름은 `lower`, `middle`, `upper`이고 유전율과 손실 탄젠트를 따로 가지며
 평균하지 않습니다. 두 기준면은 접지, 옆 벽은 절연 경계입니다. 기본 상자는
 평면 간격 `b`에 대해 `max(12 b, 4 w)`이고(쌍은 `4 (2 w + gap)`까지 넓힘), 다른
 스트립라인 계열처럼 두 상자 규칙에서 같으며 같은 방식의 폭 수렴 확인이

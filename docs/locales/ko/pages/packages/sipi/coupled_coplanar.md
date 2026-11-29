@@ -79,7 +79,7 @@ print(line.even_odd()['z_diff'])
   기준 폭 대비 4% 이내.
 
 기준은 폭 .5 mm, 신호 간격 .3 mm, 접지 간격 .2 mm, 접지 폭 1 mm,
-기판 높이 .5 mm, 상대유전율 1, 두께 0입니다. FEM 영역 폭/공기 높이는
+기판 높이 .5 mm, 상대 유전율 1, 두께 0입니다. FEM 영역 폭/공기 높이는
 12/6 mm에서 24/12 mm로 확장합니다. coarse `(edge_size,far_size,grade)`는
 `(8 um,.25 mm,.3)`, fine은 `(2 um,.125 mm,.15)`입니다.
 Linux CPython 3.12.14에서 독립 even/odd는 131.91940/86.22839 Ω,

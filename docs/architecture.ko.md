@@ -75,7 +75,7 @@ SIPI 화면 / CLI / 로컬 호스트 / 브라우저 Worker
 3. `template_document.py`는 `_validation.py`의 JSON 도우미와
    `_template_registry.py`의 단면 생성 함수를 직접 사용합니다. 등록표 때문에
    `study.py`를 import하지 않습니다. 연구 모듈의 `_TEMPLATES` 별칭은 유지하며,
-   단면 준비에는 기존 기하·샘플링·수치 의존성이 필요합니다.
+   단면 준비에는 기존 기하·표집·수치 의존성이 필요합니다.
 4. `project.py`, `execution_record.py`, `project_io.py`, 실행 요청은 공통 검증을
    `_validation.py`에서 가져옵니다. 요청·기록 조합과 도메인별 검증은 기존 모듈에 남습니다.
 5. `execution_request.py`가 여러 물리 모델을 불러오는 `execution.py`를 통해 구체적

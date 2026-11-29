@@ -37,7 +37,7 @@ assert report['result']['input']['schema'] == 'sipi.transmission-line/6'
 `tolerance`, `max_evaluations`입니다. 알 수 없거나 빠진 필드, 중복 JSON 키,
 비유한 수를 거부합니다. 목표는 `impedance_real`(Re(Zc), ohm) 또는
 `attenuation`(Re(gamma), Np/m)이며 API의 명시적 양수 허용오차를 사용합니다.
-abs(Zc)나 유한 선로 삽입손실 목표가 아닙니다.
+abs(Zc)나 유한 선로 삽입 손실 목표가 아닙니다.
 
 중첩 study는 버전 3 또는 4, 명시적 양수 고정 material 평가 주파수,
 `quantity='z0'`, sweep/count2, 양수의 증가하는 경계를 가진 변수 하나여야 합니다.
@@ -72,7 +72,7 @@ json.dumps(result.to_dict(), allow_nan=False)
 읽을 때 메시·study·목표 계산을 실행하지 않습니다. 기존 study의 양 endpoint
 기하·재료 사전 검사를 유지하고 nominal 도체 검사를 추가합니다. 그 이후 endpoint의
 skin depth나 구간 내부 후보 오류는 factory 시도 횟수에 포함합니다. 입력을 자동
-수정하거나 샘플을 버리지 않으며 선택된 기하·재료는 세분할 때 고정합니다.
+수정하거나 표본을 버리지 않으며 선택된 기하·재료는 세분할 때 고정합니다.
 
 공통 실행은 저장 예산이 호출자 예산보다 크면 field 전에 거부하고 값을 잘라내지
 않습니다. 성공 결과는 값·단위·원래/세분 선로 입력·완료된 모든 평가를 보존합니다.

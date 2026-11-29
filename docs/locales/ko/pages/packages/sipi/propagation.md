@@ -1,4 +1,4 @@
-# 진행파 전파상수와 손실 기여
+# 진행파 전파 상수와 손실 기여
 
 [English](../../../../../packages/sipi/propagation.md)
 

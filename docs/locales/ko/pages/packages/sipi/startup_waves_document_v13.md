@@ -46,8 +46,8 @@ assert saved.to_dict()['startup']==nested.to_dict()
 
 내부 Cload[F]/Rbranch[ohm]는 0·rank-one·작은 양의 값을 포함하는 정확 대칭·
 실수 PSD 행렬입니다. Lbranch[H]는 고유값 비가 1e-12보다 큰 SPD입니다.
-선로 PSD 손실/강도·SPD L/C_inf·pole 순서·cells1–64·PWL 샘플 계약을
-유지합니다. 읽기/정규화는 전파하지 않고 행렬·pole 순서·drive·샘플·기준
+선로 PSD 손실/강도·SPD L/C_inf·pole 순서·cells1–64·PWL 표본 계약을
+유지합니다. 읽기/정규화는 전파하지 않고 행렬·pole 순서·drive·표본·기준
 저항을 바꾸지 않습니다. 잘못된 내부 행렬·미지정/중복 키·비유한 수·잘못된
 기준 저항은 실행 전에 실패합니다.
 

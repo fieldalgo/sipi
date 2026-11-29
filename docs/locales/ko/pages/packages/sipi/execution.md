@@ -8,7 +8,7 @@
 
 [두 변수 임피던스 목표 저장](pair_design_document.md)은 두 목표와 전체 실패 문맥을 보존합니다.
 
-[전도율 프로파일 저장](conductivity_profile_document.md)은 외측 포트면을 보존하고 적분 전에 주파수 예산을 확인합니다.
+[전도도 프로파일 저장](conductivity_profile_document.md)은 외측 포트면을 보존하고 적분 전에 주파수 예산을 확인합니다.
 
 [주기 혼합 전원 저장](periodic_mixed_circuit.md)은 두 전원 종류·시간 배열·고조파/평균 전력을 보존합니다.
 
@@ -65,7 +65,7 @@ wheel/런타임 해시를 별도로 기록해야 합니다.
 | 공차 | quantity/unit, 모든 행의 index/parameters/document/value/error, 실패 개수와 summary |
 | 목표 역산 | quantity/unit, parameter, 목표/결과/세분 결과, 두 잔차, 완료 이력과 결과 기하; 임피던스 재료 평가 보존 |
 | transmission/volume 선로 | 도체 이름, 주파수(Hz), R/L/G/C(ohm/m, H/m, S/m, F/m), 네트워크와 선택 진단 |
-| 도체별 금속 선로 | 추가 `conductor_boundaries`: 경계 이름·표피깊이·거칠기 계수·복소 표면 임피던스·경계별 R 기여; [계약](boundary_conductor.md) 참조 |
+| 도체별 금속 선로 | 추가 `conductor_boundaries`: 경계 이름·표피 깊이·거칠기 계수·복소 표면 임피던스·경계별 R 기여; [계약](boundary_conductor.md) 참조 |
 | lumped/assembly/transform | 최종 네트워크; assembly의 성분 망, transform의 원본/fixture 망도 보존 |
 | 유한 3D 정전장 | 모델·도체 순서, 전체 C/에너지 C(F), 1V 구동 접지 전하(C), 메시 수·일관성 비율; [계약](capacitance3d.md) 참조 |
 | 유한 3D TEM 포트 | 명시적 경계 모델·계산된 기준 저항의 네트워크·포트 노름·메시 수·전체 경계와 투영 전력 진단; [계약](ports3d.md) 참조 |
@@ -86,7 +86,7 @@ NEXT/FEXT는 복소 전압비이며 시간 영역 피크나 dB가 아닙니다. 
 ## 실패와 예산
 
 - `complete`: 기본 계산이 반환됨. 물리 정확도 인증이 아니며 선택 진단 상태는 별도입니다.
-- `incomplete`: 공차에 실패 샘플이 있음. 모든 행과 오류를 순서대로 보존하고 summary는 null입니다. 재샘플이나 부분 수율을 만들지 않습니다.
+- `incomplete`: 공차에 실패 표본이 있음. 모든 행과 오류를 순서대로 보존하고 summary는 null입니다. 재표본이나 부분 수율을 만들지 않습니다.
   수율 평가도 미판정 행을 남기고 `incomplete`로 반환하며, 실패를 제외하는 대신 명시적인 표본 비율·신뢰구간 범위를 제공합니다.
 - `failed`: 목표의 bracket·예산·세분 메시 조건 실패. result는 null이며 error에 타입/메시지·값 단위·완료 이력과 원래 API가 제공하는 실패 parameter를 보존합니다.
 
@@ -100,7 +100,7 @@ NEXT/FEXT는 복소 전압비이며 시간 영역 피크나 dB가 아닙니다. 
 합니다. 취소/시간 제한은 호출자가 담당하며 중단을 빈 성공 결과로 바꾸지 않습니다.
 
 두 함수의 기본 `max_input_bytes=262144`는 UTF-8 바이트 수입니다. 실행의
-`max_evaluations=128`은 2–10000 정수입니다. 공차 샘플 수와 목표 입력의 평가
+`max_evaluations=128`은 2–10000 정수입니다. 공차 표본 수와 목표 입력의 평가
 예산이 이 제한 안에 있어야 필드를 계산합니다. 유한 3D TEM 포트는 주파수 하나당
 평가 한 번으로 세며 포트나 체적 계산 전에 검사합니다. 목표의 저장 예산을 잘라내거나
 입력을 바꾸지 않습니다. 이 제한은 **메시·중첩 대수·메모리·실행시간·출력 크기의

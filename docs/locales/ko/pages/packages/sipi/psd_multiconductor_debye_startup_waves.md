@@ -5,7 +5,7 @@
 기존 `startup_port_waves(response, *, z_ref)`가
 [3·4신호 Debye 회로](psd_multiconductor_debye_startup.md)의
 `PSDMulticonductorDebyeRLGCLadderResponse`를 명시적으로 수락합니다.6·8단자의
-전압/전류 샘플을 한 번 변환하며 회로를 다시 전파하거나 물리 모델을 바꾸지 않습니다.
+전압/전류 표본을 한 번 변환하며 회로를 다시 전파하거나 물리 모델을 바꾸지 않습니다.
 
 ```python
 import numpy as np

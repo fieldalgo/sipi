@@ -42,7 +42,7 @@ assert MulticonductorDebyeReactiveLadderDocument.loads(text).dumps()==text
 외부 행렬은 모두 실수·정확 대칭 N×N입니다. Cload/Rbranch는 0·rank-one·
 작은 양의 값을 포함하는 PSD, Lbranch는 정규화 고유값 비가 1e-12보다 큰
 SPD입니다. 읽기/정규화는 원래 물리 validator를 사용하지만 전파하지 않습니다.
-단위·누락 branch·대칭 복구·rank 임계값·pole 순서 변경·재샘플링·버전 승격을
+단위·누락 branch·대칭 복구·rank 임계값·pole 순서 변경·재표집·버전 승격을
 추론하지 않습니다. 미지정/중복 키·비유한 수·유효하지 않은 입력은 거부합니다.
 
 신호 3/4, cells 1–64, 선언한 pole 1–2개, 0에서 시작하는 균일 시간
@@ -69,7 +69,7 @@ assert max(r.power_balance_relative_error,r.total_power_balance_relative_error)<
 ```
 
 `max_evaluations`는 cell/신호/pole 수와 별개인 실제 시간 행 수입니다.
-정수 예산 2–10000이 저장 샘플보다 작으면 엔진 호출 전에 거부합니다.
+정수 예산 2–10000이 저장 표본보다 작으면 엔진 호출 전에 거부합니다.
 시간을 자르거나 cell 수를 줄이지 않습니다. 공통 실행은 정규 입력을 보존하고
 간결한 결과를 반환합니다. 직접 `analyze`는 읽기 전용 상태를 반환하며
 `to_dict(include_states=True)`로 전체 상태를 명시적으로 내보냅니다.

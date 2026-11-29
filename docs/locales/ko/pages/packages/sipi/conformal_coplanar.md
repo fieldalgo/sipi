@@ -61,7 +61,7 @@ coating을 스칼라 또는 [주축 재료](principal_dielectrics.md)로 지정�
 4종 모두 [저장 공차](study.md)와 [폭 역산](design.md)을 지원합니다. 쌍은
 `z_diff`, 나머지는 `z0`입니다. 고정 피치는 신호 중심만 고정하며 옆 접지는
 ground_gap을 유지하도록 외곽 신호 모서리와 함께 움직입니다. 폭·막 두께 상관
-샘플링, 실패 행 보존, [고정 주파수 재료 계약](material_impedance.md)은 그대로입니다.
+표집, 실패 행 보존, [고정 주파수 재료 계약](material_impedance.md)은 그대로입니다.
 기존 스키마 필드를 바꾸지 않고 이름을 추가하므로 이전 리더는 새 이름을
 거부합니다. 국소 막의 이동 보존을 더해도 기존 bare/평탄 unbacked JSON은 불변입니다.
 

@@ -75,7 +75,7 @@ assert r.to_dict()['scope'] == 'finite-passive-psd-multiconductor-debye-ladder-s
 독립 검증은 대각/블록 scalar Debye 모드와2+1/2+2 PSD 회로 한계를 절대
 V1e-10/I1e-12로, 별도의 비가환 전하 상태 node KCL DOP853을 V1e-8/I1e-9로
 비교합니다. scikit-rf2.2.0 독립 분포 선로 scalar ABCD 대조는100/500MHz에서
-16/32/64cell 오차 감소와 최종<=1e-3V를 요구합니다.128/256/512샘플과8/9/10주기
+16/32/64cell 오차 감소와 최종<=1e-3V를 요구합니다.128/256/512표본과8/9/10주기
 검사는 PWL/정착 오차를 따로 확인합니다. 지정 fixture의 기준이며 임의 대역이나
 보드 정확도 보장이 아닙니다. null/근영 강도·양의 강도 일치·pole/신호 순열·
 선형/시간/임피던스 스케일·느린/빠른 pole 한계·기존 strict API 거부·읽기 전용

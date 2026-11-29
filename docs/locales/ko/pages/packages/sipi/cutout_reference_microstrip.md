@@ -14,7 +14,7 @@
 - `cutout_width`: L2의 가운데 개구 폭. 남은 L2 동박은 접지 띠 두 개
   `plane_left`, `plane_right`이고 각각 폭 `plane_width`, 두께 `plane_thickness`
   (0이면 두께 0 띠)입니다.
-- `lower`, `upper` 층은 유전율·손실탄젠트를 따로 가지며, 선로는 `thickness`와
+- `lower`, `upper` 층은 유전율·손실 탄젠트를 따로 가지며, 선로는 `thickness`와
   선택적인 가운데 맞춘 `top_width`를 가집니다.
 
 위와 옆은 열린 경계입니다. 기본 상자는 `layered_microstrip` 상자를

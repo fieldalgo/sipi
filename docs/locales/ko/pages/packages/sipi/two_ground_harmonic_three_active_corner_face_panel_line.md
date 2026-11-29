@@ -12,7 +12,7 @@
 단면에는 정확히 세 개의 유한 직사각형/사다리꼴 Trace 신호, 위아래 접지와 열린
 측벽이 있어야 한다. 내부 접지 Trace는 지원하지 않는다. 신호의 아래·위·좌우 면과
 두 기준박의 법칙을 명시하고 reference의 sides는 null, conductors는 빈 객체다.
-코팅·거칠기·잔존 코어·재료 소유·표피깊이 제한을 유지한다. SI단위와
+코팅·거칠기·잔존 코어·재료 소유·표피 깊이 제한을 유지한다. SI단위와
 `exp(+j omega t)` convention을 유지한다.
 
 생성자 입력은 cross_section, frequency, materials, conductors, reference,
