@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 from scipy.constants import epsilon_0
 from crosscheck import require_tool
+from sipi.via import CAVITY_WARNING
 from sipi import (Backdrill, GroundViaRing, LineNetwork, Via, ViaDielectric, ViaDocument, ViaMetal,
                   ground_ring_equivalent_radius)
 
@@ -288,6 +289,16 @@ def test_result_record_is_json_and_names_f_max(through):
     assert {rule['criterion'] for rule in record['f_max_basis']} == {'return_loop', 'section_length'}
     assert record['equivalent_radius_method'] == 'fem2d'
     assert isinstance(through[0].network, LineNetwork)
+    # Ring radius 1.0 mm: the cavity warning plus the inductance warning.
+    assert record['warnings'][0] == CAVITY_WARNING and len(record['warnings']) == 2
+    assert 'underestimates the inductance' in record['warnings'][1]
+    assert through[0].warnings == tuple(record['warnings'])
+
+
+def test_large_ring_warning_threshold():
+    small = four_layer(ring=GroundViaRing(4, .99*MM, .3*MM))
+    assert small.model_warnings() == (CAVITY_WARNING,)
+    assert len(four_layer(ring=GroundViaRing(4, 1.*MM, .3*MM)).model_warnings()) == 2
 
 
 # ------------------------------------------------------------------ strict inputs
@@ -309,14 +320,19 @@ def test_distant_ground_via_lowers_f_max_to_hundreds_of_megahertz():
 
 
 def test_open_ring_through_a_plane_pair_cavity_is_rejected():
-    for count in (1, 2):
-        with pytest.raises(ValueError, match='plane-pair cavity'):
+    # Three return vias do not suppress the cavity either (full-wave: |dS21|
+    # 0.60 near 9.4 GHz on an 8 mm board, below f_max); four are required.
+    for count in (1, 2, 3):
+        with pytest.raises(ValueError, match='plane-pair cavity.*fewer than four.*at least four'):
             four_layer(ring=GroundViaRing(count, 1.*MM, .3*MM))
+    four_layer(ring=GroundViaRing(4, 1.*MM, .3*MM))
     # One plane, no cavity: a single ground via is accepted.
     via = Via([ViaMetal('top', 'signal'), ViaMetal('gnd', 'plane'), ViaMetal('bot', 'signal')],
               [ViaDielectric(.2*MM, 4.), ViaDielectric(.2*MM, 4.)], .2*MM, {'top': .4*MM, 'bot': .4*MM},
               {'gnd': .5*MM}, GroundViaRing(1, .6*MM, .3*MM), 'top', 'bot')
     assert via.equivalent_radius().method == 'acosh'
+    # Without a cavity only the always-on cavity warning applies (ring 0.6 mm).
+    assert via.model_warnings() == (CAVITY_WARNING,)
 
 
 def bad(**changes):
