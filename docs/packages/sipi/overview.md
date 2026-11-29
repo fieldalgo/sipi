@@ -49,6 +49,8 @@
 
 [Local circular-aperture capacitance](circular_aperture.md) supports eccentric conductors and strict saved inputs.
 
+[Single signal via](via.md) gives a two-port network from a stackup, pads, antipads, backdrill and a ground-via ring, with a recorded upper frequency.
+
 [Passive lumped RLC branches](lumped_network.md) connect to saved circuit and assembly inputs.
 
 [Normal-thickness coating](conformal_coating.md) supports single/pair sections, saved studies and goals.
