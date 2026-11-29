@@ -1,5 +1,8 @@
 # Changelog
 
+- Docs: the default-mesh and corner mesh control pages (EN/KO) and the `CrossSection.mesh` docstring give the default-mesh error an independent comparison measured across the templates: always low, zero-thickness conductors about −0.1 to −0.53 %, 35 µm traces −0.12 to −0.24 %. The option `corner_size = edge_size / 4` gave −0.06 to −0.22 % for a median 1.27 times the nodes and 1.6 times the run time, which is why it is not the default. Defaults, recorded values and tolerances are unchanged.
+  문서: default-mesh와 모서리 메시 제어 문서(영·한), `CrossSection.mesh` docstring에 독립 비교가 템플릿 전반에서 잰 기본 메시 오차를 적습니다: 항상 낮은 쪽이며 두께 0 도체 약 −0.1~−0.53 %, 35 µm 트레이스 −0.12~−0.24 %. 선택 옵션 `corner_size = edge_size / 4`는 −0.06~−0.22 %였고 절점 수 중앙값 1.27배, 실행 시간 중앙값 1.6배가 들어 기본값으로 정하지 않았습니다. 기본값·기록값·허용오차는 그대로입니다.
+
 - `sipi.quasistatic-line/1` now nests `sipi.template-section/2`, the default `TemplateSectionDocument`, as well as /1; until now the default template document was refused there, so the quasistatic-line page's example failed. The nested section names its own version and the outer fields are unchanged, so the outer schema stays /1: earlier files load unchanged and give the same results. A tampered nested /2 (another `box_rule`, a null box parameter, an unknown version) is refused without meshing.
   `sipi.quasistatic-line/1`이 /1 외에 기본 `TemplateSectionDocument`인 `sipi.template-section/2`도 중첩해 받습니다. 지금까지는 기본 템플릿 문서를 거부해 quasistatic-line 문서의 예제가 실패했습니다. 중첩 단면이 자기 버전을 밝히고 바깥 필드는 그대로라 바깥 스키마는 /1을 유지합니다. 기존 파일은 그대로 열리고 결과도 같습니다. 변조된 중첩 /2(다른 `box_rule`, null 상자 인자, 모르는 버전)는 메시 없이 거부합니다.
 
