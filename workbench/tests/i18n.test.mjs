@@ -9,7 +9,7 @@ import {STRINGS, PATTERNS, translate, preferredLanguage, engineNote, LANGUAGES} 
 const ui = name => readFile(new URL(`../ui/${name}`, import.meta.url), 'utf8');
 const HANGUL = /[가-힣]/;
 // Identifiers, units and names that read the same in both languages.
-const SAME = new Set(['SIPI', 'SIPI · FieldAlgo', 'by FieldAlgo', 'FieldAlgo / SIPI', 'Pyodide', 'mm', 'Hammerstad · RMS', 'NEXT / FEXT', 'p1, p2, …', 'εr', 'tan δ', 'RMS Δ', 'GHz']);
+const SAME = new Set(['SIPI', 'SIPI · FieldAlgo', 'by FieldAlgo', 'FieldAlgo / SIPI', 'Pyodide', 'mm', 'Hammerstad · RMS', 'NEXT / FEXT', 'p1, p2, …', 'εr', 'tan δ', 'RMS Δ', 'GHz', 'PRBS', 'V/V', 'log10 BER']);
 
 test('both languages have every key', () => {
   assert.deepEqual(LANGUAGES, ['en', 'ko']);
@@ -107,7 +107,8 @@ const message = s => !/^[WSHT](?:\s|$)/.test(s) && /^[A-Z][a-z]*[ ,.:…?·’]|
 // 'Design 1' is the default design label (saved data, like a title the user types).
 // '(changed to … Ω on request)' is part of the port summary, also translated as a whole.
 // The comparison summary and diagnostics sentences are also translated as wholes.
-const NOT_TEXT = new Set(['No limits set', 'All \u0000 limits met', 'Limits not met', 'result from \u0000',
+// 'the termination of …' is part of an 'Enter a number for …' message.
+const NOT_TEXT = new Set(['the termination of \u0000', 'No limits set', 'All \u0000 limits met', 'Limits not met', 'result from \u0000',
   'largest singular value \u0000 at \u0000 GHz, \u0000 samples above one, largest |S − Sᵀ| \u0000', 'Last calculation finished', 'Last calculation failed', '(changed to \u0000 Ω on request)', 'Design 1', 'AbortError', 'HandoffRequired', 'ArrowUp', 'ArrowDown', 'Enter', 'Content-Type', 'Escape']);
 const wildcard = s => new RegExp('^' + s.split('\u0000').map(p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[\\s\\S]*?') + '$');
 const KEYS = STRINGS.map(([en]) => en);
@@ -131,7 +132,7 @@ test('every text of sipi.html and the impedance form page has an entry', async (
 
 test('every interface message of the module scripts has an entry', async () => {
   const missing = [];
-  for (const file of ['shell.js', 'pair-preview.js', 'catalog.js', 'channel.js', 'comparison.js', 'jobs.js', 'workspace.js']) {
+  for (const file of ['shell.js', 'pair-preview.js', 'catalog.js', 'channel.js', 'comparison.js', 'eye.js', 'jobs.js', 'workspace.js']) {
     for (const literal of literals(await ui(file))) {
       const texts = literal.includes('<') && /<\/?[a-z]/.test(literal) ? htmlTexts(literal.replace(/\u0000/g, '')) : [literal];
       for (const text of texts) {
