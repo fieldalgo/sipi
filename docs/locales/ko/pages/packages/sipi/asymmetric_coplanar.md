@@ -25,7 +25,7 @@ x_ground = +/-(S/2 + ground_gap + ground_width/2)
 유지합니다. `eps_r`, `tan_delta`는 기판 물성이고 공기는 유전율 1·손실 0입니다.
 기본 공기 두께는 `10*substrate_height+max(left_thickness,right_thickness,
 ground_thickness)`, 기본 상자 폭은 `max(20*substrate_height,
-4*max(left_width,right_width),S+2*ground_gap+2*ground_width+4*substrate_height)`입니다.
+4*max(left_width,right_width),S+2*ground_gap+2*ground_width+4*substrate_height)`입니다. 이는 v1 규칙의 항이며, 기본 [상자 규칙](design.md) v2는 각 항의 4배를 씁니다.
 유한 접지 폭은 물리 기하의 일부입니다. 무한 접지로 간주하지 말고 수치 상자 폭·공기
 높이와 별도로 영향을 확인하세요.
 

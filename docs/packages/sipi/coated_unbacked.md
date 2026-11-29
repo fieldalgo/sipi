@@ -29,7 +29,7 @@ Layers are `lower_air`, `substrate`, `coating`, `air`. `coating_height` starts a
 the substrate surface, includes copper height, and must exceed `thickness`.
 Upper `air_height` starts **above the coating** and can be less than copper
 thickness; it defaults to ten substrate heights plus copper thickness. Lower
-air defaults to ten substrate heights. Both air heights and box width require
+air defaults to ten substrate heights. These are the v1 rule's terms; the default [box rule](design.md) v2 doubles the box width and both air heights. Both air heights and box width require
 outer-domain convergence. Substrate and coating span the box: lateral board
 edges, conformal/meniscus masks and 3D return-current transitions are not modeled.
 

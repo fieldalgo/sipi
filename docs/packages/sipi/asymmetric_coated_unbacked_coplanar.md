@@ -24,7 +24,7 @@ thickness is geometrically valid. The film has independent coating_eps_r and
 coating_tan_delta. This flat full-width film is not a conformal mask or meniscus.
 
 Lower air defaults to ten substrate heights. Automatic upper air uses ten
-substrate heights plus the largest copper thickness, measured above the film.
+substrate heights plus the largest copper thickness, measured above the film. These are the v1 rule's terms; the default [box rule](design.md) v2 doubles the box width and both air heights.
 Specify both air heights and box width explicitly to avoid changing automatic
 truncations when sampling other dimensions. Ground width is a physical variable;
 box and upper/lower air are separate truncations. Enlarging grounds is not an

@@ -12,7 +12,7 @@ left_thickness/right_thickness 기본값은 0, left_top_width/right_top_width는
 테이퍼·영역 잘림을 거부합니다.
 
 기판 표면부터의 기본 공기 높이는 10*substrate_height+max(두께)입니다.
-기본 상자 폭은 max(20*substrate_height,4*span), span=left_width+gap+right_width입니다.
+기본 상자 폭은 max(20*substrate_height,4*span), span=left_width+gap+right_width입니다. 이는 v1 규칙의 항이며, 기본 [상자 규칙](design.md) v2는 각 항의 4배를 씁니다.
 수렴 확인을 위해 둘 다 명시할 수 있습니다. 좌우가 같으면 기존 coupled_microstrip의
 기하와 JSON byte가 같습니다. 직사각형은 기존 v1, 테이퍼는 기존 v2 기하를 사용합니다.
 
