@@ -109,6 +109,29 @@ for Gaussian RJ of 0.005, 0.01, 0.02 and 0.05 UI (PRBS7, 30 ps Gaussian
 channel), growing linearly with RJ; an independent prototype reported
 3-16 %. The exact form is therefore used for eyes.
 
+## Eye masks
+
+`EyeMask(points)` is a convex polygon of `(time [UI], voltage [V])` points
+around the eye centre, which it must strictly contain;
+`EyeMask.hexagon(width_ui, height_v, flat_ui=0.)` is the usual hexagon
+(a diamond when `flat_ui = 0`). Pass `mask=` and `mask_centre_ui=` to
+`bit_eye`, `pam4_bit_eye`, `statistical_eye` or `pam4_statistical_eye`. The
+mask sits `mask_centre_ui` from the main-cursor phase (the DFE phase) and, in
+voltage, at the level midpoint of each eye (0 V for NRZ,
+`amplitude*c0*(L_i + L_(i+1))/2` for PAM4 with `c0` at the main-cursor phase).
+Results gain `mask` (NRZ) or `masks` (PAM4) of `MaskResult`:
+
+- bit eyes count every sample strictly inside (`violations`, exact, inside
+  the block loop) and report `margin_v`, the smallest signed vertical distance
+  from a sample to the mask edge at its phase (negative is the deepest
+  intrusion), so `passed` means `violations == 0` and `margin_v >= 0`;
+- statistical eyes report the same signed distance to the threshold voltages
+  whose BER exceeds the target, with a resolution of one voltage bin.
+
+Place the mask inside the open part of the eye: at a zero-height mask tip in
+a closed region, sampled traces and the BER region can give different
+margins.
+
 ## Equalization and crosstalk
 
 - `tx_ffe(pulse, taps, main)` returns `sum_i taps[i]*p(t-(i-main)*UI)`;
@@ -124,6 +147,30 @@ channel), growing linearly with RJ; an independent prototype reported
   the same grid, for example from `terminated_transfer` with the aggressor's
   drive), its own repeating bits aligned bit for bit, and a whole-sample edge
   offset.
+- `AsyncAggressor(pulse, bits, start=0., amplitude=1.)` is an aggressor at
+  its own bit rate: its pulse is on its own `TimeGrid`. The statistical eye
+  treats its phase as uniform: the aggressor's samples split into one cursor
+  set per sample in its UI, and its ISI distribution is the average over
+  those sets, the same at every victim phase. The worst case adds the largest
+  set's absolute sum at every phase. The bit eye runs its bits freely from
+  `start` [s] and evaluates its exactly superposed waveform at the victim
+  sample times by linear interpolation; the interpolation error is second
+  order in the aggressor's samples per UI (3.5e-3, 9.0e-4, 2.3e-4 at 8, 16,
+  32 for a 0.2 V aggressor).
+
+## Equalization search
+
+`search_equalization(make_pulse, ctle_dc_gains_db=..., ffe=[(taps, main), ...], objective=...)`
+evaluates every combination of CTLE DC gain (outer loop, in the given order;
+`make_pulse(gain)` returns the received pulse before FFE) and FFE setting
+(inner loop) and returns all candidates and the best index. `objective` is
+`'peak-distortion'` (worst-case height) or `'statistical'` (height at the
+target BER, with `statistical=` holding the statistical-eye keywords); for
+PAM4 the smallest of the three eyes counts. The first of equal heights wins,
+so the result is deterministic. At most `MAX_SEARCH_CANDIDATES = 256`
+candidates; the time budget is checked before each one. On the exact RC
+pulse, FFE taps `[1, -x]` give `2(1-a) - 2|a-x|` and the search returns
+`x = a`.
 
 ## Limits and budget
 
@@ -189,6 +236,13 @@ implementation with margin.
 | Exact edge jitter, RJ 0.02 UI | closed-form Gaussian steps | 3.3e-14 | 1e-12 |
 | Constant edge jitter 2 samples | 2-sample shift | 2.4e-15 | 1e-13 |
 | Linear vs exact edge jitter, RJ 0.005-0.05 UI | ratio bands | 1.7-16.6 % | per-RJ bands |
+| Async aggressor bit eye, rate 0.77 and 1.31 | closed-form Gaussian boxes at victim times | 5.2e-11, 4.3e-13 | 1e-9 |
+| Async statistical eye | enumeration averaged over aggressor phases | 0.0046 in log10 BER | 0.01 |
+| Async worst case | 2 x largest phase-set absolute sum | 1e-14 relative | 1e-14 |
+| Mask violations and margin, RC | independent direct sum of the exact pulse | exact count; 1e-12 | exact; 1e-12 |
+| Statistical vs bit mask margin, noiseless | worst-case traces | within one voltage bin | one bin |
+| FFE search `[1, -x]` on RC | `2(1-a) - 2abs(a-x)`, best `x = a` | 1e-14 | 1e-14 |
+| CTLE gain x FFE search, statistical | brute-force statistical eyes | identical | exact |
 
 An independent prototype measured 0.9657 vs 0.9658 UI for the RC width,
 0.004 for the enumeration comparison and 36 MB streamed against 1.8 GB

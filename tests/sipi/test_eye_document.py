@@ -294,3 +294,173 @@ def test_pam4_execution_matches_direct_functions(inner):
     assert r['statistical_eye']['ber'] == stat.ber.tolist()
     assert r['bit_eye']['symbols'] == 127 and r['bit_eye']['levels_v'] == (.4*np.array(
         [-1, -inner, inner, 1])).tolist()
+
+
+def jitter_fields(modulation='nrz', jitter=None, **changes):
+    data = pam4_fields(**changes) if modulation == 'pam4' else fields(**changes)
+    data['time_domain'] = dict(data['time_domain'], window_ui=127, post_cursors=120)
+    data['tx'] = dict(data['tx'], edge_jitter=jitter or dict(rj_ui=0., dj_ui=0., sj_ui=0.,
+                                                             sj_frequency_hz=0., seed=0))
+    return data
+
+
+@pytest.mark.parametrize('modulation', ['nrz', 'pam4'])
+def test_edge_jitter_without_jitter_reproduces_bit_eye(modulation):
+    # Window = pattern period (PRBS7, 127 UI), so the exact-edge waveform eye
+    # and the cursor bit eye see the same circular pulse; DFE and FFE apply to
+    # both. Measured agreement 1e-15 level.
+    r = execute_saved(EyeDocument(network(), **jitter_fields(modulation)).dumps())['result']
+    jit, bit = r['edge_jitter_eye'], r['bit_eye']
+    eyes = bit['eyes'] if modulation == 'pam4' else [bit]
+    assert jit['symbols'] == 127 and jit['rms_jitter_ui'] == 0 and jit['method'] == 'exact-edge-phase'
+    for got, expected in zip(jit['eyes'], eyes):
+        assert np.max(abs(np.array(got['heights_v'])-expected['heights_v'])) < 1e-12
+
+
+def test_edge_jitter_document_matches_engine_and_is_deterministic():
+    from sipi.eye_edge_jitter import edge_jitter_waveform, waveform_eye
+    from sipi.eye_diagram import peak_distortion
+    spec = dict(rj_ui=.02, dj_ui=.04, sj_ui=.01, sj_frequency_hz=1e8, seed=7)
+    doc = EyeDocument(network(), **jitter_fields(jitter=spec))
+    text = doc.dumps()
+    assert '"edge_jitter"' in text and normalize_saved(text) == text
+    first = execute_saved(text)['result']['edge_jitter_eye']
+    assert execute_saved(text)['result']['edge_jitter_eye'] == first
+    # Same calculation with the engine functions and the documented jitter law.
+    net = rlgc_network(np.array(FREQUENCY), length=.1, z_ref=50., names=['p', 'n'], **PAIR)
+    k = doc.to_dict()['link']
+    h = terminated_transfer(net, drive=k['drive'], observe=k['observe'],
+                            terminations=k['terminations_ohms'])
+    g = TimeGrid(1e-10, 16, 127, 0)
+    f = g.frequency
+    shape = gaussian_limit(f, 30e-12).spectrum*ctle_spectrum(f, dc_gain_db=-3., fz=2e9, fp1=8e9,
+                                                              fp2=20e9)
+    spectrum = resample_transfer(net.frequency, h.transfer, g, dc='extrapolate',
+                                 band_taper=.1).transfer*shape
+    bits = prbs(7)
+    a = .4*(2.*bits-1)
+    a = a-.1*np.roll(a, 1)
+    rng = np.random.default_rng(7)
+    n = np.arange(127)
+    jitter = .02*rng.standard_normal(127)+.02*(2*rng.integers(0, 2, 127)-1)+.01*np.sin(2*np.pi*1e8*n/1e10)
+    wave = edge_jitter_waveform(g, spectrum, a, jitter)
+    pulse = tx_ffe(pulse_response(g, spectrum), [1., -.1], 0)
+    grid64 = TimeGrid(1e-10, 16, 127, 4)
+    weights = peak_distortion(tx_ffe(pulse_response(grid64, resample_transfer(
+        net.frequency, h.transfer, grid64, dc='extrapolate', band_taper=.1).transfer*_shape(grid64)),
+        [1., -.1], 0), amplitude=.4, dfe_taps=2, post_cursors=120).dfe_weights
+    eye = waveform_eye(wave, bits, int(np.argmax(pulse.values)), dfe=(weights, np.array([-1., 1.])))[0]
+    assert first['eyes'][0]['heights_v'] == eye.heights.tolist()
+    assert abs(first['rms_jitter_ui']-np.sqrt(np.mean(jitter**2))) < 1e-15
+    clean = execute_saved(EyeDocument(network(), **jitter_fields()).dumps())['result']['edge_jitter_eye']
+    assert first['eyes'][0]['width_ui'] < clean['eyes'][0]['width_ui']
+
+
+def _shape(g):
+    f = g.frequency
+    return gaussian_limit(f, 30e-12).spectrum*ctle_spectrum(f, dc_gain_db=-3., fz=2e9, fp1=8e9, fp2=20e9)
+
+
+def test_edge_jitter_limits():
+    with pytest.raises(ValueError, match='aggressors'):
+        data = jitter_fields()
+        data['link'] = dict(data['link'], aggressors=[dict(name='x', drive={'near:n': 1.},
+            pattern=dict(kind='bits', bits='01'), offset_ui=0., swing_v=.8)])
+        EyeDocument(network(), **data)
+    with pytest.raises(ValueError, match='edge-frequency terms'):
+        data = jitter_fields()
+        data['signal'] = dict(data['signal'], pattern=dict(kind='prbs', order=15, bits=None))
+        data['budgets'] = dict(max_waveform_samples=2**25, max_seconds=30.)
+        EyeDocument(network(), **data)
+    with pytest.raises(ValueError):
+        EyeDocument(network(), **jitter_fields(jitter=dict(rj_ui=.6, dj_ui=0., sj_ui=0.,
+                                                            sj_frequency_hz=0., seed=0)))
+
+
+def test_async_aggressor_document_matches_engine():
+    from sipi.eye_diagram import AsyncAggressor
+    link = dict(drive={'near:p': 1.}, observe={'far:p': 1.},
+                terminations_ohms=fields()['link']['terminations_ohms'],
+                aggressors=[dict(name='other-rate', drive={'near:n': 1.},
+                                 pattern=dict(kind='bits', bits='0110100111'),
+                                 offset_ui=.37, swing_v=.6, bit_rate_bps=7.7e9)])
+    doc = EyeDocument(network(), **fields(link=link))
+    text = doc.dumps()
+    assert normalize_saved(text) == text and '"bit_rate_bps": 7700000000.0' in text
+    r = execute_saved(text)['result']
+    net = rlgc_network(np.array(FREQUENCY), length=.1, z_ref=50., names=['p', 'n'], **PAIR)
+
+    def pulse(drive, grid):
+        h = terminated_transfer(net, drive=drive, observe=link['observe'],
+                                terminations=link['terminations_ohms'])
+        rs = resample_transfer(net.frequency, h.transfer, grid, dc='extrapolate', band_taper=.1)
+        return tx_ffe(pulse_response(grid, rs.transfer*_shape(grid)), [1., -.1], 0)
+    victim = pulse(link['drive'], TimeGrid(1e-10, 16, 64, 4))
+    other = pulse({'near:n': 1.}, TimeGrid(1/7.7e9, 16, 50, 4))      # ceil(64*0.77), ceil(4*0.77)
+    agg = AsyncAggressor(other, np.array([0, 1, 1, 0, 1, 0, 0, 1, 1, 1]), start=.37e-10, amplitude=.3)
+    common = dict(amplitude=.4, dfe_taps=2, aggressors=[agg], post_cursors=50)
+    assert r['bit_eye']['heights_v'] == bit_eye(victim, prbs(7), voltage_bins=128,
+                                                **common).metrics.heights.tolist()
+    assert r['peak_distortion']['heights_v'] == peak_distortion(victim, **common).metrics.heights.tolist()
+    with pytest.raises(ValueError):
+        bad = copy.deepcopy(link)
+        bad['aggressors'][0]['bit_rate_bps'] = 0.
+        EyeDocument(network(), **fields(link=bad))
+
+
+@pytest.mark.parametrize('modulation', ['nrz', 'pam4'])
+def test_mask_document_matches_engine(modulation):
+    from sipi.eye_diagram import EyeMask, pam4_bit_eye, pam4_statistical_eye
+    data = pam4_fields() if modulation == 'pam4' else fields()
+    data['analysis'] = dict(data['analysis'], mask=dict(
+        shape=dict(kind='hexagon', width_ui=.3, height_v=.02, flat_ui=.1), centre_ui=-.25))
+    doc = EyeDocument(network(), **data)
+    assert normalize_saved(doc.dumps()) == doc.dumps()
+    r = execute_saved(doc.dumps())['result']
+    key = 'masks' if modulation == 'pam4' else 'mask'
+    got = r['bit_eye'][key] if modulation == 'pam4' else [r['bit_eye'][key]]
+    stat = r['statistical_eye'][key] if modulation == 'pam4' else [r['statistical_eye'][key]]
+    assert all(m['centre_phase_ui'] == -.25 for m in got+stat)
+    assert all(m['violations'] is None for m in stat)
+    assert all((m['violations'] == 0) == m['passed'] == (m['margin_v'] >= 0) for m in got)
+    polygon = copy.deepcopy(data)
+    polygon['analysis']['mask']['shape'] = dict(kind='polygon', points=[[-.15, 0.], [-.05, -.01],
+        [.05, -.01], [.15, 0.], [.05, .01], [-.05, .01]])
+    same = execute_saved(EyeDocument(network(), **polygon).dumps())['result']
+    assert same['bit_eye'][key] == r['bit_eye'][key]        # the same hexagon as points
+    for bad in (dict(kind='polygon', points=[[0, 0], [1, 0], [0, 1]]),
+                dict(kind='circle', radius=.1)):
+        broken = copy.deepcopy(data)
+        broken['analysis']['mask']['shape'] = bad
+        with pytest.raises(ValueError):
+            EyeDocument(network(), **broken)
+
+
+def test_equalization_search_document_applies_the_best_setting():
+    data = fields()
+    data['analysis'] = dict(data['analysis'], equalization_search=dict(
+        ctle_dc_gain_db=[-6., -3., 0.], ffe=[dict(taps=[1.], main=0), dict(taps=[1., -.1], main=0),
+                                            dict(taps=[1., -.2], main=0)],
+        objective='peak-distortion'))
+    doc = EyeDocument(network(), **data)
+    assert normalize_saved(doc.dumps()) == doc.dumps()
+    r = execute_saved(doc.dumps())['result']
+    q = r['equalization_search']
+    heights = [c['height_v'] for c in q['candidates']]
+    assert len(heights) == 9 and q['best'] == int(np.argmax(heights))
+    best = q['candidates'][q['best']]
+    assert r['peak_distortion']['height_v'] == best['height_v']
+    # The final eyes equal a document with the chosen setting written in.
+    fixed = fields(tx=dict(fields()['tx'], ffe=dict(taps=best['ffe_taps'], main=best['ffe_main'])),
+                   rx=dict(fields()['rx'], ctle=dict(fields()['rx']['ctle'],
+                                                     dc_gain_db=best['ctle_dc_gain_db'])))
+    direct = execute_saved(EyeDocument(network(), **fixed).dumps())['result']
+    assert direct['bit_eye']['heights_v'] == r['bit_eye']['heights_v']
+    assert direct['statistical_eye']['ber'] == r['statistical_eye']['ber']
+    assert 'equalization_search' not in direct
+    for change in (dict(objective='best'), dict(ctle_dc_gain_db=[]),
+                   dict(ffe=[dict(taps=[1.], main=0)]*300)):
+        broken = copy.deepcopy(data)
+        broken['analysis']['equalization_search'].update(change)
+        with pytest.raises(ValueError):
+            EyeDocument(network(), **broken)

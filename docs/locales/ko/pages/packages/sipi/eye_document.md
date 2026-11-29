@@ -26,9 +26,11 @@
 | `link` | `drive`, `observe` | 포트 이름별 실수 기전력·전압 가중치 | `drive`, `observe` |
 | | `terminations_ohms` | 모든 포트, 유한 수동[ohm], 소스 임피던스이기도 함 | `terminations` |
 | | `aggressors` | `[{"name", "drive", "pattern", "offset_ui", "swing_v"}]`, offset은 정수 표본 | `Aggressor(pulse, bits, offset, swing_v/2)` |
+| | 공격자 `bit_rate_bps` | 선택, 쓸 때만 존재: 공격자 자체 비트율. 그러면 `offset_ui`(임의 실수, 희생 UI)부터 비동기로 흐르며, 희생과 같은 UI당 표본 수와 같은 창·앞 창 시간의 격자를 씁니다 | `AsyncAggressor` |
 | `tx` | `model` | `"builtin"` | |
 | | `rise` | `{"kind": "gaussian", "t20_80_s"}`[s] | `gaussian_limit(f, t20_80)` |
 | | `ffe` | `null` 또는 `{"taps": [...], "main"}`(탭 1..64) | `tx_ffe` |
+| | `edge_jitter` | 선택, 쓸 때만 존재: `{"rj_ui", "dj_ui", "sj_ui", "sj_frequency_hz", "seed"}` | `edge_jitter_waveform` |
 | `rx` | `ctle` | `null` 또는 `{"dc_gain_db", "fz_hz", "fp1_hz", "fp2_hz"}` | `ctle_spectrum` |
 | | `dfe` | `null` 또는 `{"taps": n, "phase": "main-cursor"}`, 가중치는 주 커서 위상의 post 커서 | `dfe_taps` |
 | `time_domain` | `window_ui`, `pre_ui` | 변환 주기와 t = 0 이전 부분[UI] | `TimeGrid` |
@@ -38,6 +40,8 @@
 | | `causality`, `passivity` | `"report"`만, 보정 없음 | |
 | `analysis` | `bit_eye` | `null` 또는 `{"voltage_bins": 2..1024, "block_bits"}` | `bit_eye` |
 | | `statistical_eye` | `null` 또는 `{"target_ber", "noise_sigma_v", "rj_ui", "dj_ui", "sj_ui", "voltage_bins", "isi_oversample"}` | `statistical_eye` |
+| | `mask` | 선택, 쓸 때만 존재: `{"shape": {"kind": "hexagon", "width_ui", "height_v", "flat_ui"} 또는 {"kind": "polygon", "points": [[ui, v], ...]}, "centre_ui"}`, 요청한 모든 눈에 적용 | `EyeMask`, `mask_centre_ui` |
+| | `equalization_search` | 선택, 쓸 때만 존재: `{"ctle_dc_gain_db": [..] 또는 null, "ffe": [{"taps", "main"}, ...] 또는 null, "objective": "peak-distortion" 또는 "statistical"}`. 이득 목록은 `rx.ctle`, 통계 목적은 `statistical_eye`가 필요하고 후보는 최대 256개, 공격자는 아직 불가. 최적 설정이 모든 눈의 CTLE 이득과 FFE를 대신함 | `search_equalization` |
 | `budgets` | `max_waveform_samples` | 최대 2^25, `bits*samples_per_ui`와 `window_ui*samples_per_ui`가 들어가야 함 | |
 | | `max_seconds` | (0, 3600], 비트 블록·통계 위상 사이에서 확인 | `max_seconds` |
 
@@ -53,6 +57,23 @@
 
 `max_seconds`는 비트 블록이나 통계 위상 사이에서 실행을 멈춥니다. 그러면 실행은
 `status: "failed"`, `error.type: "EyeCancelled"`이고 `sipi run`은 종료 코드 1입니다.
+
+## 송신 에지 지터
+
+`tx.edge_jitter`가 있으면 패턴 한 주기 전체의 수신 파형을 에지마다 정확히(에지별 스펙트럼
+위상) 옮겨 만들고 `edge_jitter_eye`를 보고합니다. 기호 k로 들어가는 에지는
+`rj_ui*z_k + dj_ui/2*s_k + sj_ui*sin(2 pi sj_frequency_hz k/bit_rate_bps)` UI만큼
+움직이며, `z_k`는 `numpy.random.default_rng(seed).standard_normal(n)`, 이어서 같은
+생성기의 `s_k = 2*rng.integers(0, 2, n) - 1`입니다. 같은 seed는 같은 눈을 줍니다. FFE는
+기호 준위에 적용하고 DFE 가중치는 다른 눈과 같으며 공격자는 아직 허용하지 않습니다.
+비용은 (기호 수) x (기호 수 x samples_per_ui / 2) 지수 함수이고 작업 전에 2^30으로
+제한합니다(PRBS7–PRBS11은 되고 PRBS15는 안 됨).
+
+이는 통계 아이의 `rj_ui`/`dj_ui`/`sj_ui`와 다릅니다. 그쪽은 수신 샘플링 순간을 옮기므로
+파형의 모든 표본이 함께 움직이고 BER 지도를 위상 이동에 대해 평균합니다. 에지 지터는
+송신 천이를 하나씩 옮기므로 채널이 이를 걸러 내고, 효과가 패턴과 펄스 모양에 따라
+달라집니다. 지터가 없으면 `window_ui`가 패턴 길이와 같을 때 에지 지터 눈은 비트 아이와
+같습니다.
 
 ## 결과
 
@@ -74,6 +95,15 @@
   필드)가 있고 비트 아이에 `symbols`·`levels_v`가 더해지며, `statistical_eye`에는
   `ber[eye][phase][voltage]`(문턱별 Gray 부호 비트 오류율), `target_ber`에서의 최적
   위상·높이·폭을 담은 `eyes`, `levels_v`가 있습니다. NRZ 문서와 결과는 바뀌지 않습니다.
+- `analysis.equalization_search`가 있으면 `equalization_search`에 평가 순서대로 모든
+  후보(`ctle_dc_gain_db`, `ffe_taps`, `ffe_main`, `height_v`, `width_ui`)와 다른 눈이 쓴
+  설정의 `best` 번호가 있습니다. 저장 입력은 원래 값을 유지합니다.
+- `analysis.mask`가 있으면 `bit_eye`·`statistical_eye`에 `mask`(NRZ) 또는
+  `masks`(PAM4)가 더해집니다: `centre_phase_ui`, `centre_v`, `violations`(통계 아이는
+  `null`), `margin_v`, `passed`.
+- `tx.edge_jitter`가 있으면 `edge_jitter_eye`에 `eyes`(NRZ 하나, PAM4 셋, 각각 지표
+  필드), `symbols`, `rms_jitter_ui`, `peak_jitter_ui`, `method: "exact-edge-phase"`가 있고,
+  없으면 이 키가 없습니다.
 
 `band_edge_fraction`은 대역 테이퍼가 시작하는 곳에서 성형된 전달 함수 크기를
 최댓값으로 나눈 값입니다. 1e-3을 넘으면 대역 끝이 창 전체에 울린다고 경고합니다.
