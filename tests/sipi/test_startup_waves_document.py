@@ -15,6 +15,7 @@ import sipi.startup as lossless_api
 import sipi.rlgc_startup as scalar_api
 import sipi.coupled_startup as coupled_api
 import sipi.coupled_boundary_startup as mixed_api
+import scipy.signal
 
 
 def source_document(kind='reactive',pulse=False):
@@ -45,7 +46,7 @@ def forbidden(*a,**kw):pytest.fail('validation/budget reached numerical work')
 
 def no_solve(monkeypatch):
     monkeypatch.setattr(lossless_api,'_drive',forbidden)
-    for api in [scalar_api,coupled_api,mixed_api]:monkeypatch.setattr(api,'lsim',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     monkeypatch.setattr(module,'startup_port_waves',forbidden)
 
 
