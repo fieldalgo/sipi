@@ -1,0 +1,145 @@
+// Real-browser check of module 2 (loss & channel) on a staged browser workspace.
+//   node workbench/tests/channel-browser.mjs STAGED_DIR
+// Covers: a model line from the current design (RLGC table, |S| and phase plots);
+// mixed-mode and NEXT/FEXT views with an explicit port order; an explicit reference
+// change and .sNp export; opening that export as Touchstone with named ports; a cascade
+// through explicit port pairs; refusal of joined ports with different references and of
+// a file without an .sNp name; no remote request.
+import {spawn, spawnSync} from 'node:child_process';
+import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join, resolve} from 'node:path';
+import assert from 'node:assert/strict';
+
+const staged = resolve(process.argv[2] || '.validation/sipi-web');
+const profile = await mkdtemp(join(tmpdir(), 'sipi-channel-'));
+const files = await mkdtemp(join(tmpdir(), 'sipi-channel-files-'));
+const owned = [], errors = [], remote = [];
+const pause = ms => new Promise(r => setTimeout(r, ms));
+async function until(fn, label, timeout = 300000) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) { const v = await fn(); if (v) return v; await pause(200); }
+  throw new Error('Timed out: ' + label);
+}
+async function connect(url) {
+  const ws = new WebSocket(url); let id = 0; const pending = new Map();
+  await new Promise((ok, fail) => { ws.addEventListener('open', ok, {once: true}); ws.addEventListener('error', fail, {once: true}); });
+  ws.addEventListener('message', event => {
+    const data = JSON.parse(event.data);
+    if (data.id && pending.has(data.id)) { const p = pending.get(data.id); pending.delete(data.id); data.error ? p.reject(new Error(JSON.stringify(data.error))) : p.resolve(data.result); }
+    else if (data.method === 'Runtime.exceptionThrown') errors.push(data.params.exceptionDetails);
+    else if (data.method === 'Network.requestWillBeSent' && /^https?:/.test(data.params.request.url) && !data.params.request.url.startsWith('http://127.0.0.1:')) remote.push(data.params.request.url);
+  });
+  const call = (method, params = {}) => new Promise((resolve, reject) => { const n = ++id; pending.set(n, {resolve, reject}); ws.send(JSON.stringify({id: n, method, params})); });
+  return {call, async evaluate(expression) {
+    const r = await call('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true});
+    if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
+    return r.result.value;
+  }};
+}
+try {
+  const server = spawn(process.env.SIPI_PYTHON || 'python', ['-u', '-m', 'http.server', '0', '--bind', '127.0.0.1', '--directory', staged], {stdio: ['ignore', 'pipe', 'pipe']});
+  owned.push(server); let log = ''; server.stdout.on('data', d => log += d); server.stderr.on('data', d => log += d);
+  const origin = await until(() => log.match(/http:\/\/127\.0\.0\.1:\d+\//)?.[0], 'server launch', 30000);
+  const chrome = process.env.CHROME || spawnSync('which', ['chromium', 'google-chrome', 'chromium-browser'], {encoding: 'utf8'}).stdout?.trim().split('\n')[0];
+  assert.ok(chrome, 'Chrome/Chromium is required (set CHROME)');
+  owned.push(spawn(chrome, ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], {stdio: 'ignore'}));
+  const port = await until(async () => { try { return (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]; } catch { return null; } }, 'browser port', 30000);
+  const target = await until(async () => (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(t => t.type === 'page'), 'page target', 30000);
+  const cdp = await connect(target.webSocketDebuggerUrl);
+  await cdp.call('Runtime.enable'); await cdp.call('Page.enable'); await cdp.call('Network.enable'); await cdp.call('DOM.enable');
+  await cdp.call('Emulation.setDeviceMetricsOverride', {width: 1280, height: 900, deviceScaleFactor: 1, mobile: false});
+  await cdp.call('Page.navigate', {url: origin + 'sipi.html#/channel'});
+  await until(() => cdp.evaluate(`document.getElementById('project-bar')?.hidden === false && !!document.getElementById('ch-line-run')`), 'channel module', 60000);
+  await cdp.evaluate(`(() => { window.downloads = []; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.downloads.push({name: this.download, href: this.href}); else click.call(this); }; return true; })()`);
+  const q = (selector, expression = 'el') => cdp.evaluate(`(el => ${expression})(document.querySelector(${JSON.stringify(selector)}))`);
+  const set = (selector, value, event = 'change') => cdp.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (e.type === 'checkbox') e.checked = ${JSON.stringify(value)}; else e.value = ${JSON.stringify(value)}; e.dispatchEvent(new Event(${JSON.stringify(event)}, {bubbles: true})); return true; })()`);
+  const click = selector => cdp.evaluate(`document.querySelector(${JSON.stringify(selector)}).click() || true`);
+  const status = () => q('#ch-status', 'el.textContent');
+  const settled = async (pattern, label) => {
+    await until(async () => pattern.test(await status()) || await q('#ch-status', "el.classList.contains('error')"), label);
+    return status();
+  };
+  const setFile = async (name, text) => {
+    const path = join(files, name); await writeFile(path, text);
+    const {root} = await cdp.call('DOM.getDocument', {depth: 0});
+    const {nodeId} = await cdp.call('DOM.querySelector', {nodeId: root.nodeId, selector: '#ch-ts-file'});
+    await cdp.call('DOM.setFileInputFiles', {nodeId, files: [path]});
+    await cdp.evaluate(`document.getElementById('ch-ts-file').dispatchEvent(new Event('change')) || true`);
+  };
+  const lastDownload = () => cdp.evaluate(`(async () => { const d = window.downloads.at(-1); return {name: d.name, text: await (await fetch(d.href)).text()}; })()`);
+
+  // 1. A model line from the current (guided pair) design.
+  await set('#ch-points', '11', 'input');
+  await click('#ch-line-run');
+  assert.match(await settled(/Line calculated/, 'line'), /Line calculated at 11 frequencies/);
+  assert.match(await q('#ch-summary', 'el.textContent'), /^4 ports: near:positive, near:negative, far:positive, far:negative\. Reference 50, 50, 50, 50 Ω/);
+  assert.equal(await cdp.evaluate(`document.querySelectorAll('#ch-rlgc-rows tr').length`), 11);
+  assert.ok(await cdp.evaluate(`document.querySelectorAll('#ch-mag polyline').length >= 1 && document.querySelectorAll('#ch-phase polyline').length >= 1`));
+  assert.equal(await q('#ch-mode option[value=mixed]', 'el.disabled'), false, 'default near/far order gives mixed-mode');
+
+  // 2. Mixed-mode and crosstalk views.
+  await set('#ch-mode', 'mixed');
+  assert.ok((await q('#ch-entries', 'el.textContent')).includes('S(d_far, d_near)'));
+  await set('#ch-mode', 'crosstalk');
+  assert.deepEqual(await cdp.evaluate(`[...document.querySelectorAll('#ch-mag .plot-legend')].map(t => t.textContent)`),
+    ['NEXT S(near:negative, near:positive)', 'FEXT S(far:negative, near:positive)']);
+
+  // 3. An explicit port order changes the view.
+  await set('#ch-map0', 'near:negative'); await settled(/View updated|Showing/, 'map change');
+  await set('#ch-map1', 'near:positive'); await settled(/View updated|Showing/, 'map change 2');
+  assert.match(await q('#ch-mag .plot-legend', 'el.textContent'), /^NEXT S\(near:positive, near:negative\)/);
+
+  // 4. Reference change on request, then .s4p export.
+  await set('#ch-mode', 'single');
+  await set('#ch-renorm-value', '45', 'input'); await set('#ch-renorm', true);
+  await settled(/View updated/, 'renormalized');
+  assert.match(await q('#ch-summary', 'el.textContent'), /Reference 45, 45, 45, 45 Ω \(changed to 45 Ω on request\)/);
+  await click('#ch-export');
+  await until(() => cdp.evaluate('window.downloads.length === 1'), 'export', 10000);
+  const at45 = await lastDownload();
+  assert.match(at45.name, /\.s4p$/); assert.match(at45.text, /\[Reference\] 45 45 45 45/);
+  await set('#ch-renorm', false); await settled(/View updated/, 'reference restored');
+  await click('#ch-export');
+  await until(() => cdp.evaluate('window.downloads.length === 2'), 'export at 50', 10000);
+  const at50 = await lastDownload();
+  assert.match(at50.text, /\[Reference\] 50 50 50 50/);
+
+  // 5. Open the export as Touchstone with explicit port names.
+  await set('#ch-names', 'near:p, near:n, far:p, far:n', 'input');
+  await setFile('thru.s4p', at50.text);
+  assert.match(await settled(/Opened thru\.s4p/, 'touchstone'), /4 ports, 11 frequencies/);
+  assert.match(await q('#ch-summary', 'el.textContent'), /^4 ports: near:p, near:n, far:p, far:n\./);
+
+  // 6. Cascade: line then the Touchstone thru, with the suggested far → near pairs.
+  await cdp.evaluate(`document.querySelector('#ch-list input').click() || true`);
+  await click('#ch-add');
+  await cdp.evaluate(`document.querySelectorAll('#ch-list input')[1].click() || true`);
+  await click('#ch-add');
+  assert.equal(await cdp.evaluate(`document.querySelectorAll('#ch-cascade-list .ch-pairs select').length`), 4, 'two suggested pairs');
+  await click('#ch-cascade-run');
+  assert.match(await settled(/Cascade calculated/, 'cascade'), /Cascade calculated: 4 ports/);
+  assert.match(await q('#ch-summary', 'el.textContent'), /^4 ports: near:positive, near:negative, far:p, far:n\./);
+
+  // 7. Joined ports with different references are refused by the engine.
+  await set('#ch-names', 'near:p, near:n, far:p, far:n', 'input');
+  await setFile('thru45.s4p', at45.text);
+  await settled(/Opened thru45\.s4p/, 'touchstone 45');
+  await click('#ch-cascade-clear');
+  await cdp.evaluate(`document.querySelector('#ch-list input').click() || true`); await click('#ch-add');
+  await cdp.evaluate(`[...document.querySelectorAll('#ch-list label')].find(l => l.textContent.includes('thru45')).querySelector('input').click() || true`); await click('#ch-add');
+  await click('#ch-cascade-run');
+  await until(() => q('#ch-status', "el.classList.contains('error')"), 'reference refusal');
+  assert.match(await status(), /reference/i);
+
+  // 8. A file without an .sNp name is refused before the engine.
+  await setFile('data.txt', at50.text);
+  await until(async () => /Name the file \.sNp/.test(await status()), 'name refusal', 20000);
+
+  assert.deepEqual(remote, [], 'no requests leave the local origin');
+  assert.deepEqual(errors, [], 'no uncaught exceptions');
+  console.log(JSON.stringify({staged, checks: 8}));
+} finally {
+  for (const child of owned.reverse()) child.kill('SIGTERM');
+  await pause(300); await rm(profile, {recursive: true, force: true}); await rm(files, {recursive: true, force: true});
+}
