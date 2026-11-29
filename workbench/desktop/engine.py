@@ -629,14 +629,17 @@ def execute_study(request, nominal):
                 mesh_policy='fixed resolved nominal mesh; no per-sample refinement check')
 
 
-# Form templates whose refined check exceeded the 300,000-point limit at every measured
-# width with the search mesh below (tools/width_search/results/drift.json). Their automatic
-# search mesh takes the measured candidate "far x2, edge x2" of
+# Form templates whose refined check exceeded the 300,000-point limit with the search mesh
+# below (tools/width_search/results/drift.json and meshes.json): the first five at every
+# measured width (0.1, 0.3, 0.6 mm), coated_microstrip and coupled_coated_unbacked_coplanar
+# only at 0.6 mm (a user decision includes these two; that they need it was not measured).
+# Their automatic search mesh takes the measured candidate "far x2, edge x2" of
 # tools/width_search/results/meshes.json: edge_size and far_size twice as large. A request
 # with an explicit mesh (a reopened document) is not changed.
 COARSER_SEARCH_MESH = frozenset((
     'grounded_coplanar', 'layered_grounded_coplanar', 'coupled_layered_grounded_coplanar',
-    'asymmetric_coupled_coated_grounded_coplanar', 'asymmetric_coupled_coated_unbacked_coplanar'))
+    'asymmetric_coupled_coated_grounded_coplanar', 'asymmetric_coupled_coated_unbacked_coplanar',
+    'coated_microstrip', 'coupled_coated_unbacked_coplanar'))
 
 
 def design_inputs(request, doc):
