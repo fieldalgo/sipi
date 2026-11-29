@@ -83,11 +83,12 @@ same text and request identity).
 - **Search tolerance = tolerance / 2 for every template** (before, only the unequal
   pairs and the coplanar striplines; the others searched to the full tolerance, which
   leaves no room for the refinement shift).
-- **A coarser search mesh for five templates**: `grounded_coplanar`,
+- **A coarser search mesh for seven templates**: `grounded_coplanar`,
   `layered_grounded_coplanar`, `coupled_layered_grounded_coplanar`,
-  `asymmetric_coupled_coated_grounded_coplanar` and
-  `asymmetric_coupled_coated_unbacked_coplanar` use twice the edge size and twice the
-  far size of the earlier search mesh.
+  `asymmetric_coupled_coated_grounded_coplanar`,
+  `asymmetric_coupled_coated_unbacked_coplanar`, `coated_microstrip` and
+  `coupled_coated_unbacked_coplanar` use twice the edge size and twice the far size of
+  the earlier search mesh.
 
 **Why 0.5 Ω.** The refined check passes for certain when the refinement shift is at
 most tolerance − search tolerance, which is tolerance / 2 with the rule above.
@@ -104,26 +105,33 @@ of the 26 searches that missed their refined check at 0.1 Ω succeeded at 0.5 Ω
 shift grows toward narrow traces: at
 0.1 mm it is 0.035–0.734 Ω and 21 of 43 are within 0.25 Ω; at 0.6 mm 40 of 41 are.
 
-**Why the coarser search mesh.** For the five templates above, the refined check of
-the earlier search mesh exceeded the 300,000-point limit at 0.1, 0.3 and 0.6 mm, so
+**Why the coarser search mesh.** For the first five templates above, the refined check
+of the earlier search mesh exceeded the 300,000-point limit at 0.1, 0.3 and 0.6 mm, so
 every search failed. With the candidate recorded as "far x2, edge x2" in
 `tools/width_search/results/meshes.json` the refined mesh has at most 233,800–282,309
 points and the shift at 0.3 mm is 0.044–0.177 Ω. One case stays over the limit:
 `coupled_layered_grounded_coplanar` at 0.6 mm. `coated_microstrip` and
-`coupled_coated_unbacked_coplanar` reach the limit only at 0.6 mm and keep their search
-mesh. A coarser search mesh also makes the refined check coarser (it halves the search
-mesh), so for these five templates the accepted result is checked on a mesh with the edge
-and far size of the earlier search mesh and half its grade.
+`coupled_coated_unbacked_coplanar` reached the limit only at 0.6 mm (at 0.1 and 0.3 mm
+their refined meshes had at most 245,112 and 272,857 points); they were added to the
+coarser mesh by a user decision, and that they need it was not measured. With the
+candidate their refined meshes stay under the limit at all three widths (at most 213,192
+and 150,705 points), and the shift at 0.3 mm grows from 0.016 to 0.020 Ω and from 0.166
+to 0.224 Ω; the latter is close to the 0.25 Ω half of the default tolerance. A coarser
+search mesh also makes the refined check coarser (it halves the search mesh), so for
+these seven templates the accepted result is checked on a mesh with the edge and far
+size of the earlier search mesh and half its grade.
 
 Full searches with the new defaults were run natively for six templates (catalog
-starting values, bounds 0.1–0.6 mm, 0.5 Ω, one core, other jobs running). The five
+starting values, bounds 0.1–0.6 mm, 0.5 Ω, one core, other jobs running). The first five
 templates above, each with the default-mesh impedance at 0.3 mm as the target, all
 complete: 8 evaluations, the search within 0.11–0.23 Ω and the refined check within
 0.0002–0.146 Ω of the target, 149–224 s. `coupled_microstrip` at 100 Ω completes in 11
 evaluations (search 100.069 Ω, refined 100.123 Ω, 143 s); with the earlier defaults the
 same request missed its refined check by 0.023 Ω.
 
-Not measured: full width searches of the other templates with the new defaults (the
+Not measured: full width searches of `coated_microstrip` and
+`coupled_coated_unbacked_coplanar` with the coarser mesh, full width searches of the
+other templates with the new defaults (the
 shift figures above are single solves at three widths), searches in the browser, and
 the validated catalog templates of [CATALOG_TOOLS.md](CATALOG_TOOLS.md) under the new
 rule.
