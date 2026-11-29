@@ -1,5 +1,7 @@
 # Planar-coated coplanar sections without backing ground
 
+[한국어](../../locales/ko/pages/packages/sipi/coated_unbacked.md)
+
 `coated_unbacked_coplanar` and `coupled_coated_unbacked_coplanar` place one or two
 signals between finite coplanar grounds in a full-width planar coating. A finite
 substrate has air underneath. All outer boundaries are open (insulating); only
@@ -63,5 +65,4 @@ Same-mesh agreement is not mesh convergence. These geometry-specific checks do
 not establish measured-board, radiation, 3D via/stub or platform accuracy. Use
 the existing material and quasi-TEM validity limits.
 
-[Ground-backed coating](coated_coplanar.md) · [Studies](study.md) · [Design](design.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/coated_unbacked.md)
+[Ground-backed coating](coated_coplanar.md) · [Studies](study.md) · [Design](design.md)

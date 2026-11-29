@@ -1,5 +1,7 @@
 # Unequal unbacked coplanar pair
 
+[한국어](../../locales/ko/pages/packages/sipi/asymmetric_unbacked_coplanar.md)
+
 [Planar-coated unequal pair](asymmetric_coated_unbacked_coplanar.md) adds an explicit full-width film above the substrate.
 
 `asymmetric_coupled_unbacked_coplanar` places two unequal signal traces between

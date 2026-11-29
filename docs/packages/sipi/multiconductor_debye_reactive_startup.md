@@ -1,6 +1,6 @@
 # Multiconductor Debye series RL load startup
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/multiconductor_debye_reactive_startup.md)
+[한국어](../../locales/ko/pages/packages/sipi/multiconductor_debye_reactive_startup.md)
 
 `psd_multiconductor_debye_reactive_ladder_response` returns a separate
 `MulticonductorDebyeReactiveLadderResponse`. An explicit series RL branch is

@@ -1,5 +1,7 @@
 # PSD Debye startup with external capacitive and series RL loads
 
+[한국어](../../locales/ko/pages/packages/sipi/debye_reactive_startup.md)
+
 `psd_coupled_debye_reactive_ladder_response` extends the explicit
 [PSD Debye circuit](psd_debye_startup.md) with a parallel load capacitor and a
 series RL branch in parallel with the two load resistances. It has a separate
@@ -85,8 +87,7 @@ versions and notices are reused; no new dependency. No geometry/material
 extraction, arbitrary RLC topology, Maxwell time solver, measured accuracy or
 browser/Windows integration is established.
 
-[Capacitive API](debye_capacitive_startup.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/debye_reactive_startup.md)
+[Capacitive API](debye_capacitive_startup.md)
 
 [Saved external RL inputs](debye_reactive_startup_document.md) distinguish external ohm/H/F from per-length line inputs.
 

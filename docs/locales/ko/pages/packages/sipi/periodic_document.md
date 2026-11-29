@@ -1,5 +1,7 @@
 # 주기 네트워크 응답 저장
 
+[English](../../../../../packages/sipi/periodic_document.md)
+
 `sipi.periodic-network/1`은 원래 네트워크, 명시 출력 기저, 입사 전력파 표본과 선택적인
 이산 임펄스 요청을 저장합니다. [주기 API](periodic.md)의 실수 DC·균일 조화파·홀수
 표본 수·원형 주기 정상상태 계약을 그대로 사용합니다. 누락 DC·창 함수·보간·시작

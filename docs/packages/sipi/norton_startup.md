@@ -1,5 +1,7 @@
 # Current-driven coupled startup with passive reactive loads
 
+[한국어](../../locales/ko/pages/packages/sipi/norton_startup.md)
+
 `coupled_norton_reactive_ladder_response` drives two explicit Norton current
 sources into a constant passive two-signal RLGC line and the existing parallel
 capacitor/series-RL/parallel-resistor load topology. It returns a separate
@@ -107,7 +109,6 @@ energy, DC, time/impedance/permutation/superposition invariants, copies and stri
 controls. No mixed V/I source kinds, initial energy, general TDR/eye/BER, measured
 board accuracy, browser/Windows parity or latest-head full validation is inferred.
 
-[Voltage-driven reactive startup](coupled_reactive_startup.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/norton_startup.md)
+[Voltage-driven reactive startup](coupled_reactive_startup.md)
 
 [Mixed voltage/current startup](mixed_startup.md)

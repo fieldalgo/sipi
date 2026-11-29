@@ -1,5 +1,7 @@
 # 두 신호 시작 회로의 명시적 용량성 부하
 
+[English](../../../../../packages/sipi/coupled_capacitive_startup.md)
+
 `coupled_capacitive_ladder_response`는 [혼합 경계 유한 회로](coupled_boundary_startup.md)에
 **F 단위의 far 부하 커패시턴스 행렬**을 추가합니다. 선로의 단위 길이 C [F/m]와
 별도이며 소스·선로·외부 커패시터의 초기 에너지는 0입니다. 기하·파형 대역·저항에서
@@ -102,8 +104,7 @@ atol1e-12 및 전류 1e-13A 기준을 통과합니다. 원 200ns 실패를 보�
 상수 두 신호 유한 회로이므로 입력마다 공간·소스·시간 수렴과 정착을 확인해야
 합니다. 부하 C 저장 입력, 앱 폼·브라우저/Windows 연결 및 실측 정확도는 별도입니다.
 
-[혼합 저항 경계](coupled_boundary_startup.md) · [양의 저항 두 신호 회로](coupled_startup.md) ·
-[English](../../../../../packages/sipi/coupled_capacitive_startup.md)
+[혼합 저항 경계](coupled_boundary_startup.md) · [양의 저항 두 신호 회로](coupled_startup.md)
 
 [용량성 저장 v3](coupled_capacitive_startup_document.md)
 

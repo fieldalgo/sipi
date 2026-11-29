@@ -1,5 +1,7 @@
 # Saved panel resolution requests
 
+[한국어](../../locales/ko/pages/packages/sipi/panel_resolution_document.md)
+
 `PanelResolutionDocument` stores the existing
 [elementwise panel assessment](panel_resolution.md) as strict
 `sipi.panel-resolution/1`. Its keys are `schema`, `line`, `outer_lines`,
@@ -63,5 +65,3 @@ Joint results compare separately with each singly refined input; outer results
 compare with joint. These finite per-entry differences do not certify absolute
 error, an infinite outer domain or hardware accuracy. The existing panel
 geometry, metal and quasi-TEM limits still apply.
-
-[한국어](../../locales/ko/pages/packages/sipi/panel_resolution_document.md)

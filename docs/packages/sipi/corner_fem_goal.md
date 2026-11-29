@@ -1,5 +1,7 @@
 # FEM line goals with explicit corner resolution
 
+[한국어](../../locales/ko/pages/packages/sipi/corner_fem_goal.md)
+
 `seek_corner_fem_shape_line_quantity` performs the existing bounded, one-variable
 FEM quantity search using a factory that returns an explicit
 [corner FEM line](corner_fem_line.md). The factory must provide one positive
@@ -60,5 +62,3 @@ Validation includes independent characteristic quantities and actual scalar
 original-case parity and typed failures. These finite checks do not certify
 weak mutual loss, outer-domain sufficiency, arbitrary factories, continuity,
 uniqueness, global optimality, empirical accuracy or new platforms.
-
-[한국어](../../locales/ko/pages/packages/sipi/corner_fem_goal.md)

@@ -1,5 +1,7 @@
 # 모서리 전류 전송선의 유한 해상도 비교
 
+[English](../../../../../packages/sipi/two_ground_corner_face_resolution.md)
+
 `sipi.two_ground_corner_face_resolution`의
 `assess_two_ground_corner_face_line_resolution`은 명시적으로 입력한
 [모서리 면별 전송선](two_ground_corner_face_panel_line.md)을 비교합니다.

@@ -1,6 +1,6 @@
 # Finite-thickness trace and ground-grid volumes
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/volume_grid_strip.md)
+[한국어](../../locales/ko/pages/packages/sipi/volume_grid_strip.md)
 
 `volume_grid_strip_cell` and `extract_volume_grid_strip_capacitance` prepare and
 solve a bounded static cell containing two finite PEC volumes: a rectangular

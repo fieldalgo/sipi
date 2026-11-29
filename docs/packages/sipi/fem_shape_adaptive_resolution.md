@@ -1,5 +1,7 @@
 # Bounded refinement of checked FEM lines
 
+[한국어](../../locales/ko/pages/packages/sipi/fem_shape_adaptive_resolution.md)
+
 `refine_fem_shape_line_resolution` retains a finite history while refining the
 explicit mesh recipe. Every selected entry/frequency must pass two consecutive
 finer-versus-previous comparisons before the larger-domain checks run. Every

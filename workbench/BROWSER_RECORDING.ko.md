@@ -1,5 +1,7 @@
 # 브라우저 배포 원본을 연결한 기록
 
+[English](BROWSER_RECORDING.md)
+
 Worker는 [native 기록](RECORDING.ko.md)과 같은 `saved-record` 요청 및 원문
 기록/프로젝트 전달을 지원한다. 출처는 설치 파일 snapshot 대신 Pyodide에 불러온
 검사된 배포 원본을 설명한다. [저장 분석 프로젝트 이력](PROJECTS.ko.md)이 이 전달
@@ -44,5 +46,3 @@ node workbench/tests/record-browser.mjs .validation/record-worker .validation/we
 밖에서 시작한다. 정상 stage는 보존하고 별도 복사본의 helper/runtime byte나
 경로를 의도적으로 바꾼 뒤 `--expect-integrity-error`를 추가하면 무결성 거부를
 검사한다. 이는 실제 브라우저 전달 검사이며 별도 화면 검사는 프로젝트 이력 안내를 따른다.
-
-[English](BROWSER_RECORDING.md)

@@ -1,5 +1,7 @@
 # Saved network assembly
 
+[한국어](../../locales/ko/pages/packages/sipi/network_assembly.md)
+
 `NetworkAssemblyDocument` stores a starting component and ordered connections to
 new components. It reuses [named wiring and ideal junctions](named_connections.md),
 existing line extraction, and the strict input contracts of supplied networks.
@@ -99,5 +101,4 @@ The underlying line material/quasi-TEM limits and connection conditioning guards
 remain in force. There is no additional measured-board, time-domain, FEM mesh
 convergence or new-platform accuracy claim.
 
-[Transforms](network_document.md) · [Driven circuits](circuit_document.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/network_assembly.md)
+[Transforms](network_document.md) · [Driven circuits](circuit_document.md)

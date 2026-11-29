@@ -1,5 +1,7 @@
 # Saved two-active transmission line with a fixed-potential guard
 
+[한국어](../../locales/ko/pages/packages/sipi/two_ground_harmonic_guard_corner_face_panel_line.md)
+
 `TwoGroundHarmonicGuardCornerFacePanelTransmissionLineDocument` in
 `sipi.two_ground_harmonic_guard_corner_face_panel_line` uses the distinct schema
 `sipi.two-ground-harmonic-guard-corner-face-panel-transmission-line/1`.
@@ -49,8 +51,7 @@ carry physical-current and independent geometry-reference evidence. This line
 schema does not add target search, tolerance studies, arbitrary geometry,
 measured-material qualification or another-platform validation by itself.
 
-[Guard current adapter](two_ground_harmonic_guard_corner_conductor.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/two_ground_harmonic_guard_corner_face_panel_line.md)
+[Guard current adapter](two_ground_harmonic_guard_corner_conductor.md)
 
 ## Finite-resolution comparisons
 

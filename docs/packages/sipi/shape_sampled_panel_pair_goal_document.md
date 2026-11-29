@@ -1,5 +1,7 @@
 # Saved finite-frequency shape-current pair goals
 
+[한국어](../../locales/ko/pages/packages/sipi/shape_sampled_panel_pair_goal_document.md)
+
 `ShapeSampledPanelForwardPairDesignDocument` explicitly saves a
 [finite-frequency shape-current goal](shape_sampled_panel_pair_goal.md) as
 `sipi.shape-sampled-panel-forward-pair-design/1`. Its required keys are

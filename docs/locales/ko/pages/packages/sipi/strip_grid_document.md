@@ -1,6 +1,6 @@
 # 얇은 신호선·격자 접지 정전용량 입력 저장
 
-[English](../../../../../packages/sipi/strip_grid_document.md) | **한국어**
+[English](../../../../../packages/sipi/strip_grid_document.md)
 
 `StripGridCapacitanceDocument`는 [세 영역의 얇은 신호선·격자 셀](strip_grid.md)의
 14개 명시 입력을 `sipi.strip-grid-capacitance/1`로 저장합니다. 전체 정전용량 C[F]

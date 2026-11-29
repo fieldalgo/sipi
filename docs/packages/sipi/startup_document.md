@@ -1,5 +1,7 @@
 # Saved lossless startup inputs
 
+[한국어](../../locales/ko/pages/packages/sipi/startup_document.md)
+
 `LosslessStartupDocument` stores `sipi.lossless-startup/1` and connects the
 [lossless scalar startup API](startup.md) to common saved execution. It keeps
 the explicit initially unenergized line, PWL source, resistive boundaries and
@@ -75,5 +77,4 @@ This bounded model does not add reactive loads, loss, dispersion, coupled-line
 startup or general TDR interpretation. A saved schema does not by itself add
 an application form or establish browser/Windows support.
 
-[Startup API](startup.md) · [Common execution](execution.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/startup_document.md)
+[Startup API](startup.md) · [Common execution](execution.md)

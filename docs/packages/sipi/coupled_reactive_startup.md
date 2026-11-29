@@ -1,5 +1,7 @@
 # Coupled startup with an external series RL branch
 
+[한국어](../../locales/ko/pages/packages/sipi/coupled_reactive_startup.md)
+
 `coupled_reactive_ladder_response` adds an explicit two-current **series RL branch**
 in parallel with the load capacitance and per-conductor resistive terminations.
 It returns `ReactiveRLGCLadderResponse`. The [capacitive API](coupled_capacitive_startup.md)
@@ -95,8 +97,7 @@ These checks apply to the stated finite passive circuit. They do not establish
 arbitrary frequency dispersion, nonlinear loads, more conductors, Maxwell time
 simulation, general TDR/eye/BER, measured-board accuracy or browser/Windows parity.
 
-[Capacitive load](coupled_capacitive_startup.md) · [Mixed boundaries](coupled_boundary_startup.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/coupled_reactive_startup.md)
+[Capacitive load](coupled_capacitive_startup.md) · [Mixed boundaries](coupled_boundary_startup.md)
 
 [Saved reactive v4](coupled_reactive_startup_document.md)
 

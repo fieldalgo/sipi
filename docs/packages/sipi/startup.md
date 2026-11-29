@@ -1,5 +1,7 @@
 # Lossless scalar line startup
 
+[한국어](../../locales/ko/pages/packages/sipi/startup.md)
+
 [Finite passive RLGC circuit](rlgc_startup.md) covers explicit constant-loss circuit cells.
 
 [Saved inputs](startup_document.md) connect this model to strict JSON and common execution.
@@ -106,7 +108,6 @@ this scope. This does not validate actual board materials/geometry or an
 instrument. Browser/Windows support needs separate integration and exact-build
 validation.
 
-[Periodic response](periodic.md) · [Network](network.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/startup.md)
+[Periodic response](periodic.md) · [Network](network.md)
 
 [Explicit port-wave diagnostics](startup_waves.md)

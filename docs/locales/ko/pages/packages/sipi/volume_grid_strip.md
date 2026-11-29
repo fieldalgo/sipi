@@ -1,6 +1,6 @@
 # 유한 두께 신호선·접지 격자 체적
 
-[English](../../../../../packages/sipi/volume_grid_strip.md) | **한국어**
+[English](../../../../../packages/sipi/volume_grid_strip.md)
 
 `volume_grid_strip_cell`과 `extract_volume_grid_strip_capacitance`는 직사각형
 신호선과 사각 접지 격자라는 두 유한 PEC 체적을 갖는 정전장 셀을 준비·계산합니다.

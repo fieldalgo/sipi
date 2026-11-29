@@ -1,6 +1,6 @@
 # 유한 두께 기본 메시 검증
 
-[English](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/default-mesh.md) | **한국어**
+[English](../../../../../packages/sipi/default-mesh.md)
 
 [단면 API와 한계](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/overview.md)
 

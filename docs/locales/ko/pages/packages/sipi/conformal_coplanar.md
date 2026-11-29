@@ -1,5 +1,7 @@
 # Coplanar 도체의 법선 두께 코팅
 
+[English](../../../../../packages/sipi/conformal_coplanar.md)
+
 유한 옆 접지에도 [법선 두께의 miter 막](conformal_coating.md)을 적용하는
 4종 템플릿입니다. 모든 신호·접지도체를 코팅하며 신호만 경사 단면을 허용합니다.
 신호쌍 가운데 접지는 없습니다.
@@ -107,5 +109,3 @@ grade .2→.1입니다. 외곽 연구는 세분 메시에서 box 폭과 모든 �
 | 후면 없는 쌍, 100 Ω | .54375 | −.1219 | +.1436 |
 
 이는 유계 수치 목표의 결과이며 제조 공차 보증이 아닙니다.
-
-[English](../../../../../packages/sipi/conformal_coplanar.md)

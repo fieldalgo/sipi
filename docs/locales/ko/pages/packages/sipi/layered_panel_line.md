@@ -1,5 +1,7 @@
 # 고정 금속 코팅을 사용하는 패널 선로
 
+[English](../../../../../packages/sipi/layered_panel_line.md)
+
 [고정 코팅 표본과 동시 수락](layered_panel_study.md)은 버전 2를 명시적으로 선택합니다.
 
 `sipi.panel-transmission-line/2`는 내부 `sipi.transmission-line/7`과 기존
@@ -57,5 +59,3 @@ assert result["result"]["current_solver"]["kind"] == "grounded-rectangle-panels"
 [코팅 쌍 선로 역산](layered_panel_goal.md)도 수행할 수 있습니다. 저장형 코팅
 목표 wrapper와 제조 공차 연결은 별도의 계약입니다. 기존 [패널 선로 제한](panel_line.md)과
 [적층 금속 가정](layered_metal.md)도 적용됩니다.
-
-[English](../../../../../packages/sipi/layered_panel_line.md)

@@ -1,5 +1,7 @@
 # 두 변수로 쌍 임피던스 목표 맞추기
 
+[English](../../../../../packages/sipi/pair_design.md)
+
 `seek_pair_impedances`는 `CrossSection`을 반환하는 `factory(p0, p1)`의 양의
 두 변수를 유한 범위에서 조정합니다. 목표와 절대 허용 오차의 순서는
 `(z_diff, z_common)`이며 단위는 Ω입니다. 기존 대칭 두 신호의 정의인
@@ -91,8 +93,7 @@ Jacobian 탐색점과 실패를 포함해 모두 계산합니다. 같은 물리 
 일치해야 합니다. 명시 사례의 수락 기준이며 일반 오차 추정, 실측 기판 검증,
 브라우저 동등성 또는 Windows 수락이 아닙니다.
 
-[단일 변수 역산](design.md) · [재료](material_impedance.md) ·
-[English](../../../../../packages/sipi/pair_design.md)
+[단일 변수 역산](design.md) · [재료](material_impedance.md)
 
 [이름 있는 템플릿 목표 저장](pair_design_document.md)은 두 목표·순서 있는 변수·제약·고정 재료를 엄격한 JSON에 보존합니다.
 

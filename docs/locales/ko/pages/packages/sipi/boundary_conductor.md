@@ -1,8 +1,8 @@
 # 신호선과 기준 도체별 금속·거칠기
 
-[신호 면별 표면 손실](face_conductor.md)은 bottom/top/left/right 법칙을 분리하며 reference는 공통 금속으로 유지합니다.
-
 [English](../../../../../packages/sipi/boundary_conductor.md)
+
+[신호 면별 표면 손실](face_conductor.md)은 bottom/top/left/right 법칙을 분리하며 reference는 공통 금속으로 유지합니다.
 
 `sipi.boundary_conductor.surface_conductor_loss_by_boundary`는 PEC 진공 전류장을
 한 번 풀고 각 신호선에 별도 `SurfaceMetal`을 적용합니다. 추가 금속 하나가

@@ -1,5 +1,7 @@
 # Development
 
+[한국어](development.ko.md)
+
 See [product and calculation boundaries](architecture.md) for responsibility
 ownership and the proposed order of extracting a headless line library.
 The existing package/API remains unchanged.
@@ -36,8 +38,6 @@ subsequent commits extend the independent engine. Use the exact commit and wheel
 hash to identify later builds, without rewriting the original provenance record.
 The extraction did not publish the website, create a Windows EXE or establish new
 platform support. Original source history remains at the recorded upstream commit.
-
-[한국어](development.ko.md)
 
 ## Exact installed-artifact validation
 

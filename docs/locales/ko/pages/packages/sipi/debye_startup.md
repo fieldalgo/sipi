@@ -1,5 +1,7 @@
 # 수동 Debye 시작 응답
 
+[English](../../../../../packages/sipi/debye_startup.md)
+
 `debye_rlgc_ladder_response`는 초기 저장 에너지가 0인 명시적 단일 신호
 유한 선로 회로를 계산합니다. 상수 R/L/G와 순간 정전용량에 유전체 완화
 상태를 추가하며, 모든 극점은 사용자가 입력합니다.
@@ -84,8 +86,7 @@ API는 사용자의 시간 간격이나 관측 길이를 자동 변경하지 않
 라이선스·고지 검토를 따릅니다. 웹·Windows 연결은 별도입니다.
 [명시적 단자 파동](startup_waves.md)은 분극 전력 보존을 유지합니다.
 
-[상수 RLGC](rlgc_startup.md) · [주파수 유전체](dielectrics.md) ·
-[English](../../../../../packages/sipi/debye_startup.md)
+[상수 RLGC](rlgc_startup.md) · [주파수 유전체](dielectrics.md)
 
 [입력 저장](debye_startup_document.md)은 별도의 실행 가능한 요청 계약입니다.
 

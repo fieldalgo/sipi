@@ -1,5 +1,7 @@
 # 두 신호 시작 응답의 혼합 경계
 
+[English](../../../../../packages/sipi/coupled_boundary_startup.md)
+
 [명시적 용량성 부하](coupled_capacitive_startup.md)는 내부/외부 에너지를 구분하는 별도 API입니다.
 
 [명시적 저장 v2](coupled_boundary_startup_document.md)로 혼합 종단을 JSON/공통 실행에 연결합니다.
@@ -93,5 +95,4 @@ SciPy1.18.1은 기존 BSD-3-Clause 의존성입니다.
 일반 TDR/eye/BER, 실측 기판 정확도나 자동 수렴은 포함하지 않습니다. 새 의존성은
 없습니다. 저장 입력 연결 및 브라우저/Windows 지원은 별도 검증이 필요합니다.
 
-[양의 저항 회로](coupled_startup.md) · [단일 혼합 종단](rlgc_startup.md) ·
-[English](../../../../../packages/sipi/coupled_boundary_startup.md)
+[양의 저항 회로](coupled_startup.md) · [단일 혼합 종단](rlgc_startup.md)

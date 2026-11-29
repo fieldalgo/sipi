@@ -1,6 +1,6 @@
 # Saved multiconductor Debye capacitive input
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/multiconductor_debye_capacitive_startup_document.md)
+[한국어](../../locales/ko/pages/packages/sipi/multiconductor_debye_capacitive_startup_document.md)
 
 `MulticonductorDebyeCapacitiveLadderDocument` stores explicit inputs for the
 [three/four-signal PSD Debye circuit with external capacitance](multiconductor_debye_capacitive_startup.md).

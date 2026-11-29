@@ -1,6 +1,6 @@
 # Finite-thickness default mesh validation
 
-**English** | [한국어](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/default-mesh.md)
+[한국어](../../locales/ko/pages/packages/sipi/default-mesh.md)
 
 [Cross-section API and limits](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/overview.md)
 

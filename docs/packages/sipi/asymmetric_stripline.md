@@ -1,5 +1,7 @@
 # Unequal buried edge-coupled pair
 
+[한국어](../../locales/ko/pages/packages/sipi/asymmetric_stripline.md)
+
 `asymmetric_coupled_stripline` places two unequal signal conductors in a
 homogeneous dielectric between grounded planes. It independently accepts
 `left_width`, `right_width`, `left_thickness`, `right_thickness` and optional

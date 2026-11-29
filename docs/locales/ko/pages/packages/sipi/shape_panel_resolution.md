@@ -1,5 +1,7 @@
 # 형상전류 선로의 분리 해상도 검사
 
+[English](../../../../../packages/sipi/shape_panel_resolution.md)
+
 `assess_shape_panel_line_resolution`은 명시 저장 형상전류 선로를 패널·체적 메시·
 외곽 축으로 나누어 평가합니다. 원본 다음에 체적만 세분, 패널만 세분, 동시 세분,
 명시 외곽 순서로 풉니다. volume/base·panel/base·joint/volume·joint/panel 네 비교를

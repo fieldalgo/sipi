@@ -1,5 +1,7 @@
 # Saved goals with fixed metal coatings
 
+[한국어](../../locales/ko/pages/packages/sipi/layered_goal.md)
+
 Explicit `sipi.line-quantity-design/4` connects [layered surface metals](layered_metal.md)
 to the existing one-variable lossy goal search. It builds transmission-line/7
 snapshots. Versions 1 through 3 keep their previous line/6 inputs and accepted
@@ -50,5 +52,3 @@ field accuracy. The local planar coating model retains its documented geometric
 limits; these checks do not establish measured foil accuracy or all-geometry
 convergence. The result is a bounded candidate, not a global optimum or a
 manufacturing yield certificate.
-
-[한국어](../../locales/ko/pages/packages/sipi/layered_goal.md)

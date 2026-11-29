@@ -1,5 +1,7 @@
 # 대칭 쌍 선로의 모드 투영
 
+[English](../../../../../packages/sipi/modal_projection.md)
+
 `LineParameters.even_odd()`는 실수 무손실 준 TEM 행렬 `C`, `C0`, `L`을
 사용합니다. 각 행렬 `M`의 짝수·홀수 모드 투영은 다음과 같습니다.
 

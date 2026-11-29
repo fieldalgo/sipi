@@ -1,5 +1,7 @@
 # 2D 전류 확산의 영역별 선형 투자율
 
+[English](../../../../../packages/sipi/spatial_permeability.md)
+
 `conductor_impedance(..., relative_permeability=mu_r)`는 기존 양의 스칼라 또는
 메시 삼각형마다 양의 유한 실수 하나를 갖는 배열을 받습니다. 배열은 **비전도
 공간을 포함한 모든 삼각형**을 덮습니다. 전도도와 투자율은 독립 입력입니다.
@@ -68,8 +70,6 @@ Z 변화는 1e-9 미만이어야 합니다. 이 기준은 해당 사례에 한�
 비교합니다. 균일 스칼라/배열 1e-13 비교, 국소 표피 기준, DC 에너지 단조성,
 C/G 불변, 수동 네트워크 및 잘못된 계수도 검사합니다. 기존 스칼라 경로의
 연산과 수치 기준은 보존합니다.
-
-[English](../../../../packages/sipi/spatial_permeability.md)
 
 ## volume-line v4의 이름별 자기 재료 저장
 

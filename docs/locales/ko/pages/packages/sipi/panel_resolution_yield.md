@@ -1,5 +1,7 @@
 # 고정된 수치 해상도 사이의 동시 수락 비교
 
+[English](../../../../../packages/sipi/panel_resolution_yield.md)
+
 [비교 요청 저장](panel_resolution_yield_document.md)은 전체 평가 계획을 보존합니다.
 
 `assess_panel_pair_resolution_yield`는 이미 계산한 `PanelForwardPairStudy`
@@ -70,5 +72,4 @@ assert sum((comparison.passed, comparison.failed, comparison.unresolved)) == 2
 두 표본을 네 해상도에서 별도로 다시 계산합니다. 이 직접 API는 저장 요청을
 추가하거나 메시를 자동 선택하지 않습니다.
 
-[코팅 공차](layered_panel_study.md) · [IID 동시 수락](panel_pair_yield.md) ·
-[English](../../../../../packages/sipi/panel_resolution_yield.md)
+[코팅 공차](layered_panel_study.md) · [IID 동시 수락](panel_pair_yield.md)

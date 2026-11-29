@@ -1,6 +1,6 @@
 # Touchstone 입력과 명시적 조건의 네트워크 비교
 
-[English](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/touchstone.md) | **한국어**
+[English](../../../../../packages/sipi/touchstone.md)
 
 [균일 선로 네트워크](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/network.md) · [주파수 선로 입력](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/line_model.md)
 

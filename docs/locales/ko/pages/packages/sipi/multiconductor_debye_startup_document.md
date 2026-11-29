@@ -1,6 +1,6 @@
 # 다신호 Debye 시작 응답 저장
 
-[English](../../../../../packages/sipi/multiconductor_debye_startup_document.md) | **한국어**
+[English](../../../../../packages/sipi/multiconductor_debye_startup_document.md)
 
 `MulticonductorDebyeRLGCLadderDocument`는 명시한
 [3·4신호 Debye 회로](multiconductor_debye_startup.md)를

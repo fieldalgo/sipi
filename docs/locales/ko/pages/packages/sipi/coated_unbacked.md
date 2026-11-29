@@ -1,5 +1,7 @@
 # 후면 접지면 없는 평탄 코팅 coplanar 단면
 
+[English](../../../../../packages/sipi/coated_unbacked.md)
+
 `coated_unbacked_coplanar`와 `coupled_coated_unbacked_coplanar`는 유한 coplanar
 접지 두 개 사이의 단일/차동 신호선을 전체 폭의 평탄 코팅에 넣습니다. 유한 기판
 아래에는 공기가 있습니다. 모든 외곽은 개방(절연)이며 두 접지 도체만 전기적
@@ -57,5 +59,4 @@ P1 에너지와 C 상대 차이 1e-9 이하로 비교합니다. 별도 모드 �
 같은 메시의 일치는 메시 수렴과 다릅니다. 이 단면별 검증은 실측 기판·방사·3차원
 비아/스텁·플랫폼 정확도를 보장하지 않습니다. 기존 재료·준TEM 유효 범위를 따릅니다.
 
-[후면 접지 코팅](coated_coplanar.md) · [공차](study.md) · [역산](design.md) ·
-[English](../../../../../packages/sipi/coated_unbacked.md)
+[후면 접지 코팅](coated_coplanar.md) · [공차](study.md) · [역산](design.md)

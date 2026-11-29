@@ -1,5 +1,7 @@
 # Saved coupled startup with load capacitance
 
+[한국어](../../locales/ko/pages/packages/sipi/coupled_capacitive_startup_document.md)
+
 `CapacitiveRLGCLadderDocument` stores explicit **sipi.coupled-rlgc-startup/3**
 for the [passive capacitive-load API](coupled_capacitive_startup.md).
 It preserves the constant RLGC matrices, mixed per-conductor resistive boundaries,

@@ -1,6 +1,6 @@
 # Multiconductor Debye capacitive startup
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/multiconductor_debye_capacitive_startup.md)
+[한국어](../../locales/ko/pages/packages/sipi/multiconductor_debye_capacitive_startup.md)
 
 `psd_multiconductor_debye_capacitive_ladder_response` returns a separate
 `MulticonductorDebyeCapacitiveLadderResponse` for explicit three/four-signal

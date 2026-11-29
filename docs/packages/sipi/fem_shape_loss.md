@@ -1,5 +1,7 @@
 # Metal loss with FEM geometry-energy currents
 
+[한국어](../../locales/ko/pages/packages/sipi/fem_shape_loss.md)
+
 `fem_shape_conductor_loss_by_boundary` applies existing `SurfaceMetal` or
 `LayeredSurfaceMetal` laws to the explicitly checked
 [FEM geometry-energy currents](fem_shape_conductor.md). Each signal has one
@@ -56,5 +58,3 @@ The tests exercise actual closed-pair meshes, independent layered-metal transfer
 and a four-port matrix-exponential network. An accepted selected case does not
 establish arbitrary-geometry or measured accuracy, or support for a different
 OS, browser Worker or executable artifact.
-
-[한국어](../../locales/ko/pages/packages/sipi/fem_shape_loss.md)

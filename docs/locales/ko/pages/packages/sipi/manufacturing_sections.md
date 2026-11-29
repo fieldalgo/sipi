@@ -1,5 +1,7 @@
 # 사다리꼴 도체와 평탄 코팅
 
+[English](../../../../../packages/sipi/manufacturing_sections.md)
+
 [두 기판층 unbacked coplanar 단면](layered_unbacked_coplanar.md)은 하부 접지면 없이 유한 접지와 독립 상·하부 공기를 둡니다.
 
 [두 기판층 grounded coplanar 단면](layered_grounded_coplanar.md)은 유한 측면 접지와 단일·대칭·비대칭 신호를 명시합니다.
@@ -25,8 +27,6 @@
 [평탄 코팅 coplanar 단면](coated_coplanar.md)도 JSON·공차·역산을 지원합니다.
 
 [평탄 코팅 차동선](coated_pair.md)은 공차·목표 폭 설정 저장도 지원합니다.
-
-[English](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/manufacturing_sections.md) | **한국어**
 
 [개요](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/overview.md) · [템플릿·JSON](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/design.md)
 

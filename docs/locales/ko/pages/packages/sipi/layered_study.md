@@ -1,5 +1,7 @@
 # 고정 금속 도금층의 기하·유전체 공차 평가
 
+[English](../../../../../packages/sipi/layered_study.md)
+
 명시 버전 `sipi.line-quantity-study/4`는 각 표본에 transmission-line/7을 사용합니다.
 study/3의 단일 선로 실수 임피던스·감쇠와 쌍 선로 차동·공통 전방 실수 임피던스
 정의를 유지하면서 [도금 표면 재료](layered_metal.md)를 보존할 수 있습니다.

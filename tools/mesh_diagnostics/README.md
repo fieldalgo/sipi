@@ -1,5 +1,7 @@
 # Isolated mesh candidate diagnostics
 
+[한국어](README.ko.md)
+
 This unshipped developer study compares original meshine with a four-call
 scalar-length candidate at the frozen manifest revision. Running this study
 does not edit `dependencies.json`. The current product baseline is recorded
@@ -140,8 +142,6 @@ study does not validate 3D refinement, arbitrary geometry, material data,
 conductor loss or executable distribution. The original macOS 5% conductor
 gate and parked browser failure remain separate. Passing diagnostics does
 not authorize a product pin change or accept the UI candidate.
-
-[한국어](README.ko.md)
 
 ## Exact cocircular tie experiment
 

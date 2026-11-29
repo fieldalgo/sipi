@@ -1,6 +1,6 @@
 # 공통 전류 고정 후보의 동시 신뢰구간과 선택
 
-[English](../../../../../packages/sipi/common_forward_yield_design.md) | **한국어**
+[English](../../../../../packages/sipi/common_forward_yield_design.md)
 
 명시적 `sipi.yield-design/3`는 `line-quantity-study/3`의 고정 후보와
 공통 전류 순방향 Re(Zcc)를 지원합니다. 모든 후보는 동일한 물리량과 양의

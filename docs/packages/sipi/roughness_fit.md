@@ -1,5 +1,7 @@
 # Fixed-radius surface roughness fitting
 
+[한국어](../../locales/ko/pages/packages/sipi/roughness_fit.md)
+
 `fit_huray` fits nonnegative full-sphere area ratios of the existing
 `CausalHuray` law at **explicit fixed radii**. Supply complex surface impedance
 samples in ohm/square (`resistance + j*reactance`, exp(+jωt)), known metal
@@ -69,8 +71,6 @@ separate checks. Tests retain incompatible samples, zero populations, weight
 scaling, rank deficiency, input immutability and failed optimization/KKT gates.
 No mesh or exterior boundary is solved in fitting. Geometry/skin-depth and
 convergence requirements still apply when using the fitted law in a line.
-
-[한국어](../../locales/ko/pages/packages/sipi/roughness_fit.md)
 
 ## Save and replay a fitting request
 

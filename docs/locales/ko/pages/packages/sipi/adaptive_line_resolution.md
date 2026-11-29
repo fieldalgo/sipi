@@ -1,5 +1,7 @@
 # 예산을 제한한 메시 자동 세분
 
+[English](../../../../../packages/sipi/adaptive_line_resolution.md)
+
 `refine_line_resolution`은 기존 선로 계산을 단계적으로 더 세밀한 메시에서
 실행합니다. 명시한 허용차를 연속 두 번의 원소별 비교가 충족해야 외곽
 검사를 진행합니다. 실패 비교를 보존하며 수락을 위해 허용차를 바꾸지 않습니다.
@@ -49,8 +51,6 @@ accepted_input = report.selected_evaluation
 오차·점근 수렴·선택하지 않은 작은 상호 항·실측 정확도를 보증하지 않습니다.
 기존 추출 방법, 물리 입력, 저장 요청 스키마와 수치 시험 기준은 유지합니다.
 명시 예산을 사용하는 별도 Python API입니다.
-
-[English](../../../../../packages/sipi/adaptive_line_resolution.md)
 
 ## 저장 요청 연결
 

@@ -1,5 +1,7 @@
 # Fixed-frequency material impedance studies and goals
 
+[한국어](../../locales/ko/pages/packages/sipi/material_impedance.md)
+
 Impedance studies and bounded design accept `frequency` in Hz and a `materials`
 mapping together. The mapping uses the same scalar or principal-axis models as
 [frequency-line extraction](principal_dielectrics.md). Each geometry sample is
@@ -133,7 +135,6 @@ preflight, failed normal rows and solve budgets are checked separately.
 No measured laminate, statistical yield, material fitting, general asymmetric
 propagation, new platform, browser or portable interface is certified by this work.
 
-[Studies](study.md) · [Design](design.md) · [Materials](principal_dielectrics.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/material_impedance.md)
+[Studies](study.md) · [Design](design.md) · [Materials](principal_dielectrics.md)
 
 [Material parameter tolerance studies (v4)](material_variables.md) add explicit numeric model bindings.

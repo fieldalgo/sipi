@@ -1,6 +1,6 @@
 # Saved multiconductor mixed-boundary port waves
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/startup_waves_document_v16.md)
+[한국어](../../locales/ko/pages/packages/sipi/startup_waves_document_v16.md)
 
 Explicit `StartupPortWavesDocument(..., version=16)` adds the
 [12-key mixed-boundary input](multiconductor_boundary_startup_document.md)

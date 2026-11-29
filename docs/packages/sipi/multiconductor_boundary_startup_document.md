@@ -1,6 +1,6 @@
 # Saved multiconductor mixed-boundary inputs
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/multiconductor_boundary_startup_document.md)
+[한국어](../../locales/ko/pages/packages/sipi/multiconductor_boundary_startup_document.md)
 
 `MixedBoundaryMulticonductorRLGCLadderDocument` preserves the separate
 [constant mixed-boundary circuit](multiconductor_boundary_startup.md) as

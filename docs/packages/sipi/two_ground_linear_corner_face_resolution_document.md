@@ -1,5 +1,7 @@
 # Saved linear corner-current finite comparisons
 
+[한국어](../../locales/ko/pages/packages/sipi/two_ground_linear_corner_face_resolution_document.md)
+
 `TwoGroundLinearCornerFaceResolutionDocument` from
 `sipi.two_ground_linear_corner_face_resolution_document` uses schema
 `sipi.two-ground-linear-corner-face-resolution/1`. It saves an explicit linear
@@ -22,5 +24,3 @@ Current and mesh reuse is local to this operation, exact and bounded. It does
 not reduce the recorded number of line evaluations or bypass geometry, material,
 skin-depth, capability and resource admission. This method provides finite
 agreement, not an absolute error bound or physical measurement qualification.
-
-[한국어](../../locales/ko/pages/packages/sipi/two_ground_linear_corner_face_resolution_document.md)

@@ -1,6 +1,6 @@
 # 공통 전류 순방향 임피던스 표본 분석
 
-[English](../../../../../packages/sipi/common_forward_line_study.md) | **한국어**
+[English](../../../../../packages/sipi/common_forward_line_study.md)
 
 명시적 `sipi.line-quantity-study/3`는 sweep·corners·uniform·상관normal에서
 `common_forward_impedance_real`을 추가하고 기존 단일 신호·차동 물리량도 유지합니다.

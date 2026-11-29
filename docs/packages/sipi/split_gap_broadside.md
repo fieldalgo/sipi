@@ -1,5 +1,7 @@
 # Broadside pair with an interface inside the gap
 
+[한국어](../../locales/ko/pages/packages/sipi/split_gap_broadside.md)
+
 `split_gap_broadside_stripline` describes two trapezoidal conductors with four
 planar dielectric layers. All lengths are metres. `gap` is the vertical
 metal-to-metal clearance. `gap_lower_height` locates the interface above the
@@ -47,8 +49,6 @@ swaps gap materials and replaces the interface distance by `gap - gap_lower_heig
 The equal-gap-material limit matches the three-layer factory within 0.5% on
 separately generated fine meshes. These criteria do not establish absolute
 physical error, manufacturing calibration or arbitrary thin-layer accuracy.
-
-[한국어](../../locales/ko/pages/packages/sipi/split_gap_broadside.md)
 
 ## Saved interface studies and width goals
 

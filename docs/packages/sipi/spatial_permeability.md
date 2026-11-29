@@ -1,5 +1,7 @@
 # Piecewise linear permeability in 2D current diffusion
 
+[한국어](../../locales/ko/pages/packages/sipi/spatial_permeability.md)
+
 `conductor_impedance(..., relative_permeability=mu_r)` accepts either the
 original positive scalar or a real array with one positive finite value per
 mesh triangle. The array covers **all triangles, including nonconducting
@@ -73,8 +75,6 @@ mesh at normalized 1e-9. Additional checks cover uniform scalar/array agreement
 at normalized 1e-13, local skin gates, DC energy monotonicity, unchanged C/G,
 passive networks and invalid coefficients. The unchanged scalar path retains
 its prior arithmetic and numerical gates.
-
-[한국어](../../locales/ko/pages/packages/sipi/spatial_permeability.md)
 
 ## Named magnetic materials in saved volume-line v4
 

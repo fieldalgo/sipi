@@ -1,6 +1,6 @@
 # Touchstone1 정규화 파라미터 입력
 
-[English](../../../../../packages/sipi/touchstone_normalized.md) | **한국어**
+[English](../../../../../packages/sipi/touchstone_normalized.md)
 
 `sipi.touchstone.loads_touchstone_normalized(text, *, ports, z_ref, port_names=None)`는
 엄격한 Touchstone1.0 부분집합의 명시된 Y/Z/H/G를 읽습니다. 포트 수와 출력 기준

@@ -1,5 +1,7 @@
 # 코팅 패널 쌍 선로 목표 저장
 
+[English](../../../../../packages/sipi/layered_panel_goal_document.md)
+
 `PanelForwardPairDesignDocument.from_study(...)`는 명시적으로
 `sipi.panel-forward-pair-design/2`를 만듭니다. 순서 있는 두 입력 변수,
 고정 코팅 도체, 두 실수 임피던스 목표와 별도의 패널 설정을 저장합니다.

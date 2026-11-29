@@ -1,5 +1,7 @@
 # 주기 전류원과 개방 단자
 
+[English](../../../../../packages/sipi/periodic_norton.md)
+
 [주기 Norton 회로 저장](periodic_norton_circuit.md)으로 입력·시간 응답·전력을 재실행할 수 있습니다.
 
 `periodic_norton_response`는 `LineNetwork`에 실수 전류원 파형과 유한 수동

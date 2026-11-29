@@ -1,5 +1,7 @@
 # 유한 coplanar 접지선 사이의 비대칭 쌍
 
+[English](../../../../../packages/sipi/asymmetric_coplanar.md)
+
 `asymmetric_coupled_grounded_coplanar`는 아래 접지면 위에 서로 다른 두 표면
 신호선과 유한한 직사각형 접지선 두 개를 놓습니다. 왼쪽이 positive, 오른쪽이
 negative이며 중앙 접지선은 없습니다. 네 도체 바닥은 모두 `substrate_height`에

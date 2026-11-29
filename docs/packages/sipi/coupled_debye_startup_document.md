@@ -1,5 +1,7 @@
 # Saved coupled Debye startup inputs
 
+[한국어](../../locales/ko/pages/packages/sipi/coupled_debye_startup_document.md)
+
 `CoupledDebyeRLGCLadderDocument` stores the explicit
 [two-signal Debye circuit](coupled_debye_startup.md) as
 `sipi.coupled-debye-rlgc-startup/1`. It validates through the physical input
@@ -58,7 +60,6 @@ Scalar Debye documents and wave schemas v1/v2/v3/v4 reject this distinct kind.
 This saved engine contract does not establish browser/Windows integration,
 general material extraction or measured-board accuracy.
 
-[Physical API](coupled_debye_startup.md) · [Scalar saved inputs](debye_startup_document.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/coupled_debye_startup_document.md)
+[Physical API](coupled_debye_startup.md) · [Scalar saved inputs](debye_startup_document.md)
 
 [Explicit saved version5](startup_waves_document.md) adds coupled Debye inputs.

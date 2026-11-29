@@ -1,5 +1,7 @@
 # 모서리 전류·면별 금속 전송선 저장
 
+[English](../../../../../packages/sipi/two_ground_corner_face_panel_line.md)
+
 `sipi.two_ground_corner_face_panel_line`의
 `TwoGroundCornerFacePanelTransmissionLineDocument`는 별도 스키마
 `sipi.two-ground-corner-face-panel-transmission-line/1`을 사용합니다.

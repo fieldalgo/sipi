@@ -1,5 +1,7 @@
 # 모서리 해상도를 명시한 FEM 선로 역산
 
+[English](../../../../../packages/sipi/corner_fem_goal.md)
+
 `seek_corner_fem_shape_line_quantity`는 명시적
 [모서리 FEM 선로](corner_fem_line.md)를 반환하는 팩토리로 기존 유계
 단일 변수 역산을 수행합니다. 팩토리는 양의 주파수 한 개, 길이 0,
@@ -58,5 +60,3 @@ Id=0 구동 `common_forward_impedance_real`입니다. 쌍 계산량은 전체 �
 모서리 제어, 동결된 세분, 기존 결과 대조와 유형 있는 실패를 포함합니다.
 이 유한 검사는 작은 상호 손실, 외곽 충분성, 임의 팩토리, 연속성,
 유일성, 전역 최적값, 실측 정확도나 새 플랫폼을 인증하지 않습니다.
-
-[English](../../../../../packages/sipi/corner_fem_goal.md)

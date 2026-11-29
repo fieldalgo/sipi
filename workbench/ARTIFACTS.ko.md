@@ -1,5 +1,7 @@
 # 설치 런타임 파일 snapshot
 
+[English](ARTIFACTS.md)
+
 `sipi._workbench.artifacts.capture_installed_artifacts()`는 실제 설치된 SIPI,
 galerkin, meshine, NumPy, SciPy, Shapely, array-api-compat 파일 목록을 수집한다.
 정규 `manifest_text`와 기록에 사용할 `kind=runtime`인 `artifacts` 선언을 반환한다.

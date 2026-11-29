@@ -1,5 +1,7 @@
 # 선형 모서리 밀도·면별 금속 전송선 저장
 
+[English](../../../../../packages/sipi/two_ground_linear_corner_face_panel_line.md)
+
 `sipi.two_ground_linear_corner_face_panel_line`의
 `TwoGroundLinearCornerFacePanelTransmissionLineDocument`는 별도 스키마
 `sipi.two-ground-linear-corner-face-panel-transmission-line/1`을 사용합니다.
@@ -46,8 +48,6 @@
 프로젝트 재실행을 검사합니다. 전류장의 수렴·해석해·기준 대조 근거는 정확한
 공유 엔진과 어댑터의 범위를 따릅니다. 접지 가드·임의 기하·유전체 경계
 모서리·실물 쿠폰·브라우저·다른 플랫폼 지원의 근거로 확대하지 않습니다.
-
-[English](../../../../../packages/sipi/two_ground_linear_corner_face_panel_line.md)
 
 명시적 [유한 해상도 경로](two_ground_linear_corner_face_resolution.md)는 전류·체적·측면 폭을 근거와 함께 비교합니다.
 

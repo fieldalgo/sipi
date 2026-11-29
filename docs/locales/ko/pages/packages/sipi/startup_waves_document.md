@@ -1,5 +1,7 @@
 # 포트 파형 기준을 포함한 시작 응답 입력 저장
 
+[English](../../../../../packages/sipi/startup_waves_document.md)
+
 `StartupPortWavesDocument`는 기본 **sipi.startup-port-waves/1**으로 완전한 시작 응답 문서와
 [파형 진단](startup_waves.md)의 명시적 실수 기준 임피던스를 함께 저장합니다. 생성자는
 지원 문서 객체·`z_ref`와 선택적인 명시적 정수 버전2~9를 받고, 이미 계산한 응답이 아닌 정규화된 입력을 복사합니다.
@@ -59,8 +61,7 @@ Python은 복사된 읽기 전용 `StartupPortWaves`를 반환합니다. 공통 
 물리 솔버·모드 추출·일반 TDR 역산·브라우저/Windows 연결을 추가하는 저장 계약은 아닙니다.
 
 [포트 파형](startup_waves.md) · [무손실 저장](startup_document.md) ·
-[RL 부하 저장](coupled_reactive_startup_document.md) · [공통 실행](execution.md) ·
-[English](../../../../../packages/sipi/startup_waves_document.md)
+[RL 부하 저장](coupled_reactive_startup_document.md) · [공통 실행](execution.md)
 
 ## 전류원을 위한 명시적 version2
 

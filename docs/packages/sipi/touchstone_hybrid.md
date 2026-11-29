@@ -1,6 +1,6 @@
 # Touchstone2 physical hybrid input
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/touchstone_hybrid.md)
+[한국어](../../locales/ko/pages/packages/sipi/touchstone_hybrid.md)
 
 `sipi.touchstone.loads_touchstone_hybrid(text, *, z_ref, ports=None, port_names=None)`
 reads explicit physical H/G from a strict single-ended Touchstone2.0 subset.

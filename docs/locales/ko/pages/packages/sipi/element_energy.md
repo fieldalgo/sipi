@@ -1,5 +1,7 @@
 # 정전계 추출의 요소 에너지
 
+[English](../../../../../packages/sipi/element_energy.md)
+
 `capacitance_matrix`는 같은 galerkin P1 강성 행렬, Dirichlet 해, 도체 순서와
 재료 계수를 사용합니다. Maxwell 정전용량은 동등한 요소 적분으로 계산합니다.
 
@@ -24,5 +26,4 @@ JSON 입력, 진공 추출, 손실 부호와 목표 역산 허용오차도 유�
 검사의 허용오차는 유지합니다. 이 검사는 제한된 수치 문제의 검증이며 모든
 플랫폼에서의 동일 산술이나 수렴하지 않은 기하의 물리 정확도를 보장하지 않습니다.
 
-[개요](overview.md) · [텐서 정전계](tensor_electrostatics.md) ·
-[English](../../../../../packages/sipi/element_energy.md)
+[개요](overview.md) · [텐서 정전계](tensor_electrostatics.md)

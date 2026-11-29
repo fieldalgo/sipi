@@ -1,5 +1,7 @@
 # Two-parameter pair impedance targets
 
+[한국어](../../locales/ko/pages/packages/sipi/pair_design.md)
+
 `seek_pair_impedances` adjusts two positive bounded parameters of a callable
 `factory(p0, p1)` returning a `CrossSection`. The ordered targets and absolute
 tolerances are `(z_diff, z_common)`, in ohms: `2*Z_odd` and `Z_even/2` for the
@@ -106,8 +108,7 @@ against vacuum values divided by sqrt(Re(eps_r)) at 1e-10. These are explicit
 fixture acceptance gates, not a general error estimate, measured-board
 validation, browser parity or Windows acceptance.
 
-[Single-parameter design](design.md) · [Materials](material_impedance.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/pair_design.md)
+[Single-parameter design](design.md) · [Materials](material_impedance.md)
 
 [Saved named template goals](pair_design_document.md) retain both targets, ordered variables, constraints and fixed materials in strict JSON.
 

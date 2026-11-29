@@ -1,6 +1,6 @@
 # Multiconductor constant RLGC mixed boundaries
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/multiconductor_boundary_startup.md)
+[한국어](../../locales/ko/pages/packages/sipi/multiconductor_boundary_startup.md)
 
 `multiconductor_boundary_ladder_response` adds a separate three/four-signal
 constant finite circuit with ideal/resistive voltage sources and open/short/

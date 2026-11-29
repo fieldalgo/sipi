@@ -1,5 +1,7 @@
 # 주기 전압원·전류원 혼합 응답
 
+[English](../../../../../packages/sipi/periodic_mixed.md)
+
 `periodic_mixed_response(network, boundaries)`는 실수 전원 파형을
 [혼합 종단](mixed_termination.md)에 연결합니다. 이상 전압원·단락과 이상 전류원·
 개방을 함께 사용할 수 있습니다. 모든 실제 basis 포트가 Thevenin(`kind`,

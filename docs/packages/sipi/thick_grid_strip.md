@@ -1,6 +1,6 @@
 # Thin trace over a finite-thickness ground grid
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/thick_grid_strip.md)
+[한국어](../../locales/ko/pages/packages/sipi/thick_grid_strip.md)
 
 `thick_grid_strip_cell` prepares a bounded tetrahedral geometry;
 `extract_thick_grid_strip_capacitance` computes its **total static C in farads**.

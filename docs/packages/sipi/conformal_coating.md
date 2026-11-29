@@ -1,5 +1,7 @@
 # Normal-thickness coating on surface traces
 
+[한국어](../../locales/ko/pages/packages/sipi/conformal_coating.md)
+
 [Coplanar normal-thickness films](conformal_coplanar.md) cover finite grounds with or without a backing plane.
 
 `conformal_coated_microstrip` and `coupled_conformal_coated_microstrip` add a
@@ -94,5 +96,3 @@ film thickness are unsupported. Independently refine thin films, metal corners
 and the exterior for each new geometry. No new runtime dependency or binary is
 bundled; the existing Shapely and independent-test license notices still apply.
 This validation does not establish Windows executable behavior or 3D accuracy.
-
-[한국어](../../locales/ko/pages/packages/sipi/conformal_coating.md)

@@ -1,5 +1,7 @@
 # Separate resolution checks for shape-current lines
 
+[한국어](../../locales/ko/pages/packages/sipi/shape_panel_resolution.md)
+
 `assess_shape_panel_line_resolution` evaluates an explicit saved shape-current
 line along separate panel, volume and outer-domain axes. The original document
 is followed by volume-only, panel-only and joint refinements, then the supplied
@@ -76,8 +78,6 @@ dielectric and metal/network identities, unaccepted small-mutual and exact-zero
 allowances, four-way truth tables, last-frequency checks and every failure stage.
 Existing extraction defaults, saved schemas and numerical acceptance criteria
 are unchanged. This direct API does not add an inverse search or yield study.
-
-[한국어](../../locales/ko/pages/packages/sipi/shape_panel_resolution.md)
 
 [Saved JSON and execution receipts](shape_panel_resolution_document.md).
 

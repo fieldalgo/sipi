@@ -1,5 +1,7 @@
 # 주축 방향별 분산 유전체
 
+[English](../../../../../packages/sipi/principal_dielectrics.md)
+
 [독립 방향 Debye 잔차](tensor_debye.md)는 항마다 다른 축을 허용하는 별도 재료 모델입니다.
 
 `sipi.dielectric.PrincipalAxisDielectric(axis1, axis2, angle_rad=0)`는 기존 스칼라
@@ -106,5 +108,4 @@ python -m pytest -q -s tests/sipi/test_principal_dielectric.py tests/sipi/test_t
 주파수 샘플 네트워크의 시간영역 인과성이 인증되지는 않습니다.
 
 [스칼라 재료](dielectrics.md) · [메시 텐서 API](tensor_electrostatics.md) ·
-[저장 선로](line_model.md) · [체적 선로](volume_line.md) ·
-[English](../../../../../packages/sipi/principal_dielectrics.md)
+[저장 선로](line_model.md) · [체적 선로](volume_line.md)

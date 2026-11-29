@@ -1,5 +1,7 @@
 # 패널 선로의 항별 해상도 검사
 
+[English](../../../../../packages/sipi/panel_resolution.md)
+
 [저장 요청](panel_resolution_document.md)은 같은 분리 축 결과를 공통 실행에 보존합니다.
 
 `assess_panel_line_resolution`은 패널 제어값·유전체 체적 메시·유한 외곽을
@@ -65,5 +67,3 @@ assert report.completed
 허용차 추정·물리 영역 자동 확장·재료 피팅·실측 정확도 인증을 하지 않습니다.
 [작은 상호 저항 관측](layered_panel_line.md)은 전체 행렬 변화만으로 모든
 용도의 정밀도를 판정할 수 없는 이유를 보여 줍니다.
-
-[English](../../../../../packages/sipi/panel_resolution.md)

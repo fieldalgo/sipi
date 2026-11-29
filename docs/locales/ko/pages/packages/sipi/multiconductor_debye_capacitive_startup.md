@@ -1,6 +1,6 @@
 # 다신호 Debye 외부 커패시터 시작 응답
 
-[English](../../../../../packages/sipi/multiconductor_debye_capacitive_startup.md) | **한국어**
+[English](../../../../../packages/sipi/multiconductor_debye_capacitive_startup.md)
 
 `psd_multiconductor_debye_capacitive_ladder_response`는3·4신호 영 초기 상태
 유한 회로에서 부하 저항에 병렬 연결된 수동 커패시터를 모델링합니다.

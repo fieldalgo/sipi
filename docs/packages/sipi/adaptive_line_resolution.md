@@ -1,5 +1,7 @@
 # Bounded mesh refinement
 
+[한국어](../../locales/ko/pages/packages/sipi/adaptive_line_resolution.md)
+
 [Saved version-2 requests](adaptive_resolution_document.md) expose the same operation through common execution.
 
 `refine_line_resolution` applies the existing line calculation on successively
@@ -56,5 +58,3 @@ Two finite comparisons do not certify absolute error, asymptotic convergence,
 small unselected mutual entries or measured accuracy. The original extraction
 methods, physical inputs, saved request schemas and numerical test gates remain
 unchanged. This is a separate Python API with explicit budgets.
-
-[한국어](../../locales/ko/pages/packages/sipi/adaptive_line_resolution.md)

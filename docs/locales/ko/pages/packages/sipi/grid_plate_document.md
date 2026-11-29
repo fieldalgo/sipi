@@ -1,5 +1,7 @@
 # 유한 격자 접지·평판 정전용량 입력 저장
 
+[English](../../../../../packages/sipi/grid_plate_document.md)
+
 `GridPlateCapacitanceDocument`는 명시한
 [유한 영역의 얇은 격자·넓은 판 셀](grid_plate.md)을
 `sipi.grid-plate-capacitance/1`로 저장합니다. 전체 정전용량은 F 단위이며

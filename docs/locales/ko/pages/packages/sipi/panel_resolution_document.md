@@ -1,5 +1,7 @@
 # 패널 해상도 요청 저장
 
+[English](../../../../../packages/sipi/panel_resolution_document.md)
+
 `PanelResolutionDocument`는 기존 [항별 패널 평가](panel_resolution.md)를
 엄격한 `sipi.panel-resolution/1`로 저장합니다. 키는 `schema`, `line`,
 `outer_lines`, `refined_panel`, `refinement_factor`, `max_solves`,
@@ -58,5 +60,3 @@ API와 같으며 기하·재료·제어값을 임의로 고치지 않습니다.
 각 단독 세분과 별도로 비교하고 외곽은 동시 세분과 비교합니다. 이 유한한
 항별 차이는 절대 오차·무한 외곽·실측 정확도를 인증하지 않습니다. 기존 패널
 기하·금속·준 TEM 제한도 적용됩니다.
-
-[English](../../../../../packages/sipi/panel_resolution_document.md)

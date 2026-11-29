@@ -1,5 +1,7 @@
 # Coplanar sections without a backing ground plane
 
+[한국어](../../locales/ko/pages/packages/sipi/unbacked_coplanar.md)
+
 `unbacked_coplanar` and `coupled_unbacked_coplanar` place one or two surface
 signals between two finite coplanar grounds. A finite substrate has air below
 and above it. All outer boundaries are open (insulating); only the two ground
@@ -68,5 +70,4 @@ These geometry-specific checks do not establish measured-board accuracy,
 radiation, 3D return-current transitions or via/stub behavior. Existing material,
 mesh and quasi-TEM limits remain.
 
-[Ground-backed pair](coupled_coplanar.md) · [Studies](study.md) · [Design](design.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/unbacked_coplanar.md)
+[Ground-backed pair](coupled_coplanar.md) · [Studies](study.md) · [Design](design.md)

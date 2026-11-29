@@ -1,6 +1,6 @@
 # Matched finite-metal and dielectric line model
 
-**English** | [한국어](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/volume_line.md)
+[한국어](../../locales/ko/pages/packages/sipi/volume_line.md)
 
 [Conductor diffusion](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/conductor_diffusion.md) · [Dielectric materials](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/dielectrics.md) ·
 [Uniform-line networks](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/network.md)

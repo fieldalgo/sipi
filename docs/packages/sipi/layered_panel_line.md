@@ -1,5 +1,7 @@
 # Panel lines with fixed metal coatings
 
+[한국어](../../locales/ko/pages/packages/sipi/layered_panel_line.md)
+
 [Fixed coated sampling and joint acceptance](layered_panel_study.md) explicitly select version 2.
 
 `sipi.panel-transmission-line/2` explicitly combines a nested
@@ -64,5 +66,3 @@ This version adds saved forward calculations. The existing direct factory API
 can also perform [coated pair goals](layered_panel_goal.md); saved coated goal
 wrappers and manufacturing studies are separate contracts. Existing [panel-line limits](panel_line.md) and
 [layered metal assumptions](layered_metal.md) still apply.
-
-[한국어](../../locales/ko/pages/packages/sipi/layered_panel_line.md)

@@ -1,5 +1,7 @@
 # 모서리 해상도를 명시한 임피던스 역산 저장
 
+[English](../../../../../packages/sipi/corner_goal_document.md)
+
 `CornerImpedanceDesignDocument`는 범위가 있는 임피던스 역산 입력과 별도
 모서리 목표를 함께 저장합니다. 엄격한 `sipi.corner-impedance-design/1`
 JSON의 키는 `schema`, `design`, `corner_size` 세 개입니다. 내포된 기존
@@ -42,5 +44,3 @@ assert normalize_saved(saved.dumps()) == saved.dumps()
 역산은 직접 API와 정확히 같은 결과를 내며 저장 전달 검사는 측정 결과를
 명시적으로 재사용합니다. 이 검사는 모든 기하의 수렴, 외곽 독립성,
 도체 손실 정확도나 새로운 플랫폼 지원을 인증하지 않습니다.
-
-[English](../../../../../packages/sipi/corner_goal_document.md)

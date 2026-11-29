@@ -1,6 +1,6 @@
 # Finite paired traces over a ground-grid volume
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/volume_grid_pair.md)
+[한국어](../../locales/ko/pages/packages/sipi/volume_grid_pair.md)
 
 `volume_grid_pair_cell` and `extract_volume_grid_pair_capacitance` prepare and
 solve two equal rectangular PEC traces over a square PEC ground grid, with both

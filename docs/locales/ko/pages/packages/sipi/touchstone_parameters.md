@@ -1,6 +1,6 @@
 # Touchstone 2.0 물리 Y/Z 입력
 
-[English](../../../../../packages/sipi/touchstone_parameters.md) | **한국어**
+[English](../../../../../packages/sipi/touchstone_parameters.md)
 
 `sipi.touchstone`의
 `loads_touchstone_parameters(text, *, z_ref, ports=None, port_names=None)`는

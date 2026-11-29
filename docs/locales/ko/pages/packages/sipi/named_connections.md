@@ -1,5 +1,7 @@
 # 이름을 지정한 포트 연결과 이상적인 분기점
 
+[English](../../../../../packages/sipi/named_connections.md)
+
 `connect_networks(left, right, connections)`는 두 single-ended `LineNetwork`의
 포트를 명시적으로 연결합니다. 각 쌍은 `(왼쪽_이름, 오른쪽_이름)`이고 포트마다
 한 번만 연결할 수 있습니다. 연결 한 개 이상과 외부 포트 한 개 이상이 필요합니다.

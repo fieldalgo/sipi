@@ -1,5 +1,7 @@
 # Unequal pair at a two-dielectric interface
 
+[한국어](../../locales/ko/pages/packages/sipi/asymmetric_layered_stripline.md)
+
 `asymmetric_coupled_layered_stripline` places unequal signal conductors between
 grounded planes, with **both bottom faces** at `y=lower_height`. Copper extends
 into the upper dielectric. `upper_height` includes copper; each top clearance

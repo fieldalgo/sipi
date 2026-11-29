@@ -1,5 +1,7 @@
 # Debye 시작 응답 입력 저장
 
+[English](../../../../../packages/sipi/debye_startup_document.md)
+
 `DebyeRLGCLadderDocument`는 명시적 단일 신호
 [Debye 시작 회로](debye_startup.md)를 `sipi.debye-rlgc-startup/1`로 저장합니다.
 정규화는 입력을 검증하고 복사하며 상태를 전파하지 않습니다.
@@ -52,7 +54,6 @@ assert out['status'] == 'complete'
 허용하지 않습니다. 이 엔진 저장 계약은 웹·Windows 연결,
 일반 유전체 추출이나 실측 정확도의 검증을 뜻하지 않습니다.
 
-[공통 실행](execution.md) · [물리 API](debye_startup.md) ·
-[English](../../../../../packages/sipi/debye_startup_document.md)
+[공통 실행](execution.md) · [물리 API](debye_startup.md)
 
 [저장 파동 버전4](startup_waves_document.md)는 이 요청을 명시적으로 중첩합니다.

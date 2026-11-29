@@ -1,5 +1,7 @@
 # Separate ground-trace and bottom-plane surface metals
 
+[한국어](../../locales/ko/pages/packages/sipi/shape_reference_conductor.md)
+
 `panel_shape_conductor_loss_with_reference_metals` applies independent surface
 laws to each whole signal perimeter, the bottom plane and each named grounded
 trace. It reuses the [capacitance-shape current factors](panel_shape_conductor.md)

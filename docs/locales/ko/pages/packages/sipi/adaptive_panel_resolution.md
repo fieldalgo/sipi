@@ -1,5 +1,7 @@
 # 패널·체적 메시의 제한된 적응 세분
 
+[English](../../../../../packages/sipi/adaptive_panel_resolution.md)
+
 `refine_panel_line_resolution`은 사용자가 명시한 2~4개 세분 단계를 실행합니다.
 각 `PanelResolutionRefinement(panel_options, outer_documents)`는 다음 패널 설정과
 그 단계의 세분 메시를 사용하는 외곽 문서를 지정합니다. 모든 계획을 전계 계산 전에

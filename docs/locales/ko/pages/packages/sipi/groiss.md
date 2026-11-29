@@ -1,5 +1,7 @@
 # 주파수영역 Groiss RMS 보정
 
+[English](../../../../../packages/sipi/groiss.md)
+
 `sipi.roughness.GroissRMS(rms_m)`는 좋은 도체 반공간의 표면 임피던스에 적용하는
 경험적 **비인과** 보정입니다. 입력은 **RMS 높이 Rq(m)**이며 Ra·Rz가 아닙니다.
 다른 거칠기 척도에서 자동 변환하지 않습니다.

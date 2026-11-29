@@ -1,5 +1,7 @@
 # Unequal pair with finite coplanar grounds
 
+[한국어](../../locales/ko/pages/packages/sipi/asymmetric_coplanar.md)
+
 `asymmetric_coupled_grounded_coplanar` places two unequal surface signals and
 two finite rectangular ground traces above a backing ground plane. Positive is
 left, negative right, with no ground between them. All four bottom faces are at

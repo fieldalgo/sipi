@@ -1,5 +1,7 @@
 # 평면 다층 금속 표면 임피던스
 
+[English](../../../../../packages/sipi/layered_metal.md)
+
 `layered_surface_impedance`는 반무한 바탕 금속 위에 완전 접촉한 평면 금속층의
 완성 외부 표면에서 E/H를 계산합니다. 이 국소 자기 준정적(MQS) 확산 모델은
 각 도금층이 표피 깊이보다 두꺼워야 한다는 조건 없이 얇은 층을 해석합니다.

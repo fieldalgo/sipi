@@ -1,6 +1,6 @@
 # Saved multiconductor PSD Debye input
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/psd_multiconductor_debye_startup_document.md)
+[한국어](../../locales/ko/pages/packages/sipi/psd_multiconductor_debye_startup_document.md)
 
 `PSDMulticonductorDebyeRLGCLadderDocument` stores explicit inputs for the
 [three/four-signal PSD Debye circuit](psd_multiconductor_debye_startup.md).

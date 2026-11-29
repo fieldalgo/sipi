@@ -1,5 +1,7 @@
 # 명시한 주파수 샘플의 임피던스 목표
 
+[English](../../../../../packages/sipi/sampled_design.md)
+
 `seek_sampled_impedance`는 양의 범위를 가진 정확히 두 변수를 조정해 2~64개의
 지정 주파수에서 한 실수 준정적 임피던스량을 맞춥니다. 신호 하나는 `quantity='z0'`,
 교환 대칭쌍은 `z_diff`/`z_common`을 사용합니다. 실수 정전용량과 진공 인덕턴스 및
@@ -91,5 +93,4 @@ eps_inf=2/강도4/pole1GHz이며 .1/10GHz 차동 목표는 위 예제와 같습�
 연속대역 최적화는 계약 밖입니다. 모델 유효성과 식별 가능성은 호출자가 정해야 합니다.
 이 엔진 검사로 브라우저·앱 엔진·Windows 수락을 주장하지 않습니다.
 
-[쌍 목표](pair_design.md) · [재료 목표](pair_material_design.md) ·
-[English](../../../../../packages/sipi/sampled_design.md)
+[쌍 목표](pair_design.md) · [재료 목표](pair_material_design.md)

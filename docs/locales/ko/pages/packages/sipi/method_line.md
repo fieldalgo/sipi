@@ -1,5 +1,7 @@
 # 전류 방법을 명시한 저장 선로
 
+[English](../../../../../packages/sipi/method_line.md)
+
 `MethodTransmissionLineDocument`(`sipi.method-transmission-line/1`)는 정규
 [전송선 문서](line_model.md)를 감싸고, 도체 표면 전류를 어느 기존 계산이 구할지
 밝힙니다. 필드는 정확히 `schema`, `line`, `current_method`이고, panel 방법일 때만

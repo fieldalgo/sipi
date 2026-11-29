@@ -1,5 +1,7 @@
 # 결합 Debye 시작 응답 입력 저장
 
+[English](../../../../../packages/sipi/coupled_debye_startup_document.md)
+
 `CoupledDebyeRLGCLadderDocument`는 명시적
 [두 신호 Debye 회로](coupled_debye_startup.md)를
 `sipi.coupled-debye-rlgc-startup/1`로 저장합니다. 물리 입력 계약으로 검증하며
@@ -56,7 +58,6 @@ assert r.polarization_charge.shape == (3, 9, 1, 2)
 파동 스키마 v1/v2/v3/v4는 이 별도 종류를 거부합니다. 이 엔진 저장 계약은
 웹·Windows 연결, 일반 재료 추출이나 실측 정확도를 검증한 것이 아닙니다.
 
-[물리 API](coupled_debye_startup.md) · [단일 신호 저장](debye_startup_document.md) ·
-[English](../../../../../packages/sipi/coupled_debye_startup_document.md)
+[물리 API](coupled_debye_startup.md) · [단일 신호 저장](debye_startup_document.md)
 
 [명시적 저장 버전5](startup_waves_document.md)가 결합 Debye 입력을 추가합니다.

@@ -1,5 +1,7 @@
 # Mixed voltage and current boundaries
 
+[한국어](../../locales/ko/pages/packages/sipi/mixed_termination.md)
+
 [Periodic mixed sources](periodic_mixed.md) apply real voltage/current waveforms and retain time/harmonic power.
 
 `terminate_mixed_network(network, boundaries)` chooses a Thevenin or Norton
@@ -89,5 +91,3 @@ with an open/current/shunt free node. Maximum V/I differences are
 Saved inputs use [mixed-circuit/1](mixed_circuit.md). This API adds no time transform.
 It establishes no new field accuracy, measured-board accuracy, supplied-network
 passivity, causality, startup behavior or application/Windows acceptance.
-
-[한국어](../../locales/ko/pages/packages/sipi/mixed_termination.md)

@@ -1,5 +1,7 @@
 # Bounded panel and volume refinement
 
+[한국어](../../locales/ko/pages/packages/sipi/adaptive_panel_resolution.md)
+
 `refine_panel_line_resolution` executes two to four explicit refinement steps.
 Each step supplies `PanelResolutionRefinement(panel_options, outer_documents)`.
 All inputs are checked before field work. Panel controls cannot decrease and at

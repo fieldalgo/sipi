@@ -1,5 +1,7 @@
 # 저장 입력의 공통 실행
 
+[English](../../../../../packages/sipi/execution.md)
+
 [설치 명령](cli.md)으로 GUI 없이 같은 입력을 검증·실행합니다.
 
 [불변 실행 요청](execution_request.md)은 정규화 입력·옵션과 기존 실행 결과를 연결합니다.
@@ -116,8 +118,6 @@ complete/failed가 있어 DC 거부·모드 불확정이 기본 RLGC/S를 지우
 공차/통계·목표·회로·Touchstone·망 조합을 대조합니다. 입력 모호성·예산·실패
 보존도 확인합니다. 이는 연결부 검증이며 각 엔진의 독립 수치 기준과 수렴 시험을
 대체하지 않습니다.
-
-[English](../../../../../packages/sipi/execution.md)
 
 [고정 후보 수율 설계](yield_design.md)의 `sipi.yield-design/1`도 지원합니다. 모든 후보의 계획 표본수 합을 풀이 전에 예산 검사하며, 한 행이라도 미완이면 실행은 `incomplete`입니다. 목표에 따른 후보 선택 상태와 계산 완료 상태는 별개입니다.
 

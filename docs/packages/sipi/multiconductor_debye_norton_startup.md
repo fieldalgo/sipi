@@ -1,6 +1,6 @@
 # Multiconductor Debye current-source startup
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/multiconductor_debye_norton_startup.md)
+[한국어](../../locales/ko/pages/packages/sipi/multiconductor_debye_norton_startup.md)
 
 `psd_multiconductor_debye_norton_reactive_ladder_response` returns a separate
 `NortonMulticonductorDebyeReactiveLadderResponse`. It adds explicit injected

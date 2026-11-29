@@ -1,5 +1,7 @@
 # 표면 도체를 따라가는 법선 두께 코팅
 
+[English](../../../../../packages/sipi/conformal_coating.md)
+
 [Coplanar 법선 코팅 4종](conformal_coplanar.md): 유한 옆 접지·후면 접지면 유무.
 
 `conformal_coated_microstrip`과 `coupled_conformal_coated_microstrip`은 접지된
@@ -81,5 +83,3 @@ requested/refined 잔차 (.2424,.3332) Ω 및 (−.3764,−.1519) Ω로 각각 1
 새 기하는 얇은 막·금속 모서리·외부 영역을 별도로 세분하세요. 새 런타임 의존성이나
 바이너리를 번들하지 않으며 기존 Shapely·독립 시험 도구의 고지를 따릅니다.
 Windows EXE 동작이나 3D 정확도를 검증한 결과가 아닙니다.
-
-[English](../../../../../packages/sipi/conformal_coating.md)

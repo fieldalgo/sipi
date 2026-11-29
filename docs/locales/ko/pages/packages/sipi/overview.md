@@ -1,5 +1,7 @@
 # sipi — PCB 단면의 신호·전원 무결성
 
+[English](../../../../../packages/sipi/overview.md)
+
 [요소 에너지 추출](element_energy.md)은 필드 해를 바꾸지 않고 P1 정전용량 적분의 상쇄 오차를 줄입니다.
 
 [대칭 쌍 모드 투영](modal_projection.md)은 대칭성 검사를 유지하면서 짝수·홀수 모드 계산의 중간 반올림 오차를 줄입니다.
@@ -48,8 +50,6 @@
 [법선 두께 코팅 단면](conformal_coating.md): 단일선·쌍과 저장형 공차·역산.
 
 메시 API에서 [횡방향 텐서 정전계](tensor_electrostatics.md)를 사용할 수 있습니다.
-
-[English](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/overview.md) | **한국어**
 
 [문서 홈](https://github.com/fieldalgo/openphysics/blob/b8f7c0427b75362ed5e8298bc81682e7076abe4e/docs/locales/ko/pages/index.md)
 

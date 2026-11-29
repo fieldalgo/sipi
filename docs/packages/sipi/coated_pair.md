@@ -1,5 +1,7 @@
 # Edge-coupled traces in a planar coating
 
+[한국어](../../locales/ko/pages/packages/sipi/coated_pair.md)
+
 [Unequal coated microstrip pair](asymmetric_coated_microstrip.md) permits independent signal widths, thicknesses and tapers.
 
 `coupled_coated_microstrip` returns an existing `CrossSection`: equal-width

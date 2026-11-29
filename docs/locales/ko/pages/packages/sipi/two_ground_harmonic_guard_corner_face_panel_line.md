@@ -1,5 +1,7 @@
 # 고정 전위 가드가 있는 두 활성 전송선 저장 입력
 
+[English](../../../../../packages/sipi/two_ground_harmonic_guard_corner_face_panel_line.md)
+
 `sipi.two_ground_harmonic_guard_corner_face_panel_line`의
 `TwoGroundHarmonicGuardCornerFacePanelTransmissionLineDocument`는 별도 스키마
 `sipi.two-ground-harmonic-guard-corner-face-panel-transmission-line/1`을 사용한다.
@@ -38,8 +40,7 @@ SI 저장 입력에는 단면 문서·유전체 메시 제어, 양의 주파수,
 기하 기준 근거를 보유한다. 이 스키마 자체가 목표 탐색, 공차 연구, 임의 기하,
 실측 재료 검증 또는 다른 플랫폼 검증을 추가하지는 않는다.
 
-[가드 전류 어댑터](two_ground_harmonic_guard_corner_conductor.md) ·
-[English](../../../../../packages/sipi/two_ground_harmonic_guard_corner_face_panel_line.md)
+[가드 전류 어댑터](two_ground_harmonic_guard_corner_conductor.md)
 
 ## 유한 해상도 비교
 

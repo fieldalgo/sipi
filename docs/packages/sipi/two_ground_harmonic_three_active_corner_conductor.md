@@ -1,5 +1,7 @@
 # Three-active harmonic corner currents and surface loss
 
+[한국어](../../locales/ko/pages/packages/sipi/two_ground_harmonic_three_active_corner_conductor.md)
+
 The explicit `sipi.two_ground_harmonic_three_active_corner_conductor` module
 connects the bounded shared three-active field to existing physical surface
 metal laws. It admits exactly three finite rectangular or tapered `Trace`
@@ -48,8 +50,7 @@ This callable layer does not add a saved line/study/goal schema, UI workflow,
 fixed-ground trace support, absolute accuracy, measurement or another-platform
 qualification. Three-signal target design requires its own quantity contract.
 
-[Linear one/two-active currents](two_ground_linear_corner_conductor.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/two_ground_harmonic_three_active_corner_conductor.md)
+[Linear one/two-active currents](two_ground_linear_corner_conductor.md)
 
 The separate [saved three-active face line](two_ground_harmonic_three_active_corner_face_panel_line.md) connects matched dielectric fields and a six-port network with retained execution evidence.
 

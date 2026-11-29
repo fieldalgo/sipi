@@ -1,5 +1,7 @@
 # Explicit passive port reduction
 
+[한국어](../../locales/ko/pages/packages/sipi/port_reduction.md)
+
 `terminate_ports(network, loads)` connects named ports to passive loads and
 returns a `LineNetwork` for the remaining ports. The inputs are unchanged.
 Unlike the driven terminal solver, this operation returns S-parameters for a
@@ -54,5 +56,4 @@ radiation or a physical stub discontinuity. Geometry-based line extraction
 still needs its separate mesh and physical validity checks. This Python API
 does not introduce a saved-input schema or change existing circuit JSON.
 
-[Driven terminations](termination.md) · [Network connection](connection.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/port_reduction.md)
+[Driven terminations](termination.md) · [Network connection](connection.md)

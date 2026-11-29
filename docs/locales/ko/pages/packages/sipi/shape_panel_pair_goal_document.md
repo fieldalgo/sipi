@@ -1,5 +1,7 @@
 # 형상전류 쌍 임피던스 역산 저장
 
+[English](../../../../../packages/sipi/shape_panel_pair_goal_document.md)
+
 `ShapePanelForwardPairDesignDocument`는 명시적으로 선택한
 [형상전류 쌍 역산](shape_panel_pair_goal.md)을
 `sipi.shape-panel-forward-pair-design/1`로 저장합니다. 필수 키는 `schema`,
@@ -61,5 +63,3 @@ prepared = SavedExecutionRequest(text, max_evaluations=64)
 assert prepared.to_dict()['input'] == saved.to_dict()
 # receipt = prepared.run()  # Starts actual fields and bounded optimization.
 ```
-
-[English](../../../../../packages/sipi/shape_panel_pair_goal_document.md)

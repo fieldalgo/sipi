@@ -1,6 +1,6 @@
 # 차동 grounded coplanar 단면
 
-[English](../../../../../packages/sipi/coupled_coplanar.md) | **한국어**
+[English](../../../../../packages/sipi/coupled_coplanar.md)
 
 `coupled_grounded_coplanar`는 동일 폭 신호선 2개, 양옆 유한 폭 접지 2개와
 아래 접지면을 가진 `CrossSection`을 만듭니다. 신호선 사이에는 접지가 없습니다.

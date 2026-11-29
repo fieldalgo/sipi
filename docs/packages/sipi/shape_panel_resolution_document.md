@@ -1,5 +1,7 @@
 # Saved shape-current resolution checks
 
+[한국어](../../locales/ko/pages/packages/sipi/shape_panel_resolution_document.md)
+
 `ShapePanelResolutionDocument` saves the [separate resolution comparisons](shape_panel_resolution.md)
 as `sipi.shape-panel-resolution/1`. Its seven required keys are `schema`, `line`,
 `refined_panel`, `outer_lines`, `tolerances`, `refinement_factor` and `max_solves`.
@@ -71,5 +73,3 @@ assert out['result']['completed'] and out['result']['accepted']
 assert len(out['result']['evaluations']) == 5
 assert len(out['result']['evaluations'][0]['current_solver']['samples']) == 13
 ```
-
-[한국어](../../locales/ko/pages/packages/sipi/shape_panel_resolution_document.md)

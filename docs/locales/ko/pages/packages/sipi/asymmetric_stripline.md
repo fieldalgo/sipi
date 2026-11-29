@@ -1,5 +1,7 @@
 # 폭·두께가 다른 매립 차동 쌍
 
+[English](../../../../../packages/sipi/asymmetric_stripline.md)
+
 `asymmetric_coupled_stripline`은 두 접지면 사이의 균일 유전체에 비대칭 신호 도체
 두 개를 배치합니다. `left_width`, `right_width`, `left_thickness`, `right_thickness`와
 선택적인 `left_top_width`, `right_top_width`를 독립 지정하며 길이 단위는 m입니다.

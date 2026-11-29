@@ -1,5 +1,7 @@
 # Saved lines with panel currents by default
 
+[한국어](../../locales/ko/pages/packages/sipi/default_line.md)
+
 `sipi.transmission-line/8` (`DefaultPanelTransmissionLineDocument` in
 `sipi.default_line`) has the fields of [transmission-line/7](line_model.md)
 plus the conductor-current method. `surface` and `surface-boundaries`

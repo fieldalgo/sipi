@@ -1,6 +1,6 @@
 # 다신호 Debye 직렬 RL 입력 저장
 
-[English](../../../../../packages/sipi/multiconductor_debye_reactive_startup_document.md) | **한국어**
+[English](../../../../../packages/sipi/multiconductor_debye_reactive_startup_document.md)
 
 `MulticonductorDebyeReactiveLadderDocument`는
 [외부 C와 직렬 RL이 있는 3·4신호 Debye 회로](multiconductor_debye_reactive_startup.md)의 명시 입력을 저장합니다.

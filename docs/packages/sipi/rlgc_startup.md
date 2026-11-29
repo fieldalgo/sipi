@@ -1,5 +1,7 @@
 # Finite passive RLGC startup circuit
 
+[한국어](../../locales/ko/pages/packages/sipi/rlgc_startup.md)
+
 [Two-signal coupled circuits](coupled_startup.md) accept explicit passive 2x2 matrices and positive resistive ends.
 
 [Saved inputs](rlgc_startup_document.md) provide strict JSON and common execution.
@@ -103,7 +105,6 @@ Constant scalar RLGC do not model arbitrary material dispersion, skin effect,
 multimode/coupled lines, general TDR inference, eye/BER, or measured-board
 accuracy. Browser and Windows integration require separate validation.
 
-[Exact lossless response](startup.md) · [Periodic response](periodic.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/rlgc_startup.md)
+[Exact lossless response](startup.md) · [Periodic response](periodic.md)
 
 [Explicit Debye startup](debye_startup.md)

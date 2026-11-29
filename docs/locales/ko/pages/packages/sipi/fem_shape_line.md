@@ -1,5 +1,7 @@
 # FEM 형상 에너지 전송선 저장
 
+[English](../../../../../packages/sipi/fem_shape_line.md)
+
 `FEMShapeTransmissionLineDocument`는 검산된 진공 FEM 형상 에너지 전류와
 전체 경계별 표면 금속을 명시적으로 선택합니다. 스키마는
 `sipi.fem-shape-transmission-line/1`이며 기존 저장 선로 방식은 바뀌지 않습니다.
