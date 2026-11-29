@@ -10,7 +10,7 @@ and its saved documents retain their original restrictions.
 
 ## Physical contract
 
-All matrices are real, exactly symmetric2x2. R/G and each of1..2 DeltaC
+All matrices are real, exactly symmetric2x2. R/G and each of 1..4 DeltaC (saved documents keep 1..2)
 strengths must be PSD. Negative computed eigenvalues reject without clipping
 or symmetry repair. L and C_inf remain positive definite with normalized
 eigenvalue ratio above1e-12. DeltaC has no positive-rank threshold: a small

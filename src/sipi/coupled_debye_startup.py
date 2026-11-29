@@ -62,14 +62,14 @@ class CoupledDebyeRLGCLadderResponse:
 
 
 def _coupled_debye_input(time, source_voltages, *, R, L, G, C_inf, delta_C,
-                         relaxation_hz, length, cells, source_resistance, load_resistance):
+                         relaxation_hz, length, cells, source_resistance, load_resistance, max_poles=2):
     data = _coupled_input(time, source_voltages, R=R, L=L, G=G, C=C_inf,
         length=length, cells=cells, source_resistance=source_resistance,
         load_resistance=load_resistance)
     delta = _real('delta_C', delta_C); poles = _real('relaxation_hz', relaxation_hz)
-    if (delta.ndim != 3 or delta.shape[1:] != (2, 2) or not 1 <= len(delta) <= 2
+    if (delta.ndim != 3 or delta.shape[1:] != (2, 2) or not 1 <= len(delta) <= max_poles
             or poles.shape != (len(delta),) or np.any(poles <= 0)):
-        raise ValueError('delta_C needs 1..2 real 2x2 matrices and matching positive relaxation_hz')
+        raise ValueError(f'delta_C needs 1..{max_poles} real 2x2 matrices and matching positive relaxation_hz')
     for index, matrix in enumerate(delta):
         if np.any(matrix):
             try:
@@ -85,7 +85,7 @@ def coupled_debye_rlgc_ladder_response(time, source_voltages, *, R, L, G, C_inf,
 
     Constant real exactly symmetric2x2 R/G are PSD; L/C_inf are SPD with
     normalized eigenvalue ratio above1e-12. Capacitance is C_inf plus
-    sum(delta_C/(1+j*f/relaxation_hz)), with 1..2 strengths each SPD at the
+    sum(delta_C/(1+j*f/relaxation_hz)), with 1..4 strengths each SPD at the
     same ratio or exactly zero; arbitrary singular/rank-one strengths are
     rejected. Negative eigenvalues are never repaired. Units are ohm/m,H/m,
     S/m,F/m,Hz,m. Source/load each specify two finite positive ohm values.
@@ -106,7 +106,7 @@ def coupled_debye_rlgc_ladder_response(time, source_voltages, *, R, L, G, C_inf,
     data = _coupled_debye_input(
         time, source_voltages, R=R, L=L, G=G, C_inf=C_inf, delta_C=delta_C,
         relaxation_hz=relaxation_hz, length=length, cells=cells,
-        source_resistance=source_resistance, load_resistance=load_resistance)
+        source_resistance=source_resistance, load_resistance=load_resistance, max_poles=4)
     return _propagate_coupled_debye(data, psd_strength=False,
         result_type=CoupledDebyeRLGCLadderResponse, propagator=lsim)
 

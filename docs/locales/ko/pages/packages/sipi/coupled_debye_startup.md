@@ -3,7 +3,7 @@
 [English](../../../../../packages/sipi/coupled_debye_startup.md)
 
 `coupled_debye_rlgc_ladder_response`는 초기 상태가 0인 명시적 두 신호 회로를
-계산합니다. 상수 실수 대칭 2×2 R/L/G/C_inf와 1–2개 행렬 Debye 강도를
+계산합니다. 상수 실수 대칭 2×2 R/L/G/C_inf와 1–4개 행렬 Debye 강도(저장 문서와 capacitive·reactive·Norton·mixed 변형은 1–2개 유지)를
 사용합니다.
 
 C*(f) = C_inf + sum(delta_C[k] / (1 + j f / relaxation_hz[k])).
@@ -35,7 +35,7 @@ assert np.min(a.total_energy) >= 0.
 소스·부하 저항 벡터는 각각 유한한 양수 ohm 값 2개입니다. 시간은 0부터
 시작하는 균일 표본 2–10000개이며 소스 전압은 (시간,2) 형상과 첫 행 0을
 요구합니다. SciPy lsim이 직선 보간 입력을 전파합니다. 셀 1–128개와 극점
-1–2개 제한은 자원 상한이며 정확도나 실행 시간을 보장하지 않습니다.
+1–4개(저장 문서 1–2개) 제한은 자원 상한이며 정확도나 실행 시간을 보장하지 않습니다.
 극점·시간·셀을 자동 추정하지 않습니다.
 
 포트 순서는 near_0,near_1,far_0,far_1입니다. 포트 전류는 모두 선로 내부
