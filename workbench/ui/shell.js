@@ -4,11 +4,14 @@ import {EngineSession, constrainedDevice, currentDevice} from './jobs.js';
 import {mountPairPreview, requestFromState, editableState} from './pair-preview.js';
 import {mountCatalog, stateFromReply} from './catalog.js';
 import {mountChannel} from './channel.js';
+import {startLanguage, t} from './i18n.js';
 import {openStore, emptyWorkspace, activeDesign, savedDesignIds, withDesign, withState, withLabel, withoutDesign, nextLabel, exportProject, importProject} from './workspace.js';
 
 const $ = id => document.getElementById(id);
 const runtime = document.documentElement.dataset.runtime === 'browser' ? 'browser' : 'local';
 const ROUTES = ['impedance', 'channel', 'eye', 'power'];
+const TITLES = {impedance: 'Impedance & stackup', channel: 'Loss & channel', eye: 'Eye & signal quality', power: 'Power delivery'};
+startLanguage();
 const session = new EngineSession(runtime === 'browser' ? new BrowserTransport() : new LocalTransport(),
   {runtime, constrained: constrainedDevice(currentDevice()), onState: render});
 let ticker = null, module = null, catalogView = null, pairMain = null, catalogRoot = null, activeKind = 'pair', store = null, ws = null, dirty = false, saveTimer = null, opening = '';
@@ -23,7 +26,7 @@ function show() {
   for (const link of document.querySelectorAll('.module-tabs a')) {
     if (link.dataset.route === route) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
   }
-  document.title = `SIPI · ${document.querySelector(`.module-tabs a[data-route="${route}"]`).textContent.replace(/^\d\s*/, '').trim()}`;
+  document.title = t(`SIPI · ${TITLES[route]}`);
 }
 const mb = bytes => (bytes / 1e6).toFixed(1);
 const short = commit => commit ? String(commit).slice(0, 7) : null;
@@ -180,7 +183,7 @@ const documentFor = async (state, label) => {
   return (await engineRun(catalogView.documentRequest(state))).document_text;
 };
 function unsavedWarning(action) {
-  return !dirty || confirm(`The current project has changes that are stored only in this browser and not exported. ${action} anyway?`);
+  return !dirty || confirm(t(`The current project has changes that are stored only in this browser and not exported. ${action} anyway?`));
 }
 $('design-select').addEventListener('change', () => { switchTo($('design-select').value).catch(error => { $('storage-note').textContent = error.message; projectControls(); }); });
 $('design-label').addEventListener('change', () => {
@@ -207,7 +210,7 @@ $('design-new-catalog').addEventListener('click', async () => {
 });
 $('design-delete').addEventListener('click', async () => {
   const current = activeDesign(ws);
-  if (!confirm(`Delete “${current.label}” from this browser? It is not in an exported file.`)) return;
+  if (!confirm(t(`Delete “${current.label}” from this browser? It is not in an exported file.`))) return;
   try { ws = withoutDesign(ws, current.id); await showDesign(activeDesign(ws).state); dirty = true; persist(); } catch (error) { $('storage-note').textContent = error.message; return; }
   projectControls();
 });
@@ -248,5 +251,6 @@ $('project-file').addEventListener('change', async () => {
   projectControls();
 });
 addEventListener('hashchange', show);
+document.addEventListener('sipi-language', show);
 addEventListener('pagehide', () => { session.close().catch(() => {}); });
 show(); render(session.state); mountImpedance();
