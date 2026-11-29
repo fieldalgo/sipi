@@ -25,6 +25,9 @@ __all__ = ['ImpedanceDesign', 'DesignEvaluation', 'GoalSeekError',
 
 @dataclass(frozen=True)
 class DesignEvaluation:
+    """One solve of an impedance search: parameter in the units of the caller's factory,
+    impedance in ohms and stage 'search' or 'refinement'.
+    """
     parameter: float
     impedance: float
     stage: str

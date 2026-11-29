@@ -12,6 +12,10 @@ __all__ = ['FEMShapeResolutionFailure','FEMShapeResolutionAssessment','assess_fe
 
 @dataclass(frozen=True)
 class FEMShapeResolutionFailure(ResolutionFailure):
+    """The failed step of a FEM-shape resolution assessment: stage, the exact input, the
+    error kind and message, and details_json with the FEM-shape solver's own failure
+    record when it gave one.
+    """
     details_json: str | None = None
 
     @property
@@ -20,6 +24,13 @@ class FEMShapeResolutionFailure(ResolutionFailure):
 
 @dataclass(frozen=True)
 class FEMShapeResolutionAssessment(LineResolutionAssessment):
+    """Finite mesh and outer-domain agreement of a FEM-shape line for the selected
+    quantities only; not an absolute error estimate.
+
+    The fields are those of LineResolutionAssessment: tolerances per selected quantity,
+    every evaluation and comparison, the expected evaluation count and the failure, if
+    any. to_dict() adds each evaluation's current-solver record.
+    """
     def to_dict(self):
         from .line_resolution_document import resolution_record
         out=resolution_record(self)

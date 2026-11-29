@@ -55,6 +55,15 @@ def _quantity(line, names, frequency, quantity):
 
 @dataclass(frozen=True)
 class FEMShapeLineQuantityStudyRow(LineQuantityStudyRow):
+    """One sample of a FEM-shape line quantity study, kept whether or not it solved.
+
+    sample_values are the sampled variables in their own units (m for lengths,
+    dimensionless for material ratios); value is the selected quantity in ohms
+    (impedance quantities) or Np/m (attenuation), or None on failure; phase names the
+    step reached ('parameters', 'materials', 'input', 'extraction', 'diagnostic' or
+    'complete'); error_type, error and cause_details_json record a failure; result is
+    the solved line, when kept.
+    """
     cause_details_json: str | None = None
 
     @property
@@ -70,6 +79,14 @@ class FEMShapeLineQuantityStudyRow(LineQuantityStudyRow):
 
 @dataclass(frozen=True)
 class FEMShapeLineQuantityStudy(LineQuantityStudy):
+    """All rows of a FEM-shape line quantity study and their descriptive statistics.
+
+    input_json is the saved study, quantity the selected quantity and variable_names the
+    sampled variables. rows keeps every sample, failed ones included. summary holds
+    descriptive statistics of the completed values, in ohms for impedance quantities and
+    Np/m for attenuation, or None when no row completed; they are sample statistics, not
+    yield bounds.
+    """
     def to_dict(self):
         out = super().to_dict()
         out['scope'] = 'stated-fem-shape-samples-descriptive-not-production-yield'
