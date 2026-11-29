@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """Internal shared geometry/material source construction, without solves."""
 from .document import CrossSectionDocument
-from .study import ImpedanceStudyDocument, _TEMPLATES, _parameters
+from .study import ImpedanceStudyDocument, _parameters
+from ._template_registry import _factory
 from .impedance_material import _models, _sample_material
 from .line_model import TransmissionLineDocument
 from .network import _scalar
@@ -10,8 +11,8 @@ from .network import _scalar
 
 def _source_study(value, *, paired=False):
     study = ImpedanceStudyDocument.from_dict(value).to_dict()
-    if study['schema'] not in ('sipi.impedance-study/3', 'sipi.impedance-study/4'):
-        raise ValueError('line source requires study/3 or /4 with fixed material evaluation frequency')
+    if 'material_evaluation' not in study:
+        raise ValueError('line source requires study/3, /4 or /5 with fixed material evaluation frequency')
     expected = 'z_diff_forward' if paired else 'z0'
     if study['quantity'] != expected:
         raise ValueError(f'line source must specify quantity={expected}')
@@ -20,7 +21,7 @@ def _source_study(value, *, paired=False):
 
 
 def _line_from_inputs(study, conductor, parameters, evaluation, *, line_schema='sipi.transmission-line/6'):
-    section = _TEMPLATES[study['template']](**parameters)
+    section = _factory(study)(**parameters)
     count = 2 if study['quantity'] == 'z_diff_forward' else 1
     if sum(not trace.ground for trace in section.traces) != count:
         raise ValueError(f'line source requires exactly {count} signal(s)')
