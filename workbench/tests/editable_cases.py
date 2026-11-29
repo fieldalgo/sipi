@@ -26,9 +26,10 @@ for name in ('microstrip', 'stripline', 'offset_stripline', 'coupled_microstrip'
 # a negative browser assertion can silently test a now-supported input.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'desktop'))
 from engine import TEMPLATES
-unsupported = TemplateSectionDocument('layered_broadside_stripline', dict(
-    width=.0005, gap=.0002, thickness=.000035, lower_height=.0003,
-    upper_height=.0004, lower_eps_r=3, gap_eps_r=4, upper_eps_r=5), schema='sipi.template-section/1')
+# layered_broadside_stripline gained a form; its asymmetric variant is registered without one.
+unsupported = TemplateSectionDocument('asymmetric_layered_broadside_stripline', dict(
+    lower_width=.0005, upper_width=.0004, gap=.0002, lower_thickness=.000035, upper_thickness=.000035,
+    lower_height=.0003, upper_height=.0004, lower_eps_r=3, gap_eps_r=4, upper_eps_r=5), schema='sipi.template-section/1')
 assert unsupported.template not in TEMPLATES, 'Choose a still-unsupported editable form fixture.'
 unsupported_project = SavedProject(SavedExecutionRequest(unsupported.dumps()),
     project_id='unsupported', design_id='a', title='Unsupported form', label='A')
