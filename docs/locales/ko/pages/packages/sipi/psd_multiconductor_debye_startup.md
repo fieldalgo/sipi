@@ -28,7 +28,7 @@ assert not np.any(r.polarization_voltage[:, :, 1])
 assert r.inputs['signals'] == 3
 ```
 
-입력은 명시한 실수·정확 대칭 N×N 행렬입니다. R[ohm/m]·G[S/m]와1–2개의
+입력은 명시한 실수·정확 대칭 N×N 행렬입니다. R[ohm/m]·G[S/m]와 1–4개(저장 문서 1–2개)의
 DeltaC[F/m]는 PSD이며 L[H/m]·C_inf[F/m]는 정규화 고유값 비율이1e-12보다
 큰 SPD여야 합니다. 양의 완화 주파수는 Hz이고 식은
 `C(f)=C_inf+sum(DeltaC/(1+j*f/fp))`입니다. 대칭 복구·음의 고유값 클리핑·

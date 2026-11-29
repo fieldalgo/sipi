@@ -29,7 +29,7 @@ assert r.inputs['signals'] == 3
 ```
 
 Inputs are explicit real exactly symmetric N×N matrices. R[ohm/m],G[S/m] and
-each of1–2 DeltaC[F/m] are PSD. L[H/m] and C_inf[F/m] must be SPD with
+each of 1–4 DeltaC[F/m] (saved documents keep 1–2) are PSD. L[H/m] and C_inf[F/m] must be SPD with
 normalized eigenvalue ratio above1e-12. Positive relaxation frequencies use Hz:
 `C(f)=C_inf+sum(DeltaC/(1+j*f/fp))`. There is no symmetry repair, negative
 eigenvalue clipping or rank threshold. Every negative computed normalized

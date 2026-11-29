@@ -2,7 +2,7 @@
 
 [English](../../../../../packages/sipi/multiconductor_debye_startup.md) | **한국어**
 
-`multiconductor_debye_rlgc_ladder_response`는 3·4신호, 양의 저항 종단,1·2개 Debye
+`multiconductor_debye_rlgc_ladder_response`는 3·4신호, 양의 저항 종단,1–4개(저장 문서와 capacitive·reactive·Norton·mixed 변형은 1·2개) Debye
 강도를 명시한 초기0 유한 회로를 전파합니다. [상수 다신호 회로](multiconductor_startup.md)에
 별도 API/결과형으로 분산 모델을 추가하며 기존 [2신호 Debye 계약](coupled_debye_startup.md)의
 허용 입력과 결과를 유지합니다.
