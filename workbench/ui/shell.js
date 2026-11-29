@@ -5,6 +5,7 @@ import {mountPairPreview, requestFromState, editableState} from './pair-preview.
 import {mountCatalog, stateFromReply} from './catalog.js';
 import {mountChannel, serialTransport, plot} from './channel.js';
 import {mountEye} from './eye.js';
+import {mountPower} from './power.js';
 import {mountTdr} from './tdr.js';
 import {formatSeconds} from './cost.js';
 import {startLanguage, t} from './i18n.js';
@@ -101,6 +102,11 @@ function mountChannelModule() {
   };
   eye = mountEye(eyeHolder, {transport: queue, cancel: () => session.cancel(), sources: channel.sources, plot, download});
   tdr = mountTdr(tdrHolder, {transport: queue, cancel: () => session.cancel(), sources: channel.sources, plot, download});
+  // Module 4: power delivery on one plane pair (sipi.pdn/1), on the same queue.
+  const powerHolder = Object.assign(document.createElement('div'), {className: 'channel catalog-main'});
+  const powerSection = document.querySelector('#routes > section[data-route="power"]');
+  powerSection.classList.remove('placeholder'); powerSection.removeAttribute('aria-labelledby'); powerSection.setAttribute('aria-label', 'Power delivery'); powerSection.replaceChildren(powerHolder);
+  mountPower(powerHolder, {transport: queue, cancel: () => session.cancel(), download});
 }
 async function mountImpedance() {
   const section = document.querySelector('#routes > section[data-route="impedance"]');
