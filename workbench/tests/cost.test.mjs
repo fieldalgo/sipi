@@ -1,0 +1,163 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {COST_TABLE} from '../ui/cost-table.js';
+import {MODEL, tierOf, tableRow, modelFor, estimate, requestEstimate, formatSeconds, MEASURED_FREQUENCIES} from '../ui/cost.js';
+import {costClass, handoffRequest, EngineSession, HandoffRequired} from '../ui/jobs.js';
+import {refinementAdvice, adviceText} from '../ui/search-advice.js';
+import {TEMPLATE_STARTERS, starter} from '../ui/catalog.js';
+
+const close = (a, b, tol = 1e-9) => assert.ok(Math.abs(a - b) <= tol * Math.max(1, Math.abs(b)), `${a} vs ${b}`);
+
+test('the embedded table keeps the measured tiers, ratios and row keys', () => {
+  assert.equal(COST_TABLE.schema, 'sipi.web-cost-table/1');
+  assert.deepEqual(COST_TABLE.tiers, {fast: 2, moderate: 15});
+  assert.deepEqual(COST_TABLE.ratio, {median: 1.81, max: 4.21});
+  for (const [key, row] of Object.entries(COST_TABLE.rows)) {
+    const [, operation] = key.split('|');
+    assert.ok(['analyze', 'lossy', 'search'].includes(operation), key);
+    assert.ok(['f', 'm', 'h'].includes(row[0]), key);
+    assert.equal(row.length, 6, key);
+  }
+});
+
+test('tiers: fast below 2 s, moderate below 15 s, heavy otherwise', () => {
+  assert.equal(tierOf(1.99), 'fast');
+  assert.equal(tierOf(2), 'moderate');
+  assert.equal(tierOf(14.9), 'moderate');
+  assert.equal(tierOf(15), 'heavy');
+});
+
+test('table rows are read by (template, operation)', () => {
+  const row = tableRow('microstrip', 'analyze');
+  assert.equal(row.tier, 'fast');
+  assert.equal(row.status, 'complete');
+  assert.ok(row.points > 0 && row.edge_size > 0);
+  assert.equal(tableRow('microstrip', 'no-such-operation'), null);
+  assert.equal(tableRow('no_such_template', 'analyze'), null);
+  const e = estimate({template: 'microstrip', operation: 'analyze'});
+  assert.equal(e.source, 'table');
+  assert.equal(e.estimated, false);
+  assert.equal(e.seconds, row.seconds);
+  assert.equal(estimate({template: 'asymmetric_coupled_coated_grounded_coplanar', operation: 'search'}).failed, true, 'a row measured with an error');
+});
+
+test('the mesh-point model: browser = 1.81 x native, heap = 145 MiB + per-point slope', () => {
+  // 20,000 points, analyze: 1.64 s x 2 native, x 1.81 in the browser.
+  const a = modelFor('analyze', 2e4);
+  close(a.seconds, 1.81 * 1.64 * 2);
+  close(a.upper, a.seconds * 4.21 / 1.81);
+  close(a.heap_mib, 145 + 5.3 * 20);
+  const l = modelFor('lossy', 1e4);
+  close(l.seconds, 1.81 * 3.86);
+  close(l.heap_mib, 145 + 9.3 * 10);
+  // Under 1 s: the fixed cost of about 1 s is added.
+  const s = modelFor('analyze', 1000);
+  close(s.seconds, 1.81 * 0.164 + 1);
+  // A width search: 8-12 evaluations plus a refinement of about 5 solves.
+  close(modelFor('search', 1e4).seconds, 1.81 * 1.64 * MODEL.search_solves);
+  assert.equal(MODEL.search_solves, 15);
+});
+
+test('an edited mesh edge is estimated from N x (default edge / new edge) and marked as an estimate', () => {
+  const row = tableRow('microstrip', 'analyze');
+  const e = estimate({template: 'microstrip', operation: 'analyze', mesh: {edge_size: row.edge_size / 4}});
+  assert.equal(e.source, 'model');
+  assert.equal(e.estimated, true);
+  assert.equal(e.points, Math.round(row.points * 4));
+  close(e.seconds, modelFor('analyze', e.points).seconds);
+  // The default edge reads the measured row.
+  assert.equal(estimate({template: 'microstrip', operation: 'analyze', mesh: {edge_size: row.edge_size}}).source, 'table');
+});
+
+test('a lossy line at another frequency count is scaled linearly and marked as an estimate', () => {
+  const base = estimate({template: 'microstrip', operation: 'lossy'});
+  assert.equal(estimate({template: 'microstrip', operation: 'lossy', frequencies: MEASURED_FREQUENCIES}).estimated, false);
+  const e = estimate({template: 'microstrip', operation: 'lossy', frequencies: 44});
+  close(e.seconds, base.seconds * 4);
+  close(e.upper, base.upper * 4);
+  assert.equal(e.estimated, true);
+  assert.equal(e.tier, tierOf(e.seconds));
+});
+
+test('requests: analyze and catalog-analyze use the analyze row, a design the search row, a hint wins', () => {
+  assert.equal(requestEstimate({action: 'analyze', template: 'microstrip'}).seconds, tableRow('microstrip', 'analyze').seconds);
+  assert.equal(requestEstimate({action: 'catalog-analyze', template: 'microstrip'}).seconds, tableRow('microstrip', 'analyze').seconds);
+  assert.equal(requestEstimate({action: 'design', template: 'microstrip'}).seconds, tableRow('microstrip', 'search').seconds);
+  assert.equal(requestEstimate({action: 'saved-analyze', text: '{}', _cost: {template: 'microstrip', operation: 'lossy'}}).seconds,
+    tableRow('microstrip', 'lossy').seconds);
+  assert.equal(requestEstimate({action: 'saved-analyze', text: '{}'}), null);
+  assert.equal(requestEstimate({action: 'analyze', template: 'no_such_template'}), null);
+  assert.equal(requestEstimate(null), null);
+});
+
+test('cost classes follow the table: a heavy template analysis is heavy, a fast one stays light', () => {
+  assert.equal(costClass({action: 'catalog-analyze', template: 'asymmetric_coupled_coated_grounded_coplanar'}), 'heavy');
+  assert.equal(costClass({action: 'analyze', template: 'asymmetric_coupled_coated_grounded_coplanar'}), 'heavy');
+  assert.equal(costClass({action: 'catalog-analyze', template: 'microstrip'}), 'light');
+  assert.equal(costClass({action: 'saved-analyze', text: '{}', _cost: {template: 'asymmetric_coupled_coated_grounded_coplanar', operation: 'lossy'}}), 'heavy');
+  // An edited, much finer mesh turns a fast template heavy.
+  const edge = tableRow('microstrip', 'analyze').edge_size;
+  assert.equal(costClass({action: 'catalog-analyze', template: 'microstrip', mesh: {edge_size: edge / 20}}), 'heavy');
+});
+
+test('hand-off: an analysis saves its template document and the cost hint is dropped', () => {
+  const input = {action: 'catalog-analyze', template: 'microstrip', parameters: {}, _cost: {template: 'microstrip', operation: 'analyze'}};
+  assert.deepEqual(handoffRequest(input), {action: 'catalog-document', template: 'microstrip', parameters: {}});
+  assert.equal(handoffRequest({action: 'analyze', template: 'microstrip'}).action, 'template-document');
+});
+
+test('the session strips the cost hint, reports the expected time and refuses heavy work on a constrained device', async () => {
+  const seen = [], states = [];
+  const transport = {run: async request => { seen.push(request); return {ok: true}; }, cancel() {}, close() {}};
+  const session = new EngineSession(transport, {runtime: 'local', onState: s => states.push(s)});
+  await session.run({action: 'saved-analyze', text: '{}', _cost: {template: 'microstrip', operation: 'lossy'}});
+  assert.deepEqual(seen[0], {action: 'saved-analyze', text: '{}'});
+  assert.equal(states.find(s => s.phase === 'calculating').expected.seconds, tableRow('microstrip', 'lossy').seconds);
+
+  const phone = new EngineSession(transport, {runtime: 'browser', constrained: true, onState: s => states.push(s)});
+  await assert.rejects(phone.run({action: 'catalog-analyze', template: 'asymmetric_coupled_coated_grounded_coplanar'}), HandoffRequired);
+  assert.equal(phone.state.expected.tier, 'heavy');
+  assert.equal(seen.length, 1, 'nothing reached the engine');
+});
+
+test('seconds are shown with one decimal below 10 s', () => {
+  assert.equal(formatSeconds(0.84), '0.8');
+  assert.equal(formatSeconds(9.96), '10.0');
+  assert.equal(formatSeconds(22.4), '22');
+});
+
+test('refinement advice: shift between the meshes and the tolerance that would accept the width', () => {
+  const history = [
+    {parameter: 1e-4, impedance: 108, stage: 'search'},
+    {parameter: 6e-4, impedance: 91, stage: 'search'},
+    {parameter: 2.67e-4, impedance: 100.03, stage: 'search'},
+    {parameter: 2.67e-4, impedance: 100.24, stage: 'refinement'},
+  ];
+  const a = refinementAdvice(history, 100);
+  close(a.shift_ohm, 0.21, 1e-9);
+  close(a.residual_ohm, 0.03, 1e-9);
+  close(a.needed_ohm, 0.24, 1e-9);
+  close(a.miss_ohm, 0.24, 1e-9);
+  assert.equal(a.same_width, true);
+  const text = adviceText(a);
+  assert.match(text, /Refinement shift 0\.210 Ω at 0\.2670 mm/);
+  assert.match(text, /search residual 0\.030 Ω/);
+  assert.match(text, /≈ 0\.24 Ω/);
+  assert.match(text, /not changed here/);
+  // A negative shift uses its magnitude.
+  const b = refinementAdvice([{parameter: 1, impedance: 50.02, stage: 'search'}, {parameter: 1, impedance: 49.8, stage: 'refinement'}], 50);
+  close(b.needed_ohm, 0.02 + 0.22, 1e-9);
+  assert.equal(adviceText(b, 'number').includes('at 1.000 ('), true);
+  // No refinement row, no search row, or no target: no advice.
+  assert.equal(refinementAdvice(history.slice(0, 3), 100), null);
+  assert.equal(refinementAdvice([history[3]], 100), null);
+  assert.equal(refinementAdvice(history, NaN), null);
+  assert.equal(refinementAdvice(undefined, 100), null);
+});
+
+test('catalog starting values: the cutout reference microstrip has its own plane and cutout values', () => {
+  assert.deepEqual(TEMPLATE_STARTERS.cutout_reference_microstrip, {cutout_width: '0.6', plane_width: '1', plane_thickness: '0.018'});
+  for (const [name, value] of Object.entries(TEMPLATE_STARTERS.cutout_reference_microstrip))
+    assert.equal(starter({name, kind: 'length'}, 'cutout_reference_microstrip'), value, name);
+  assert.notEqual(starter({name: 'plane_width', kind: 'length'}, 'microstrip'), '1', 'other templates keep the general starters');
+});
