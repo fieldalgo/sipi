@@ -108,6 +108,28 @@ def test_cancellation_reaps_process_and_allows_another_job(server):
     assert finish(server)['status'] == 'complete'
 
 
+def post_raw(server, body):
+    conn = http.client.HTTPConnection('127.0.0.1', server.server_port, timeout=10)
+    conn.request('POST', '/api/job', body.encode('utf-8'), {
+        'Content-Type': 'application/json', 'Authorization': 'Bearer ' + server.token})
+    response = conn.getresponse()
+    value = json.loads(response.read())
+    conn.close()
+    return response.status, value
+
+
+@pytest.mark.parametrize('body,message', [
+    ('{"x":' + '[' * 100000 + ']' * 100000 + '}', 'nesting is too deep'),
+    ('{"x":' + '[' * 40 + ']' * 40 + '}', 'directly nested arrays'),
+    ('{"x":' + '{"a":' * 70 + '1' + '}' * 70 + '}', 'nests deeper than 64'),
+    ('{"x":"\\ud800"}', 'unpaired surrogates'),
+], ids=['parser-recursion', 'array-dimensions', 'object-depth', 'unpaired-surrogate'])
+def test_request_body_nesting_and_unicode_are_bad_requests(server, body, message):
+    status, value = post_raw(server, body)
+    assert status == 400 and message in value['message'], value
+    assert call(server, 'GET', '/api/job') == (200, {'status': 'idle'})
+
+
 def test_import_rejects_duplicate_keys_and_nonfinite_values():
     for raw in ('{"schema":1,"schema":2}', '{"schema":NaN}'):
         with pytest.raises(ValueError):

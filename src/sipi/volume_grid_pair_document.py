@@ -3,6 +3,7 @@
 """Strict saved inputs for bounded finite-thickness trace and ground-grid volumes."""
 import json
 import numpy as np
+from ._validation import _json_loads
 from .capacitance3d import Capacitance3D
 from .document import _keys, _unique_object
 from .sampling import _copy, _integer
@@ -54,7 +55,7 @@ class VolumeGridPairCapacitanceDocument:
     def loads(cls, text):
         def reject(value):
             raise ValueError(f'nonfinite JSON number: {value}')
-        return cls.from_dict(json.loads(text, object_pairs_hook=_unique_object, parse_constant=reject))
+        return cls.from_dict(_json_loads(text, object_pairs_hook=_unique_object, parse_constant=reject))
 
     def dumps(self):
         return json.dumps(self._data, sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False)

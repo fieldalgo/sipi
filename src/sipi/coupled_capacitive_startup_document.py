@@ -5,6 +5,7 @@ import json
 
 import numpy as np
 
+from ._validation import _json_loads
 from .document import _keys, _unique_object
 from .sampling import _copy, _integer
 from .coupled_capacitive_startup import CapacitiveRLGCLadderResponse, coupled_capacitive_ladder_response
@@ -54,7 +55,7 @@ class CapacitiveRLGCLadderDocument:
     def loads(cls, text):
         def reject(value):
             raise ValueError(f'nonfinite JSON number: {value}')
-        return cls.from_dict(json.loads(text, object_pairs_hook=_unique_object, parse_constant=reject))
+        return cls.from_dict(_json_loads(text, object_pairs_hook=_unique_object, parse_constant=reject))
 
     def dumps(self):
         return json.dumps(self._data, sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False)

@@ -14,6 +14,7 @@ from dataclasses import dataclass
 import numpy as np
 from galerkin import Mesh
 
+from ._validation import _json_loads
 from .conductor_diffusion import ConductorDiffusion, _indices, _snapshot
 from .conductor_mesh import MeshedConductors, mesh_conductor_section, _metal_cores
 from .dielectric import ConstantDielectric, dielectric_from_dict, dielectric_to_dict
@@ -283,7 +284,7 @@ class VolumeLineDocument:
     def loads(cls,text):
         def reject(value):
             raise ValueError(f'nonfinite JSON number: {value}')
-        return cls.from_dict(json.loads(text,object_pairs_hook=_unique_object,parse_constant=reject))
+        return cls.from_dict(_json_loads(text,object_pairs_hook=_unique_object,parse_constant=reject))
 
     def dumps(self):
         return json.dumps(self._data,sort_keys=True,indent=2,ensure_ascii=False,allow_nan=False)

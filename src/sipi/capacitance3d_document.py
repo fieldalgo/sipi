@@ -9,6 +9,7 @@ from numbers import Real
 
 from galerkin.mesh3d import Mesh3D
 
+from ._validation import _json_loads
 from .capacitance3d import _prepare_inputs, extract_capacitance_3d
 from .document import _unique_object
 
@@ -97,7 +98,7 @@ class Capacitance3DDocument:
             raise ValueError(f'nonfinite JSON number: {value}')
         def number(value):
             return _real(float(value))
-        return cls.from_dict(json.loads(text, object_pairs_hook=_unique_object,
+        return cls.from_dict(_json_loads(text, object_pairs_hook=_unique_object,
                                         parse_constant=reject, parse_float=number))
 
     def dumps(self):

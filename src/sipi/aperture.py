@@ -12,6 +12,7 @@ import numpy as np
 from galerkin import Mesh
 from galerkin.mesh import annulus_mesh
 
+from ._validation import _json_loads
 from .document import _keys, _number, _unique_object
 from .quasistatic import capacitance_matrix
 
@@ -150,7 +151,7 @@ class ApertureDocument:
     def loads(cls, text):
         def reject(value):
             raise ValueError(f'nonfinite JSON number: {value}')
-        return cls.from_dict(json.loads(text, object_pairs_hook=_unique_object, parse_constant=reject))
+        return cls.from_dict(_json_loads(text, object_pairs_hook=_unique_object, parse_constant=reject))
 
     def dumps(self):
         return json.dumps(self._data, sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False)
