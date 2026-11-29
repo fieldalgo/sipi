@@ -1,5 +1,7 @@
 # 선로 연결·알려진 fixture 제거의 저장
 
+[English](../../../../../packages/sipi/saved_fixtures.md)
+
 명시적인 `sipi.network-transforms/2`는 [네트워크 변환](network_document.md)에
 저장형 cascade·deembed를 추가합니다. 기존 [연결 API](connection.md)와 수치
 관문을 그대로 사용합니다. 기본값인 버전 1은 옛 정규 입력을 유지하고 새 연산을
@@ -79,5 +81,3 @@ CircuitDocument는 기존 network-transform kind로 v2를 받습니다. 소스/�
 등장당 한 번 추출하고 진단을 보존합니다. 중간 메타데이터·옛 JSON byte 호환·
 스냅샷·전송 0 실패도 검사합니다. 기하 정확도·메시/외곽 수렴은 해당 구성 요소의
 책임입니다. 새 물리 모델·실측 정확도·의존성·플랫폼 지원을 추가하지 않습니다.
-
-[English](../../../../../packages/sipi/saved_fixtures.md)

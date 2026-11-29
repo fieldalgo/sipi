@@ -1,5 +1,7 @@
 # Full-matrix forward-wave propagation
 
+[한국어](../../locales/ko/pages/packages/sipi/characteristic.md)
+
 [Differential/common coordinates](mixed_characteristic.md) retain the full coupling matrix for a pair.
 [Distinct tracked modes](modes.md) add an opt-in power-normalized basis and per-mode loss contributions.
 

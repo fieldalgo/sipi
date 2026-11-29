@@ -1,5 +1,7 @@
 # Periodic Thevenin sources and finite terminations
 
+[한국어](../../locales/ko/pages/packages/sipi/periodic_termination.md)
+
 [Periodic Norton sources](periodic_norton.md) provide a separate current-source, shunt-admittance and open-terminal path.
 
 [Saved circuits and common execution](periodic_circuit.md) preserve sources, loads and diagnostics together.

@@ -1,5 +1,7 @@
 # 모서리 해상도를 지정한 기하·재료 표본
 
+[English](../../../../../packages/sipi/corner_study.md)
+
 `CornerImpedanceStudyDocument`는 기존 임피던스 공차 계산에 고정된
 모서리 목표 크기를 적용합니다. 엄격한 `sipi.corner-impedance-study/1`
 객체의 키는 `schema`, `study`, `corner_size`입니다. 내포된 공차 문서의
@@ -44,5 +46,3 @@ assert CornerImpedanceStudyDocument.loads(saved.dumps()).dumps() == saved.dumps(
 역수에 비례하는 관계를 검증합니다. 기존 공차 회귀 결과도 보존합니다.
 이는 손실 정확도나 모든 표본·템플릿의 수렴을 인증하지 않습니다. 전체
 분해능을 비교할 때는 모서리·edge·far·grade 제어를 함께 세분하세요.
-
-[English](../../../../../packages/sipi/corner_study.md)

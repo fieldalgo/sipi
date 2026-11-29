@@ -1,5 +1,7 @@
 # Reproducible frequency-dependent line models
 
+[한국어](../../locales/ko/pages/packages/sipi/line_model.md)
+
 [Mesh and outer-domain assessment](line_resolution.md) reports finite agreement for explicitly selected quantities and retains failed evaluations.
 
 [Lossy scalar goals](line_goal.md) target Re(Zc) or attenuation with a separate refinement check.
@@ -9,8 +11,6 @@
 [Saved reference-surface lines](reference_line.md) extend the shared extraction with line/5.
 
 [Saved signal-face lines](face_line.md) use transmission-line/4 with strict face assignments and one shared mesh/C0.
-
-**English** | [한국어](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/line_model.md)
 
 [Geometry JSON](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/design.md) · [Dielectrics](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/dielectrics.md) ·
 [Conductor loss](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/conductor.md) · [Networks](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/network.md)

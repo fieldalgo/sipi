@@ -1,5 +1,7 @@
 # Saved network transformations
 
+[한국어](../../locales/ko/pages/packages/sipi/network_document.md)
+
 Explicit [version 2](saved_fixtures.md) also saves cascade and known-fixture removal.
 Version 1 below remains the constructor default and keeps its canonical inputs.
 
@@ -86,5 +88,4 @@ networks are bit-identical to the line alone. Versions 1 and 2 are unchanged
 and refuse both; `sipi.circuit/2` admits a version-3 transformation and
 `sipi.circuit/1` refuses it.
 
-[Port reduction](port_reduction.md) · [Reference changes](network.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/network_document.md)
+[Port reduction](port_reduction.md) · [Reference changes](network.md)

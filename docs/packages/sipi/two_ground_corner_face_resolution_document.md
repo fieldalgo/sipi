@@ -1,5 +1,7 @@
 # Saved finite corner-line comparisons
 
+[한국어](../../locales/ko/pages/packages/sipi/two_ground_corner_face_resolution_document.md)
+
 `TwoGroundCornerFaceResolutionDocument` in
 `sipi.two_ground_corner_face_resolution_document` stores
 `sipi.two-ground-corner-face-resolution/1`. It wraps the explicit

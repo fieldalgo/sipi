@@ -1,5 +1,7 @@
 # Explicit boundary-panel conductor loss
 
+[한국어](../../locales/ko/pages/packages/sipi/panel_conductor.md)
+
 This explicit path uses the shared public `galerkin.panel_electrostatics`
 solver (`solve_grounded_rectangle`) for vacuum perfect-conductor currents. It
 does not change the existing finite-element surface-current APIs or select a

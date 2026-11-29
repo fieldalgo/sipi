@@ -1,5 +1,7 @@
 # 모서리 해상도를 명시한 FEM 계산량 표본
 
+[English](../../../../../packages/sipi/corner_fem_study.md)
+
 `CornerFEMShapeLineQuantityStudyDocument`의 스키마는
 `sipi.corner-fem-shape-line-quantity-study/1`이며 키는 `schema`, `study`,
 `corner_size`입니다. 내포된 [기존 FEM 공차 문서](fem_shape_study.md)의
@@ -54,5 +56,3 @@ assert normalize_saved(saved.dumps()) == saved.dumps()
 모든 표본의 메시·외곽 수렴, 작은 상호 손실 정확도, 연속 매개변수 범위나
 새로운 플랫폼을 인증하지 않습니다. 기존 공차 스키마는 내부 source mesh의
 corner 키를 계속 거부합니다.
-
-[English](../../../../../packages/sipi/corner_fem_study.md)

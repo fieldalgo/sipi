@@ -1,5 +1,7 @@
 # 평면 코팅층의 비대칭 코플래너 쌍
 
+[English](../../../../../packages/sipi/asymmetric_coated_coplanar.md)
+
 `asymmetric_coupled_coated_grounded_coplanar`는 바닥 접지 평면 위에 서로 다른
 신호 두 개와 유한 직사각형 접지 두 개를 놓습니다. 모든 금속 바닥은
 `substrate_height`에 있습니다. 전폭 평면 코팅도 여기서 시작하며

@@ -1,5 +1,7 @@
 # Real-reference startup port waves
 
+[한국어](../../locales/ko/pages/packages/sipi/startup_waves.md)
+
 `startup_port_waves(response, z_ref=...)` converts existing startup terminal V/I
 samples to incident/reflected real power waves. It accepts `LosslessLineResponse`
 and `RLGCLadderResponse`, including coupled, mixed, capacitive and reactive
@@ -82,8 +84,7 @@ zero/nonuniform/single samples, copies, strict inputs and finite/cancellation
 failures. This diagnostic does not certify source convergence, line accuracy,
 general TDR/eye/BER or browser/Windows integration.
 
-[Lossless startup](startup.md) · [Reactive startup](coupled_reactive_startup.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/startup_waves.md)
+[Lossless startup](startup.md) · [Reactive startup](coupled_reactive_startup.md)
 
 [Saved startup port waves](startup_waves_document.md)
 

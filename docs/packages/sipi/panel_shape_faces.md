@@ -1,5 +1,7 @@
 # Straight-face shape-current energies
 
+[한국어](../../locales/ko/pages/packages/sipi/panel_shape_faces.md)
+
 `panel_shape_face_current_factors` explicitly computes the integral of Ki*Kj
 on each straight conductor face. It supports one to four finite rectangular
 or tapered `Trace` objects, including grounded traces, over a grounded bottom

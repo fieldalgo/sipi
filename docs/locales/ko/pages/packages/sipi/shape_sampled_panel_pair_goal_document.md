@@ -1,5 +1,7 @@
 # 유한 주파수 형상전류 쌍 목표 저장
 
+[English](../../../../../packages/sipi/shape_sampled_panel_pair_goal_document.md)
+
 `ShapeSampledPanelForwardPairDesignDocument`는
 [유한 주파수 형상전류 역산](shape_sampled_panel_pair_goal.md)을
 `sipi.shape-sampled-panel-forward-pair-design/1`로 명시적으로 저장합니다.

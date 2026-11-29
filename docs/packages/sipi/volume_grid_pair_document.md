@@ -1,6 +1,6 @@
 # Saved paired trace and ground-grid volume inputs
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/volume_grid_pair_document.md)
+[한국어](../../locales/ko/pages/packages/sipi/volume_grid_pair_document.md)
 
 `VolumeGridPairCapacitanceDocument` stores all nineteen inputs of the
 [finite trace and ground-grid cell](volume_grid_pair.md) in

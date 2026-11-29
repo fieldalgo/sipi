@@ -1,6 +1,6 @@
 # 다신호 PSD Debye 시작 응답
 
-[English](../../../../../packages/sipi/psd_multiconductor_debye_startup.md) | **한국어**
+[English](../../../../../packages/sipi/psd_multiconductor_debye_startup.md)
 
 `psd_multiconductor_debye_rlgc_ladder_response`는3·4신호 영 초기 상태
 유한 회로의 별도 `PSDMulticonductorDebyeRLGCLadderResponse`를 반환합니다.

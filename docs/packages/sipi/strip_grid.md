@@ -1,6 +1,6 @@
 # Bounded thin trace above a square ground grid
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/strip_grid.md)
+[한국어](../../locales/ko/pages/packages/sipi/strip_grid.md)
 
 `strip_grid_cell` prepares a conforming tetrahedral cell and
 `extract_strip_grid_capacitance` solves its **total static C in farads** using

@@ -1,5 +1,7 @@
 # Windows 단일 EXE 후보의 계산 기록
 
+[English](FROZEN_RECORDING.md)
+
 후보의 컴파일된 host는 `saved-record`를 풀린 번들 전용 provider로 연결한다.
 [설치본·브라우저 host](RECORDING.ko.md)와 같은 입력·receipt·기록·프로젝트 계약을
 사용한다. 클라이언트 JSON에서 runtime 경로, 배포물 선언, provider를 지정할 수 없다.
@@ -52,5 +54,3 @@ spawn 계산 worker에서 기록을 두 번 실행하여 같은 요청/receipt�
 검토된 패키징/runtime 버전과 고지는 유지한다. 이 기능은 별도의 native/static
 재배포, Windows 10/11 대화형 실행, 망 차단, 서명 관문을 해소하지 않는다.
 EXE에 브라우저 엔진을 추가하지 않는다.
-
-[English](FROZEN_RECORDING.md)

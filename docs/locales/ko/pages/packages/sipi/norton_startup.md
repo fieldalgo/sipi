@@ -1,5 +1,7 @@
 # 수동 리액티브 부하의 전류 구동 결합 시작 응답
 
+[English](../../../../../packages/sipi/norton_startup.md)
+
 `coupled_norton_reactive_ladder_response`는 상수 수동 두 신호 RLGC 선로와 기존 병렬
 커패시터/직렬RL/병렬저항 부하를 명시적 Norton 전류원 두 개로 구동합니다. 전류 단위와
 병렬 소스 손실 이름을 가진 별도 `NortonReactiveRLGCLadderResponse`를 반환합니다.
@@ -97,7 +99,6 @@ rtol1e-10/atol1e-12 DC 기준을 만족합니다. 가장 느린 감쇠 시간은
 불변식·복사·엄격 입력도 검사합니다. 혼합V/I 소스 종류·초기 에너지·일반TDR/eye/BER·
 실측 정확도·브라우저/Windows 동등성·최신head 전체 검증을 추정하지 않습니다.
 
-[전압 구동 리액티브 시작 응답](coupled_reactive_startup.md) ·
-[English](../../../../../packages/sipi/norton_startup.md)
+[전압 구동 리액티브 시작 응답](coupled_reactive_startup.md)
 
 [전압원·전류원 혼합 시작 응답](mixed_startup.md)

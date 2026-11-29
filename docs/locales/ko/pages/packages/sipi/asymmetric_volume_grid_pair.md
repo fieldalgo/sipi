@@ -1,6 +1,6 @@
 # 접지 격자 체적 위의 서로 다른 폭의 유한 두께 쌍 신호선
 
-[English](../../../../../packages/sipi/asymmetric_volume_grid_pair.md) | **한국어**
+[English](../../../../../packages/sipi/asymmetric_volume_grid_pair.md)
 
 `asymmetric_volume_grid_pair_cell`과 `extract_asymmetric_volume_grid_pair_capacitance`는 폭을 각각 지정하는
 직사각형 PEC 신호선 두 개와 사각 PEC 접지 격자의 두께를 명시하여 준비·계산합니다.

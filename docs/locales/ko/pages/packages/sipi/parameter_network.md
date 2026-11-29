@@ -1,6 +1,6 @@
 # 물리 임피던스·어드미턴스 표본
 
-[English](../../../../../packages/sipi/parameter_network.md) | **한국어**
+[English](../../../../../packages/sipi/parameter_network.md)
 
 `impedance_network(frequency, impedance, *, z_ref, names=None)`와
 `admittance_network(frequency, admittance, *, z_ref, names=None)`는 명시한

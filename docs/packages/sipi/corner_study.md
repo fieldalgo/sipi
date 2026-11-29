@@ -1,5 +1,7 @@
 # Corner-controlled geometry and material samples
 
+[한국어](../../locales/ko/pages/packages/sipi/corner_study.md)
+
 `CornerImpedanceStudyDocument` applies a fixed explicit corner target to an
 existing impedance study. Its strict `sipi.corner-impedance-study/1` object
 has `schema`, `study` and `corner_size` keys. The nested study retains versions
@@ -45,5 +47,3 @@ the analytic inverse-square-root impedance relation while reusing a mesh.
 Original studies retain their regression results. These checks do not establish
 loss accuracy or convergence of every sample or template. Refine the corner,
 edge, far and grade controls together when comparing full resolution levels.
-
-[한국어](../../locales/ko/pages/packages/sipi/corner_study.md)

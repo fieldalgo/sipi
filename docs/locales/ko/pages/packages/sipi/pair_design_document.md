@@ -1,5 +1,7 @@
 # 두 변수 임피던스 목표 저장
 
+[English](../../../../../packages/sipi/pair_design_document.md)
+
 `PairImpedanceDesignDocument`는 기하 변수·고정 재료를 `sipi.pair-impedance-design/1`로
 저장하며 [버전 2](pair_material_document.md)는 명시적인 재료 숫자 필드 연결을 추가합니다.
 이름 있는 템플릿 변수를 [두 목표 API](pair_design.md)에 연결하며 callable이나
@@ -76,5 +78,4 @@ transport adapter는 파일·네트워크·프로세스 작업이나 앱 배포�
 160패널 Green 계산도 같은 목표를 만족해야 합니다. 먼 초기점 탐색·메시·외곽 검사는
 기초 API 시험이 담당합니다. 실측 기판·전역 최적화·브라우저·Windows 수락은 아닙니다.
 
-[공통 실행](execution.md) · [두 목표 API](pair_design.md) ·
-[English](../../../../../packages/sipi/pair_design_document.md)
+[공통 실행](execution.md) · [두 목표 API](pair_design.md)

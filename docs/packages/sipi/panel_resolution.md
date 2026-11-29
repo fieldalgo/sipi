@@ -1,5 +1,7 @@
 # Elementwise panel-line resolution checks
 
+[한국어](../../locales/ko/pages/packages/sipi/panel_resolution.md)
+
 [Saved requests](panel_resolution_document.md) preserve the same separate-axis results through common execution.
 
 `assess_panel_line_resolution` compares a panel line along three separate
@@ -71,5 +73,3 @@ infinite-domain limit. It does not infer tolerances, expand the physical
 domain, fit materials or certify measured accuracy. The documented
 [small mutual resistance observation](layered_panel_line.md) is why a
 whole-matrix change alone is insufficient for every application.
-
-[한국어](../../locales/ko/pages/packages/sipi/panel_resolution.md)

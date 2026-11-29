@@ -1,5 +1,7 @@
 # Explicit corner resolution for FEM shape lines
 
+[한국어](../../locales/ko/pages/packages/sipi/corner_fem_line.md)
+
 `CornerFEMShapeTransmissionLineDocument` retains an original FEM shape line
 and a separate corner target in metres. Its strict JSON schema is
 `sipi.corner-fem-shape-transmission-line/1`, with exactly `schema`, `line` and
@@ -55,5 +57,3 @@ metal-transfer composition and four-port propagation. A finite-mesh current
 consistency check does not establish mesh or outer-domain convergence. In
 particular, weak mutual resistance needs its own entrywise convergence check;
 this mesh-control API does not certify conductor-loss accuracy or new platforms.
-
-[한국어](../../locales/ko/pages/packages/sipi/corner_fem_line.md)

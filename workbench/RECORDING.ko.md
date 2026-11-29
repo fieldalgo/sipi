@@ -1,5 +1,7 @@
 # 설치 native workbench의 계산 기록 생성
 
+[English](RECORDING.md)
+
 `saved-record`는 저장 입력 원문 `text`와 선택 사항인 완전한 `controls`를 받는다.
 [saved-receipt](RECEIPTS.ko.md)와 같이 입력 200 KiB, compact 인코딩 요청
 256 KiB, 평가 최대 128회를 적용한다. 호출자가 준 실행 ID·배포물 선언·기타 옵션은
@@ -70,8 +72,6 @@ current = SavedProject.loads(updated['project_text']).current_record('a')
 assert current.dumps() == result['record_text']
 assert current.receipt['execution']['status'] == 'complete'
 ```
-
-[English](RECORDING.md)
 
 ## 해상도 계산의 부분 실패 보존
 

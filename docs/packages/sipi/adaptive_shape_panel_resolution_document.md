@@ -1,5 +1,7 @@
 # Saved bounded shape-current refinement plans
 
+[한국어](../../locales/ko/pages/packages/sipi/adaptive_shape_panel_resolution_document.md)
+
 `AdaptiveShapePanelResolutionDocument` saves the
 [explicit adaptive shape-current plan](adaptive_shape_panel_resolution.md) as
 `sipi.adaptive-shape-panel-resolution/1`. The six required keys are `schema`,

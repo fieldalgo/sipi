@@ -1,5 +1,7 @@
 # Recorded execution in the Windows onefile candidate
 
+[한국어](FROZEN_RECORDING.ko.md)
+
 The candidate's compiled host routes `saved-record` to an unpacked-bundle
 provider. It shares the input, receipt, record and project contracts with the
 [installed and browser hosts](RECORDING.md). Client JSON cannot supply a runtime
@@ -58,5 +60,3 @@ accepted on Windows only after those checks pass for its exact commit and EXE.
 The build retains the reviewed packaging/runtime pins and notices. This feature
 does not resolve the separate native/static redistribution, interactive Windows
 10/11, isolated-network or signing gates. No browser engine is added to the EXE.
-
-[한국어](FROZEN_RECORDING.ko.md)

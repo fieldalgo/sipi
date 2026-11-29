@@ -1,5 +1,7 @@
 # Saved fixed-potential guard finite-resolution assessments
 
+[한국어](../../locales/ko/pages/packages/sipi/two_ground_harmonic_guard_corner_face_resolution_document.md)
+
 `TwoGroundHarmonicGuardCornerFaceResolutionDocument` from
 `sipi.two_ground_harmonic_guard_corner_face_resolution_document` stores
 an explicit [finite-resolution assessment](two_ground_harmonic_guard_corner_face_resolution.md).
@@ -32,5 +34,3 @@ exactly. The physical example retains the registered 1% relative and zero
 absolute criteria; they are finite agreement criteria, not measurement or
 universal accuracy certification. This schema does not add a target search, tolerance study, floating-guard
 model, UI parity or another-platform qualification.
-
-[한국어](../../locales/ko/pages/packages/sipi/two_ground_harmonic_guard_corner_face_resolution_document.md)

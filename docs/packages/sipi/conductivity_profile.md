@@ -1,5 +1,7 @@
 # Gaussian conductivity profile at an explicit exterior plane
 
+[한국어](../../locales/ko/pages/packages/sipi/conductivity_profile.md)
+
 [Saved profile inputs](conductivity_profile_document.md) preserve the exterior cutoff and apply pre-integration frequency budgets.
 
 `GaussianConductivityProfile` computes the 1D full-Maxwell surface impedance

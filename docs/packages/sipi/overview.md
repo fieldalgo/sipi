@@ -1,5 +1,7 @@
 # sipi — signal and power integrity of PCB cross-sections
 
+[한국어](../../locales/ko/pages/packages/sipi/overview.md)
+
 [Element energy extraction](element_energy.md) reduces cancellation in the P1 capacitance integral without changing the field solve.
 
 [Symmetric-pair modal projection](modal_projection.md) reduces intermediate rounding in even/odd parameters while preserving the symmetry checks.
@@ -48,8 +50,6 @@
 [Normal-thickness coating](conformal_coating.md) supports single/pair sections, saved studies and goals.
 
 [Transverse tensor electrostatics](tensor_electrostatics.md) is available through the mesh APIs.
-
-**English** | [한국어](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/overview.md)
 
 [Documentation home](https://github.com/fieldalgo/openphysics/blob/b8f7c0427b75362ed5e8298bc81682e7076abe4e/docs/README.md)
 

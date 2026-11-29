@@ -1,5 +1,7 @@
 # 기하·재료 쌍 임피던스 목표 저장
 
+[English](../../../../../packages/sipi/pair_material_document.md)
+
 `PairImpedanceDesignDocument`에 `material_variables`를 주면
 `sipi.pair-impedance-design/2`를 저장합니다. 이름 있는 재료 숫자 필드 연결로
 [쌍 재료 API](pair_material_design.md)를 재사용하며 함수나 실행 코드를 저장하지
@@ -73,5 +75,4 @@ pitch를 함께 사용할 수 있지만 유도되는 간격을 독립 변수로 
 먼 초기점 복원과 외곽 수렴은 기반 API의 별도 검증을 재사용합니다. 이전 reader는 버전 2를
 거부하며 앱 엔진을 자동 변경하지 않습니다. 일반 정확도·브라우저/Windows 수락을 뜻하지 않습니다.
 
-[쌍 목표 저장](pair_design_document.md) · [실행](execution.md) ·
-[English](../../../../../packages/sipi/pair_material_document.md)
+[쌍 목표 저장](pair_design_document.md) · [실행](execution.md)

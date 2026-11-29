@@ -1,5 +1,7 @@
 # 무손실 단일 선로 시작 응답
 
+[English](../../../../../packages/sipi/startup.md)
+
 [유한 수동 RLGC 회로](rlgc_startup.md)는 상수 손실을 포함한 명시적 회로 셀을 다룹니다.
 
 [입력 저장](startup_document.md)으로 엄격한 JSON 및 공통 실행에 연결할 수 있습니다.
@@ -97,7 +99,6 @@ record = response.to_dict()
 일반 TDR/eye/BER 해석은 범위 밖입니다. 실제 기판 기하·재료나 계측기 검증이
 아닙니다. 브라우저/Windows 지원에는 별도 연결 및 정확 빌드 검증이 필요합니다.
 
-[주기 응답](periodic.md) · [네트워크](network.md) ·
-[English](../../../../../packages/sipi/startup.md)
+[주기 응답](periodic.md) · [네트워크](network.md)
 
 [명시적 포트 파형 진단](startup_waves.md)

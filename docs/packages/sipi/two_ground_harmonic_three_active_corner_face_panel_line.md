@@ -1,5 +1,7 @@
 # Saved three-active harmonic corner face line
 
+[한국어](../../locales/ko/pages/packages/sipi/two_ground_harmonic_three_active_corner_face_panel_line.md)
+
 `TwoGroundHarmonicThreeActiveCornerFacePanelTransmissionLineDocument` from
 `sipi.two_ground_harmonic_three_active_corner_face_panel_line` uses the separate schema
 `sipi.two-ground-harmonic-three-active-corner-face-panel-transmission-line/1`. It connects
@@ -54,8 +56,6 @@ failures and actual saved/CLI/project replay. Current-field convergence and
 analytical/reference evidence remain those of the exact shared engine and
 adapter. This does not qualify fixed guards, arbitrary geometry, dielectric
 interface corner laws, physical coupons, browser execution or other platforms.
-
-[한국어](../../locales/ko/pages/packages/sipi/two_ground_harmonic_three_active_corner_face_panel_line.md)
 
 ## Finite-resolution comparisons
 

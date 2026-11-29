@@ -1,5 +1,7 @@
 # Symmetric-pair modal projection
 
+[한국어](../../locales/ko/pages/packages/sipi/modal_projection.md)
+
 `LineParameters.even_odd()` uses the real, lossless quasi-TEM matrices `C`,
 `C0` and `L`. For each matrix `M`, the even and odd projections are
 

@@ -1,5 +1,7 @@
 # Bounded thin-grid and broad-plate capacitance
 
+[한국어](../../locales/ko/pages/packages/sipi/grid_plate.md)
+
 `grid_plate_cell` prepares a conforming static reference cell without solving
 a field. `extract_grid_plate_capacitance` takes the same explicit inputs and
 returns total capacitance in **farads**, using the existing

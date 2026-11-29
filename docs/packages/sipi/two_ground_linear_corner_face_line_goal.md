@@ -1,5 +1,7 @@
 # Bounded linear corner-current line goals
 
+[한국어](../../locales/ko/pages/packages/sipi/two_ground_linear_corner_face_line_goal.md)
+
 `seek_two_ground_linear_corner_face_line_quantity` in
 `sipi.two_ground_linear_corner_face_line_goal` searches one positive geometry parameter
 using an explicit `TwoGroundLinearCornerFacePanelTransmissionLineDocument` factory.
@@ -40,8 +42,6 @@ for width 0.55..0.65 mm, using 32/64 current subdivisions, fixed 256 ground mode
 and degree24. Every returned field is checked against scalar `sqrt(Z/Y)` and
 `sqrt(Z*Y)` identities. These checks qualify only their stated cases and
 artifacts; they do not establish measured-foil or another-platform accuracy.
-
-[한국어](../../locales/ko/pages/packages/sipi/two_ground_linear_corner_face_line_goal.md)
 
 ## Reuse within one call
 

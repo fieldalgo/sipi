@@ -1,5 +1,7 @@
 # 코팅 패널 쌍 선로의 목표 임피던스
 
+[English](../../../../../packages/sipi/layered_panel_goal.md)
+
 기존 `seek_panel_forward_pair_impedances`의 factory는 버전 7 선로를 담은
 `PanelTransmissionLineDocument` 버전 2를 명시적으로 반환할 수 있습니다.
 두 기하 변수를 바꿀 때 각 경계의 벌크 금속과 순서 있는 평면 코팅은 고정합니다.

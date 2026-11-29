@@ -1,5 +1,7 @@
 # Element energy in electrostatic extraction
 
+[한국어](../../locales/ko/pages/packages/sipi/element_energy.md)
+
 `capacitance_matrix` uses the same galerkin P1 stiffness, Dirichlet solve,
 conductor order and material coefficients. It evaluates the resulting Maxwell
 capacitance through the equivalent element integral
@@ -29,5 +31,4 @@ search checks retain their original tolerances. These are bounded numerical
 checks, not a guarantee of identical arithmetic on every platform or of physical
 accuracy for an unconverged geometry.
 
-[Overview](overview.md) · [Tensor electrostatics](tensor_electrostatics.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/element_energy.md)
+[Overview](overview.md) · [Tensor electrostatics](tensor_electrostatics.md)

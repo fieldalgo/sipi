@@ -1,5 +1,7 @@
 # 분리 검증
 
+[English](migration-validation.md)
+
 기준은 fieldalgo/openphysics b8f7c0427b75362ed5e8298bc81682e7076abe4e입니다.
 수치 소스·시험·실행 예제 60파일은 provenance.json에 기록한 원본 SHA-256과 같습니다.
 전체 원본 커밋 이력은 상류에 유지하며 새 저장소는 출처를 기록한 스냅샷으로 시작합니다.

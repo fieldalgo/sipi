@@ -1,5 +1,7 @@
 # PSD 강도를 갖는 두 신호 Debye 시작 응답
 
+[English](../../../../../packages/sipi/psd_debye_startup.md)
+
 `psd_coupled_debye_rlgc_ladder_response`는 명시적 유한 회로에서 특이한
 양의 준정부호(PSD) 완화 강도를 받습니다. rank-one 강도는 한 전압 조합에만
 작용할 수 있습니다. 별도 API·응답 클래스이며 기존 [양의 정부호 API](coupled_debye_startup.md)와
@@ -86,8 +88,6 @@ rank-one·거의 특이한 행렬·null 전하, 스케일·순열, 엄격한 입
 파동 JSON hash도 그대로 유지합니다. 기존 NumPy/SciPy 및 시험 전용 scikit-rf
 버전·라이선스를 재사용하며 새 의존성은 없습니다. 기하·재료 추출, 일반 fitting,
 실측 정확도, 웹·Windows 연결을 검증한 것은 아닙니다.
-
-[English](../../../../../packages/sipi/psd_debye_startup.md)
 
 [별도 PSD 저장 입력](psd_debye_startup_document.md)은 특이 행렬과 원래 시간 표본을 보존합니다. 파동 저장은 별도입니다.
 

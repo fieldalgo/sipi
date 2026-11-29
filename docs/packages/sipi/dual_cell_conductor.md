@@ -1,5 +1,7 @@
 # Explicit dual-cell surface currents
 
+[한국어](../../locales/ko/pages/packages/sipi/dual_cell_conductor.md)
+
 `sipi.dual_cell_conductor` offers an opt-in boundary-current reconstruction
 from the existing shared P1 vacuum solve. Existing gradient APIs, saved line
 documents and their defaults retain their original calculation.
@@ -50,5 +52,3 @@ in maximum-entry norm, while a small mutual entry is about 15.45/m versus
 10/m. The total norm must not be interpreted as every entry's relative error.
 These observations do not establish universal convergence or native platform
 equivalence. The original gradient refinement failures remain separate.
-
-[한국어](../../locales/ko/pages/packages/sipi/dual_cell_conductor.md)

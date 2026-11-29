@@ -1,5 +1,7 @@
 # 선로 사이에 유전체 계면이 있는 broadside 쌍
 
+[English](../../../../../packages/sipi/split_gap_broadside.md)
+
 `split_gap_broadside_stripline`은 사다리꼴 도체 두 개와 평면 유전체 네 층을
 정의합니다. 모든 길이는 m입니다. `gap`은 마주 보는 금속면 사이의 수직 거리,
 `gap_lower_height`는 아래 금속 윗면부터 내부 유전체 계면까지의 거리이며
@@ -43,8 +45,6 @@ assert section.layers[1].thickness == .1e-3
 바꿉니다. gap 재료가 같은 극한은 별도 세분 메시의 기존 3층 단면과 0.5% 이내에서
 일치해야 합니다. 이 조건은 절대 물리 오차, 제조 데이터 보정이나 임의의 얇은
 층에 대한 정확도를 보장하지 않습니다.
-
-[English](../../../../../packages/sipi/split_gap_broadside.md)
 
 ## 계면 공차와 선폭 목표 저장
 

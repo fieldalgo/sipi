@@ -1,5 +1,7 @@
 # 실수 기준 임피던스의 시작 응답 포트 파형
 
+[English](../../../../../packages/sipi/startup_waves.md)
+
 `startup_port_waves(response, z_ref=...)`는 기존 시작 응답 단자 V/I 표본을 입사/반사
 실수 전력파로 변환합니다. `LosslessLineResponse`와 결합·혼합·용량성·RL 부하를 포함한
 `RLGCLadderResponse` 및 별도 `NortonReactiveRLGCLadderResponse`,
@@ -71,8 +73,7 @@ scope `explicit-real-reference-startup-port-waves`, basis `single-ended`의 유�
 엄격 입력·유한 척도/상쇄 실패를 검사합니다. 소스 수렴·선로 정확도·일반 TDR/eye/BER·
 브라우저/Windows 연결을 인증하는 진단은 아닙니다.
 
-[무손실 시작 응답](startup.md) · [RL 부하 시작 응답](coupled_reactive_startup.md) ·
-[English](../../../../../packages/sipi/startup_waves.md)
+[무손실 시작 응답](startup.md) · [RL 부하 시작 응답](coupled_reactive_startup.md)
 
 [시작 응답 포트 파형 저장](startup_waves_document.md)
 

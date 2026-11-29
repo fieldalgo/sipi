@@ -1,5 +1,7 @@
 # 단위를 보존하는 혼합 소스 시작 입력 저장
 
+[English](../../../../../packages/sipi/mixed_startup_document.md)
+
 `MixedSourceRLGCLadderDocument`는 [혼합 전압원/전류원 API](mixed_startup.md)를
 **sipi.mixed-rlgc-startup/1**로 저장합니다. 각 소스의 종류·파형 단위·직렬/병렬 저항
 의미를 보존하고 파싱은 회로 전파 없이 검증합니다. 이전 동종 소스 스키마를 바꾸지 않습니다.
@@ -83,5 +85,4 @@ assert np.all(response.source_shunt_resistor_loss == 0.)
 물리 해석/KCL/연속 선로 기준은 API와 같습니다. 명시 상수 유한 회로를 넘어 새 물리
 모델·실측 검증·브라우저/Windows 통합을 추가하지 않습니다.
 
-[혼합 소스 API](mixed_startup.md) · [공통 실행](execution.md) ·
-[English](../../../../../packages/sipi/mixed_startup_document.md)
+[혼합 소스 API](mixed_startup.md) · [공통 실행](execution.md)

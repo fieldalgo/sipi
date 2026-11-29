@@ -1,5 +1,7 @@
 # Explicit corner mesh targets
 
+[한국어](../../locales/ko/pages/packages/sipi/corner_mesh_control.md)
+
 `CrossSection.mesh`, `mesh_settings` and `analyze` accept an optional
 `corner_size` in metres. It must be a finite real value with
 `0 < corner_size <= edge_size`, using the resolved `edge_size` when that
@@ -48,5 +50,3 @@ capacitance scaling, separate finite mesh/outer comparisons and an independent
 quadratic finite-element capacitance calculation. Those finite observations
 do not certify absolute accuracy, surface-loss convergence, or all geometries.
 Small mutual loss terms require their own entrywise convergence checks.
-
-[한국어](../../locales/ko/pages/packages/sipi/corner_mesh_control.md)

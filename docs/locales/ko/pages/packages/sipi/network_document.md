@@ -1,5 +1,7 @@
 # 네트워크 변환 순서 저장
 
+[English](../../../../../packages/sipi/network_document.md)
+
 명시적 [버전 2](saved_fixtures.md)에서 cascade·알려진 fixture 제거도 저장합니다.
 아래 버전 1은 생성자 기본값이며 옛 정규 입력을 유지합니다.
 

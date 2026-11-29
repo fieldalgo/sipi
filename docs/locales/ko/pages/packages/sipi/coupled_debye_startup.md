@@ -1,5 +1,7 @@
 # 결합 수동 Debye 시작 응답
 
+[English](../../../../../packages/sipi/coupled_debye_startup.md)
+
 `coupled_debye_rlgc_ladder_response`는 초기 상태가 0인 명시적 두 신호 회로를
 계산합니다. 상수 실수 대칭 2×2 R/L/G/C_inf와 1–2개 행렬 Debye 강도를
 사용합니다.
@@ -87,8 +89,7 @@ ABCD 대비 32/64/128셀의 오차는 다음과 같습니다.
 기판 정확도는 범위 밖입니다. 웹·Windows 연결은 별도입니다. [단자 파동 어댑터](startup_waves.md)는 이 응답을 명시적으로 받으며 저장 파동 v1..4는 그대로입니다. 기존 NumPy/SciPy와 시험 전용 scikit-rf 버전·라이선스를
 유지하며 새 의존성은 없습니다.
 
-[단일 신호 Debye](debye_startup.md) · [상수 결합 RLGC](coupled_startup.md) ·
-[English](../../../../../packages/sipi/coupled_debye_startup.md)
+[단일 신호 Debye](debye_startup.md) · [상수 결합 RLGC](coupled_startup.md)
 
 [입력 저장](coupled_debye_startup_document.md)은 별도의 실행 가능한 요청입니다.
 

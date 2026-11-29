@@ -1,6 +1,6 @@
 # 다신호 Debye 외부 커패시터 단자 파동
 
-[English](../../../../../packages/sipi/multiconductor_debye_capacitive_startup_waves.md) | **한국어**
+[English](../../../../../packages/sipi/multiconductor_debye_capacitive_startup_waves.md)
 
 기존 `startup_port_waves(response, *, z_ref)`가
 [3·4신호 Debye 회로](multiconductor_debye_capacitive_startup.md)의

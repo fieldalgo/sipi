@@ -1,5 +1,7 @@
 # 진행파 전파상수와 손실 기여
 
+[English](../../../../../packages/sipi/propagation.md)
+
 `rlgc_propagation(frequency, R=..., L=..., G=..., C=...)`는 `rlgc_network`와 같은
 실수·상호·수동 RLGC 행렬을 받으며 주파수는 양의 Hz만 지원합니다. 단일 도체나
 교환대칭 쌍만 지원합니다. 쌍의 모든 행렬은 매 주파수에서 두 대각 원소가 행렬

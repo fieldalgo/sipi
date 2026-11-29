@@ -1,5 +1,7 @@
 # 명시적 이중 셀 표면전류
 
+[English](../../../../../packages/sipi/dual_cell_conductor.md)
+
 `sipi.dual_cell_conductor`는 기존 공유 P1 진공 전계의 경계 반력으로
 표면전류를 구하는 선택적 API입니다. 기존 기울기 API와 저장 선로 문서의
 기본 계산 방식은 유지합니다.
@@ -46,5 +48,3 @@ reference=..., ground_thickness=..., **mesh_options)`는 기존 `SurfaceMetal`
 작은 상호 항은 약 15.45/m 대 10/m입니다. 전체 행렬 오차를 모든 항의
 상대 정확도로 해석하면 안 됩니다. 보편적 수렴이나 운영체제별 실행 동등성은
 입증하지 않았으며 기존 기울기 방식의 세분화 실패도 별도로 남아 있습니다.
-
-[English](../../../../../packages/sipi/dual_cell_conductor.md)

@@ -1,5 +1,7 @@
 # PSD 강도 Debye 시작 응답 입력 저장
 
+[English](../../../../../packages/sipi/psd_debye_startup_document.md)
+
 `PSDCoupledDebyeRLGCLadderDocument`는 명시적
 [두 신호 Debye 회로](psd_debye_startup.md)를
 `sipi.psd-coupled-debye-rlgc-startup/1`로 저장합니다. 물리 입력 계약으로 검증하며
@@ -58,8 +60,7 @@ R/G의 정확대칭 PSD와 L/C_inf의 SPD 조건은 유지합니다. 1–2개 �
 원래 SPD 저장과 파동 스키마 v1/v2/v3/v4/v5는 이 별도 종류를 거부합니다. 이 엔진 저장 계약은
 웹·Windows 연결, 일반 재료 추출이나 실측 정확도를 검증한 것이 아닙니다.
 
-[물리 API](psd_debye_startup.md) · [단일 신호 저장](debye_startup_document.md) ·
-[English](../../../../../packages/sipi/psd_debye_startup_document.md)
+[물리 API](psd_debye_startup.md) · [단일 신호 저장](debye_startup_document.md)
 
 [기존 SPD 저장](coupled_debye_startup_document.md)의 입력 조건은 그대로입니다.
 

@@ -1,5 +1,7 @@
 # Geometry and dielectric studies with fixed metal coatings
 
+[한국어](../../locales/ko/pages/packages/sipi/layered_study.md)
+
 Explicit `sipi.line-quantity-study/4` uses transmission-line/7 for every sample.
 It accepts the same scalar real impedance/attenuation and paired forward
 differential/common real impedance quantities as study/3, with the additional
@@ -55,7 +57,5 @@ use the growing eigenspace of a 4x4 transfer, retaining actual mesh asymmetry.
 Tests also retain correlated vectors, real core failures, independent finite
 binomial interval bounds and unchanged legacy values. These composition checks
 do not replace the local coating model's field/mesh/outer validity checks.
-
-[한국어](../../locales/ko/pages/packages/sipi/layered_study.md)
 
 [Explicit yield-design/4](layered_selection.md) compares a fixed set of coated candidates with simultaneous yield bounds.

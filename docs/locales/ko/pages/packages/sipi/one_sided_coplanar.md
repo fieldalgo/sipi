@@ -1,5 +1,7 @@
 # 한쪽에만 접지가 있는 grounded coplanar 선로
 
+[English](../../../../../packages/sipi/one_sided_coplanar.md)
+
 보드 가장자리나 한쪽에만 ground pour가 있는 곳의 표면 선로는 한쪽에만 coplanar
 접지가 있습니다. `one_sided_grounded_coplanar`가 이 단면을 만들며, 왼쪽 접지를
 뺀 `grounded_coplanar` 단면과 같습니다. 모든 길이는 m입니다.
@@ -44,5 +46,3 @@ w 0.35 mm, h 0.2 mm, εr 4.3, 두께 0)에서 다음을 확인합니다.
 
 이 확인은 유전체의 보드 가장자리, via fence, 유한한 선로 길이의 효과를 보장하지
 않습니다.
-
-[English](../../../../../packages/sipi/one_sided_coplanar.md)

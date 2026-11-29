@@ -1,5 +1,7 @@
 # Bounded shape-current panel and volume refinement
 
+[한국어](../../locales/ko/pages/packages/sipi/adaptive_shape_panel_resolution.md)
+
 `refine_shape_panel_line_resolution` accepts a
 `ShapePanelTransmissionLineDocument` and two to four explicit
 `ShapePanelResolutionRefinement(panel_options, outer_documents)` steps.

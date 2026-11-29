@@ -1,5 +1,7 @@
 # 개발
 
+[English](development.md)
+
 [제품과 계산 영역의 경계](architecture.ko.md)에 책임 범위와 화면 없는 전송선
 라이브러리 추출 순서를 정리했습니다. 현재 패키지/API는 바꾸지 않습니다.
 

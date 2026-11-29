@@ -1,5 +1,7 @@
 # Extraction validation
 
+[한국어](migration-validation.ko.md)
+
 Baseline: fieldalgo/openphysics b8f7c0427b75362ed5e8298bc81682e7076abe4e.
 The numerical source, tests and executable examples (60 files) retain their original
 SHA-256 values in provenance.json. The original full commit history remains upstream;
@@ -16,5 +18,3 @@ packages were reused from an existing environment because network access was una
 a fresh online dependency resolution was not verified. NumPy 2.5.4, SciPy 1.18.1,
 Shapely 2.2.0 and scikit-rf 2.2.0 were used. macOS/Windows and the proposed remote CI
 workflow have not been run. A Windows EXE and web consumer cutover are not part of this result.
-
-[한국어](migration-validation.ko.md)

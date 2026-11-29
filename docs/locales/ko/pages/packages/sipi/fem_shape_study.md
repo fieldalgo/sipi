@@ -1,5 +1,7 @@
 # 검증된 FEM 전류의 기하·재료 표본 계산
 
+[English](../../../../../packages/sipi/fem_shape_study.md)
+
 `FEMShapeLineQuantityStudyDocument`는 각 표본에 FEM 형상 전류 선로를 명시적으로
 선택합니다. 내부 `ImpedanceStudyDocument`의 study/3 또는 /4가 기하, 고정 양의
 주파수, 유전체 모델, 제약과 표본 생성을 정합니다. `z0` 또는 `z_diff_forward`는
@@ -64,5 +66,3 @@ assert FEMShapeLineQuantityStudyDocument.loads(document.dumps()).dumps() == docu
 새 전계 계산과 구분합니다. 전류 미분 기준·원 gradient flux·금속 조건은 바꾸지
 않습니다. 전체 회귀·플랫폼 지원·실행시간 상한·실측 정확도는 별도 근거가 필요합니다.
 기존 저장 study 기본값은 그대로입니다.
-
-[English](../../../../../packages/sipi/fem_shape_study.md)

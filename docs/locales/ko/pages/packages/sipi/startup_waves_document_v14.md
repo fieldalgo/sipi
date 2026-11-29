@@ -1,6 +1,6 @@
 # 다신호 Debye 전류원 단자 파동 저장
 
-[English](../../../../../packages/sipi/startup_waves_document_v14.md) | **한국어**
+[English](../../../../../packages/sipi/startup_waves_document_v14.md)
 
 명시한 `StartupPortWavesDocument(..., version=14)`는 기존 v13 종류에
 [17키 다신호 Debye 전류원 입력](multiconductor_debye_norton_startup_document.md)을 추가합니다.

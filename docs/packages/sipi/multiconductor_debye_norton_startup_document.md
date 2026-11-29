@@ -1,6 +1,6 @@
 # Saved multiconductor Debye current-source inputs
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/multiconductor_debye_norton_startup_document.md)
+[한국어](../../locales/ko/pages/packages/sipi/multiconductor_debye_norton_startup_document.md)
 
 `NortonMulticonductorDebyeReactiveLadderDocument` preserves the explicit
 [current-source circuit](multiconductor_debye_norton_startup.md) as

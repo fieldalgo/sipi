@@ -1,5 +1,7 @@
 # 저장 가능한 선로 해상도 평가
 
+[English](../../../../../packages/sipi/line_resolution_document.md)
+
 `sipi.line-resolution/1`은 [유한 메시·외곽 평가](line_resolution.md)의 원
 선로, 명시 외곽 선로, 세분 인자, 계산 예산, 선택한 SI 허용차를 저장합니다.
 내부 선로는 transmission-line/1~7이며 정규화와 사전 검사에서는 전계를 풀지
@@ -48,8 +50,6 @@ JSON 키는 `schema`, `line`, `outer_lines`, `refinement_factor`, `max_solves`,
 수락은 선택한 물리량과 입력한 주파수에만 적용합니다. 절대 오차 추정이
 아니며 C 허용차를 만족했다고 R 정밀도를 보장하지 않습니다. 기존 계산법,
 해결되지 않은 수렴 실패, 독립 기준 대조 조건과 다른 저장 입력은 유지합니다.
-
-[English](../../../../../packages/sipi/line_resolution_document.md)
 
 ## 자동 세분 요청
 

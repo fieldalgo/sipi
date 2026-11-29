@@ -1,5 +1,7 @@
 # 균일 스칼라 유전체의 진공 정전용량 재사용
 
+[English](../../../../../packages/sipi/uniform_dielectric.md)
+
 주파수별 추출에서 **실제 메시의 모든 요소가 정확히 같은 스칼라 유전율**을
 가지면 진공 정전용량을 재사용합니다. 단일 및 다도체 단면에 적용되며 서로
 다른 영역 이름도 해당 주파수의 스칼라 값이 같으면 이 조건을 만족합니다.
@@ -71,5 +73,4 @@ scikit-fem 12.0.2 복소 P1 조립/Dirichlet 에너지도 쌍 메시에서 같�
 유효성이나 일반적인 앱 속도 향상을 보장하지 않습니다. 런타임/플랫폼 수락은
 정확한 빌드 버전의 별도 근거이며 소스 및 설치 엔진 검사와 구분합니다.
 
-[유전체](dielectrics.md) · [주파수 목표](sampled_design.md) ·
-[English](../../../../../packages/sipi/uniform_dielectric.md)
+[유전체](dielectrics.md) · [주파수 목표](sampled_design.md)

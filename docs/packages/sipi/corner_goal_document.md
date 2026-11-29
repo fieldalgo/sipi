@@ -1,5 +1,7 @@
 # Saved impedance goals with explicit corner resolution
 
+[한국어](../../locales/ko/pages/packages/sipi/corner_goal_document.md)
+
 `CornerImpedanceDesignDocument` saves a bounded impedance design together with
 its separate corner target. The strict `sipi.corner-impedance-design/1` JSON
 contains exactly `schema`, `design` and `corner_size`. The nested design retains
@@ -43,5 +45,3 @@ goal. Actual width/material searches reproduce the direct API results exactly;
 transport tests reuse those measured results explicitly. These checks do not
 establish every geometry's convergence, outer-domain independence, conductor
 loss accuracy or new platform support.
-
-[한국어](../../locales/ko/pages/packages/sipi/corner_goal_document.md)

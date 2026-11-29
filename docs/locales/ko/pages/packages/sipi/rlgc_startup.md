@@ -1,5 +1,7 @@
 # 유한 수동 RLGC 시작 응답 회로
 
+[English](../../../../../packages/sipi/rlgc_startup.md)
+
 [두 신호 결합 회로](coupled_startup.md)는 명시적 수동 2x2 행렬과 양의 저항 종단을 다룹니다.
 
 [입력 저장](rlgc_startup_document.md)으로 엄격한 JSON과 공통 실행에 연결합니다.
@@ -91,7 +93,6 @@ BSD-3-Clause 사용을 유지하며 새 실행 의존성을 추가하지 않습�
 eye/BER나 실측 기판 정확도를 의미하지 않습니다. 브라우저/Windows 연결은 별도
 검증이 필요합니다.
 
-[정확 무손실 응답](startup.md) · [주기 응답](periodic.md) ·
-[English](../../../../../packages/sipi/rlgc_startup.md)
+[정확 무손실 응답](startup.md) · [주기 응답](periodic.md)
 
 [명시적 Debye 시작 응답](debye_startup.md)

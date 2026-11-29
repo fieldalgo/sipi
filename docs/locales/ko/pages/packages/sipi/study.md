@@ -1,5 +1,7 @@
 # 임피던스 공차 분석
 
+[English](../../../../../packages/sipi/study.md)
+
 [뒷면 접지판 없는 비대칭 coplanar 쌍](asymmetric_unbacked_coplanar.md)은 유한 접지 기준과 위·아래 공기 외곽을 각각 보존합니다.
 
 [평면 코팅 비대칭 코플래너 쌍](asymmetric_coated_coplanar.md)은 독립 신호·접지 금속과 코팅·상부 공기 치수를 보존합니다.
@@ -21,8 +23,6 @@
 [매립 coplanar 단일·차동 선로](coplanar_stripline.md)는 두 접지면 사이의 유한 측면 접지와 공차·고정 pitch 역산을 지원합니다.
 
 [세 유전체 broadside 쌍](layered_broadside.md)은 아래·도체 사이·위 유전체를 보존하고 저장 공차·역산에서 `z_diff_forward`를 사용합니다.
-
-[English](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/study.md) | **한국어**
 
 [개요](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/overview.md) · [임피던스 역산](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/design.md)
 

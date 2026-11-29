@@ -1,6 +1,6 @@
 # 다신호 Debye 명시 소스 입력 저장
 
-[English](../../../../../packages/sipi/multiconductor_debye_mixed_startup_document.md) | **한국어**
+[English](../../../../../packages/sipi/multiconductor_debye_mixed_startup_document.md)
 
 `MixedSourceMulticonductorDebyeReactiveLadderDocument`는 원래의
 [명시 전압원·전류원](multiconductor_debye_mixed_startup.md)을

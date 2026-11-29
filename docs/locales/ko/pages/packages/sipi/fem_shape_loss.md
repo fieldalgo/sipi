@@ -1,5 +1,7 @@
 # FEM 형상 에너지 전류를 이용한 금속 손실
 
+[English](../../../../../packages/sipi/fem_shape_loss.md)
+
 `fem_shape_conductor_loss_by_boundary`는 명시적으로 검산한
 [FEM 형상 에너지 전류](fem_shape_conductor.md)에 기존 `SurfaceMetal` 또는
 `LayeredSurfaceMetal` 법칙을 적용합니다. 신호마다 하나의 재료를 지정하고,

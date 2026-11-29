@@ -1,6 +1,6 @@
 # Saved unequal-width trace and ground-grid volume inputs
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/asymmetric_volume_grid_pair_document.md)
+[한국어](../../locales/ko/pages/packages/sipi/asymmetric_volume_grid_pair_document.md)
 
 `AsymmetricVolumeGridPairCapacitanceDocument` stores all twenty inputs of the
 [finite trace and ground-grid cell](asymmetric_volume_grid_pair.md) in

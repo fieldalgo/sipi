@@ -1,5 +1,7 @@
 # Reuse within two-ground manufacturing studies
 
+[한국어](../../locales/ko/pages/packages/sipi/two_ground_study_reuse.md)
+
 The scalar line-quantity, paired and finite-frequency paired study documents
 reuse successful current factors and detached meshes within one synchronous
 `analyze()` call. This helps material-only samples with identical geometry;
@@ -30,5 +32,3 @@ for these fixed geometries while the four material-dependent values differ.
 Existing geometry studies and independent physical/reference/refinement checks
 remain required. These cases do not establish arbitrary-geometry accuracy,
 measured production yield, elapsed-time speedup or support on another platform.
-
-[한국어](../../locales/ko/pages/packages/sipi/two_ground_study_reuse.md)

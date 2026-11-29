@@ -1,5 +1,7 @@
 # 지정 주파수 재료를 사용하는 임피던스 공차·역산
 
+[English](../../../../../packages/sipi/material_impedance.md)
+
 공차 study와 구간 역산에 `frequency`(Hz)와 `materials` 매핑을 함께 전달할 수 있습니다.
 [주파수 선로 해석](principal_dielectrics.md)과 같은 스칼라·주축 모델을 사용하며,
 기하 샘플마다 새 메시를 만들고 저장된 주파수에서 고정 재료 모델을 평가합니다.
@@ -123,7 +125,6 @@ assert np.isclose(replayed_z0, row.impedance, rtol=1e-10, atol=0)
 이 작업이 실측 적층재·통계적 수율·재료 피팅·일반 비대칭 전파·새 운영체제·
 브라우저·무설치 입력 화면을 검증했다는 뜻은 아닙니다.
 
-[Study](study.md) · [역산](design.md) · [재료](principal_dielectrics.md) ·
-[English](../../../../../packages/sipi/material_impedance.md)
+[Study](study.md) · [역산](design.md) · [재료](principal_dielectrics.md)
 
 [재료 파라미터 공차 분석(v4)](material_variables.md)은 명시한 재료 모델 항목의 변동을 지원합니다.

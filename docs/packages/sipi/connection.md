@@ -1,5 +1,7 @@
 # Network connection and known-fixture removal
 
+[한국어](../../locales/ko/pages/packages/sipi/connection.md)
+
 For explicit arbitrary port pairs and ideal branching nodes, see
 [named connections](named_connections.md).
 

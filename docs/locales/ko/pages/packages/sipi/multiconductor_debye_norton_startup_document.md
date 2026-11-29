@@ -1,6 +1,6 @@
 # 다신호 Debye 전류원 입력 저장
 
-[English](../../../../../packages/sipi/multiconductor_debye_norton_startup_document.md) | **한국어**
+[English](../../../../../packages/sipi/multiconductor_debye_norton_startup_document.md)
 
 `NortonMulticonductorDebyeReactiveLadderDocument`는 명시
 [전류원 회로](multiconductor_debye_norton_startup.md)를

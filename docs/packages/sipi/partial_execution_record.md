@@ -1,5 +1,7 @@
 # Versioned records for partial resolution failures
 
+[한국어](../../locales/ko/pages/packages/sipi/partial_execution_record.md)
+
 `SavedExecutionRecord(..., schema='sipi.execution-record/2')` preserves the
 existing partial failure outputs of `sipi.line-resolution/1`,
 `sipi.line-resolution/2`, `sipi.panel-resolution/1` and
@@ -55,5 +57,3 @@ assert restored.receipt == receipt
 assert restored.prepare().to_dict() == request.to_dict()
 assert restored.to_dict()['schema'] == 'sipi.execution-record/2'
 ```
-
-[한국어](../../locales/ko/pages/packages/sipi/partial_execution_record.md)

@@ -1,10 +1,12 @@
 # 유손실 선로의 목표 역산
 
+[English](../../../../../packages/sipi/line_goal.md)
+
 [차동 순방향 목표](differential_line_goal.md)는 비대칭 두 신호의 유손실 입력 조건을 명시합니다.
 
 [목표 JSON 저장](line_goal_document.md)은 기존 geometry/material study 입력을 재사용합니다.
 
-[English](../../../../../packages/sipi/line_goal.md) · [선로 입력](line_model.md) · [전파](propagation.md)
+[선로 입력](line_model.md) · [전파](propagation.md)
 
 `sipi.line_goal.seek_line_quantity`는 사용자가 제공한 `TransmissionLineDocument`
 factory의 양수 매개변수 하나를 바꿉니다. 지정한 표면 법칙을 포함한 도체·유전체의

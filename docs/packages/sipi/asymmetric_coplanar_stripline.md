@@ -1,5 +1,7 @@
 # Unequal buried pair with finite coplanar grounds
 
+[한국어](../../locales/ko/pages/packages/sipi/asymmetric_coplanar_stripline.md)
+
 `asymmetric_coupled_coplanar_stripline` places two independently dimensioned
 signals and two finite rectangular ground traces between grounded planes.
 The dielectric is homogeneous (`eps_r`, `tan_delta`), with insulated sides.

@@ -1,6 +1,6 @@
 # 접지 격자 체적 위의 유한 두께 쌍 신호선
 
-[English](../../../../../packages/sipi/volume_grid_pair.md) | **한국어**
+[English](../../../../../packages/sipi/volume_grid_pair.md)
 
 `volume_grid_pair_cell`과 `extract_volume_grid_pair_capacitance`는 동일 폭의
 직사각형 PEC 신호선 두 개와 사각 PEC 접지 격자의 두께를 명시하여 준비·계산합니다.

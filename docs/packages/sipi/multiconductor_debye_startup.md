@@ -1,6 +1,6 @@
 # Three/four-signal Debye startup
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/multiconductor_debye_startup.md)
+[한국어](../../locales/ko/pages/packages/sipi/multiconductor_debye_startup.md)
 
 `multiconductor_debye_rlgc_ladder_response` propagates an explicit finite
 zero-state circuit with three or four signals, positive resistive ends and

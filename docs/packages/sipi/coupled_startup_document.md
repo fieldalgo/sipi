@@ -1,5 +1,7 @@
 # Saved two-signal RLGC startup inputs
 
+[한국어](../../locales/ko/pages/packages/sipi/coupled_startup_document.md)
+
 [Explicit mixed-boundary v2](coupled_boundary_startup_document.md) separately supports ideal/open/short ends; v1 stays positive-only.
 
 `CoupledRLGCLadderDocument` stores `sipi.coupled-rlgc-startup/1` for the
@@ -84,5 +86,4 @@ dispersion, extra conductors, ideal/open/short/reactive ends, general TDR/eye/BE
 or measured-board accuracy. Application forms and browser/Windows validation
 remain separate from engine JSON support.
 
-[Coupled circuit API](coupled_startup.md) · [Common execution](execution.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/coupled_startup_document.md)
+[Coupled circuit API](coupled_startup.md) · [Common execution](execution.md)

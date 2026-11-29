@@ -1,5 +1,7 @@
 # Unequal pairs at fixed centre spacing
 
+[한국어](../../locales/ko/pages/packages/sipi/asymmetric_pitch.md)
+
 The same two-width pitch rule applies to [unequal buried striplines](asymmetric_stripline.md), whose individual vertical midpoints lie halfway between planes.
 
 For `asymmetric_coupled_microstrip`, study and design `fixed_pitch_m=p` means

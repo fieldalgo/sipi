@@ -1,5 +1,7 @@
 # 모서리 제어를 명시한 FEM 해상도 비교
 
+[English](../../../../../packages/sipi/corner_fem_resolution.md)
+
 `assess_corner_fem_shape_line_resolution`은 corner FEM 선로, 세분 입력,
 명시적으로 더 큰 열린 외곽 입력을 비교합니다. 저장 문서
 `CornerFEMShapeResolutionDocument`는 `sipi.corner-fem-shape-resolution/1`의
@@ -75,5 +77,3 @@ assert normalize_saved(request.dumps()) == request.dumps()
 확보되지는 않습니다. 유한 비교는
 절대 정확도, 점근 수렴, 모든 기하 또는 새 플랫폼 수락을 증명하지 않습니다.
 일부 물리량만 선택하면 다른 물리량은 인증되지 않습니다.
-
-[English](../../../../../packages/sipi/corner_fem_resolution.md)

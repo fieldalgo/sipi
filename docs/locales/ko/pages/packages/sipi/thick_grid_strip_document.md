@@ -1,6 +1,6 @@
 # 유한 접지 격자 두께 입력 저장
 
-[English](../../../../../packages/sipi/thick_grid_strip_document.md) | **한국어**
+[English](../../../../../packages/sipi/thick_grid_strip_document.md)
 
 `ThickGridStripCapacitanceDocument`는 [유한 두께 접지 격자 셀](thick_grid_strip.md)의
 16개 입력을 `sipi.thick-grid-strip-capacitance/1`에 보존합니다. 얇은 트레이스,

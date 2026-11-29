@@ -1,5 +1,7 @@
 # 명시적인 모서리 메시 크기
 
+[English](../../../../../packages/sipi/corner_mesh_control.md)
+
 `CrossSection.mesh`, `mesh_settings`, `analyze`에 선택 인자
 `corner_size`를 미터 단위로 지정할 수 있습니다. 유한한 실수이며
 `0 < corner_size <= edge_size`여야 합니다. `edge_size`를 생략하면
@@ -45,5 +47,3 @@ assert settings['corner_size'] == 2.5e-6
 비교, 독립 이차 유한요소 정전용량 대조를 검증합니다. 이 유한 관측은
 절대 정확도나 표면 손실 수렴 또는 모든 기하의 정확도를 인증하지 않습니다.
 작은 상호 손실항은 별도로 각 항의 수렴을 확인해야 합니다.
-
-[English](../../../../../packages/sipi/corner_mesh_control.md)

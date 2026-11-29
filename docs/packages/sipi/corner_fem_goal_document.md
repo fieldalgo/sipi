@@ -1,5 +1,7 @@
 # Saved FEM line goals with explicit corner resolution
 
+[한국어](../../locales/ko/pages/packages/sipi/corner_fem_goal_document.md)
+
 `CornerFEMShapeLineQuantityDesignDocument` retains exactly `schema`, `design`
 and `corner_size` under `sipi.corner-fem-shape-line-quantity-design/1`.
 The nested [FEM goal](fem_shape_goal_document.md) retains one positive-bounded
@@ -58,5 +60,3 @@ the direct corner API. Source and installed artifacts are compared separately.
 This connection does not certify all geometries, weak mutual loss convergence,
 new platforms or a packaged application. Existing schemas still reject an
 implicit corner key.
-
-[한국어](../../locales/ko/pages/packages/sipi/corner_fem_goal_document.md)

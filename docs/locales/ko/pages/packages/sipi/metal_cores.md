@@ -1,5 +1,7 @@
 # 2D 금속의 명시적 코어·도금 계면
 
+[English](../../../../../packages/sipi/metal_cores.md)
+
 `mesh_conductor_section(..., metal_cores={name: vertices})`는 기존 유한 두께
 trace 안에 재료 계면을 넣습니다. trace는 **완성된 도체의 외곽**이며, 엄격히
 내부에 놓인 단순 다각형 `vertices`가 코어를 정의합니다. 나머지 금속은 도금층입니다.
@@ -63,8 +65,6 @@ R 상대 변화는 8.69e-6, L은 .002308로 각각 .01 기준을 통과했습니
 fine 메시 padding 2→4mm의 L 변화는 .01194(.02 기준), 같은 메시 독립 Z/J/A
 차이는 최대 1.89e-14입니다. 이는 명시한 사례의 검증이며 임의로 얇은 도금,
 비선형 자성 코팅, 온도 법칙, 3D 전이나 실측 foil 정확도 보증이 아닙니다.
-
-[English](../../../../../packages/sipi/metal_cores.md)
 
 ## 계면과 재료 저장
 

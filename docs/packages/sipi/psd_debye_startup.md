@@ -1,5 +1,7 @@
 # Two-signal Debye startup with PSD strengths
 
+[한국어](../../locales/ko/pages/packages/sipi/psd_debye_startup.md)
+
 `psd_coupled_debye_rlgc_ladder_response` admits singular positive semidefinite
 (PSD) relaxation strengths in an explicitly specified finite circuit. A
 rank-one strength can act on only one voltage combination. This is a separate
@@ -94,8 +96,6 @@ Sixteen original strict-SPD cases preserve full physical/saved/wave JSON hashes.
 Existing NumPy/SciPy and test-only scikit-rf versions/licenses are reused;
 there is no new runtime dependency. No geometry/material extraction, general
 fitting, measured accuracy, browser or Windows integration is established.
-
-[한국어](../../locales/ko/pages/packages/sipi/psd_debye_startup.md)
 
 [Separate PSD saved inputs](psd_debye_startup_document.md) preserve singular matrices and original time samples; saved waves remain separate.
 

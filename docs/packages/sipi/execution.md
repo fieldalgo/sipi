@@ -1,5 +1,7 @@
 # Shared execution of saved inputs
 
+[한국어](../../locales/ko/pages/packages/sipi/execution.md)
+
 [Installed commands](cli.md) validate and run the same inputs without a GUI.
 
 [Frozen execution requests](execution_request.md) associate canonical inputs and controls with unchanged execution results.
@@ -131,8 +133,6 @@ local C, shared/volume RLGC, diagnostics, study rows/statistics, goals, circuits
 Touchstone and network composition. Input ambiguity, budgets and retained
 failures are checked independently. These are adapter checks; they do not
 replace the numerical reference and convergence tests of each engine.
-
-[한국어](../../locales/ko/pages/packages/sipi/execution.md)
 
 [Fixed-candidate yield design](yield_design.md) retains every candidate and cost, simultaneous confidence and selection status. The sum of all planned samples must fit the budget before any solve. Any unresolved row makes execution `incomplete`; calculation completion is separate from candidate selection.
 

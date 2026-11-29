@@ -1,10 +1,12 @@
 # Goals using lossy line quantities
 
+[한국어](../../locales/ko/pages/packages/sipi/line_goal.md)
+
 [Differential forward goals](differential_line_goal.md) define the lossy launch for asymmetric pairs.
 
 [Saved goal JSON](line_goal_document.md) reuses existing geometry/material study inputs.
 
-[한국어](../../locales/ko/pages/packages/sipi/line_goal.md) · [Saved line inputs](line_model.md) · [Propagation](propagation.md)
+[Saved line inputs](line_model.md) · [Propagation](propagation.md)
 
 `sipi.line_goal.seek_line_quantity` varies one positive parameter of a caller's
 `TransmissionLineDocument` factory. It uses the extracted conductor and

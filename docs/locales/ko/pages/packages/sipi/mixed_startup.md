@@ -1,5 +1,7 @@
 # 전압원·전류원 혼합 시작 응답
 
+[English](../../../../../packages/sipi/mixed_startup.md)
+
 `coupled_mixed_source_ladder_response(time, sources, ...)`는 기존 외부 C·직렬 RL 부하를
 가진 상수 수동 두 신호 선로에 종류를 명시한 소스 2개를 연결합니다. 별도 응답
 `MixedSourceRLGCLadderResponse`를 반환하며 기존 전압원/전류원 API 계약은 유지합니다.

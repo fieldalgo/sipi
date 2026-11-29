@@ -1,5 +1,7 @@
 # 주기 소스·부하 회로 저장
 
+[English](../../../../../packages/sipi/periodic_circuit.md)
+
 `sipi.periodic-circuit/1`은 [유한 종단 주기 응답](periodic_termination.md)의 Thevenin
 전압과 임피던스를 **최종 기저의 모든 포트**에 명시해 저장합니다.
 `sipi.periodic_circuit`의 `PeriodicCircuitDocument`를 사용합니다. 입사파를 지정하는

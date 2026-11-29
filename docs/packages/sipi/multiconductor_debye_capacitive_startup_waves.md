@@ -1,6 +1,6 @@
 # Multiconductor Debye capacitive port waves
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/multiconductor_debye_capacitive_startup_waves.md)
+[한국어](../../locales/ko/pages/packages/sipi/multiconductor_debye_capacitive_startup_waves.md)
 
 The existing `startup_port_waves(response, *, z_ref)` explicitly accepts
 `MulticonductorDebyeCapacitiveLadderResponse` from the

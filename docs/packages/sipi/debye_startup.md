@@ -1,5 +1,7 @@
 # Passive Debye startup response
 
+[한국어](../../locales/ko/pages/packages/sipi/debye_startup.md)
+
 `debye_rlgc_ladder_response` propagates an explicit scalar finite line circuit
 from zero initial energy. It adds causal dielectric relaxation to constant
 R/L/G and an instantaneous capacitance. The caller supplies every pole:
@@ -86,8 +88,7 @@ SciPy 1.18.1 and test-only scikit-rf 2.2.0 use the existing license/notice revie
 Browser and Windows require separate integration.
 [Explicit terminal waves](startup_waves.md) preserve the polarization power balance.
 
-[Constant RLGC](rlgc_startup.md) · [Frequency-dependent dielectric](dielectrics.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/debye_startup.md)
+[Constant RLGC](rlgc_startup.md) · [Frequency-dependent dielectric](dielectrics.md)
 
 [Saved inputs](debye_startup_document.md) provide a separate executable request.
 

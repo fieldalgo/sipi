@@ -1,5 +1,7 @@
 # 유효 shunt 손실 역산
 
+[English](../../../../../packages/sipi/loss_inference.md)
+
 `infer_shunt_loss`는 알려진 단일 선로 R [ohm/m], L [H/m], C [F/m]와
 **진행파 진폭 감쇠** alpha [Np/m]에서 음이 아닌 shunt 전도도 G [S/m]를 구합니다.
 각 주파수에서 `alpha = Re sqrt((R+j*omega*L)*(G+j*omega*C))`를 풉니다.
