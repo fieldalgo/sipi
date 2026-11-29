@@ -93,7 +93,8 @@ try {
 
   // 1. The window rule beside the inputs and as the default; data from 0 Hz.
   await open();
-  assert.equal(await q('#tdr-duration', 'el.value'), '10'); assert.equal(await q('#tdr-dc', 'el.value'), 'given'); assert.equal(await q('#tdr-port', 'el.value'), 'near:s');
+  assert.equal(await q('#tdr-duration', 'el.value'), '10'); assert.equal(await q('#tdr-dc', 'el.value'), 'auto');
+  assert.equal(await text('tdr-dc-info'), 'Automatic: chosen by the engine’s rules when you calculate or save.'); assert.equal(await q('#tdr-port', 'el.value'), 'near:s');
   assert.match(await text('tdr-window-help'), /^Data spacing 100\.0 MHz up to 20\.00 GHz: make the window at least 1\/Δf = 10\.00 ns/);
 
   // 2. A TDR reads the line impedance; the exported receipt holds the engine values.
@@ -105,6 +106,9 @@ try {
   await click('#tdr-export'); await until(() => cdp.evaluate('window.downloads.length === 1'), 'export', 10000);
   const receipt = await lastDownload(), parsed = JSON.parse(receipt.text);
   assert.equal(receipt.name, 'sipi-tdr-result.json'); assert.equal(parsed.request.input.schema, 'sipi.tdr/1');
+  // Automatic low-frequency handling: the data start at 0 Hz, so the engine's rule gives "given".
+  assert.equal(parsed.request.input.time_domain.dc, 'given');
+  assert.match(await text('tdr-dc-info'), /^Automatic: given at 0 Hz — the data start at 0 Hz\.$/);
   const r = parsed.execution.result, inside = r.time_s.findIndex(t => t > 1e-9);   // t = 1 ns: half way along the line
   assert.ok(Math.abs(r.impedance_ohms[inside] - 60) < 0.5, 'Z inside the 60 Ω line: ' + r.impedance_ohms[inside]);
 
@@ -163,6 +167,39 @@ try {
   assert.deepEqual(await cdp.evaluate(`[...document.querySelectorAll('#tdr-notes p:not(.eye-guidance)')].map(p => p.textContent)`), notes);
   assert.ok((await cdp.evaluate(`[...document.querySelectorAll('#tdr-notes .eye-guidance')].map(p => p.textContent)`)).every(g => /안내: /.test(g)));
   assert.match(await text('tdr-summary'), /^TDR · 단일 종단 · 기준 임피던스 50 Ω/);
+  await click('#lang-toggle'); await pause(200);
+
+  // 8b. Automatic low-frequency handling by the engine's rules (dc-choice, no field solve).
+  //     An opened document keeps its own dc; Automatic on an RLGC model without 0 Hz picks
+  //     "model"; Touchstone data without 0 Hz fall back to "extrapolate" with the engine's
+  //     reason in its own words and a guidance line.
+  const rlgcDoc = {...JSON.parse(saved.text), network: {kind: 'rlgc', frequency_hz: Array.from({length: 200}, (_, k) => (k + 1) * 100e6), length_m: 0.15,
+    reference_ohms: 50, names: ['s'], R: [[0]], L: [[60 / 1.5e8]], G: [[0]], C: [[1 / (60 * 1.5e8)]]}};
+  rlgcDoc.time_domain = {...rlgcDoc.time_domain, dc: 'extrapolate'}; delete rlgcDoc.layer_peeling;
+  await setFile('#tdr-file', 'rlgc-tdr.json', JSON.stringify(rlgcDoc));
+  await settled(/Opened rlgc-tdr\.json\./, 'open rlgc document');
+  assert.equal(await q('#tdr-dc', 'el.value'), 'extrapolate', 'an opened document keeps its dc');
+  await set('#tdr-dc', 'auto', 'change');
+  await click('#tdr-run'); assert.match(await settled(/TDR calculated/, 'rlgc auto'), /^TDR calculated/);
+  assert.match(await text('tdr-dc-info'), /^Automatic: model at 0 Hz — every nested model has a 0 Hz response/);
+  await click('#tdr-export'); await until(() => cdp.evaluate('window.downloads.length === 3'), 'export model', 10000);
+  assert.equal(JSON.parse((await lastDownload()).text).request.input.time_domain.dc, 'model');
+  const bandpass = channel.split('\n').filter(line => !/^0 /.test(line)).join('\n');
+  await setFile('#ch-ts-file', 'bandpass.s2p', bandpass);
+  await until(() => cdp.evaluate(`[...document.getElementById('tdr-source').options].some(o => /bandpass/.test(o.textContent))`), 'bandpass network listed');
+  await cdp.evaluate(`(() => { const s = document.getElementById('tdr-source'); s.value = [...s.options].find(o => /bandpass/.test(o.textContent)).value; s.dispatchEvent(new Event('change')); return true; })()`);
+  assert.equal(await q('#tdr-dc', 'el.value'), 'auto');
+  await click('#tdr-run'); assert.match(await settled(/TDR calculated/, 'bandpass auto'), /^TDR calculated/);
+  const info = await cdp.evaluate(`[...document.querySelectorAll('#tdr-dc-info p')].map(p => [p.textContent, p.hasAttribute('data-i18n-skip'), p.className])`);
+  assert.match(info[0][0], /^Automatic: extrapolate to 0 Hz/);
+  assert.ok(/^dc 'model': network: Touchstone data hold no model to evaluate at 0 Hz/.test(info[1][0]) && info[1][1], 'the engine reason, as written');
+  assert.match(info[2][0], /^Unavailable model: /);
+  const dcNotes = await cdp.evaluate(`[...document.querySelectorAll('#tdr-notes p')].map(p => p.textContent)`);
+  const at = dcNotes.findIndex(n => /^DC extrapolated to /.test(n));
+  assert.ok(at >= 0 && /^Extrapolation: /.test(dcNotes[at + 1]), 'engine DC note with guidance: ' + dcNotes.join(' | '));
+  await click('#lang-toggle'); await pause(200);
+  const infoKo = await cdp.evaluate(`[...document.querySelectorAll('#tdr-dc-info p')].map(p => p.textContent)`);
+  assert.match(infoKo[0], /^자동: 0 Hz로 외삽/); assert.equal(infoKo[1], info[1][0]); assert.match(infoKo[2], /^모델 계산 불가: /);
   await click('#lang-toggle'); await pause(200);
 
   // 9. Phone: a light TDR runs; a fine time step is saved for a computer; no overflow at 390 px.
