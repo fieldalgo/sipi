@@ -33,7 +33,7 @@ __all__ = ['prbs', 'Cursors', 'cursors', 'Aggressor', 'tx_ffe', 'ctle_spectrum',
            'EyeMetrics', 'BitEye', 'bit_eye', 'PeakDistortion', 'peak_distortion',
            'StatisticalEye', 'statistical_eye', 'EyeCancelled', 'pam4_symbols', 'pam4_levels',
            'Pam4BitEye', 'pam4_bit_eye', 'Pam4PeakDistortion', 'pam4_peak_distortion',
-           'EyeOpening', 'Pam4StatisticalEye', 'pam4_statistical_eye',
+           'EyeOpening', 'Pam4StatisticalEye', 'pam4_statistical_eye', 'AsyncAggressor',
            'MAX_SAMPLES_PER_UI', 'MAX_BITS', 'MAX_POST_CURSORS', 'MAX_VOLTAGE_BINS',
            'DEFAULT_MAX_SECONDS']
 
@@ -207,13 +207,61 @@ def _symbol_source(modulation, bits, inner_level):
     raise ValueError('modulation must be nrz or pam4')
 
 
+@dataclass(frozen=True)
+class AsyncAggressor:
+    """An aggressor at its own bit rate, unrelated to the victim's clock.
+
+    ``pulse`` is the aggressor's pulse at the victim's observation on the
+    aggressor's own TimeGrid (its unit interval and samples per UI).
+    Statistical eyes treat its phase as uniform over its UI: the ISI
+    distribution is the average over its samples per UI, independent of the
+    victim phase. Bit eyes run its ``bits`` freely from ``start`` seconds
+    (its first edge, victim symbol 0 starting at 0) and interpolate its
+    waveform linearly at the victim sample times.
+    """
+    pulse: TimeResponse
+    bits: object
+    start: float = 0.
+    amplitude: float = 1.
+    modulation: str = 'nrz'
+    inner_level: float = 1/3
+
+
+def _split(aggressors):
+    if isinstance(aggressors, (Aggressor, AsyncAggressor, str, bytes)) \
+            or not isinstance(aggressors, Sequence):
+        raise ValueError('aggressors must be a sequence of Aggressor or AsyncAggressor')
+    if any(not isinstance(a, (Aggressor, AsyncAggressor)) for a in aggressors):
+        raise ValueError('aggressors must be a sequence of Aggressor or AsyncAggressor')
+    return ([a for a in aggressors if isinstance(a, Aggressor)],
+            [a for a in aggressors if isinstance(a, AsyncAggressor)])
+
+
+def _async_terms(aggressors):
+    """(grid, values*amplitude, level index, levels, start) per async aggressor."""
+    result = []
+    for item in aggressors:
+        grid, values = _pulse(item.pulse)
+        start = _real('aggressor start', item.start)
+        if start.ndim:
+            raise ValueError('aggressor start must be a scalar [s]')
+        start = float(start)
+        index, levels = _symbol_source(item.modulation, item.bits, item.inner_level)
+        result.append((grid, values*_scalar('aggressor amplitude', item.amplitude), index, levels,
+                       start))
+    return result
+
+
+def _phase_sets(grid, values):
+    """Cursor sets of an async pulse: row m holds samples m, m+spui, m+2 spui, ..."""
+    spui = grid.samples_per_ui
+    pad = (-len(values)) % spui
+    return np.concatenate([values, np.zeros(pad)]).reshape(-1, spui).T
+
+
 def _aggressors(victim_grid, peak, aggressors, max_lag):
     result = []
-    if isinstance(aggressors, (Aggressor, str, bytes)) or not isinstance(aggressors, Sequence):
-        raise ValueError('aggressors must be a sequence of Aggressor')
     for item in aggressors:
-        if not isinstance(item, Aggressor):
-            raise ValueError('aggressors must be a sequence of Aggressor')
         grid, values = _pulse(item.pulse)
         if grid != victim_grid:
             raise ValueError('aggressor pulses must use the victim TimeGrid')
@@ -321,11 +369,16 @@ def _clock(max_seconds, should_stop):
     return check
 
 
-def _prepare(pulse, aggressors, dfe_taps, post_cursors):
+def _prepare(pulse, aggressors, dfe_taps, post_cursors, *, with_async=False):
     grid, values = _pulse(pulse)
     table = cursors(pulse, post_cursors=post_cursors)
     (lags, matrix), weights = _dfe((table.lags, table.values), dfe_taps)
-    others = _aggressors(grid, table.peak, aggressors, int(table.lags.max()))
+    sync, unsync = _split(aggressors)
+    others = _aggressors(grid, table.peak, sync, int(table.lags.max()))
+    if with_async:
+        return grid, table, lags, matrix, weights, others, _async_terms(unsync)
+    if unsync:
+        raise ValueError('this function does not take AsyncAggressor')
     return grid, table, lags, matrix, weights, others
 
 
@@ -352,7 +405,8 @@ def _level_eye(pulse, index_seq, levels, amplitude, dfe_taps, aggressors, post_c
                voltage_bins, block_bits, max_seconds, should_stop):
     """Per-level min and max of the sampled waveform, per phase, plus histogram."""
     check = _clock(max_seconds, should_stop)
-    grid, table, lags, matrix, weights, others = _prepare(pulse, aggressors, dfe_taps, post_cursors)
+    grid, table, lags, matrix, weights, others, unsync = _prepare(
+        pulse, aggressors, dfe_taps, post_cursors, with_async=True)
     level = _scalar('amplitude', amplitude)
     symbols = level*levels[index_seq]
     nbins = _integer('voltage_bins', voltage_bins, 2, MAX_VOLTAGE_BINS)
@@ -361,7 +415,10 @@ def _level_eye(pulse, index_seq, levels, amplitude, dfe_taps, aggressors, post_c
     limit = level*np.max(np.abs(levels))*np.max(np.sum(np.abs(matrix), axis=1))
     for lags_a, matrix_a, index_a, levels_a in others:
         limit += np.max(np.abs(levels_a))*np.max(np.sum(np.abs(matrix_a), axis=1))
+    for grid_a, values_a, index_a, levels_a, start_a in unsync:
+        limit += np.max(np.abs(levels_a))*np.max(np.sum(np.abs(_phase_sets(grid_a, values_a)), axis=1))
     limit *= 1+1e-9
+    sample_time = grid.time[table.peak]+np.arange(-spui, spui)*grid.dt   # of symbol 0
     edges = np.linspace(-limit, limit, nbins+1)
     histogram = np.zeros((2*spui, nbins), dtype=np.int64)
     low = np.full((len(levels), 2*spui), np.inf)
@@ -374,6 +431,9 @@ def _level_eye(pulse, index_seq, levels, amplitude, dfe_taps, aggressors, post_c
         for lg, mat, sym in sources:
             seg = _segment(sym, start-lg[-1], stop-lg[0])
             wave += oaconvolve(seg[None, :], mat, mode='valid', axes=1)
+        for term in unsync:
+            times = np.arange(start, stop)[None, :]*grid.unit_interval+sample_time[:, None]
+            wave += _async_wave(term, times)
         label = index_seq[np.arange(start, stop) % len(index_seq)]
         for m in range(len(levels)):
             chosen = label == m
@@ -383,6 +443,26 @@ def _level_eye(pulse, index_seq, levels, amplitude, dfe_taps, aggressors, post_c
         index = np.clip(((wave-edges[0])/(edges[-1]-edges[0])*nbins).astype(np.int64), 0, nbins-1)
         histogram += np.stack([np.bincount(row, minlength=nbins) for row in index])
     return grid, low, high, histogram, edges, weights*level
+
+
+def _async_wave(term, times):
+    """Free-running aggressor waveform at ``times`` [s], linear interpolation of
+    its exactly superposed samples on its own grid."""
+    grid, values, index, levels, start = term
+    spui, dt, pre = grid.samples_per_ui, grid.dt, grid.pre_samples
+    u = (times-start)/dt                              # aggressor sample coordinate
+    lo, hi = int(np.floor(u.min())), int(np.floor(u.max()))+1
+    first = (lo+pre-(len(values)-1))//spui
+    last = -((-(hi+pre))//spui)
+    symbols = levels[index[np.arange(first, last+1) % len(index)]]
+    up = np.zeros((last-first)*spui+1)
+    up[::spui] = symbols                              # symbol j at u = j*spui - pre
+    wave = oaconvolve(up, values)                     # index 0 is u = first*spui - pre
+    origin = first*spui-pre
+    base = np.floor(u).astype(np.int64)
+    frac = u-base
+    i = base-origin
+    return wave[i]*(1-frac)+wave[i+1]*frac
 
 
 def _opening(low, high):
@@ -467,12 +547,17 @@ def peak_distortion(pulse: TimeResponse, *, amplitude=1., dfe_taps=0,
 
 def _distortion(pulse, amplitude, levels, dfe_taps, aggressors, post_cursors):
     """amplitude*c0 per phase and the worst-case ISI+crosstalk magnitude."""
-    grid, table, lags, matrix, weights, others = _prepare(pulse, aggressors, dfe_taps, post_cursors)
+    grid, table, lags, matrix, weights, others, unsync = _prepare(
+        pulse, aggressors, dfe_taps, post_cursors, with_async=True)
     level = _scalar('amplitude', amplitude)
     main = lags == 0
     distortion = level*np.max(np.abs(levels))*np.sum(np.abs(matrix[:, ~main]), axis=1)
     for lags_a, matrix_a, index_a, levels_a in others:
         distortion += np.max(np.abs(levels_a))*np.sum(np.abs(matrix_a), axis=1)
+    for grid_a, values_a, index_a, levels_a, start_a in unsync:
+        # Any relative phase can occur: the worst phase set at every victim phase.
+        distortion = distortion+np.max(np.abs(levels_a))*np.max(
+            np.sum(np.abs(_phase_sets(grid_a, values_a)), axis=1))
     return grid, level*matrix[:, main][:, 0], distortion, weights*level
 
 
@@ -571,7 +656,8 @@ def _statistical_maps(pulse, levels, amplitude, noise_sigma, dfe_taps, aggressor
     with Gray coding each threshold error flips one of log2(M) bits.
     """
     check = _clock(max_seconds, should_stop)
-    grid, table, lags, matrix, weights, others = _prepare(pulse, aggressors, dfe_taps, post_cursors)
+    grid, table, lags, matrix, weights, others, unsync = _prepare(
+        pulse, aggressors, dfe_taps, post_cursors, with_async=True)
     level = _scalar('amplitude', amplitude)
     sigma = _scalar('noise_sigma', noise_sigma, zero=True)
     rj, dj, sj = (_scalar(n, v, zero=True) for n, v in (('rj', rj), ('dj', dj), ('sj', sj)))
@@ -583,6 +669,8 @@ def _statistical_maps(pulse, levels, amplitude, noise_sigma, dfe_taps, aggressor
     main = lags == 0
     terms = [(level*matrix[:, ~main], levels)]+[(m, lv) for _, m, _, lv in others]
     isi = max(np.max(np.abs(lv))*np.max(np.sum(np.abs(t), axis=1)) for t, lv in terms)
+    sets = [(_phase_sets(g, v), lv) for g, v, _, lv, _ in unsync]
+    isi += sum(np.max(np.abs(lv))*np.max(np.sum(np.abs(p), axis=1)) for p, lv in sets)
     signal = level*np.max(np.abs(levels))*np.max(np.abs(matrix[:, main]))
     reach = signal+isi+6*sigma
     voltage = np.linspace(-reach, reach, nbins)
@@ -592,13 +680,22 @@ def _statistical_maps(pulse, levels, amplitude, noise_sigma, dfe_taps, aggressor
     shifts = np.concatenate([np.rint(lv[None, None, :]*(t/fine)[:, :, None]).astype(np.int64)
                              for t, lv in terms], axis=1)
     size = 2*int(np.max(np.sum(np.max(np.abs(shifts), axis=2), axis=1)))+3
+    # Async aggressors: one phase-averaged PMF each, the same for every victim phase.
+    mixtures = []
+    for phases, lv in sets:
+        steps = np.rint(lv[None, None, :]*(phases/fine)[:, :, None]).astype(np.int64)
+        width = 2*int(np.max(np.sum(np.max(np.abs(steps), axis=2), axis=1)))+3
+        mixtures.append(np.mean([_isi_pmf(row, width) for row in steps], axis=0))
+        size += width-1
     support = (np.arange(size)-size//2)*fine
     count = len(levels)
     norm = count*np.log2(count)
     maps = np.empty((count-1, 2*spui, nbins))
     for row in range(2*spui):
         check()
-        pmf = _isi_pmf(shifts[row], size)
+        pmf = _isi_pmf(shifts[row], size-sum(len(m)-1 for m in mixtures))
+        for mixture in mixtures:
+            pmf = np.convolve(pmf, mixture)
         nonzero = pmf > 0
         x, w = support[nonzero], pmf[nonzero]
         c0 = level*matrix[row, main][0]
