@@ -1,0 +1,152 @@
+{
+ "schema": "sipi.web-cost-measurement/1",
+ "environment": {
+  "python": "3.13.18",
+  "machine": "x86_64",
+  "processor": "x86_64",
+  "system": "Linux",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "sipi": "0.1.0",
+  "sipi_commit": "1d0b6471b7ea2c30637e2be5131ab2fbfcb2f69d",
+  "adapter": "workbench/desktop/engine.py at aaa036f (claude/sipi-web-p5-target-study), extracted",
+  "threads": 1,
+  "frequencies_hz": [
+   100000000.0,
+   158489319.2461111,
+   251188643.1509582,
+   398107170.5534969,
+   630957344.4801943,
+   1000000000.0,
+   1584893192.4611108,
+   2511886431.509582,
+   3981071705.5349693,
+   6309573444.801943,
+   10000000000.0
+  ],
+  "engine": "openphysics 96aad05f0327310b27f4046406488f08b828a4f2 (galerkin, meshine src)",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz, one core per case (taskset), 4-core container",
+  "catalog_schema": "sipi.template-section/2",
+  "search_tolerance_ohm": 0.1,
+  "thick_conductors": false
+ },
+ "records": [
+  {
+   "template": "dual_stripline",
+   "operation": "analyze",
+   "status": "complete",
+   "wall_s": 0.585,
+   "cpu_s": 0.58,
+   "meshes": 1,
+   "mesh_points_max": 4746,
+   "peak_rss_mib": 123.5,
+   "baseline_rss_mib": 113.2,
+   "quantity": "z0",
+   "impedance_ohm": 46.389792620119096
+  },
+  {
+   "template": "dual_stripline",
+   "operation": "lossy",
+   "status": "complete",
+   "wall_s": 1.414,
+   "cpu_s": 1.409,
+   "meshes": 1,
+   "mesh_points_max": 5812,
+   "peak_rss_mib": 151.3,
+   "baseline_rss_mib": 113.3
+  },
+  {
+   "template": "dual_stripline",
+   "operation": "search",
+   "status": "not offered"
+  },
+  {
+   "template": "coupled_dual_stripline",
+   "operation": "analyze",
+   "status": "complete",
+   "wall_s": 1.664,
+   "cpu_s": 1.653,
+   "meshes": 1,
+   "mesh_points_max": 8869,
+   "peak_rss_mib": 131.9,
+   "baseline_rss_mib": 113.2,
+   "quantity": "z_diff",
+   "impedance_ohm": 82.74783680293261
+  },
+  {
+   "template": "coupled_dual_stripline",
+   "operation": "lossy",
+   "status": "complete",
+   "wall_s": 3.183,
+   "cpu_s": 3.181,
+   "meshes": 1,
+   "mesh_points_max": 10557,
+   "peak_rss_mib": 197.5,
+   "baseline_rss_mib": 113.2
+  },
+  {
+   "template": "coupled_dual_stripline",
+   "operation": "search",
+   "status": "not offered"
+  },
+  {
+   "template": "cutout_reference_microstrip",
+   "operation": "analyze",
+   "status": "error",
+   "wall_s": 0.003,
+   "cpu_s": 0.003,
+   "meshes": 0,
+   "mesh_points_max": 0,
+   "peak_rss_mib": 113.2,
+   "baseline_rss_mib": 113.2,
+   "error": "MeshInputError: Domain.build: region 'lower' has a zero-length edge. Two consecutive vertices fell within the merge distance 4.49472e-11 (1e-09 of the 0.0449472-unit domain diagonal) and became one point. Either the loop repeats a vertex, or the feature is finer than 1e-09 of the domain that contain"
+  },
+  {
+   "template": "cutout_reference_microstrip",
+   "operation": "lossy",
+   "status": "error",
+   "wall_s": 1.814,
+   "cpu_s": 1.804,
+   "meshes": 0,
+   "mesh_points_max": 0,
+   "peak_rss_mib": 173.2,
+   "baseline_rss_mib": 113.2,
+   "error": "ValueError: ground Fourier/quadrature refinement did not converge"
+  },
+  {
+   "template": "cutout_reference_microstrip",
+   "operation": "search",
+   "status": "not run",
+   "error": "no starting impedance"
+  },
+  {
+   "template": "one_sided_grounded_coplanar",
+   "operation": "analyze",
+   "status": "complete",
+   "wall_s": 1.076,
+   "cpu_s": 1.07,
+   "meshes": 1,
+   "mesh_points_max": 9427,
+   "peak_rss_mib": 131.9,
+   "baseline_rss_mib": 113.2,
+   "quantity": "z0",
+   "impedance_ohm": 58.39210627862501
+  },
+  {
+   "template": "one_sided_grounded_coplanar",
+   "operation": "lossy",
+   "status": "complete",
+   "wall_s": 3.515,
+   "cpu_s": 3.502,
+   "meshes": 1,
+   "mesh_points_max": 11431,
+   "peak_rss_mib": 155.5,
+   "baseline_rss_mib": 113.2
+  },
+  {
+   "template": "one_sided_grounded_coplanar",
+   "operation": "search",
+   "status": "not offered"
+  }
+ ]
+}
