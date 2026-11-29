@@ -46,7 +46,7 @@ The fitted model is an ordinary `DebyeDielectric`, so it is saved with
 `dielectric_to_dict` as `sipi.dielectric/1` kind `debye` and is accepted wherever a
 material is: [`dispersive_line`](dielectrics.md), the
 [transmission-line documents](line_model.md) and studies. The time-domain Debye ladder
-engines take only 1 to 4 poles (1 or 2 pole matrices for coupled lines), and the
+engines take only 1 to 4 poles (pole matrices for coupled and multiconductor lines), and the
 default realization has 36; pass `max_poles` and `band_hz` for those engines (see
 [time-domain use](#time-domain-use-fewer-poles)).
 

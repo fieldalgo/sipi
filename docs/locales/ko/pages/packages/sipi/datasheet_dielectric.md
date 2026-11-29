@@ -43,7 +43,7 @@ sweep = dispersive_line(section, [1e8, 1e9, 1e10], materials={'substrate': mater
 피팅된 모델은 일반 `DebyeDielectric`입니다. 그래서 `dielectric_to_dict`로
 `sipi.dielectric/1`의 `debye` 종류로 저장되고, 재료를 받는 모든 곳에서 쓸 수 있습니다:
 [`dispersive_line`](dielectrics.md), [전송선 문서](line_model.md)와 연구. 시간 영역 Debye
-ladder 엔진은 pole을 1~4개(결합 선로는 pole 행렬 1~2개)만 받는데, 기본 구현은 36개입니다. 그
+ladder 엔진은 pole을 1~4개(결합·다신호 선로는 pole 행렬 1~4개)만 받는데, 기본 구현은 36개입니다. 그
 엔진에는 `max_poles`와 `band_hz`를 주세요([시간 영역 사용](#시간-영역-사용-pole-줄이기) 참고).
 
 ## SIPI의 모델

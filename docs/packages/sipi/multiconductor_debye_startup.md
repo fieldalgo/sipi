@@ -4,7 +4,8 @@
 
 `multiconductor_debye_rlgc_ladder_response` propagates an explicit finite
 zero-state circuit with three or four signals, positive resistive ends and
-one or two Debye strengths. It extends the modeling scope of
+one to four Debye strengths (saved documents and the capacitive, reactive,
+Norton and mixed variants keep one or two). It extends the modeling scope of
 [constant multiconductor circuits](multiconductor_startup.md) through a separate
 API/result class. Existing [two-signal Debye contracts](coupled_debye_startup.md)
 keep their original accepted inputs and results.

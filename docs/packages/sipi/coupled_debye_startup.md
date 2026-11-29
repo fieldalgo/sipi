@@ -4,7 +4,8 @@
 
 `coupled_debye_rlgc_ladder_response` propagates an explicit two-signal circuit
 from zero state. It uses constant real symmetric 2x2 R/L/G/C_inf matrices and
-one or two matrix-valued Debye strengths:
+one to four matrix-valued Debye strengths (saved documents and the
+capacitive, reactive, Norton and mixed variants keep one or two):
 
 C*(f) = C_inf + sum(delta_C[k] / (1 + j f / relaxation_hz[k])).
 
