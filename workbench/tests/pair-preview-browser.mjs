@@ -90,7 +90,7 @@ try {
   const click=async id=>cdp.evaluate(`document.getElementById(${JSON.stringify(id)}).click()`);
   const idle=async()=>until(()=>cdp.evaluate('!document.querySelector("#calculate").disabled'),'calculation complete',300000);
   const readDownload=async name=>until(async()=>{try{return JSON.parse(await readFile(join(downloads,name),'utf8'));}catch{return null;}},'download '+name);
-  const records=[];
+  const records=[],memoryChecks=[];
   // Conductor loss: a saved transmission-line/8 with default panel currents and
   // the engine's modes diagnostic; it stays separate from the impedance result.
   await click('calculate');await idle();
@@ -146,6 +146,16 @@ try {
     await click('export');const goal=await readDownload('sipi-pair-calculation.json');await rm(join(downloads,'sipi-pair-calculation.json'));
     assert.ok(Math.abs(goal.result.design.impedance-100)<=.1);
     assert.ok(Math.abs(goal.result.design.refined_impedance-100)<=.1);
+    let workersBeforeSave=null;
+    if(webRoot){
+      // A long search ends its Worker to return the WebAssembly heap; the next
+      // task loads a fresh engine, and the reopened result below must be identical.
+      const {calculation_ms,wasm_heap_bytes}=goal.result.runtime;
+      const released=calculation_ms>=20000||wasm_heap_bytes>=512*1024*1024;
+      assert.equal((await cdp.evaluate('document.querySelector("#design-status").textContent')).includes('Engine memory released'),released);
+      if(released) workersBeforeSave=workerTargets.length;
+      memoryChecks.push({template,calculation_ms,wasm_heap_bytes,released});
+    }
     assert.equal(goal.result.document.traces[0].width,goal.result.design.width);
     assert.equal(goal.request.parameters.gap,nominal.request.parameters.gap);
     records.push({template,kind:'goal',...goal});
@@ -160,6 +170,7 @@ try {
     await writeFile(join(output,'calculations.json'),JSON.stringify(records,null,2));
     await writeFile(join(output,template+'.png'),Buffer.from((await cdp.call('Page.captureScreenshot',{format:'png',captureBeyondViewport:true})).data,'base64'));
     await click('save');await idle();const saved=await readDownload('sipi-pair-design.json');await rm(join(downloads,'sipi-pair-design.json'));
+    if(workersBeforeSave!==null) assert.equal(workerTargets.length,workersBeforeSave+1,'the next task starts a new Worker');
     assert.equal(saved.schema,'sipi.template-section/1');assert.equal(saved.parameters.width,goal.result.design.width);
     assert.deepEqual(saved.cross_section,goal.result.document);
     await edit('width',.31);assert.equal(await cdp.evaluate('document.querySelector("#result").hidden'),true);
@@ -216,7 +227,7 @@ try {
   await edit('material-note','Changed after calculation');assert.equal(await cdp.evaluate('document.querySelector("#keep-a").disabled'),true);
   assert.deepEqual(errors,[]);assert.deepEqual(remoteRequests,[]);
   if(webRoot){assert.ok(workerTargets.length);assert.equal(apiRequests.length,0);}
-  await writeFile(join(output,'report.json'),JSON.stringify({status:'passed',mode:webRoot?'browser-worker':'local-native',checks:['two real pair calculations','conductor loss from transmission-line/8 panel currents and modes diagnostic, failure, cancel and invalidation','two 100 ohm goals and independent refined target','exact geometry/mesh save and reopen','identical reopened line','edit invalidation','invalid geometry refusal','cancel and restart','mobile overflow','no external requests'],records:records.length,errors,remoteRequests,workerTargets},null,2));
+  await writeFile(join(output,'report.json'),JSON.stringify({status:'passed',mode:webRoot?'browser-worker':'local-native',checks:['two real pair calculations','conductor loss from transmission-line/8 panel currents and modes diagnostic, failure, cancel and invalidation','two 100 ohm goals and independent refined target','exact geometry/mesh save and reopen','identical reopened line','edit invalidation','invalid geometry refusal','cancel and restart','mobile overflow','no external requests',...(webRoot?['Worker released after a long search; next task reloads it and reproduces the same line']:[])],records:records.length,memoryChecks,errors,remoteRequests,workerTargets},null,2));
   await writeFile(join(output,'comparison-checks.json'),JSON.stringify({status:'passed',checks:['immutable A and exact B exports for both templates','selected search geometry retained','material notes bound to calculation','untrusted labels rendered as text','stale B hidden after edits/failure/cancel','A retained until explicit clear','reopen resets unidentified material context']},null,2));
   console.log('Pair preview browser acceptance passed.');
 } catch(error) {

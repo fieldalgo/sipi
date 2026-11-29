@@ -206,5 +206,43 @@ at most one unit in the last place. Forcing the generic native BLAS kernel narro
 difference, so the remaining difference is attributed to the different BLAS
 kernels and math libraries; it was not traced further. A width search took
 about 1.5 times as long as natively (about 2 min per template) and left a
-WebAssembly heap of about 1.3 GB, which the page keeps until it is reloaded.
-Other browsers, operating systems and phones were not checked.
+WebAssembly heap of about 1.3 GB; the page now releases it after the search
+(see Browser engine memory). Other browsers, operating systems and phones were
+not checked.
+
+## Browser engine memory
+
+In the browser runtime the engine runs in a Web Worker. WebAssembly memory
+grows but never shrinks while that Worker lives, so a width search used to
+leave about 1.0–1.3 GB in the tab until it was reloaded. The page now ends the
+idle Worker when a calculation took at least 20 s or the WebAssembly heap
+reached 512 MiB; only ending the Worker returns that memory to the browser. The
+result is shown exactly as calculated, and the status line adds **Engine memory
+released; the next calculation reloads the engine (about 10 s).** The next
+calculation, search, save, open or loss step starts a fresh engine on demand and
+its status line says **Loading the calculation engine first (about 10 s)**; it
+then runs as before. **Cancel** already ended the Worker and still does. A
+single impedance or loss calculation (a few seconds, about 180–270 MB) keeps the
+engine loaded. Numerical settings are unchanged. The full workbench and saved
+analysis pages use the same browser transport, so they release the engine in
+the same way, without the added status text. The local native build is not
+affected.
+
+Measured on Linux headless Chromium with the staged Pyodide 0.29.5 runtime
+(4 CPUs), Surface pair, nominal calculation then 100-ohm search, twice:
+
+| | Before | After |
+| --- | --- | --- |
+| WebAssembly heap after the search | 1.15 GB, kept | 1.15–1.18 GB, then released |
+| Renderer memory (RSS) after the search | 934–1000 MiB | 186–188 MiB |
+| Next calculation after the search | 1.4 s | 8.7 s (6.9 s engine load + 1.7 s) |
+| Width search | 140 s | 140 s |
+
+The impedances, selected width, refined impedance and mesh were identical
+before and after reloading, and identical to the build without release. The
+first calculation of a page is unchanged (about 8.5 s including the load).
+The renderer RSS includes the page itself; the browser acceptance test checks
+that a new Worker starts after a long search and that the reopened design
+reproduces the same line. Other browsers, operating systems, phones and
+low-memory devices were not checked, and the 20 s / 512 MiB limits are not
+tuned for them.
