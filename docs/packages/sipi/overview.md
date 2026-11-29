@@ -1,5 +1,7 @@
 # sipi — signal and power integrity of PCB cross-sections
 
+[Web calculation cost table](web_cost.md) records the measured time, mesh size and memory of the web calculations for every template, with proposed cost tiers.
+
 [Element energy extraction](element_energy.md) reduces cancellation in the P1 capacitance integral without changing the field solve.
 
 [Symmetric-pair modal projection](modal_projection.md) reduces intermediate rounding in even/odd parameters while preserving the symmetry checks.

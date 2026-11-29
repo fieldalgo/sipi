@@ -1,0 +1,132 @@
+{
+ "schema": "sipi.web-cost-measurement/1",
+ "environment": {
+  "python": "3.13.18",
+  "machine": "x86_64",
+  "processor": "x86_64",
+  "system": "Linux",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "sipi": "0.1.0",
+  "sipi_commit": "77ea601 (main; measured from d702e98, same src)",
+  "adapter": "workbench/desktop/engine.py at aaa036f (claude/sipi-web-p5-target-study), extracted",
+  "threads": 1,
+  "frequencies_hz": [
+   100000000.0,
+   158489319.2461111,
+   251188643.1509582,
+   398107170.5534969,
+   630957344.4801943,
+   1000000000.0,
+   1584893192.4611108,
+   2511886431.509582,
+   3981071705.5349693,
+   6309573444.801943,
+   10000000000.0
+  ],
+  "catalog_schema": "sipi.template-section/1",
+  "engine": "openphysics 96aad05f0327310b27f4046406488f08b828a4f2 (galerkin, meshine src)",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz, one core per case (taskset), 4-core container",
+  "search_tolerance_ohm": 0.1,
+  "thick_conductors": false
+ },
+ "records": [
+  {
+   "template": "asymmetric_coupled_stripline",
+   "operation": "search",
+   "status": "error",
+   "wall_s": 27.929,
+   "cpu_s": 27.865,
+   "meshes": 8,
+   "mesh_points_max": 39070,
+   "peak_rss_mib": 216.0,
+   "baseline_rss_mib": 111.4,
+   "error": "GoalSeekError: refined mesh misses target; tighten mesh settings and rerun"
+  },
+  {
+   "template": "coupled_grounded_coplanar",
+   "operation": "search",
+   "status": "error",
+   "wall_s": 60.624,
+   "cpu_s": 60.357,
+   "meshes": 12,
+   "mesh_points_max": 89485,
+   "peak_rss_mib": 343.0,
+   "baseline_rss_mib": 111.2,
+   "error": "GoalSeekError: refined mesh misses target; tighten mesh settings and rerun"
+  },
+  {
+   "template": "unbacked_coplanar",
+   "operation": "search",
+   "status": "error",
+   "wall_s": 67.401,
+   "cpu_s": 67.191,
+   "meshes": 10,
+   "mesh_points_max": 110256,
+   "peak_rss_mib": 415.2,
+   "baseline_rss_mib": 111.6,
+   "error": "GoalSeekError: refined mesh misses target; tighten mesh settings and rerun"
+  },
+  {
+   "template": "grounded_coplanar",
+   "operation": "search",
+   "status": "error",
+   "wall_s": 238.653,
+   "cpu_s": 237.35,
+   "meshes": 10,
+   "mesh_points_max": 110627,
+   "peak_rss_mib": 494.7,
+   "baseline_rss_mib": 111.4,
+   "error": "GoalMeshSizeLimitError: mesh point limit during refinement: more than 300000 points; check sizes / min_angle. SIPI: far_size 2.083e-05 m is small for this 0.004 m x 0.0022 m box (the default rule would use max(width, height) / 24 = 0.0001667 m), so the far field takes most points. Template boxes are"
+  },
+  {
+   "template": "layered_microstrip",
+   "operation": "search",
+   "status": "complete",
+   "wall_s": 63.833,
+   "cpu_s": 63.49,
+   "meshes": 11,
+   "mesh_points_max": 114824,
+   "peak_rss_mib": 398.1,
+   "baseline_rss_mib": 111.3,
+   "evaluations": 11,
+   "target_ohm": 92.70268209896643
+  },
+  {
+   "template": "coated_grounded_coplanar",
+   "operation": "search",
+   "status": "error",
+   "wall_s": 168.782,
+   "cpu_s": 168.248,
+   "meshes": 10,
+   "mesh_points_max": 207780,
+   "peak_rss_mib": 543.0,
+   "baseline_rss_mib": 111.4,
+   "error": "GoalSeekError: refined mesh misses target; tighten mesh settings and rerun"
+  },
+  {
+   "template": "coupled_conformal_coated_microstrip",
+   "operation": "search",
+   "status": "error",
+   "wall_s": 31.347,
+   "cpu_s": 31.267,
+   "meshes": 10,
+   "mesh_points_max": 74891,
+   "peak_rss_mib": 284.3,
+   "baseline_rss_mib": 113.1,
+   "error": "GoalSeekError: refined mesh misses target; tighten mesh settings and rerun"
+  },
+  {
+   "template": "asymmetric_coupled_grounded_coplanar",
+   "operation": "search",
+   "status": "error",
+   "wall_s": 101.459,
+   "cpu_s": 101.008,
+   "meshes": 12,
+   "mesh_points_max": 137251,
+   "peak_rss_mib": 413.6,
+   "baseline_rss_mib": 111.6,
+   "error": "GoalSeekError: refined mesh misses target; tighten mesh settings and rerun"
+  }
+ ]
+}

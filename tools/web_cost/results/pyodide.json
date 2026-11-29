@@ -1,0 +1,143 @@
+{
+ "schema": "sipi.web-cost-pyodide/1",
+ "environment": {
+  "pyodide": "0.29.5",
+  "node": "v22.23.5",
+  "packages": {
+   "numpy": "2.2.5",
+   "scipy": "1.14.1",
+   "sipi": "0.1.0"
+  },
+  "platform": "linux-x64",
+  "array_api_compat": "1.16.0 (micropip)",
+  "sipi_source": "77ea601"
+ },
+ "records": [
+  {
+   "template": "stripline",
+   "operation": "analyze",
+   "status": "complete",
+   "wall_s": 1.388,
+   "cpu_s": 1.388,
+   "meshes": 1,
+   "mesh_points_max": 2776,
+   "quantity": "z0",
+   "impedance_ohm": 64.38015130417239,
+   "wasm_heap_mib": 149
+  },
+  {
+   "template": "microstrip",
+   "operation": "analyze",
+   "status": "complete",
+   "wall_s": 0.917,
+   "cpu_s": 0.917,
+   "meshes": 1,
+   "mesh_points_max": 4046,
+   "quantity": "z0",
+   "impedance_ohm": 59.88255910352989,
+   "wasm_heap_mib": 152
+  },
+  {
+   "template": "coupled_microstrip",
+   "operation": "analyze",
+   "status": "complete",
+   "wall_s": 1.808,
+   "cpu_s": 1.808,
+   "meshes": 1,
+   "mesh_points_max": 6555,
+   "quantity": "z_diff",
+   "impedance_ohm": 103.29314526529625,
+   "wasm_heap_mib": 179
+  },
+  {
+   "template": "asymmetric_coupled_stripline",
+   "operation": "analyze",
+   "status": "complete",
+   "wall_s": 1.922,
+   "cpu_s": 1.922,
+   "meshes": 1,
+   "mesh_points_max": 5803,
+   "quantity": "z_diff_forward",
+   "impedance_ohm": 101.71682261669675,
+   "wasm_heap_mib": 179
+  },
+  {
+   "template": "coupled_grounded_coplanar",
+   "operation": "analyze",
+   "status": "complete",
+   "wall_s": 4.363,
+   "cpu_s": 4.363,
+   "meshes": 1,
+   "mesh_points_max": 17259,
+   "quantity": "z_diff",
+   "impedance_ohm": 101.60203409729425,
+   "wasm_heap_mib": 258
+  },
+  {
+   "template": "layered_conformal_coated_grounded_coplanar",
+   "operation": "analyze",
+   "status": "complete",
+   "wall_s": 43.369,
+   "cpu_s": 43.369,
+   "meshes": 1,
+   "mesh_points_max": 118360,
+   "quantity": "z0",
+   "impedance_ohm": 72.58528236995288,
+   "wasm_heap_mib": 762
+  },
+  {
+   "template": "stripline",
+   "operation": "lossy",
+   "status": "complete",
+   "wall_s": 2.06,
+   "cpu_s": 2.06,
+   "meshes": 1,
+   "mesh_points_max": 4472,
+   "wasm_heap_mib": 179
+  },
+  {
+   "template": "coupled_microstrip",
+   "operation": "lossy",
+   "status": "complete",
+   "wall_s": 6.413,
+   "cpu_s": 6.413,
+   "meshes": 1,
+   "mesh_points_max": 8372,
+   "wasm_heap_mib": 258
+  },
+  {
+   "template": "layered_conformal_coated_grounded_coplanar",
+   "operation": "lossy",
+   "status": "complete",
+   "wall_s": 71.439,
+   "cpu_s": 71.439,
+   "meshes": 1,
+   "mesh_points_max": 140419,
+   "wasm_heap_mib": 1441
+  },
+  {
+   "template": "stripline",
+   "operation": "search",
+   "status": "complete",
+   "wall_s": 36.536,
+   "cpu_s": 36.536,
+   "meshes": 8,
+   "mesh_points_max": 64383,
+   "evaluations": 8,
+   "target_ohm": 64.38015130417239,
+   "wasm_heap_mib": 560
+  },
+  {
+   "template": "microstrip",
+   "operation": "search",
+   "status": "complete",
+   "wall_s": 75.903,
+   "cpu_s": 75.903,
+   "meshes": 11,
+   "mesh_points_max": 111095,
+   "evaluations": 11,
+   "target_ohm": 59.88255910352989,
+   "wasm_heap_mib": 766
+  }
+ ]
+}
