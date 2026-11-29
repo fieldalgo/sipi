@@ -29,7 +29,7 @@ from .line_model import TransmissionLineDocument
 from .line_resolution_document import LineResolutionDocument, resolution_record
 from .panel_resolution_document import PanelResolutionDocument
 from .adaptive_panel_resolution_document import AdaptivePanelResolutionDocument
-from .panel_line import PanelTransmissionLineDocument
+from .panel_line import PanelTransmissionLineDocument, PanelCurrentError
 from .open_panel_line import OpenPanelTransmissionLineDocument
 from .method_line import MethodTransmissionLineDocument
 from .recovered_line import RecoveredTransmissionLineDocument
@@ -922,8 +922,8 @@ def execute_saved(text, *, max_input_bytes=262144, max_evaluations=128, diagnost
     else:
         try:
             result = doc.analyze()
-        except (ShapePanelLineError, ShapeFacePanelLineError, FEMShapeLineError, TwoGroundPanelLineError) as exc:
-            if not isinstance(doc, (ShapePanelTransmissionLineDocument, ShapeReferencePanelTransmissionLineDocument, ShapeFacePanelTransmissionLineDocument, FEMShapeTransmissionLineDocument, CornerFEMShapeTransmissionLineDocument, TwoGroundPanelTransmissionLineDocument)):
+        except (ShapePanelLineError, ShapeFacePanelLineError, FEMShapeLineError, TwoGroundPanelLineError, PanelCurrentError) as exc:
+            if not isinstance(doc, (ShapePanelTransmissionLineDocument, ShapeReferencePanelTransmissionLineDocument, ShapeFacePanelTransmissionLineDocument, FEMShapeTransmissionLineDocument, CornerFEMShapeTransmissionLineDocument, TwoGroundPanelTransmissionLineDocument, PanelTransmissionLineDocument, OpenPanelTransmissionLineDocument)):
                 raise
             out.update(status='failed', error=exc.to_dict())
             return json.loads(json.dumps(out, ensure_ascii=False, allow_nan=False))

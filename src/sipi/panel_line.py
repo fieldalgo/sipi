@@ -17,7 +17,38 @@ from .network import rlgc_network
 from .sampling import _integer
 
 
-__all__ = ['PanelTransmissionLineDocument', 'PanelTransmissionLineResult']
+__all__ = ['PanelTransmissionLineDocument', 'PanelTransmissionLineResult', 'PanelCurrentError']
+
+
+class PanelCurrentError(ValueError):
+    """The panel current solve refused its own accuracy or input check.
+
+    Raised by the panel and open-panel line analyses for a ValueError of the
+    current-factor stage (conductor loss included), before any dielectric mesh.
+    The message keeps the solver's text and names the alternatives; nothing is
+    computed and there is no fallback. ``to_dict()`` is the failed-receipt
+    record that execute_saved and ``sipi run`` write.
+    """
+    def __init__(self, cause, *, input_json, method):
+        text = str(cause)
+        if 'ground Fourier' in text:
+            advice = ('raise panel ground_modes (1024 to 4096; the count needed grows with the box '
+                      'width over the height of the lowest conductor above the bottom ground), or set '
+                      'current_method "volume-p1" for the P1 volume-mesh surface currents')
+        else:
+            advice = ('set current_method "volume-p1" for the P1 volume-mesh surface currents, or '
+                      'change the panel controls or the geometry')
+        super().__init__(f'{text}. The {method} current solve refused this input with these panel '
+                         f'controls; nothing was computed. To proceed, {advice}.')
+        self.stage = 'panel currents'
+        self.cause_type = type(cause).__name__
+        self.cause_message = text
+        self.input_json = input_json
+
+    def to_dict(self):
+        return dict(type=type(self).__name__, message=str(self), stage=self.stage,
+                    cause_type=self.cause_type, cause_message=self.cause_message,
+                    input=json.loads(self.input_json))
 
 
 @dataclass(frozen=True)
@@ -96,12 +127,15 @@ class PanelTransmissionLineDocument:
         materials={k:dielectric_from_dict(v) for k,v in line['materials'].items()}
         f,samples=_material_samples(section,line['frequency_hz'],materials)
         _,metal_samples=_conductor(line['conductor'],section,f,line['schema'])
-        if metal_samples is None:
-            loss=None;factors=panel_surface_current_factors(section,**data['panel'])
-        else:
-            names,_,metals,_,_,_=metal_samples
-            loss=panel_conductor_loss_by_boundary(section,f,conductors=dict(zip(names,metals[:-1])),reference=metals[-1],ground_thickness=line['conductor']['ground_thickness'],**data['panel'])
-            factors=loss.factors
+        try:
+            if metal_samples is None:
+                loss=None;factors=panel_surface_current_factors(section,**data['panel'])
+            else:
+                names,_,metals,_,_,_=metal_samples
+                loss=panel_conductor_loss_by_boundary(section,f,conductors=dict(zip(names,metals[:-1])),reference=metals[-1],ground_thickness=line['conductor']['ground_thickness'],**data['panel'])
+                factors=loss.factors
+        except ValueError as exc:
+            raise PanelCurrentError(exc, input_json=self.dumps(), method='panel') from exc
         meshed=section.mesh(**doc.mesh_options)
         if tuple(meshed.signals)!=factors.names:raise ValueError('dielectric mesh changed panel signal order')
         dielectric=_dispersive_from_mesh(meshed,f,samples,c0=factors.C0)

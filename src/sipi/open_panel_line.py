@@ -13,6 +13,7 @@ from .document import CrossSectionDocument, _keys, _unique_object
 from .line_model import TransmissionLineDocument, TransmissionLineResult, _conductor
 from .open_panel_conductor import open_panel_surface_current_factors, open_panel_conductor_loss_by_boundary
 from .panel_conductor import PanelCurrentFactors
+from .panel_line import PanelCurrentError
 from .dielectric import dielectric_from_dict, _material_samples, _dispersive_from_mesh
 from .network import rlgc_network
 from .sampling import _integer
@@ -116,15 +117,18 @@ class OpenPanelTransmissionLineDocument:
         materials = {k: dielectric_from_dict(v) for k, v in line['materials'].items()}
         f, samples = _material_samples(section, line['frequency_hz'], materials)
         _, metal_samples = _conductor(line['conductor'], section, f, line['schema'])
-        if metal_samples is None:
-            loss = None
-            factors = open_panel_surface_current_factors(section, **data['panel'])
-        else:
-            names, _, metals, _, _, _ = metal_samples
-            loss = open_panel_conductor_loss_by_boundary(
-                section, f, conductors=dict(zip(names, metals[:-1])), reference=metals[-1],
-                ground_thickness=line['conductor']['ground_thickness'], **data['panel'])
-            factors = loss.factors
+        try:
+            if metal_samples is None:
+                loss = None
+                factors = open_panel_surface_current_factors(section, **data['panel'])
+            else:
+                names, _, metals, _, _, _ = metal_samples
+                loss = open_panel_conductor_loss_by_boundary(
+                    section, f, conductors=dict(zip(names, metals[:-1])), reference=metals[-1],
+                    ground_thickness=line['conductor']['ground_thickness'], **data['panel'])
+                factors = loss.factors
+        except ValueError as exc:
+            raise PanelCurrentError(exc, input_json=self.dumps(), method='open panel') from exc
         meshed = section.mesh(**doc.mesh_options)
         if tuple(meshed.signals) != factors.names:
             raise ValueError('dielectric mesh changed panel signal order')
