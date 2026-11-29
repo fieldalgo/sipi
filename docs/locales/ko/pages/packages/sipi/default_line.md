@@ -71,8 +71,9 @@ result = saved.analyze()
 거절해도 P1 방법으로 바꾸지 않습니다. panel 거절 메시지는 `current_method: "volume-p1"`로
 P1을 명시해 고를 수 있다고 알려 줍니다.
 
-- `surface-faces` 도체(면별 금속)에는 panel 기본값이 없고 panel 방법에서는 거절됩니다.
-  `volume-p1`을 적거나 면별 panel 선로 문서를 쓰세요.
+- 버전 8·9에서 `surface-faces` 도체(면별 금속)에는 panel 기본값이 없고 panel 방법에서는
+  거절됩니다. `volume-p1`을 적거나 면별 panel 선로 문서를 쓰세요.
+  [버전 10](#버전-10-두-접지-사이의-면별-거칠기)은 옆면이 열린 두 접지 사이에서 받습니다.
 - 위 세 가지 밖의 경계 조합(예: 접지된 옆면).
 - 정규화에서는 panel 문서가 필드 계산 없이 하는 검사도 거칩니다. 단면에 맞는 도체 종류(두
   접지는 `surface`나 `surface-boundaries` 필요), 양의 도체 두께, panel 제어값, 도체·패널 수
@@ -82,7 +83,7 @@ P1을 명시해 고를 수 있다고 알려 줍니다.
   적분 수렴이 그것입니다.
 
 전송선을 담는 문서(회로, 스터디, panel 선로, 방법 명시 선로 등)는 transmission-line/1–/7을
-받고 /8·/9는 거절합니다. P1으로 조용히 계산하지 않습니다. 새 컨테이너 버전은 /8·/9를 명시적으로
+받고 /8·/9·/10은 거절합니다. P1으로 조용히 계산하지 않습니다. 새 컨테이너 버전은 /8·/9를 명시적으로
 받습니다. [`sipi.circuit/2`](circuit_document.md#버전-2-기본-panel-선로)는 내부
 transmission-line/8·/9를 그대로 실행하며 결과는 선로 단독 결과와 비트 단위로 같습니다.
 [`sipi.network-assembly/2`](network_assembly.md#버전-2-기본-panel-선로)와
@@ -108,3 +109,69 @@ saved = DefaultPanelTransmissionLineDocument(geometry, [1e9, 5e9], materials={},
     schema='sipi.transmission-line/9')
 saved.to_dict()['recovery']   # {'support_fraction': 0.4}
 ```
+
+## 버전 10: 두 접지 사이의 면별 거칠기
+
+PCB 동박은 면마다 거칠기가 다른 경우가 많습니다. 처리된 동박 면, 프리프레그에 붙는 면,
+식각된 옆면, 기준면이 각각 다른 거칠기 모델을 필요로 할 수 있습니다. 버전 8·9는 panel
+경로에서 도체마다 금속 하나만 받으므로, 면마다 다른 선로는 매끈한 것과 거친 것으로 두 번
+풀어 평균해야 했습니다.
+
+`sipi.transmission-line/10`(같은 클래스, `schema='sipi.transmission-line/10'`)은 버전 9의
+필드를 가집니다. 옆면이 열린 두 접지 사이(stripline)에서는 `surface-faces` 도체도 panel
+방법으로 실행하며, 그곳에서는 같은 기본 제어값으로 panel이 기본값입니다. 신호의 각 면
+(`bottom`, `top`, `left`, `right`)은 자기 표면 금속과 기존 거칠기 모델(`smooth`,
+`hammerstad`, `groiss`, `causal-huray`, `cannonball-huray`) 또는 층 금속을 받습니다.
+기준은 두 평면과 모든 접지 트레이스에 쓰는 금속 하나이거나, `bottom`·`top` 평면 금속을 따로
+두고 `sides: null`, 접지 트레이스마다 금속(전체 또는 면별)을 주는 `kind: "surfaces"`입니다.
+모두 기존 [transmission-line/7](line_model.md) 기록입니다.
+
+`method_document()`는 `sipi.method-transmission-line/3` 문서를 돌려주고, 이것이 기존
+[두 접지 면별 panel 선로](two_ground_face_panel_line.md)
+(`sipi.two-ground-face-panel-transmission-line/1`)를 그대로 실행합니다. panel 풀이 한 번이
+직선 면마다 전류 Gram(`parts_b`)을 주고, 모든 면별 문서처럼 각 면의 표면 임피던스가 자기
+몫에 곱해집니다: R = Σ_b Re Zs_b · parts_b, L_internal = Σ_b Im Zs_b / ω · parts_b.
+C·G·외부 L은 도체 전체 선로와 같은 유전체 메시에서 나옵니다.
+
+버전 10의 다른 입력은 버전 9와 똑같이 실행됩니다. `surface`·`surface-boundaries` 도체는
+같은 대응 문서를 주고, `volume-p1`·`volume-p1-recovered`도 그대로입니다. 아래 접지에 윗면·
+옆면이 열린 단면이나 열린 상자는 버전 10에서도 panel 방법의 `surface-faces`를 거절합니다.
+그 공유 panel 풀이는 도체 전체 전류만 돌려주기 때문입니다. 그곳에서는 `volume-p1`을 적거나,
+아래 접지라면 [형상 면별 panel 선로](shape_face_panel_line.md)를 쓰세요. 다른 방법으로
+바꾸지 않습니다.
+
+시험이 확인하는 것(`tests/sipi/test_default_line_faces.py`, 0.5 mm 간격 평면 사이의
+0.2 mm × 17.5 µm 대칭 stripline, 1·10 GHz):
+
+- 모든 면에 같은 모델(smooth, Cannonball-Huray)을 주면 단일 모델 선로와 같습니다. C·G는
+  비트 단위로 같고 R·L은 상대 1e-12, S는 1e-12 안입니다. 두 문서는 서로 다른 공유 풀이(전체
+  표면, 같은 풀이의 변 분할)를 쓰므로 R·L은 비트 단위로 같지 않습니다.
+- 한 면만 거칠게 하면 R이 그 면의 전류 비중만큼 늘어납니다. 증가량은 따로 적은
+  Hammerstad 식과 그 면의 몫의 곱, 그리고 모든 면을 거칠게 한 증가량과 그 면 비중의 곱과
+  같습니다(1e-10). 이 stripline에서 윗면·아랫면은 각각 신호 면 Gram의 31.4%, 옆면은 각각
+  18.6%를 가집니다.
+- 거친 윗면과 거친 아랫면, 거친 왼쪽과 오른쪽 옆면, 거친 아래 평면과 위 평면을 서로 바꿔도
+  R·L이 같습니다(1e-12).
+- 매끈한 신호 전체 풀이와 거친 신호 전체 풀이를 평균하면 각 면 비중을 0.5로 둔 셈입니다.
+  면별 결과는 매끈한 풀이에 그 면의 비중 곱하기 (거친 것 − 매끈한 것) 차이를 더한 값과
+  같습니다. 평균은 거친 윗면을 그 차이의 (0.5 − 0.314)만큼 과대평가합니다.
+
+면 분할 자체는 두 접지 면별 시험에서 기록된 독립 기준과 비교합니다. 이 단면의 템플릿
+메시에서 P1 부피 메시 면 비중은 다릅니다(윗면 34.4%, 옆면 15.6%). P1 전류는 모서리 근처에서
+느리게 수렴하기 때문입니다([도체 손실](conductor.md)).
+
+```python
+rough = dict(conductivity=58e6, relative_permeability=1.,
+             roughness=dict(kind='cannonball-huray', rz_10point_m=5e-6))
+smooth = dict(conductivity=58e6, relative_permeability=1., roughness=dict(kind='smooth'))
+saved = DefaultPanelTransmissionLineDocument(stripline_geometry, [1e9, 1e10], materials={}, length=.02,
+    conductor=dict(kind='surface-faces', ground_thickness=35e-6,
+                   conductors={'signal': dict(top=rough, bottom=smooth, left=smooth, right=smooth)},
+                   reference=dict(kind='surfaces', bottom=smooth, top=rough, sides=None, conductors={})),
+    schema='sipi.transmission-line/10')
+saved.to_dict()['current_method']   # 'panel'
+result = saved.analyze()
+result.conductor.boundary_labels    # 신호 면들, 그다음 reference:bottom과 reference:top
+```
+
+/8·/9를 받는 컨테이너(회로, 네트워크 조립 등)는 아직 /10을 받지 않습니다.

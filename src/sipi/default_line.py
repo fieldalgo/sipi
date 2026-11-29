@@ -13,6 +13,14 @@ numerical path. Transmission-line/1-7 documents are not changed.
 ``current_method='volume-p1-recovered'`` when it is named, delegating to
 ``sipi.method-transmission-line/2``. The default stays ``panel``; version 8
 keeps its two values.
+
+``sipi.transmission-line/10`` holds the same fields as version 9 and delegates
+to ``sipi.method-transmission-line/3``. Between two grounds with open sides it
+also runs ``surface-faces`` (per-face metal) conductors with the panel method,
+which is then their default: each signal face (bottom, top, left, right), each
+plane and each ground trace keeps its own roughness model. Versions 8 and 9
+keep refusing that combination; every other input of version 10 runs exactly
+what version 9 runs.
 """
 import dataclasses
 import json
@@ -20,14 +28,17 @@ import json
 from ._validation import _json_loads
 from .document import _keys, _unique_object
 from .line_model import TransmissionLineDocument
-from .method_line import MethodTransmissionLineDocument, METHODS_BY_SCHEMA, RECOVERED_METHOD
+from .method_line import (MethodTransmissionLineDocument, METHODS_BY_SCHEMA, RECOVERED_METHOD,
+                          FACE_PANEL_SCHEMAS)
 
 __all__ = ['DefaultPanelTransmissionLineDocument', 'DEFAULT_PANEL_CONTROLS', 'DEFAULT_RECOVERY_CONTROLS']
 
 _SCHEMA = 'sipi.transmission-line/8'
 # Each line version and the method-line version its calculation delegates to.
 _METHOD_SCHEMA = {_SCHEMA: 'sipi.method-transmission-line/1',
-                  'sipi.transmission-line/9': 'sipi.method-transmission-line/2'}
+                  'sipi.transmission-line/9': 'sipi.method-transmission-line/2',
+                  'sipi.transmission-line/10': 'sipi.method-transmission-line/3'}
+_TWO_GROUND = ('ground', 'ground', 'open')
 _LINE_KEYS = ('schema', 'cross_section', 'frequency_hz', 'materials', 'conductor', 'length_m', 'reference_ohms')
 _DEFAULT_KINDS = ('surface', 'surface-boundaries')
 _VOLUME = "set current_method 'volume-p1' to use the P1 volume-mesh surface currents"
@@ -83,6 +94,12 @@ class DefaultPanelTransmissionLineDocument:
     only when named, with optional ``recovery`` controls (``support_fraction``,
     written out as ``DEFAULT_RECOVERY_CONTROLS`` when omitted). Its refusals
     are reported, never replaced by another method.
+
+    ``schema='sipi.transmission-line/10'`` admits what version 9 admits and, for
+    two grounds with open sides, ``surface-faces`` conductors with the panel
+    method (also their default there, with the same default controls). Each
+    face's metal and roughness apply to that face's share of the panel current
+    Gram. Other boundaries still refuse ``surface-faces`` for the panel method.
     """
     def __init__(self, cross_section, frequency, *, materials, conductor, length, z_ref=50.0,
                  current_method=None, panel=None, recovery=None, schema=_SCHEMA):
@@ -110,12 +127,18 @@ class DefaultPanelTransmissionLineDocument:
         _keys(data, _LINE_KEYS + present, where='transmission line')
         line = _line7(data)
         kind = line.to_dict()['conductor']['kind']
+        section = line.cross_section.section
+        boundaries = (section.bottom, section.top, section.sides)
+        faces = _METHOD_SCHEMA[schema] in FACE_PANEL_SCHEMAS  # per-face panel admitted by this version
         method = data.get('current_method')
         if method is None:
-            if kind == 'surface-faces':
+            if kind == 'surface-faces' and faces and boundaries != _TWO_GROUND:
+                raise ValueError(f'surface-faces (per-face metal) has a panel default in {schema[5:]} only '
+                                 'between two grounds with open sides; ' + _VOLUME)
+            if kind == 'surface-faces' and not faces:
                 raise ValueError(f'surface-faces (per-face metal) has no panel default in {schema[5:]}; '
                                  + _VOLUME + ', or use a face panel line document')
-            if kind not in _DEFAULT_KINDS:
+            if kind not in _DEFAULT_KINDS + (('surface-faces',) if faces else ()):
                 raise ValueError(f'{kind} conductors have no default current_method in {schema[5:]}; '
                                  "set current_method 'panel' or 'volume-p1'")
             method = 'panel'
@@ -136,11 +159,10 @@ class DefaultPanelTransmissionLineDocument:
                 raise ValueError("panel controls require current_method 'panel'")
             _method(line, method, None, schema)
             return dict(line.to_dict(), schema=schema, current_method=method)
-        if kind == 'surface-faces':
-            raise ValueError('the panel current method does not support surface-faces (per-face metal); '
-                             + _VOLUME + ', or use a face panel line document')
-        section = line.cross_section.section
-        boundaries = (section.bottom, section.top, section.sides)
+        if kind == 'surface-faces' and not (faces and boundaries == _TWO_GROUND):
+            where = '' if not faces else ' outside two grounds with open sides'
+            raise ValueError('the panel current method does not support surface-faces (per-face metal)'
+                             + where + '; ' + _VOLUME + ', or use a face panel line document')
         if boundaries not in DEFAULT_PANEL_CONTROLS:
             raise ValueError('panel current method requires a bottom ground with open top and sides, '
                              'two grounds with open sides, or open bottom, top and sides; ' + _VOLUME)
@@ -180,7 +202,7 @@ class DefaultPanelTransmissionLineDocument:
         return _line7(self.to_dict())
 
     def method_document(self):
-        """The method-line document (/1 for line/8, /2 for line/9) with the same content."""
+        """The method-line document (/1, /2, /3 for line/8, /9, /10) with the same content."""
         data = self.to_dict()
         return _method(_line7(data), data['current_method'], data.get('panel'), data['schema'],
                        data.get('recovery'))
