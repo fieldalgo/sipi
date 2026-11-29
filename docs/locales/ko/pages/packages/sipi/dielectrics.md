@@ -4,6 +4,8 @@
 
 [고정 pole fitting](dielectric_fit.md)은 표본 오차 판정이 있는 수동 Debye 후보를 만듭니다.
 
+몇 주파수의 데이터시트 Dk/Df만 있나요? [유전체 모델 고르기](datasheet_dielectric.md)를 보세요. 상수 손실 탄젠트는 인과적이지 않으며, `fit_datasheet_dielectric`이나 `causal_replacement`가 그 값을 지나는 인과 모델을 만듭니다.
+
 [단면](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/overview.md) · [균일 전송선 네트워크](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/network.md)
 
 `sipi.dielectric`은 요청한 각 주파수에서 재료를 평가하고, 같은 메시 위에서
