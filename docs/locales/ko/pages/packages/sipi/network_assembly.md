@@ -106,7 +106,7 @@ channel = NetworkAssemblyDocument(line_near, schema='sipi.network-assembly/4', c
 
 ## 버전 5: 저장된 결과(network-result)
 
-명시적 `sipi.network-assembly/5`는 `network-result` 네트워크도 읽는 `sipi.network-assembly/4`입니다. Touchstone 본문으로 된 저장 네트워크(`touchstone`: `text`, `ports`, `port_names`)와 그 출처(`provenance`: `node`, `definition_sha256`, `request_id`, 기록하며 형식만 확인)를 담습니다. `touchstone` 입력과 똑같이 읽으므로 같은 Touchstone 네트워크를 쓴 문서와 결과가 비트 단위로 같습니다. network-result는 시작 네트워크나 연결 네트워크가 될 수 있고, 비아는 버전 4처럼 받습니다. 버전 1–4는 `network-result requires circuit/4, network-assembly/5, network-transforms/5 or network-band/4`로 거절하므로 문서와 결과가 바뀌지 않습니다. [프로젝트 그래프](project_graph.md#결과-참조1단계)가 다른 노드의 현재 결과로 이 입력을 씁니다.
+명시적 `sipi.network-assembly/5`는 `network-result` 네트워크도 읽는 `sipi.network-assembly/4`입니다. Touchstone 본문으로 된 저장 네트워크(`touchstone`: `text`, `ports`, `port_names`)와 그 출처(`provenance`: `node`, `definition_sha256`, `request_id`, 기록하며 형식만 확인)를 담습니다. `touchstone` 입력과 똑같이 읽으므로 같은 Touchstone 네트워크를 쓴 문서와 결과가 비트 단위로 같습니다. network-result는 시작 네트워크나 연결 네트워크가 될 수 있고, 비아는 버전 4처럼 받습니다. 비아는 조립 안에서만 다른 컨테이너에 들어갑니다. circuit/4·network-transforms/5·network-band/4는 network-assembly/4·/5를 중첩하지만, 비아 문서 자체는 network-assembly/4·/5만 받습니다. 버전 1–4는 `network-result requires circuit/4, network-assembly/5, network-transforms/5 or network-band/4`로 거절하므로 문서와 결과가 바뀌지 않습니다. [프로젝트 그래프](project_graph.md#결과-참조1단계)가 다른 노드의 현재 결과로 이 입력을 씁니다.
 
 ## 검증과 한계
 

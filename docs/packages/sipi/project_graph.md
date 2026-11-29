@@ -121,7 +121,9 @@ results. Only `sipi.circuit/4`, `sipi.network-assembly/5`,
 refuse it with `network-result requires circuit/4, network-assembly/5,
 network-transforms/5 or network-band/4`. Each is its predecessor plus that
 kind; circuit/4, network-transforms/5 and network-band/4 also nest
-network-assembly/4 and /5 and network-transforms/5. Line-length designs need a
+network-assembly/4 and /5 and network-transforms/5, so vias reach them only
+inside an assembly (via documents themselves are admitted only by
+network-assembly/4 and /5). Line-length designs need a
 field line to extract RLGC from, so they get no new version.
 
 The stored frequency grid and ports are passed on as they are. If the
