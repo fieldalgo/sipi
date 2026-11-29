@@ -329,7 +329,7 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
       say(error.message, 'error');
       if (kind === 'design' && history) { $('cat-search-summary').textContent = `Not found: ${error.message}`; $('cat-search-history').textContent = history.trim(); $('cat-search-apply').hidden = true; $('cat-search-result').hidden = false; }
       // A failed refined check: the shift and the tolerance it needed, from the engine history.
-      const advice = kind === 'design' ? refinementAdvice(error.history, request?.design?.target) : null;
+      const advice = kind === 'design' ? refinementAdvice(error.history, request) : null;
       const variable = request?.design?.variable ?? 'width';
       $('cat-search-advice').hidden = !advice; $('cat-search-advice').textContent = advice ? adviceText(advice, LENGTH_KINDS.has(entry().parameters.find(p => p.name === variable)?.kind) ? 'mm' : '') : '';
     } finally { if (version === generation) lock(false); else busy = false; }
