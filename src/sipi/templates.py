@@ -91,6 +91,7 @@ __all__ = ['split_gap_broadside_stripline', 'tapered_layered_broadside_stripline
            'conformal_coated_microstrip', 'coupled_conformal_coated_microstrip',
            'conformal_coated_grounded_coplanar', 'coupled_conformal_coated_grounded_coplanar',
            'conformal_coated_unbacked_coplanar', 'coupled_conformal_coated_unbacked_coplanar',
+           'dual_stripline', 'coupled_dual_stripline',
            'with_surface_mask']
 
 
@@ -1367,6 +1368,66 @@ def asymmetric_coupled_layered_coplanar_stripline(*, left_width, right_width, ga
          Trace('negative', x_right, right, y, rt, top_width=right_top_width),
          Trace('ground_left', -offset, gw, y, gt, ground=True),
          Trace('ground_right', offset, gw, y, gt, ground=True)], box, top='ground')
+
+
+def dual_stripline(*, width, lower_height, middle_height, upper_height,
+                   lower_eps_r, middle_eps_r, upper_eps_r, thickness=0.0,
+                   lower_tan_delta=0.0, middle_tan_delta=0.0, upper_tan_delta=0.0,
+                   box_width=None, top_width=None):
+    """One trace in a three-dielectric stack between two grounded planes.
+
+    This is one signal layer of a dual stripline (plane / core / signal /
+    prepreg / signal / core / plane) with the other signal layer's traces
+    left out. lower_height is the bottom-plane to trace-bottom distance
+    (lower core). middle_height runs from the trace bottom to the
+    middle/upper interface and INCLUDES copper (prepreg); thickness must be
+    smaller than it. upper_height is the interface to top-plane distance
+    (upper core). Materials are independent and not averaged. Sides are
+    insulated; the default box is max(12 b, 4 w) for plane spacing b under
+    both box rules, as for the other stripline families.
+    """
+    w = _positive('width', width)
+    low = _positive('lower_height', lower_height)
+    mid = _positive('middle_height', middle_height)
+    high = _positive('upper_height', upper_height)
+    t = _positive('thickness', thickness, zero=True)
+    if t >= mid:
+        raise ValueError('thickness must be below middle_height to clear the upper interface')
+    box = max(12*(low+mid+high), 4*w) if box_width is None else _positive('box_width', box_width)
+    layers = [Layer('lower', low, _positive('lower_eps_r', lower_eps_r),
+                    _positive('lower_tan_delta', lower_tan_delta, zero=True)),
+              Layer('middle', mid, _positive('middle_eps_r', middle_eps_r),
+                    _positive('middle_tan_delta', middle_tan_delta, zero=True)),
+              Layer('upper', high, _positive('upper_eps_r', upper_eps_r),
+                    _positive('upper_tan_delta', upper_tan_delta, zero=True))]
+    return CrossSection(layers, [Trace('signal', 0.0, w, low, t, top_width=top_width)],
+                        box, top='ground')
+
+
+def coupled_dual_stripline(*, width, gap, lower_height, middle_height, upper_height,
+                           lower_eps_r, middle_eps_r, upper_eps_r, thickness=0.0,
+                           lower_tan_delta=0.0, middle_tan_delta=0.0, upper_tan_delta=0.0,
+                           box_width=None, top_width=None):
+    """Equal-width edge-coupled pair on the dual_stripline trace layer.
+
+    gap is between signal bottom edges; positive is left, negative right.
+    Both traces start at lower_height and extend into the middle dielectric.
+    The default box is the single-trace box widened to 4 (2 w + gap).
+    """
+    gap = _positive('gap', gap)
+    base = dual_stripline(width=width, lower_height=lower_height,
+        middle_height=middle_height, upper_height=upper_height,
+        lower_eps_r=lower_eps_r, middle_eps_r=middle_eps_r, upper_eps_r=upper_eps_r,
+        thickness=thickness, lower_tan_delta=lower_tan_delta,
+        middle_tan_delta=middle_tan_delta, upper_tan_delta=upper_tan_delta,
+        box_width=box_width, top_width=top_width)
+    trace = base.traces[0]
+    offset = (trace.width+gap)/2
+    box = max(base.width, 4*(2*trace.width+gap)) if box_width is None else base.width
+    return CrossSection(base.layers,
+        [Trace('positive', -offset, trace.width, trace.y, trace.thickness, top_width=top_width),
+         Trace('negative', offset, trace.width, trace.y, trace.thickness, top_width=top_width)],
+        box, top='ground')
 
 
 def with_surface_mask(section, *, thickness, eps_r, tan_delta=0.0, gap_fill_height=0.0):

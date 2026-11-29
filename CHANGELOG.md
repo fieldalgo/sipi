@@ -1,5 +1,8 @@
 # Changelog
 
+- New templates `dual_stripline` and `coupled_dual_stripline`: one trace, or an edge-coupled pair, on one signal layer of a dual stripline with three independent dielectric layers (`lower` core, `middle` prepreg including copper, `upper` core) between grounded planes. They are added to the template catalog (template-section /1 and /2, studies with `z0` or `z_diff`/`z_diff_forward`, design goals); existing templates, saved documents and recorded values are unchanged. Checks: Cohn's conformal map for the homogeneous centred strip (0.98/0.24/0.057 % over three refinements), the two-layer and one-material limits against `layered_stripline`/`offset_stripline` and their pairs (≤ 1.8e-4), and an independent scikit-fem assembly (≤ 7.3e-15). Docs in English and Korean.
+  새 템플릿 `dual_stripline`·`coupled_dual_stripline`: 접지 평면 사이에 독립 유전체 세 층(`lower` core, 동박을 포함하는 `middle` prepreg, `upper` core)이 있는 dual stripline의 한 신호층에 선로 하나 또는 edge-coupled 쌍을 둡니다. 템플릿 목록(template-section /1·/2, `z0` 또는 `z_diff`/`z_diff_forward` 연구, 설계 목표)에 추가했으며 기존 템플릿·저장 문서·기록값은 그대로입니다. 확인: 균일 재료 중앙 선로의 Cohn 등각사상(세분 세 번 0.98/0.24/0.057 %), 2층·단일 재료 극한을 `layered_stripline`/`offset_stripline`과 그 쌍에 대조(≤ 1.8e-4), 독립 scikit-fem 조립(≤ 7.3e-15). 문서는 영·한.
+
 New entries go under `## Unreleased`, in English and Korean; a release renames it to `## X.Y.Z - YYYY-MM-DD` ([release rules](docs/release.md#versions-and-the-changelog)).
 새 항목은 `## Unreleased` 아래에 영어·한국어로 적고, 출시 때 그 제목을 `## X.Y.Z - YYYY-MM-DD`로 바꿉니다([출시 규칙](docs/release.ko.md#버전과-변경기록)).
 

@@ -131,3 +131,5 @@ OPENPHYSICS_REQUIRE_CROSSCHECK=1 OPENBLAS_NUM_THREADS=1 \
 독립 위아래 선폭과 식각면은 [사다리꼴 broadside](tapered_broadside.md)를 참고하세요.
 
 네 유전체 층과 gap 내부 계면 위치는 [gap 분할 broadside](split_gap_broadside.md)를 참고하세요.
+
+유전체 세 층이 독립인 dual stripline의 한 신호층은 [dual stripline](dual_stripline.md)을 참고하세요.
