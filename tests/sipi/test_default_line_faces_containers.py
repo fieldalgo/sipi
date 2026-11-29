@@ -1,0 +1,178 @@
+# Copyright 2026 Yongha Kim (FieldAlgo)
+# SPDX-License-Identifier: Apache-2.0
+"""Containers that admit transmission-line/10 by new versions only.
+
+circuit/3, network-assembly/3, network-transforms/4, network-band/3 and
+line-length-design/4 admit everything their predecessors admit plus a nested
+transmission-line/10 (and the new assembly/transforms versions). Earlier
+versions keep refusing them, so their accepted documents are unchanged. A
+wrapped per-face line gives the same network, bit for bit, as the line alone.
+"""
+import json
+
+import numpy as np
+import pytest
+
+from sipi.assembly_document import NetworkAssemblyDocument
+from sipi.band import NetworkBandDocument
+from sipi.circuit_document import CircuitDocument
+from sipi.connection import connect_networks
+from sipi.crosssection import CrossSection
+from sipi.execution import execute_saved, normalize_saved, saved_schemas
+from sipi.length_design import LineLengthDesignDocument
+from sipi.network_document import NetworkTransformDocument
+from sipi.termination import terminate_network
+
+from test_default_line_faces import F, ROUGH, faces, line
+
+NEAR, FAR = 'near:signal', 'far:signal'
+RLGC = dict(kind='rlgc', frequency_hz=[0, 1e6, 1e9], R=[[10]], L=[[400e-9]], G=[[0]], C=[[100e-12]],
+            length_m=1, reference_ohms=50, names=['signal'])
+LIMITS = [dict(name='loss', input_port=NEAR, output_port=FAR, frequency_hz=list(F), minimum=.5, maximum=None)]
+NEW = ('sipi.circuit/3', 'sipi.network-assembly/3', 'sipi.network-transforms/4', 'sipi.network-band/3',
+       'sipi.line-length-design/4')
+
+
+def per_face(**changes):
+    """A per-face stripline, panel by default, as saved and as written sparsely."""
+    doc = line(faces(top=ROUGH))
+    raw = doc.to_dict()
+    sparse = {k: v for k, v in raw.items() if k not in ('current_method', 'panel')}
+    return doc, raw, dict(kind='transmission-line', document=dict(sparse, **changes))
+
+
+def circuit(network, schema='sipi.circuit/3'):
+    return CircuitDocument(network, schema=schema, excitation=dict(kind='sources', voltages={NEAR: 1}),
+                           terminations={FAR: 100})
+
+
+def assembly(network, schema='sipi.network-assembly/3'):
+    return NetworkAssemblyDocument(network, schema=schema, connections=[dict(network=network, ports=[[FAR, NEAR]])])
+
+
+def transforms(network, schema='sipi.network-transforms/4'):
+    return NetworkTransformDocument(network, schema=schema, operations=[dict(kind='renormalize', reference_ohms=75)])
+
+
+def band(network, schema='sipi.network-band/3'):
+    return NetworkBandDocument(network, limits=LIMITS, schema=schema)
+
+
+def design(network, schema='sipi.line-length-design/4'):
+    return LineLengthDesignDocument(network, bounds=[0, 10], limits=LIMITS, schema=schema)
+
+
+@pytest.fixture
+def no_fields(monkeypatch):
+    monkeypatch.setattr(CrossSection, 'mesh', lambda *a, **k: pytest.fail('validation solved fields'))
+
+
+def test_new_versions_admit_line10_and_write_its_defaults_without_solving(no_fields):
+    assert set(NEW) <= set(saved_schemas())
+    _, raw, network = per_face()
+    _, _, zero = per_face(length_m=0.)
+    saved = [circuit(network), assembly(network), transforms(network), band(network), design(zero),
+             transforms(dict(kind='network-assembly', document=assembly(network).to_dict())),
+             circuit(dict(kind='network-transform', document=transforms(network).to_dict())),
+             band(dict(kind='network-assembly', document=assembly(network).to_dict()))]
+    for doc in saved:
+        text = doc.dumps()
+        assert normalize_saved(text) == text and type(doc).loads(text).dumps() == text
+        assert json.loads(text)['schema'] in NEW
+        assert raw['schema'] == 'sipi.transmission-line/10' and raw['current_method'] == 'panel'
+        assert json.dumps(raw, sort_keys=True)[1:-1] in json.dumps(json.loads(text), sort_keys=True) or \
+            json.dumps(dict(raw, length_m=0.), sort_keys=True)[1:-1] in json.dumps(json.loads(text), sort_keys=True)
+
+
+@pytest.mark.parametrize('make,old', [
+    (circuit, ('sipi.circuit/1', 'sipi.circuit/2')),
+    (assembly, ('sipi.network-assembly/1', 'sipi.network-assembly/2')),
+    (transforms, ('sipi.network-transforms/1', 'sipi.network-transforms/2', 'sipi.network-transforms/3')),
+    (band, ('sipi.network-band/1', 'sipi.network-band/2')),
+    (design, ('sipi.line-length-design/2', 'sipi.line-length-design/3')),
+], ids=['circuit', 'assembly', 'transforms', 'band', 'length'])
+def test_earlier_versions_keep_refusing_line10(no_fields, make, old):
+    _, _, network = per_face(length_m=0.) if make is design else per_face()
+    for schema in old:
+        with pytest.raises(ValueError, match='nested transmission-line/10 requires circuit/3, network-assembly/3'):
+            make(network, schema=schema)
+
+
+def test_earlier_containers_keep_refusing_the_new_nested_containers(no_fields):
+    _, _, network = per_face()
+    nested_assembly = dict(kind='network-assembly', document=assembly(RLGC).to_dict())
+    nested_transforms = dict(kind='network-transform', document=transforms(RLGC).to_dict())
+    for schema in ('sipi.circuit/1', 'sipi.circuit/2'):
+        with pytest.raises(ValueError, match='nested network-assembly/3 requires circuit/3'):
+            circuit(nested_assembly, schema=schema)
+        with pytest.raises(ValueError, match='nested network-transforms/4 requires circuit/3'):
+            circuit(nested_transforms, schema=schema)
+    for schema in ('sipi.network-band/1', 'sipi.network-band/2'):
+        limits = [dict(LIMITS[0], frequency_hz=[0, 1e9])]
+        with pytest.raises(ValueError, match='nested network-assembly/3 requires'):
+            NetworkBandDocument(nested_assembly, limits=limits, schema=schema)
+    for schema in ('sipi.network-transforms/2', 'sipi.network-transforms/3'):
+        with pytest.raises(ValueError, match='nested network-assembly/3 requires'):
+            transforms(nested_assembly, schema=schema)
+    # The previous generation still says which containers it needs.
+    from test_default_line import line8
+    with pytest.raises(ValueError, match='nested transmission-line/8 requires circuit/2'):
+        circuit(dict(kind='transmission-line', document=line8().to_dict()), schema='sipi.circuit/1')
+
+
+def test_new_versions_without_line10_are_the_previous_versions_with_a_new_schema_name():
+    from test_default_line import line8
+    line8_network = dict(kind='transmission-line', document=line8(current_method='volume-p1').to_dict())
+    pairs = [(circuit(RLGC, 'sipi.circuit/2'), circuit(RLGC)),
+             (assembly(RLGC, 'sipi.network-assembly/2'), assembly(RLGC)),
+             (transforms(RLGC, 'sipi.network-transforms/3'), transforms(RLGC)),
+             (circuit(line8_network, 'sipi.circuit/2'), circuit(line8_network))]
+    for old, new in pairs:
+        o, n = old.to_dict(), new.to_dict()
+        assert n == dict(o, schema=n['schema'])
+        assert new.dumps() == old.dumps().replace(json.dumps(o['schema']), json.dumps(n['schema']))
+    for old, new in pairs[:3]:
+        np.testing.assert_array_equal(old.analyze().network.s, new.analyze().network.s)
+    limits = [dict(LIMITS[0], frequency_hz=[0, 1e9])]
+    old = NetworkBandDocument(RLGC, limits=limits, schema='sipi.network-band/2')
+    new = NetworkBandDocument(RLGC, limits=limits, schema='sipi.network-band/3')
+    assert new.to_dict() == dict(old.to_dict(), schema='sipi.network-band/3')
+
+
+@pytest.fixture(scope='module')
+def standalone():
+    doc, _, _ = per_face()
+    return doc, doc.analyze()
+
+
+def test_wrapped_line10_is_the_standalone_line_bit_for_bit(standalone):
+    doc, direct = standalone
+    network = dict(kind='transmission-line', document=doc.to_dict())
+    out = circuit(network).analyze()
+    assert out.extraction.input_json == doc.dumps()
+    np.testing.assert_array_equal(out.network.s, direct.network.s)
+    for key in 'RLGC':
+        np.testing.assert_array_equal(getattr(out.extraction, key), getattr(direct, key))
+    expected = terminate_network(direct.network, source_voltages={NEAR: 1}, terminations={FAR: 100})
+    for key in ('a', 'b', 'voltage', 'current', 'network_power'):
+        np.testing.assert_array_equal(getattr(out.response, key), getattr(expected, key))
+    saved = assembly(network)
+    joined = connect_networks(direct.network, direct.network, [[FAR, NEAR]],
+                              port_names=saved.to_dict()['connections'][0]['port_names'])
+    np.testing.assert_array_equal(saved.analyze().network.s, joined.s)
+    np.testing.assert_array_equal(transforms(network).analyze().network.s, direct.network.renormalized(75).s)
+    assessment = band(network).analyze()
+    np.testing.assert_array_equal(assessment.network.s, direct.network.s)
+    executed = execute_saved(circuit(network).dumps())
+    assert executed['status'] == 'complete'
+    assert executed['result']['network'] == execute_saved(doc.dumps())['result']['network']
+
+
+def test_length_design4_extracts_the_per_face_line_once():
+    doc, _, zero = per_face(length_m=0.)
+    result = design(zero).solve()
+    direct = line(faces(top=ROUGH)).to_dict()
+    standalone = type(doc).from_dict(dict(direct, length_m=0.)).analyze()
+    for key in 'RLGC':
+        np.testing.assert_array_equal(getattr(result.extraction, key), getattr(standalone, key))
+    assert result.feasible_length_m < result.infeasible_length_m and result.feasible.passed

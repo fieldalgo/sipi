@@ -108,6 +108,10 @@ circuit = CircuitDocument(dict(kind='transmission-line', document=line8.to_dict(
     terminations={'far:signal': 100}, schema='sipi.circuit/2')
 ```
 
+## 버전 3: transmission-line/10
+
+명시적 `sipi.circuit/3`는 중첩 [`sipi.transmission-line/10`](default_line.md#버전-10-두-접지-사이의-면별-거칠기)도, 그것을 담은 [`sipi.network-assembly/3`](network_assembly.md)나 [`sipi.network-transforms/4`](network_document.md)도 받는 `sipi.circuit/2`입니다. 면별 stripline 선로는 그대로 실행되며 선로 단독 결과와 비트 단위로 같습니다. 버전 1·2는 `nested transmission-line/10 requires circuit/3, network-assembly/3, network-transforms/4, network-band/3 or line-length-design/4`로 /10을 계속 거절하므로, 저장 문서와 결과가 바뀌지 않습니다. /10이 없는 버전 3 문서는 스키마 이름만 바뀐 버전 2 문서입니다.
+
 ## 실행과 출력
 
 `from_dict(data)`와 `loads(text)`는 입력을 검사합니다. `dumps()`는 키를

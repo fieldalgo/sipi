@@ -13,9 +13,14 @@ from .network import _frequencies, _scalar, quasistatic_network
 __all__ = ['QuasistaticLineDocument', 'QuasistaticLineResult']
 
 
+# A nested template section names its own version, so sipi.quasistatic-line/1
+# carries either one without a new outer version; the outer fields are unchanged.
+_TEMPLATE_SCHEMAS = ('sipi.template-section/1', 'sipi.template-section/2')
+
+
 def _section(data):
     cls = (TemplateSectionDocument if isinstance(data, dict)
-           and data.get('schema') == 'sipi.template-section/1' else CrossSectionDocument)
+           and data.get('schema') in _TEMPLATE_SCHEMAS else CrossSectionDocument)
     return cls.from_dict(data)
 
 

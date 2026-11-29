@@ -8,20 +8,20 @@ import json
 
 import numpy as np
 
-from .circuit_document import _LINES, _VIAS, _json_copy, _network_input
+from .circuit_document import _LINES, _LINES_V2, _VIAS, _json_copy, _network_input
 from .connection import _connection_layout, connect_networks, ideal_junction
 from .document import _keys, _unique_object
 from .network import LineNetwork, _references
 
 __all__ = ['NetworkAssemblyDocument', 'NetworkAssemblyResult']
 _KINDS = ('rlgc', 'touchstone', 'transmission-line', 'volume-line', 'lumped-network', 'via')
-_SCHEMAS = ('sipi.network-assembly/1', 'sipi.network-assembly/2', 'sipi.network-assembly/3')
+_SCHEMAS = ('sipi.network-assembly/1', 'sipi.network-assembly/2', 'sipi.network-assembly/3',
+            'sipi.network-assembly/4')
 
 
 def _admit(schema):
-    if schema == 'sipi.network-assembly/3':
-        return (*_LINES, *_VIAS)
-    return _LINES if schema == 'sipi.network-assembly/2' else ()
+    return {'sipi.network-assembly/2': _LINES, 'sipi.network-assembly/3': _LINES_V2,
+            'sipi.network-assembly/4': (*_LINES_V2, *_VIAS)}.get(schema, ())
 
 
 def _component(data, admit=()):
@@ -61,11 +61,12 @@ class NetworkAssemblyDocument:
     transformations, file/network I/O or expressions. Each geometry component
     is extracted once per analysis; existing model validity gates are retained.
     Explicit version 2 has the same fields and also admits transmission-line/8
-    and /9 components; version 1 keeps refusing them. Explicit version 3 also
-    admits via components (kind 'via' wrapping sipi.via/1 or
-    sipi.differential-via/1); versions 1 and 2, and every other container,
-    keep refusing them. A via frequency above its f_max is refused while
-    parsing, before any mesh, with the via's own reason.
+    and /9 components; version 1 keeps refusing them. Version 3 also admits
+    transmission-line/10 components; versions 1 and 2 refuse them. Version 4
+    admits everything version 3 does plus via components (kind 'via' wrapping
+    sipi.via/1 or sipi.differential-via/1); versions 1-3, and every other
+    container, keep refusing them. A via frequency above its f_max is refused
+    while parsing, before any mesh, with the via's own reason.
     """
     def __init__(self, network, *, connections, schema='sipi.network-assembly/1'):
         self._assign(dict(schema=schema, network=network,

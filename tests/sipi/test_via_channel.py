@@ -1,6 +1,6 @@
 # Copyright 2026 Yongha Kim (FieldAlgo)
 # SPDX-License-Identifier: Apache-2.0
-"""Vias as network sources in sipi.network-assembly/3, the only container that admits them."""
+"""Vias as network sources in sipi.network-assembly/4, the only container that admits them."""
 import json
 
 import numpy as np
@@ -40,14 +40,14 @@ def via_input(doc):
     return dict(kind='via', document=doc.to_dict())
 
 
-def channel(schema='sipi.network-assembly/3', via=None):
+def channel(schema='sipi.network-assembly/4', via=None):
     via = via or ViaDocument(four_layer(), F)
     return NetworkAssemblyDocument(single_line(), schema=schema, connections=[
         dict(network=via_input(via), ports=[['far:signal', 'entry']]),
         dict(network=single_line(.02), ports=[['exit', 'near:signal']])])
 
 
-def differential(schema='sipi.network-assembly/3'):
+def differential(schema='sipi.network-assembly/4'):
     via = DifferentialViaDocument(pair(), F)
     return NetworkAssemblyDocument(pair_line(), schema=schema, connections=[
         dict(network=via_input(via), ports=[['far:positive', 'entry_p'], ['far:negative', 'entry_n']]),
@@ -69,7 +69,7 @@ def single():
 
 def test_registered_and_normalized_without_solving(monkeypatch):
     no_fields(monkeypatch)
-    assert {'sipi.network-assembly/3', 'sipi.via/1', 'sipi.differential-via/1'} <= set(saved_schemas())
+    assert {'sipi.network-assembly/4', 'sipi.via/1', 'sipi.differential-via/1'} <= set(saved_schemas())
     for doc in (channel(), differential(), ViaDocument(four_layer(), F), DifferentialViaDocument(pair(), F)):
         text = doc.dumps()
         assert normalize_saved(text) == text
@@ -77,7 +77,7 @@ def test_registered_and_normalized_without_solving(monkeypatch):
     # The nested via document is stored canonically (resolved mesh refinement).
     raw = ViaDocument(four_layer(), F).to_dict()
     sparse = {k: v for k, v in raw.items() if k != 'mesh'}
-    stored = NetworkAssemblyDocument(single_line(), schema='sipi.network-assembly/3', connections=[
+    stored = NetworkAssemblyDocument(single_line(), schema='sipi.network-assembly/4', connections=[
         dict(network=dict(kind='via', document=sparse), ports=[['far:signal', 'entry']])])
     assert stored.to_dict()['connections'][0]['network']['document'] == raw
     assert stored.port_names == ('near:signal', 'exit')
@@ -86,22 +86,22 @@ def test_registered_and_normalized_without_solving(monkeypatch):
 
 def test_older_and_other_containers_refuse_vias(monkeypatch):
     no_fields(monkeypatch)
-    for schema in ('sipi.network-assembly/1', 'sipi.network-assembly/2'):
-        with pytest.raises(ValueError, match='nested via/1 requires network-assembly/3'):
+    for schema in ('sipi.network-assembly/1', 'sipi.network-assembly/2', 'sipi.network-assembly/3'):
+        with pytest.raises(ValueError, match='nested via/1 requires network-assembly/4'):
             NetworkAssemblyDocument(dict(kind='rlgc', frequency_hz=F, R=[[0]], L=[[2.5e-7]], G=[[0]], C=[[1e-10]],
                                          length_m=.01, reference_ohms=50, names=['signal']), schema=schema,
                                     connections=[dict(network=via_input(ViaDocument(four_layer(), F)),
                                                       ports=[['far:signal', 'entry']])])
-    # Version 1 already stops at the nested transmission-line/8; version 2
-    # admits the lines and stops at the via.
-    text = channel().dumps().replace('sipi.network-assembly/3', 'sipi.network-assembly/2')
-    with pytest.raises(ValueError, match='nested via/1 requires network-assembly/3'):
+    # Version 1 already stops at the nested transmission-line/8; version 3
+    # admits the lines (and /10) and stops at the via.
+    text = channel().dumps().replace('sipi.network-assembly/4', 'sipi.network-assembly/3')
+    with pytest.raises(ValueError, match='nested via/1 requires network-assembly/4'):
         normalize_saved(text)
     nested = dict(kind='network-assembly', document=channel().to_dict())
-    with pytest.raises(ValueError, match='nested network-assembly/3 requires network-assembly/3'):
+    with pytest.raises(ValueError, match='nested network-assembly/4 requires network-assembly/4'):
         CircuitDocument(nested, schema='sipi.circuit/2', excitation=dict(kind='sources', voltages={'near:signal': 1}),
                         terminations={})
-    with pytest.raises(ValueError, match='nested via/1 requires network-assembly/3'):
+    with pytest.raises(ValueError, match='nested via/1 requires network-assembly/4'):
         CircuitDocument(via_input(ViaDocument(four_layer(), F)), schema='sipi.circuit/2',
                         excitation=dict(kind='sources', voltages={'entry': 1}), terminations={})
     with pytest.raises(ValueError):

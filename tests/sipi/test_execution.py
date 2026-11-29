@@ -468,7 +468,7 @@ def documents():
     base.append(via)
     base.append(DifferentialViaDocument(pair(), [0, 1e9]))
     base.append(NetworkAssemblyDocument(source(), connections=[dict(network=dict(kind='via', document=via.to_dict()),
-        ports=[['far', 'entry']])], schema='sipi.network-assembly/3'))
+        ports=[['far', 'entry']])], schema='sipi.network-assembly/4'))
     from sipi.band import NetworkBandDocument
     from sipi.length_design import LineLengthDesignDocument
     line8_limits = [dict(name='loss', input_port='near:signal', output_port='far:signal',
@@ -477,6 +477,19 @@ def documents():
     zero = dict(line8_network, document=dict(line8_network['document'], length_m=0.))
     base.append(LineLengthDesignDocument(zero, bounds=[0, 10], limits=line8_limits,
                                          schema='sipi.line-length-design/3'))
+    line10 = DefaultPanelTransmissionLineDocument(cross(), [1e3, 2e3], materials={}, conductor={'kind': 'perfect'},
+                                                  length=.1, current_method='volume-p1',
+                                                  schema='sipi.transmission-line/10')
+    line10_network = dict(kind='transmission-line', document=line10.to_dict())
+    base.append(CircuitDocument(line10_network, excitation=dict(kind='sources', voltages={'near:signal': 1}),
+                                terminations={}, schema='sipi.circuit/3'))
+    base.append(NetworkAssemblyDocument(line10_network, connections=[dict(network=line10_network,
+        ports=[['far:signal', 'near:signal']])], schema='sipi.network-assembly/3'))
+    base.append(NetworkTransformDocument(line10_network, operations=[dict(kind='renormalize', reference_ohms=75)],
+        schema='sipi.network-transforms/4'))
+    base.append(NetworkBandDocument(line10_network, limits=line8_limits, schema='sipi.network-band/3'))
+    base.append(LineLengthDesignDocument(dict(line10_network, document=dict(line10_network['document'], length_m=0.)),
+                                         bounds=[0, 10], limits=line8_limits, schema='sipi.line-length-design/4'))
     surface = dict(kind='surface', conductivity=58e6, ground_thickness=35e-6, relative_permeability=1.,
                    roughness=dict(kind='hammerstad', rms_m=0.))
     surface_line = TransmissionLineDocument(cross(), [1e9, 2e9], materials={}, conductor=surface, length=.1,
@@ -487,6 +500,10 @@ def documents():
         recovery=dict(support_fraction=.4), schema='sipi.method-transmission-line/2'))
     base.append(DefaultPanelTransmissionLineDocument(cross(), [1e9, 2e9], materials={}, conductor=surface,
         length=.1, current_method='volume-p1-recovered', schema='sipi.transmission-line/9'))
+    base.append(MethodTransmissionLineDocument(surface_line, current_method='volume-p1-recovered',
+        recovery=dict(support_fraction=.4), schema='sipi.method-transmission-line/3'))
+    base.append(DefaultPanelTransmissionLineDocument(cross(), [1e9, 2e9], materials={}, conductor=surface,
+        length=.1, current_method='volume-p1-recovered', schema='sipi.transmission-line/10'))
     from sipi.open_panel_line import OpenPanelTransmissionLineDocument
     from sipi.templates import unbacked_coplanar
     base.append(OpenPanelTransmissionLineDocument(TransmissionLineDocument(

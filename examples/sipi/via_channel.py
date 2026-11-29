@@ -29,7 +29,7 @@ stackup = dict(
 via = Via(drill_diameter=.3*mm, pads={'L1': .6*mm, 'L4': .6*mm},
           ground_vias=GroundViaRing(4, 1.*mm, .3*mm), **stackup)
 trace = microstrip(width=.3e-3, substrate_height=.2e-3, eps_r=4.)
-channel = NetworkAssemblyDocument(line(trace, .01), schema='sipi.network-assembly/3', connections=[
+channel = NetworkAssemblyDocument(line(trace, .01), schema='sipi.network-assembly/4', connections=[
     dict(network={'kind': 'via', 'document': ViaDocument(via, frequency).to_dict()},
          ports=[['far:signal', 'entry']]),
     dict(network=line(trace, .02), ports=[['exit', 'near:signal']]),
@@ -46,7 +46,7 @@ pair = DifferentialVia(drill_diameter=.25*mm, pads={'L1': .45*mm, 'L4': .45*mm},
                        ground_vias=GroundViaRing(6, 1.4*mm, .25*mm), pitch=1.*mm,
                        **dict(stackup, antipads={'L2': .7*mm, 'L3': .7*mm}))
 coupled = coupled_microstrip(width=.2e-3, gap=.2e-3, substrate_height=.2e-3, eps_r=4.)
-differential = NetworkAssemblyDocument(line(coupled, .01), schema='sipi.network-assembly/3', connections=[
+differential = NetworkAssemblyDocument(line(coupled, .01), schema='sipi.network-assembly/4', connections=[
     dict(network={'kind': 'via', 'document': DifferentialViaDocument(pair, frequency).to_dict()},
          ports=[['far:positive', 'entry_p'], ['far:negative', 'entry_n']]),
     dict(network=line(coupled, .02), ports=[['exit_p', 'near:positive'], ['exit_n', 'near:negative']]),

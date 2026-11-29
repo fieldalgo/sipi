@@ -8,7 +8,10 @@
 
 `sipi.quasistatic-line/1`의 필드는 정확히 `schema`, `section`,
 `frequency_hz`, `resistance_ohm_per_m`, `length_m`, `reference_ohms`입니다.
-`section`은 기존 cross-section 또는 template-section 문서입니다. 편집 입력은
+`section`은 기존 cross-section 또는 template-section 문서이며,
+`sipi.template-section/1`과 `/2`(해석된 상자를 담은 기본 `TemplateSectionDocument`)
+모두 받습니다. 중첩 단면이 자기 버전을 밝히므로 바깥 스키마는 `/1` 그대로이고
+기존 파일은 그대로 열리며 결과도 같습니다. 편집 입력은
 파라미터·정확한 기하·해결된 메시 설정을 보존하고 명시 기하는 그대로 보존합니다.
 주파수는 비어 있지 않은 유한·비음수·엄격 증가 Hz 배열입니다. 저항과 길이는
 유한·비음수 ohm/m 및 m 스칼라, 기준 임피던스는 유한·양수 ohm 스칼라입니다.

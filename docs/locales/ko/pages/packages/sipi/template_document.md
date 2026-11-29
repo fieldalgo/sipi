@@ -101,7 +101,7 @@ python -m pytest -q tests/sipi/test_template_document.py tests/sipi/test_executi
 열 때 다른 규칙이나 null 상자 인자는 거부합니다. 기존 버전 1 문서는 그대로 열리고 결과도 같으며, 버전 1을
 새로 만들려면 `schema='sipi.template-section/1'`을 주세요. 버전 1은 네 필드를 유지하고 `sipi.templates.box_rule`과
 관계없이 v1 상자로 만듭니다. 동결한 42개 fixture는 바뀌지 않습니다. 공통 실행은 두 버전을 모두 받으며,
-`sipi.quasistatic-line/1` 문서에는 버전 1만 넣을 수 있습니다. workbench는 계속 v1 상자의 버전 1 문서를 만들고 엽니다.
+`sipi.quasistatic-line/1` 문서에도 두 버전 모두 넣을 수 있습니다. workbench는 계속 v1 상자의 버전 1 문서를 만들고 엽니다.
 
 ```python
 from sipi.template_document import TemplateSectionDocument

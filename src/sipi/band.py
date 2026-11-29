@@ -7,7 +7,7 @@ from dataclasses import dataclass
 import json
 import numpy as np
 
-from .circuit_document import _GATED, _json_copy, _network_input
+from .circuit_document import _GATED, _GATED_V2, _json_copy, _network_input
 from .document import _keys, _unique_object
 from .network import LineNetwork, _real, _references
 
@@ -137,11 +137,11 @@ def assess_band(network, limits):
     return BandAssessment(network, tuple(checks))
 
 
-_SCHEMAS = ('sipi.network-band/1', 'sipi.network-band/2')
+_SCHEMAS = ('sipi.network-band/1', 'sipi.network-band/2', 'sipi.network-band/3')
 
 
 def _admit(schema):
-    return _GATED if schema == 'sipi.network-band/2' else ()
+    return {'sipi.network-band/2': _GATED, 'sipi.network-band/3': _GATED_V2}.get(schema, ())
 
 
 def _metadata(data, admit=()):
@@ -158,7 +158,8 @@ class NetworkBandDocument:
     validators can perform small algebra. Existing model gates remain active.
     Explicit version 2 has the same fields and also admits a nested
     transmission-line/8 or /9, network-assembly/2 or network-transforms/3;
-    version 1 keeps refusing them.
+    version 1 keeps refusing them. Version 3 also admits transmission-line/10,
+    network-assembly/3 and network-transforms/4; versions 1 and 2 refuse them.
     """
     def __init__(self, network, *, limits, basis='single-ended', schema='sipi.network-band/1'):
         self._assign(dict(schema=schema, network=network, limits=limits, basis=basis))

@@ -25,7 +25,10 @@ receipt = execute_saved(text)
 
 Strict `sipi.quasistatic-line/1` contains exactly `schema`, `section`,
 `frequency_hz`, `resistance_ohm_per_m`, `length_m`, `reference_ohms`.
-`section` is an existing cross-section or template-section document. Editable
+`section` is an existing cross-section or template-section document, either
+`sipi.template-section/1` or `/2` (the default `TemplateSectionDocument`, with
+its resolved boxes). The nested section names its own version, so the outer
+schema stays `/1` and earlier files load and give the same results. Editable
 inputs retain the factory parameters, exact geometry and resolved mesh; raw
 geometry remains raw. Frequencies are a nonempty, finite, nonnegative,
 strictly increasing array in Hz. Resistance and length are finite nonnegative

@@ -87,3 +87,7 @@ python -m pytest -q tests/sipi/test_band.py tests/sipi/test_network_document.py 
 받습니다. 선로는 그대로 실행되므로 평가 네트워크와 모든 표본 검사가 선로 단독 해석과
 비트 단위로 같습니다. 버전 1은 바뀌지 않으며 이 중첩 스키마들을 `nested ... requires`
 메시지로 거절합니다.
+
+## 버전 3: transmission-line/10
+
+명시적 `sipi.network-band/3`는 중첩 [`sipi.transmission-line/10`](default_line.md#버전-10-두-접지-사이의-면별-거칠기)도, 그것을 담은 `sipi.network-assembly/3`나 `sipi.network-transforms/4`도 받는 `sipi.network-band/2`입니다. 면별 stripline 선로는 그대로 실행되며 선로 단독 결과와 비트 단위로 같습니다. 버전 1·2는 `nested transmission-line/10 requires circuit/3, network-assembly/3, network-transforms/4, network-band/3 or line-length-design/4`로 /10을 계속 거절하므로, 저장 문서와 결과가 바뀌지 않습니다. /10이 없는 버전 3 문서는 스키마 이름만 바뀐 버전 2 문서입니다.
