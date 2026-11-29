@@ -1,0 +1,170 @@
+# Power/ground plane pair impedance (experimental)
+
+[한국어](../../locales/ko/pages/packages/sipi/plane_pair.md) · [Overview](overview.md) · [Dielectric models](dielectrics.md)
+
+`sipi.plane_pair` gives the impedance matrix Z (ports × ports × frequencies) of
+two parallel copper planes with a dielectric between them: the power
+distribution network's planes seen from the pads of devices, capacitors and the
+regulator. It is **experimental**: it is not exported from `sipi`, has no saved
+document yet, and its names and defaults may change. Decoupling capacitors and
+regulator models are not connected here; this stage ends at the bare planes'
+Z and its S-parameter/Touchstone form.
+
+```python
+import numpy as np
+from sipi import circle, rectangle_outline
+from sipi.dielectric import WidebandDielectric
+from sipi.plane_pair import PlanePair, PlanePort
+
+pair = PlanePair(
+    rectangle_outline(0, 0, 100e-3, 80e-3),             # outline (m), as for PowerPlane
+    separation=100e-6,                                  # dielectric thickness d
+    dielectric=WidebandDielectric(4.2, 0.02, 1e9),      # eps_r 4.2, tan delta 0.02 at 1 GHz
+    holes=[rectangle_outline(40e-3, 25e-3, 48e-3, 60e-3), circle((75e-3, 20e-3), 5e-3)],
+    ports=[PlanePort("ic", rectangle_outline(19e-3, 19e-3, 21e-3, 21e-3)),
+           PlanePort("cap", circle((70e-3, 55e-3), 1e-3, n=16))])
+
+result = pair.impedance(np.geomspace(1e6, 3e9, 400))    # method="modal"
+result.z                    # (400, 2, 2) ohm, port order result.port_names
+result.network(50.0)        # sipi LineNetwork (power-wave S)
+result.touchstone(50.0)     # Touchstone 2.0 text; no file is written
+pair.modes(3e9).frequency   # resonances up to 3 GHz
+```
+
+[`examples/sipi/plane_pair_impedance.py`](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/plane_pair_impedance.py)
+prints this pair's capacitance, first resonances and diagnostics.
+
+## Model
+
+The planes are a distance d apart, far less than the wavelength, so the voltage
+V(x, y) between them does not vary across the gap. With `exp(+j omega t)`,
+sheet current Js (A/m) and injected current density J (A/m²):
+
+    grad V = -Zs Js,    div Js = -Ys V + J
+    Zs = j omega mu0 d + 2 (1 + j) / (sigma delta)     ohm per square
+    Ys = j omega eps0 eps_r(f) / d                     S/m^2
+
+- `delta = sqrt(2 / (omega mu0 sigma))` is the skin depth; the factor 2 counts
+  both planes. `conductivity=None` gives lossless planes.
+- `dielectric` is a real number (lossless) or any model with
+  `permittivity(frequency)` returning `eps' - j eps''`, for example
+  `WidebandDielectric` (causal) or `ConstantDielectric` (not causal, see
+  diagnostics).
+- The outline and the edges of `holes` are open: no current crosses them.
+  Radiation and fringing at the edges are not modelled.
+- A `PlanePort` is a patch (polygon or `circle`) carrying uniform current
+  density; its voltage is the patch average. A port may lie along a polygon
+  outline's edge; otherwise ports, holes and the outline must not touch.
+
+P1 finite elements on the plane shape (galerkin stiffness K and mass M) give
+`(K / Zs + Ys M) v = B i` and `Z = B^T (K / Zs + Ys M)^-1 B`. Port patches are
+mesh regions, so the port vectors B are integrated exactly. The mass matrix is
+half the consistent P1 mass and half its row sums. The two err on opposite
+sides of the true wavenumber; the average cut the resonance error of the
+rectangle below by a factor of 25 to 50 on the same meshes.
+
+## Methods
+
+| `method` | What it does | Use |
+|---|---|---|
+| `"modal"` (default) | Eigenmodes `K phi = lambda M phi` once, then a sum per frequency. Modes above `mode_ratio` × the largest wavenumber of the sweep enter through three frequency-independent sums from two sparse solves (static correction to third order). | Sweeps on any shape |
+| `"direct"` | One sparse factorization per frequency, uniform mode in closed form. | Checking `"modal"` |
+| `"cavity"` | Closed-form modes of a rectangle with rectangular ports, no mesh. Needs a four-vertex axis-aligned outline, no holes, axis-aligned rectangular ports. | Reference; quick rectangle studies |
+
+`mode_ratio` defaults to 3. On the plane with holes above, against `"direct"`
+on the same mesh, the largest relative difference over 200 frequencies from
+1 MHz to 3 GHz was 2.3e-2 at ratio 1.3 (22 modes), 1.0e-3 at 2 (49 modes) and
+7.3e-5 at 3 (103 modes). With a first-order correction only, ratio 3 left 3 %
+on the rectangle below.
+
+Measured on 2026-11-29 (Linux, Python 3.12, four cores) for the example, 400
+frequencies on 4488 nodes: mesh 0.29 s, modes 0.47 s, static sums 0.03 s, the
+400-frequency sum 0.001 s; `"direct"` took 10.7 s.
+
+## Mesh
+
+`pair.mesh(edge_size=, far_size=, grade=)` returns a galerkin mesh that
+`impedance(mesh=...)` and `modes(mesh=...)` reuse; mesh options can also be
+passed to those calls directly.
+
+- `edge_size`: edge length on port patches; default smallest port size / 8.
+- `far_size`: largest edge length; default outline extent / 30. `impedance`
+  and `modes` also keep it below the shortest wavelength /
+  `cells_per_wavelength` (default 20).
+- `grade`: growth of the edge length per unit distance from the ports; default
+  0.15.
+
+A port's self-impedance holds its local spreading inductance, which depends on
+the mesh near the patch. On the rectangle below (lossless, low frequency) the
+default mesh gave the two ports' self-inductances 0.26 % and 0.32 % low and the
+mutual inductance 0.015 % low, against the closed-form mode sum. Halving
+`edge_size`, `far_size` and `grade` together divided the self-inductance error
+by four each time: −0.67 %, −0.17 %, −0.044 % from edge 0.5 mm, far 3.3 mm,
+grade 0.2. Lowering `edge_size` alone does not converge: the growth rate
+`grade` then sets the error.
+
+## Diagnostics
+
+`result.diagnostics` holds measured values; conditions outside the model's
+range are also raised as `PlanePairWarning` and listed in
+`diagnostics["warnings"]`.
+
+- `passivity`: smallest eigenvalue of Re(Z) over the sweep divided by the
+  largest |Z| entry at that frequency; `passive` when ≥ −1e-9.
+- `dielectric_kk`: `dielectric_kk_mismatch(model, f_min, f_max)`. Causality
+  fixes eps'(f) up to a constant from eps''(f) at all frequencies; the value is
+  the spread of eps' minus that Kramers–Kronig integral over the sweep, divided
+  by eps'. A constant loss tangent over D decades gives
+  `(2/pi) ln(10) tan_delta D` (17.6 % for 0.02 over six decades); `WidebandDielectric`
+  and a Debye model measured below 1e-13. Above 1 % a warning is raised. A
+  tabulated model cannot be evaluated outside its table; the value is then
+  `None` with the reason.
+- `skin_depth`: the frequency below which the skin depth exceeds `thickness`
+  (3.57 MHz for 35 µm copper) and the number of samples below it. There the
+  `sqrt(f)` surface impedance understates the plane resistance; a warning is
+  raised.
+- `ports`: per port, its size, its size over the shortest wavelength (warning
+  above 0.1) and its triangle count.
+- `modes`, `mesh`: mode count, node and triangle counts, and the longest edge
+  over the shortest wavelength. For `"cavity"`, `static_change_from_half` is
+  the relative change of the static sum when both mode counts are halved.
+
+## Validation (`tests/sipi/test_plane_pair.py`)
+
+Measured on 2026-11-29, Linux, Python 3.12, pinned engine. Rectangle: 100 × 80 mm,
+d = 100 µm, eps_r 4.2, tan delta 0.02 at 1 GHz (wideband), 35 µm copper, two 2 mm
+square ports at (20, 20) and (70, 50) mm, 1 MHz to 3 GHz. "Largest" is the largest
+relative error over the sweep.
+
+| Case | Reference | Criterion | Measured |
+|---|---|---|---|
+| V0 K, M and port vectors | element formulas written out in numpy | 1e-13 | 3.1e-16, 4.7e-16, 2.8e-16 |
+| V1 plane with a hole at 100 Hz, 1 kHz, 10 kHz, lossless | `Z = 1 / (j omega C)`, `C = eps0 eps_r A / d` | 3e-13 at 100 Hz, 3e-9 at 10 kHz, growing as f² | 1.15e-13, 1.15e-9 (modal and direct) |
+| V2 first 12 resonances, far_size 4, 2, 1 mm | `f = c / (2 sqrt(eps_r)) sqrt((m/a)² + (n/b)²)` | 5e-4, 1e-4, 2e-5; default mesh 2e-4 | 1.9e-4, 3.6e-5, 6.6e-6; 6.2e-5 |
+| V3 closed-form mode sum | plain double sum written out in the test | 1e-12 | 8.2e-15 |
+| V3 mode sum, `cavity_lobes` 4→8→16→32 | its own doubling | 3e-4, 4e-5, 5e-6 | 9.1e-5, 1.2e-5, 1.5e-6 |
+| V3 FEM on three meshes (each half the last) | mode sum, `cavity_lobes` 32 | each ≥ 2.5 × lower; finest Z21 4e-3, Z11/Z22 2e-2 | Z11 0.100, 0.026, 0.0065; Z21 0.027, 0.0074, 0.0015; Z22 0.122, 0.032, 0.0080 |
+| V3 FEM, default mesh | mode sum | largest Z11/Z22 0.1, Z21 0.02; median 3e-4 | largest 0.035, 0.044, 0.0065; median 9.4e-5 (Z11, Z22), 6.5e-7 (Z21) |
+| V4 strip 100 × 2 mm, full-width 2 mm end ports, sizes 1, 0.5, 0.25 mm | open-ended line with patch-averaged ends, closed form | each ≥ 2.5 × lower; finest Z11/Z22 2.5e-3, Z21 1.5e-4 | Z11 1.4e-2, 3.2e-3, 8.4e-4; Z21 1.4e-3, 2.7e-4, 4.6e-5 |
+| V5 plane with two holes, ratios 1.3, 2, 3 | `"direct"` on the same mesh | 6e-2, 3e-3, 2e-4 | 2.3e-2, 1.0e-3, 7.3e-5 |
+| V5 mesh small enough to take every mode | `"direct"` | 1e-10 | 4.6e-14 |
+| Disc r = 30 mm, centred port | `J0'(k r) = 0`: k r = 3.8317, 7.0156 | 2e-4 | 4.6e-5, 2.2e-5 |
+| Kramers–Kronig value, constant tan delta 0.02, 1, 3, 6 decades | `(2/pi) ln(10) tan_delta D` | 1e-9 relative | 1e-13 |
+| S from Z | `(Z − Zr)(Z + Zr)^-1`, `LineNetwork.renormalized`, scikit-rf `z2s` | 1e-10 | passed |
+
+The largest FEM errors sit at the sharp minima and maxima of |Z|. There a shift
+of a resonance by a fraction of its width shows in full, which is why the
+largest error (3.5 % on Z11 with the default mesh, at the 285 MHz minimum) is
+far above the median (0.009 %).
+
+## Limits
+
+- One plane pair with one homogeneous dielectric; no vias, no other layers, no
+  coupling to another pair through holes.
+- Open edges without fringing or radiation; planes of equal conductivity; no
+  surface roughness.
+- The `sqrt(f)` conductor loss holds where the skin depth is below the copper
+  thickness (reported, see diagnostics).
+- Frequencies must be above zero: the bare pair is an open circuit at DC.
+- Decoupling capacitors, regulator models and the saved document are the next
+  stage.
