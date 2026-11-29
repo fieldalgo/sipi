@@ -128,6 +128,7 @@ implementation with margin.
 | RC worst height (tau 0.25, 0.4 UI), PDA and PRBS15 bit eye | `2(1-2a)`, `a = exp(-T/tau)` | 1.6e-15 | 1e-12 |
 | RC eye width, tau 0.4 UI | root of `h0 - sum abs(h_k)` (0.965740) | 7.6e-5 (32/UI), 1.8e-5 (64/UI) | 2e-4, 5e-5 |
 | Statistical eye vs all 2^K patterns, noise 0.05 V | exact enumeration, BER > 1e-15 | 0.0024-0.0034 in log10 BER | 0.01 |
+| No ISI, 0.05 V cursor, 0.01 V noise | `BER(0) = Q(5)` | equal | 1e-12 relative |
 | Noiseless statistical eye | peak distortion | width equal, height within 2 bins | |
 | Dual-Dirac and sinusoidal jitter | width shrinks by the jitter span | exact | 1e-15 |
 | Jitter kernel | mean 0, variance `rj^2 + 1/(12 spui^2)` | 1.2e-12 relative | 1e-9 |
