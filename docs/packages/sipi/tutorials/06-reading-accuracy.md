@@ -2,7 +2,8 @@
 
 [한국어](../../../locales/ko/pages/packages/sipi/tutorials/06-reading-accuracy.md)
 
-[Tutorials](README.md) · Previous: [5. Saved inputs and receipts](05-saved-inputs-and-receipts.md)
+[Tutorials](README.md) · Previous: [5. Saved inputs and receipts](05-saved-inputs-and-receipts.md) ·
+Next: [7. Line S-parameters](07-line-s-parameters.md)
 
 A field solver's answer differs from the true value for three reasons that you
 can check: the mesh, the size of the box around the section, and the model of
