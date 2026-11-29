@@ -145,8 +145,13 @@ try {
     assert.equal(await cdp.evaluate('document.querySelector("#status").classList.contains("error")'),false);
     assert.equal(await cdp.evaluate('document.querySelector("#result").hidden'),false,await cdp.evaluate('document.querySelector("#status").textContent'));
     await click('export');const goal=await readDownload('sipi-pair-calculation.json');await rm(join(downloads,'sipi-pair-calculation.json'));
-    assert.ok(Math.abs(goal.result.design.impedance-100)<=.1);
-    assert.ok(Math.abs(goal.result.design.refined_impedance-100)<=.1);
+    // Both mesh gates hold within the request's own tolerances: the form's default
+    // tolerance (0.5 Ω; the test written for the earlier 0.1 Ω default checked the same
+    // thing), the search mesh within the search tolerance the adapter used (half of it).
+    assert.equal(goal.request.design.tolerance,.5,'the form default tolerance');
+    assert.equal(goal.result.design.search_tolerance,goal.request.design.tolerance/2);
+    assert.ok(Math.abs(goal.result.design.impedance-100)<=goal.result.design.search_tolerance,'search mesh: '+goal.result.design.impedance);
+    assert.ok(Math.abs(goal.result.design.refined_impedance-100)<=goal.request.design.tolerance,'refined mesh: '+goal.result.design.refined_impedance);
     let workersBeforeSave=null;
     if(webRoot){
       // A long search ends its Worker to return the WebAssembly heap; the next
