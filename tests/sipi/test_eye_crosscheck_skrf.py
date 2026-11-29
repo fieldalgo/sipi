@@ -214,8 +214,8 @@ def eye_document(text, bit_rate, rise, window):
 # Bundled two-ports usable as a through channel; warnings and their causes are
 # tabulated in docs/packages/sipi/eye_engine.md (Independent comparison).
 EYE_FILES = [
-    ('ntwk1.s2p', 2.5e9, 100e-12, {'precursor', 'window', 'band edge'}),
-    ('line.s2p', 50e9, 10e-12, {'precursor', 'window', 'band edge'}),
+    ('ntwk1.s2p', 2.5e9, 100e-12, {'precursor', 'window', 'band edge', 'data start at 1e+09 hz'}),
+    ('line.s2p', 50e9, 10e-12, {'precursor', 'window', 'band edge', 'data start at 7.5e+10 hz'}),
 ]
 
 

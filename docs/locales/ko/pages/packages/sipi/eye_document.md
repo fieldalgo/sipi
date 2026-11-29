@@ -113,6 +113,11 @@
 20 GHz에서 잘린 30 ps 가우스는 0.16-0.18이었고 창 꼬리 에너지가 1.5e-8이었습니다.
 같은 쌍을 격자 위에서 계산하면 5e-25, 50 GHz까지 데이터가 있으면 8.8e-7입니다.
 
+`dc: "extrapolate"`에서 첫 주파수 f0가 기호율의 0.02(`EXTRAPOLATED_BAND_WARNING`)를
+넘으면, [0, f0]가 측정이 아니라 외삽이며 대역 통과 자료는 기저대역 채널을 나타내지
+못한다는 경고를 더합니다. 결과의 다른 부분은 바뀌지 않습니다. 임계값과 측정은
+[엔진 문서](eye_engine.md)에 있습니다.
+
 ## 예
 
 ```python
@@ -240,7 +245,7 @@ Linux(4코어, Python 3.13, numpy 2.5.3, scipy 1.18.1)에서 결합 마이크로
   `cursors`, `bit_eye`, `peak_distortion`, `statistical_eye`, `tx_ffe`, `ctle_spectrum`,
   `EyeMask`, 그리고 `sipi.eye/1`의 필드와 결과 키.
 - **바뀔 수 있음:** 측정 채널이 늘면 경고 임계값(`PRECURSOR_AREA_WARNING`,
-  `WINDOW_TAIL_WARNING`, `BAND_EDGE_WARNING`), `isi_oversample` 기본값, `AsyncAggressor`
+  `WINDOW_TAIL_WARNING`, `BAND_EDGE_WARNING`, `EXTRAPOLATED_BAND_WARNING`), `isi_oversample` 기본값, `AsyncAggressor`
   비트 아이 보간(선형, 2차), `search_equalization`의 호출 가능 객체 인터페이스, UI 단위만
   받는 `edge_jitter_waveform`의 지터, 결과 데이터클래스의 선택 필드(`mask`/`masks`).
 - **이름 제안:** `pam4_bit_eye`/`pam4_peak_distortion`/`pam4_statistical_eye`를
