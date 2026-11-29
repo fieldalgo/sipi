@@ -21,7 +21,7 @@ name = next(t.name for t in section.traces if not t.ground)
 loss = surface_conductor_loss_by_boundary(section, [1e9, 4e9],
     conductors={name: SurfaceMetal(58e6, roughness=CausalHuray([.2e-6], [2.]))},
     reference=SurfaceMetal(45e6, roughness_rms=.5e-6), ground_thickness=35e-6,
-    edge_size=2.5e-6, far_size=.1e-3, grade=.05)
+    edge_size=2.5e-6, grade=.05)
 assert loss.skin_depth.shape == (2, 2)
 assert loss.boundary_labels == ("signal:"+name, "reference")
 np.testing.assert_allclose(loss.resistance_parts.sum(axis=1), loss.R, rtol=1e-12)
@@ -95,7 +95,7 @@ from sipi.line_model import TransmissionLineDocument
 from sipi.execution import execute_saved
 
 geometry = CrossSectionDocument(section,
-    mesh=dict(edge_size=2.5e-6, far_size=.1e-3, grade=.05))
+    mesh=dict(edge_size=2.5e-6, grade=.05))
 model = TransmissionLineDocument(geometry, [1e9, 4e9], materials={}, length=.03,
     schema="sipi.transmission-line/3",
     conductor=dict(kind="surface-boundaries", ground_thickness=35e-6,
