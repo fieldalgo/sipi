@@ -53,7 +53,9 @@ range 1..67108864, and bounds raw UTF-8 bytes before parsing.
 `run --max-evaluations` defaults to 128, preserving the existing 2..10000 generic
 range and per-model admission. Saved budgets are never silently clamped.
 `--diagnostic characteristic` and/or `--diagnostic modes` apply only to supported
-top-level line inputs; duplicate selections are invalid. These controls do not
+top-level line inputs; duplicate selections are invalid. `--diagnostic accuracy`
+adds an optional [accuracy estimate](accuracy.md) to a top-level cross-section or
+template section, alone (one more, refined solve). These controls do not
 limit elapsed time or memory.
 
 The following exit codes apply to saved-input commands:

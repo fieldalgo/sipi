@@ -25,7 +25,9 @@ tolerance samples, saved mesh settings and line/circuit results.
 canonical inputs, runs calculations and exports finite complex-valued results.
 Failed study rows and target-search histories remain visible and downloadable;
 incomplete studies do not receive a summary. Optional characteristic/mode
-diagnostics can fail without discarding the base line result. Editing inputs
+diagnostics can fail without discarding the base line result. An optional
+[accuracy estimate](../docs/packages/sipi/accuracy.md) for a cross-section or
+template section runs with Run analysis outside a project. Editing inputs
 or cancelling invalidates displayed/exportable results. Dedicated forms for
 every saved contract are not implemented. Explicit-mesh bounded static 3D
 capacitance inputs return total C in farads, with their saved insulating
