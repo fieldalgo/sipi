@@ -27,11 +27,12 @@ jobs:
         os: [ubuntu-latest, macos-15, windows-latest]
         suite: [source, installed]
         # Twenty-four parts balanced by each platform's recorded times in
-        # tools/shards/durations-<linux|darwin|win32>.json (tools/pytest_shard.py): at most 32, 34
-        # and 40 min of recorded test time per part on Linux, macOS and Windows (tables from runs
-        # 46217386872 and 46225941647, engine pin openphysics 96aad05f, plus estimated times of the
-        # documentation examples, which only the installed suite runs; 29, 30 and 36 min without
-        # them), whose parts planned from the earlier tables took up to 45, 47 and 53 min of test time.
+        # tools/shards/durations-<linux|darwin|win32>.json (tools/pytest_shard.py): at most 30, 34
+        # and 38 min of recorded test time per part on Linux, macOS and Windows (tables from runs
+        # 46236603506 and 46236162582, engine pin openphysics 96aad05f, including the documentation
+        # examples, which only the installed suite runs); applied to those runs the parts took up to
+        # 35, 38 and 46 min of test time, where the earlier tables with estimated example times
+        # took up to 40, 46 and 52 min.
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
     runs-on: ${{ matrix.os }}
     env:
