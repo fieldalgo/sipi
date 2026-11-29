@@ -1,0 +1,172 @@
+# Power distribution network on a plane pair (experimental)
+
+[한국어](../../locales/ko/pages/packages/sipi/pdn.md) · [Plane-pair impedance](plane_pair.md) · [Saved execution](execution.md)
+
+`sipi.pdn` connects decoupling capacitors and a regulator to the ports of one
+[plane pair](plane_pair.md), gives the impedance a load sees, and judges it
+against a target impedance. Its input is the saved document `sipi.pdn/1`, run
+with `sipi validate` and `sipi run` like every other saved input. It is
+**experimental**: not exported from `sipi`, and its names, defaults and schema
+may change.
+
+```python
+import numpy as np
+from sipi.dielectric import WidebandDielectric, dielectric_to_dict
+from sipi.pdn import PdnDocument
+
+def square(x, y, w):
+    return dict(polygon=[[x - w/2, y - w/2], [x + w/2, y - w/2], [x + w/2, y + w/2], [x - w/2, y + w/2]])
+
+document = PdnDocument(
+    dict(outline=dict(polygon=[[0, 0], [0.1, 0], [0.1, 0.08], [0, 0.08]]),
+         holes=[dict(circle=dict(center=[0.075, 0.02], radius_m=5e-3, segments=32))],
+         separation_m=100e-6,
+         dielectric=dielectric_to_dict(WidebandDielectric(4.2, 0.02, 1e9)),
+         conductor=dict(conductivity_s_per_m=5.8e7, thickness_m=35e-6, surface_impedance="finite")),
+    [dict(name="ic", shape=square(0.020, 0.020, 2e-3), role="load", model=None),
+     dict(name="c1", shape=square(0.026, 0.020, 2e-3), role="decap",
+          model=dict(capacitance_f=1e-6, esr_ohms=0.010, esl_h=0.5e-9, mounting_inductance_h=0.3e-9)),
+     dict(name="vrm", shape=square(0.090, 0.070, 2e-3), role="vrm",
+          model=dict(resistance_ohms=2e-3, inductance_h=20e-9))],
+    np.geomspace(1e4, 1e9, 200),
+    target=dict(kind="ripple", voltage_v=1.0, ripple=0.05, current_step_a=2.0, frequency_hz=[1e4, 1e8]))
+
+result = document.analyze()
+result.passed            # False: the target is not met
+result.checks[0]         # largest |Z|, its frequency, the bands above the target
+result.z_load            # (F, loads, loads) ohm on result.frequency
+result.network()         # the bare planes as a LineNetwork
+text = document.dumps()  # sipi.pdn/1; PdnDocument.loads(text) reads it back
+```
+
+[`examples/sipi/pdn_target_impedance.py`](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/pdn_target_impedance.py)
+runs a pair with three capacitors and a regulator (1.5 s on four cores).
+
+## Model
+
+Each port of the pair has a role:
+
+| `role` | Connected between the planes | `model` |
+|---|---|---|
+| `load` | nothing; its impedance is the result | `null` |
+| `decap` | `ESR + j omega (ESL + mounting L) + 1 / (j omega C)` | `capacitance_f`, `esr_ohms`, `esl_h`, `mounting_inductance_h` |
+| `vrm` | `R + j omega L` to an ideal source | `resistance_ohms`, `inductance_h` |
+| `open` | nothing | `null` |
+
+With Z the bare planes' matrix and `y = 1 / z` at component ports (0 elsewhere),
+
+    Z_loaded = (Z^-1 + diag(y))^-1 = (1 + Z diag(y))^-1 Z.
+
+`connect_shunts(z, {port index: z_branch(f)})` does this for any Z; `Decap` and
+`Vrm` give `impedance(frequency)`. Component values are constants: no bias or
+temperature dependence, no coupling between capacitors other than through the
+planes. The mounting inductance is a number you supply; the patch itself already
+carries the planes' spreading inductance.
+
+## Target impedance
+
+`target_impedance(voltage, ripple, current_step)` is `V ripple / dI`. The
+document's `target` is
+
+- `{"kind": "ripple", "voltage_v", "ripple", "current_step_a", "frequency_hz"}`, or
+- `{"kind": "impedance", "impedance_ohms", "frequency_hz"}`,
+
+with `frequency_hz` a `[low, high]` band or `null` for the whole sweep. Band ends
+inside the sweep become samples. A load passes when `|Z_loaded[load, load]|` is at
+most the target at every sample in the band. Each `TargetCheck` holds the
+largest value, its frequency, the margin and the violation bands (first and last
+sample of every run above the target).
+
+Only samples are judged. To keep a narrow peak between samples from being
+missed, `analyze` adds samples (`refine_frequencies`):
+
+- next to every sample that is a local maximum of a load's `|Z|`, at the
+  geometric midpoints of both adjacent intervals, until both neighbours are
+  within `tolerance` (default 1 %) of it. A parabola through three such samples
+  can exceed the middle one by at most an eighth of that.
+- at the midpoint of every interval in the band across which `|Z|` crosses the
+  target, until the interval is narrower than 0.1 %.
+
+The procedure is deterministic. It stops at `max_added_frequencies` (default
+1000) or the frequency budget; then `refinement["complete"]` is false and the
+samples added last went to the highest peaks. Two limits remain:
+
+- A peak that no sample hints at (no local maximum among the given samples) is
+  not found. Give at least some tens of samples per decade.
+- Between two samples above the target, a narrow dip below it is not searched
+  for. Violation bands can therefore be too wide; they do not lose a violation
+  that the samples show.
+
+With `"modal"` and `"cavity"` an added sample costs a sum over modes; with
+`"direct"` it costs one factorization.
+
+## Saved document `sipi.pdn/1`
+
+Exactly these fields, all required in the saved form (`PdnDocument(...)` fills
+the defaults):
+
+| Field | Content |
+|---|---|
+| `schema` | `"sipi.pdn/1"` |
+| `plane_pair` | `outline`, `holes` (list), `separation_m`, `dielectric`, `conductor` |
+| `ports` | list of `name`, `shape`, `role`, `model` |
+| `frequency_hz` | increasing, above zero |
+| `target` | see above, or `null` |
+| `solver` | `method` (`modal`, `direct`, `cavity`), `mode_ratio` (3), `cells_per_wavelength` (20), `cavity_lobes` (8), `mesh` = `edge_size_m`, `far_size_m` (`null` = default), `grade` (0.15) |
+| `refinement` | `max_added_frequencies` (1000; 0 turns it off), `tolerance` (0.01) |
+| `budgets` | `max_nodes` (30000, at most 50000), `max_modes` (400, at most 400), `max_ports` (100, at most 100), `max_frequencies` (5000, at most 5000) |
+| `reference_ohms` | reference of the plane network output (50) |
+
+- A shape is `{"polygon": [[x, y], ...]}` or
+  `{"circle": {"center": [x, y], "radius_m", "segments"}}`, in metres.
+- `dielectric` is a `sipi.dielectric/1` document (`constant`, `debye`,
+  `wideband`, `table`). A causal model is recommended; a constant loss tangent
+  loads, and the run reports its Kramers–Kronig mismatch as a warning.
+- `conductor` is `conductivity_s_per_m` (or `null` for lossless planes),
+  `thickness_m` and `surface_impedance` (`"skin"` or `"finite"`, see
+  [plane-pair impedance](plane_pair.md#conductor-loss)).
+
+Loading checks every field, the placement of shapes and the budgets that can be
+known without a mesh (ports, frequencies), and builds no mesh. Unknown or missing
+fields, duplicate JSON keys, nonfinite numbers and booleans as numbers are
+refused. `analyze` raises `PdnBudgetError` before the eigenmode solve when the
+mesh has more nodes than `max_nodes` or the sweep needs more modes than
+`max_modes`. Under `execute_saved` / `sipi run`, the `"direct"` method counts one
+evaluation per frequency (given, band ends and `max_added_frequencies`) against
+`max_evaluations`; `"modal"` and `"cavity"` are bounded by the document's own
+budgets.
+
+The execution result holds `frequency_hz` (given and added), `port_names`,
+`port_roles`, `plane_network` (S of the bare planes), `load_ports`,
+`load_impedance_ohms`, `target` (value, `passed`, one check per load, `coverage:
+"frequency-samples-only"`), `refinement`, `modes`, `mesh` and `diagnostics`
+(passivity, Kramers–Kronig mismatch, skin depth, port sizes, warnings).
+
+## Validation (`tests/sipi/test_pdn.py`)
+
+Measured on 2026-11-29, Linux, Python 3.12, pinned engine.
+
+| Case | Reference | Criterion | Measured |
+|---|---|---|---|
+| P1 finite copper, thin limit, f = 1e-6, 1e-4, 1e-2 × the crossover | `1 / (sigma t) + j omega mu0 t / 3` | 1e-11, 3e-9, 3e-5 | 8.9e-14, 8.9e-10, 8.9e-6 |
+| P1 finite copper, thick limit, f = 100 × the crossover | `(1 + j) / (sigma delta)` | 2e-8 | 4.1e-9 |
+| P1 strip 100 × 2 mm, both copper models, 10 kHz to 1 GHz | open line in closed form with the same surface impedance, Z21 | 3e-5 | 6.5e-6 |
+| P1 regulator 1 mΩ at the far end of the strip, 10 Hz and 100 Hz | `R + 2 L_eff / (sigma t w)` = 48.95 mΩ | 1e-3 | −1.2e-4 (`"skin"` gives 1.08 mΩ) |
+| P2 `connect_shunts` | parallel combination; one-shunt closed form | 1e-12 | passed |
+| P2 four capacitors and a regulator on a 7-port pair, 60 frequencies | the same circuit joined port by port with `connect_networks` and `lumped_network` | 1e-10 of the largest \|Z\|; 1e-7 entry by entry | 1.8e-12; 1.1e-9 |
+| P3 parallel R-L-C peak, Q = 200, 81 samples over four decades | peak value and frequency | within 0.125 %; 9 passes, 18 samples | −7.0e-5; frequency 3.0e-5 |
+| P3 document, 60 samples over 5.3 decades | 4990-sample sweep | largest \|Z\| within 2e-3; violation band edges within 4e-3 | +3.5e-4 (165 samples added; the 61 samples alone: −40 %) |
+| P4 modal against direct through `execute_saved`, plane with a hole | each other | 1e-3 | 2.3e-4 |
+
+In the P3 document case the refined result has five violation bands and the
+dense sweep six: the dense sweep finds a dip below the target from 180.5 to
+183.2 MHz that lies between two refined samples above it (second limit above).
+
+## Limits
+
+- One plane pair; no vias, no other layers. A component is an ideal series
+  branch at one port.
+- The regulator is a linear output impedance; its control loop and the load's
+  current spectrum are not modelled.
+- The judgement covers the samples (given and added), not a continuous band.
+- Limits of the plane model itself are on the [plane-pair page](plane_pair.md#limits).

@@ -327,7 +327,7 @@ def test_diagnostics_and_warnings():
     result = lossless.impedance(np.geomspace(1e6, 3e9, 40))
     assert result.diagnostics["warnings"] == []
     assert np.max(np.abs(result.z.real)) <= 1e-9 * np.max(np.abs(result.z))
-    assert result.diagnostics["skin_depth"] == {"thickness_frequency": None, "samples_below": 0}
+    assert result.diagnostics["skin_depth"] == {"thickness_frequency": None, "samples_below": 0, "model": None}
     assert result.diagnostics["dielectric_kk"]["mismatch"] == 0.0
 
     # A port a quarter wavelength across.
