@@ -641,6 +641,30 @@ This does not establish general remeshing or all-result pointwise parity.
 Existing tolerances remain unchanged. All results retain the engine's physical
 model limits; a local aperture capacitance is not a complete 3D transition.
 
+## Browser Worker messages
+
+`ui/worker.js` answers `{id, input}` with one `{id, status, ...}` reply, as
+before. Two optional fields and one message type extend it:
+
+- `{id, type: 'hello'}` loads the engine without calculating and replies with
+  `sipi` (version), `engine_commit`, `shared_commit`, `pyodide`,
+  `manifest_sha256`, `initialization_ms` and `wasm_heap_bytes`. Other types are
+  refused without stopping the engine.
+- `progress: true` sends `{id, type: 'progress', stage}` messages before the
+  reply: `manifest`, `verify` (with `loaded`/`total` bytes), `runtime`,
+  `packages`, `engine` while the engine loads, then `calculating`. Without it
+  no progress message is sent, so existing callers see no change.
+- `manifest_sha256` is the expected SHA-256 of `runtime-manifest.json`. A
+  mismatch is refused before any listed file is fetched and stops the Worker;
+  a malformed value is refused. Calculation results add the manifest hash to
+  `runtime`.
+
+`BrowserTransport` takes `{manifestSha256, onProgress}`; the pin defaults to a
+`<meta name="sipi-runtime-manifest" content="…">` in the page, and no current
+page sets one. `info()` sends `hello`; `run(input, {onProgress})` keeps its
+previous form. Check with `node workbench/tests/worker-protocol-browser.mjs
+STAGED_DIR`. Cancellation still terminates the Worker; engine limits are unchanged.
+
 ## Keep a comparison baseline
 
 After a successful cross-section calculation, choose **Keep current as baseline**.
