@@ -26,7 +26,11 @@ A cutout edge cannot be placed exactly on a trace edge in floating point (a
 strip is stored as centre and width), and the mesher refuses edges closer than
 1e-9 of the box diagonal. So a `cutout_width` equal to `width` or `top_width`
 to within that distance is refused with a `ValueError`; widen or narrow it by
-a resolvable amount (1 nm is enough at these sizes).
+a resolvable amount (1 nm is enough at these sizes). The same holds for the
+strips' outer edge, at `cutout_width/2 + plane_width` from the centre: for
+example `width` 0.3 mm with `cutout_width` and `plane_width` 0.1 mm puts it
+under the trace edge and is refused before meshing; the message names the edge
+and the distance to change by.
 
 As the cutout widens the section approaches `layered_microstrip` (L3
 reference); as it narrows it approaches a microstrip referenced to L2.
