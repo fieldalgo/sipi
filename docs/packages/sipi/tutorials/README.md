@@ -34,4 +34,5 @@ Tutorials 7 to 11 build on the line model of tutorial 3.
 All lengths are in metres and all results are SI (Ω, F/m, H/m, Ω/m, S/m).
 Times are for one desktop core; they are a guide, not a guarantee.
 
-The [overview](../overview.md) lists every capability and its limits.
+The [overview](../overview.md) lists every capability and its limits; the
+[glossary](../glossary.md) gives the English and Korean terms.
