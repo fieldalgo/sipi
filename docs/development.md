@@ -142,18 +142,11 @@ durations tables outside the checkout and still audits all four wheels and clear
 PYTHONPATH.
 
 Until a complete CI run records them, the table entries of `tests/docs/test_examples.py`
-are estimates: the seconds of one local Linux run of each page on one core (about 60
-minutes in all, the longest page 6.2 minutes), multiplied by 1.14 for macOS and 1.30 for
-Windows (the ratio of those tables' totals to Linux). With them the largest recorded part
-is 32/37/42 minutes on Linux/macOS/Windows instead of 30/34/39. Refresh the three tables
-from the first complete run with the examples.
-
-Until a complete CI run records them, the table entries of `tests/docs/test_examples.py`
-are estimates: the seconds of one local Linux run of each page on one core (about 60
-minutes in all, the longest page 6.2 minutes), multiplied by 1.14 for macOS and 1.30 for
-Windows (the ratio of those tables' totals to Linux). With them the largest recorded part
-is 32/37/42 minutes on Linux/macOS/Windows instead of 30/34/39. Refresh the three tables
-from the first complete run with the examples.
+are estimates: the seconds of one local Linux run of each page or example script on one
+core (about 65 minutes in all, the longest page 6.2 minutes), multiplied by 1.14 for macOS
+and 1.30 for Windows (the ratio of those tables' totals to Linux). With them the largest
+recorded part is 32/37/42 minutes on Linux/macOS/Windows instead of 30/34/39. Refresh the
+three tables from the first complete run with the examples.
 
 Refresh the tables when modules are added or their times change much: download the
 `validation-<os>-<suite>-<i>` artifacts of one complete run
