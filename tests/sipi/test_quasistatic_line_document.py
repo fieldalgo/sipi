@@ -116,3 +116,38 @@ def test_all_registered_manufacturing_inputs_are_retained_without_field_solve(na
     saved=QuasistaticLineDocument(sec,[0.,1e8],resistance=1.,length=.1)
     assert QuasistaticLineDocument.loads(saved.dumps()).section.dumps()==sec.dumps()
     assert normalize_saved(saved.dumps())==saved.dumps()
+
+
+@pytest.mark.parametrize('pair',[False,True])
+def test_nests_template_section_v2_with_its_resolved_boxes(pair,monkeypatch):
+    # The default template document (/2) is accepted inside quasistatic-line/1:
+    # it round-trips exactly and analyzes its own saved geometry.
+    p=dict(width=.4e-3,plane_spacing=1e-3,eps_r=4.,tan_delta=.01)
+    if pair: p['gap']=.3e-3
+    sec=TemplateSectionDocument('coupled_stripline' if pair else 'stripline',p,mesh=MESH)
+    assert sec.to_dict()['schema']=='sipi.template-section/2'
+    original=CrossSection.mesh
+    monkeypatch.setattr(CrossSection,'mesh',lambda *a,**k:pytest.fail('Input meshed'))
+    doc=QuasistaticLineDocument(sec,[0.,1e8],resistance=5.3,length=.075,z_ref=47.)
+    raw=doc.to_dict();assert raw['schema']=='sipi.quasistatic-line/1'
+    assert raw['section']==sec.to_dict()
+    restored=QuasistaticLineDocument.loads(doc.dumps())
+    assert isinstance(restored.section,TemplateSectionDocument)
+    assert restored.section.dumps()==sec.dumps()
+    assert normalize_saved(doc.dumps())==doc.dumps()
+    monkeypatch.setattr(CrossSection,'mesh',original)
+    result=restored.analyze();direct=sec.cross_section.analyze()
+    np.testing.assert_array_equal(result.line.C,direct.C)
+    np.testing.assert_array_equal(result.line.L,direct.L)
+    assert execute_saved(doc.dumps())['status']=='complete'
+
+
+def test_nested_template_section_v2_tampering_rejects_without_meshing(monkeypatch):
+    sec=TemplateSectionDocument('stripline',dict(width=.4e-3,plane_spacing=1e-3,eps_r=4.,tan_delta=.01),mesh=MESH)
+    raw=QuasistaticLineDocument(sec,[0.,1e8],resistance=1.,length=.1).to_dict()
+    monkeypatch.setattr(CrossSection,'mesh',lambda *a,**k:pytest.fail('Invalid input meshed'))
+    for change in ({'box_rule':'v1'},{'schema':'sipi.template-section/3'}):
+        bad=json.loads(json.dumps(raw));bad['section'].update(change)
+        with pytest.raises(ValueError): QuasistaticLineDocument.from_dict(bad)
+    bad=json.loads(json.dumps(raw));bad['section']['parameters']['box_width']=None
+    with pytest.raises(ValueError): QuasistaticLineDocument.from_dict(bad)

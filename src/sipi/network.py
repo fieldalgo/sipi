@@ -134,6 +134,12 @@ class LineNetwork:
             raise ValueError('reference change produced nonfinite S values')
         return LineNetwork(self.frequency, transformed, target, self.port_names, self.basis)
 
+    def group_delay(self, output_port, input_port, *, magnitude_floor=0.0, reference_delay_s=0.0):
+        """Group delay of S[output_port, input_port]; see sipi.group_delay.group_delay."""
+        from .group_delay import group_delay
+        return group_delay(self, output_port, input_port, magnitude_floor=magnitude_floor,
+                           reference_delay_s=reference_delay_s)
+
     def mixed_mode(self):
         """Convert near+/near-/far+/far- to d_near,d_far,c_near,c_far.
 

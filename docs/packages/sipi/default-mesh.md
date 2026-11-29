@@ -107,8 +107,31 @@ the same seven sections (nodes relative to the default mesh):
 `edge_size` is the resolved default (`cs.mesh_settings()["edge_size"]`).
 `corner_size = edge_size / 4` roughly halves the error for less than half the
 cost of a full refinement step. This is a proposal: the default mesh, saved
-document versions and recorded values are unchanged, and the option has not
-been checked on finite-thickness traces, microstrip or other templates.
+document versions and recorded values are unchanged. This first study covered
+only these zero-thickness striplines; the templates and 35 µm traces follow.
+
+### Across templates and 35 µm traces
+
+A later independent comparison ran the default mesh of the templates, with
+their default boxes, against independent reference solutions. The default
+answer was **always low**: zero-thickness conductors by about **0.1 to
+0.53 %**, 35 µm traces by about **0.12 to 0.24 %**. With
+`corner_size = edge_size / 4` the error was **−0.06 to −0.22 %**, at a cost
+over the templates of a median **1.27 times** the default node count and a
+median **1.6 times** the default run time.
+
+```python
+settings = section.mesh_settings()
+field = section.mesh(**settings, corner_size=settings["edge_size"] / 4)
+```
+
+The option is not the default because of that cost: for most of these
+sections the default error is already below the 0.5 % sensitivity criterion,
+and changing the default would change every recorded default-mesh value.
+Use it when an error of up to about half a percent, always low, is too much,
+especially for zero-thickness strips and tight coupled gaps. These are
+observations on the compared sections, not an error bound; check refinement
+on new geometries.
 
 For new geometries, check mesh refinement and box truncation independently.
 The rule is not an adaptive error estimator and does not cover every clearance,
