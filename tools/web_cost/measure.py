@@ -15,7 +15,7 @@ thread, through the workbench adapter the web app uses (``execute`` in
   conductors;
 - ``search``: ``design`` (find a width), only for the templates with a workbench
   form, as the catalog view sends it: the resolved parameters, bounds
-  0.1-0.6 mm, tolerance 0.1 ohm, target = the analyze result for the starting
+  0.1-0.6 mm, tolerance 0.1 ohm (--tolerance), target = the analyze result for the starting
   values, so every search is bracketed and starts away from its answer.
 
 Each record keeps wall and CPU seconds, the largest mesh (points) and the number
@@ -43,6 +43,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OPERATIONS = ('analyze', 'lossy', 'search')
 FREQUENCIES = [float(f) for f in __import__('numpy').logspace(8, 10, 11)]
 LENGTH_KINDS = ('length', 'signed_length')
+# --thick-conductors: every operation uses 35 um where a conductor thickness starts at 0.
+THICK = os.environ.get('SIPI_WEB_COST_THICK') == '1'
+# --tolerance: width-search tolerance in ohm (the catalog view's default is 0.1).
+TOLERANCE = float(os.environ.get('SIPI_WEB_COST_TOLERANCE', '0.1'))
 # Port of STARTERS and starter() in workbench/ui/catalog.js (values in mm).
 STARTERS = dict(width=.3, left_width=.3, right_width=.25, lower_width=.3, upper_width=.3,
                 lower_top_width=.28, upper_top_width=.28, gap=.2, ground_gap=.2, ground_width=1,
@@ -82,20 +86,25 @@ def rss_mib():
     return None if resource is None else resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
 
 
-def requests(adapter, template, operation, target=None):
+def requests(adapter, template, operation, target=None, schema=None):
     """The adapter request for one case (built before timing)."""
     row = next(r for r in adapter.catalog()['templates'] if r['template'] == template)
     parameters = {p['name']: starter(p) for p in row['parameters']}
     base = dict(action='catalog-document', template=template, parameters=parameters)
+    if schema:  # 'sipi.template-section/1' measures with the v1 default boxes
+        base['schema'] = schema
+    # Conductor thicknesses that start at the factory's 0 (coatings are dielectric).
+    thick = {k: 35e-6 for k, v in parameters.items()
+             if k.endswith('thickness') and not k.startswith('coating') and v == 0}
+    if THICK and thick:
+        parameters.update(thick)
     if operation == 'analyze':
         return dict(base, action='catalog-analyze'), row
     editable = adapter.catalog_section(base, keys={'action', 'template', 'parameters', 'mesh', 'schema'})
     if operation == 'lossy':
         # Surface loss needs finite conductors: a conductor thickness that starts
         # at the factory's 0 is 35 um here (coatings are dielectric and unchanged).
-        thick = {k: 35e-6 for k, v in parameters.items()
-                 if k.endswith('thickness') and not k.startswith('coating') and v == 0}
-        if thick:
+        if thick and not THICK:
             editable = adapter.catalog_section(dict(base, parameters=dict(parameters, **thick)),
                                                keys={'action', 'template', 'parameters', 'mesh', 'schema'})
         from sipi.default_line import DefaultPanelTransmissionLineDocument
@@ -106,7 +115,7 @@ def requests(adapter, template, operation, target=None):
     if not row['search_variables']:
         return None, row
     variable = row['search_variables'][0]
-    design = dict(target=target, bounds=[.1e-3, .6e-3], tolerance=.1)
+    design = dict(target=target, bounds=[.1e-3, .6e-3], tolerance=TOLERANCE)
     if variable != 'width':
         design['variable'] = variable
     return dict(action='design', template=template, parameters=dict(editable.parameters), design=design), row
@@ -118,7 +127,7 @@ def impedance(line, quantity):
     return line['z_diff'] if quantity == 'z_diff' else line['z0']
 
 
-def run_case(adapter_path, template, operation, target):
+def run_case(adapter_path, template, operation, target, schema=None):
     """Run one case in this process and return its record."""
     import numpy  # noqa: F401  (imports before the baseline)
     import sipi
@@ -132,7 +141,7 @@ def run_case(adapter_path, template, operation, target):
         return field
     sipi.CrossSection.mesh = counted
     record = dict(template=template, operation=operation)
-    request, row = requests(adapter, template, operation, target)
+    request, row = requests(adapter, template, operation, target, schema)
     if request is None:
         return dict(record, status='not offered')
     baseline = rss_mib()
@@ -164,11 +173,15 @@ def run_case(adapter_path, template, operation, target):
 
 
 def spawn(args, template, operation, core, target=None):
-    env = dict(os.environ, OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1', MKL_NUM_THREADS='1')
+    env = dict(os.environ, OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1', MKL_NUM_THREADS='1',
+               SIPI_WEB_COST_THICK='1' if args.thick_conductors else '0',
+               SIPI_WEB_COST_TOLERANCE=repr(args.tolerance))
     command = [sys.executable, os.path.abspath(__file__), '--case', template, operation,
                '--adapter', args.adapter, '--core', str(core)]
     if target is not None:
         command += ['--target', repr(target)]
+    if args.schema:
+        command += ['--schema', args.schema]
     done = subprocess.run(command, env=env, capture_output=True, text=True, timeout=args.timeout)
     lines = [line for line in done.stdout.splitlines() if line.startswith('{')]
     if done.returncode or not lines:
@@ -201,11 +214,15 @@ def main(argv=None):
     parser.add_argument('--case', nargs=2, metavar=('TEMPLATE', 'OPERATION'))
     parser.add_argument('--core', type=int)
     parser.add_argument('--target', type=float)
+    parser.add_argument('--tolerance', type=float, default=.1, help='width-search tolerance, ohm')
+    parser.add_argument('--thick-conductors', action='store_true',
+                        help='35 um conductors in every operation where the catalog starts at 0')
+    parser.add_argument('--schema', help="catalog document schema (default: the adapter's, /2)")
     args = parser.parse_args(argv)
     if args.case:
         if args.core is not None and hasattr(os, 'sched_setaffinity'):
             os.sched_setaffinity(0, {args.core})
-        print(json.dumps(run_case(args.adapter, *args.case, args.target)))
+        print(json.dumps(run_case(args.adapter, *args.case, args.target, args.schema)))
         return 0
     from concurrent.futures import ThreadPoolExecutor
     from sipi._template_registry import _TEMPLATES
@@ -238,7 +255,11 @@ def main(argv=None):
                 free.append(core)
     with ThreadPoolExecutor(args.jobs) as pool:
         records = [r for rows in pool.map(one, templates) for r in rows]
-    result = dict(schema='sipi.web-cost-measurement/1', environment=environment(args.adapter),
+    env = environment(args.adapter)
+    env['catalog_schema'] = args.schema or 'sipi.template-section/2'
+    env['thick_conductors'] = bool(args.thick_conductors)
+    env['search_tolerance_ohm'] = args.tolerance
+    result = dict(schema='sipi.web-cost-measurement/1', environment=env,
                   records=records)
     if args.out:
         with open(args.out, 'w', encoding='utf-8') as handle:
