@@ -11,6 +11,7 @@ The [installed artifact helper](ARTIFACTS.md) captures actual distribution files
 [Browser recording](BROWSER_RECORDING.md) uses checked staged source artifacts for the same record transport.
 [Windows candidate recording](FROZEN_RECORDING.md) identifies the unpacked executable and bundle; acceptance requires its exact real Windows build and smoke.
 [Browser runtime baseline](WEB_BASELINE.md) measures load, calculation and cancellation times of a staged browser workspace.
+The [application shell](SHELL.md) (`sipi.html`) puts the differential-pair workspace in module tabs with an engine status bar.
 
 This source candidate runs the independently installed SIPI engine through a
 local default-browser UI or a browser Worker. It is not a released application.
