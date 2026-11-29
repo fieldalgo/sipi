@@ -6,6 +6,7 @@ import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import assert from 'node:assert/strict';
 
+import {chromiumEnv} from './chromium-env.mjs';
 const output = resolve(process.argv[2] || '.validation/sipi-unbacked-pair-browser');
 const webRoot = process.argv[3] ? resolve(process.argv[3]) : null;
 await mkdir(output, {recursive: true});
@@ -62,7 +63,7 @@ try {
   const found=spawnSync('which',['chromium','google-chrome','chromium-browser'],{encoding:'utf8'});
   const chrome=process.env.CHROME || found.stdout?.trim().split('\n')[0];
   assert.ok(chrome,'Chrome/Chromium is required');
-  const browser=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--disable-background-networking','--no-first-run','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});owned.push(browser);
+  const browser=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--disable-background-networking','--no-first-run','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore', env: chromiumEnv()});owned.push(browser);
   const port=await until(async()=>{try{return (await readFile(join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0];}catch{return null;}},'browser launch');
   const targets=await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
   cdp=new CDP(targets.find(target=>target.type==='page').webSocketDebuggerUrl);
