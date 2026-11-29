@@ -477,6 +477,8 @@ def test_a_consumer_record_that_does_not_bind_is_kept_as_history():
     assert states(saved.attach_record('a', 'cr', record), 'a')['cr'] == ('current', None, 'run:cr')
     with pytest.raises(ValueError, match='pass the bound results and the current artifacts'):
         saved.prepare('a', 'cr')
+    with pytest.raises(ValueError, match='artifacts must contain'):
+        saved.attach_record('a', 'cr', record, artifacts=[])
 
 
 def test_node_and_design_edits():
@@ -607,8 +609,17 @@ def test_upgrading_version_1_loses_nothing_and_keeps_every_request_id():
     assert upgraded.find_record('run:late')[0] == 'd'
     named = upgrade_project(original, node_id='line', node_label='선로')
     assert named.node('line')['label'] == '선로' and back_to_version_1(named, 'line') == rebuilt
-    assert upgrade_project(SavedProject.loads(before, max_project_bytes=len(before.encode())))._max_project_bytes \
-        == len(before.encode())
+    # The byte limit of the original is kept. Version 2 wraps each record, so a project at its limit can need more.
+    one = request1(10)
+    single = SavedProject(one, project_id='project:1', design_id='a', title='선로', label='기준').attach_record(
+        'a', SavedExecutionRecord(one, one.run(), run_id='run:1', artifacts=ENGINE))
+    tight = SavedProject.loads(single.dumps(), max_project_bytes=len(single.dumps().encode()))
+    with pytest.raises(ValueError, match='exceeds max_project_bytes'):
+        upgrade_project(tight)
+    roomy = upgrade_project(tight, max_project_bytes=len(single.dumps().encode()) + 1024)
+    assert roomy.dumps() == upgrade_project(single).dumps()
+    assert roomy._max_project_bytes == len(single.dumps().encode()) + 1024
+    assert upgraded._max_project_bytes == original._max_project_bytes
 
 
 def test_versions_are_never_converted_implicitly():

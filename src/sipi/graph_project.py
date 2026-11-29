@@ -608,6 +608,7 @@ class SavedGraphProject:
         graph, consumed = self._state.graphs[index][1], []
         if graph.consumes_results(self._node(node_id)):
             items = record.artifacts['items'] if artifacts is None else artifacts
+            _artifact_declaration(_json_copy(items))  # a malformed declaration is an error, not history
             try:
                 consumed = list(graph.bind(node_id, record, self._state.results(index), artifacts=items).consumed)
             except ValueError:
@@ -636,7 +637,7 @@ class SavedGraphProject:
         return self._replace(data, repair=True)
 
 
-def upgrade_project(project, *, node_id='main', node_label=None):
+def upgrade_project(project, *, node_id='main', node_label=None, max_project_bytes=None):
     """Convert a ``sipi.project/1`` snapshot to ``sipi.project/2``; the original is untouched.
 
     The result has one node. It holds the first design's original text and
@@ -644,7 +645,9 @@ def upgrade_project(project, *, node_id='main', node_label=None):
     order, IDs and labels, records (byte for byte) and selections are kept, so
     every field of the version-1 project can be read back and each design's
     request ID is unchanged. Nothing is converted implicitly: version-1 text
-    given to ``SavedGraphProject`` is refused.
+    given to ``SavedGraphProject`` is refused. The result keeps the original's
+    byte limit unless ``max_project_bytes`` is given (version 2 wraps each
+    record, so a project at its limit can need a few more bytes).
     """
     if not isinstance(project, SavedProject):
         raise ValueError('project must be a SavedProject (sipi.project/1)')
@@ -664,4 +667,5 @@ def upgrade_project(project, *, node_id='main', node_label=None):
                 nodes=[dict(node_id=node_id, label=node_id if node_label is None else node_label, **shared)],
                 designs=designs)
     data['content_sha256'] = _digest(data)
-    return SavedGraphProject.from_dict(data, max_project_bytes=project._max_project_bytes)
+    limit = project._max_project_bytes if max_project_bytes is None else max_project_bytes
+    return SavedGraphProject.from_dict(data, max_project_bytes=limit)
