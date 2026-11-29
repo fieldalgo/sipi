@@ -12,6 +12,7 @@ import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import assert from 'node:assert/strict';
 
+import {chromiumEnv} from './chromium-env.mjs';
 const [stagedArg, outputArg, ...flags] = process.argv.slice(2);
 assert.ok(stagedArg && outputArg, 'Usage: web-baseline-browser.mjs STAGED_DIR OUTPUT.json [--design] [--mobile]');
 const staged = resolve(stagedArg), output = resolve(outputArg);
@@ -97,7 +98,7 @@ try {
   const found = spawnSync('which', ['chromium', 'google-chrome', 'chromium-browser'], {encoding: 'utf8'});
   const chrome = process.env.CHROME || found.stdout?.trim().split('\n')[0];
   assert.ok(chrome, 'Chrome/Chromium is required (set CHROME)');
-  const browser = spawn(chrome, ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--disable-background-networking', '--no-first-run', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], {stdio: 'ignore'});
+  const browser = spawn(chrome, ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--disable-background-networking', '--no-first-run', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], {stdio: 'ignore', env: chromiumEnv()});
   owned.push(browser);
   const port = await until(async () => { try { return (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]; } catch { return null; } }, 'browser port');
   const version = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
