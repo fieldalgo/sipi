@@ -318,7 +318,17 @@ def comparison_controls(text):
                 max_evaluations=128, diagnostics=[])
 
 
-def saved_input(request, schema, document_class, *, cancel_seconds=None):
+def pdn_controls(text):
+    """Receipt controls of a sipi.pdn/1 text: the comparison size limits, and enough
+    evaluations for the "direct" method (one per frequency, given, band ends and
+    refinement; the other methods count none)."""
+    from sipi.pdn import PdnDocument
+    controls = comparison_controls(text)
+    controls['max_evaluations'] = max(controls['max_evaluations'], int(PdnDocument.loads(text).field_solves()))
+    return controls
+
+
+def saved_input(request, schema, document_class, *, cancel_seconds=None, controls=None):
     """Build, run and open one saved schema in the browser; the engine does every step.
 
     <kind>-document: canonical document text for a document object (no evaluation).
@@ -327,13 +337,14 @@ def saved_input(request, schema, document_class, *, cancel_seconds=None):
     <kind>-open: a saved document, or a receipt of one (checked, not rerun).
     """
     from sipi.execution_request import SavedExecutionRequest
+    controls = controls or comparison_controls
     step = request['action'].rsplit('-', 1)[1]
     if step == 'document':
         if set(request) != {'action', 'document'} or not isinstance(request['document'], dict):
             raise ValueError('A document request needs only the document object.')
         doc = document_class.from_dict(request['document'])
         text = doc.dumps()
-        return {'engine': engine_info(), 'document_text': text, 'document': doc.to_dict(), 'controls': comparison_controls(text)}
+        return {'engine': engine_info(), 'document_text': text, 'document': doc.to_dict(), 'controls': controls(text)}
     if set(request) != {'action', 'text'} or not isinstance(request['text'], str):
         raise ValueError('This request needs only raw text.')
     text = request['text']
@@ -346,7 +357,7 @@ def saved_input(request, schema, document_class, *, cancel_seconds=None):
     if step == 'run':
         if found != schema:
             raise ValueError(f'Choose a {schema} document.')
-        prepared = SavedExecutionRequest(text, **comparison_controls(text))
+        prepared = SavedExecutionRequest(text, **controls(text))
         receipt = prepared.run()
         return {'engine': engine_info(), 'receipt': receipt,
                 'receipt_text': json.dumps(receipt, sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False) + '\n',
@@ -379,6 +390,14 @@ def eye(request):
     if request.get('action') not in ('eye-document', 'eye-run', 'eye-open'):
         raise ValueError('Unknown eye action.')
     return saved_input(request, 'sipi.eye/1', EyeDocument)
+
+
+def pdn(request):
+    """Saved power distribution network (sipi.pdn/1): document, run, open."""
+    from sipi.pdn import PdnDocument
+    if request.get('action') not in ('pdn-document', 'pdn-run', 'pdn-open'):
+        raise ValueError('Unknown power delivery action.')
+    return saved_input(request, 'sipi.pdn/1', PdnDocument, controls=pdn_controls)
 
 
 def tdr(request):
@@ -881,6 +900,8 @@ def execute(request, *, record_provider=None):
         return eye(request)
     if action in ('tdr-document', 'tdr-run', 'tdr-open'):
         return tdr(request)
+    if action in ('pdn-document', 'pdn-run', 'pdn-open'):
+        return pdn(request)
     if action == 'receipt-open':
         return receipt_open(request)
     if action == 'catalog':
