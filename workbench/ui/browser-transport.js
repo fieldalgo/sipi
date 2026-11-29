@@ -62,7 +62,8 @@ export class BrowserTransport {
         ...(this.manifestSha256 ? {manifest_sha256: this.manifestSha256} : {})});
     });
   }
-  async run(input, {onProgress} = {}) { return this.post({input}, onProgress); }
+  // `_cost` is a page-side cost hint (ui/cost.js); it never reaches the engine.
+  async run(input, {onProgress} = {}) { const {_cost, ...request} = input ?? {}; return this.post({input: request}, onProgress); }
   // Loads the engine without calculating; returns its versions, commits and manifest hash.
   async info({onProgress} = {}) {
     this.identity = await this.post({type: 'hello'}, onProgress);
