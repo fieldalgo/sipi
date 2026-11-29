@@ -200,12 +200,22 @@ with panel currents, 16 Gb/s, 32 samples per UI, PRBS9, 128-UI window:
 
 | Network | Run time | Warnings | Cause |
 |---|---|---|---|
-| Field line, rough Cu, tan(delta) 0.01, 32 freq. 0.2-25 GHz, 25 ps rise | 18 s | precursor 7.8e-4, tail 2.5e-7, band edge 0.083 | 25 GHz data with a 25 ps rise; 0.8 GHz spacing; constant loss tangent |
-| Field line, perfect conductor, tan(delta) 0, 32 freq., 45 ps | 17 s | tail 2.3e-7 (precursor 9.3e-5) and the coarse-spacing note | 0.8 GHz spacing undersamples the reflection ripple |
-| Same with 128 frequencies | 59 s | none (5.3e-6, 1.8e-11) | |
-| Rough Cu, tan(delta) 0, 125 freq., 45 ps | 58 s | none (1.8e-5, 1.4e-10) | |
-| SIPI-written .s4p of the line with tan(delta) 0.01 (85 kB) | 0.23 s | precursor 3.2e-4, tail 1.3e-8 | constant loss tangent: noncausal, correctly flagged |
-| network-assembly: that .s4p + 5 cm RLGC pair | 0.45 s | precursor 3.1e-4, tail 5.8e-8 | the same |
+| Field line, rough Cu, tan(delta) 0.01, 32 freq. 0.2-25 GHz, 25 ps rise | 18 s | precursor 5.6e-4, tail 2.9e-7, band edge 0.083; unreliable-DC note | 25 GHz data with a 25 ps rise; 0.8 GHz spacing; constant loss tangent |
+| Field line, perfect conductor, tan(delta) 0, 32 freq. from 0.05 GHz, 45 ps | 17 s | tail 2.3e-7 (precursor 8.6e-5), the coarse-spacing and unreliable-DC notes | 0.8 GHz spacing undersamples the reflection ripple |
+| Same with 128 frequencies | 59 s | none (1.9e-6, 4.2e-12) | |
+| Rough Cu, tan(delta) 0, 125 freq. from 0.2 GHz, 45 ps | 58 s | precursor 1.6e-4, tail 2.0e-8; unreliable-DC note | surface (sqrt f) conductor loss is not even in f near DC, so the DC fit misses it (see below) |
+| SIPI-written .s4p of the line with tan(delta) 0.01 (85 kB) | 0.23 s | precursor 1.0e-4, unreliable-DC note | constant loss tangent: noncausal, correctly flagged |
+| network-assembly: that .s4p + 5 cm RLGC pair | 0.45 s | none (4.1e-5, 4.8e-9) | |
+
+Run times are from the first measurement. The diagnostics were measured
+again after the change of the DC extrapolation rule (`eye_engine`): with
+the earlier magnitude-linear rule the rows read precursor 7.8e-4 / tail
+2.5e-7; 9.3e-5 / 2.3e-7; 5.3e-6 / 1.8e-11; 1.8e-5 / 1.4e-10 (no warning);
+3.2e-4 / 1.3e-8; 3.1e-4 / 5.8e-8. The rough-copper row got worse: a
+sqrt(f) resistance has no even expansion at 0 Hz, and on a closed-form
+line with R = R0 + Rs sqrt(f) both rules missed DC by 1e-3 to 5e-2, the
+even fit about 1.4 times more. Provide 0 Hz data (the DC resistance) for
+such channels.
 
 Field extraction dominates (about 0.47 s per frequency here); the eye itself
 takes well under a second. `budgets.max_seconds` is measured from the start

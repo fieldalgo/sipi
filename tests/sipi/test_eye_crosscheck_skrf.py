@@ -182,12 +182,18 @@ def test_bundled_ntwk1_same_input_and_dc_handling():
                        resample_error, SAME_INPUT_GATE),
             observable('impulse S21', '1', 'max absolute difference by lag', impulse_error,
                        SAME_INPUT_GATE),
-            observable('DC value, own vs scikit-rf extrapolation', '1', 'absolute difference',
+            observable('DC value, own vs scikit-rf extrapolation (different rules)', '1',
+                       'absolute difference',
                        dc_difference),
             observable('impulse change from DC handling', '1', 'max absolute difference',
                        dc_effect)], clock)
-    # Both extrapolate S21 from 1 GHz down; values recorded, not tuned.
-    assert 0 < dc_difference < 1e-5 and dc_effect < 1e-3
+    # The two tools extrapolate DC by different rules (SIPI: even fit of the real part,
+    # 0.952118; scikit-rf: magnitude and phase linear, 0.963159), both from 1 GHz, where
+    # neither is reliable. Only the same-input agreement above is gated; the extrapolation
+    # difference is reported, with its value fixed here so a change is noticed.
+    assert own_dc.dc_value == pytest.approx(.952118, abs=1e-6)
+    assert dc_difference == pytest.approx(.011041, abs=1e-5)
+    assert dc_effect == pytest.approx(5.80e-4, rel=.01)
 
 
 def eye_document(text, bit_rate, rise, window):
@@ -214,8 +220,9 @@ def eye_document(text, bit_rate, rise, window):
 # Bundled two-ports usable as a through channel; warnings and their causes are
 # tabulated in docs/packages/sipi/eye_engine.md (Independent comparison).
 EYE_FILES = [
-    ('ntwk1.s2p', 2.5e9, 100e-12, {'precursor', 'window', 'band edge', 'data start at 1e+09 hz'}),
-    ('line.s2p', 50e9, 10e-12, {'precursor', 'window', 'band edge', 'data start at 7.5e+10 hz'}),
+    ('ntwk1.s2p', 2.5e9, 100e-12, {'precursor area', 'band edge rings', 'data start at 1e+09 hz'}),
+    ('line.s2p', 50e9, 10e-12, {'precursor area', 'window tail energy', 'band edge rings',
+                                'data start at 7.5e+10 hz'}),
 ]
 
 
@@ -230,5 +237,7 @@ def test_eye_document_on_bundled_files(name, bit_rate, rise, expected):
     warnings = ' '.join(diagnostics['warnings']).lower()
     for word in expected:
         assert word in warnings, (word, diagnostics['warnings'])
+    # No other warning kinds (ntwk1's window tail was 5.6e-9, below 1e-8).
+    assert len(diagnostics['warnings']) == len(expected)
     assert diagnostics['passivity_max_sigma'] < 1+1e-6
     assert out['result']['bit_eye']['height_v'] > 0
