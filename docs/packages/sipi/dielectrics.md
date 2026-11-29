@@ -2,6 +2,8 @@
 
 [Fixed-pole fitting](dielectric_fit.md) produces passive Debye candidates with explicit sampled-error decisions.
 
+Only datasheet Dk/Df at a few frequencies? See [choosing a dielectric model](datasheet_dielectric.md): a constant loss tangent is not causal, and `fit_datasheet_dielectric` or `causal_replacement` give causal models through those values.
+
 **English** | [한국어](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/dielectrics.md)
 
 [Cross-sections](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/overview.md) · [Uniform-line networks](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/network.md)
