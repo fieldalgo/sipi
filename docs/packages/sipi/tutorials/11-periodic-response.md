@@ -2,7 +2,8 @@
 
 [한국어](../../../locales/ko/pages/packages/sipi/tutorials/11-periodic-response.md)
 
-[Tutorials](README.md) · Previous: [10. Cascading a channel](10-cascading-a-channel.md)
+[Tutorials](README.md) · Previous: [10. Cascading a channel](10-cascading-a-channel.md) ·
+Next: [12. Channel to pulse](12-channel-pulse-response.md)
 
 `periodic_response` turns S-parameters into a time waveform for a periodic
 input, such as a clock. It is exact for a signal that repeats with the period
