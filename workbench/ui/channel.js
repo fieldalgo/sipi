@@ -3,6 +3,7 @@
 // cascades (sipi.network-assembly/2), .sNp export and measured-versus-model comparison
 // (sipi.network-comparison/1, comparison.js). Every number shown comes from the engine;
 // this file builds requests, lays out ports and draws the returned arrays.
+import {dcNoteKind, DC_GUIDANCE} from './dc.js';
 import {mountComparison} from './comparison.js';
 
 export const MAX_LINE_FREQUENCIES = 201;
@@ -118,7 +119,7 @@ export function mountChannel(root, {transport: session, crossSection, onNetworks
   let active = null, busy = false, generation = 0, wantedMode = 'single';
   root.innerHTML = `<div class="channel catalog-main">
     <section class="panel" aria-labelledby="ch-heading"><div class="panel-heading"><div><p class="eyebrow">LOSS &amp; CHANNEL</p><h1 id="ch-heading">Networks and S-parameters</h1></div><span class="tag">ENGINE RESULTS</span></div>
-      <p id="ch-status" class="status" role="status" aria-live="polite">Add a model line from the current design or open a Touchstone file.</p>
+      <p id="ch-status" class="status" role="status" aria-live="polite">Add a model line from the current design or open a Touchstone file.</p><p id="ch-guidance" class="hint eye-guidance" hidden></p>
       <details open><summary>Model line from the current design</summary>
         <form id="ch-line-form"><div class="fields">
           <label>Start · GHz<input id="ch-start" type="number" value="0.1" min="0" step="any" required></label>
@@ -165,7 +166,10 @@ export function mountChannel(root, {transport: session, crossSection, onNetworks
     <div id="ch-compare-root"></div>
   </div>`;
   const $ = id => root.querySelector('#' + id);
-  const say = (text, tone = '') => { const s = $('ch-status'); s.textContent = text; s.classList.toggle('error', tone === 'error'); s.classList.toggle('busy', tone === 'busy'); s.classList.toggle('success', tone === 'success'); };
+  const say = (text, tone = '') => { const s = $('ch-status'); s.textContent = text; s.classList.toggle('error', tone === 'error'); s.classList.toggle('busy', tone === 'busy'); s.classList.toggle('success', tone === 'success');
+    // A wide line the fast loss path refuses: the engine message stays, a guidance line follows.
+    const kind = tone === 'error' ? dcNoteKind(text) : null;
+    $('ch-guidance').hidden = kind !== 'wide-line'; $('ch-guidance').textContent = kind === 'wide-line' ? DC_GUIDANCE['wide-line'] : ''; };
   const cascade = []; // {network, pairs: [[current, new]]}
   function lock(on) { busy = on; for (const el of root.querySelectorAll('button, input, select')) if (!el.closest('#ch-compare-root')) el.disabled = on; if (!on) refreshControls(); }
   function download(name, text) {
