@@ -5,7 +5,8 @@
 // calculation with pulse, bit-eye histogram, statistical BER map with the target outline
 // and bathtubs; out-of-date marking; export, save and reopen of the document and receipt;
 // the engine time budget; cancelling a running calculation; the phone hand-off and no
-// overflow at 390 px; the result in Korean; no remote request. Time budget: about 2 min.
+// overflow at 390 px; the result in Korean; masks, equalization search and edge jitter;
+// no remote request. Time budget: about 2 min.
 import {spawn, spawnSync} from 'node:child_process';
 import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -130,6 +131,37 @@ try {
   await set('#eye-modulation', 'nrz', 'change');
   await click('#eye-run'); await settled(/Eye calculated/, 'back to nrz');
 
+  // 2c. Mask, equalization search and transmitted-edge jitter (optional engine blocks).
+  await set('#eye-mask', true, 'change'); await set('#eye-mask-w', '0.3'); await set('#eye-mask-h', '60'); await set('#eye-mask-flat', '0.1');
+  await set('#eye-search', true, 'change'); await set('#eye-search-ffe', '0, 1 | 1\n-0.05, 0.95 | 1\n-0.1, 0.9 | 1');
+  await set('#eye-edge', true, 'change');
+  await click('#eye-run'); await settled(/Eye calculated/, 'mask, search, edge jitter');
+  assert.deepEqual(await cdp.evaluate(`[...document.querySelectorAll('#eye-mask-rows tr')].map(r => r.children[0].textContent)`), ['Bit eye', 'Statistical eye']);
+  assert.match(await cdp.evaluate(`document.querySelector('#eye-mask-rows tr').children[5].textContent`), /^(Within mask|Mask violated)$/);
+  assert.equal(await cdp.evaluate(`document.querySelectorAll('#eye-bit-map polygon.eye-mask').length`), 1);
+  assert.equal(await cdp.evaluate(`document.querySelectorAll('#eye-ber-map polygon.eye-mask').length`), 1);
+  assert.equal(await cdp.evaluate(`document.querySelectorAll('#eye-search-rows tr').length`), 3);
+  assert.equal(await cdp.evaluate(`document.querySelectorAll('#eye-search-rows tr.eye-best').length`), 1);
+  assert.match(await text('eye-search-note'), /^3 candidates evaluated; candidate \d gave the eyes above\./);
+  assert.ok((await cdp.evaluate(`[...document.querySelectorAll('#eye-metrics th')].map(c => c.textContent)`)).includes('Edge-jitter eye'));
+  assert.match(await text('eye-edge-note'), /^Edge-jitter eye from \d+ symbols: RMS edge jitter/);
+  // In Korean, the new tables are translated and their numbers unchanged.
+  const maskNumbers = await cdp.evaluate(`[...document.querySelectorAll('#eye-mask-rows td')].map(c => c.textContent).slice(0, 4)`);
+  await click('#lang-toggle'); await pause(200);
+  assert.deepEqual(await cdp.evaluate(`[...document.querySelectorAll('#eye-mask-rows th')].map(c => c.textContent)`), ['비트 아이', '통계 아이']);
+  assert.deepEqual(await cdp.evaluate(`[...document.querySelectorAll('#eye-mask-rows td')].map(c => c.textContent).slice(0, 4)`), maskNumbers);
+  assert.match(await text('eye-search-note'), /^후보 3개를 평가했고/);
+  await click('#lang-toggle'); await pause(200);
+  // Using a candidate writes it into the form and marks the result out of date.
+  await cdp.evaluate(`document.querySelectorAll('#eye-search-rows button')[2].click() || true`);
+  assert.equal(await q('#eye-ffe', 'el.checked'), true); assert.equal(await q('#eye-ffe-taps', 'el.value'), '-0.1, 0.9'); assert.equal(await q('#eye-ffe-main', 'el.value'), '1');
+  assert.equal(await q('#eye-search', 'el.checked'), false);
+  assert.equal(await q('#eye-result', "el.classList.contains('stale')"), true);
+  assert.match(await text('eye-status'), /^Setting applied to the form\./);
+  await set('#eye-ffe', false, 'change'); await set('#eye-mask', false, 'change'); await set('#eye-edge', false, 'change');
+  await click('#eye-run'); await settled(/Eye calculated/, 'options off');
+  assert.equal(await q('#eye-mask-box', 'el.hidden'), true); assert.equal(await q('#eye-search-box', 'el.hidden'), true);
+
   // 3. Editing marks the result out of date; a new calculation clears it.
   await set('#eye-swing', '0.6');
   assert.equal(await q('#eye-result', "el.classList.contains('stale')"), true);
@@ -214,7 +246,7 @@ try {
 
   assert.deepEqual(remote, [], 'no requests leave the local origin');
   assert.deepEqual(errors, [], 'no uncaught exceptions');
-  console.log(JSON.stringify({staged, checks: 8}));
+  console.log(JSON.stringify({staged, checks: 9}));
 } finally {
   for (const child of owned.reverse()) child.kill('SIGTERM');
   await pause(300); await rm(profile, {recursive: true, force: true}); await rm(files, {recursive: true, force: true});
