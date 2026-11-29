@@ -154,7 +154,8 @@ is available until their search and study policies are validated.
 Check with `node --test workbench/tests/catalog-tools.test.mjs`,
 `node workbench/tests/catalog-browser.mjs STAGED_DIR`,
 `node workbench/tests/catalog-tools-browser.mjs STAGED_DIR` (with a real engine it
-runs two width searches) and `python -m pytest -q workbench/tests/test_receipt_open.py`.
+runs two width searches on `layered_coplanar_stripline`, which searches to half the
+tolerance, at a 0.25 Ω tolerance over twice its measured refinement drift of 0.057 Ω) and `python -m pytest -q workbench/tests/test_receipt_open.py`.
 
 ## Checks
 
