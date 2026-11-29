@@ -10,6 +10,22 @@ import {join, resolve} from 'node:path';
 import assert from 'node:assert/strict';
 
 import {chromiumEnv} from './chromium-env.mjs';
+
+// The refined-check advice expected for a failed width search, derived here from the
+// engine's own history (as the page shows it) and not from the page's code: the refined
+// row, the search row at the same width (or the nearest), shift = refined − search,
+// residual = |search − target|. The page's requests name no search_tolerance, so the
+// adapter stops the search at half the tolerance and twice the shift guarantees the check.
+function expectedAdvice(history, target) {
+  const refined = [...history].reverse().find(r => r.stage === 'refinement');
+  assert.ok(refined, 'the history has a refinement row');
+  const search = history.filter(r => r.stage === 'search')
+    .reduce((best, r) => Math.abs(r.parameter - refined.parameter) < Math.abs(best.parameter - refined.parameter) ? r : best);
+  const shift = refined.impedance - search.impedance, residual = Math.abs(search.impedance - target), needed = 2 * Math.abs(shift);
+  return {shift, residual, needed, text: `Refinement shift ${shift.toFixed(3)} Ω at ${(refined.parameter * 1e3).toPrecision(4)} mm (refined minus search mesh); `
+    + `search residual ${residual.toFixed(3)} Ω. The search stops at half the tolerance, so a tolerance of at least 2 × shift ≈ ${needed.toFixed(2)} Ω `
+    + 'guarantees the refined check at this shift. The shift can differ at another width. The tolerance setting is not changed here.'};
+}
 const staged = resolve(process.argv[2] || '.validation/sipi-web');
 const profile = await mkdtemp(join(tmpdir(), 'sipi-cost-'));
 const files = await mkdtemp(join(tmpdir(), 'sipi-cost-files-'));
@@ -75,8 +91,12 @@ try {
   await click('#design');
   await until(() => q('#failure-advice', '!el.hidden'), 'guided advice', 600000);
   const guided = await q('#failure-advice', 'el.textContent');
-  // A new search stops at half the tolerance: twice the shift guarantees the refined check.
-  assert.match(guided, /^Refinement shift 0\.210 Ω at [\d.]+ mm \(refined minus search mesh\); search residual 0\.030 Ω\. The search stops at half the tolerance, so a tolerance of at least 2 × shift ≈ 0\.42 Ω guarantees the refined check at this shift\. The shift can differ at another width\. The tolerance setting is not changed here\.$/, guided);
+  // The numbers come from the same reply: the history the page lists under the failure.
+  const guidedExpected = expectedAdvice(JSON.parse(await q('#failure-data', 'el.textContent')), Number(await q('#target', 'el.value')));
+  assert.equal(guided, guidedExpected.text);
+  // The harness engine fakes one history (search 100.03 Ω, refined 100.24 Ω at 0.267 mm).
+  const harness = /engine harness/.test(await q('#engine-chip', 'el.textContent'));
+  if (harness) { assert.ok(Math.abs(guidedExpected.shift - 0.21) < 1e-9 && Math.abs(guidedExpected.residual - 0.03) < 1e-9, 'harness history'); assert.match(guided, /≈ 0\.42 Ω/); }
   assert.match(await q('#design-status', 'el.textContent'), /refined mesh misses target/);
   assert.equal(await q('#tolerance', 'el.value'), '0.01', 'the tolerance setting is not changed');
   await idle();
@@ -95,14 +115,18 @@ try {
   await click('#cat-search-run');
   await until(() => q('#cat-search-advice', '!el.hidden'), 'catalog advice', 600000);
   assert.match(await q('#cat-search-summary', 'el.textContent'), /^Not found: refined mesh misses target/);
-  assert.match(await q('#cat-search-advice', 'el.textContent'), /^Refinement shift 0\.210 Ω .*a tolerance of at least 2 × shift ≈ 0\.42 Ω guarantees the refined check at this shift\./);
+  const catalogExpected = expectedAdvice(JSON.parse(await q('#cat-search-history', 'el.textContent')), 100);
+  assert.equal(await q('#cat-search-advice', 'el.textContent'), catalogExpected.text);
+  if (harness) assert.ok(Math.abs(catalogExpected.shift - 0.21) < 1e-9, 'harness history');
 
   // 4. Korean: the advice and the engine message (as written, with a note) read in Korean.
   await cdp.evaluate(`document.getElementById('lang-toggle').click()`); await pause(300);
   assert.equal(await cdp.evaluate('document.documentElement.lang'), 'ko');
   const korean = await q('#cat-search-advice', 'el.textContent');
   assert.match(korean, /세분/, korean);
-  assert.match(korean, /0\.42 Ω/, korean);
+  // The same numbers, in the Korean sentence of the same rule.
+  assert.ok(korean.includes(`${catalogExpected.shift.toFixed(3)} Ω`) && korean.includes(`${catalogExpected.residual.toFixed(3)} Ω`) && korean.includes(`${catalogExpected.needed.toFixed(2)} Ω`), korean);
+  assert.match(korean, /허용오차의 절반/, korean);
   assert.doesNotMatch(korean, /Refinement shift/, korean);
   await cdp.evaluate(`document.getElementById('lang-toggle').click()`); await pause(300);
   await idle();
