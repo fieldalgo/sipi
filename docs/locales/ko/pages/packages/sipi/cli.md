@@ -74,3 +74,6 @@ stdout 쓰기·flush 실패 시 종료 전에 실패한 파일 디스크립터�
 자동 교체·백업·남은 파일 복구·전원 장애 내구성 기능은 아닙니다. hard link 지원이
 필요합니다. 파일시스템 검사는 Linux에서 실행했으며 Windows/macOS 검증은 별도입니다.
 입력 파일은 수정하지 않습니다.
+
+`sipi table import`, `export`, `results`는 CSV 적층 표를 이 입력으로, 영수증을 CSV 결과 표로
+바꾸며 출력·종료 코드 규칙은 같습니다. [적층·결과 표](table_exchange.md)를 보십시오.

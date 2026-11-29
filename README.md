@@ -8,6 +8,8 @@
 the development wheel opens the existing workbench with `sipi` or `sipi gui`.
 [Saved-input commands](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/cli.md) provide `sipi validate` and
 `sipi run` without a GUI, using the same versioned inputs and execution receipts.
+[Stackup and result tables](docs/packages/sipi/table_exchange.md) ([한국어](docs/locales/ko/pages/packages/sipi/table_exchange.md))
+convert CSV stackups to those inputs and receipts to CSV result tables with `sipi table`.
 These are development-wheel capabilities, not a published release announcement.
 
 Per-unit-length parameters of printed-circuit-board transmission lines from
