@@ -22,7 +22,8 @@ of the experimental function each field becomes.
 |---|---|---|---|
 | `network` | a `sipi.circuit/1` network object | `rlgc`, `touchstone`, `lumped-network`, `transmission-line`, `volume-line`, `network-transform`, `network-assembly`, including the newer nested versions; single-ended ports | `LineNetwork` |
 | `signal` | `bit_rate_bps` | bit rate [bit/s]; one bit per UI | `unit_interval = 1/bit_rate_bps` |
-| | `modulation` | `"nrz"` only | |
+| | `modulation` | `"nrz"` or `"pam4"` | NRZ or PAM4 functions |
+| | `pam4` | PAM4 only (absent for NRZ): `{"inner_level"}` in (0, 1), 1/3 equally spaced; aggressors use the same modulation | `inner_level` |
 | | `samples_per_ui` | 2..64 | `samples_per_ui` |
 | | `pattern` | `{"kind": "prbs", "order": 7..31, "bits": null or count}` or `{"kind": "bits", "bits": "0110..."}`, at most 2^20 bits | `prbs(order, bits)` |
 | | `swing_v` | peak-to-peak source EMF [V]; symbols are `+-swing_v/2` | `amplitude = swing_v/2` |
@@ -78,6 +79,12 @@ execution then has `status: "failed"` and `error.type: "EyeCancelled"`, and
   `statistical_eye` (with the `ber` map over `phase_ui` x `voltage_v`), each
   with per-phase heights or the BER map, best phase, height [V], width [UI]
   and the DFE weights used [V]; `aggressors` lists their names.
+- For PAM4, `peak_distortion` and `bit_eye` hold `eyes` (lower, middle,
+  upper, each with the NRZ metric fields), the bit eye adds `symbols` and
+  `levels_v`, and `statistical_eye` holds `ber[eye][phase][voltage]` (each
+  threshold's Gray-coded bit error rate), `eyes` with best phase, height and
+  width at `target_ber`, and `levels_v`. NRZ documents and results are
+  unchanged.
 
 `band_edge_fraction` is the shaped transfer's magnitude where the band taper
 starts, relative to its maximum. Above 1e-3 a warning says the band edge
