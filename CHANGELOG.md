@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Docs: add five loss-and-channel tutorials in English and Korean (`docs/packages/sipi/tutorials/07`–`11`): S-parameters and RLGC of a transmission-line/8 line, Touchstone writing, reading, comparison and renormalization, mixed-mode Sdd/Scc/Scd with terminated NEXT/FEXT, a network-assembly/2 channel of a capacitor, a line and a pad, and a periodic clock response. Every code block runs in `tests/docs/test_examples.py` (about 11 s in all) and the partition tables carry their estimated times. Code and results are unchanged.
+  문서: 손실·채널 안내서 다섯 편을 영·한으로 더합니다(`docs/packages/sipi/tutorials/07`–`11`). transmission-line/8 선로의 S 파라미터와 RLGC, Touchstone 쓰기·읽기·비교·재정규화, 혼합 모드 Sdd/Scc/Scd와 종단된 NEXT/FEXT, 커패시터·선로·패드의 network-assembly/2 채널, 주기 클록 응답입니다. 모든 코드 블록은 `tests/docs/test_examples.py`에서 실행되며(합계 약 11초) 분할 표에 예상 시간이 들어갑니다. 코드와 결과는 바뀌지 않습니다.
+
 - Docs: add six getting-started tutorials for engineers new to SIPI, in English and Korean (`docs/packages/sipi/tutorials/`): installation and a first microstrip, a 100 Ω differential-pair width search, causal layer materials with metal loss, a tolerance study with a yield bound, saved inputs with `sipi run` and receipts, and reading accuracy (mesh, v1/v2 boxes, published comparisons). Every code block runs in `tests/docs/test_examples.py` (about 30 s in all); the overview and README link to them, and the partition tables carry their estimated times. Code and results are unchanged.
   문서: SIPI를 처음 쓰는 엔지니어를 위한 시작 안내서 여섯 편을 영·한으로 더합니다(`docs/packages/sipi/tutorials/`). 설치와 첫 마이크로스트립, 100 Ω 차동 쌍 선폭 탐색, 층별 인과 재료와 금속 손실, 수율 한계가 있는 공차 연구, 저장 입력과 `sipi run`·영수증, 정확도 읽기(메시, v1/v2 상자, 공개 비교)입니다. 모든 코드 블록은 `tests/docs/test_examples.py`에서 실행되며(합계 약 30초), 개요와 README가 안내서로 연결하고 분할 표에 예상 시간이 들어갑니다. 코드와 결과는 바뀌지 않습니다.
 
