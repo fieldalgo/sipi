@@ -71,7 +71,8 @@ async function mountImpedance() {
     const main = page.querySelector('main');
     for (const link of main.querySelectorAll('a[href="./"]')) link.remove();
     pairMain = document.adoptNode(main);
-    catalogRoot = Object.assign(document.createElement('main'), {id: 'catalog-view', hidden: true});
+    // One main landmark per page: the catalog view is a region inside the module, not a second <main>.
+    catalogRoot = Object.assign(document.createElement('div'), {id: 'catalog-view', className: 'catalog-main', hidden: true});
     section.replaceChildren(pairMain, catalogRoot);
     module = mountPairPreview({transport: session, staleResults: true, newDesignSchema: 'sipi.template-section/2', onEdit: edited});
     catalogView = mountCatalog(catalogRoot, {transport: session, onEdit: edited});
