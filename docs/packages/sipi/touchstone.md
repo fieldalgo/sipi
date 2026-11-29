@@ -2,7 +2,7 @@
 
 [한국어](../../locales/ko/pages/packages/sipi/touchstone.md)
 
-[Uniform-line networks](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/network.md) · [Frequency-line inputs](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/line_model.md) · [Saved measured-versus-model comparison](network_comparison.md)
+[Uniform-line networks](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/network.md) · [Frequency-line inputs](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/line_model.md) · [Saved measured-versus-model comparison](network_comparison.md) · [Touchstone 2.0, mixed-mode and noise files](touchstone2.md)
 
 `sipi.touchstone.loads_touchstone(text, ports=None, port_names=None)` reads a
 supported single-ended S-parameter file into the existing immutable
