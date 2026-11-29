@@ -593,6 +593,18 @@ def _execute_method(doc, data, max_input_bytes, budget, diagnostics):
     return json.loads(json.dumps(out, ensure_ascii=False, allow_nan=False))
 
 
+def _execute_accuracy(doc, max_input_bytes):
+    """Run a cross-section/template section with the opt-in accuracy report."""
+    from meshine import MeshSizeLimitError
+    from .accuracy import estimate_accuracy
+    out = execute_saved(doc.dumps(), max_input_bytes=max_input_bytes)
+    try:
+        out['result']['accuracy'] = estimate_accuracy(doc)
+    except (MeshSizeLimitError, ValueError) as exc:
+        out['result']['accuracy'] = dict(status='failed', error=dict(type=type(exc).__name__, message=str(exc)))
+    return json.loads(json.dumps(out, ensure_ascii=False, allow_nan=False))
+
+
 def execute_saved(text, *, max_input_bytes=262144, max_evaluations=128, diagnostics=()):
     """Run a strict saved document and return a finite sipi.execution/1 dict.
 
@@ -613,7 +625,10 @@ def execute_saved(text, *, max_input_bytes=262144, max_evaluations=128, diagnost
     Dielectric fitting counts input frequencies before matrix/optimizer work;
     completed execution keeps the fit's accepted flag as a separate decision.
     diagnostics may contain 'characteristic' and/or 'modes', only for top-level
-    transmission/volume/panel lines. A failed diagnostic preserves the base output.
+    transmission/volume/panel lines, or 'accuracy', only for a top-level
+    cross-section or template section (sipi.accuracy.estimate_accuracy: one
+    refined solve and, for default template boxes, the recorded truncation
+    bound; result gains 'accuracy'). A failed diagnostic preserves the base output.
     Failed goals return status='failed' with completed history. Impedance goal
     mesh point limits also retain failed-input context; malformed input and
     other solver failures raise their original exceptions. Study failures
@@ -621,10 +636,14 @@ def execute_saved(text, *, max_input_bytes=262144, max_evaluations=128, diagnost
     """
     budget = _integer('max_evaluations', max_evaluations, 2, 10000)
     if (not isinstance(diagnostics, (tuple, list))
-            or any(not isinstance(x, str) or x not in ('characteristic', 'modes') for x in diagnostics)
+            or any(not isinstance(x, str) or x not in ('characteristic', 'modes', 'accuracy') for x in diagnostics)
             or len(set(diagnostics)) != len(diagnostics)):
-        raise ValueError('diagnostics must contain unique characteristic/modes selections')
+        raise ValueError('diagnostics must contain unique characteristic/modes/accuracy selections')
     doc = _load(text, max_input_bytes)
+    if 'accuracy' in diagnostics:
+        if not isinstance(doc, (CrossSectionDocument, TemplateSectionDocument)) or len(diagnostics) != 1:
+            raise ValueError('the accuracy diagnostic requires a top-level cross-section or template section, alone')
+        return _execute_accuracy(doc, max_input_bytes)
     data = doc.to_dict()
     if isinstance(doc, TEMPorts3DDocument) and len(data['frequency_hz']) > budget:
         raise ValueError('saved 3D frequency count exceeds max_evaluations before any field solve')

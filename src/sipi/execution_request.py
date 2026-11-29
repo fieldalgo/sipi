@@ -7,7 +7,7 @@ import json
 
 from ._validation import _integer
 from sipi.execution import (
-    _load, execute_saved,
+    _load, execute_saved, CrossSectionDocument, TemplateSectionDocument,
     TransmissionLineDocument, VolumeLineDocument, PanelTransmissionLineDocument, ShapePanelTransmissionLineDocument, ShapeReferencePanelTransmissionLineDocument, ShapeFacePanelTransmissionLineDocument, FEMShapeTransmissionLineDocument, CornerFEMShapeTransmissionLineDocument, TwoGroundPanelTransmissionLineDocument,
 )
 
@@ -48,11 +48,15 @@ class SavedExecutionRequest:
         _integer('max_evaluations', self.max_evaluations, 2, 10000)
         values = self.diagnostics
         if (not isinstance(values, (tuple, list))
-                or any(not isinstance(x, str) or x not in ('characteristic', 'modes') for x in values)
+                or any(not isinstance(x, str) or x not in ('characteristic', 'modes', 'accuracy') for x in values)
                 or len(set(values)) != len(values)):
-            raise ValueError('diagnostics must contain unique characteristic/modes selections')
+            raise ValueError('diagnostics must contain unique characteristic/modes/accuracy selections')
         doc = _load(self.source_text, self.max_input_bytes)
-        if values and not isinstance(doc, (
+        if 'accuracy' in values:
+            # Opt-in accuracy estimate (sipi.accuracy): cross-sections and template sections only.
+            if not isinstance(doc, (CrossSectionDocument, TemplateSectionDocument)) or len(values) != 1:
+                raise ValueError('the accuracy diagnostic requires a top-level cross-section or template section, alone')
+        elif values and not isinstance(doc, (
                 TransmissionLineDocument, VolumeLineDocument, PanelTransmissionLineDocument, ShapePanelTransmissionLineDocument, ShapeReferencePanelTransmissionLineDocument, ShapeFacePanelTransmissionLineDocument, FEMShapeTransmissionLineDocument, CornerFEMShapeTransmissionLineDocument, TwoGroundPanelTransmissionLineDocument)):
             raise ValueError('diagnostics require a top-level transmission-line, volume-line or panel-line')
         object.__setattr__(self, 'diagnostics', tuple(sorted(values)))

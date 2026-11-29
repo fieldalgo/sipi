@@ -168,7 +168,10 @@ function request(action) {
   if (!text.trim()) throw new Error('Open or enter an analysis input first.');
   if (bytes(text) > 200 * 1024) throw new Error('Input exceeds 200 KiB.');
   const input = {action, text};
-  if (action === 'saved-analyze') input.diagnostics = ['characteristic', 'modes'].filter(id => $(id).checked);
+  const accuracy = $('accuracy').checked;
+  if (accuracy && (action !== 'saved-analyze' || projectText))
+    throw new Error('The accuracy estimate runs with Run analysis outside a project; records and projects do not keep it.');
+  if (action === 'saved-analyze') input.diagnostics = [...['characteristic', 'modes'].filter(id => $(id).checked), ...(accuracy ? ['accuracy'] : [])];
   if (action === 'saved-record') input.controls = executionControls();
   else if (action === 'saved-analyze' && projectText) {
     input.action = 'saved-receipt'; input.controls = executionControls(); delete input.diagnostics;
@@ -227,7 +230,8 @@ async function run(action) {
       if (out.status === 'failed') state('Target not met: ' + out.error.message, true);
       else if (out.status === 'incomplete') state(`${out.result.failed} sample(s) failed. All rows are retained; no summary was calculated.`, true);
       else state('Calculation complete. Review the result and model limits.');
-      const failed = Object.entries(out.result?.diagnostics || {}).filter(([, value]) => value.status === 'failed');
+      const failed = Object.entries({...(out.result?.diagnostics || {}), ...(out.result?.accuracy ? {accuracy: out.result.accuracy} : {})})
+        .filter(([, value]) => value.status === 'failed');
       if (failed.length) {
         $('diagnostic-status').textContent = 'Base results retained. ' + failed.map(([name, value]) => `${name}: ${value.error.message}`).join(' ');
         $('diagnostic-status').hidden = false;
@@ -252,7 +256,7 @@ function download(filename, text, type = 'application/json') {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 $('input-text').addEventListener('input', () => { materialEditor.clearDraft(); invalidate(); });
-for (const id of ['characteristic', 'modes']) $(id).addEventListener('change', invalidate);
+for (const id of ['characteristic', 'modes', 'accuracy']) $(id).addEventListener('change', invalidate);
 $('open').onclick = () => $('file').click();
 $('file').onchange = async () => {
   const file = $('file').files[0]; $('file').value = '';
