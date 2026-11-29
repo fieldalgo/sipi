@@ -9,7 +9,7 @@ from scipy.constants import epsilon_0, mu_0
 from scipy.special import ellipk, ellipkm1
 
 from sipi import CrossSection, CrossSectionDocument, Layer, Trace, cli, crosssection
-from sipi.accuracy import BOX_TRUNCATION_BOUNDS, estimate_accuracy
+from sipi.accuracy import BOX_TRUNCATION_BOUNDS, SAFETY_FACTOR, estimate_accuracy
 from sipi.execution import execute_saved
 from sipi.template_document import TemplateSectionDocument
 
@@ -137,3 +137,12 @@ def test_cli_run_with_accuracy(tmp_path, capsys):
     receipt = json.loads(capsys.readouterr().out)
     assert receipt['execution']['result']['accuracy']['box_truncation']['rule'] == 'v2'
     assert receipt['request']['controls']['diagnostics'] == ['accuracy']
+
+
+def test_estimate_applies_the_order_check_safety_factor():
+    # tools/accuracy_order: one global factor 2.65 from the registered rule.
+    report = estimate_accuracy(TemplateSectionDocument('microstrip', MS))['discretization']
+    assert SAFETY_FACTOR == 2.65 and report['safety_factor'] == SAFETY_FACTOR
+    for q in report['quantities'].values():
+        assert q['estimated_error_relative'] == pytest.approx(abs(q['difference_relative']) * 2 * 2.65, rel=1e-12)
+        assert q['extrapolated'] == pytest.approx(2 * q['refined'] - q['value'], rel=1e-12)

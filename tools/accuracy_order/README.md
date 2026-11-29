@@ -52,3 +52,22 @@ python tools/accuracy_order/run.py judge OUT.json
 
 The run takes about an hour on one machine (the finest level has about 40
 times the default nodes).
+
+## Result of the first run (2026-11-29)
+
+Raw values: `run-2026-11-29.json` (Linux, Python 3.13, two BLAS threads; the
+finest meshes have 0.17–1.48 million nodes). `judge` on it gives:
+
+| Quantities | Judged | Covered (A) | Observed order | Order-1 estimate / actual |
+|---|---:|---:|---:|---:|
+| Z0, Zdiff, Zcommon | 15 | 15 | 1.25–1.95 | 1.25–1.48 |
+| `eps_eff`, odd/even `eps_eff` | 11 | 6 | 0.11–2.09 | 0.48–1.45 |
+
+Five quantities are `below-noise` (homogeneous stripline `eps_eff`). A fails:
+coverage 21 of 26 (80.8 %); the misses are `eps_eff` quantities of the
+microstrip, coupled microstrip, grounded coplanar and coupled grounded
+coplanar families, worst the zero-thickness microstrip `eps_eff` (actual /
+estimate 2.10). B passes. Four of eight families missed, so the rule sets one
+global factor, 1.25 × 2.10 rounded up to 0.05 = 2.65
+(`sipi.accuracy.SAFETY_FACTOR`). With it every judged quantity is covered and
+the largest estimate / actual is 3.91, within B. Z0 was low in every case.
