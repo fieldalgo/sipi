@@ -172,14 +172,18 @@ class NodeResult:
     @classmethod
     def _bound(cls, node, definition_sha256, record, consumed):
         out = object.__new__(cls)
+        data = record.to_dict()  # read once; status checks use these fields many times
         for name, value in (('node', node), ('definition_sha256', definition_sha256), ('record', record),
-                            ('consumed', tuple(json.loads(_canonical(row)) for row in consumed))):
+                            ('consumed', tuple(json.loads(_canonical(row)) for row in consumed)),
+                            ('_request_id', data['receipt']['request']['request_id']),
+                            ('_run_id', data['run_id']), ('_artifacts', _canonical(data['artifacts']['items'])),
+                            ('_execution', data['receipt']['execution'])):
             object.__setattr__(out, name, value)
         return out
 
     @property
     def request_id(self):
-        return self.record.receipt['request']['request_id']
+        return self._request_id
 
 
 class _Unavailable(Exception):
@@ -194,7 +198,7 @@ def _at(value, parts):
 
 def _result_network(node, status, bound):
     """The network-result input carrying the upstream's current result."""
-    execution = bound.record.receipt['execution']
+    execution = bound._execution
     result = execution.get('result') if execution.get('status') == 'complete' else None
     network = result.get('network') if isinstance(result, dict) else None
     if not isinstance(network, dict):
@@ -372,9 +376,9 @@ class ProjectGraph:
     def _export(self, target, context):
         """The cache key and network-result input of an upstream's current result."""
         bound, status = context.selected[target], context.status[target]
-        execution = bound.record.receipt['execution']
+        execution = bound._execution
         network = execution.get('result', {}).get('network') if isinstance(execution.get('result'), dict) else None
-        key = (target, status.definition_sha256, bound.request_id, bound.record.run_id,
+        key = (target, status.definition_sha256, bound.request_id, bound._run_id,
                _sha256(_canonical(network)))
         if key not in self._exports:
             self._exports[key] = json.dumps(_result_network(target, status, bound), ensure_ascii=False)
@@ -454,7 +458,7 @@ class ProjectGraph:
 
     @staticmethod
     def _describe(target, context):
-        network = context.selected[target].record.receipt['execution']['result']['network']
+        network = context.selected[target]._execution['result']['network']
         f = network['frequency_hz']
         return (f'{target} ({len(f)} frequencies {f[0]:g} to {f[-1]:g} Hz, ports '
                 f'{", ".join(network["port_names"])})')
@@ -509,6 +513,12 @@ class ProjectGraph:
 
     def _held_hash(self, node, context):
         text, paths = self._text(node, context)
+        key = ('hash', node, text, tuple(context.hashes[t] for _, t, _ in self._references[node]))
+        if key not in self._held:
+            self._held[key] = self._marked_hash(node, text, paths, context)
+        return self._held[key]
+
+    def _marked_hash(self, node, text, paths, context):
         normalized = json.loads(text)
         for path in paths:
             origin = _at(normalized, path)['provenance']
@@ -532,8 +542,8 @@ class ProjectGraph:
         consumed = []
         for target in context.used.get(node, ()) if self._holds[node] else ():
             upstream = context.selected[target]
-            consumed.append(dict(node=target, request_id=upstream.request_id, run_id=upstream.record.run_id,
-                                 artifacts=upstream.record.artifacts['items']))
+            consumed.append(dict(node=target, request_id=upstream.request_id, run_id=upstream._run_id,
+                                 artifacts=json.loads(upstream._artifacts)))
         return NodeResult._bound(node, h, record, consumed)
 
     def status(self, results=(), *, artifacts):
@@ -570,14 +580,14 @@ class ProjectGraph:
                 h = hashes[node]
                 context.hashes[node] = h
             same = [r for r in bound if r.definition_sha256 == h]
-            engine = [r for r in same if _canonical(r.record.artifacts['items']) == context.artifacts]
+            engine = [r for r in same if r._artifacts == context.artifacts]
             if engine and self._holds[node]:
                 request_id = self._request(node, context).request_id
                 consumed = [r for r in engine if r.request_id == request_id]
             else:
                 consumed = engine
             if consumed:
-                context.status[node] = NodeStatus('current', None, h, consumed[-1].record.run_id)
+                context.status[node] = NodeStatus('current', None, h, consumed[-1]._run_id)
                 context.selected[node] = consumed[-1]
             elif engine:
                 context.status[node] = NodeStatus('stale', 'upstream-result-changed', h, None)
