@@ -9,6 +9,7 @@ then all far** 2N-port ordering. Names label ports; they do not determine wiring
 Frequency arrays and connected references must match exactly. Use
 `renormalized(...)` explicitly before connection when needed.
 
+<!-- example: not run, fragment, the fixtures and device are LineNetwork objects prepared elsewhere -->
 ```python
 from sipi import cascade_networks, deembed_network
 

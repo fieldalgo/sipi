@@ -100,6 +100,7 @@ transmission-line/8도 마찬가지입니다.
 transmission-line/8이 없는 버전 2 회로는 스키마 이름만 다른 버전 1 내용으로 정규화되고
 결과도 같습니다. 선로 1–7은 두 버전 모두 받습니다.
 
+<!-- example: not run, fragment, line8 is a transmission-line/8 document prepared as on the default-line page -->
 ```python
 from sipi.circuit_document import CircuitDocument
 

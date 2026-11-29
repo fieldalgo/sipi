@@ -9,6 +9,7 @@ single-ended S-파라미터 파일을 기존 불변 `LineNetwork`로 읽습니�
 I/O는 없으며 앱이나 브라우저가 텍스트를 전달합니다. 파일명·주석에서 물리적 포트
 짝을 추측하지 않습니다. 형식 기준은 [IBIS Touchstone 2.0 규격](https://ibis.org/touchstone_ver2.0/touchstone_ver2_0.pdf)이며 아래 부분집합을 독립 구현했습니다.
 
+<!-- example: not run, fragment, needs a measured coupon.s2p file and a calculated model network -->
 ```python
 from pathlib import Path
 from sipi.touchstone import loads_touchstone, compare_networks

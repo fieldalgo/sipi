@@ -30,6 +30,7 @@ sipi run input.json --output result.json
 개별 실행 ID, artifact 선언, 런타임 증명은 아닙니다. 입력·결과와 정확한 엔진·의존성
 wheel 해시를 함께 보관합니다. 개발 버전 문자열만으로는 배포물을 식별할 수 없습니다.
 
+<!-- example: not run, reads result.json, written by the sipi run shell command above -->
 ```python
 import json
 from pathlib import Path
