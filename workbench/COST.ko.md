@@ -1,5 +1,7 @@
 # 웹 앱의 계산 비용
 
+[English](COST.md)
+
 웹 앱은 계산을 시작하기 전과 실행 중에 브라우저에서 걸릴 예상 시간을 알려 주고, 가장
 무거운 계산은 휴대전화 같은 제한 기기에서 컴퓨터로 넘깁니다. 수치는 실측한 웹 계산 비용표
 ([`docs/packages/sipi/web_cost.md`](../docs/packages/sipi/web_cost.md))에서 옵니다. 사용자의
