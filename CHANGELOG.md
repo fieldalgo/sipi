@@ -1,5 +1,10 @@
 # Changelog
 
+New entries go under `## Unreleased`, in English and Korean; a release renames it to `## X.Y.Z - YYYY-MM-DD` ([release rules](docs/release.md#versions-and-the-changelog)).
+새 항목은 `## Unreleased` 아래에 영어·한국어로 적고, 출시 때 그 제목을 `## X.Y.Z - YYYY-MM-DD`로 바꿉니다([출시 규칙](docs/release.ko.md#버전과-변경기록)).
+
+## Unreleased
+
 - Panel and open-panel lines (the transmission-line/8 defaults for one ground and for no ground) raise a refusal of their current stage as `sipi.panel_line.PanelCurrentError`. It is a `ValueError` whose message keeps the solver's text and names the alternatives: for "ground Fourier/quadrature refinement did not converge", raise `ground_modes` or set `current_method: "volume-p1"`. `execute_saved` and `sipi run` now record it as a failed receipt (stage `panel currents`, cause and input) instead of letting the exception escape; `sipi run` still exits 1. Numbers are unchanged: successful receipts are byte-identical (three panel and open-panel lines checked by SHA-256 before and after), and the existing panel, default-line, method-line, CLI and execution tests pass. `tools/cutout_panel/ground_modes_rule.py` records the ground-mode margin of every template; no default changes.
   panel·open-panel 선로(transmission-line/8의 한 접지·접지 없음 기본)가 전류 단계의 거부를 `sipi.panel_line.PanelCurrentError`로 올립니다. 이는 `ValueError`이며 메시지는 풀이기 원문을 유지하고 대안을 말합니다. "ground Fourier/quadrature refinement did not converge"이면 `ground_modes`를 늘리거나 `current_method: "volume-p1"`을 쓰라고 합니다. `execute_saved`와 `sipi run`은 이제 예외를 내보내지 않고 실패 영수증(단계 `panel currents`, 원인, 입력)으로 기록하며, `sipi run`의 종료 코드는 그대로 1입니다. 수치는 바뀌지 않습니다. 성공 영수증은 바이트 단위로 같고(panel·open-panel 선로 3개의 SHA-256 전후 비교), 기존 panel·default-line·method-line·CLI·execution 시험이 통과합니다. `tools/cutout_panel/ground_modes_rule.py`가 모든 템플릿의 ground mode 여유를 기록합니다. 기본값 변경 없음.
 
@@ -8,11 +13,6 @@
 
 - `cutout_reference_microstrip` refuses, before meshing, inner-plane strips whose outer edge (`cutout_width/2 + plane_width`) lies within the mesher's merge distance of a trace face, as it already did for the inner edge. Example: `width` 0.3 mm with `cutout_width` and `plane_width` 0.1 mm put the outer edge about 1e-20 m from the trace edge, which failed in the mesher with "zero-length edge". The message names the edge, the distance and what to change. Valid inputs are unchanged.
   `cutout_reference_microstrip`은 이미 안쪽 가장자리에 그랬듯이, 바깥 가장자리(`cutout_width/2 + plane_width`)가 선로 면과 메시 병합 거리 안에 있는 안쪽 면 띠를 메시 전에 거부합니다. 예: `width` 0.3 mm, `cutout_width`·`plane_width` 0.1 mm에서는 바깥 가장자리가 선로 가장자리와 약 1e-20 m 떨어져 메시 생성기가 "zero-length edge"로 실패했습니다. 메시지가 가장자리·거리·바꿀 값을 알려 줍니다. 유효한 입력은 그대로입니다.
-
-New entries go under `## Unreleased`, in English and Korean; a release renames it to `## X.Y.Z - YYYY-MM-DD` ([release rules](docs/release.md#versions-and-the-changelog)).
-새 항목은 `## Unreleased` 아래에 영어·한국어로 적고, 출시 때 그 제목을 `## X.Y.Z - YYYY-MM-DD`로 바꿉니다([출시 규칙](docs/release.ko.md#버전과-변경기록)).
-
-## Unreleased
 
 - CI: the per-platform partition tables are rebuilt from Validate runs 46236603506 (PR #13 head `1d0b647`) and 46236162582 (main `77ea601`), engine pin openphysics `96aad05f`. The documentation-example cases (`tests/docs/test_examples.py`) now have recorded times instead of local estimates (37/47/48 min on Linux/macOS/Windows instead of 65/74/85), and the new modules `test_table_exchange`, `test_dual_stripline`, `test_cutout_reference_microstrip` and `test_one_sided_coplanar` have their own. The largest recorded part with twenty-four parts is 29.8/33.6/38.0 min; applied to the two runs it is 32–35/37–38/40–46 min (out of sample, a table from one run applied to the other, 34–36/38–43/42–48 min), where the earlier tables gave 35–40/36–46/40–52 min. Split modules are unchanged: the largest unit (18–21 min) is below the mean part. Tests, tolerances, partition count and values are unchanged.
   CI: 플랫폼별 분할 시간 표를 Validate 실행 46236603506(PR #13 머리 `1d0b647`)과 46236162582(main `77ea601`), 엔진 고정점 openphysics `96aad05f`로 다시 만듭니다. 문서 예제 사례(`tests/docs/test_examples.py`)는 로컬 추정치 대신 기록 시간을 갖고(Linux/macOS/Windows 37/47/48분, 추정치 65/74/85분), 새 모듈 `test_table_exchange`, `test_dual_stripline`, `test_cutout_reference_microstrip`, `test_one_sided_coplanar`도 자기 시간을 갖습니다. 스물네 묶음에서 기록 기준 가장 큰 묶음은 29.8/33.6/38.0분이고, 두 실행에 적용하면 32–35/37–38/40–46분(표본 밖: 한 실행의 표를 다른 실행에 적용 34–36/38–43/42–48분)이며, 이전 표로는 35–40/36–46/40–52분이었습니다. 나누는 모듈은 그대로입니다: 가장 큰 단위(18–21분)가 평균 묶음보다 작습니다. 시험·허용오차·묶음 수·수치는 바뀌지 않습니다.
