@@ -136,6 +136,79 @@ especially for zero-thickness strips and tight coupled gaps. These are
 observations on the compared sections, not an error bound; check refinement
 on new geometries.
 
+### Grade and corner options on finite-thickness conductors
+
+A follow-up independent study asked whether a different default could bring
+the finite-thickness error to 0.10 % or less at a bounded cost. Its target and
+cost limits were registered before the results.
+
+- Error: eight reference sections with finite thickness (striplines with
+  `w/b` 0.25 and 2 at 35 µm and 0.5 at 70 µm; a coupled stripline 0.4/0.3 at
+  35 µm, Zdiff; microstrips with `w/h` 0.5 at 35 µm and 1 at 70 µm; a coupled
+  microstrip 1/1 at 35 µm, Zdiff; a grounded coplanar line at 35 µm; the
+  microstrip and coplanar boxes eight times the v1 default), 15 finite-thickness
+  and 16 zero-thickness quantities. References are Cohn's exact solutions or an
+  independent FEM solution (scikit-fem 12.0.2) refined twice (the grounded
+  coplanar line once), not SIPI's own refinement.
+- Cost: 72 templates with typical inputs, 35 µm conductors and the v2 default
+  boxes, relative to the default mesh. This is a different set from the error
+  columns. Time is the shorter of two runs in the same process.
+
+| Mesh options | Finite thickness | Zero thickness | Nodes, median / max | Time, median / max |
+|---|---:|---:|---:|---:|
+| default (`grade` 0.15) | −0.239 to −0.067 % | −0.530 to −0.106 % | 1 / 1 | 1 / 1 |
+| `grade` 0.12 | −0.192 to −0.051 % | −0.425 to −0.089 % | 1.27 / 1.34 | 1.33 / 1.60 |
+| `grade` 0.10 | −0.161 to −0.042 % | −0.405 to −0.076 % | 1.56 / 1.72 | 1.68 / 2.09 |
+| `grade` 0.075 | −0.132 to −0.032 % | −0.377 to −0.065 % | 2.19 / 2.58 | 2.43 / 3.14 |
+| `far_size` halved | −0.239 to −0.067 % | −0.531 to −0.106 % | 1.03 / 1.37 | 1.05 / 1.50 |
+| `corner_size = edge_size / 2`, `grade` 0.10 | −0.106 to −0.029 % | −0.229 to −0.049 % | 1.86 / 2.19 | 2.20 / 2.86 |
+| `corner_size = edge_size / 4`, `grade` 0.10 | −0.080 to −0.023 % | −0.145 to −0.033 % | 2.16 / 2.83 | 2.89 / 4.27 |
+| `edge_size`, `far_size`, `grade` halved | −0.077 to −0.020 % | −0.199 to −0.039 % | 3.79 / 3.88 | 4.70 / 5.87 |
+
+The default row reproduces the earlier comparison on the same reference
+sections to three decimals, so the `corner_size = edge_size / 4` result above
+(without a grade change) continues from it. Every option left Z0 low in every
+case. Neither a smaller grade nor corner refinement alone reached 0.10 %: the
+finite-thickness error also comes from the 90° conductor corners, and only the
+two together did. `corner_size = edge_size / 4` with `grade` 0.10 comes close
+to one full refinement step for about 60 % of its time; a smaller `far_size`
+changed nothing. Mesh generation is a median 89 % of the default run time. In
+the full refinement row, twelve conformal-coated templates passed the
+300,000-point mesh limit.
+
+The default is unchanged. No option met both the accuracy target and the cost
+limits registered beforehand: only `grade` 0.12 and halved `far_size` stayed
+within the cost limits, and neither reached 0.10 %. Changing the default would
+also change saved results: a saved document that does not write `grade` would
+give a different answer when solved again (template Z0 +0.041 to +0.185 %,
+median +0.070 %, for the grade change), template documents record the resolved
+`grade` 0.15, omitting `corner_size` is defined to give the original mesh, and
+`corner_size` is not a key of a saved cross-section document. A new default
+therefore needs new document versions.
+
+## When you need more precision
+
+The default Z0 is low by up to about 0.24 % with finite-thickness conductors
+and about 0.53 % with zero-thickness strips on the sections above. When that
+is too much:
+
+- From Python, refine the corners and the grade together; this cut the
+  finite-thickness error to −0.023 to −0.080 % for about 2.2 times the nodes
+  and 2.9 times the time (at most 2.8 and 4.3 times):
+
+  ```python
+  settings = section.mesh_settings()
+  meshed = section.mesh(**dict(settings, grade=0.10), corner_size=settings["edge_size"] / 4)
+  parameters = meshed.line_parameters()
+  ```
+
+- In a saved cross-section document, which cannot record `corner_size`,
+  save explicit `edge_size`, `far_size` and `grade` halved from the resolved
+  default: about 3.8 times the nodes and 4.7 times the time, and large or
+  conformal-coated sections can pass the 300,000-point limit.
+- Either way the answer is still low; these are observations on the listed
+  sections, not an error bound. Check refinement on new geometries.
+
 For new geometries, check mesh refinement and box truncation independently.
 The rule is not an adaptive error estimator and does not cover every clearance,
 material contrast or fabrication geometry.
