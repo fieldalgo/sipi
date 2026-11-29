@@ -41,6 +41,74 @@ from sipi._template_registry import _pinned_v1
 TEMPLATES.update((name, _pinned_v1(factory)) for name, factory in list(TEMPLATES.items()))
 
 
+# ---- Catalog of every registered template (all of sipi._template_registry) ----
+# The workbench forms above stay a reviewed subset with their own search and study
+# policies. The catalog offers single calculations and editable documents for every
+# registered template, including templates added to the registry later.
+CATALOG_FORWARD = {'layered_broadside_stripline', 'asymmetric_layered_broadside_stripline',
+                   'tapered_layered_broadside_stripline', 'split_gap_broadside_stripline'}
+
+
+def catalog_quantity(name):
+    """Scalar impedance shown for a template: matches the forms' sets for all 48 of them."""
+    if name.startswith('asymmetric_') or name in CATALOG_FORWARD:
+        return 'z_diff_forward'
+    if name.startswith('coupled_') or name == 'broadside_stripline':
+        return 'z_diff'
+    return 'z0'
+
+
+def _parameter_kind(name):
+    if name.endswith('eps_r'):
+        return 'relative_permittivity'
+    if name.endswith('tan_delta'):
+        return 'loss_tangent'
+    if name == 'offset':
+        return 'signed_length'
+    return 'length'
+
+
+def catalog():
+    from inspect import Parameter, getdoc, signature
+    from sipi._template_registry import _TEMPLATES as registry
+    rows = []
+    for name, factory in registry.items():
+        parameters = []
+        for p in signature(factory).parameters.values():
+            required = p.default is Parameter.empty
+            default = None if required or isinstance(p.default, bool) else p.default
+            parameters.append(dict(name=p.name, kind=_parameter_kind(p.name), required=required,
+                                   default=default if default is None or isinstance(default, (int, float)) else None,
+                                   nullable=not required and p.default is None))
+        doc = (getdoc(factory) or '').strip()
+        rows.append(dict(template=name, quantity=catalog_quantity(name), parameters=parameters,
+                         summary=' '.join(doc.split('\n\n')[0].split()), form=name in TEMPLATES))
+    return {'engine': engine_info(), 'schema': 'sipi.workbench-catalog/1', 'templates': rows}
+
+
+def catalog_section(request, *, keys):
+    """Build a template-section document for any registered template (no field solve)."""
+    from sipi.template_document import TemplateSectionDocument
+    from sipi._template_registry import _TEMPLATES as registry
+    if not {'action', 'template', 'parameters'} <= request.keys() or not request.keys() <= keys:
+        raise ValueError('Catalog requests need template, parameters, optional mesh and optional schema.')
+    if request['template'] not in registry:
+        raise ValueError('Choose a registered cross-section template.')
+    schema = request.get('schema', 'sipi.template-section/2')
+    if schema not in ('sipi.template-section/1', 'sipi.template-section/2'):
+        raise ValueError('Editable designs are sipi.template-section/1 or /2.')
+    if not isinstance(request['parameters'], dict):
+        raise ValueError('Template parameters must be an object.')
+    return TemplateSectionDocument(request['template'], request['parameters'], mesh=request.get('mesh'), schema=schema)
+
+
+def catalog_reply(editable, extra=None):
+    data = editable.to_dict()
+    return {'engine': engine_info(), 'schema': data['schema'], 'template': editable.template,
+            'parameters': editable.parameters, 'quantity': catalog_quantity(editable.template),
+            'document_text': editable.dumps(), 'document': editable.cross_section.to_dict(), **(extra or {})}
+
+
 def engine_info():
     out = {'sipi': sipi.__version__}
     for directory in (Path(__file__).resolve().parent / 'ui', Path(__file__).resolve().parent.parent / 'ui'):
@@ -506,6 +574,26 @@ def execute(request, *, record_provider=None):
                 'schema': editable.to_dict()['schema'],
                 'template': editable.template, 'parameters': editable.parameters,
                 'document': editable.cross_section.to_dict()}
+    if action == 'catalog':
+        if set(request) != {'action'}:
+            raise ValueError('The catalog request takes no options.')
+        return catalog()
+    if action == 'catalog-open':
+        from sipi.template_document import TemplateSectionDocument
+        if set(request) != {'action', 'text'}:
+            raise ValueError('Opening a catalog design needs only raw text.')
+        text = request['text']
+        if not isinstance(text, str) or len(text.encode('utf-8')) > 200*1024:
+            raise ValueError('Editable designs must be UTF-8 text up to 200 KiB.')
+        return catalog_reply(TemplateSectionDocument.loads(text))
+    if action in ('catalog-document', 'catalog-analyze'):
+        editable = catalog_section(request, keys={'action', 'template', 'parameters', 'mesh', 'schema'})
+        if action == 'catalog-document':
+            return catalog_reply(editable)
+        # The calculation uses the saved document's own section, so v2 boxes stay v2.
+        quantity = catalog_quantity(editable.template)
+        line = serialize_line(editable.analyze(), forward_pair=quantity == 'z_diff_forward')
+        return catalog_reply(editable, {'line': line})
     if action in ('saved-normalize', 'saved-analyze'):
         from sipi.execution import normalize_saved, execute_saved
         required = {'action', 'text'}
