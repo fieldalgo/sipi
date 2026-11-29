@@ -8,6 +8,8 @@ checks, Rebase and merge, then verify post-merge CI. Never force-push shared his
 Do related checks locally and full regression in CI. Preserve numerical tolerances,
 independent analytical/reference comparisons and convergence studies. An unrun check
 is not a pass. Keep public code/examples English and usage/validation docs English/Korean.
+Korean pages use the standard terms of the [glossary](docs/packages/sipi/glossary.md);
+`python tools/doc_terms.py --check` reports variants and `--fix` replaces them.
 Check exact dependency versions, licenses and bundled native notices before distribution.
 
 SIPI releases independently of galerkin and meshine. Record supported dependency versions
