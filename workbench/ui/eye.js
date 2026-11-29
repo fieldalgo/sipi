@@ -1,4 +1,4 @@
-// Module 3, eye & signal quality: a saved NRZ eye analysis (sipi.eye/1) of a channel from
+// Module 3, eye & signal quality: a saved NRZ or PAM4 eye analysis (sipi.eye/1) of a channel from
 // module 2, run by the engine with the same receipt as `sipi run`. The page builds the
 // document from the form, draws the returned pulse, bit-eye histogram, statistical-eye BER
 // map and its bathtub slices, and lists the engine's diagnostics and warnings. Every number
@@ -25,7 +25,7 @@ export const dcMode = frequencies => frequencies?.length && frequencies[0] === 0
 
 export function defaultState() {
   return {
-    signal: {gbps: '10', samples_per_ui: '16', pattern: 'prbs', prbs_order: '7', prbs_bits: '', bits: '', swing_v: '0.8'},
+    signal: {gbps: '10', modulation: 'nrz', inner_level: '0.333333333333', samples_per_ui: '16', pattern: 'prbs', prbs_order: '7', prbs_bits: '', bits: '', swing_v: '0.8'},
     tx: {rise_ps: '30', ffe: false, ffe_taps: '-0.1, 0.9', ffe_main: '1'},
     rx: {ctle: false, dc_gain_db: '-3', fz_ghz: '2', fp1_ghz: '8', fp2_ghz: '20', dfe: false, dfe_taps: '2'},
     time: {window_ui: '64', pre_ui: '4', post_cursors: '50', dc: 'extrapolate', band_taper: '0.1'},
@@ -57,7 +57,9 @@ export function eyeDocument(network, link, s) {
     : {kind: 'prbs', order: int(s.signal.prbs_order, 'the PRBS order'), bits: String(s.signal.prbs_bits).trim() === '' ? null : int(s.signal.prbs_bits, 'the pattern length')};
   return {
     schema: EYE_SCHEMA, network,
-    signal: {bit_rate_bps: num(s.signal.gbps, 'the bit rate') * 1e9, modulation: 'nrz', samples_per_ui: int(s.signal.samples_per_ui, 'samples per UI'), pattern, swing_v: num(s.signal.swing_v, 'the swing')},
+    signal: {bit_rate_bps: num(s.signal.gbps, 'the bit rate') * 1e9, modulation: s.signal.modulation, samples_per_ui: int(s.signal.samples_per_ui, 'samples per UI'), pattern, swing_v: num(s.signal.swing_v, 'the swing'),
+      // The pam4 block exists only for PAM4 (an NRZ document keeps the engine's NRZ bytes).
+      ...(s.signal.modulation === 'pam4' ? {pam4: {inner_level: s.signal.inner_level === '0.333333333333' ? 1 / 3 : num(s.signal.inner_level, 'the inner level')}} : {})},
     link: {drive, observe, terminations_ohms: Object.fromEntries(ports.map(p => [p, num(link[p].termination, `the termination of ${p}`)])), aggressors: s.aggressors},
     tx: {model: 'builtin', rise: {kind: 'gaussian', t20_80_s: num(s.tx.rise_ps, 'the rise time') * 1e-12},
       ffe: s.tx.ffe ? {taps: String(s.tx.ffe_taps).split(',').map(t => num(t, 'the FFE taps')), main: int(s.tx.ffe_main, 'the FFE main tap')} : null},
@@ -83,7 +85,9 @@ export function stateFromDocument(doc) {
   const link = Object.fromEntries(ports.map(p => [p, {drive: g(doc.link.drive[p] ?? 0), observe: g(doc.link.observe[p] ?? 0), termination: g(doc.link.terminations_ohms[p])}]));
   const pattern = doc.signal.pattern;
   return {link, state: {
-    signal: {gbps: g(doc.signal.bit_rate_bps / 1e9), samples_per_ui: String(doc.signal.samples_per_ui), pattern: pattern.kind,
+    signal: {gbps: g(doc.signal.bit_rate_bps / 1e9), modulation: doc.signal.modulation,
+      inner_level: doc.signal.pam4 ? (doc.signal.pam4.inner_level === 1 / 3 ? d.signal.inner_level : g(doc.signal.pam4.inner_level)) : d.signal.inner_level,
+      samples_per_ui: String(doc.signal.samples_per_ui), pattern: pattern.kind,
       prbs_order: pattern.kind === 'prbs' ? String(pattern.order) : d.signal.prbs_order, prbs_bits: pattern.kind === 'prbs' && pattern.bits !== null ? String(pattern.bits) : '',
       bits: pattern.kind === 'bits' ? pattern.bits : '', swing_v: g(doc.signal.swing_v)},
     tx: {rise_ps: g(doc.tx.rise.t20_80_s * 1e12), ffe: Boolean(doc.tx.ffe), ffe_taps: doc.tx.ffe ? doc.tx.ffe.taps.map(g).join(', ') : d.tx.ffe_taps, ffe_main: doc.tx.ffe ? String(doc.tx.ffe.main) : d.tx.ffe_main},
@@ -98,13 +102,46 @@ export function stateFromDocument(doc) {
     aggressors: doc.link.aggressors,
   }};
 }
+// One eye of a statistical-eye result: NRZ has one map around 0 V; PAM4 has a lower,
+// middle and upper map, each around the midpoint of its two levels.
+export function statEye(stat, k = 1) {
+  if (!stat.eyes) return {ber: stat.ber, best_phase_ui: stat.best_phase_ui, height_v: stat.height_v, width_ui: stat.width_ui, threshold_v: 0};
+  const e = stat.eyes[k];
+  return {ber: stat.ber[k], ...e, threshold_v: (stat.levels_v[k] + stat.levels_v[k + 1]) / 2};
+}
 // Bathtub curves are slices of the engine's BER map: BER against phase at the voltage
-// nearest 0 V (the NRZ decision threshold) and against voltage at the best phase.
-export function bathtubs(stat) {
-  const iv = stat.voltage_v.reduce((best, v, i, all) => Math.abs(v) < Math.abs(all[best]) ? i : best, 0);
-  const ip = stat.phase_ui.reduce((best, p, i, all) => Math.abs(p - stat.best_phase_ui) < Math.abs(all[best] - stat.best_phase_ui) ? i : best, 0);
-  return {timing: {x: stat.phase_ui, ber: stat.ber.map(row => row[iv]), voltage_v: stat.voltage_v[iv]},
-    voltage: {x: stat.voltage_v, ber: stat.ber[ip], phase_ui: stat.phase_ui[ip]}};
+// nearest the eye's threshold (0 V for NRZ) and against voltage at the eye's best phase.
+export function bathtubs(stat, k = 1) {
+  const eye = statEye(stat, k);
+  const iv = stat.voltage_v.reduce((best, v, i, all) => Math.abs(v - eye.threshold_v) < Math.abs(all[best] - eye.threshold_v) ? i : best, 0);
+  const ip = stat.phase_ui.reduce((best, p, i, all) => Math.abs(p - eye.best_phase_ui) < Math.abs(all[best] - eye.best_phase_ui) ? i : best, 0);
+  return {timing: {x: stat.phase_ui, ber: eye.ber.map(row => row[iv]), voltage_v: stat.voltage_v[iv]},
+    voltage: {x: stat.voltage_v, ber: eye.ber[ip], phase_ui: stat.phase_ui[ip]}, eye};
+}
+// The kind of an engine warning, for a guidance line in the interface language.
+export function warningKind(text) {
+  if (/^sigma_max\(S\)/.test(text)) return 'passivity';
+  if (/^precursor area fraction/.test(text)) return 'causality';
+  if (/^window tail energy fraction/.test(text)) return 'window';
+  if (/^the shaped transfer is still/.test(text)) return 'band-edge';
+  return 'other';
+}
+export const WARNING_GUIDANCE = {
+  passivity: 'Passivity: the sampled network gains energy at some frequency. Check the file or the model; the engine does not repair it.',
+  causality: 'Causality: the response arrives before t = 0. Check for a noncausal loss model, data without delay, a short window or a short pre-window.',
+  window: 'Window length: the response has not decayed at the end of the window. Lengthen the window.',
+  'band-edge': 'Band edge: the data end while the shaped signal is still significant. Extend the data band or slow the transmitter rise.',
+  other: 'Engine warning: read it before relying on the result.',
+};
+// Cost of an eye run for the device hand-off: simulated waveform samples and statistical
+// grid size, and channels that solve fields again. Thresholds are for the browser engine.
+export const EYE_LIGHT_SAMPLES = 2 ** 18, EYE_LIGHT_STAT = 2 ** 14;
+export function eyeCost(doc) {
+  const p = doc?.signal?.pattern, spu = doc?.signal?.samples_per_ui ?? 0;
+  const bits = p?.kind === 'bits' ? String(p.bits).length : p?.kind === 'prbs' ? (p.bits ?? 2 ** p.order - 1) : Infinity;
+  const stat = doc?.analysis?.statistical_eye;
+  const solves = ['transmission-line', 'volume-line', 'network-assembly', 'network-transform'].includes(doc?.network?.kind);
+  return solves || bits * spu > EYE_LIGHT_SAMPLES || (stat ? stat.voltage_bins * stat.isi_oversample > EYE_LIGHT_STAT : false) ? 'heavy' : 'light';
 }
 // log10 for display; a BER of exactly 0 is drawn at the floor and said so.
 export const LOG_FLOOR = -30;
@@ -142,15 +179,24 @@ function heatmap(svg, {xs, ys, value, color, xLabel, yLabel, overlay}) {
   const X = x => L + (x - x0) / (x1 - x0 || 1) * (W - L - R), Y = y => T + (y1 - y) / (y1 - y0 || 1) * (H - T - B);
   const dx = (W - L - R) / Math.max(xs.length - 1, 1), dy = (H - T - B) / Math.max(ys.length - 1, 1);
   svg.append(node('rect', {x: L, y: T, width: W - L - R, height: H - T - B, class: 'eye-frame'}));
-  const cells = node('g', {class: 'eye-cells'});
+  // Cells are pixels of a canvas (one per phase and voltage bin), stretched over the plot;
+  // axes, labels and outlines stay SVG.
+  const canvas = document.createElement('canvas'); canvas.width = xs.length; canvas.height = ys.length;
+  const ctx = canvas.getContext('2d'), image = ctx.createImageData(xs.length, ys.length);
+  let painted = 0;
   for (let i = 0; i < xs.length; i++) for (let j = 0; j < ys.length; j++) {
     const fill = color(value(i, j)); if (!fill) continue;
-    cells.append(node('rect', {x: (X(xs[i]) - dx / 2).toFixed(2), y: (Y(ys[j]) - dy / 2).toFixed(2), width: (dx + 0.6).toFixed(2), height: (dy + 0.6).toFixed(2), fill}));
+    const [r, g, b] = fill, k = ((ys.length - 1 - j) * xs.length + i) * 4;
+    image.data[k] = r; image.data[k + 1] = g; image.data[k + 2] = b; image.data[k + 3] = 255; painted++;
   }
-  svg.append(cells);
+  ctx.putImageData(image, 0, 0);
+  svg.append(node('image', {href: canvas.toDataURL('image/png'), x: X(xs[0]) - dx / 2, y: Y(ys.at(-1)) - dy / 2, width: (W - L - R) + dx, height: (H - T - B) + dy,
+    preserveAspectRatio: 'none', class: 'eye-cells', 'data-cells': String(painted)}));
   if (overlay) for (const [a, b, c, d] of overlay) svg.append(node('line', {x1: X(a), y1: Y(b), x2: X(c), y2: Y(d), class: 'eye-contour'}));
   for (let k = 0; k <= 4; k++) {
-    const xv = x0 + (x1 - x0) * k / 4, yv = y0 + (y1 - y0) * k / 4;
+    // Ticks within rounding of zero print as 0.
+    const snap = (v, span) => Math.abs(v) < Math.abs(span) * 1e-9 ? 0 : v;
+    const xv = snap(x0 + (x1 - x0) * k / 4, x1 - x0), yv = snap(y0 + (y1 - y0) * k / 4, y1 - y0);
     svg.append(node('text', {x: X(xv), y: H - B + 16, class: 'plot-tick', 'text-anchor': 'middle'}, xv.toPrecision(3)));
     svg.append(node('text', {x: L - 6, y: Y(yv) + 4, class: 'plot-tick', 'text-anchor': 'end'}, yv.toPrecision(3)));
   }
@@ -158,21 +204,22 @@ function heatmap(svg, {xs, ys, value, color, xLabel, yLabel, overlay}) {
   svg.append(node('text', {x: 14, y: T + (H - T - B) / 2, class: 'plot-label', transform: `rotate(-90 14 ${T + (H - T - B) / 2})`, 'text-anchor': 'middle'}, yLabel));
 }
 // High BER is dark; the eye opening (BER below 1e-15) stays blank.
-const BANDS = [[-3, '#4a1414'], [-6, '#8e2a22'], [-9, '#c4532f'], [-12, '#e9894a'], [-15, '#fbd9a4']];
+const BANDS = [[-3, [74, 20, 20]], [-6, [142, 42, 34]], [-9, [196, 83, 47]], [-12, [233, 137, 74]], [-15, [251, 217, 164]]];
 export const berColor = lg => BANDS.find(([edge]) => lg >= edge)?.[1] ?? null;
 
 export function mountEye(root, {transport, cancel, sources, plot, download}) {
   const field = (label, id, attrs = '') => `<label>${label}<input id="${id}" type="text" inputmode="decimal" autocomplete="off" ${attrs}></label>`;
   root.innerHTML = `<div class="channel catalog-main eye">
-    <section class="panel" aria-labelledby="eye-title"><div class="panel-heading"><div><p class="eyebrow">EYE &amp; SIGNAL QUALITY</p><h1 id="eye-title">NRZ eye analysis</h1></div><span class="tag">ENGINE RESULTS</span></div>
-      <p class="hint">The engine terminates the channel, forms the pulse response with the transmitter rise and equalization, then simulates the bit eye and the statistical eye (sipi.eye/1). Causality and passivity are reported, never repaired. Check the warnings below every result.</p>
+    <section class="panel" aria-labelledby="eye-title"><div class="panel-heading"><div><p class="eyebrow">EYE &amp; SIGNAL QUALITY</p><h1 id="eye-title">NRZ and PAM4 eye analysis</h1></div><span class="tag">ENGINE RESULTS</span></div>
+      <p class="hint">The engine terminates the channel, forms the pulse response with the transmitter rise and equalization, then simulates the bit eye and the statistical eye (sipi.eye/1); PAM4 has a lower, middle and upper eye with Gray-coded levels. Causality and passivity are reported, never repaired. Check the warnings below every result.</p>
       <p id="eye-status" class="status" role="status" aria-live="polite">Calculate a line, open a Touchstone file or build a cascade in Loss &amp; channel, then choose it here.</p>
       <h2>Channel &amp; link</h2>
       <div class="fields"><label>Channel<select id="eye-source"></select></label><label>Low-frequency data<select id="eye-dc"><option value="extrapolate">Extrapolate to 0 Hz</option><option value="given">Given at 0 Hz</option></select></label></div>
       <div class="table-scroll"><table class="eye-link"><thead><tr><th scope="col">Port</th><th scope="col">Drive · V/V</th><th scope="col">Observe weight</th><th scope="col">Termination · Ω</th></tr></thead><tbody id="eye-link"></tbody></table></div>
       <p class="hint">Drive weights scale the source EMF at each port; the observed voltage is the weighted sum of port voltages. Every port is terminated, also as the source impedance. <span id="eye-aggressors"></span></p>
       <h2>Signal</h2>
-      <div class="fields">${field('Bit rate · Gb/s', 'eye-gbps')}${field('Samples per UI', 'eye-spu')}
+      <div class="fields">${field('Bit rate · Gb/s', 'eye-gbps')}<label>Modulation<select id="eye-modulation"><option value="nrz">NRZ</option><option value="pam4">PAM4</option></select></label>
+        ${field('PAM4 inner level', 'eye-inner')}${field('Samples per UI', 'eye-spu')}
         <label>Pattern<select id="eye-pattern"><option value="prbs">PRBS</option><option value="bits">Explicit bits</option></select></label>
         ${field('PRBS order', 'eye-prbs-order')}${field('Pattern length · bits', 'eye-prbs-bits', 'placeholder="one period"')}${field('Bits', 'eye-bits', 'placeholder="0110…"')}
         ${field('Swing · V peak-to-peak', 'eye-swing')}</div>
@@ -187,7 +234,7 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
         <label><span><input id="eye-stat" type="checkbox"> Statistical eye</span></label>${field('Target BER', 'eye-ber')}${field('Noise σ · mV', 'eye-noise')}${field('RJ σ · UI', 'eye-rj')}${field('DJ · UI peak-to-peak', 'eye-dj')}${field('SJ · UI amplitude', 'eye-sj')}
         ${field('Statistical voltage bins', 'eye-stat-bins')}${field('ISI oversampling', 'eye-isi')}
         ${field('Waveform budget · samples', 'eye-max-samples')}${field('Time budget · s', 'eye-max-seconds')}</div>
-      <p class="hint">The engine stops a run between bit blocks or statistical phases once the time budget is spent. Phones and small devices save the input for a computer instead of running it.</p>
+      <p class="hint">The engine stops a run between bit blocks or statistical phases once the time budget is spent. On phones and small devices, eyes over 262144 waveform samples, statistical grids over 16384 cells or channels that solve fields are saved for a computer instead of running.</p>
       <div class="files"><button id="eye-run" class="primary" type="button">Calculate eye</button><button id="eye-cancel" type="button" disabled>Cancel calculation</button>
         <button id="eye-save" type="button">Save eye analysis</button><button id="eye-open" type="button">Open eye analysis or result…</button><button id="eye-export" type="button" disabled>Export result</button>
         <input id="eye-file" type="file" accept=".json,application/json" hidden></div>
@@ -197,16 +244,18 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
       <div id="eye-warnings" class="eye-warnings" role="alert" hidden></div>
       <div class="table-scroll"><table><thead><tr><th scope="col">Eye</th><th scope="col">Height · mV</th><th scope="col">Width · UI</th><th scope="col">Best phase · UI</th><th scope="col">DFE weights · mV</th></tr></thead><tbody id="eye-metrics"></tbody></table></div>
       <h3>Pulse response</h3><svg id="eye-pulse" class="ch-plot" role="img" aria-label="Pulse response"></svg>
-      <h3>Bit eye</h3><svg id="eye-bit-map" class="ch-plot eye-map" role="img" aria-label="Bit eye histogram"></svg><p id="eye-bit-note" class="hint"></p>
-      <h3>Statistical eye</h3><svg id="eye-ber-map" class="ch-plot eye-map" role="img" aria-label="Statistical eye BER map"></svg>
+      <h3 id="eye-bit-heading">Bit eye</h3><svg id="eye-bit-map" class="ch-plot eye-map" role="img" aria-label="Bit eye histogram"></svg><p id="eye-bit-note" class="hint"></p>
+      <h3 id="eye-stat-heading">Statistical eye</h3>
+      <div class="fields" id="eye-which-field" hidden><label>Eye shown<select id="eye-which"><option value="0">Lower eye</option><option value="1" selected>Middle eye</option><option value="2">Upper eye</option></select></label></div>
+      <svg id="eye-ber-map" class="ch-plot eye-map" role="img" aria-label="Statistical eye BER map"></svg>
       <p class="hint eye-legend" id="eye-legend"></p>
-      <h3>Bathtub curves</h3><svg id="eye-bathtub-t" class="ch-plot" role="img" aria-label="Timing bathtub"></svg><svg id="eye-bathtub-v" class="ch-plot" role="img" aria-label="Voltage bathtub"></svg>
+      <h3 id="eye-tub-heading">Bathtub curves</h3><svg id="eye-bathtub-t" class="ch-plot" role="img" aria-label="Timing bathtub"></svg><svg id="eye-bathtub-v" class="ch-plot" role="img" aria-label="Voltage bathtub"></svg>
       <p id="eye-bathtub-note" class="hint"></p>
       <details><summary>Engine diagnostics</summary><div class="table-scroll"><table><tbody id="eye-diag"></tbody></table></div><ul id="eye-notes" class="hint"></ul></details>
     </section></div>`;
   const $ = id => root.querySelector('#' + id);
   const say = (text, tone = '') => { const s = $('eye-status'); s.textContent = text; s.classList.toggle('error', tone === 'error'); s.classList.toggle('busy', tone === 'busy'); s.classList.toggle('success', tone === 'success'); };
-  const IDS = {signal: {gbps: 'eye-gbps', samples_per_ui: 'eye-spu', pattern: 'eye-pattern', prbs_order: 'eye-prbs-order', prbs_bits: 'eye-prbs-bits', bits: 'eye-bits', swing_v: 'eye-swing'},
+  const IDS = {signal: {gbps: 'eye-gbps', modulation: 'eye-modulation', inner_level: 'eye-inner', samples_per_ui: 'eye-spu', pattern: 'eye-pattern', prbs_order: 'eye-prbs-order', prbs_bits: 'eye-prbs-bits', bits: 'eye-bits', swing_v: 'eye-swing'},
     tx: {rise_ps: 'eye-rise', ffe: 'eye-ffe', ffe_taps: 'eye-ffe-taps', ffe_main: 'eye-ffe-main'},
     rx: {ctle: 'eye-ctle', dc_gain_db: 'eye-ctle-dc', fz_ghz: 'eye-ctle-fz', fp1_ghz: 'eye-ctle-fp1', fp2_ghz: 'eye-ctle-fp2', dfe: 'eye-dfe', dfe_taps: 'eye-dfe-taps'},
     time: {window_ui: 'eye-window', pre_ui: 'eye-pre', post_cursors: 'eye-post', dc: 'eye-dc', band_taper: 'eye-taper'},
@@ -237,6 +286,7 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
     off(['eye-dfe-taps'], $('eye-dfe').checked);
     off(['eye-bit-bins', 'eye-bit-block'], $('eye-bit').checked);
     off(['eye-ber', 'eye-noise', 'eye-rj', 'eye-dj', 'eye-sj', 'eye-stat-bins', 'eye-isi'], $('eye-stat').checked);
+    off(['eye-inner'], $('eye-modulation').value === 'pam4');
     const bits = $('eye-pattern').value === 'bits';
     off(['eye-prbs-order', 'eye-prbs-bits'], !bits); off(['eye-bits'], bits);
   }
@@ -294,45 +344,70 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
   }
   const mv = v => v === null || v === undefined ? '—' : (v * 1e3).toPrecision(4);
   const ui = v => v === null || v === undefined ? '—' : Number(v).toPrecision(4);
+  const EYE_NAMES = ['lower', 'middle', 'upper'];
+  function metricRows(r) {
+    const rows = [];
+    const add = (label, e) => rows.push([label, e]);
+    for (const [name, e] of [['Peak distortion', r.peak_distortion], ['Bit eye', r.bit_eye], ['Statistical eye', r.statistical_eye]]) {
+      if (!e) continue;
+      const label = name === 'Statistical eye' ? `${name} at BER ${e.target_ber}` : name;
+      if (e.eyes) e.eyes.forEach((eye, k) => add(`${label} · ${EYE_NAMES[k]}`, {...eye, dfe_weights_v: e.dfe_weights_v}));
+      else add(label, e);
+    }
+    return rows;
+  }
+  function drawStatistical() {
+    const s = result?.statistical_eye; if (!s) return;
+    const k = s.eyes ? Number($('eye-which').value) : 0;
+    const eye = statEye(s, k), logs = eye.ber.map(row => row.map(logBer)), volts = s.voltage_v.map(v => v * 1e3);
+    heatmap($('eye-ber-map'), {xs: s.phase_ui, ys: volts, value: (i, j) => logs[i][j], color: berColor, xLabel: 'Phase · UI', yLabel: 'Voltage · mV',
+      overlay: contourSegments(logs, s.phase_ui, volts, Math.log10(s.target_ber))});
+    $('eye-legend').textContent = `Colour bands from dark to light: BER of at least 1e-3, 1e-6, 1e-9, 1e-12 and 1e-15; blank below 1e-15. The outline is the target BER ${s.target_ber}. BER 0 is drawn at 1e${LOG_FLOOR}.`;
+    const tubs = bathtubs(s, k), target = Math.log10(s.target_ber);
+    plot($('eye-bathtub-t'), [{name: `BER at ${(tubs.timing.voltage_v * 1e3).toPrecision(3)} mV`, x: tubs.timing.x, y: tubs.timing.ber.map(logBer)},
+      {name: `Target BER ${s.target_ber}: width ${Number(eye.width_ui).toPrecision(4)} UI`, x: [tubs.timing.x[0], tubs.timing.x.at(-1)], y: [target, target]}], {yLabel: 'log10 BER', xLabel: 'Phase · UI', xScale: 1});
+    plot($('eye-bathtub-v'), [{name: `BER at phase ${tubs.voltage.phase_ui.toPrecision(3)} UI`, x: tubs.voltage.x.map(v => v * 1e3), y: tubs.voltage.ber.map(logBer)},
+      {name: `Target BER ${s.target_ber}: height ${(eye.height_v * 1e3).toPrecision(4)} mV`, x: [tubs.voltage.x[0] * 1e3, tubs.voltage.x.at(-1) * 1e3], y: [target, target]}], {yLabel: 'log10 BER', xLabel: 'Voltage · mV', xScale: 1});
+    $('eye-bathtub-note').textContent = s.eyes
+      ? 'Bathtubs are a row and a column of the chosen eye\'s BER map: against phase at the voltage nearest the midpoint of its two levels, and against voltage at its best phase. Width and height are the engine\'s.'
+      : 'Bathtubs are a row and a column of the engine BER map: against phase at the voltage nearest 0 V, and against voltage at the best phase. Width and height are the engine\'s.';
+  }
   function renderResult(r) {
     result = r; $('eye-result').hidden = false; $('eye-result').classList.remove('stale'); $('eye-stale').hidden = true;
     const warnings = r.diagnostics.warnings ?? [];
     $('eye-warnings').hidden = !warnings.length;
+    // Engine warnings stay in the engine's words; a guidance line follows in the interface language.
     $('eye-warnings').replaceChildren(Object.assign(document.createElement('strong'), {textContent: 'Engine warnings'}),
-      // Engine warnings stay in the engine's words; the heading says so in either language.
-      ...warnings.map(w => { const p = Object.assign(document.createElement('p'), {textContent: w}); p.setAttribute('data-i18n-skip', ''); p.lang = 'en'; return p; }));
-    const rows = [['Peak distortion', r.peak_distortion], ['Bit eye', r.bit_eye], ['Statistical eye', r.statistical_eye]].filter(([, e]) => e);
-    $('eye-metrics').replaceChildren(...rows.map(([name, e]) => {
+      ...warnings.flatMap(w => {
+        const original = Object.assign(document.createElement('p'), {textContent: w}); original.setAttribute('data-i18n-skip', ''); original.lang = 'en';
+        const guide = Object.assign(document.createElement('p'), {className: 'eye-guidance', textContent: WARNING_GUIDANCE[warningKind(w)]});
+        return [original, guide];
+      }));
+    $('eye-metrics').replaceChildren(...metricRows(r).map(([name, e]) => {
       const tr = document.createElement('tr');
-      tr.append(Object.assign(document.createElement('th'), {scope: 'row', textContent: name === 'Statistical eye' ? `${name} at BER ${e.target_ber}` : name}),
+      tr.append(Object.assign(document.createElement('th'), {scope: 'row', textContent: name}),
         ...[mv(e.height_v), ui(e.width_ui), ui(e.best_phase_ui), (e.dfe_weights_v ?? []).map(mv).join(', ') || '—'].map(t => Object.assign(document.createElement('td'), {textContent: t})));
       return tr;
     }));
-    const p = r.pulse;
-    plot($('eye-pulse'), [{name: 'Pulse response', x: p.time_s.map(t => t * 1e9), y: p.response_v_per_v}], {yLabel: 'V/V', xLabel: 'Time · ns', xScale: 1});
+    // Pulse response with the main-phase cursors marked.
+    const p = r.pulse, dt = r.grid.dt_s, spu = r.grid.samples_per_ui, t0 = p.time_s[p.main_cursor_index];
+    plot($('eye-pulse'), [{name: 'Pulse response', x: p.time_s.map(t => t * 1e9), y: p.response_v_per_v},
+      {name: 'Cursors', markers: true, x: p.cursors.lags.map(l => (t0 + l * spu * dt) * 1e9), y: p.cursors.response_v_per_v}], {yLabel: 'V/V', xLabel: 'Time · ns', xScale: 1});
     // Bit eye: counts per phase and voltage bin, drawn on a log scale of the count.
     const b = r.bit_eye;
+    $('eye-bit-heading').hidden = $('eye-bit-map').hidden = $('eye-bit-note').hidden = !b;
     if (b) {
       const centers = b.voltage_edges_v.slice(0, -1).map((v, k) => (v + b.voltage_edges_v[k + 1]) / 2 * 1e3);
-      const peak = Math.max(1, ...b.histogram.flat());
-      heatmap($('eye-bit-map'), {xs: b.phase_ui, ys: centers, value: (i, j) => b.histogram[i][j], xLabel: 'Phase · UI', yLabel: 'Voltage · mV',
-        color: c => c > 0 ? `hsl(${200 - 160 * Math.log(c) / Math.log(peak)} 70% ${70 - 30 * Math.log(c) / Math.log(peak)}%)` : null});
-      $('eye-bit-note').textContent = `${b.bits} bits simulated; colour shows how many samples fall in each phase and voltage bin.`;
+      const peak = Math.max(2, ...b.histogram.flat());
+      // PAM4 keeps the phase grid in each of its eyes; the histogram covers all levels.
+      heatmap($('eye-bit-map'), {xs: b.phase_ui ?? b.eyes[0].phase_ui, ys: centers, value: (i, j) => b.histogram[i][j], xLabel: 'Phase · UI', yLabel: 'Voltage · mV',
+        color: c => { if (!(c > 0)) return null; const t = Math.log(c) / Math.log(peak); return [Math.round(40 + 190 * t), Math.round(140 + 60 * (1 - t)), Math.round(220 - 170 * t)]; }});
+      $('eye-bit-note').textContent = `${b.bits ?? b.symbols} ${b.symbols ? 'symbols' : 'bits'} simulated; colour shows how many samples fall in each phase and voltage bin.`;
     }
-    $('eye-bit-map').closest('svg').previousElementSibling.hidden = !b; $('eye-bit-map').hidden = !b; $('eye-bit-note').hidden = !b;
     const s = r.statistical_eye;
-    for (const id of ['eye-ber-map', 'eye-legend', 'eye-bathtub-t', 'eye-bathtub-v', 'eye-bathtub-note']) $(id).hidden = !s;
-    $('eye-ber-map').previousElementSibling.hidden = !s; $('eye-bathtub-t').previousElementSibling.hidden = !s;
-    if (s) {
-      const logs = s.ber.map(row => row.map(logBer)), volts = s.voltage_v.map(v => v * 1e3);
-      heatmap($('eye-ber-map'), {xs: s.phase_ui, ys: volts, value: (i, j) => logs[i][j], color: berColor, xLabel: 'Phase · UI', yLabel: 'Voltage · mV',
-        overlay: contourSegments(logs, s.phase_ui, volts, Math.log10(s.target_ber))});
-      $('eye-legend').textContent = `Colour bands from dark to light: BER of at least 1e-3, 1e-6, 1e-9, 1e-12 and 1e-15; blank below 1e-15. The outline is the target BER ${s.target_ber}. BER 0 is drawn at 1e${LOG_FLOOR}.`;
-      const tubs = bathtubs(s);
-      plot($('eye-bathtub-t'), [{name: `BER at ${(tubs.timing.voltage_v * 1e3).toPrecision(3)} mV`, x: tubs.timing.x, y: tubs.timing.ber.map(logBer)}], {yLabel: 'log10 BER', xLabel: 'Phase · UI', xScale: 1});
-      plot($('eye-bathtub-v'), [{name: `BER at phase ${tubs.voltage.phase_ui.toPrecision(3)} UI`, x: tubs.voltage.x.map(v => v * 1e3), y: tubs.voltage.ber.map(logBer)}], {yLabel: 'log10 BER', xLabel: 'Voltage · mV', xScale: 1});
-      $('eye-bathtub-note').textContent = 'Bathtubs are a row and a column of the engine BER map: against phase at the voltage nearest 0 V, and against voltage at the best phase.';
-    }
+    for (const id of ['eye-stat-heading', 'eye-ber-map', 'eye-legend', 'eye-tub-heading', 'eye-bathtub-t', 'eye-bathtub-v', 'eye-bathtub-note']) $(id).hidden = !s;
+    $('eye-which-field').hidden = !s?.eyes;
+    drawStatistical();
     const d = r.diagnostics;
     const keys = ['passivity_max_sigma', 'reciprocity_max', 'dc_value', 'dc_method', 'fitted_delay_s', 'data_band_hz', 'nyquist_hz', 'band_edge_fraction',
       'precursor_energy_fraction', 'precursor_area_fraction', 'window_tail_energy_fraction', 'terminal_condition_max', 'max_abs_scd21', 'max_abs_sdc21'];
@@ -354,6 +429,7 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
   }
 
   $('eye-source').addEventListener('change', selectSource);
+  $('eye-which').addEventListener('change', drawStatistical);
   for (const el of root.querySelectorAll('section:first-child input:not([type=file]), section:first-child select'))
     if (el.id !== 'eye-source') el.addEventListener(el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input', () => { stale(); toggles(); });
   $('eye-run').addEventListener('click', () => task('Calculating the eye in the engine…', async () => {

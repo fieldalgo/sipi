@@ -105,10 +105,29 @@ try {
   assert.deepEqual(metrics.map(r => r[0]), ['Peak distortion', 'Bit eye', 'Statistical eye at BER 1e-12']);
   for (const row of metrics) { assert.ok(Number(row[1]) > 0 && Number(row[2]) > 0, row.join(' ')); assert.match(row[4], /^-?[\d.]+(e-?\d+)?, -?[\d.]+(e-?\d+)?$/, 'two DFE weights'); }
   assert.ok(await cdp.evaluate(`document.querySelectorAll('#eye-pulse polyline').length >= 1`));
-  assert.ok(await cdp.evaluate(`document.querySelectorAll('#eye-bit-map .eye-cells rect').length > 100`), 'bit-eye histogram cells');
+  assert.ok(await cdp.evaluate(`Number(document.querySelector('#eye-bit-map image.eye-cells').dataset.cells) > 100 && document.querySelector('#eye-bit-map image').getAttribute('href').startsWith('data:image/png')`), 'bit-eye histogram cells on a canvas');
+  assert.ok(await cdp.evaluate(`document.querySelectorAll('#eye-pulse .plot-marker').length > 10`), 'cursor markers on the pulse');
+  assert.match(await cdp.evaluate(`[...document.querySelectorAll('#eye-bathtub-t .plot-legend')].map(t => t.textContent).join(' | ')`), /Target BER 1e-12: width [\d.]+ UI/);
+  assert.equal(await q('#eye-which-field', 'el.hidden'), true, 'NRZ has one statistical eye');
+  const guidance = await cdp.evaluate(`[...document.querySelectorAll('#eye-warnings .eye-guidance')].map(p => p.textContent)`);
+  assert.ok(guidance.length >= 1 && guidance.every(g => /^(Band edge|Causality|Window length|Passivity|Engine warning): /.test(g)), 'a guidance line per warning: ' + guidance);
   assert.ok(await cdp.evaluate(`document.querySelectorAll('#eye-ber-map .eye-contour').length > 4`), 'target BER outline');
   assert.ok(await cdp.evaluate(`document.querySelectorAll('#eye-bathtub-t polyline').length >= 1 && document.querySelectorAll('#eye-bathtub-v polyline').length >= 1`));
   assert.ok(await cdp.evaluate(`document.querySelectorAll('#eye-diag tr').length >= 10`), 'engine diagnostics');
+
+  // 2b. PAM4: three eyes, each with its own statistical map and bathtubs.
+  await set('#eye-modulation', 'pam4', 'change');
+  await click('#eye-run'); await settled(/Eye calculated/, 'pam4');
+  assert.deepEqual(await cdp.evaluate(`[...document.querySelectorAll('#eye-metrics th')].map(c => c.textContent)`),
+    ['Peak distortion · lower', 'Peak distortion · middle', 'Peak distortion · upper', 'Bit eye · lower', 'Bit eye · middle', 'Bit eye · upper',
+     'Statistical eye at BER 1e-12 · lower', 'Statistical eye at BER 1e-12 · middle', 'Statistical eye at BER 1e-12 · upper']);
+  assert.equal(await q('#eye-which-field', 'el.hidden'), false);
+  const middle = await cdp.evaluate(`document.querySelector('#eye-bathtub-t .plot-legend').textContent`);
+  await set('#eye-which', '2', 'change');
+  const upper = await cdp.evaluate(`document.querySelector('#eye-bathtub-t .plot-legend').textContent`);
+  assert.notEqual(upper, middle, 'the upper eye is read at its own threshold');
+  await set('#eye-modulation', 'nrz', 'change');
+  await click('#eye-run'); await settled(/Eye calculated/, 'back to nrz');
 
   // 3. Editing marks the result out of date; a new calculation clears it.
   await set('#eye-swing', '0.6');
@@ -162,12 +181,13 @@ try {
 
   // 7. The result in Korean: interface text translated; numbers and engine warnings unchanged.
   const englishMetrics = await cdp.evaluate(`[...document.querySelectorAll('#eye-metrics td')].map(c => c.textContent)`);
-  const warnings = await cdp.evaluate(`[...document.querySelectorAll('#eye-warnings p')].map(p => p.textContent)`);
+  const warnings = await cdp.evaluate(`[...document.querySelectorAll('#eye-warnings p:not(.eye-guidance)')].map(p => p.textContent)`);
   await click('#lang-toggle'); await pause(200);
-  assert.match(await text('eye-title'), /NRZ 아이 분석/);
+  assert.match(await text('eye-title'), /NRZ·PAM4 아이 분석/);
+  assert.ok((await cdp.evaluate(`[...document.querySelectorAll('#eye-warnings .eye-guidance')].map(p => p.textContent)`)).every(g => /안내: |엔진 경고: /.test(g)), 'Korean guidance next to the original');
   assert.deepEqual(await cdp.evaluate(`[...document.querySelectorAll('#eye-metrics th')].map(c => c.textContent)`), ['최대 왜곡(PDA)', '비트 아이', 'BER 1e-12에서 통계 아이']);
   assert.deepEqual(await cdp.evaluate(`[...document.querySelectorAll('#eye-metrics td')].map(c => c.textContent)`), englishMetrics);
-  assert.deepEqual(await cdp.evaluate(`[...document.querySelectorAll('#eye-warnings p')].map(p => p.textContent)`), warnings, 'engine warnings in their own words');
+  assert.deepEqual(await cdp.evaluate(`[...document.querySelectorAll('#eye-warnings p:not(.eye-guidance)')].map(p => p.textContent)`), warnings, 'engine warnings in their own words');
   const leftovers = await cdp.evaluate(`(() => { const out = []; const w = document.createTreeWalker(document.querySelector('#routes > section[data-route=eye]'), NodeFilter.SHOW_TEXT);
     for (let n = w.nextNode(); n; n = w.nextNode()) { const el = n.parentElement; if (!el.getClientRects().length || el.closest('#eye-warnings p, #eye-notes, #eye-diag, #eye-link th, option')) continue;
       const words = (n.data.replace(/[-+]?\\d[\\d.]*e[-+]?\\d+/gi, ' ').match(/[A-Za-z]{3,}/g) ?? []).filter(x => !/^(?:PRBS|NRZ|FFE|CTLE|DFE|BER|ISI|GHz|log|sipi|eye|PDA|EMF|mV|UI|ns|ps|SJ|RJ|DJ)$/i.test(x));
@@ -175,10 +195,13 @@ try {
   assert.deepEqual(leftovers, [], 'no English interface text in Korean');
   await click('#lang-toggle'); await pause(200);
 
-  // 8. Phone: the eye is saved for a computer instead of running; no overflow at 390 px.
+  // 8. Phone: a light eye runs; a large one is saved for a computer; no overflow at 390 px.
   await cdp.call('Emulation.setDeviceMetricsOverride', {width: 390, height: 844, deviceScaleFactor: 1, mobile: true});
   await cdp.call('Emulation.setTouchEmulationEnabled', {enabled: true, maxTouchPoints: 5});
   await open();
+  await click('#eye-run'); await settled(/Eye calculated/, 'light eye on a phone');
+  assert.equal(await q('#handoff', 'el.hidden'), true);
+  await set('#eye-prbs-order', '15');
   await click('#eye-run');
   await until(() => q('#handoff', '!el.hidden'), 'hand-off', 20000);
   assert.match(await text('eye-status'), /limited to a computer/);

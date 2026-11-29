@@ -34,3 +34,5 @@
 .eye h2{margin:20px 0 4px;font-size:18px}.eye h3{margin:18px 0 4px;font-size:16px}.eye-frame{fill:#fbfcfd;stroke:#c7d3d8}.eye-contour{stroke:#0e5c8a;stroke-width:1.6}.eye-map{max-height:360px}
 .eye-warnings{margin:12px 0;padding:10px 14px;border-left:4px solid #b7791f;background:#fff7e6;color:#5c3d00;font-size:14px}.eye-warnings p{margin:6px 0 0;overflow-wrap:anywhere}
 .field-off{opacity:.5}.eye-link input{width:100%}.eye .table-scroll table{min-width:520px}#eye-diag th{font-family:ui-monospace,monospace;font-size:12px;font-weight:500}
+.eye [hidden]{display:none!important}.eye-guidance{font-weight:600}.eye-warnings p.eye-guidance{margin-top:2px}
+.eye-cells{image-rendering:pixelated;image-rendering:crisp-edges}

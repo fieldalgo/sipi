@@ -100,3 +100,20 @@ def test_the_time_budget_stops_a_run_as_eye_cancelled():
 def test_the_engine_refuses_inconsistent_eye_inputs_before_any_calculation(change, message):
     with pytest.raises(ValueError, match=message):
         execute(dict(action='eye-document', document=document(**change)))
+
+
+def test_pam4_has_three_eyes_and_the_same_receipt_as_the_cli(tmp_path):
+    doc = document()
+    doc['signal'] = dict(doc['signal'], modulation='pam4', pam4=dict(inner_level=1/3))
+    text, reply = run(doc)
+    result = reply['receipt']['execution']['result']
+    assert reply['receipt']['execution']['status'] == 'complete'
+    assert len(result['bit_eye']['eyes']) == 3 and len(result['peak_distortion']['eyes']) == 3
+    stat = result['statistical_eye']
+    assert len(stat['eyes']) == 3 and np.shape(stat['ber']) == (3, 32, 128) and len(stat['levels_v']) == 4
+    source, out = tmp_path / 'pam4.json', tmp_path / 'r.json'
+    source.write_text(text, encoding='utf-8')
+    assert cli.main(['run', str(source), '--output', str(out)]) == 0
+    assert out.read_text(encoding='utf-8') == reply['receipt_text']
+    # NRZ documents carry no pam4 block.
+    assert 'pam4' not in json.loads(run(document())[0])['signal']
