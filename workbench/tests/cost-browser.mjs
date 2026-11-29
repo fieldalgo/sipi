@@ -75,8 +75,8 @@ try {
   await click('#design');
   await until(() => q('#failure-advice', '!el.hidden'), 'guided advice', 600000);
   const guided = await q('#failure-advice', 'el.textContent');
-  // The guided pair (coupled microstrip) searches to the full tolerance: a reference value only.
-  assert.match(guided, /^Refinement shift 0\.210 Ω at [\d.]+ mm \(refined minus search mesh\); search residual 0\.030 Ω\. This template searches to the full tolerance, so no tolerance guarantees the refined check; for reference, residual \+ shift ≈ 0\.24 Ω would have accepted this width\. The shift can differ at another width\. The tolerance setting is not changed here\.$/, guided);
+  // A new search stops at half the tolerance: twice the shift guarantees the refined check.
+  assert.match(guided, /^Refinement shift 0\.210 Ω at [\d.]+ mm \(refined minus search mesh\); search residual 0\.030 Ω\. The search stops at half the tolerance, so a tolerance of at least 2 × shift ≈ 0\.42 Ω guarantees the refined check at this shift\. The shift can differ at another width\. The tolerance setting is not changed here\.$/, guided);
   assert.match(await q('#design-status', 'el.textContent'), /refined mesh misses target/);
   assert.equal(await q('#tolerance', 'el.value'), '0.01', 'the tolerance setting is not changed');
   await idle();
@@ -95,14 +95,14 @@ try {
   await click('#cat-search-run');
   await until(() => q('#cat-search-advice', '!el.hidden'), 'catalog advice', 600000);
   assert.match(await q('#cat-search-summary', 'el.textContent'), /^Not found: refined mesh misses target/);
-  assert.match(await q('#cat-search-advice', 'el.textContent'), /^Refinement shift 0\.210 Ω .*for reference, residual \+ shift ≈ 0\.24 Ω would have accepted this width\./);
+  assert.match(await q('#cat-search-advice', 'el.textContent'), /^Refinement shift 0\.210 Ω .*a tolerance of at least 2 × shift ≈ 0\.42 Ω guarantees the refined check at this shift\./);
 
   // 4. Korean: the advice and the engine message (as written, with a note) read in Korean.
   await cdp.evaluate(`document.getElementById('lang-toggle').click()`); await pause(300);
   assert.equal(await cdp.evaluate('document.documentElement.lang'), 'ko');
   const korean = await q('#cat-search-advice', 'el.textContent');
   assert.match(korean, /세분/, korean);
-  assert.match(korean, /0\.24 Ω/, korean);
+  assert.match(korean, /0\.42 Ω/, korean);
   assert.doesNotMatch(korean, /Refinement shift/, korean);
   await cdp.evaluate(`document.getElementById('lang-toggle').click()`); await pause(300);
   await idle();
