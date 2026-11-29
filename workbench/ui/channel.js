@@ -296,7 +296,8 @@ export function mountChannel(root, {transport: session, crossSection, onNetworks
       const roughness = $('ch-rough').value === 'hammerstad' ? {kind: 'hammerstad', rms_m: Number($('ch-rms').value) * 1e-6} : {kind: 'smooth'};
       const doc = lineDocument(section.document, {frequency_hz, length_m: Number($('ch-length').value) * 1e-3, reference_ohms: Number($('ch-zref').value),
         conductivity: Number($('ch-sigma').value) * 1e6, roughness, ground_thickness: Number($('ch-ground').value) * 1e-3});
-      const reply = await transport.run({action: 'saved-analyze', text: JSON.stringify(doc)});
+      const reply = await transport.run({action: 'saved-analyze', text: JSON.stringify(doc),
+        ...(section.template ? {_cost: {template: section.template, operation: 'lossy', frequencies: frequency_hz.length}} : {})});
       if (!current()) return;
       const result = reply.execution?.result;
       if (reply.execution?.status !== 'complete' || !result?.network) throw new Error(reply.execution?.error?.message ?? 'The engine returned no line network.');
