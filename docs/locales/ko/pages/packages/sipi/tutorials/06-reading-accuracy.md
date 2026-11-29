@@ -2,7 +2,8 @@
 
 [English](../../../../../../packages/sipi/tutorials/06-reading-accuracy.md)
 
-[안내서](README.md) · 이전: [5. 저장 입력과 영수증](05-saved-inputs-and-receipts.md)
+[안내서](README.md) · 이전: [5. 저장 입력과 영수증](05-saved-inputs-and-receipts.md) ·
+다음: [7. 선로 S 파라미터](07-line-s-parameters.md)
 
 전계 해석기의 답이 참값과 다른 이유 가운데 확인할 수 있는 것은 세 가지입니다. 메시, 단면을
 둘러싼 상자의 크기, 재료와 금속의 모델입니다. SIPI는 이것들을 자동 설정 뒤에 숨기지 않습니다.
