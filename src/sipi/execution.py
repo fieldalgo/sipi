@@ -119,6 +119,8 @@ from .corner_fem_study import CornerFEMShapeLineQuantityStudyDocument
 from .line_study import LineQuantityStudyDocument
 from .line_yield import LineQuantityYieldDocument
 from .periodic_document import PeriodicNetworkDocument
+from .eye_document import EyeDocument
+from .eye_diagram import EyeCancelled
 from .periodic_circuit import PeriodicCircuitDocument
 from .norton_circuit import NortonCircuitDocument
 from .mixed_circuit import MixedCircuitDocument
@@ -323,6 +325,7 @@ _REGISTRY = {
     'sipi.line-quantity-yield/2': LineQuantityYieldDocument,
     'sipi.line-quantity-yield/3': LineQuantityYieldDocument,
     'sipi.periodic-network/1': PeriodicNetworkDocument,
+    'sipi.eye/1': EyeDocument,
     'sipi.periodic-circuit/1': PeriodicCircuitDocument,
     'sipi.norton-circuit/1': NortonCircuitDocument,
     'sipi.mixed-circuit/1': MixedCircuitDocument,
@@ -705,6 +708,11 @@ def execute_saved(text, *, max_input_bytes=262144, max_evaluations=128, diagnost
         if len(data['frequency_hz']) > budget:
             raise ValueError('saved fit frequency count exceeds max_evaluations before fitting')
         out['result'] = doc.analyze().to_dict()
+    elif isinstance(doc, EyeDocument):
+        try:
+            out['result'] = doc.analyze(max_evaluations=budget).to_dict()
+        except EyeCancelled as exc:
+            out.update(status='failed', error=dict(type=type(exc).__name__, message=str(exc)))
     elif isinstance(doc, PeriodicNetworkDocument):
         out['result'] = _periodic(doc.analyze(max_evaluations=budget))
     elif isinstance(doc, PeriodicCircuitDocument):

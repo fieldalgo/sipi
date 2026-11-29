@@ -6,6 +6,8 @@
 
 [Saved JSON and common execution](periodic_document.md) preserve explicit port inputs and budgets.
 
+[Eye analysis time-domain engine](eye_engine.md) (experimental) adds terminated transfer functions, resampling and pulse responses.
+
 `periodic_response(network, incident)` applies a `LineNetwork` to one period
 of real incident power waves. `periodic_impulse(network)` gives the matching
 discrete circular-convolution weights. Existing RLGC, circuit and measured

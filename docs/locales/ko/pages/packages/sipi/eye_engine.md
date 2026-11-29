@@ -1,0 +1,153 @@
+# 아이 해석 시간 영역 엔진 (실험)
+
+[English](../../../../../packages/sipi/eye_engine.md)
+
+`sipi.eye_engine`은 표본 네트워크를 균일 시간 격자의 펄스 응답으로 바꾸며,
+아이 해석의 첫 단계입니다. **실험** API입니다. 저장 아이 문서 스키마를 정하기
+전에 이름이 바뀔 수 있고, `sipi` 이름공간에서 내보내지 않습니다. 비트 아이·통계
+아이·등화·지터는 아직 없으며, 인과성·수동성은 보고만 하고 보정하지 않습니다.
+
+## 종단 전달 함수
+
+`terminated_transfer(network, drive=..., observe=..., terminations=...)`는
+단일 종단 `LineNetwork`(도체 N개에 포트 2N개)를 받아 **모든** 단자를 각자의
+유한 수동 임피던스[ohm]로 종단합니다(기본값: 포트 기준 임피던스). 그 임피던스는
+해당 포트 테브난 소스의 직렬 임피던스이기도 합니다. `drive`는 실수 기전력
+가중치, `observe`는 단자 전압의 실수 가중치이며 포트 이름으로 지정합니다.
+빠진 포트의 가중치는 0입니다. 결과 `transfer[f]`는 기전력 1 V당 관측 전압(V/V)입니다.
+
+| 신호 | `drive` | `observe` |
+|---|---|---|
+| 차동 통과 | `{near:p: 0.5, near:n: -0.5}` | `{far:p: 1, far:n: -1}` |
+| 차동→공통 | `{near:p: 0.5, near:n: -0.5}` | `{far:p: 0.5, far:n: 0.5}` |
+| 근단 누화(NEXT) | `{near:p: 1}` | `{near:n: 1}` |
+| 원단 누화(FEXT) | `{near:p: 1}` | `{far:n: 1}` |
+
+단자 회로는 기존 `terminate_network`(조건수 한도 1e12, 잔차 한도 1e-10)로 직접
+풀기 때문에 모드 변환과 혼합 모드 기준과 다른 종단이 모두 반영됩니다. Sdd21만으로
+차동 답을 얻으려면 모든 선을 모드 기준(50 ohm 포트이면 차동 100 ohm, 공통
+25 ohm)으로 종단해야 합니다. 그때는 모드 변환이 있어도 `transfer = Sdd21/2`이고,
+비대칭 종단에서는 그렇지 않습니다. `network_input(data)`는 저장된
+`sipi.circuit/1` 네트워크 객체 하나(RLGC·Touchstone·집중 소자·선로 추출 등
+회로 문서의 kind)를 읽어 `LineNetwork`를 돌려줍니다. 선로 추출 객체는 읽을 때
+메시하고 전계를 풉니다.
+
+## 시간 격자, 재표본, 대역 제한
+
+`TimeGrid(unit_interval, samples_per_ui, window_ui, pre_ui=4)`의 표본 수는
+`count = window_ui*samples_per_ui`, 간격은 `dt = unit_interval/samples_per_ui`
+[s], 주기는 `window_ui*unit_interval`입니다. `time`은
+`-pre_ui*unit_interval`에서 시작하므로 일찍 도착한 에너지가 끝으로 감기지 않고
+보입니다. `frequency`는 실수 FFT 격자[Hz], `nyquist`는 그 최고 주파수
+`samples_per_ui/(2*unit_interval)`입니다.
+`TimeGrid.from_bit_rate(bit_rate, samples_per_ui, window_ui)`는
+`unit_interval = 1/bit_rate`(UI당 1비트)로 정합니다.
+
+`resample_transfer(frequency, transfer, grid, dc=..., band_taper=0.1)`는
+
+1. 최대 크기의 1e-6을 넘는 표본에 선형 위상(지연)을 맞추고 제거합니다. 이웃
+   표본 사이 남은 위상이 반 바퀴보다 작아야 위상을 펼칠 수 있습니다.
+2. `dc='given'`은 0 Hz 표본이 있어야 하며 그 실수부를 씁니다(허수부가 0이
+   아니면 버리고 메모에 남깁니다). `dc='extrapolate'`는 0 Hz가 없는 데이터에서
+   처음 두 표본의 크기를 선형으로 연장하고 첫 표본 실수부의 부호를 씁니다.
+   값은 메모에 남깁니다.
+3. 실수부·허수부를 선형 보간하고, 데이터 대역 위쪽 `band_taper` 비율에 raised-cosine
+   창을 곱하고, 데이터 대역 위는 0으로 두고 지연을 되돌립니다. 대역 밖 데이터를
+   만들어 내지 않으며, 격자 Nyquist 주파수가 데이터보다 높거나 낮을 때와 창이
+   1/(데이터 간격)보다 짧아 느린 꼬리가 감길 수 있을 때 메모가 알려 줍니다.
+
+결과에는 `transfer`, `fitted_delay`[s], `data_band`·`nyquist`[Hz], `dc_value`,
+`dc_method`, `notes`가 있습니다.
+
+`gaussian_limit(frequency, t20_80, delay=None)`은 DC 이득 1인 가우스 필터로,
+계단 응답의 20-80 % 상승 시간이 `t20_80`[s]입니다:
+`sigma = t20_80/1.6832`. 기본 지연 `5*sigma`에서는 임펄스의
+`Phi(-5) = 2.9e-7`만 자기 지연보다 앞서므로 실질적으로 인과적이지만 정확히
+인과적이지는 않습니다.
+
+## 펄스 응답
+
+`pulse_response(grid, spectrum)`은 1 UI 사각 기전력에 대한 연속 응답의
+표본입니다. 사각파 스펙트럼 `T*sinc(f*T)*exp(-j*pi*f*T)`를 해석적으로 곱하므로,
+곱이 격자 Nyquist 아래로 대역 제한되고 응답이 창 안에 들어가면 표본이
+정확합니다. `impulse_response(grid, spectrum)`은 이산 원형 임펄스 가중치이며
+합이 DC 전달값입니다. `count`가 짝수이면 실수 역변환이 Nyquist 칸의 허수부를
+버리므로, 그 칸이 무시할 만하도록 대역 제한하십시오.
+
+```python
+import numpy as np
+from sipi import rlgc_network
+from sipi.eye_engine import (TimeGrid, terminated_transfer, resample_transfer,
+                             gaussian_limit, pulse_response, causality_report,
+                             impulse_response)
+
+grid = TimeGrid(unit_interval=100e-12, samples_per_ui=16, window_ui=64)
+data_f = np.arange(1, 5001)*20e6           # 20 MHz .. 100 GHz, no DC sample
+line = rlgc_network(data_f, R=[[5.]], L=[[250e-9]], G=[[1e-3]], C=[[100e-12]],
+                    length=0.1, z_ref=50.)
+h = terminated_transfer(line, drive={'near:1': 1.}, observe={'far:1': 1.},
+                        terminations={'near:1': 40., 'far:1': 60.})
+resampled = resample_transfer(h.frequency, h.transfer, grid, dc='extrapolate')
+spectrum = resampled.transfer*gaussian_limit(grid.frequency, 30e-12).spectrum
+pulse = pulse_response(grid, spectrum)      # V per V, on pulse.time [s]
+report = causality_report(impulse_response(grid, spectrum))
+assert report.warnings == ()
+```
+
+## 진단
+
+`network_diagnostics(network)`는 주파수마다 S의 최대 특이값(`sigma_max`; 수동
+전력파 네트워크는 `sigma_max <= 1`)과 `max |S - S^T|`(실수 기준 임피던스의 상반
+네트워크에서 0)를 보고합니다. `passive(tolerance=1e-9)`는 가장 큰 `sigma_max`를
+`1+tolerance`와 비교합니다. `passivity_max_sigma`·`reciprocity_max`는 최댓값이고,
+`warnings`는 수동이 아닌 표본 네트워크를 보고합니다. `mode_conversion(network)`은
+4포트 쌍의 혼합 모드 기준 Scd21·Sdc21(`max_abs_scd21`, `max_abs_sdc21`)을 주며,
+다른 종단에서의 실제 변환은 `terminated_transfer`로 구합니다.
+
+`causality_report(response)`는 t < 0의 에너지·면적 비율과 창 마지막 1/16의
+에너지 비율을 주고 다음 경고를 냅니다.
+
+- precursor 면적 비율이 `PRECURSOR_AREA_WARNING = 1e-4`를 넘으면 비인과 모델을
+  경고합니다. 일정 정전 용량에서 주파수와 무관한 손실 탄젠트, 내부 인덕턴스를
+  맞추지 않은 sqrt(f) 저항이 흔한 예입니다. 짧은 창에 감긴 꼬리, 지연을 제거한
+  데이터, 너무 짧은 `pre_ui`도 원인이 될 수 있습니다.
+- 창 꼬리 에너지 비율이 `WINDOW_TAIL_WARNING = 1e-8`을 넘으면 응답이 감길 수
+  있다고 경고합니다. `window_ui`를 적어도 1/(데이터 간격)까지 늘리십시오.
+
+0.1 m, 50 ohm 선로를 30 ps 가우스와 UI당 16 표본으로 격자 위에서 계산한
+precursor 면적 비율 측정값: 일정 RLGC 3.4e-16, 일정 tan(delta) = 0.02 1.1e-3,
+R = 1e-3*sqrt(f) ohm/m 1.8e-3, 둘 다 2.9e-3. 거친 데이터를 재표본하면 인과 모델의
+비율도 커집니다. 위 예(일정 RLGC, 40/60 ohm 종단, 0.1 m)는 50·20·10 MHz 데이터에서
+6.3e-5, 9.8e-6, 2.6e-6입니다. 10 MHz..50 GHz 데이터를 재표본한 0.3 m 선로(UI당
+32 표본, 1024 UI 창)에서 인과 모델(내부 인덕턴스를 맞춘 sqrt(f) R, Debye 유전체)은
+5.4e-6, 일정 tan(delta) = 0.02는 2.1e-3입니다. 128 UI 창은 인과 모델의 느린 꼬리를
+감아 precursor 면적 2.6e-4, 꼬리 에너지 1.1e-7이 되어 두 경고가 함께 나옵니다.
+임계값은 이 사례들을 가르는 값이며 인과성의 증명이 아닙니다. 임계값을 1e-3으로
+하면 0.1 m 선로의 일정 tan(delta)만 있는 경우(1.1e-3)가 겨우 10 % 위라서 1e-4를 씁니다.
+
+## 검증
+
+`tests/sipi/test_eye_engine.py`는 닫힌 답과 독립 계산으로 비교합니다. 허용오차는
+이 구현에서 잰 오차에 약 10배 여유를 두어 정했습니다.
+
+| 확인 | 기준 | 측정 | 한도 |
+|---|---|---|---|
+| 무손실 정합 선로 펄스 | 지연된 가우스 필터 사각파 | 1.0e-15 | 1e-14 |
+| 25/150 ohm 부정합 선로, 격자 위 | 반사 급수 | 5.9e-14 | 1e-12 |
+| 같은 경우, DC 없는 1 MHz 데이터 재표본 | 반사 급수; 간격에 2차 수렴 | 9.6e-7 | 2e-6 |
+| 손실 선로, 외삽 DC 대 주어진 DC(2 MHz 데이터) | DC 포함 같은 데이터 | 3.2e-8 | 1e-7 |
+| RC(100 ohm 양단 사이 병렬 C) | 가우스 필터 RC 닫힌 답(erfc) | 2.2e-16 | 1e-14 |
+| RC 50 % 펄스 폭, UI당 64 표본 | 세밀 격자 닫힌 답 | 5e-7 UI | 5e-6 UI |
+| 임펄스 대 `periodic_impulse`·`periodic_response` | 기존 주기 변환, 홀수 격자 | 4.9e-17 | 1e-15 |
+| 차동·모드 변환·NEXT·FEXT | 독립 임피던스 행렬 풀이 | 상대 한도 1e-12 | |
+| 프로토타입 무손실 0.1 m, 50/50·30/80 ohm, UI당 32 표본 | 반사 급수 | 7.5e-16, 1.2e-15 | 1e-14 |
+| 프로토타입 DC 없는 10 MHz..50 GHz 데이터, 10 % 대역 테이퍼 | 지연된 가우스 사각파 | 4.70e-9 | (1e-9, 1e-8) |
+| 대역 제한 없는 RC 펄스, UI당 16..128 표본 | 정확한 RC 펄스, t >= 0 | 1.58e-2 .. 1.98e-3, 비 2 | 비 2 +- 0.05 |
+| 프로토타입 0.3 m 인과 / tan(delta) / 짧은 창 | precursor 면적 | 5.4e-6 / 2.1e-3 / 2.6e-4 | 경고 구간 |
+
+독립 프로토타입은 프로토타입 사례에서 6.7e-16, 2.8e-8, 4.7e-9, 1.6e-2..2.0e-3,
+5.3e-6, 2.1e-3, 주기 변환 일치에서 5.6e-16을 측정했습니다. 런타임에 제3자 라이브러리를
+쓰지 않습니다. 이 확인은 변환과 단자 풀이를 검증할 뿐, 특정 S 파라미터 파일이나
+추출 선로 모델의 정확도는 말하지 않습니다.
+
+[저장 아이 해석](eye_document.md) · [비트 아이와 통계 아이](eye_diagram.md) · [주기 응답](periodic.md) · [종단](termination.md) · [네트워크](network.md)

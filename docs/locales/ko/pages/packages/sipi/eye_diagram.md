@@ -1,0 +1,135 @@
+# 비트 아이와 통계 아이 (실험)
+
+[English](../../../../../packages/sipi/eye_diagram.md)
+
+`sipi.eye_diagram`은 [시간 영역 엔진](eye_engine.md)의 펄스 응답으로 NRZ 아이를
+만듭니다. 블록 처리 비트 아이, 피크 왜곡 해석, 잡음·타이밍 지터를 넣은 통계
+아이, 송신 FFE, CTLE 전달 함수, 이상적 DFE, 동기 누화를 제공합니다. **실험** API로
+`sipi`에서 내보내지 않으며, 저장 문서 `sipi.eye/1`·결과 객체·명령줄은 다음
+단계입니다.
+
+## 규약
+
+- 기호는 소스 기전력 `+amplitude`·`-amplitude` V(비트 1·0)에 `pulse_response`의 V/V 펄스
+  응답을 곱합니다. 높이는 관측 단자 전압[V], 폭과 위상은 UI입니다.
+- 위상은 2 UI이며 주 커서(펄스의 최대 표본, 양수여야 함) 둘레
+  `-samples_per_ui .. samples_per_ui-1` 표본입니다. 창은 그 주 커서를 가진 비트에
+  속합니다.
+- `cursors(pulse)`는 `values[phase, j]`, 즉 지연 `j` 비트의 펄스 값(`j > 0`은
+  post 커서)을 줍니다. 펄스 창의 모든 지연을 `MAX_POST_CURSORS = 1000`까지 쓰며,
+  더 긴 창은 `post_cursors=`로 자릅니다.
+- 패턴은 주기적으로 반복되므로 한 주기의 모든 비트가 정상 상태 ISI를 봅니다.
+  `prbs(order, bits=None)`는 ITU-T O.150 수열(차수 7, 9, 11, 15, 20, 23, 31,
+  초기값 모두 1)입니다.
+
+## 비트 아이와 피크 왜곡
+
+`bit_eye(pulse, bits, ...)`는 패턴의 모든 비트를
+`y_k(phase) = sum_j a_(k-j) c_j(phase)`(+공격자 항)로 `block_bits`(기본 4096)
+단위 블록에서 계산하므로 메모리가 패턴 길이가 아니라 블록에 비례합니다. 위상별
+높이 `min(v | 비트 1) - max(v | 비트 0)`, 최적 위상·높이·폭(0 교차 선형 보간),
+`voltage_edges` 사이 히스토그램 `histogram[phase, bin]`(최대 1024칸, 범위는 피크
+왜곡 한계라 잘리는 표본 없음)을 돌려줍니다.
+
+`peak_distortion(pulse, ...)`은 모든 기호열의 최악 경우
+`2*(amplitude*c0 - sum |다른 항|)`(위상별), 곧 잡음 없는 BER-0 아이입니다. 패턴이
+각 최악 조합을 포함하면 비트 아이와 같습니다.
+
+## 통계 아이
+
+`statistical_eye(pulse, noise_sigma=..., rj=..., dj=..., sj=..., target_ber=1e-12)`는
+기호를 독립·등확률로 봅니다. 위상마다 ISI와 공격자 분포를 `voltage_bins` 문턱
+격자보다 `isi_oversample`(기본 16)배 촘촘한 전압 격자에서 두 점 분포의 합성곱으로
+만들고, 각 항은 가장 가까운 격자점으로 반올림합니다. 각 항을 이웃 격자점에 선형으로
+나누면 확률이 번져 아이를 비관적으로 닫으므로(독립 프로토타입에서 RC 아이 폭이
+0.97에서 0.03 UI로 줄어듦) 제공하지 않습니다. 그다음
+
+```
+BER(v) = 1/2 P(a c0 + X + N < v) + 1/2 P(-a c0 + X + N > v)
+```
+
+이고 `N`은 rms `noise_sigma`[V]인 가우스 잡음입니다(0이면 잡음 없는 계단).
+샘플링 클록 지터는 BER을 위상 이동에 대해 평균합니다: 가우스 `rj`(rms UI), 이중
+디랙 `dj`(peak-to-peak UI), 정현 `sj`(진폭 UI)를 위상 칸마다 적분하며, 창 밖
+위상은 가장자리 값을 씁니다. `height`는 최적 위상에서 0 V 둘레 BER <= 목표인 연속
+문턱 범위, `width`는 BER(0 V) <= 목표인 연속 위상 범위이며 분해능은
+1/samples_per_ui입니다.
+
+송신 에지 각각의 지터는 모델링하지 않습니다. 선형화(에지 이동 × 임펄스 응답)는
+독립 프로토타입에서 정확한 에지 이동과 3-16 % 달라 다음 단계로 미룹니다.
+
+## 등화와 누화
+
+- `tx_ffe(pulse, taps, main)`은 `sum_i taps[i]*p(t-(i-main)*UI)`를 돌려줍니다.
+  이동은 펄스 창 안에서 원형이며 탭은 정규화하지 않습니다.
+- `ctle_spectrum(f, dc_gain_db=, fz=, fp1=, fp2=)`는
+  `(g + j f/fz)/((1 + j f/fp1)(1 + j f/fp2))`, `g = 10**(dc_gain_db/20)`인 IEEE
+  802.3 Annex 93A 형태입니다. `pulse_response` 전에 전달 함수에 곱합니다.
+- `dfe_taps=n`은 이상적 DFE로, 위상 0의 post 커서 1..n(`dfe_weights`)에 판정
+  비트를 곱해 창 전체에서 뺍니다.
+- `aggressors=[Aggressor(pulse, bits, offset=0, amplitude=1.)]`는 동기 누화를
+  더합니다. 공격자 펄스는 희생 관측 단자에서의 응답(같은 격자, 예: 공격자 drive로
+  `terminated_transfer`), 비트는 비트 단위로 맞춘 자체 반복 패턴, offset은 정수
+  표본 에지 이동입니다.
+
+## 상한과 예산
+
+`samples_per_ui <= 64`, 비트 `2**20` 이하, post 커서 `MAX_POST_CURSORS = 1000`,
+전압 칸 `MAX_VOLTAGE_BINS = 1024`이며 넘으면 `ValueError`입니다. `max_seconds`
+(기본 30)와 선택 `should_stop()`은 비트 블록과 통계 위상 사이에서 확인하며, 어느
+쪽이든 `EyeCancelled`를 냅니다.
+
+## 예
+
+```python
+import numpy as np
+from sipi import rlgc_network
+from sipi.eye_engine import (TimeGrid, terminated_transfer, gaussian_limit,
+                             pulse_response)
+from sipi.eye_diagram import (prbs, tx_ffe, ctle_spectrum, bit_eye,
+                              peak_distortion, statistical_eye)
+
+grid = TimeGrid.from_bit_rate(10e9, samples_per_ui=32, window_ui=128)
+f = grid.frequency
+line = rlgc_network(f, R=[[20.]], L=[[250e-9]], G=[[2e-3]], C=[[100e-12]],
+                    length=0.3, z_ref=50.)
+h = terminated_transfer(line, drive={'near:1': 1.}, observe={'far:1': 1.})
+spectrum = h.transfer*gaussian_limit(f, 30e-12).spectrum
+spectrum = spectrum*ctle_spectrum(f, dc_gain_db=-3., fz=2e9, fp1=8e9, fp2=20e9)
+pulse = tx_ffe(pulse_response(grid, spectrum), [1., -0.1], main=0)
+
+eye = bit_eye(pulse, prbs(15), amplitude=0.5, dfe_taps=2)
+worst = peak_distortion(pulse, amplitude=0.5, dfe_taps=2)
+stat = statistical_eye(pulse, amplitude=0.5, dfe_taps=2, noise_sigma=2e-3,
+                       rj=0.01, dj=0.05, target_ber=1e-12)
+print(eye.metrics.height, eye.metrics.width)      # about 0.745 V, 0.70 UI
+print(worst.metrics.height, stat.height, stat.width)  # 0.745 V, 0.63 V, 0.50 UI
+assert worst.metrics.height <= eye.metrics.height
+```
+
+## 검증
+
+`tests/sipi/test_eye_diagram.py`. 한도는 이 구현에서 잰 오차에 여유를 두어
+정했습니다.
+
+| 확인 | 기준 | 측정 | 한도 |
+|---|---|---|---|
+| PRBS 7, 9, 11, 15 | 비트 단위 LFSR, 주기, 균형 | 정확 | 정확 |
+| RC 최악 높이(tau 0.25, 0.4 UI), PDA와 PRBS15 비트 아이 | `2(1-2a)`, `a = exp(-T/tau)` | 1.6e-15 | 1e-12 |
+| RC 아이 폭, tau 0.4 UI | `h0 - sum abs(h_k)`의 근(0.965740) | 7.6e-5(32/UI), 1.8e-5(64/UI) | 2e-4, 5e-5 |
+| 통계 아이 대 2^K 패턴 전수, 잡음 0.05 V | 정확한 열거, BER > 1e-15 | log10 BER 0.0024-0.0034 | 0.01 |
+| ISI 없음, 커서 0.05 V, 잡음 0.01 V | `BER(0) = Q(5)` | 같음 | 상대 1e-12 |
+| 잡음 없는 통계 아이 | 피크 왜곡 | 폭 같음, 높이 2칸 이내 | |
+| 이중 디랙·정현 지터 | 지터 폭만큼 아이 폭 감소 | 정확 | 1e-15 |
+| 지터 커널 | 평균 0, 분산 `rj^2 + 1/(12 spui^2)` | 상대 1.2e-12 | 1e-9 |
+| RC에 FFE `[1, -a]` | 위상 0 post 커서 0, 높이 `2(1-a)` | 4e-18 | 1e-15 |
+| 이상적 DFE 1-3 탭 | `2(1-a-a^(n+1))` | 6.7e-16 | 1e-12 |
+| RC 극점 위 CTLE 영점 | `1/(1+jf/fp)^2`; 펄스는 UI당 표본에 2차 수렴 | 2.5e-16; 64/UI에서 8.8e-5 | 1e-15; 2e-4 |
+| 누화, 희생 펄스의 배수 | `2(1-2a-b)`; 1 UI offset = 1비트 늦춘 패턴 | 1e-12 한도 | |
+| 2^20 비트, UI당 32 표본 | 추적 최대 메모리 | 21 MB, 1.8 s | 64 MB |
+
+독립 프로토타입은 RC 폭 0.9657 대 0.9658 UI, 열거 비교 0.004, 2^20 비트에서
+블록 없이 1.8 GB 대 스트리밍 36 MB를 측정했습니다. 런타임에 제3자 라이브러리를
+쓰지 않습니다.
+
+[저장 아이 해석](eye_document.md) · [시간 영역 엔진](eye_engine.md) · [종단](termination.md)

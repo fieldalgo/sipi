@@ -1,0 +1,145 @@
+# Bit and statistical eyes (experimental)
+
+[한국어](../../locales/ko/pages/packages/sipi/eye_diagram.md)
+
+`sipi.eye_diagram` builds NRZ eyes from a pulse response of the
+[time-domain engine](eye_engine.md): a block-processed bit eye, peak
+distortion analysis, a statistical eye with noise and timing jitter,
+transmitter FFE, a CTLE transfer function, an ideal DFE and synchronous
+crosstalk. It is **experimental** and not exported from `sipi`; the saved
+`sipi.eye/1` document, a result object and command-line use come later.
+
+## Conventions
+
+- Symbols are `+amplitude` and `-amplitude` volts of source EMF (bits 1 and 0) times the pulse
+  response in V per V from `pulse_response`. Heights are in volts at the
+  observed terminals; widths and phases are in UI.
+- Phases cover two UI: `-samples_per_ui .. samples_per_ui-1` samples around
+  the main cursor, the pulse's largest sample, which must be positive. The
+  window belongs to the bit whose main cursor it contains.
+- `cursors(pulse)` gives `values[phase, j]`, the pulse at lag `j` bits
+  (`j > 0` post-cursors). Every lag in the pulse window is used up to
+  `MAX_POST_CURSORS = 1000`; pass `post_cursors=` to truncate a longer window.
+- Patterns repeat periodically: every bit of one period sees steady-state ISI.
+  `prbs(order, bits=None)` gives ITU-T O.150 sequences (orders 7, 9, 11, 15,
+  20, 23, 31; all-ones seed).
+
+## Bit eye and peak distortion
+
+`bit_eye(pulse, bits, ...)` evaluates every bit of the pattern as
+`y_k(phase) = sum_j a_(k-j) c_j(phase)` plus aggressor terms, in blocks of
+`block_bits` (default 4096), so memory grows with the block, not with the
+pattern. It returns per-phase heights `min(v | bit 1) - max(v | bit 0)`, the
+best phase, height and width (zero crossings interpolated linearly), and a
+histogram `histogram[phase, bin]` between `voltage_edges` (at most 1024 bins,
+range set by the peak-distortion bound so no sample is clipped).
+
+`peak_distortion(pulse, ...)` is the worst case over all symbol sequences,
+`2*(amplitude*c0 - sum |other terms|)` per phase: the BER-0 eye without
+noise. A bit eye equals it when the pattern contains each worst combination.
+
+## Statistical eye
+
+`statistical_eye(pulse, noise_sigma=..., rj=..., dj=..., sj=..., target_ber=1e-12)`
+treats symbols as independent and equiprobable. Per phase the ISI and
+aggressor distribution is built by convolving two-point distributions on a
+voltage grid `isi_oversample` (default 16) times finer than the
+`voltage_bins` thresholds, rounding each term to the nearest grid point.
+Splitting each term linearly between neighbouring points would spread
+probability and close eyes pessimistically (in an independent prototype an
+RC eye width fell from 0.97 to 0.03 UI), so it is not offered. Then
+
+```
+BER(v) = 1/2 P(a c0 + X + N < v) + 1/2 P(-a c0 + X + N > v)
+```
+
+with Gaussian noise `N` of rms `noise_sigma` [V] (0 gives the noiseless
+step). Sampling-clock jitter averages BER over phase shifts: Gaussian `rj`
+(rms UI), dual-Dirac `dj` (peak-to-peak UI) and sinusoidal `sj` (amplitude
+UI), integrated over each phase bin; phases beyond the window repeat the edge
+value. `height` is the contiguous threshold range around 0 V with
+BER <= target at the best phase and `width` the contiguous phase range with
+BER(0 V) <= target, resolved to 1/samples_per_ui.
+
+Jitter of individual transmitted edges is not modelled. A linearized version
+(edge shift times the impulse response) differed from exact edge shifts by
+3-16 % in an independent prototype, so it is left for a later stage.
+
+## Equalization and crosstalk
+
+- `tx_ffe(pulse, taps, main)` returns `sum_i taps[i]*p(t-(i-main)*UI)`;
+  shifts are circular in the pulse window and taps are not normalized.
+- `ctle_spectrum(f, dc_gain_db=, fz=, fp1=, fp2=)` is
+  `(g + j f/fz)/((1 + j f/fp1)(1 + j f/fp2))`, `g = 10**(dc_gain_db/20)`, the
+  IEEE 802.3 Annex 93A form; multiply it into the transfer before
+  `pulse_response`.
+- `dfe_taps=n` applies an ideal DFE: the phase-0 post-cursors 1..n
+  (`dfe_weights`) times the decided bits are removed over the whole window.
+- `aggressors=[Aggressor(pulse, bits, offset=0, amplitude=1.)]` adds
+  synchronous crosstalk: the aggressor's pulse at the victim's observation (on
+  the same grid, for example from `terminated_transfer` with the aggressor's
+  drive), its own repeating bits aligned bit for bit, and a whole-sample edge
+  offset.
+
+## Limits and budget
+
+`samples_per_ui <= 64`, at most `2**20` bits, `MAX_POST_CURSORS = 1000`
+post-cursors and `MAX_VOLTAGE_BINS = 1024` bins; larger inputs raise
+`ValueError`. `max_seconds` (default 30) and an optional `should_stop()`
+callable are checked between bit blocks and statistical phases; either
+raises `EyeCancelled`.
+
+## Example
+
+```python
+import numpy as np
+from sipi import rlgc_network
+from sipi.eye_engine import (TimeGrid, terminated_transfer, gaussian_limit,
+                             pulse_response)
+from sipi.eye_diagram import (prbs, tx_ffe, ctle_spectrum, bit_eye,
+                              peak_distortion, statistical_eye)
+
+grid = TimeGrid.from_bit_rate(10e9, samples_per_ui=32, window_ui=128)
+f = grid.frequency
+line = rlgc_network(f, R=[[20.]], L=[[250e-9]], G=[[2e-3]], C=[[100e-12]],
+                    length=0.3, z_ref=50.)
+h = terminated_transfer(line, drive={'near:1': 1.}, observe={'far:1': 1.})
+spectrum = h.transfer*gaussian_limit(f, 30e-12).spectrum
+spectrum = spectrum*ctle_spectrum(f, dc_gain_db=-3., fz=2e9, fp1=8e9, fp2=20e9)
+pulse = tx_ffe(pulse_response(grid, spectrum), [1., -0.1], main=0)
+
+eye = bit_eye(pulse, prbs(15), amplitude=0.5, dfe_taps=2)
+worst = peak_distortion(pulse, amplitude=0.5, dfe_taps=2)
+stat = statistical_eye(pulse, amplitude=0.5, dfe_taps=2, noise_sigma=2e-3,
+                       rj=0.01, dj=0.05, target_ber=1e-12)
+print(eye.metrics.height, eye.metrics.width)      # about 0.745 V, 0.70 UI
+print(worst.metrics.height, stat.height, stat.width)  # 0.745 V, 0.63 V, 0.50 UI
+assert worst.metrics.height <= eye.metrics.height
+```
+
+## Validation
+
+`tests/sipi/test_eye_diagram.py`; gates are set from errors measured on this
+implementation with margin.
+
+| Check | Reference | Measured | Gate |
+|---|---|---|---|
+| PRBS 7, 9, 11, 15 | bit-by-bit LFSR, period, balance | exact | exact |
+| RC worst height (tau 0.25, 0.4 UI), PDA and PRBS15 bit eye | `2(1-2a)`, `a = exp(-T/tau)` | 1.6e-15 | 1e-12 |
+| RC eye width, tau 0.4 UI | root of `h0 - sum abs(h_k)` (0.965740) | 7.6e-5 (32/UI), 1.8e-5 (64/UI) | 2e-4, 5e-5 |
+| Statistical eye vs all 2^K patterns, noise 0.05 V | exact enumeration, BER > 1e-15 | 0.0024-0.0034 in log10 BER | 0.01 |
+| No ISI, 0.05 V cursor, 0.01 V noise | `BER(0) = Q(5)` | equal | 1e-12 relative |
+| Noiseless statistical eye | peak distortion | width equal, height within 2 bins | |
+| Dual-Dirac and sinusoidal jitter | width shrinks by the jitter span | exact | 1e-15 |
+| Jitter kernel | mean 0, variance `rj^2 + 1/(12 spui^2)` | 1.2e-12 relative | 1e-9 |
+| FFE `[1, -a]` on RC | phase-0 post-cursors 0, height `2(1-a)` | 4e-18 | 1e-15 |
+| Ideal DFE, 1-3 taps | `2(1-a-a^(n+1))` | 6.7e-16 | 1e-12 |
+| CTLE zero on the RC pole | `1/(1+jf/fp)^2`; pulse 2nd order in samples/UI | 2.5e-16; 8.8e-5 at 64/UI | 1e-15; 2e-4 |
+| Crosstalk, scaled victim pulse | `2(1-2a-b)`; one-UI offset = pattern delayed one bit | 1e-12 gates | |
+| 2^20 bits, 32 samples/UI | traced peak memory | 21 MB, 1.8 s | 64 MB |
+
+An independent prototype measured 0.9657 vs 0.9658 UI for the RC width,
+0.004 for the enumeration comparison and 36 MB streamed against 1.8 GB
+unblocked for 2^20 bits. No third-party library is used at runtime.
+
+[Saved eye analysis](eye_document.md) · [Time-domain engine](eye_engine.md) · [Terminations](termination.md)
