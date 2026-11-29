@@ -193,8 +193,9 @@ Two errors remain in every result and both are the user's to check:
    walls outward. For the example microstrip, doubling the box width and the
    air layer changed `z0` by 0.14 %, and open and grounded walls differed by
    0.4 %. Open walls bias microstrip `eps_eff` and Z0 high: about +0.1 to
-   +0.4 % in `eps_eff` with a 40h × 20h box and +0.4 to +1.6 % with the
-   microstrip template's default box; see the
+   +0.4 % in `eps_eff` with a 40h × 20h box, +0.4 to +1.6 % with the microstrip
+   template's v1 default box (20h × 10h) and +0.02 to +0.08 % with its v2 default
+   box (80h × 40h); see the
    [measured table](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/design.md).
 
 ## Validation
