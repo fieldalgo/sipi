@@ -108,7 +108,8 @@ const message = s => !/^[WSHT](?:\s|$)/.test(s) && /^[A-Z][a-z]*[ ,.:…?·’]|
 // '(changed to … Ω on request)' is part of the port summary, also translated as a whole.
 // The comparison summary and diagnostics sentences are also translated as wholes.
 // 'the termination of …' is part of an 'Enter a number for …' message.
-const NOT_TEXT = new Set(['the termination of \u0000', 'the PRBS order of aggressor \u0000', 'the bit rate of aggressor \u0000', 'the drive of aggressor \u0000',
+// ' · expected about …' is part of the status-bar messages, translated with them.
+const NOT_TEXT = new Set(['· expected about \u0000 s, up to \u0000 s\u0000', 'the termination of \u0000', 'the PRBS order of aggressor \u0000', 'the bit rate of aggressor \u0000', 'the drive of aggressor \u0000',
   'the offset of aggressor \u0000', 'the pattern length of aggressor \u0000', 'the swing of aggressor \u0000', 'No limits set', 'All \u0000 limits met', 'Limits not met', 'result from \u0000',
   'largest singular value \u0000 at \u0000 GHz, \u0000 samples above one, largest |S − Sᵀ| \u0000', 'Last calculation finished', 'Last calculation failed', '(changed to \u0000 Ω on request)', 'Design 1', 'AbortError', 'HandoffRequired', 'ArrowUp', 'ArrowDown', 'Enter', 'Content-Type', 'Escape']);
 const wildcard = s => new RegExp('^' + s.split('\u0000').map(p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[\\s\\S]*?') + '$');
@@ -133,7 +134,7 @@ test('every text of sipi.html and the impedance form page has an entry', async (
 
 test('every interface message of the module scripts has an entry', async () => {
   const missing = [];
-  for (const file of ['shell.js', 'pair-preview.js', 'catalog.js', 'channel.js', 'comparison.js', 'eye.js', 'tdr.js', 'jobs.js', 'workspace.js']) {
+  for (const file of ['shell.js', 'pair-preview.js', 'catalog.js', 'channel.js', 'comparison.js', 'eye.js', 'tdr.js', 'search-advice.js', 'jobs.js', 'workspace.js']) {
     for (const literal of literals(await ui(file))) {
       const texts = literal.includes('<') && /<\/?[a-z]/.test(literal) ? htmlTexts(literal.replace(/\u0000/g, '')) : [literal];
       for (const text of texts) {
