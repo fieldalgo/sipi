@@ -97,7 +97,8 @@ def edge_jitter_waveform(grid: TimeGrid, spectrum, symbols, jitter=None, *, meth
     return TimeResponse(grid, _readonly(grid.time), _readonly(values), 'waveform')
 
 
-def waveform_eye(waveform: TimeResponse, levels, peak, *, dfe=None) -> tuple[EyeMetrics, ...]:
+def waveform_eye(waveform: TimeResponse, levels, peak, *, dfe=None,
+                 crosstalk=None) -> tuple[EyeMetrics, ...]:
     """Eyes of a periodic waveform: ``levels[k]`` is symbol k's level index
     (0..M-1, M >= 2) and ``peak`` the main-cursor sample of the symbol-0
     pulse on the same grid (``cursors(pulse).peak``). Returns M-1 EyeMetrics,
@@ -106,6 +107,9 @@ def waveform_eye(waveform: TimeResponse, levels, peak, *, dfe=None) -> tuple[Eye
     ``dfe=(weights_v, level_values)`` applies an ideal DFE as in ``bit_eye``:
     sum_j weights_v[j-1]*level_values[levels[k-j]] is removed over symbol k's
     window (weights in V per unit level, for example ``dfe_weights``).
+    ``crosstalk[phase, k]`` [V] is added to symbol k's samples (shape
+    (2*samples_per_ui, symbols)), for example a free-running aggressor
+    evaluated at the victim sample times.
     """
     if not isinstance(waveform, TimeResponse) or waveform.kind != 'waveform':
         raise TypeError('waveform must be a TimeResponse of kind "waveform"')
@@ -121,6 +125,11 @@ def waveform_eye(waveform: TimeResponse, levels, peak, *, dfe=None) -> tuple[Eye
     phase = np.arange(-spui, spui)
     k = np.arange(grid.window_ui)
     samples = waveform.values[(peak+k[None, :]*spui+phase[:, None]) % grid.count]
+    if crosstalk is not None:
+        extra = np.asarray(crosstalk, dtype=float)
+        if extra.shape != samples.shape or not np.all(np.isfinite(extra)):
+            raise ValueError('crosstalk needs finite values of shape (2*samples_per_ui, symbols)')
+        samples = samples+extra
     if dfe is not None:
         weights, values = (np.asarray(x, dtype=float) for x in dfe)
         if weights.ndim != 1 or values.shape != (count,) or not np.all(np.isfinite(weights)):

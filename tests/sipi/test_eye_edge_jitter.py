@@ -87,3 +87,45 @@ def test_jitter_closes_pam4_waveform_eyes_and_inputs():
         edge_jitter_waveform(g, h, a, method='taylor')
     with pytest.raises(ValueError, match='jitter'):
         edge_jitter_waveform(g, h, a, np.zeros(3))
+
+
+def test_jittered_victim_with_free_running_aggressor_matches_closed_form():
+    # Victim: Gaussian channel with RJ 0.03 UI on its edges (exact). Crosstalk:
+    # a free-running aggressor of Gaussian boxes at 0.77x the UI evaluated at
+    # the victim sample times. Reference: both written with closed-form
+    # Gaussian steps/boxes. Measured height differences 1.4e-4 V with the
+    # 0.3 V aggressor (its linear interpolation at 32 samples/UI) and 5.6e-14
+    # for the jittered victim alone.
+    from sipi.eye_diagram import AsyncAggressor, _async_terms, _async_wave
+    from sipi.eye_engine import TimeResponse
+    g, gauss, h = setup()
+    bits = prbs(7)
+    a = 2.*bits-1
+    j = np.random.default_rng(4).normal(0, .03, 127)
+    wave = edge_jitter_waveform(g, h, a, j)
+    peak = cursors(pulse_response(g, h)).peak
+    sigma, delay = gauss.sigma, gauss.delay
+    period_a = .77*UI
+    ga = TimeGrid(period_a, 32, 16, 2)
+    box = lambda t, w: .5*(ndtr((t-DELAY-delay)/sigma)-ndtr((t-DELAY-delay-w)/sigma))
+    agg = AsyncAggressor(TimeResponse(ga, ga.time, .3*box(ga.time, period_a), 'pulse'), prbs(9),
+                         start=.2*UI)
+    times = np.arange(127)[None, :]*UI+(peak+np.arange(-32, 32))[:, None]*g.dt
+    crosstalk = _async_wave(_async_terms([agg])[0], times)
+    eye = waveform_eye(wave, bits, peak, crosstalk=crosstalk)[0]
+    step = a-np.roll(a, 1)
+    victim = sum(step[k]*sum(.5*ndtr((times-(k+j[k])*UI-DELAY-delay-m*g.period)/sigma)
+                             for m in range(-2, 3)) for k in np.flatnonzero(step))
+    victim = victim-np.mean(sum(step[k]*sum(.5*ndtr((g.time-(k+j[k])*UI-DELAY-delay-m*g.period)/sigma)
+                                            for m in range(-2, 3)) for k in np.flatnonzero(step)))
+    victim = victim+.5*UI*(a.sum()-np.sum(step*j))/g.period
+    b = 2.*prbs(9)-1
+    exact_agg = sum(b[i % 511]*.3*box(times-.2*UI-i*period_a, period_a)
+                    for i in range(-20, int(times.max()/period_a)+20))
+    total = victim+exact_agg
+    one = bits == 1
+    reference = total[:, one].min(axis=1)-total[:, ~one].max(axis=1)
+    assert np.max(abs(eye.heights-reference)) < 5e-4
+    no_agg = waveform_eye(wave, bits, peak)[0]
+    ref_victim = victim[:, one].min(axis=1)-victim[:, ~one].max(axis=1)
+    assert np.max(abs(no_agg.heights-ref_victim)) < 1e-12
