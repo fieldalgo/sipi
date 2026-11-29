@@ -79,13 +79,20 @@ export function plot(svg, series, {yLabel, xLabel = 'Frequency · GHz', xScale =
   const X = x => L + (x - x0) / (x1 - x0) * (W - L - R), Y = y => T + (y1 - y) / (y1 - y0) * (H - T - B);
   svg.append(svgNode('rect', {x: L, y: T, width: W - L - R, height: H - T - B, class: 'plot-frame'}));
   for (let i = 0; i <= 4; i++) {
-    const yv = y0 + (y1 - y0) * i / 4, xv = x0 + (x1 - x0) * i / 4;
+    // Ticks within rounding of zero print as 0.
+    const snap = (v, span) => Math.abs(v) < Math.abs(span) * 1e-9 ? 0 : v;
+    const yv = snap(y0 + (y1 - y0) * i / 4, y1 - y0), xv = snap(x0 + (x1 - x0) * i / 4, x1 - x0);
     svg.append(svgNode('text', {x: L - 6, y: Y(yv) + 4, class: 'plot-tick', 'text-anchor': 'end'}, yv.toPrecision(3)));
     svg.append(svgNode('text', {x: X(xv), y: H - B + 16, class: 'plot-tick', 'text-anchor': 'middle'}, (xv * xScale).toPrecision(3)));
   }
   svg.append(svgNode('text', {x: (L + W - R) / 2, y: H - 6, class: 'plot-label', 'text-anchor': 'middle'}, xLabel));
   svg.append(svgNode('text', {x: 14, y: T + (H - T - B) / 2, class: 'plot-label', transform: `rotate(-90 14 ${T + (H - T - B) / 2})`, 'text-anchor': 'middle'}, yLabel));
   series.forEach((s, i) => {
+    if (s.markers) {   // points only, e.g. cursor samples
+      s.x.forEach((x, k) => { const y = s.y[k]; if (y !== null && Number.isFinite(y)) svg.append(svgNode('circle', {cx: X(x), cy: Y(y), r: 3, fill: COLORS[i % COLORS.length], class: 'plot-marker'})); });
+      svg.append(svgNode('text', {x: L + 8 + (i % 4) * 170, y: T + 16 + Math.floor(i / 4) * 16, fill: COLORS[i % COLORS.length], class: 'plot-legend'}, s.name));
+      return;
+    }
     // Undefined samples (null or non-finite) break the line; nothing is drawn across them.
     const runs = [[]];
     s.x.forEach((x, k) => { const y = s.y[k]; if (y === null || !Number.isFinite(y)) { if (runs.at(-1).length) runs.push([]); } else runs.at(-1).push([X(x), Y(y)].join(',')); });
