@@ -83,6 +83,35 @@ Version 1 is unchanged and refuses transmission-line/8 components. A version-2
 assembly can be nested in `sipi.circuit/2` and `sipi.network-transforms/3`;
 older circuits and transformations refuse it.
 
+## Version 3: vias
+
+Explicit `sipi.network-assembly/3` has the fields of version 2 and also admits
+via components, `{"kind": "via", "document": ...}` with a
+[`sipi.via/1`](via.md) or [`sipi.differential-via/1`](via_pair.md) document.
+Its ports are `entry`, `exit` (single) or `entry_p`, `entry_n`, `exit_p`,
+`exit_n` (pair), at the document's `reference_ohms`. Parsing checks the via
+completely, including its frequency samples against `f_max`, and refuses a
+higher frequency before any mesh with the via's own rule; normalization
+writes the via document canonically. Analysis runs that via document
+unchanged, so its source network and `extractions` entry (a `ViaResult` or
+`DifferentialViaResult`) equal the via alone, bit for bit.
+
+```python
+channel = NetworkAssemblyDocument(line_near, schema='sipi.network-assembly/3', connections=[
+    dict(network={'kind': 'via', 'document': via_document.to_dict()}, ports=[['far:signal', 'entry']]),
+    dict(network=line_far, ports=[['exit', 'near:signal']]),
+])
+```
+
+Versions 1 and 2, and every circuit, transformation, band and length-design
+version, refuse via components and a nested version-3 assembly
+(`nested via/1 requires network-assembly/3`), so documents they accept and
+their results are unchanged. `sipi.via/1` and `sipi.differential-via/1` are
+also saved inputs on their own: shared execution returns the network and the
+via's `record()`. See `examples/sipi/via_channel.py` for a line + via + line
+channel (S21, reflection) and a coupled pair with a differential via (Sdd21,
+Scd21).
+
 ## Checks and limits
 
 Saved open/short shunt stubs reproduce analytic driven voltages and currents at
