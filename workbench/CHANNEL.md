@@ -13,7 +13,9 @@ returned arrays.
   and one surface metal (conductivity, smooth or Hammerstad roughness, ground
   thickness). It shows R, L, G and C per metre at each frequency and the line's
   S-parameters. The cross-section model is quasi-TEM; check its validity at the
-  highest frequency.
+  highest frequency. A trace much wider than its substrate height is outside the
+  fast loss path ([wide lines](COST.md#wide-lines)): the engine's refusal is shown
+  as written with a guidance line.
 - **Touchstone file** reads an `.sNp` file with the engine's strict parser. The
   port count comes from the file name and the port names are entered in the
   file's own order; naming does not rewire a fixture. Nothing is interpolated or

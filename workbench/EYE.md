@@ -12,9 +12,20 @@ reported, never repaired.
 - **Channel**: any network of tab 2. A Touchstone file is used as opened; a model
   line or cascade is passed as the engine's own Touchstone text of its
   single-ended network (17 significant digits), so the eye does not solve the line
-  again. **Low-frequency data** must match the data: `given` when they include
-  0 Hz, `extrapolate` when not (chosen from the channel; the engine refuses a
-  mismatch).
+  again.
+- **Low-frequency data** (engine field `dc`): **Automatic** (new forms) applies the
+  engine's rules when you calculate or save, without any field solve: `given` when
+  the data start at 0 Hz; `model` when every nested model has a 0 Hz response
+  (`sipi.model_dc.with_dc_sample` accepts it: RLGC, lumped networks, volume lines,
+  perfect-conductor lines and their assemblies), so the engine evaluates the model
+  at 0 Hz; otherwise `extrapolate`. The line beside the choice says what was
+  chosen and why; when `model` is refused, the engine's reason follows in its own
+  words with a guidance line. Any value can be chosen instead, and an opened
+  document keeps its own. Lines and cascades from module 2 arrive as Touchstone
+  text, which holds no model, so Automatic gives `given` or `extrapolate` for them.
+  The engine's DC notes (extrapolated value, unreliable or clipped extrapolation,
+  extrapolated band, surface-impedance copper without DC) keep their words and get
+  a guidance line in the interface language.
 - **Link**: drive weights (source EMF per port), observation weights (the observed
   voltage is their weighted sum) and a termination for every port. A
   `near:*`/`far:*` pair starts differential (drive ±0.5, observe ±1); two ports

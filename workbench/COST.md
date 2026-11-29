@@ -72,6 +72,16 @@ successful searches 43–53 % slower.
 No calculation is added and the saved receipt is unchanged. The default tolerance
 (0.1 Ω), the search tolerance and the search mesh policy are not changed.
 
+## Wide lines
+
+On templates over a ground plane, a trace wider than about 10 times the substrate
+height (about 5 times for a differential pair, by its total width; 8 for two
+grounds, not applicable without ground) is outside the fast loss path: the engine
+refuses it with `box_size: width/height must lie in [0.25, 4]` and its failure
+names `current_method "volume-p1"`. The loss calculations of module 1 and module 2
+show that message as written with a guidance line; the app does not choose the
+volume method for you (it has no control for it yet).
+
 ## Starting values
 
 The catalog has per-template starting values where the general ones do not suit a

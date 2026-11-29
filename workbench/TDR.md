@@ -14,8 +14,20 @@ builds the document, draws the returned arrays and shows the engine's notes.
   far +, far − network (ports `d_near`, `d_far`, `c_near`, `c_far`; a
   differential profile reads Zdiff with reference 2·Zref).
 - **Edge and time grid**: Gaussian 20–80 % rise, time step, window, time before
-  the edge, low-frequency data (`given` with a 0 Hz sample, else `extrapolate`,
-  chosen from the data) and band taper.
+  the edge, low-frequency data (below) and band taper.
+- **Low-frequency data** (engine field `dc`): **Automatic** (new forms) applies the
+  engine's rules when you calculate or save, without any field solve: `given` when
+  the data start at 0 Hz; `model` when every nested model has a 0 Hz response
+  (`sipi.model_dc.with_dc_sample` accepts it: RLGC, lumped networks, volume lines,
+  perfect-conductor lines and their assemblies), so the engine evaluates the model
+  at 0 Hz; otherwise `extrapolate`. The line beside the choice says what was
+  chosen and why; when `model` is refused, the engine's reason follows in its own
+  words with a guidance line. Any value can be chosen instead, and an opened
+  document keeps its own. Lines and cascades from module 2 arrive as Touchstone
+  text, which holds no model, so Automatic gives `given` or `extrapolate` for them.
+  The engine's DC notes (extrapolated value, unreliable or clipped extrapolation,
+  extrapolated band, surface-impedance copper without DC) keep their words and get
+  a guidance line in the interface language.
 - **Window rule**: the window must be at least 1/Δf of the data (Δf the
   frequency spacing), otherwise the response wraps around the window. The page
   shows 1/Δf next to the inputs, starts from 1/Δf rounded up to a whole
