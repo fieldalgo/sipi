@@ -14,8 +14,8 @@ and `pair-preview.html` are unchanged and remain available.
 |---|---|---|
 | 1 Impedance & stackup | `#/impedance` (default) | the differential-pair workspace of `pair-preview.html` |
 | 2 Loss & channel | `#/channel` | model lines, Touchstone, mixed mode, cascades ([CHANNEL.md](CHANNEL.md)) |
-| 3 Eye & signal quality | `#/eye` | not available yet |
-| 4 Power delivery | `#/power` | not available yet |
+| 3 Eye & signal quality | `#/eye` | saved NRZ and PAM4 eye analyses ([EYE.md](EYE.md)) |
+| 4 Power delivery | `#/power` | plane-pair PDN impedance against a target ([POWER.md](POWER.md)) |
 
 Routes use the URL fragment, so a static host needs no rewrite rules. A route
 names a screen only; inputs are never put in the URL. An unknown route opens
@@ -168,7 +168,7 @@ node --test workbench/tests/jobs.test.mjs
 node workbench/tests/shell-browser.mjs STAGED_DIR
 ```
 
-The browser check covers routing and history, placeholders, loading and
+The browser check covers routing and history, the module screens, loading and
 calculation status, the engine identity and manifest hash beside results,
 out-of-date marking, a desktop width search, the phone hand-off and its saved
 file, a phone calculation, phone layout overflow and absence of remote requests.
