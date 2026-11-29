@@ -6,8 +6,9 @@ The catalog view offers **Find a value** and **Tolerance study** for the 48 temp
 with a guided form. This page records how the 24 registered templates without a form
 were checked for the same tools, and which ones pass. Passing templates are listed in
 `CATALOG_TOOLS` in `desktop/engine.py`; the rest offer only **Calculate**. The current
-list comes from the revalidation at the 0.5 Ω web default (21 of 24); the earlier 0.1 Ω
-run is kept below as the earlier criteria.
+list comes from the revalidation at the 0.5 Ω web default (21 of 24) and its rerun with the
+coarser search mesh for seven form templates (23 of 24); the earlier 0.1 Ω run is kept below
+as the earlier criteria.
 
 ## Revalidation at the 0.5 Ω web default: criteria (committed before the runs)
 
@@ -110,6 +111,58 @@ Baselines (form templates through the same catalog path, not gated):
 The same point-limit failure on the 26.4 mm version-2 microstrip box appears for the form
 templates `layered_microstrip` and `coated_microstrip` in the catalog view; their guided
 forms keep version-1 boxes and are not affected.
+
+## Rerun with the coarser search mesh for seven form templates (0.5 Ω)
+
+The user extended the coarser automatic search mesh (edge and far size ×2) to two more
+form templates, `coated_microstrip` and `coupled_coated_unbacked_coplanar`, seven in all.
+The catalog templates whose search policy is one of these two were run again under the
+criteria above, unchanged; no other catalog template uses them, so none of the 21 earlier
+passes can change. `split_gap_broadside_stripline` uses another policy and was not rerun.
+Same native setup (one thread per run, four in parallel).
+
+| Template | Search policy of | Input A | Input B | Studies | Before | Result |
+|---|---|---|---|---|---|---|
+| `layered_coated_microstrip` | `coated_microstrip` | pass 76 s, 38k/145k, Δ +0.011 Ω | pass 205 s, 80k/296k, Δ +0.009 Ω | 7 / 15 s | fail (point limit) | **validated** |
+| `coupled_layered_coated_unbacked_coplanar` | `coupled_coated_unbacked_coplanar` | pass 89 s, 35k/132k, Δ +0.119 Ω | pass 112 s, 42k/156k, Δ +0.120 Ω | 50 / 110 s | fail (point limit) | **validated** |
+
+Range handling passed for both. Baselines (form templates through the catalog path, not
+gated): `coated_microstrip` A pass 95 s, 38k/144k, Δ +0.011 Ω; B pass 212 s, 81k/299k
+(1k under the limit), Δ +0.009 Ω; studies 7 / 15 s. `coupled_coated_unbacked_coplanar`
+A pass 86 s, 35k/132k, Δ +0.120 Ω; B pass 132 s, 42k/153k, Δ +0.126 Ω; studies 45 / 104 s.
+
+**23 of 24 are validated.** Only `split_gap_broadside_stripline` remains Calculate only
+(point limit on input B, above).
+
+### The two added search meshes on the real engine
+
+Catalog starting values, bounds 0.1–0.6 mm, 0.5 Ω tolerance (search stops at 0.25 Ω),
+form adapter before (seven-template change not applied) and after:
+
+| Template, target | Before | After |
+|---|---|---|
+| `coated_microstrip`, 50 Ω | pass 143 s, 7 evaluations, search − refined −0.012 Ω | pass 67 s, 7 evaluations, −0.015 Ω |
+| `coupled_coated_unbacked_coplanar`, 100 Ω | **fail** 94 s, point limit in refinement | pass 62 s, 3 evaluations (found at the 0.6 mm bound), −0.169 Ω |
+| `coupled_coated_unbacked_coplanar`, 140 Ω | pass 311 s, 11 evaluations, −0.229 Ω | **fail** 134 s: refined check misses (search 140.233 Ω, refined 140.538 Ω) |
+
+Refined minus search impedance on the new search mesh (refined points in parentheses; all
+widths stay under 300,000 points):
+
+| Width (mm) | 0.10 | 0.15 | 0.20 | 0.25 | 0.30 | 0.40 | 0.50 | 0.60 |
+|---|---|---|---|---|---|---|---|---|
+| `coated_microstrip` (Ω) | +0.048 (83k) | +0.035 | +0.027 | +0.022 | +0.020 | +0.015 | +0.011 | +0.009 (213k) |
+| `coupled_coated_unbacked_coplanar` (Ω) | **+0.399** (119k) | **+0.307** | **+0.268** | +0.250 | +0.224 | +0.196 | +0.184 | +0.169 (151k) |
+
+- Better: no refinement over the point limit at any width; the `coated_microstrip`
+  search takes half the time; the 100 Ω pair search that failed by the point limit passes.
+- Worse: for `coupled_coated_unbacked_coplanar` the refined shift grows (0.285 → 0.399 Ω
+  at 0.1 mm, 0.166 → 0.224 Ω at 0.3 mm, earlier values from `meshes.json`/`drift.json`)
+  and exceeds the 0.25 Ω margin between search stop and tolerance below about 0.25 mm.
+  There the refined check fails whenever the search stops above the target by more than
+  0.5 Ω minus the shift (0.10 Ω at 0.1 mm), as at 140 Ω above; 130 Ω and 150 Ω passed
+  because their searches stopped at +0.061 and −0.071 Ω. The catalog template using this
+  policy passed both inputs, whose widths (0.395 and 0.328 mm) are above that range; its
+  narrow-width searches were not measured. Not changed here.
 
 ## Earlier criteria (0.1 Ω, before the web defaults)
 
