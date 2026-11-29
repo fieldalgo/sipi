@@ -1,6 +1,7 @@
 // "Any cross-section" view of the impedance module: forms generated from the engine's
 // catalog of registered templates (adapter action `catalog`). Calculations and files use
 // the adapter's catalog-* actions; this file only builds requests and shows replies.
+import {refinementAdvice, adviceText} from './search-advice.js';
 
 export const LENGTH_KINDS = new Set(['length', 'signed_length']);
 const QUANTITY = {
@@ -35,7 +36,11 @@ export function groupTemplates(catalog) {
   }
   return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b));
 }
-export function starter(parameter) {
+// Starting values for templates whose general ones are refused by the engine: the
+// cutout's plane strip would end exactly at the trace edge with 0.1 mm widths.
+export const TEMPLATE_STARTERS = {cutout_reference_microstrip: {cutout_width: '0.6', plane_width: '1', plane_thickness: '0.018'}};
+export function starter(parameter, template) {
+  if (template && Object.hasOwn(TEMPLATE_STARTERS[template] ?? {}, parameter.name)) return TEMPLATE_STARTERS[template][parameter.name];
   if (parameter.nullable) return null; // automatic (engine default)
   if (parameter.default !== null && parameter.default !== undefined) return String(LENGTH_KINDS.has(parameter.kind) ? Number((parameter.default * 1e3).toPrecision(12)) : parameter.default);
   if (Object.hasOwn(STARTERS, parameter.name)) return STARTERS[parameter.name];
@@ -44,7 +49,7 @@ export function starter(parameter) {
   return LENGTH_KINDS.has(parameter.kind) ? '0.1' : '1';
 }
 export function newState(entry, schema = 'sipi.template-section/2') {
-  return {kind: 'catalog', template: entry.template, values: Object.fromEntries(entry.parameters.map(p => [p.name, starter(p)])),
+  return {kind: 'catalog', template: entry.template, values: Object.fromEntries(entry.parameters.map(p => [p.name, starter(p, entry.template)])),
     mesh: null, schema, material: {label: 'Example values — use your board’s data', note: ''}};
 }
 // Engine request: lengths entered in mm become metres; null keeps an automatic (None) argument.
@@ -159,7 +164,7 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
         <label>Tolerance · Ω<input id="cat-tolerance" type="number" value="0.1" min="0.001" step="any" required></label></div>
         <button id="cat-search-run" class="primary" type="submit">Find value</button></form>
       <p class="hint">The engine searches with this template's reviewed mesh policy; the initial and a separately refined result must both meet the tolerance. Bounds must bracket the target.</p>
-      <div id="cat-search-result" hidden><p id="cat-search-summary"></p><button id="cat-search-apply" type="button">Use this value</button>
+      <div id="cat-search-result" hidden><p id="cat-search-summary"></p><p id="cat-search-advice" class="hint" hidden></p><button id="cat-search-apply" type="button">Use this value</button>
         <details><summary>Search history</summary><pre id="cat-search-history"></pre></details></div></section>
     <section class="cat-tool" aria-labelledby="cat-study-heading"><h3 id="cat-study-heading">Tolerance study</h3>
       <form id="cat-study-form"><div class="fields">
@@ -200,7 +205,7 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
         const auto = Object.assign(document.createElement('input'), {type: 'checkbox', checked: state.values[p.name] === null});
         const box = document.createElement('span'); box.className = 'cat-auto'; box.append(auto, document.createTextNode(' Automatic'));
         input.hidden = auto.checked; label.append(box);
-        auto.addEventListener('change', () => { mark(p.name); input.hidden = auto.checked; state.values[p.name] = auto.checked ? null : (input.value || starter({...p, nullable: false})); input.value = state.values[p.name] ?? ''; edited(); });
+        auto.addEventListener('change', () => { mark(p.name); input.hidden = auto.checked; state.values[p.name] = auto.checked ? null : (input.value || starter({...p, nullable: false}, state.template)); input.value = state.values[p.name] ?? ''; edited(); });
       }
       input.addEventListener('input', () => { mark(p.name); state.values[p.name] = input.value; edited(); });
       return label;
@@ -311,6 +316,7 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
     if (busy) return;
     const version = ++generation; let request;
     lock(true); say(kind === 'design' ? 'Searching, then checking a separate refined mesh…' : 'Running the study…', 'busy');
+    if (kind === 'design') $('cat-search-advice').hidden = true;
     try {
       request = build(await resolved());
       if (version !== generation) return;
@@ -322,6 +328,10 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
       const history = Array.isArray(error.history) ? `\n${JSON.stringify(error.history, null, 2)}` : '';
       say(error.message, 'error');
       if (kind === 'design' && history) { $('cat-search-summary').textContent = `Not found: ${error.message}`; $('cat-search-history').textContent = history.trim(); $('cat-search-apply').hidden = true; $('cat-search-result').hidden = false; }
+      // A failed refined check: the shift and the tolerance it needed, from the engine history.
+      const advice = kind === 'design' ? refinementAdvice(error.history, request?.design?.target) : null;
+      const variable = request?.design?.variable ?? 'width';
+      $('cat-search-advice').hidden = !advice; $('cat-search-advice').textContent = advice ? adviceText(advice, LENGTH_KINDS.has(entry().parameters.find(p => p.name === variable)?.kind) ? 'mm' : '') : '';
     } finally { if (version === generation) lock(false); else busy = false; }
   }
   $('cat-search-form').addEventListener('submit', event => {

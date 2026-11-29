@@ -1,3 +1,4 @@
+import {refinementAdvice, adviceText} from './search-advice.js';
 import {LocalTransport} from './transport.js';
 import {BrowserTransport} from './browser-transport.js';
 
@@ -78,7 +79,7 @@ function setStale(id, stale) {
 }
 function invalidate() {
   if (staleMode && latest) setStale('result', true); else $('result').hidden = true;
-  latest = null; $('failure').hidden = true; $('range-feedback').hidden = true;
+  latest = null; $('failure').hidden = true; $('failure-advice').hidden = true; $('range-feedback').hidden = true;
   status('Calculate impedance to check the current dimensions.', false, 'analysis');
   status('Set a target and width range, then find width.', false, 'design');
   status('', false, 'file'); clearLoss(); comparison();
@@ -157,7 +158,8 @@ async function runLoss() {
     if (version !== generation) return;
     const line = lineDocument(geometry.document, settings, request.parameters.thickness);
     const text = JSON.stringify(line);
-    const result = await transport.run({action: 'saved-analyze', text, diagnostics: ['modes']});
+    const result = await transport.run({action: 'saved-analyze', text, diagnostics: ['modes'],
+      _cost: {template: request.template, operation: 'lossy', mesh: request.mesh, frequencies: settings.frequency_hz.length}});
     if (version !== generation) return;
     const record = {geometry_request: request, loss: settings, line_text: text, result,
       material: {label: $('material-label').value, note: $('material-note').value}};
@@ -263,7 +265,7 @@ function formState() {
 function loadState(state) {
   if (busy) throw new Error('Wait for the calculation to finish or cancel it first.');
   ++generation;
-  latest = null; $('result').hidden = true; setStale('result', false); $('failure').hidden = true; $('range-feedback').hidden = true;
+  latest = null; $('result').hidden = true; setStale('result', false); $('failure').hidden = true; $('failure-advice').hidden = true; $('range-feedback').hidden = true;
   latestLoss = null; $('loss-result').hidden = true; setStale('loss-result', false);
   $('template').value = state.template;
   for (const id of fields) $(id).value = state.fields[id] ?? '';
@@ -462,6 +464,9 @@ async function run(action, extra={}) {
     if(version!==generation) return;
     invalidate(); if (!showRangeFailure(error, request)) status(error.message,true);
     if(error.history) {$('failure-data').textContent=JSON.stringify(error.history,null,2);$('failure').hidden=false;}
+    // A failed refined check: the shift and the tolerance it needed, read from the engine history.
+    const advice = request?.action==='design' ? refinementAdvice(error.history, request.design?.target) : null;
+    $('failure-advice').hidden=!advice; $('failure-advice').textContent=advice ? adviceText(advice) : '';
   } finally {if(version===generation) lock(false);}
 }
 // Mount the preview on the page's existing markup. Options: transport (default: a
