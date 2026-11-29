@@ -23,6 +23,9 @@ class ConductivityProfileDocument:
     Parsing validates every scale without an ODE solve. Analysis counts one
     evaluation per frequency before calling the bounded constitutive kernel.
     This is not a transmission-line conductor record or a roughness multiplier.
+
+    Units: frequency in Hz (saved as frequency_hz); the profile's conductivity in S/m
+    and rms_m in m; cutoff_rms is a dimensionless multiple of rms_m.
     """
     def __init__(self, profile, frequency, *, cutoff_rms=8.0):
         if not isinstance(profile, GaussianConductivityProfile):

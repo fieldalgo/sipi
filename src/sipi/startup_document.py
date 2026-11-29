@@ -22,6 +22,9 @@ class LosslessStartupDocument:
 
     The saved max_terms is an independent hard cap. analyze's caller budget
     counts actual required forward terms, not the saved ceiling or time samples.
+
+    Units, as saved: time and source_times in s; source_voltages in V; z0_ohm,
+    source_resistance and load_resistance in ohm; delay_s in s; max_terms is a count.
     """
     def __init__(self, time, *, source_times, source_voltages, z0_ohm, delay_s,
                  source_resistance, load_resistance, max_terms=10000):

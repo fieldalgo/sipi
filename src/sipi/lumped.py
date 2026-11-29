@@ -85,7 +85,12 @@ def lumped_network(frequency, *, resistance=0., inductance=0., capacitance=None,
 
 
 class LumpedNetworkDocument:
-    """Strict sipi.lumped-network/1 snapshot; no I/O, expressions or meshing."""
+    """Strict sipi.lumped-network/1 snapshot; no I/O, expressions or meshing.
+
+    Units, as saved: frequency in Hz (frequency_hz); resistance in ohm, inductance in H
+    and capacitance in F (resistance_ohms, inductance_h, capacitance_f); z_ref in ohm
+    (reference_ohms).
+    """
     def __init__(self, frequency, *, resistance=0., inductance=0., capacitance=None,
                  placement='series', z_ref=50., port_names=('near', 'far')):
         self._assign(dict(schema='sipi.lumped-network/1', frequency_hz=frequency,

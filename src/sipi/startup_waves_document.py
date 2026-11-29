@@ -100,6 +100,9 @@ class StartupPortWavesDocument:
     Explicit version16 additionally permits three/four-signal constant RLGC
     ideal/resistive voltage sources with open/short/resistive loads.
     No nested version is upgraded.
+
+    Units: z_ref in ohm (saved as z_ref_ohm); the nested startup document keeps its own
+    units.
     """
     def __init__(self, startup, *, z_ref, version=1):
         version = _integer(version, 1, 16)

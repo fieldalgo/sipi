@@ -36,6 +36,10 @@ class ShuntLossInference:
 
     effective_loss_tangent is G/(omega*C), not an identified constituent
     dielectric property. residual is predicted alpha minus supplied alpha.
+
+    Units, as written by to_dict(): frequency in Hz; alpha_input, alpha_zero_shunt and
+    error_limit_np_per_m in Np/m; resistance in ohm/m, inductance in H/m, capacitance in
+    F/m and conductance in S/m; effective_loss_tangent is dimensionless.
     """
     propagation: LinePropagation
     alpha_input: np.ndarray

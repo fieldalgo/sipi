@@ -13,7 +13,11 @@ __all__ = ['LineModes', 'ModeTrackingError', 'rlgc_modes']
 
 
 class ModeTrackingError(ValueError):
-    """An unresolved modal basis or continuation, with the failing frequency."""
+    """An unresolved modal basis or continuation, with the failing frequency.
+
+    Units: frequency is the failing sample in Hz; index is its position in the frequency
+    array.
+    """
     def __init__(self, message, *, index, frequency):
         super().__init__(f'{message} at frequency index {index} ({frequency:g} Hz)')
         self.index = index
@@ -114,6 +118,8 @@ def rlgc_modes(frequency, *, R, L, G, C, names=None):
     power-metric overlap. Reject relative eigenvalue gaps <=1e-8, eigenvector
     condition >1e10, ambiguous assignment or overlap <0.7. No degeneracy basis,
     interpolation between samples or per-conductor modal impedance is inferred.
+
+    Units: frequency in Hz; R in ohm/m, L in H/m, G in S/m and C in F/m.
     """
     characteristic = rlgc_characteristic(frequency, R=R, L=L, G=G, C=C, names=names)
     f, names = characteristic.frequency, characteristic.names

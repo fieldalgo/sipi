@@ -100,6 +100,9 @@ class DielectricRegion(_PolygonGeometry):
     Regions may meet at edges but their interiors must not overlap. A region may
     cross layer boundaries or touch the box. It must leave positive dielectric
     area after conductor interiors are removed. No implicit clipping to the box.
+
+    Units: vertices in m, in the cross-section's coordinates; eps_r and tan_delta are
+    dimensionless.
     """
     name: str
     vertices: tuple

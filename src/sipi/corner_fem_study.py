@@ -32,6 +32,8 @@ class CornerFEMShapeLineQuantityStudyDocument:
 
     The corner target is fixed across rows. A row's extraction retains all
     original current checks; samples do not certify convergence or yield.
+
+    Units: corner_size is a mesh length in m; the nested document keeps its own units.
     """
     _data_json: str = field(repr=False)
 
