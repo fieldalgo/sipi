@@ -22,7 +22,7 @@ from ._validation import _keys, _unique_object, _json_copy, _integer, _reject_nu
 from .circuit_document import _GATED, _network_input
 from .eye_document import _real, _choice, MAX_SECONDS
 from .network import LineNetwork
-from .tdr import tdr, tdt, StepResponse
+from .tdr import tdr, tdt, StepResponse, MAX_PEEL_LAYERS
 
 __all__ = ['TdrDocument', 'TdrResult', 'TdrCancelled', 'MAX_TIME_SAMPLES']
 
@@ -45,8 +45,9 @@ class TdrDocument:
 
     def _assign(self, data):
         data = _json_copy(data)
+        # layer_peeling is optional: documents without it keep their bytes.
         _keys(data, ('schema', 'network', 'measurement', 'rise', 'time_domain', 'distance', 'budgets'),
-              where='tdr document')
+              ('layer_peeling',), where='tdr document')
         if data['schema'] != SCHEMA:
             raise ValueError('unsupported tdr schema')
         source, network, frequency, ports = _network_input(data['network'], admit=_GATED)
@@ -115,6 +116,20 @@ class TdrDocument:
                              f'{budgets["max_waveform_samples"]}')
         self._data = dict(schema=SCHEMA, network=network, measurement=measurement, rise=rise,
                           time_domain=time_domain, distance=distance, budgets=budgets)
+        if 'layer_peeling' in data:
+            p = data['layer_peeling']
+            _keys(p, ('peel_until_s',), where='layer_peeling')
+            if kind != 'tdr':
+                raise ValueError('layer_peeling applies to tdr measurements only')
+            until = _real(p['peel_until_s'], 'peel_until_s', low=0, low_open=True)
+            if until > time_domain['duration_s'] - time_domain['pre_time_s']:
+                raise ValueError('peel_until_s must lie inside the time window')
+            # Samples from the window start (pre-time and the 5-sigma Gaussian delay) to peel_until.
+            sigma = rise['t20_80_s']/(2*0.8416212335729143)
+            layers = math.ceil((until + time_domain['pre_time_s'] + 5*sigma)/time_domain['dt_s']) + 1
+            if layers > MAX_PEEL_LAYERS:
+                raise ValueError(f'layer peeling needs about {layers} layers; at most {MAX_PEEL_LAYERS}')
+            self._data['layer_peeling'] = dict(peel_until_s=until)
         self._frequency = frequency
         self._ports = ports
 
@@ -175,7 +190,9 @@ class TdrDocument:
                        velocity=(data['distance'] or {}).get('velocity_m_per_s'),
                        eps_eff=(data['distance'] or {}).get('eps_eff'))
         if m['kind'] == 'tdr':
-            step = tdr(network, m['port'], **options)
+            peel = data.get('layer_peeling')
+            step = tdr(network, m['port'], peel_until=None if peel is None else peel['peel_until_s'],
+                       **options)
         else:
             step = tdt(network, m['input_port'], m['output_port'], **options)
         check()

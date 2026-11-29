@@ -83,6 +83,9 @@ assert abs(result['impedance_ohms'][300] - 60.0) < 1e-6        # t = 0.4 ns, ins
   `dc` (`given` needs a 0 Hz sample, `extrapolate` needs data without one)
   and `band_taper` in [0, 1).
 - `distance`: `null`, or exactly one of `velocity_m_per_s` and `eps_eff`.
+- `layer_peeling` (optional, TDR only): `{"peel_until_s": t}` adds
+  `peeled_impedance_ohms`; the layer count is checked before calculation.
+  Documents without it keep their bytes.
 - `budgets`: `max_waveform_samples` (the time-grid sample count must fit) and
   `max_seconds`; running out gives a failed receipt with `TdrCancelled`.
 
@@ -123,8 +126,83 @@ weight lies after it), which is second order in `dt`. Passivity warnings from
   4 ns window read the line 1.09 Ω low, while 10 ns (= 1/Δf) and 20 ns agreed
   within 5e-6 Ω. A coupled pair with 10 MHz data was 0.0055 Ω off with a 6 ns
   window and 4e-6 Ω with 100 ns.
-- A proposed follow-up, not implemented: layer peeling to remove multiple
-  reflections, and a loss-compensated profile.
+- Out of scope, proposed only: a loss-compensated profile. Layer peeling
+  (below) removes multiple reflections but assumes a lossless line.
+
+## Layer peeling (lossless assumption)
+
+`tdr(..., peel_until=t)` adds `peeled_impedance`: the profile of a lossless
+line of uniform layers dt/2 long that reproduces the band-limited reflection
+exactly, found layer by layer (Schur recursion: k = b[0]/a[0] at each
+interface, waves carried across with the lossless power-wave relations, the
+reflected wave advanced one sample). It removes multiple reflections and the
+transmission loss through earlier steps that the first-order reading keeps.
+It runs from the first sample to `peel_until`, at most 16384 layers (0.39 s
+in one measurement); a |k| ≥ 1 layer stops it with a note. Every peeled result
+carries the note that loss is read as impedance change.
+
+```python
+import numpy as np
+from sipi import rlgc_network
+from sipi.connection import cascade_networks
+from sipi.tdr import tdr
+
+v = 1.5e8
+f = np.arange(0, 150e9 + 1, 0.05e9)
+def line(z0, delay):
+    return rlgc_network(f, R=[[0.]], L=[[z0/v]], G=[[0.]], C=[[1/(z0*v)]], length=delay*v,
+                        names=['s'])
+
+board = cascade_networks(cascade_networks(line(50., 0.2e-9), line(75., 50e-12), port_names=('a', 'b')),
+                         line(50., 0.5e-9), port_names=('near', 'far'))
+r = tdr(board, 'near', t20_80=10e-12, dt=1e-12, duration=20e-9, peel_until=1.2e-9)
+behind = (r.time > 0.53e-9) & (r.time < 0.57e-9)
+print(r.impedance[behind].mean(), r.peeled_impedance[behind].mean())   # about 50.8 and 50.0
+```
+
+Measured on synthetic lossless and lossy lines (`tests/sipi/test_tdr.py`
+fixes these with about three times margin):
+
+| Case | First-order Z(t) error | Peeled error |
+|---|---|---|
+| Behind a 50–75–50 Ω section (100 ps round trip), 10 ps edge | 0.806 Ω | 0.006 Ω |
+| Further behind it (0.75–1.1 ns) | 1.3e-3 Ω | 7.6e-5 Ω |
+| Four steps 65/40/80/55 Ω, 0.3 ns each, 10 ps edge | up to 5.28 Ω | ≤ 0.0035 Ω |
+| Same, 20 ps edge | up to 5.28 Ω | 0.002, 0.015, 0.20, 0.24 Ω (grows along the line) |
+
+The peeled profile is that of the edge-smoothed line, so its bias grows with
+the rise time and with the number of steps crossed.
+
+**Loss.** On a lossy 75 Ω line both readings drift by about +R·Δx (series
+loss) and −G·Z0²·Δx (shunt loss) over the distance Δx travelled; peeling does
+not remove it:
+
+| Loss of the 75 Ω line | Drift over 0.12 m, peeled | Small-loss estimate |
+|---|---|---|
+| R = 10 Ω/m | +1.20 Ω | +1.20 Ω |
+| R = 40 Ω/m | +4.80 Ω | +4.80 Ω |
+| G = 2 mS/m | −1.32 Ω | −1.35 Ω |
+
+**Noise.** Complex Gaussian noise added to each S11 sample, behind the
+section above (0.75–1.1 ns):
+
+| Noise per sample | 10 ps edge: first-order / peeled | 40 ps edge: first-order / peeled |
+|---|---|---|
+| 0 | 0.0013 / 0.00008 Ω | 0.0018 / 0.0017 Ω |
+| 1e-5 | 0.0015 / 0.0003 Ω | 0.0020 / 0.0015 Ω |
+| 1e-4 | 0.0041 / 0.0041 Ω | 0.0035 / 0.0041 Ω |
+| 1e-3 | 0.018 / 0.019 Ω | 0.0053 / 0.0058 Ω |
+
+Within 1.2 ns, peeling did not amplify this noise beyond the first-order
+reading; a slower edge averages more of it.
+
+**Resolution.** Peeling does not sharpen the edge. Largest Z of a 75 Ω
+section (20 ps edge):
+
+| Section round trip / rise | 0.25 | 0.5 | 1 | 2 | 4 |
+|---|---|---|---|---|---|
+| Peeled max Z | 53.6 Ω | 57.2 Ω | 63.8 Ω | 72.1 Ω | 74.95 Ω |
+| First-order max Z | 53.6 Ω | 57.2 Ω | 63.8 Ω | 72.2 Ω | 74.98 Ω |
 
 ## Checked against closed forms
 

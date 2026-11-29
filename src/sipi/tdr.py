@@ -33,11 +33,43 @@ from .eye_engine import (TimeGrid, WINDOW_TAIL_WARNING, causality_report, gaussi
                          impulse_response, network_diagnostics, resample_transfer)
 from .network import LineNetwork, _scalar
 
-__all__ = ['StepResponse', 'tdr', 'tdt', 'FIRST_ORDER_NOTE']
+__all__ = ['StepResponse', 'tdr', 'tdt', 'FIRST_ORDER_NOTE', 'PEELING_NOTE', 'MAX_PEEL_LAYERS']
 
 FIRST_ORDER_NOTE = ('Z(t) is a first-order reflection reading: multiple reflections, path loss and '
                     'transmission through earlier discontinuities are not corrected; it is exact up '
                     'to the first discontinuity only.')
+
+
+PEELING_NOTE = ('the layer-peeled profile assumes a lossless line of uniform layers dt/2 long; '
+                'loss is read as impedance change, and features shorter than the edge are smoothed.')
+# The recursion costs O(layers^2); 16384 layers took 0.39 s in one Linux measurement.
+MAX_PEEL_LAYERS = 16384
+
+
+def _peel(h, reference, count):
+    """Layer peeling (Schur recursion) of discrete reflection weights h.
+
+    Layer j has one-way delay dt/2; k_j = b_j[0]/a_j[0] is its interface
+    reflection, the waves cross it with the lossless power-wave relations
+    a' = (a - k b)/sqrt(1 - k^2), b' = (b - k a)/sqrt(1 - k^2), and b is
+    advanced one sample to the next interface. Z_{j+1} = Z_j (1 + k)/(1 - k).
+    Returns impedances (NaN after a |k| >= 1 stop) and the stop index or None.
+    """
+    a = np.zeros(count)
+    a[0] = 1.
+    b = np.array(h[:count], dtype=float)
+    out = np.full(count, np.nan)
+    z = reference
+    for j in range(count):
+        k = b[0]/a[0]
+        if not abs(k) < 1:
+            return out, j
+        z *= (1 + k)/(1 - k)
+        out[j] = z
+        scale = math.sqrt(1 - k*k)
+        a, b = (a - k*b)/scale, (b - k*a)/scale
+        a, b = a[:-1], b[1:]
+    return out, None
 
 
 @dataclass(frozen=True)
@@ -61,6 +93,7 @@ class StepResponse:
     velocity: float | None
     data_band: float
     notes: tuple
+    peeled_impedance: np.ndarray | None = None
 
     def to_dict(self):
         def listed(a):
@@ -69,7 +102,9 @@ class StepResponse:
                     reference_ohms=self.reference_ohms, t20_80_s=self.t20_80, time_s=listed(self.time),
                     values=listed(self.values), impedance_ohms=listed(self.impedance),
                     distance_m=listed(self.distance), velocity_m_per_s=self.velocity,
-                    data_band_hz=self.data_band, notes=list(self.notes))
+                    data_band_hz=self.data_band, notes=list(self.notes),
+                    **({} if self.peeled_impedance is None else
+                       {'peeled_impedance_ohms': listed(self.peeled_impedance)}))
 
 
 # A reflection often has (near) zero net area (no DC reflection), where the
@@ -121,7 +156,7 @@ def _grid(dt, duration, pre_time):
 
 
 def _step(network, output, input_, *, kind, mixed_mode, t20_80, dt, duration, pre_time, dc,
-          band_taper, velocity, eps_eff):
+          band_taper, velocity, eps_eff, peel_until=None):
     if not isinstance(network, LineNetwork):
         raise TypeError('network must be a LineNetwork')
     notes = [w for w in network_diagnostics(network).warnings]
@@ -153,17 +188,30 @@ def _step(network, output, input_, *, kind, mixed_mode, t20_80, dt, duration, pr
         if np.any(values >= 1):
             notes.append('rho reaches 1 (open or overshoot); Z(t) is NaN there')
         notes.append(FIRST_ORDER_NOTE)
+    peeled = None
+    if peel_until is not None:
+        limit = float(_scalar('peel_until', peel_until))
+        count = int(np.searchsorted(time, limit, side='right'))
+        if not 2 <= count <= MAX_PEEL_LAYERS:
+            raise ValueError(f'layer peeling up to {limit!r} s covers {count} samples; '
+                             f'it needs 2..{MAX_PEEL_LAYERS} (shorten peel_until or enlarge dt)')
+        layers, stop = _peel(impulse.values, reference, count)
+        peeled = np.full(len(time), np.nan)
+        peeled[:count] = layers
+        notes.append(PEELING_NOTE)
+        if stop is not None:
+            notes.append(f'layer peeling stopped at t = {time[stop]:.6g} s where |k| reached 1')
     v = _velocity(velocity, eps_eff)
     distance = None if v is None else v*time/(2 if kind == 'tdr' else 1)
-    for array in (time, values, impedance, distance):
+    for array in (time, values, impedance, distance, peeled):
         if array is not None:
             array.setflags(write=False)
     return StepResponse(kind, (output, input_), network.basis, reference, float(t20_80), time, values,
-                        impedance, distance, v, resampled.data_band, tuple(notes))
+                        impedance, distance, v, resampled.data_band, tuple(notes), peeled)
 
 
 def tdr(network, port, *, t20_80, dt, duration, pre_time=0.0, dc='given', mixed_mode=False,
-        band_taper=0.1, velocity=None, eps_eff=None):
+        band_taper=0.1, velocity=None, eps_eff=None, peel_until=None):
     """Reflection step response rho(t) and impedance profile Z(t) at ``port``.
 
     ``t20_80`` is the incident Gaussian 20-80 % rise [s]; ``dt`` [s] and
@@ -172,10 +220,13 @@ def tdr(network, port, *, t20_80, dt, duration, pre_time=0.0, dc='given', mixed_
     a four-port near+, near-, far+, far- network is converted first and
     ``port`` is 'd_near', 'c_near', ...; Zref is then 2 Zref or Zref/2.
     ``velocity`` [m/s] or ``eps_eff`` converts time to distance v t/2.
+    ``peel_until`` [s] adds ``peeled_impedance``: the layer-peeled profile
+    (lossless assumption, multiple reflections removed) from the first
+    sample up to that time, at most MAX_PEEL_LAYERS samples.
     """
     return _step(network, port, port, kind='tdr', mixed_mode=mixed_mode, t20_80=t20_80, dt=dt,
                  duration=duration, pre_time=pre_time, dc=dc, band_taper=band_taper,
-                 velocity=velocity, eps_eff=eps_eff)
+                 velocity=velocity, eps_eff=eps_eff, peel_until=peel_until)
 
 
 def tdt(network, input_port, output_port, *, t20_80, dt, duration, pre_time=0.0, dc='given',
