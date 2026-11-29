@@ -70,8 +70,8 @@ try {
     await cdp.evaluate(`document.querySelector('.module-tabs a[data-route=${route}]').click()`);
     await until(async () => await visibleRoute() === route, 'route ' + route, 5000);
     assert.equal(await current(), route);
-    // Modules 2 and 3 are working screens; module 4 is still a placeholder.
-    assert.match(await cdp.evaluate(`document.querySelector('section[data-route=${route}]').textContent`), {channel: /Networks and S-parameters/, eye: /NRZ and PAM4 eye analysis/, power: /Not available yet/}[route]);
+    // Modules 2, 3 and 4 are working screens.
+    assert.match(await cdp.evaluate(`document.querySelector('section[data-route=${route}]').textContent`), {channel: /Networks and S-parameters/, eye: /NRZ and PAM4 eye analysis/, power: /Power delivery network/}[route]);
   }
   await cdp.evaluate('history.back()');
   await until(async () => await visibleRoute() === 'eye', 'history back', 5000);
