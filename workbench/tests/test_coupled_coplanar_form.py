@@ -116,6 +116,10 @@ def test_automatic_goal_mesh_policy_preserves_existing_forms(template, monkeypat
     expected=dict(resolved);expected['far_size']/=4
     if template not in ('coupled_grounded_coplanar','coupled_coated_microstrip','coated_grounded_coplanar','coupled_coated_grounded_coplanar','unbacked_coplanar','coupled_unbacked_coplanar','coated_unbacked_coplanar','coupled_coated_unbacked_coplanar'):
         expected['edge_size']/=4;expected['grade']/=2
+    # The refined check of this search mesh exceeded the point limit for grounded_coplanar
+    # at every measured width; its search mesh has twice the edge and far size (COST.md).
+    if template=='grounded_coplanar':
+        expected['edge_size']*=2;expected['far_size']*=2
     class StopBeforeSolve(Exception): pass
     def capture(*args, **kwargs):
         assert kwargs['mesh']==expected
