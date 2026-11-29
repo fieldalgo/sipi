@@ -37,3 +37,10 @@
 .eye [hidden]{display:none!important}.eye-guidance{font-weight:600}.eye-warnings p.eye-guidance{margin-top:2px}
 .eye-cells{image-rendering:pixelated;image-rendering:crisp-edges}
 .eye-mask{fill:rgba(14,92,138,.12);stroke:#0e5c8a;stroke-width:1.8;stroke-dasharray:5 3}.eye-best th,.eye-best td{background:#ecf8f2;font-weight:600}.eye-fail td{color:#a3261b;font-weight:600}.eye textarea{font:inherit;font-size:15px;min-height:72px;padding:8px 10px;border:1px solid #bccbd0;border-radius:5px;width:100%}
+/* Module 4: power delivery */
+.power [hidden]{display:none!important}.power h3{margin:18px 0 6px;font-size:15px}
+.power label.wide{grid-column:1/-1}.power textarea{width:100%;box-sizing:border-box;font-family:ui-monospace,monospace;font-size:13px}
+.pi-ports{min-width:0;table-layout:auto;width:auto}.pi-ports select{width:7.8em;min-width:7.8em}.pi-ports .pi-remove{white-space:nowrap}.pi-ports input{width:4.6em;box-sizing:border-box}.pi-ports input.pi-name{width:6em}.pi-ports td.field-off input{visibility:hidden}
+.pi-checks,.pi-violations{min-width:520px}.pi-violations caption{text-align:left;font-weight:600;padding:6px 0}
+.plot-grid{stroke:#d5dde2;stroke-width:1}.pi-diagnostic{font-family:ui-monospace,monospace;font-size:12px}
+.power .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
