@@ -147,6 +147,9 @@ def documents():
         quantity='z0', frequency=1e8, materials={'dielectric':ConstantDielectric(4)},
         material_variables={'dk':dict(region='dielectric',path=['eps_r'])},
         sampling=dict(kind='sweep',count=2,variables=[dict(name='dk',lower=3,upper=5)])))
+    base.append(ImpedanceStudyDocument('microstrip', dict(width=.3e-3, substrate_height=.2e-3, eps_r=4),
+        quantity='z0', box_rule='v2', mesh=dict(edge_size=20e-6, far_size=.4e-3, grade=.3),
+        sampling=dict(kind='sweep',count=2,variables=[dict(name='width',lower=.25e-3,upper=.35e-3)])))
     base.append(ImpedanceDesignDocument('stripline', dict(width=.5e-3, plane_spacing=1e-3, eps_r=1),
         variable='dk', bounds=[2,6], target=50., frequency=1e8, materials={'dielectric':ConstantDielectric(4)},
         material_variables={'dk':dict(region='dielectric',path=['eps_r'])}))
