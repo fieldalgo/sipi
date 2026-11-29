@@ -30,13 +30,41 @@ returned arrays.
   ports need identical references; the engine refuses anything else. Remaining
   ports get explicit unique names.
 
-Not included: group delay (the engine has no group-delay function; differentiating
-phase in the page would be a new numerical quantity), saving a measurement-model
-comparison (planned with the engine's comparison document), and saving channel
-networks in projects.
+- **Group delay** of the chosen entries (single-ended or mixed-mode) is the
+  engine's `sipi.group_delay`: τg = −dφ/dω by second-order differences on the
+  stored samples, without smoothing or interpolation. Samples where |S| is at or
+  below the entered floor (default 0: only exact zeros) are undefined and not
+  drawn; the phase must change by less than π between samples.
+- **Measured vs model** builds a `sipi.network-comparison/1` document from an
+  opened Touchstone file (measured, with a label, optional instrument, date and
+  notes, and the SHA-256 of its text) and any network of this module (model line,
+  Touchstone file or cascade). Every port is paired explicitly; references must be
+  equal or are changed for both on request; per-port delays can be removed like a
+  port extension; the frequency grid (model or measured samples), interpolation
+  (none, or linear inside the data) and what happens to grid points without data
+  (refuse or leave out) are chosen explicitly; nothing is extrapolated. Quantities
+  (magnitude dB, phase, complex |ΔS|, group delay with its own floor) can carry a
+  limit on |model − measured|; named bands get maximum and RMS summaries. The
+  result shows a table, band summaries, measured/model and difference plots and
+  the engine's raw passivity and reciprocity diagnostics (no tolerance applied).
+  **Compare** runs the document as `sipi run` does: **Export result** writes the
+  same `sipi.execution-receipt/1` bytes, and **Save comparison** writes the
+  document. **Open comparison or result…** reopens either; a receipt is checked
+  against its own input, not run again, and an edited one is reported. A result
+  goes out of date when any input changes.
 
-The adapter action `network-view` returns these display arrays for a Touchstone
-source or a network the engine returned. Check with
-`node --test workbench/tests/channel.test.mjs`,
-`node workbench/tests/channel-browser.mjs STAGED_DIR` and
-`python -m pytest -q workbench/tests/test_network_view.py`.
+The comparison does not fit, de-embed fixtures, estimate measurement uncertainty
+or judge passivity; see the engine's comparison document. A comparison of more
+than 256 KiB (a large measured file) records an 8 MiB input limit; run it with
+`sipi run FILE --max-input-bytes 8388608 --output result.json`. Not included:
+saving channel networks in projects.
+
+Adapter actions: `network-view` (display arrays), `network-group-delay`
+(engine group delay of chosen entries), `comparison-document` (canonical
+document text), `comparison-run` (the `sipi run` receipt) and `comparison-open`
+(document or receipt). Check with `node --test workbench/tests/channel.test.mjs
+workbench/tests/network-comparison.test.mjs`,
+`node workbench/tests/channel-browser.mjs STAGED_DIR`,
+`node workbench/tests/network-comparison-browser.mjs STAGED_DIR` (about 1 min) and
+`python -m pytest -q workbench/tests/test_network_view.py
+workbench/tests/test_network_comparison_adapter.py` (no field solve, about 3 s).
