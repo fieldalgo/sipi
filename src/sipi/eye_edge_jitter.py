@@ -97,11 +97,15 @@ def edge_jitter_waveform(grid: TimeGrid, spectrum, symbols, jitter=None, *, meth
     return TimeResponse(grid, _readonly(grid.time), _readonly(values), 'waveform')
 
 
-def waveform_eye(waveform: TimeResponse, levels, peak) -> tuple[EyeMetrics, ...]:
+def waveform_eye(waveform: TimeResponse, levels, peak, *, dfe=None) -> tuple[EyeMetrics, ...]:
     """Eyes of a periodic waveform: ``levels[k]`` is symbol k's level index
     (0..M-1, M >= 2) and ``peak`` the main-cursor sample of the symbol-0
     pulse on the same grid (``cursors(pulse).peak``). Returns M-1 EyeMetrics,
     min(v | level i+1) - max(v | level i) over two-UI phases.
+
+    ``dfe=(weights_v, level_values)`` applies an ideal DFE as in ``bit_eye``:
+    sum_j weights_v[j-1]*level_values[levels[k-j]] is removed over symbol k's
+    window (weights in V per unit level, for example ``dfe_weights``).
     """
     if not isinstance(waveform, TimeResponse) or waveform.kind != 'waveform':
         raise TypeError('waveform must be a TimeResponse of kind "waveform"')
@@ -117,6 +121,12 @@ def waveform_eye(waveform: TimeResponse, levels, peak) -> tuple[EyeMetrics, ...]
     phase = np.arange(-spui, spui)
     k = np.arange(grid.window_ui)
     samples = waveform.values[(peak+k[None, :]*spui+phase[:, None]) % grid.count]
+    if dfe is not None:
+        weights, values = (np.asarray(x, dtype=float) for x in dfe)
+        if weights.ndim != 1 or values.shape != (count,) or not np.all(np.isfinite(weights)):
+            raise ValueError('dfe needs 1D weights and one value per level index')
+        decided = values[index]
+        samples = samples-sum(w*np.roll(decided, j+1) for j, w in enumerate(weights))[None, :]
     low = np.array([samples[:, index == m].min(axis=1) if np.any(index == m)
                     else np.full(2*spui, np.inf) for m in range(count)])
     high = np.array([samples[:, index == m].max(axis=1) if np.any(index == m)

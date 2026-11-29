@@ -294,3 +294,84 @@ def test_pam4_execution_matches_direct_functions(inner):
     assert r['statistical_eye']['ber'] == stat.ber.tolist()
     assert r['bit_eye']['symbols'] == 127 and r['bit_eye']['levels_v'] == (.4*np.array(
         [-1, -inner, inner, 1])).tolist()
+
+
+def jitter_fields(modulation='nrz', jitter=None, **changes):
+    data = pam4_fields(**changes) if modulation == 'pam4' else fields(**changes)
+    data['time_domain'] = dict(data['time_domain'], window_ui=127, post_cursors=120)
+    data['tx'] = dict(data['tx'], edge_jitter=jitter or dict(rj_ui=0., dj_ui=0., sj_ui=0.,
+                                                             sj_frequency_hz=0., seed=0))
+    return data
+
+
+@pytest.mark.parametrize('modulation', ['nrz', 'pam4'])
+def test_edge_jitter_without_jitter_reproduces_bit_eye(modulation):
+    # Window = pattern period (PRBS7, 127 UI), so the exact-edge waveform eye
+    # and the cursor bit eye see the same circular pulse; DFE and FFE apply to
+    # both. Measured agreement 1e-15 level.
+    r = execute_saved(EyeDocument(network(), **jitter_fields(modulation)).dumps())['result']
+    jit, bit = r['edge_jitter_eye'], r['bit_eye']
+    eyes = bit['eyes'] if modulation == 'pam4' else [bit]
+    assert jit['symbols'] == 127 and jit['rms_jitter_ui'] == 0 and jit['method'] == 'exact-edge-phase'
+    for got, expected in zip(jit['eyes'], eyes):
+        assert np.max(abs(np.array(got['heights_v'])-expected['heights_v'])) < 1e-12
+
+
+def test_edge_jitter_document_matches_engine_and_is_deterministic():
+    from sipi.eye_edge_jitter import edge_jitter_waveform, waveform_eye
+    from sipi.eye_diagram import peak_distortion
+    spec = dict(rj_ui=.02, dj_ui=.04, sj_ui=.01, sj_frequency_hz=1e8, seed=7)
+    doc = EyeDocument(network(), **jitter_fields(jitter=spec))
+    text = doc.dumps()
+    assert '"edge_jitter"' in text and normalize_saved(text) == text
+    first = execute_saved(text)['result']['edge_jitter_eye']
+    assert execute_saved(text)['result']['edge_jitter_eye'] == first
+    # Same calculation with the engine functions and the documented jitter law.
+    net = rlgc_network(np.array(FREQUENCY), length=.1, z_ref=50., names=['p', 'n'], **PAIR)
+    k = doc.to_dict()['link']
+    h = terminated_transfer(net, drive=k['drive'], observe=k['observe'],
+                            terminations=k['terminations_ohms'])
+    g = TimeGrid(1e-10, 16, 127, 0)
+    f = g.frequency
+    shape = gaussian_limit(f, 30e-12).spectrum*ctle_spectrum(f, dc_gain_db=-3., fz=2e9, fp1=8e9,
+                                                              fp2=20e9)
+    spectrum = resample_transfer(net.frequency, h.transfer, g, dc='extrapolate',
+                                 band_taper=.1).transfer*shape
+    bits = prbs(7)
+    a = .4*(2.*bits-1)
+    a = a-.1*np.roll(a, 1)
+    rng = np.random.default_rng(7)
+    n = np.arange(127)
+    jitter = .02*rng.standard_normal(127)+.02*(2*rng.integers(0, 2, 127)-1)+.01*np.sin(2*np.pi*1e8*n/1e10)
+    wave = edge_jitter_waveform(g, spectrum, a, jitter)
+    pulse = tx_ffe(pulse_response(g, spectrum), [1., -.1], 0)
+    grid64 = TimeGrid(1e-10, 16, 127, 4)
+    weights = peak_distortion(tx_ffe(pulse_response(grid64, resample_transfer(
+        net.frequency, h.transfer, grid64, dc='extrapolate', band_taper=.1).transfer*_shape(grid64)),
+        [1., -.1], 0), amplitude=.4, dfe_taps=2, post_cursors=120).dfe_weights
+    eye = waveform_eye(wave, bits, int(np.argmax(pulse.values)), dfe=(weights, np.array([-1., 1.])))[0]
+    assert first['eyes'][0]['heights_v'] == eye.heights.tolist()
+    assert abs(first['rms_jitter_ui']-np.sqrt(np.mean(jitter**2))) < 1e-15
+    clean = execute_saved(EyeDocument(network(), **jitter_fields()).dumps())['result']['edge_jitter_eye']
+    assert first['eyes'][0]['width_ui'] < clean['eyes'][0]['width_ui']
+
+
+def _shape(g):
+    f = g.frequency
+    return gaussian_limit(f, 30e-12).spectrum*ctle_spectrum(f, dc_gain_db=-3., fz=2e9, fp1=8e9, fp2=20e9)
+
+
+def test_edge_jitter_limits():
+    with pytest.raises(ValueError, match='aggressors'):
+        data = jitter_fields()
+        data['link'] = dict(data['link'], aggressors=[dict(name='x', drive={'near:n': 1.},
+            pattern=dict(kind='bits', bits='01'), offset_ui=0., swing_v=.8)])
+        EyeDocument(network(), **data)
+    with pytest.raises(ValueError, match='edge-frequency terms'):
+        data = jitter_fields()
+        data['signal'] = dict(data['signal'], pattern=dict(kind='prbs', order=15, bits=None))
+        data['budgets'] = dict(max_waveform_samples=2**25, max_seconds=30.)
+        EyeDocument(network(), **data)
+    with pytest.raises(ValueError):
+        EyeDocument(network(), **jitter_fields(jitter=dict(rj_ui=.6, dj_ui=0., sj_ui=0.,
+                                                            sj_frequency_hz=0., seed=0)))
