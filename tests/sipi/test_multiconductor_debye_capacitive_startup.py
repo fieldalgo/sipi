@@ -13,6 +13,7 @@ from sipi import (psd_coupled_debye_capacitive_ladder_response,
     MulticonductorDebyeCapacitiveLadderResponse,
     psd_multiconductor_debye_capacitive_ladder_response as response)
 import sipi.multiconductor_debye_capacitive_startup as module
+import scipy.signal
 def symmetric(a):return np.triu(a)+np.triu(a,1).T
 def amp(signals):return np.array([1.,-.4,.2,-.1])[:signals]
 def modal_data(signals):
@@ -250,7 +251,7 @@ def test_original_resource_boundary_contracts(signals,key,value):
 @pytest.mark.parametrize('signals',[3,4])
 @pytest.mark.parametrize('bad',['shape','nan','initial','exception'])
 def test_original_propagation_failures(signals,bad,monkeypatch):
-    original=module.lsim
+    original=scipy.signal.lsim
     def corrupt(*args,**kwargs):
         if bad=='exception':raise RuntimeError('matrix propagation failed')
         t,y,x=original(*args,**kwargs)
@@ -258,7 +259,7 @@ def test_original_propagation_failures(signals,bad,monkeypatch):
         elif bad=='nan':x[:]=np.nan
         else:x[0]=1.
         return t,y,x
-    monkeypatch.setattr(module,'lsim',corrupt)
+    monkeypatch.setattr(scipy.signal,'lsim',corrupt)
     with pytest.raises(RuntimeError if bad=='exception' else ValueError):run(signals)
 
 @pytest.mark.parametrize('signals',[3,4])

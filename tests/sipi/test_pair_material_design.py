@@ -13,6 +13,7 @@ from sipi.dielectric import (ConstantDielectric, DebyeDielectric, PrincipalAxisD
                             dielectric_from_dict, dispersive_line)
 from sipi.quasistatic import LineParameters
 import sipi.pair_design as module
+import scipy.optimize
 
 F=1e9
 BOUNDS=((.3e-3,.7e-3),(2.,6.))
@@ -149,7 +150,7 @@ def test_field_failure_keeps_current_model_not_previous_model(monkeypatch):
 
 
 def test_unsuccessful_optimizer_keeps_cached_candidate_geometry_and_model(affine,monkeypatch):
-    monkeypatch.setattr(module,'least_squares',lambda fun,u,**kwargs:SimpleNamespace(
+    monkeypatch.setattr(scipy.optimize,'least_squares',lambda fun,u,**kwargs:SimpleNamespace(
         success=False,x=u,message='stopped by test'))
     with pytest.raises(PairImpedanceGoalError) as caught:
         seek_pair_impedances(factory,BOUNDS,[109,47.5],tolerances=[1e-4,1e-4],frequency=F,

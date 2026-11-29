@@ -15,6 +15,7 @@ import sipi.startup as lossless_api
 import sipi.rlgc_startup as scalar_api
 import sipi.coupled_startup as coupled_api
 import sipi.coupled_boundary_startup as mixed_api
+import scipy.signal
 
 
 def source_document(kind='reactive',pulse=False):
@@ -79,7 +80,7 @@ def test_v3_eight_nested_schemas_preserve_physical_and_prior_wave_versions(kind,
 
 
 def test_v3_no_propagation_parse_and_deep_copies(monkeypatch):
-    monkeypatch.setattr(mixed_api,'lsim',forbidden);monkeypatch.setattr(module,'startup_port_waves',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden);monkeypatch.setattr(module,'startup_port_waves',forbidden)
     nested=source();z=np.array([35.,45.,55.,65.]);d=StartupPortWavesDocument(nested,z_ref=z,version=3);text=d.dumps()
     assert normalize_saved(text)==text and 'sipi.startup-port-waves/3' in saved_schemas()
     nested._data['sources'][0]['voltage_v'].clear();z[:]=99
@@ -117,7 +118,7 @@ def test_default_v1_and_v2_reject_mixed_without_automatic_upgrade():
     lambda d:d.update(z_ref_ohm=[35.,45.]),lambda d:d.update(z_ref_ohm=[True,45.,55.,65.]),
 ])
 def test_v3_rejects_recursion_wrong_units_or_shapes_without_propagation(mutate,monkeypatch):
-    data=document().to_dict();mutate(data);monkeypatch.setattr(mixed_api,'lsim',forbidden)
+    data=document().to_dict();mutate(data);monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises((ValueError,TypeError)):StartupPortWavesDocument.from_dict(data)
     with pytest.raises((ValueError,TypeError)):normalize_saved(json.dumps(data))
 
@@ -144,7 +145,7 @@ def test_v3_delegates_lossless_delay_terms_and_mixed_actual_time_rows(monkeypatc
     lossless=LosslessStartupDocument(np.linspace(0,10e-9,1001),source_times=[0.,1e-9],source_voltages=[0.,1.],z0_ohm=50.,delay_s=1e-9,source_resistance=50.,load_resistance=None,max_terms=100)
     dloss=StartupPortWavesDocument(lossless,z_ref=[50.,50.],version=3)
     out=execute_saved(dloss.dumps(),max_evaluations=2);assert len(out['result']['time_s'])==1001 and out['input']['startup']['max_terms']==100
-    monkeypatch.setattr(mixed_api,'lsim',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises(ValueError,match='time samples exceed'):execute_saved(d.dumps(),max_evaluations=2)
     with pytest.raises(ValueError,match='max_input_bytes'):execute_saved(d.dumps(),max_input_bytes=2)
     with pytest.raises(ValueError,match='diagnostics'):execute_saved(d.dumps(),diagnostics=['modes'])

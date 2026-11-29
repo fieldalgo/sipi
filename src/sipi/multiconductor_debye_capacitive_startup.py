@@ -3,7 +3,6 @@
 """Explicit PSD Debye circuit with a separate passive external capacitive load."""
 from dataclasses import dataclass
 import numpy as np
-from scipy.signal import lsim
 from .psd_multiconductor_debye_startup import _psd_multiconductor_matrix
 from .coupled_debye_startup import _propagate_coupled_debye
 from .psd_multiconductor_debye_startup import PSDMulticonductorDebyeRLGCLadderResponse, _psd_multiconductor_debye_input
@@ -121,6 +120,7 @@ def psd_multiconductor_debye_capacitive_ladder_response(time, source_voltages, *
     horizon,ideal/open/short/current source,inductive branch,field extraction,
     saved/wave integration or measured-board accuracy is inferred.
     """
+    from scipy.signal import lsim
     data, cap, signals = _multiconductor_debye_capacitive_input(time, source_voltages, signals=signals, R=R, L=L, G=G,
         C_inf=C_inf, delta_C=delta_C, relaxation_hz=relaxation_hz, length=length,
         cells=cells, source_resistance=source_resistance, load_resistance=load_resistance,

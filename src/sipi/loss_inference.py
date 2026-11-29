@@ -4,7 +4,6 @@
 from dataclasses import dataclass
 
 import numpy as np
-from scipy.optimize import brentq
 
 from .network import _frequencies, _real, _scalar
 from .propagation import LinePropagation, _freeze, rlgc_propagation
@@ -115,6 +114,7 @@ def infer_shunt_loss(frequency, *, alpha, R, L, C, max_error_np_per_m):
     deembedding, an S21 conversion, uncertainty estimation, multilayer loss
     attribution or a validation of the supplied field-derived RLC.
     """
+    from scipy.optimize import brentq
     f, a, r, l, c, limit = _inference_inputs(frequency, alpha, R, L, C, max_error_np_per_m)
     g = np.zeros_like(f)
     baseline = np.empty_like(f)

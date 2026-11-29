@@ -4,7 +4,6 @@
 from dataclasses import dataclass
 import json
 import numpy as np
-from scipy.optimize import least_squares
 from sipi.panel_line import PanelTransmissionLineDocument, PanelTransmissionLineResult
 from sipi.panel_pair_goal import _refinements
 from sipi.pair_design import _least_squares_two
@@ -105,6 +104,7 @@ def _seek_sampled_panel_pair_goal(factory, bounds, frequencies, targets, *, tole
         initial, max_evaluations, document_type, refinements, physical_line, settings,
         refinement_type, design_type):
     """Shared bounded grid search with explicitly selected line/current adapters."""
+    from scipy.optimize import least_squares
     if not callable(factory):
         raise TypeError('factory must be callable')
     frequencies = _frequencies(frequencies)

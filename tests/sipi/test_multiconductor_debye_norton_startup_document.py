@@ -12,6 +12,7 @@ from sipi.execution import execute_saved, normalize_saved, saved_schemas
 from test_multiconductor_debye_norton_startup import modal_data
 import sipi.multiconductor_debye_norton_startup as api
 import sipi.multiconductor_debye_norton_startup_document as module
+import scipy.signal
 
 
 def arguments(signals=3,kind='coupled',pulse=False,**changes):
@@ -35,7 +36,7 @@ def forbidden(*args,**kwargs):pytest.fail('validation or budget reached propagat
 
 @pytest.mark.parametrize('signals',[3,4])
 def test_canonical_seventeen_keys_and_copies_without_propagation(monkeypatch,signals):
-    monkeypatch.setattr(api,'lsim',forbidden);monkeypatch.setattr(module,'psd_multiconductor_debye_norton_reactive_ladder_response',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden);monkeypatch.setattr(module,'psd_multiconductor_debye_norton_reactive_ladder_response',forbidden)
     args=arguments(signals);d=NortonMulticonductorDebyeReactiveLadderDocument(**args);text=d.dumps()
     assert normalize_saved(text)==text and NortonMulticonductorDebyeReactiveLadderDocument.loads(text).dumps()==text
     assert 'sipi.multiconductor-debye-norton-startup/1' in saved_schemas() and d.samples==121
@@ -48,7 +49,7 @@ def test_canonical_seventeen_keys_and_copies_without_propagation(monkeypatch,sig
 @pytest.mark.parametrize('signals',[3,4])
 @pytest.mark.parametrize('key',['schema','signals','time_s','source_currents_a','R_ohm_per_m','L_h_per_m','G_s_per_m','C_inf_f_per_m','length_m','cells','source_shunt_conductance_s','load_resistance_ohm','delta_C_f_per_m','relaxation_hz','load_capacitance_f','load_branch_resistance_ohm','load_branch_inductance_h'])
 def test_every_key_required(signals,key,monkeypatch):
-    data=document(signals).to_dict();data.pop(key);monkeypatch.setattr(api,'lsim',forbidden)
+    data=document(signals).to_dict();data.pop(key);monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises(ValueError):NortonMulticonductorDebyeReactiveLadderDocument.from_dict(data)
     with pytest.raises(ValueError):normalize_saved(json.dumps(data))
 
@@ -64,7 +65,7 @@ def test_every_key_required(signals,key,monkeypatch):
     ('source_shunt_conductance_s',25.),('source_shunt_conductance_s',[-.01,.02,.02]),('source_shunt_conductance_s',[25.,25.]),
     ('load_resistance_ohm',None),('load_resistance_ohm',[100.,0.,100.]),('load_resistance_ohm',[True]*4)])
 def test_strict_saved_inputs_reject_without_propagation(signals,key,value,monkeypatch):
-    data=document(signals).to_dict();data[key]=value;monkeypatch.setattr(api,'lsim',forbidden)
+    data=document(signals).to_dict();data[key]=value;monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises((ValueError,TypeError)):NortonMulticonductorDebyeReactiveLadderDocument.from_dict(data)
     with pytest.raises((ValueError,TypeError)):normalize_saved(json.dumps(data))
 
@@ -107,7 +108,7 @@ def test_actual_time_budget_independent_of_cells_and_signal_count(signals,monkey
 
 
 def test_row_limit_and_source_initial_validation_without_propagation(monkeypatch):
-    monkeypatch.setattr(api,'lsim',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     for rows in [1,10001]:
         with pytest.raises(ValueError):document(time=np.linspace(0,1,rows),source_currents=np.zeros((rows,3)))
     data=document().to_dict();data['source_currents_a'][0][0]=1e-15
@@ -209,7 +210,7 @@ def test_saved_strength_contract_before_propagation(signals,bad,monkeypatch):
     elif bad=='ratio':v[0]=np.diag([1.]*(signals-1)+[1e-13])
     elif bad=='boolean':v=v.astype(bool)
     else:v[0,0,0]=np.inf
-    data['delta_C_f_per_m']=v.tolist();monkeypatch.setattr(api,'lsim',forbidden)
+    data['delta_C_f_per_m']=v.tolist();monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     if bad in ('singular','ratio'):
         assert NortonMulticonductorDebyeReactiveLadderDocument.from_dict(data).to_dict()==data
         assert json.loads(normalize_saved(json.dumps(data)))==data
@@ -221,7 +222,7 @@ def test_saved_strength_contract_before_propagation(signals,bad,monkeypatch):
 @pytest.mark.parametrize('signals',[3,4])
 @pytest.mark.parametrize('value',[[],[1.],[1.,2.,3.],[-1.,1.],[0.,1.],[1.,np.inf],[True,False],[[1.,2.]]])
 def test_saved_pole_contract_before_propagation(signals,value,monkeypatch):
-    data=document(signals).to_dict();data['relaxation_hz']=value;monkeypatch.setattr(api,'lsim',forbidden)
+    data=document(signals).to_dict();data['relaxation_hz']=value;monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises(ValueError):NortonMulticonductorDebyeReactiveLadderDocument.from_dict(data)
     with pytest.raises(ValueError):normalize_saved(json.dumps(data))
 
@@ -288,7 +289,7 @@ def test_external_capacitance_rejected_before_propagation(signals,bad,monkeypatc
     elif bad=='string':v=v.astype(str)
     else:v[0,0]=np.inf
     data['load_capacitance_f']=v.tolist() if isinstance(v,np.ndarray) else v
-    monkeypatch.setattr(api,'lsim',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises(ValueError):NortonMulticonductorDebyeReactiveLadderDocument.from_dict(data)
     with pytest.raises(ValueError):normalize_saved(json.dumps(data))
 
@@ -333,7 +334,7 @@ def test_explicit_branch_admission_without_propagation(signals,key,bad,monkeypat
     elif bad=='singular':v[-1,-1]=0.
     elif bad=='ratio':v[-1,-1]=1e-13
     data[key]=v.tolist() if isinstance(v,np.ndarray) else v
-    monkeypatch.setattr(api,'lsim',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     if key=='load_branch_resistance_ohm' and bad in ['zero','singular','ratio']:
         assert NortonMulticonductorDebyeReactiveLadderDocument.from_dict(data).to_dict()==data
         assert json.loads(normalize_saved(json.dumps(data)))==data
@@ -400,7 +401,7 @@ def test_saved_source_shunt_rejects_before_any_propagation(signals,bad,monkeypat
     elif bad=='nan':v[-1]=np.nan
     else:v[-1]=np.inf
     data=document(signals).to_dict();data['source_shunt_conductance_s']=v.tolist() if isinstance(v,np.ndarray) else v
-    monkeypatch.setattr(api,'lsim',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises(ValueError):NortonMulticonductorDebyeReactiveLadderDocument.from_dict(data)
     if bad!='complex':
         with pytest.raises(ValueError):normalize_saved(json.dumps(data))

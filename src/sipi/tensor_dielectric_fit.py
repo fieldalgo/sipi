@@ -3,7 +3,6 @@
 """Nonnegative tensor relaxation fits at explicit fixed poles and orientations."""
 from dataclasses import dataclass
 import numpy as np
-from scipy.optimize import nnls
 from sipi.dielectric import TensorDebyeDielectric, dielectric_to_dict
 from sipi.network import _frequencies, _real, _scalar
 
@@ -114,6 +113,7 @@ def fit_tensor_debye(frequency,*,eps_real,eps_loss,relaxation_hz,angles_rad,
     accepted=False. No pole/angle search, continuous-band bound, uncertainty or
     measured-material validity is inferred. This operation performs no fields.
     """
+    from scipy.optimize import nnls
     f,real,loss,base,w,limit=_tensor_fit_inputs(frequency,eps_real,eps_loss,
         relaxation_hz,angles_rad,eps_inf_angle_rad,max_error,weights)
     poles=np.array(base.relaxation_hz);n=2*(len(poles)+1)

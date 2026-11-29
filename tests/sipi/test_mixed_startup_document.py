@@ -11,6 +11,7 @@ from sipi import (MixedSourceRLGCLadderDocument, coupled_mixed_source_ladder_res
 from sipi.execution import execute_saved,normalize_saved,saved_schemas
 import sipi.mixed_startup_document as module
 import sipi.coupled_boundary_startup as core
+import scipy.signal
 
 
 def arguments(**changes):
@@ -30,7 +31,7 @@ def forbidden(*args,**kwargs):pytest.fail('parsing or budget reached propagation
 
 
 def test_nested_typed_sources_copy_and_normalize_without_solving(monkeypatch):
-    monkeypatch.setattr(core,'lsim',forbidden);monkeypatch.setattr(module,'coupled_mixed_source_ladder_response',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden);monkeypatch.setattr(module,'coupled_mixed_source_ladder_response',forbidden)
     a=arguments();d=MixedSourceRLGCLadderDocument(**a);text=d.dumps()
     assert normalize_saved(text)==text and MixedSourceRLGCLadderDocument.loads(text).dumps()==text
     assert 'sipi.mixed-rlgc-startup/1' in saved_schemas() and d.samples==3
@@ -42,7 +43,7 @@ def test_nested_typed_sources_copy_and_normalize_without_solving(monkeypatch):
 
 @pytest.mark.parametrize('key',['schema','time_s','sources','R_ohm_per_m','L_h_per_m','G_s_per_m','C_f_per_m','length_m','cells','load_resistance_ohm','load_capacitance_f','load_branch_resistance_ohm','load_branch_inductance_h'])
 def test_all_thirteen_root_keys_are_required(key,monkeypatch):
-    data=document().to_dict();data.pop(key);monkeypatch.setattr(core,'lsim',forbidden)
+    data=document().to_dict();data.pop(key);monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises(ValueError):MixedSourceRLGCLadderDocument.from_dict(data)
     with pytest.raises(ValueError):normalize_saved(json.dumps(data))
 
@@ -60,7 +61,7 @@ def test_all_thirteen_root_keys_are_required(key,monkeypatch):
     lambda d:d.update(load_branch_resistance_ohm=[[1,1e-15],[0,1]]),lambda d:d.update(L_h_per_m=[[0,0],[0,0]]),
 ])
 def test_strict_source_units_and_shared_physical_inputs_reject_before_solving(mutate,monkeypatch):
-    data=document().to_dict();mutate(data);monkeypatch.setattr(core,'lsim',forbidden)
+    data=document().to_dict();mutate(data);monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises((ValueError,TypeError)):MixedSourceRLGCLadderDocument.from_dict(data)
     with pytest.raises((ValueError,TypeError)):normalize_saved(json.dumps(data))
 

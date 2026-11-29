@@ -42,6 +42,14 @@ scikit-rf 2.2.0, 독립 유한요소 비교에는 scikit-fem 12.0.2가 필요합
 복사하므로 CI에서는 분할된 설치 시험 집합에서 플랫폼마다 한 번, 설치된 휠로 예제를
 실행합니다. 소스 시험 집합(`tests/sipi`)은 이를 수집하지 않습니다.
 
+`src/sipi`에서는 `scipy.signal`, `scipy.optimize`, `scipy.integrate`,
+`scipy.interpolate`, `scipy.stats`, `scipy.ndimage`를 모듈 수준에서 import하지
+말고, 그것을 호출하는 함수 안에서 import합니다. 그래야 브라우저 엔진이 첫 계산 전에
+매번 적재하는 `import sipi`가 작게 유지됩니다(`scipy.signal` 하나가 stats,
+interpolate, ndimage, integrate를 끌어옵니다). `tests/sipi/test_import_footprint.py`가
+새 인터프리터에서 이를 확인합니다. 이런 함수를 바꿔 끼우는 시험은 scipy 속성을
+패치합니다(예: `monkeypatch.setattr(scipy.signal, 'lsim', fake)`).
+
 provenance.json은 최초 이전 스냅샷의 파일과 상류 SHA-256을 기록합니다. 그 스냅샷은
 수치 구현·기준값을 보존했고 이후 커밋은 독립 엔진을 확장합니다. 원본 출처 기록을
 고쳐 쓰지 않고 정확한 커밋·wheel hash로 후속 빌드를 구분합니다. 원본 이력은 기록된

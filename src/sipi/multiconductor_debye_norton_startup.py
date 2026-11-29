@@ -3,7 +3,6 @@
 """Explicit current-driven multiconductor PSD Debye circuit with external C and series RL loads."""
 from dataclasses import dataclass
 import numpy as np
-from scipy.signal import lsim
 from .network import _real
 from .sampling import _integer
 from .multiconductor_debye_reactive_startup import _multiconductor_debye_reactive_input
@@ -161,6 +160,7 @@ def psd_multiconductor_debye_norton_reactive_ladder_response(time, source_curren
     accuracy,horizon inference,mixed sources,ideal shorts,general dispersion,
     field extraction,saved/wave admission or measured accuracy is inferred.
     """
+    from scipy.signal import lsim
     data, cap, rb, lb, signals, gs = _multiconductor_debye_norton_input(time, source_currents,
         signals=signals, R=R, L=L, G=G, C_inf=C_inf, delta_C=delta_C,
         relaxation_hz=relaxation_hz, length=length, cells=cells,

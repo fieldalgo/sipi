@@ -10,6 +10,7 @@ from sipi import DebyeCapacitiveLadderDocument, psd_coupled_debye_capacitive_lad
 from sipi.execution import execute_saved, normalize_saved, saved_schemas
 import sipi.debye_capacitive_startup as api
 import sipi.debye_capacitive_startup_document as module
+import scipy.signal
 
 
 def arguments(**changes):
@@ -29,7 +30,7 @@ def forbidden(*args,**kwargs):pytest.fail('validation or budget reached propagat
 
 
 def test_canonical_registry_and_nested_copies_without_propagation(monkeypatch):
-    monkeypatch.setattr(api,'lsim',forbidden);monkeypatch.setattr(module,'psd_coupled_debye_capacitive_ladder_response',forbidden)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden);monkeypatch.setattr(module,'psd_coupled_debye_capacitive_ladder_response',forbidden)
     args=arguments();d=DebyeCapacitiveLadderDocument(**args);text=d.dumps()
     assert normalize_saved(text)==text and DebyeCapacitiveLadderDocument.loads(text).dumps()==text
     assert 'sipi.debye-capacitive-startup/1' in saved_schemas() and d.samples==3
@@ -58,7 +59,7 @@ def test_canonical_registry_and_nested_copies_without_propagation(monkeypatch):
     lambda d:d.update(time_s=np.linspace(0.,1.,10001).tolist(),source_voltages_v=[[0.,0.]]*10001),
 ])
 def test_strict_matrix_and_waveform_inputs_reject_without_propagation(mutate,monkeypatch):
-    data=document().to_dict();mutate(data);monkeypatch.setattr(api,'lsim',forbidden)
+    data=document().to_dict();mutate(data);monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises((ValueError,TypeError)):DebyeCapacitiveLadderDocument.from_dict(data)
     with pytest.raises((ValueError,TypeError)):normalize_saved(json.dumps(data))
 
@@ -140,7 +141,7 @@ def test_runtime_unrepresentable_cell_failure_is_not_partial_success():
 
 @pytest.mark.parametrize('key',['schema',*module._NAMES])
 def test_all_fourteen_keys_required(key,monkeypatch):
-    data=document().to_dict();data.pop(key);monkeypatch.setattr(api,'lsim',forbidden)
+    data=document().to_dict();data.pop(key);monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises(ValueError):DebyeCapacitiveLadderDocument.from_dict(data)
 
 
@@ -158,7 +159,7 @@ def test_all_fourteen_keys_required(key,monkeypatch):
     lambda d:d.update(delta_C=[1.,2.]),lambda d:d.update(C_f_per_m=d['C_inf_f_per_m']),
 ])
 def test_explicit_matrix_poles_units_and_limits(mutate,monkeypatch):
-    data=document().to_dict();mutate(data);monkeypatch.setattr(api,'lsim',forbidden)
+    data=document().to_dict();mutate(data);monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises((ValueError,TypeError)):DebyeCapacitiveLadderDocument.from_dict(data)
     with pytest.raises((ValueError,TypeError)):normalize_saved(json.dumps(data))
 
@@ -206,7 +207,7 @@ def test_original_scalar_document_rejects_matrix_kind():
 def test_strength_and_frequency_inputs_are_detached(monkeypatch):
     a=arguments();a['relaxation_hz']=np.array(a['relaxation_hz']);d=DebyeCapacitiveLadderDocument(**a);text=d.dumps()
     a['delta_C'][:]=0;a['relaxation_hz'][:]=1;out=d.to_dict();out['delta_C_f_per_m'][0][0][0]=9
-    assert d.dumps()==text;monkeypatch.setattr(api,'lsim',forbidden);assert normalize_saved(text)==text
+    assert d.dumps()==text;monkeypatch.setattr(scipy.signal,'lsim',forbidden);assert normalize_saved(text)==text
 
 
 def test_original_runtime_exception_retained(monkeypatch):
@@ -241,7 +242,7 @@ def test_original_psd_and_spd_documents_reject_external_load_kind():
     lambda d:d.update(load_capacitance=d.pop('load_capacitance_f')),
 ])
 def test_external_farad_units_matrix_and_psd_before_propagation(mutate,monkeypatch):
-    data=document().to_dict();mutate(data);monkeypatch.setattr(api,'lsim',forbidden)
+    data=document().to_dict();mutate(data);monkeypatch.setattr(scipy.signal,'lsim',forbidden)
     with pytest.raises(ValueError):DebyeCapacitiveLadderDocument.from_dict(data)
     with pytest.raises(ValueError):normalize_saved(json.dumps(data))
 
@@ -269,4 +270,4 @@ def test_external_capacitor_shapes_guarded(field,monkeypatch):
 def test_external_capacitance_copied_without_propagation(monkeypatch):
     a=arguments();doc=DebyeCapacitiveLadderDocument(**a);text=doc.dumps();a['load_capacitance'][:]=9
     out=doc.to_dict();out['load_capacitance_f'][0][0]=9;assert doc.dumps()==text
-    monkeypatch.setattr(api,'lsim',forbidden);assert normalize_saved(text)==text
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden);assert normalize_saved(text)==text

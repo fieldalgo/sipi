@@ -4,7 +4,6 @@
 from dataclasses import dataclass
 
 import numpy as np
-from scipy.optimize import nnls
 
 from .conductor import _metal_samples, surface_impedance
 from .network import _frequencies, _real, _scalar
@@ -106,6 +105,7 @@ def fit_huray(frequency, *, resistance, reactance, radii_m, conductivity,
     measurement uncertainty, deembedding, a continuous-band error bound, or
     measured foil validation. No field solve is performed.
     """
+    from scipy.optimize import nnls
     f, real, imag, radii, sigma, mu_r, limit, w, delta, smooth = _fit_inputs(
         frequency, resistance, reactance, radii_m, conductivity, relative_permeability, max_error_ratio, weights)
     basis = np.column_stack([1.5*_sphere_response(radius, delta) for radius in radii])

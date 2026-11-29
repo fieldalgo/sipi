@@ -12,6 +12,7 @@ from sipi.rlgc_startup import RLGCLadderResponse
 from test_multiconductor_startup import modal_data
 from test_multiconductor_startup_document import arguments as positive_arguments
 from test_multiconductor_boundary_startup_document import arguments as saved_arguments
+import scipy.signal
 
 
 def arguments(signals=3,kind='coupled',pulse=False):
@@ -209,4 +210,4 @@ def test_wave_conversion_does_not_repropagate_fixed_boundary_states(signals,monk
     import sipi.multiconductor_boundary_startup as api
     r=multiconductor_boundary_ladder_response(**arguments(signals))
     def forbidden(*a,**kw):pytest.fail('wave conversion propagated the circuit again')
-    monkeypatch.setattr(api,'lsim',forbidden);checks(r)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden);checks(r)

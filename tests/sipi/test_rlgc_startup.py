@@ -9,6 +9,7 @@ import pytest
 from crosscheck import Stopwatch, emit, make_record, observable, require_tool
 from sipi import rlgc_ladder_response, lossless_line_response
 import sipi.rlgc_startup as module
+import scipy.signal
 
 TAU=1e-9
 
@@ -174,7 +175,7 @@ def test_zero_drive_has_zero_states_powers_and_relative_residual():
     dict(L=1e-320,C=1e-320,length=1e-320),dict(L=1e-320),
 ])
 def test_invalid_scalars_or_cell_scales_precede_state_propagation(changes,monkeypatch):
-    monkeypatch.setattr(module,'lsim',lambda *a,**k:pytest.fail('invalid input reached propagation'))
+    monkeypatch.setattr(scipy.signal,'lsim',lambda *a,**k:pytest.fail('invalid input reached propagation'))
     with pytest.raises((ValueError,TypeError)):run(**changes)
 
 
@@ -186,7 +187,7 @@ def test_invalid_scalars_or_cell_scales_precede_state_propagation(changes,monkey
     (np.linspace(0.,1.,10001),np.zeros(10001)),
 ])
 def test_invalid_time_or_source_precedes_state_propagation(time,drive,monkeypatch):
-    monkeypatch.setattr(module,'lsim',lambda *a,**k:pytest.fail('invalid samples reached propagation'))
+    monkeypatch.setattr(scipy.signal,'lsim',lambda *a,**k:pytest.fail('invalid samples reached propagation'))
     with pytest.raises((ValueError,TypeError)):run(time,drive)
 
 
@@ -196,5 +197,5 @@ def test_invalid_propagator_result_is_rejected(kind,monkeypatch):
         state=np.zeros((len(time),1 if kind=='shape' else system[0].shape[0]))
         if kind=='nonfinite':state[0,0]=np.nan
         return time,np.zeros(len(time)),state
-    monkeypatch.setattr(module,'lsim',fake)
+    monkeypatch.setattr(scipy.signal,'lsim',fake)
     with pytest.raises(ValueError,match='state propagation'):run(cells=2)

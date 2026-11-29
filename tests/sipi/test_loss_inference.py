@@ -8,6 +8,7 @@ import pytest
 from scipy.linalg import expm
 
 from sipi import infer_shunt_loss, rlgc_propagation
+import scipy.optimize
 
 
 def inputs():
@@ -105,7 +106,7 @@ def test_zero_loss_and_frequency_dependent_rlc_and_copy():
 ], ids=lambda v: str(v) if not isinstance(v, (list, np.ndarray)) else 'array')
 def test_invalid_inputs_rejected_before_root(monkeypatch, key, value):
     import sipi.loss_inference as module
-    monkeypatch.setattr(module, 'brentq', lambda *a, **k: pytest.fail('invalid input reached root'))
+    monkeypatch.setattr(scipy.optimize, 'brentq', lambda *a, **k: pytest.fail('invalid input reached root'))
     kw = inputs(); kw[key] = value
     with pytest.raises(ValueError):
         infer_shunt_loss(**kw)
@@ -120,19 +121,19 @@ def test_single_sample_and_exact_acceptance_boundary():
 
 def test_fixed_iteration_policy_and_failure_transport(monkeypatch):
     import sipi.loss_inference as module
-    original = module.brentq
+    original = scipy.optimize.brentq
     seen = []
     def root(*args, **kwargs):
         seen.append(kwargs)
         return original(*args, **kwargs)
-    monkeypatch.setattr(module, 'brentq', root)
+    monkeypatch.setattr(scipy.optimize, 'brentq', root)
     result = infer_shunt_loss(**inputs())
     assert len(seen) == 21
     assert all(k['maxiter'] == 128 and k['rtol'] == 8*np.finfo(float).eps for k in seen)
     assert np.all(result.evaluations > 1)
     def fail(*args, **kwargs):
         raise RuntimeError('retained root failure')
-    monkeypatch.setattr(module, 'brentq', fail)
+    monkeypatch.setattr(scipy.optimize, 'brentq', fail)
     with pytest.raises(RuntimeError, match='retained root failure'):
         infer_shunt_loss(**inputs())
 

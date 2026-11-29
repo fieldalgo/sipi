@@ -11,6 +11,7 @@ from sipi import psd_multiconductor_debye_norton_reactive_ladder_response, coupl
 from sipi.rlgc_startup import RLGCLadderResponse
 from test_multiconductor_debye_norton_startup import modal_data
 from test_multiconductor_debye_norton_startup_document import arguments as saved_arguments
+import scipy.signal
 
 
 def arguments(signals=3,kind='coupled',pulse=False):
@@ -188,7 +189,7 @@ def test_declared_poles_terminal_power_and_no_repropagation(signals,pole_case,mo
     a.update(delta_C=delta,relaxation_hz=poles);response=psd_multiconductor_debye_norton_reactive_ladder_response(**a)
     import sipi.multiconductor_debye_norton_startup as api
     def forbidden(*a,**kw):pytest.fail('wave conversion propagated the circuit again')
-    monkeypatch.setattr(api,'lsim',forbidden);checks(response)
+    monkeypatch.setattr(scipy.signal,'lsim',forbidden);checks(response)
 
 
 @pytest.mark.parametrize('signals',[3,4])
