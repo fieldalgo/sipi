@@ -93,6 +93,8 @@ from .adaptive_two_ground_face_resolution_document import AdaptiveTwoGroundFaceR
 from .volume_line import VolumeLineDocument
 from .lumped import LumpedNetworkDocument
 from .assembly_document import NetworkAssemblyDocument
+from .via import ViaDocument
+from .via_pair import DifferentialViaDocument
 from .network_document import NetworkTransformDocument
 from .circuit_document import CircuitDocument
 from .modes import ModeTrackingError
@@ -290,6 +292,9 @@ _REGISTRY = {
     'sipi.lumped-network/1': LumpedNetworkDocument,
     'sipi.network-assembly/1': NetworkAssemblyDocument,
     'sipi.network-assembly/2': NetworkAssemblyDocument,
+    'sipi.network-assembly/3': NetworkAssemblyDocument,
+    'sipi.via/1': ViaDocument,
+    'sipi.differential-via/1': DifferentialViaDocument,
     **{f'sipi.network-transforms/{v}': NetworkTransformDocument for v in (1, 2, 3)},
     'sipi.circuit/1': CircuitDocument,
     'sipi.circuit/2': CircuitDocument,
@@ -955,6 +960,8 @@ def execute_saved(text, *, max_input_bytes=262144, max_evaluations=128, diagnost
             out['result'] = _circuit(result)
         elif isinstance(doc, LumpedNetworkDocument):
             out['result'] = dict(network=_network(result))
+        elif isinstance(doc, (ViaDocument, DifferentialViaDocument)):
+            out['result'] = dict(network=_network(result.network), model=result.record())
         elif isinstance(doc, NetworkAssemblyDocument):
             out['result'] = dict(network=_network(result.network),
                                 source_networks=[_network(n) for n in result.source_networks])
