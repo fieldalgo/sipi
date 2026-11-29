@@ -85,9 +85,9 @@ openphysics `e7526cd`로 `workbench/packaging/browser.py`를 실행했습니다.
 | Pyodide 런타임 | 0.29.5 | `runtime/pyodide.js` (18,597, `7f832a35`), `pyodide.asm.js` (1,074,322, `356c42f6`), `pyodide.asm.wasm` (8,647,684, `54309a5a`), `pyodide-lock.json` (122,027, `14d2c2db`), npm 아카이브 그대로 | MPL-2.0, `runtime/LICENSE-PYODIDE.txt` (Pyodide 태그 0.29.5, `1f256eca`) | `runtime/`과 `notices.txt`에 라이선스 문서 유지 | MPL-2.0 §3.2는 실행 형태 배포자에게 수령자가 소스 코드 형태를 얻는 방법을 알리라고 합니다. 상류 소스는 `pyodide/pyodide` 태그 0.29.5 |
 | hiwire (런타임 안) | `6a1e6728` | `pyodide.asm.wasm` 안 | MPL-2.0, 보충 고지 | `notices.txt`에 있음 | Pyodide와 같음 |
 | CPython | 3.13.2 | `pyodide.asm.wasm` 안, 표준 라이브러리 `runtime/python_stdlib.zip` (2,424,003, `831fd1e5`) | PSF License 2.0과 포함 고지, `runtime/LICENSE-PYTHON.txt` (CPython 태그 v3.13.2, `78b12c3a`) | 라이선스 문서 유지 | PSF 라이선스에는 소스 제공 의무 없음 |
-| CPython/Emscripten이 포함한 라이브러리 | Expat, HACL\*, libmpdec, zlib 1.3.1, bzip2(1.0.6으로 기록, 재확인 안 함), libffi, MiniLZ4, musl, libc++, libc++abi, compiler-rt, Emscripten 4.0.9 | 런타임 파일 안 | MIT, BSD-2-Clause, Zlib, bzip2, MIT OR NCSA, Apache-2.0 WITH LLVM-exception. 보충 고지(`workbench/packaging/notices/manifest.json`, 그 자체 상태는 "static closure audit incomplete") | `notices.txt`에 있음 | 소스 배포를 요구하는 라이선스 없음 |
-| NumPy | 2.2.5 | `runtime/numpy-2.2.5-…wasm32.whl` (2,823,762, `800c98ed`) | BSD-3-Clause, wheel의 `numpy-2.2.5.dist-info/LICENSE.txt` (1,543바이트, 본 라이선스만) | wheel의 라이선스 파일은 `notices.txt`에 들어감. NumPy `LICENSES_bundled.txt`(v2.2.5: lapack-lite BSD-3-Clause, dragon4 MIT, libdivide Zlib. Meson·spin·tempita는 빌드 도구)는 wheel에도 `notices.txt`에도 **없음** | 없음 |
-| SciPy | 1.14.1 | `runtime/scipy-1.14.1-…wasm32.whl` (16,426,457, `7a60ad5e`) | BSD-3-Clause, `scipy-1.14.1.dist-info/LICENSE.txt` (1,536바이트, 본 라이선스만) | wheel에 있는 라이선스 파일(예: Qhull, ARPACK copying 파일)은 `notices.txt`에 들어감. SciPy `LICENSES_bundled.txt`(v1.14.1: SuperLU, ARPACK, Qhull, Cephes, HiGHS, Boost BSL-1.0, ryu, L-BFGS-B, Faddeeva, qd, UNU.RAN, Biasedurn 등, 모두 허용형)는 wheel에 **없고**, SuperLU·Cephes·HiGHS·Boost·ryu는 `notices.txt`에 나오지 않음 | 없음 |
+| CPython/Emscripten이 포함한 라이브러리 | Expat, HACL\*, libmpdec, zlib 1.3.1, bzip2 1.0.6(`pyodide.asm.wasm`의 버전 문자열 `1.0.6, 6-Sept-2010`), libffi, MiniLZ4, musl, libc++, libc++abi, compiler-rt, Emscripten 4.0.9 | 런타임 파일 안 | MIT, BSD-2-Clause, Zlib, bzip2, MIT OR NCSA, Apache-2.0 WITH LLVM-exception. 보충 고지(`workbench/packaging/notices/manifest.json`, 그 자체 상태는 "static closure audit incomplete") | `notices.txt`에 있음 | 소스 배포를 요구하는 라이선스 없음 |
+| NumPy | 2.2.5 | `runtime/numpy-2.2.5-…wasm32.whl` (2,823,762, `800c98ed`) | BSD-3-Clause, wheel의 `numpy-2.2.5.dist-info/LICENSE.txt` (1,543바이트, 본 라이선스만) | wheel의 라이선스 파일은 `notices.txt`에 들어감. NumPy `LICENSES_bundled.txt`(v2.2.5: lapack-lite BSD-3-Clause, dragon4 MIT, libdivide Zlib. Meson·spin·tempita는 빌드 도구)는 wheel에 없어서, v2.2.5 태그의 원문을 해시로 고정한 보충 고지로 넣음 | 없음 |
+| SciPy | 1.14.1 | `runtime/scipy-1.14.1-…wasm32.whl` (16,426,457, `7a60ad5e`) | BSD-3-Clause, `scipy-1.14.1.dist-info/LICENSE.txt` (1,536바이트, 본 라이선스만) | wheel에 있는 라이선스 파일(예: Qhull, ARPACK copying 파일)은 `notices.txt`에 들어감. SciPy `LICENSES_bundled.txt`(v1.14.1: SuperLU, ARPACK, Qhull, Cephes, HiGHS, Boost BSL-1.0, ryu, L-BFGS-B, Faddeeva, qd, UNU.RAN, Biasedurn 등, 모두 허용형)는 wheel에 없어서, v1.14.1 태그의 원문을 해시로 고정한 보충 고지로 넣음. 이제 SuperLU·Cephes·HiGHS·Boost·ryu가 `notices.txt`에 들어감 | 없음 |
 | OpenBLAS와 LAPACK (SciPy BLAS) | 0.3.26 | SciPy wheel 안의 별도 WebAssembly 공유 모듈 `scipy.libs/libopenblas.so` | BSD-3-Clause, 보충 고지 | `notices.txt`에 있음 | 없음 |
 | SciPy의 Fortran | — | SciPy 확장 모듈 안에 컴파일됨. wheel의 네이티브 파일 목록에 별도 Fortran 런타임 라이브러리 없음 | 소스는 SciPy의 번들 BSD 코드에 속함 | SciPy와 같음 | 없음 |
 | Shapely | 2.0.7 | `runtime/shapely-2.0.7-…wasm32.whl` (832,503, `586daa72`) | BSD-3-Clause, `shapely-2.0.7.dist-info/licenses/LICENSE.txt` | `notices.txt`에 있음 | 없음 |
@@ -149,9 +149,12 @@ openphysics `e7526cd`로 `workbench/packaging/browser.py`를 실행했습니다.
 | (a2) Shapely를 자체 다각형 코드로 대체 | 구멍·다중 조각을 포함한 합집합·차집합·교집합, 유효성·면적, 선분/다각형 거리, 마이터 오프셋 구현 | GEOS 없이 모든 양식 사용 가능 | 몇 주와 재검증. 꼭짓점 순서·좌표가 달라지면 메시가 바뀌므로 기록값, 저장 결과, 네이티브/브라우저 일치를 허용오차를 풀지 않고 다시 확인해야 함. 네이티브에서 Shapely를 유지하면 구현이 둘이 됨 |
 | (c) GEOS를 별도 파일로 제공 | Shapely wheel에서 `shapely.libs/libgeos*.so`를 떼어 내거나(또는 lock의 `libgeos` 패키지를 쓰는 Shapely 빌드를 구해) 해시 검사를 받는 별도 파일로 제공 | 모든 양식 사용 가능 | 중간. 상류 산출물을 수정 없이 제공한다는 현재 규칙이 바뀜. 별도 `libgeos` 패키지에 링크한 Shapely 빌드는 이 Pyodide lock에 없음. GEOS는 이미 별도 동적 모듈이므로 링크 방식이 아니라 포장이 바뀌는 것 |
 
-GEOS 결정과 별개로, `notices.txt`에는 위에 적은 NumPy·SciPy의 번들 구성요소 고지가
-빠져 있습니다. 두 상류 `LICENSES_bundled.txt`를 다른 보충 고지처럼 해시로 고정해 더하는
-일은 아무것도 게시하지 않고 할 수 있습니다.
+GEOS 결정과 별개로, Pyodide wheel에 빠진 NumPy·SciPy의 번들 구성요소 목록을 해시로
+고정한 보충 고지로 넣었습니다(`numpy-2.2.5-LICENSES_bundled.txt`,
+`scipy-1.14.1-LICENSES_bundled.txt`). 스테이징은 자기 목록이 없는 NumPy·SciPy 버전을
+거절하고(`notice_inventory.require_bundled_lists`),
+`workbench/tests/test_notice_inventory.py`가 목록, 이 검사, 스테이징한 wheel 안의 모든
+license·copying·notice 파일이 `notices.txt`에 들어가는지를 확인합니다.
 
 ### 유지보수자에게 묻는 질문
 
@@ -165,8 +168,7 @@ GEOS 결정과 별개로, `notices.txt`에는 위에 적은 NumPy·SciPy의 번�
    번들을 직접 호스팅해 교체하는 방법이면 충분한지?
 4. Pyodide(MPL-2.0)와 hiwire: 상류 0.29.5 소스 링크로 충분한지, 번들 옆에 소스를
    복제해 둘지?
-5. NumPy·SciPy의 `LICENSES_bundled.txt`를 지금 보충 고지에 더할지?
-6. 검토 완료는 누가 어디에 기록합니까(`redistribution_review` 필드는 `THIRD-PARTY.json`과
+5. 검토 완료는 누가 어디에 기록합니까(`redistribution_review` 필드는 `THIRD-PARTY.json`과
    `build-report.json`에 그대로 복사됩니다)?
 
 ## 버전과 변경기록

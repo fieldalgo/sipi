@@ -80,7 +80,8 @@
       "file": "bzip2-license.txt",
       "source": "https://raw.githubusercontent.com/emscripten-ports/bzip2/1.0.6/LICENSE",
       "scope": "browser",
-      "sha256": "4919cfb14a73cd64fcef67b107613970cf1659a09aa675dba31314f373bc7204"
+      "sha256": "4919cfb14a73cd64fcef67b107613970cf1659a09aa675dba31314f373bc7204",
+      "verified": "Version string \"1.0.6, 6-Sept-2010\" in Pyodide 0.29.5 pyodide.asm.wasm"
     },
     {
       "name": "MiniLZ4",
@@ -160,6 +161,28 @@
       "source_archive": "https://github.com/libgeos/geos/releases/download/3.12.1/geos-3.12.1.tar.bz2",
       "source_archive_sha256": "d6ea7e492224b51193e8244fe3ec17c4d44d0777f3c32ca4fb171140549a0d03",
       "sha256": "7c6699c75f87b52bdc542db26d6b1b92892577cda46e20eceb79e2790a1c291b"
+    },
+    {
+      "name": "NumPy bundled components",
+      "version": "2.2.5",
+      "bundled_in": "numpy",
+      "license": "BSD-3-Clause, MIT, Zlib and others as listed",
+      "file": "numpy-2.2.5-LICENSES_bundled.txt",
+      "scope": "browser",
+      "source": "https://raw.githubusercontent.com/numpy/numpy/v2.2.5/LICENSES_bundled.txt",
+      "note": "Not included in the Pyodide wheel; upstream list at the same release tag",
+      "sha256": "7fe52683ce840a3103e9cc82fe92252b2c533061ca4f9b8d6f3d4d835f7c32f9"
+    },
+    {
+      "name": "SciPy bundled components",
+      "version": "1.14.1",
+      "bundled_in": "scipy",
+      "license": "BSD-3-Clause, BSD-2-Clause, MIT, BSL-1.0, Qhull and others as listed",
+      "file": "scipy-1.14.1-LICENSES_bundled.txt",
+      "scope": "browser",
+      "source": "https://raw.githubusercontent.com/scipy/scipy/v1.14.1/LICENSES_bundled.txt",
+      "note": "Not included in the Pyodide wheel; upstream list at the same release tag",
+      "sha256": "2ef7ab02d0a5f17837658d11761ef9892c38276714bed3338ed145bd2cf9865b"
     }
   ]
 }

@@ -88,9 +88,9 @@ named in the table, not from package indexes.
 | Pyodide runtime | 0.29.5 | `runtime/pyodide.js` (18,597, `7f832a35`), `pyodide.asm.js` (1,074,322, `356c42f6`), `pyodide.asm.wasm` (8,647,684, `54309a5a`), `pyodide-lock.json` (122,027, `14d2c2db`), unmodified from the npm archive | MPL-2.0, `runtime/LICENSE-PYODIDE.txt` (Pyodide tag 0.29.5, `1f256eca`) | License text kept in `runtime/` and `notices.txt` | MPL-2.0 §3.2 asks distributors of executable form to tell recipients how to obtain the Source Code Form; upstream source is the `pyodide/pyodide` tag 0.29.5 |
 | hiwire (in the runtime) | `6a1e6728` | inside `pyodide.asm.wasm` | MPL-2.0, supplemental notice | in `notices.txt` | as for Pyodide |
 | CPython | 3.13.2 | inside `pyodide.asm.wasm`; standard library `runtime/python_stdlib.zip` (2,424,003, `831fd1e5`) | PSF License 2.0 and included notices, `runtime/LICENSE-PYTHON.txt` (CPython tag v3.13.2, `78b12c3a`) | license text kept | no source obligation in the PSF license |
-| Libraries vendored by CPython/Emscripten | Expat, HACL\*, libmpdec, zlib 1.3.1, bzip2 (recorded 1.0.6, not re-verified), libffi, MiniLZ4, musl, libc++, libc++abi, compiler-rt, Emscripten 4.0.9 | inside the runtime files | MIT, BSD-2-Clause, Zlib, bzip2, MIT OR NCSA, Apache-2.0 WITH LLVM-exception; supplemental notices (`workbench/packaging/notices/manifest.json`, whose own status says "static closure audit incomplete") | in `notices.txt` | none of these licenses requires source distribution |
-| NumPy | 2.2.5 | `runtime/numpy-2.2.5-…wasm32.whl` (2,823,762, `800c98ed`) | BSD-3-Clause, `numpy-2.2.5.dist-info/LICENSE.txt` in the wheel (1,543 bytes, main license only) | wheel license files in `notices.txt`; NumPy's `LICENSES_bundled.txt` (v2.2.5: lapack-lite BSD-3-Clause, dragon4 MIT, libdivide Zlib; Meson, spin and tempita are build tools) is **not** in the wheel or in `notices.txt` | none |
-| SciPy | 1.14.1 | `runtime/scipy-1.14.1-…wasm32.whl` (16,426,457, `7a60ad5e`) | BSD-3-Clause, `scipy-1.14.1.dist-info/LICENSE.txt` (1,536 bytes, main license only) | license files present in the wheel (for example Qhull and ARPACK copying files) reach `notices.txt`; SciPy's `LICENSES_bundled.txt` (v1.14.1: SuperLU, ARPACK, Qhull, Cephes, HiGHS, Boost BSL-1.0, ryu, L-BFGS-B, Faddeeva, qd, UNU.RAN, Biasedurn and others, all permissive) is **not** in the wheel, and SuperLU, Cephes, HiGHS, Boost and ryu do not appear in `notices.txt` | none |
+| Libraries vendored by CPython/Emscripten | Expat, HACL\*, libmpdec, zlib 1.3.1, bzip2 1.0.6 (version string `1.0.6, 6-Sept-2010` in `pyodide.asm.wasm`), libffi, MiniLZ4, musl, libc++, libc++abi, compiler-rt, Emscripten 4.0.9 | inside the runtime files | MIT, BSD-2-Clause, Zlib, bzip2, MIT OR NCSA, Apache-2.0 WITH LLVM-exception; supplemental notices (`workbench/packaging/notices/manifest.json`, whose own status says "static closure audit incomplete") | in `notices.txt` | none of these licenses requires source distribution |
+| NumPy | 2.2.5 | `runtime/numpy-2.2.5-…wasm32.whl` (2,823,762, `800c98ed`) | BSD-3-Clause, `numpy-2.2.5.dist-info/LICENSE.txt` in the wheel (1,543 bytes, main license only) | wheel license files in `notices.txt`; NumPy's `LICENSES_bundled.txt` (v2.2.5: lapack-lite BSD-3-Clause, dragon4 MIT, libdivide Zlib; Meson, spin and tempita are build tools) is not in the wheel; it is now a hash-pinned supplemental notice from the v2.2.5 tag | none |
+| SciPy | 1.14.1 | `runtime/scipy-1.14.1-…wasm32.whl` (16,426,457, `7a60ad5e`) | BSD-3-Clause, `scipy-1.14.1.dist-info/LICENSE.txt` (1,536 bytes, main license only) | license files present in the wheel (for example Qhull and ARPACK copying files) reach `notices.txt`; SciPy's `LICENSES_bundled.txt` (v1.14.1: SuperLU, ARPACK, Qhull, Cephes, HiGHS, Boost BSL-1.0, ryu, L-BFGS-B, Faddeeva, qd, UNU.RAN, Biasedurn and others, all permissive) is not in the wheel; it is now a hash-pinned supplemental notice from the v1.14.1 tag, so SuperLU, Cephes, HiGHS, Boost and ryu reach `notices.txt` | none |
 | OpenBLAS with LAPACK (SciPy BLAS) | 0.3.26 | separate WebAssembly side module `scipy.libs/libopenblas.so` inside the SciPy wheel | BSD-3-Clause, supplemental notices | in `notices.txt` | none |
 | Fortran in SciPy | — | compiled into SciPy's extension modules; the wheel's native-file list has no separate Fortran runtime library | sources are among SciPy's bundled BSD-licensed code | as for SciPy | none |
 | Shapely | 2.0.7 | `runtime/shapely-2.0.7-…wasm32.whl` (832,503, `586daa72`) | BSD-3-Clause, `shapely-2.0.7.dist-info/licenses/LICENSE.txt` | in `notices.txt` | none |
@@ -155,10 +155,13 @@ Facts for the review:
 | (a2) Replace Shapely with first-party polygon code | Implement union, difference and intersection with holes and multipart results, validity and area, segment/polygon distance and mitred offsets | All forms available without GEOS | Several weeks plus re-validation. Different vertex order or coordinates change meshes, so recorded values, saved results and native/browser parity need rechecking without loosening tolerances; keeping Shapely natively would mean two implementations |
 | (c) Serve GEOS as separate files | Split `shapely.libs/libgeos*.so` out of the Shapely wheel (or obtain a Shapely build that uses the lock's `libgeos` package) and serve them as their own hash-checked files | All forms available | Moderate. Changes the current rule that upstream artifacts are served unmodified; a Shapely build linked to the separate `libgeos` package is not in this Pyodide lock. GEOS is already a separate dynamic module, so this changes the packaging, not the linking |
 
-Independent of the GEOS decision, `notices.txt` lacks the bundled-component
-notices of NumPy and SciPy listed above. Adding the two upstream
-`LICENSES_bundled.txt` files (pinned by hash, like the other supplemental
-notices) can be done without publishing anything.
+Independent of the GEOS decision, the bundled-component lists of NumPy and SciPy,
+which the Pyodide wheels omit, are supplemental notices pinned by hash
+(`numpy-2.2.5-LICENSES_bundled.txt`, `scipy-1.14.1-LICENSES_bundled.txt`). Staging
+refuses a NumPy or SciPy version without its own list
+(`notice_inventory.require_bundled_lists`), and
+`workbench/tests/test_notice_inventory.py` checks the lists, that guard and that
+every license, copying and notice file inside a staged wheel reaches `notices.txt`.
 
 ### Questions for the maintainers
 
@@ -173,8 +176,7 @@ notices) can be done without publishing anything.
    bundle enough, given that the hosted Worker refuses changed files?
 4. For Pyodide (MPL-2.0) and hiwire: is a link to the upstream 0.29.5 source
    enough, or should the source be mirrored next to the bundle?
-5. Add NumPy's and SciPy's `LICENSES_bundled.txt` to the supplemental notices now?
-6. Who records the review as complete, and where (the `redistribution_review`
+5. Who records the review as complete, and where (the `redistribution_review`
    field is copied unchanged into `THIRD-PARTY.json` and `build-report.json`)?
 
 ## Versions and the changelog
