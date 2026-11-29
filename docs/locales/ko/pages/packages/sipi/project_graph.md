@@ -103,7 +103,8 @@ graph.plan(['circuit'], results, artifacts=engine)
 `sipi.network-band/4`만 읽고, 이전 버전은 `network-result requires circuit/4,
 network-assembly/5, network-transforms/5 or network-band/4`로 거절합니다. 각각 이전 버전에 이
 종류를 더한 것이며, circuit/4·network-transforms/5·network-band/4는 network-assembly/4·/5와
-network-transforms/5도 중첩합니다. 길이 설계는 RLGC를 추출할 필드 선로가 필요하므로 새 버전이
+network-transforms/5도 중첩하므로, 비아는 조립 안에서만 그곳에 들어갑니다(비아 문서 자체는
+network-assembly/4·/5만 받음). 길이 설계는 RLGC를 추출할 필드 선로가 필요하므로 새 버전이
 없습니다.
 
 저장된 주파수 격자와 포트는 그대로 넘깁니다. 하류 판독기가 받지 않으면(예: 다른 구성 요소가

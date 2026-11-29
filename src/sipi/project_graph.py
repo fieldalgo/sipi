@@ -50,6 +50,7 @@ _MAX_NODES = 256
 _MAX_DEPTH = 32  # longest reference path; real SIPI nesting is at most a few levels
 _DEFAULT_GRAPH_BYTES = 16 * 1024 * 1024  # as sipi.project/1
 _MAX_GRAPH_BYTES = 64 * 1024 * 1024
+_CONTEXTS = 8  # recent (results, engine) combinations whose statuses are kept
 _CONTROLS = ('max_input_bytes', 'max_evaluations', 'diagnostics')
 
 
@@ -243,7 +244,8 @@ class ProjectGraph:
     an inlined definition) is resolved per call from the ``results`` and
     ``artifacts`` given: the upstream's current result is the one passed on.
     """
-    __slots__ = ('_documents', '_controls', '_references', '_order', '_holds', '_resolved', '_hash_cache')
+    __slots__ = ('_documents', '_controls', '_references', '_order', '_holds', '_resolved', '_hash_cache',
+                 '_closure', '_exports', '_held', '_contexts')
 
     def __init__(self, nodes, *, controls=None, max_graph_bytes=_DEFAULT_GRAPH_BYTES):
         limit = _integer('max_graph_bytes', max_graph_bytes, 1, _MAX_GRAPH_BYTES)
@@ -275,8 +277,13 @@ class ProjectGraph:
             if depth[node] > _MAX_DEPTH:
                 raise ValueError(f'node {node}: reference path of {depth[node]} nodes exceeds {_MAX_DEPTH}')
             holds[node] = any(mode == 'result' or holds[t] for _, t, mode in refs[node])
+        closure = {}  # the result upstreams each node consumes, through inlined definitions too
+        for node in order:
+            closure[node] = tuple(sorted({t for _, t, mode in refs[node] if mode == 'result'}.union(
+                *(closure[t] for _, t, mode in refs[node] if mode == 'definition'))))
         for name, value in (('_documents', documents), ('_controls', merged), ('_references', refs),
-                            ('_order', order), ('_holds', holds), ('_resolved', {}), ('_hash_cache', {})):
+                            ('_order', order), ('_holds', holds), ('_resolved', {}), ('_hash_cache', {}),
+                            ('_closure', closure), ('_exports', {}), ('_held', {}), ('_contexts', [])):
             object.__setattr__(self, name, value)
 
     def __setattr__(self, name, value):
@@ -348,10 +355,30 @@ class ProjectGraph:
     def _context(self, node, results, artifacts):
         if node is not None and self._holds[node] and artifacts is None:
             raise ValueError(f'node {node} consumes results: pass the bound results and the current artifacts')
+        results = tuple(results)
         context = _Context(self, results, artifacts)
-        if context.artifacts is not None:
-            self._statuses(context)
+        if context.artifacts is None:
+            return context
+        # The same bound results (by identity) and engine give the same statuses.
+        for kept_results, kept_artifacts, kept in self._contexts:
+            if (kept_artifacts == context.artifacts and len(kept_results) == len(results)
+                    and all(a is b for a, b in zip(kept_results, results))):
+                return kept
+        self._statuses(context)
+        self._contexts.append((results, context.artifacts, context))
+        del self._contexts[:-_CONTEXTS]
         return context
+
+    def _export(self, target, context):
+        """The cache key and network-result input of an upstream's current result."""
+        bound, status = context.selected[target], context.status[target]
+        execution = bound.record.receipt['execution']
+        network = execution.get('result', {}).get('network') if isinstance(execution.get('result'), dict) else None
+        key = (target, status.definition_sha256, bound.request_id, bound.record.run_id,
+               _sha256(_canonical(network)))
+        if key not in self._exports:
+            self._exports[key] = json.dumps(_result_network(target, status, bound), ensure_ascii=False)
+        return key, self._exports[key]
 
     # -- resolution and identity ------------------------------------------
     def resolve(self, node, results=(), *, artifacts=None):
@@ -377,6 +404,19 @@ class ProjectGraph:
             return self._resolved[node], ()
         if node in context.texts:
             return context.texts[node]
+        exports = {}
+        for target in self._closure[node]:
+            status = context.status.get(target)
+            if status is None or status.state != 'current':
+                raise _Unavailable(target)
+            exports[target] = self._export(target, context)
+        key = (node,) + tuple(exports[t][0] for t in self._closure[node])
+        held = self._held.get(key)
+        if held is not None:  # the same consumed results were read before
+            if isinstance(held, Exception):
+                raise held
+            context.texts[node], context.used[node] = held[:2], held[2]
+            return context.texts[node]
         paths, used = [], []
 
         def inline(ref, path):
@@ -391,7 +431,7 @@ class ProjectGraph:
                 raise _Unavailable(target)
             paths.append(tuple(path))
             used.append(target)
-            return _result_network(target, status, context.selected[target])
+            return json.loads(exports[target][1])
         document = _walk(self._documents[node], inline)
         context.used[node] = tuple(dict.fromkeys(used))
         try:
@@ -399,13 +439,17 @@ class ProjectGraph:
                          self._controls[node]['max_input_bytes']).dumps()
         except ValueError as error:
             grids = '; '.join(self._describe(target, context) for target in context.used[node])
-            raise ValueError(f'node {node}: the document with the upstream result of {grids} was refused: '
-                             f'{error}. Results are passed on as stored, never interpolated or reordered') from error
+            refused = ValueError(f'node {node}: the document with the upstream result of {grids} was refused: '
+                                 f'{error}. Results are passed on as stored, never interpolated or reordered')
+            refused.__cause__ = error
+            self._held[key] = refused
+            raise refused
         normalized = json.loads(text)
         for path in paths:
             if not isinstance(_at(normalized, path), dict) or _at(normalized, path).get('kind') != 'network-result':
                 raise RuntimeError(f'node {node}: a result input moved during normalization')
         context.texts[node] = (text, tuple(paths))
+        self._held[key] = (text, tuple(paths), context.used[node])
         return context.texts[node]
 
     @staticmethod
@@ -421,9 +465,17 @@ class ProjectGraph:
         return self._request(node, context)
 
     def _request(self, node, context):
+        text = self._text(node, context)[0]
+        if not self._holds[node]:
+            return self._new_request(node, text)
+        key = ('request', node, text)  # requests of consumers are kept with their texts
+        if key not in self._held:
+            self._held[key] = self._new_request(node, text)
+        return self._held[key]
+
+    def _new_request(self, node, text):
         controls = self._controls[node]
-        return SavedExecutionRequest(self._text(node, context)[0], **dict(
-            controls, diagnostics=tuple(controls['diagnostics'])))
+        return SavedExecutionRequest(text, **dict(controls, diagnostics=tuple(controls['diagnostics'])))
 
     def definition_sha256(self, node, results=(), *, artifacts=None):
         """Merkle identity of a node's definition, or None when it is not yet known.
