@@ -137,6 +137,53 @@ extrapolated, not measured, and that bandpass data cannot represent a
 baseband channel. Nothing else in the result changes. The threshold and its
 measurements are on the [engine page](eye_engine.md).
 
+## Choosing `dc`
+
+- `"model"` for a model network: the nested model is evaluated at 0 Hz as
+  well (one more frequency, counted in `max_evaluations`) and that sample is
+  used as given. Available for `rlgc`, `lumped-network`, `volume-line`
+  (current diffusion with an exact DC branch: finite-thickness DC
+  resistance and DC inductance), transmission lines with a `perfect`
+  conductor, ideal junctions, and transformations or assemblies of those.
+  Anything else is refused before any calculation, with the path and the
+  reason. A list that already starts at 0 Hz gives the same result as
+  `"given"`.
+- `"given"` for data with a 0 Hz sample.
+- `"extrapolate"` for measured data without 0 Hz. DC comes from an even fit
+  of the first two samples' real part (see the
+  [engine](eye_engine.md)); notes say when it is unreliable or clipped.
+
+Surface-impedance conductors (`surface`, `surface-boundaries`,
+`surface-faces`, any roughness) have no DC: Rs grows as sqrt(f) from 0 and
+the internal inductance as 1/sqrt(f) without bound, and the skin-depth check
+already refuses 35 um copper below about 90 MHz. Such lines are refused by
+`"model"`; with `"extrapolate"` a note names the alternatives. When a
+time-domain result needs an exact DC, use a `volume-line` of the same cross
+section or data with a 0 Hz sample. A DC model for surface conductors
+(bridging 0 Hz to the skin-effect region) is a possible follow-up, not part
+of this release.
+
+Measured on the coupled microstrip of the real-input table as a
+`volume-line` (traces 0.12 mm, gap 0.15 mm, 35 um copper, tan(delta) 0,
+1.5 mm box, 5 cm; metal mesh 1.4 um, so the band stops at 1 GHz), 500 Mb/s,
+1.2 ns rise, 128-UI window; TDR of the differential near port:
+
+| Data | `dc` | Eye DC transfer | Eye precursor area | TDR final value | Run time |
+|---|---|---|---|---|---|
+| 40 MHz..1 GHz, 25 freq. | extrapolate | 0.498086 (-8.9e-4) | 2.2e-4 | 0.00384 (+1.8e-3) | 46 s |
+| | model | 0.498976 | 1.8e-4 | 0.00205 | 45 s |
+| 100 MHz..1 GHz, 10 freq. | extrapolate | 0.496998 (-2.0e-3), unreliable-DC note | 5.2e-5 | 0.00607 (+4.0e-3) | 25 s |
+| | model | 0.498976 | 5.6e-4 | 0.00205 | 25 s |
+
+The model's DC does not depend on where the data start; the extrapolated
+DC reflection was 1.9 and 3 times the true one. The extra 0 Hz solve cost
+about 1.4 s (one diffusion and one capacitance solve), within run-to-run
+noise here. `"model"` does not remove the precursor warning: the remaining
+precursor comes from linear interpolation across the first data interval,
+and on the 100 MHz data the exact DC joined to 100 MHz by a straight line
+raised it (5.2e-5 to 5.6e-4). Sample densely near DC as well when the
+low-frequency response changes quickly.
+
 ## Example
 
 ```python
