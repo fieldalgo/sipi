@@ -126,3 +126,29 @@ quantity as "not estimable" would be more honest than a larger factor if it
 could be detected; with one refinement it cannot be detected directly, so
 this study only records the indicator above. A rule built on it would be a
 further registered study.
+
+### Result of Study 2 (2026-11-29)
+
+Raw values: `validation-run-2026-11-29.json`. The first eleven cases come from
+one run that a 2-hour job limit stopped during case 12; cases 12 and 13 come
+from a second run with the same tool and settings, merged in case order. All
+13 cases completed (finest meshes 0.18–2.31 million nodes). `judge-kinds`
+recomputed the registered factors (impedance 1.05, permittivity 2.65).
+
+| Kind | Judged | Covered | Observed order | Estimate / actual with kind factor | With global 2.65 |
+|---|---:|---:|---:|---:|---:|
+| impedance | 21 | 21 | 1.36–1.95 | 1.31–1.56 | 3.31–3.93 |
+| permittivity | 15 | 15 | 0.83–2.61 | 2.38–25.1 | same |
+
+Seven permittivity quantities are `below-noise`. A′ holds (100 %). B′ fails:
+three permittivity quantities with an actual error of at least 0.01 % are
+over-estimated by more than 4 times (coated unbacked coplanar `eps_eff` 4.10,
+coated grounded coplanar `eps_eff` 4.06, coupled coated microstrip
+`eps_eff_odd` 4.03). Under the registered outcome the kind factors are not
+adopted and the global factor 2.65 stays. The failing quantities carry the
+permittivity factor 2.65 in both schemes, so the global factor fails B′ on
+them too; the impedance kind alone (1.05) covered every case with
+1.31–1.56. The largest ratio, 25.1, is a coupled layered microstrip
+`eps_eff_even` with an actual error of 0.001 %, below the B′ floor.
+`first_change_vs_impedance` was 0.017–0.178 here; no permittivity quantity
+was under-estimated in this set, so it says nothing yet about detection.
