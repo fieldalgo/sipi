@@ -58,6 +58,31 @@ def catalog_quantity(name):
     return 'z0'
 
 
+# Catalog templates without a form that are validated for Find a value and tolerance
+# studies. Each uses the automatic search-mesh policy of the named form template (its
+# nearest reviewed analogue) and the forms' 32-evaluation, point and time limits; the
+# measurements are in CATALOG_TOOLS.md. Templates left out offer only Calculate.
+CATALOG_TOOLS = {}
+# Search variables where a template has neither width nor left/right widths.
+CATALOG_SEARCH = {name: ('lower_width', 'upper_width') for name in (
+    'asymmetric_layered_broadside_stripline', 'tapered_layered_broadside_stripline', 'split_gap_broadside_stripline')}
+
+
+def tool_factory(name):
+    """Factory (v1 default boxes) for searches and studies, or None if they are not offered."""
+    from sipi._template_registry import _TEMPLATES as registry
+    return TEMPLATES.get(name) or (registry[name] if name in CATALOG_TOOLS else None)
+
+
+def search_variables(name):
+    """Inputs Find a value may change for a template; empty where it is not validated."""
+    if name in CATALOG_TOOLS:
+        return list(CATALOG_SEARCH.get(name, ('left_width', 'right_width') if name.startswith('asymmetric_') else ('width',)))
+    if name not in TEMPLATES:
+        return []
+    return ['left_width', 'right_width'] if name in ASYMMETRIC_PAIR_TEMPLATES else ['width']
+
+
 def _parameter_kind(name):
     if name.endswith('eps_r'):
         return 'relative_permittivity'
@@ -83,10 +108,10 @@ def catalog():
         doc = (getdoc(factory) or '').strip()
         names = [p['name'] for p in parameters]
         form = name in TEMPLATES
-        # Searches and studies keep the forms' reviewed policies, so only form templates offer them.
-        search = ([v for v in ('left_width', 'right_width') if v in names] if name in ASYMMETRIC_PAIR_TEMPLATES
-                  else ['width'] if 'width' in names else []) if form else []
-        study = sorted(study_variables(name, {'trace_height': 1}) & set(names)) if form else []
+        # Searches and studies keep the forms' reviewed policies: form templates and the
+        # catalog templates validated with a form analogue (CATALOG_TOOLS) offer them.
+        search = [v for v in search_variables(name) if v in names]
+        study = sorted(study_variables(name, {'trace_height': 1}) & set(names)) if form or name in CATALOG_TOOLS else []
         rows.append(dict(template=name, quantity=catalog_quantity(name), parameters=parameters,
                          summary=' '.join(doc.split('\n\n')[0].split()), form=form,
                          search_variables=search, study_variables=study))
@@ -362,12 +387,13 @@ def document(request):
     if 'document' in request:
         return sipi.CrossSectionDocument.from_dict(request['document'])
     name = request.get('template')
-    if name not in TEMPLATES:
+    factory = tool_factory(name) if isinstance(name, str) else None
+    if factory is None:
         raise ValueError('Choose a supported cross-section template.')
     parameters = request.get('parameters')
     if not isinstance(parameters, dict):
         raise ValueError('Template parameters must be an object.')
-    section = TEMPLATES[name](**parameters)
+    section = factory(**parameters)
     # Persist the actual settings, including defaults, in every saved design.
     mesh = section.mesh_settings(**request.get('mesh', {}))
     return sipi.CrossSectionDocument(section, mesh=mesh)
@@ -443,6 +469,12 @@ def serialize_network(line, settings):
 
 def study_variables(template, parameters):
     """Template inputs a quick study may vary (the workbench forms' reviewed set)."""
+    if template in CATALOG_TOOLS:
+        # Physical lengths and permittivities; loss tangents and the open box stay fixed.
+        from inspect import signature
+        from sipi._template_registry import _TEMPLATES as registry
+        return {p for p in signature(registry[template]).parameters
+                if not p.endswith('tan_delta') and p not in ('box_width', 'air_height', 'lower_air_height')}
     allowed = {'width', 'top_width', 'substrate_height', 'plane_spacing', 'thickness',
                'gap', 'ground_gap', 'ground_width', 'eps_r', 'coating_thickness', 'coating_height', 'coating_eps_r'}
     if template in ('coupled_stripline', 'offset_stripline', 'coplanar_stripline', 'coupled_coplanar_stripline') and parameters.get('trace_height') is not None:
@@ -497,7 +529,7 @@ def study_documents(request, nominal):
         samples = rng.uniform(low, high, size=(settings['points'], len(names)))
     # Validate the entire bounds box as well as sampled inputs. No resampling
     # around physically invalid inputs or silently discarding failed samples.
-    factory = TEMPLATES[request['template']]
+    factory = tool_factory(request['template'])
     for corner in product(*zip(low, high)):
         factory(**{**parameters, **dict(zip(names, corner))})
     documents = []
@@ -513,12 +545,12 @@ def study_documents(request, nominal):
 
 def execute_study(request, nominal):
     settings, documents = study_documents(request, nominal)
-    quantity = 'z_diff_forward' if request['template'] in FORWARD_PAIR_TEMPLATES else 'z_diff' if request['template'] in PAIR_TEMPLATES else 'z0'
+    quantity = catalog_quantity(request['template'])
     rows = []
     for values, doc in documents:
         row = dict(parameters=values, document=doc.to_dict())
         try:
-            line = serialize_line(doc.analyze(), forward_pair=request['template'] in FORWARD_PAIR_TEMPLATES)
+            line = serialize_line(doc.analyze(), forward_pair=quantity == 'z_diff_forward')
             value = line[quantity]
             if not math.isfinite(value) or value <= 0:
                 raise ValueError('Solver returned an invalid study impedance.')
@@ -543,22 +575,25 @@ def design_inputs(request, doc):
     settings = request.get('design', {})
     if not isinstance(settings, dict) or not {'bounds', 'target'} <= settings.keys() or not settings.keys() <= {'bounds', 'target', 'variable', 'tolerance', 'search_tolerance'}:
         raise ValueError('A width target needs bounds, target and supported search options.')
-    asymmetric = request['template'] in ASYMMETRIC_PAIR_TEMPLATES
+    choices = search_variables(request['template'])
+    asymmetric = len(choices) > 1
     variable = 'width'
     if asymmetric:
         if not isinstance(settings, dict) or not {'bounds', 'target', 'variable'} <= settings.keys() or not settings.keys() <= {'bounds', 'target', 'variable', 'tolerance', 'search_tolerance'}:
             raise ValueError('An unequal pair target needs bounds, target and an explicit width variable.')
         variable = settings['variable']
-        if variable not in ('left_width', 'right_width'):
-            raise ValueError('Select left_width or right_width for an unequal pair target.')
+        if variable not in choices:
+            raise ValueError(f'Select {" or ".join(choices)} for an unequal pair target.')
     params = dict(request['parameters'])
-    factory = TEMPLATES[request['template']]
+    factory = tool_factory(request['template'])
+    # A validated catalog template uses its form analogue's automatic mesh policy.
+    policy = CATALOG_TOOLS.get(request['template'], request['template'])
     mesh = request.get('mesh')
     if mesh is None:
         mesh = doc.section.mesh_settings()
-        if request['template'].startswith('asymmetric_coupled_conformal_coated_') and 'coplanar' in request['template'] or request['template'] in ('conformal_coated_unbacked_coplanar', 'coupled_conformal_coated_unbacked_coplanar', 'conformal_coated_grounded_coplanar', 'coupled_conformal_coated_grounded_coplanar'):
+        if policy.startswith('asymmetric_coupled_conformal_coated_') and 'coplanar' in policy or policy in ('conformal_coated_unbacked_coplanar', 'coupled_conformal_coated_unbacked_coplanar', 'conformal_coated_grounded_coplanar', 'coupled_conformal_coated_grounded_coplanar'):
             mesh['edge_size'] *= 10
-        elif request['template'] == 'asymmetric_coupled_conformal_coated_microstrip' or request['template'] in ('conformal_coated_microstrip', 'coupled_conformal_coated_microstrip'):
+        elif policy == 'asymmetric_coupled_conformal_coated_microstrip' or policy in ('conformal_coated_microstrip', 'coupled_conformal_coated_microstrip'):
             # Start at feature/20 instead of the factory's feature/100.
             # The separate refined solve and residual gates remain required.
             mesh['edge_size'] *= 5
@@ -566,15 +601,15 @@ def design_inputs(request, doc):
         # These defaults already resolve finite ground gaps or coating.
         # Keep their edge/growth settings before the mandatory independent
         # refinement; pre-refining both again can exceed the point budget.
-        if request['template'] in ASYMMETRIC_PAIR_TEMPLATES or request['template'] in ('coplanar_stripline', 'coupled_coplanar_stripline', 'layered_coplanar_stripline', 'coupled_layered_coplanar_stripline'):
+        if policy in ASYMMETRIC_PAIR_TEMPLATES or policy in ('coplanar_stripline', 'coupled_coplanar_stripline', 'layered_coplanar_stripline', 'coupled_layered_coplanar_stripline'):
             # Resolve buried conductor edges without halving growth twice.
             # The separate refinement and residual gates still apply.
             mesh['edge_size'] /= 2
-        elif request['template'] not in ('conformal_coated_unbacked_coplanar', 'coupled_conformal_coated_unbacked_coplanar', 'conformal_coated_grounded_coplanar', 'coupled_conformal_coated_grounded_coplanar', 'conformal_coated_microstrip', 'coupled_conformal_coated_microstrip', 'unbacked_coplanar', 'coupled_unbacked_coplanar', 'coated_unbacked_coplanar', 'coupled_coated_unbacked_coplanar', 'coupled_grounded_coplanar', 'coupled_coated_microstrip', 'coated_grounded_coplanar', 'coupled_coated_grounded_coplanar'):
+        elif policy not in ('conformal_coated_unbacked_coplanar', 'coupled_conformal_coated_unbacked_coplanar', 'conformal_coated_grounded_coplanar', 'coupled_conformal_coated_grounded_coplanar', 'conformal_coated_microstrip', 'coupled_conformal_coated_microstrip', 'unbacked_coplanar', 'coupled_unbacked_coplanar', 'coated_unbacked_coplanar', 'coupled_coated_unbacked_coplanar', 'coupled_grounded_coplanar', 'coupled_coated_microstrip', 'coated_grounded_coplanar', 'coupled_coated_grounded_coplanar'):
             mesh['edge_size'] /= 4
             mesh['grade'] /= 2
     search_options = {}
-    if request['template'] in ASYMMETRIC_PAIR_TEMPLATES or request['template'] in ('coplanar_stripline', 'coupled_coplanar_stripline', 'layered_coplanar_stripline', 'coupled_layered_coplanar_stripline'):
+    if policy in ASYMMETRIC_PAIR_TEMPLATES or policy in ('coplanar_stripline', 'coupled_coplanar_stripline', 'layered_coplanar_stripline', 'coupled_layered_coplanar_stripline'):
         tolerance = settings.get('tolerance', 0.1)
         if (isinstance(tolerance, bool) or not isinstance(tolerance, Real)
                 or not math.isfinite(tolerance) or tolerance <= 0):
@@ -869,7 +904,7 @@ def execute(request, *, record_provider=None):
     if action == 'network' and sum(not t.ground for t in doc.section.traces) not in (1, 2):
         raise ValueError('The network workbench supports one or two signal conductors.')
     out = {'engine': engine_info(), 'document': doc.to_dict()}
-    forward_pair = (request.get('template') in FORWARD_PAIR_TEMPLATES
+    forward_pair = (isinstance(request.get('template'), str) and catalog_quantity(request['template']) == 'z_diff_forward'
                     and 'document' not in request and 'document_text' not in request)
     if action == 'study':
         out['study'] = execute_study(request, doc)
@@ -887,7 +922,7 @@ def execute(request, *, record_provider=None):
             lambda value: factory(**{**params, variable: value}),
             settings.get('bounds'), settings.get('target'),
             tolerance=settings.get('tolerance', 0.1),
-            quantity='z_diff_forward' if request['template'] in FORWARD_PAIR_TEMPLATES else 'z_diff' if request['template'] in PAIR_TEMPLATES else 'z0',
+            quantity=catalog_quantity(request['template']),
             mesh=mesh, max_evaluations=32, return_line=True, **search_options)
         # Matrix output must correspond to the returned design, not the initial width.
         out['document'] = sipi.CrossSectionDocument(
