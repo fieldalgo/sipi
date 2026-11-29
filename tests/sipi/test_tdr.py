@@ -36,6 +36,8 @@ def test_matched_line_profile_is_flat_and_notes_state_the_limit():
     result = tdr(line(50., .5e-9, f), 'near:s', t20_80=30e-12, dt=2e-12, duration=3e-9)
     assert np.max(np.abs(result.impedance - 50)) < 1e-9
     assert FIRST_ORDER_NOTE in result.notes and result.distance is None
+    # No DC reflection: the precursor area check would divide by ~0 and is skipped with a note.
+    assert any('precursor area check is skipped' in note for note in result.notes)
     assert result.to_dict()['kind'] == 'tdr'
 
 
@@ -95,14 +97,13 @@ def test_differential_pair_profile_reads_zdiff():
     C = [[(Co+Ce)/2, (Ce-Co)/2], [(Ce-Co)/2, (Co+Ce)/2]]
     tau = 1e-9
     pair = rlgc_network(f, R=np.zeros((2, 2)), L=L, G=np.zeros((2, 2)), C=C, length=tau*V, names=['p', 'n'])
-    result = tdr(pair, 'd_near', t20_80=30e-12, dt=2e-12, duration=6e-9, mixed_mode=True)
+    # The window spans 1/(data spacing) = 100 ns, so nothing wraps (see the window test below).
+    result = tdr(pair, 'd_near', t20_80=30e-12, dt=2e-12, duration=100e-9, mixed_mode=True)
     assert result.reference_ohms == 100. and result.basis == 'mixed-mode'
     plateau = (result.time > .2e-9) & (result.time < 1.8e-9)
-    # Linear interpolation of 10 MHz samples scales the response by about
-    # 1 - (pi t df)^2/3 at time t, a few 1e-4 of rho here: 0.01 ohm allowance.
-    np.testing.assert_allclose(result.impedance[plateau], 90., atol=1e-2)
-    common = tdr(pair, 'c_near', t20_80=30e-12, dt=2e-12, duration=6e-9, mixed_mode=True)
-    np.testing.assert_allclose(common.impedance[plateau], 30., atol=1e-2)   # Zeven/2
+    np.testing.assert_allclose(result.impedance[plateau], 90., atol=1e-5)
+    common = tdr(pair, 'c_near', t20_80=30e-12, dt=2e-12, duration=100e-9, mixed_mode=True)
+    np.testing.assert_allclose(common.impedance[plateau], 30., atol=1e-5)   # Zeven/2
     transmitted = tdt(pair, 'd_near', 'd_far', t20_80=30e-12, dt=2e-12, duration=6e-9, mixed_mode=True)
     assert crossing(transmitted.time, transmitted.values, transmitted.values[-200:].mean()/2) == \
         pytest.approx(tau, abs=1e-12)
@@ -114,8 +115,8 @@ def test_band_limit_sets_the_spatial_resolution():
     section = cascade_networks(cascade_networks(line(50., .2e-9, f), line(75., short, f),
                                                 port_names=('a', 'b')),
                                line(50., .5e-9, f), port_names=('near', 'far'))
-    fast = tdr(section, 'near', t20_80=10e-12, dt=1e-12, duration=3e-9)
-    slow = tdr(section, 'near', t20_80=200e-12, dt=1e-12, duration=3e-9)
+    fast = tdr(section, 'near', t20_80=10e-12, dt=1e-12, duration=20e-9)   # 1/(50 MHz)
+    slow = tdr(section, 'near', t20_80=200e-12, dt=1e-12, duration=20e-9)
     assert np.nanmax(fast.impedance) > 74.9          # the section is resolved
     assert np.nanmax(slow.impedance) < 62.           # a slow edge cannot resolve 100 ps
     # Multiple reflections inside the section (lattice levels, Gamma = 0.2, T T' = 0.96):
@@ -124,9 +125,8 @@ def test_band_limit_sets_the_spatial_resolution():
     t = fast.time
     for start, level in ((.43e-9, .2), (.53e-9, .008), (.63e-9, .00032)):
         window = (t > start) & (t < start + .04e-9)
-        # 5e-5: linear interpolation of the 50 MHz samples, growing with time (see the pair test).
-        np.testing.assert_allclose(fast.values[window], level, atol=5e-5)
-    assert fast.impedance[(t > .53e-9) & (t < .57e-9)].mean() == pytest.approx(50*1.008/.992, rel=1e-4)
+        np.testing.assert_allclose(fast.values[window], level, atol=1e-6)
+    assert fast.impedance[(t > .53e-9) & (t < .57e-9)].mean() == pytest.approx(50*1.008/.992, rel=1e-6)
 
 
 def test_tdt_of_a_matched_line_and_argument_checks():
@@ -144,3 +144,18 @@ def test_tdt_of_a_matched_line_and_argument_checks():
         tdr(network, 'near:s', t20_80=30e-12, dt=2e-12, duration=3e-9, dc='extrapolate')
     coarse = tdr(network, 'near:s', t20_80=30e-12, dt=20e-12, duration=3e-9)
     assert any('reduce dt' in note for note in coarse.notes)
+
+
+def test_a_window_shorter_than_one_over_the_data_spacing_wraps_and_is_noted():
+    # Measured: 60 ohm line, 100 MHz data, 30 ps edge: a 4 ns window reads the line
+    # 1.09 ohm low; windows of 10 ns (= 1/df) and 20 ns agree within 5e-6 ohm.
+    f = np.arange(0, 401)*.1e9
+    network = line(60., 1e-9, f)
+    errors = {}
+    for duration in (4e-9, 10e-9, 20e-9):
+        result = tdr(network, 'near:s', t20_80=30e-12, dt=2e-12, duration=duration, pre_time=.2e-9)
+        plateau = (result.time > .2e-9) & (result.time < 1.8e-9)
+        errors[duration] = np.max(np.abs(result.impedance[plateau] - 60))
+        noted = any('shorter than 1/(data spacing)' in note for note in result.notes)
+        assert noted == (duration < 10e-9)
+    assert errors[4e-9] > .5 and errors[10e-9] < 1e-5 and errors[20e-9] < 1e-5

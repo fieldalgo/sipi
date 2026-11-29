@@ -45,6 +45,56 @@ assert any(note.startswith('Z(t) is a first-order') for note in profile.notes)
 - Distance is given only when you pass `velocity` [m/s] or `eps_eff`
   (v = c/√εeff): x = v·t/2 for TDR and v·t for TDT. Nothing is estimated.
 
+## Saved document `sipi.tdr/1`
+
+`TdrDocument` (`sipi.tdr_document`) saves one TDR or TDT so it can be
+validated, run and reopened like `sipi.eye/1`: `sipi validate`, `sipi run`
+and `SavedExecutionRequest` accept it, and the receipt holds the result.
+
+```python
+import json
+import numpy as np
+from sipi.execution import execute_saved
+from sipi.tdr_document import TdrDocument
+
+v = 1.5e8
+line = dict(kind='rlgc', frequency_hz=(np.arange(0, 401)*0.1e9).tolist(), length_m=0.15,
+            reference_ohms=50.0, names=['s'], R=[[0.]], L=[[60/v]], G=[[0.]], C=[[1/(60*v)]])
+doc = TdrDocument(line,
+    measurement=dict(kind='tdr', basis='single-ended', port='near:s'),
+    rise=dict(kind='gaussian', t20_80_s=30e-12),
+    # duration = 1/(data spacing) = 10 ns, so the response does not wrap around
+    time_domain=dict(dt_s=2e-12, duration_s=10e-9, pre_time_s=0.2e-9, dc='given', band_taper=0.1),
+    distance=dict(velocity_m_per_s=v),
+    budgets=dict(max_waveform_samples=2**16, max_seconds=30.0))
+result = execute_saved(doc.dumps())['result']
+assert result['model'] == 'first-order-reflection'
+assert abs(result['impedance_ohms'][300] - 60.0) < 1e-6        # t = 0.4 ns, inside the 60 ohm line
+```
+
+- `network`: a `sipi.circuit/1` network object, as in `sipi.eye/1` (RLGC,
+  Touchstone, lumped, line extraction, transforms, assemblies). Field
+  extraction frequencies count against `max_evaluations`, checked first.
+- `measurement`: `kind` `tdr` with `port`, or `tdt` with `input_port` and
+  `output_port`; `basis` `single-ended` or `mixed-mode` (then the network
+  must have four ports and the ports are `d_near`, `d_far`, `c_near`, `c_far`).
+- `rise`: `kind` `gaussian` and `t20_80_s`.
+- `time_domain`: `dt_s`, `duration_s`, `pre_time_s` (< duration),
+  `dc` (`given` needs a 0 Hz sample, `extrapolate` needs data without one)
+  and `band_taper` in [0, 1).
+- `distance`: `null`, or exactly one of `velocity_m_per_s` and `eps_eff`.
+- `budgets`: `max_waveform_samples` (the time-grid sample count must fit) and
+  `max_seconds`; running out gives a failed receipt with `TdrCancelled`.
+
+All fields are explicit, unknown fields and other schema versions are
+refused before any calculation, and the canonical text reopens byte for byte.
+The result has `time_s`, `values` (ρ or the transmitted step),
+`impedance_ohms` (TDR), `distance_m` (or null), `reference_ohms`,
+`data_band_hz` and `notes`; `model` is `first-order-reflection` or
+`transmitted-step`. When a reflection has (near) zero net area, as for a line
+without a DC reflection, the precursor area check is replaced by a note with
+the precursor energy fraction.
+
 ## How it is computed
 
 Nothing new is transformed here: the eye engine's `resample_transfer` moves
@@ -67,9 +117,12 @@ weight lies after it), which is second order in `dt`. Passivity warnings from
   this note.
 - **Resolution** is set by the edge: features closer than about the rise time
   (in round-trip time) merge; a slower edge also lowers L and C peaks.
-- Data are interpolated linearly in frequency; for samples spaced Δf the
-  response at time t is scaled by roughly 1 − (π·t·Δf)²/3, so dense data are
-  needed for long times.
+- **Window.** Make `duration` at least 1/Δf, the inverse of the data's
+  frequency spacing; otherwise the response wraps around the window (a note
+  says so). Measured for a 60 Ω line with 100 MHz data and a 30 ps edge: a
+  4 ns window read the line 1.09 Ω low, while 10 ns (= 1/Δf) and 20 ns agreed
+  within 5e-6 Ω. A coupled pair with 10 MHz data was 0.0055 Ω off with a 6 ns
+  window and 4e-6 Ω with 100 ns.
 - A proposed follow-up, not implemented: layer peeling to remove multiple
   reflections, and a loss-compensated profile.
 
@@ -81,6 +134,6 @@ reflected edge keeping the incident 20–80 % rise); a series L and a shunt C
 (ρ(t) equals the Gaussian-smoothed exponential exp(σ²/2τ² − t/τ)·Φ(t/σ − σ/τ),
 τ = L/2Z0 or Z0C/2, within 5e-5 at dt = 0.5 ps with second-order convergence;
 a slower edge lowers the peak); a coupled pair (Zdiff = 90 Ω and Zcomm = 30 Ω
-plateaus, Sdd21 arrival at the line delay); the multiple-reflection levels of a
+plateaus within 1e-5 Ω, Sdd21 arrival at the line delay); the window rule above; the multiple-reflection levels of a
 short section and its resolution with a 10 ps and a 200 ps edge; and TDT of a
 matched line (50 % at the delay, final value 1).
