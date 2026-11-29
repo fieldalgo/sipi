@@ -49,11 +49,15 @@
 `current_method = {method, equivalent_schema}`를 더합니다.
 
 ```python
+from sipi import CrossSectionDocument, microstrip
 from sipi.default_line import DefaultPanelTransmissionLineDocument
 
+geometry = CrossSectionDocument(microstrip(width=.5e-3, substrate_height=1e-3,
+                                           thickness=35e-6, eps_r=4.))
+conductor = dict(kind='surface', conductivity=58e6, ground_thickness=35e-6,
+                 relative_permeability=1., roughness=dict(kind='smooth'))
 saved = DefaultPanelTransmissionLineDocument(geometry, [1e9, 5e9], materials={}, length=.02,
-    conductor=dict(kind='surface', conductivity=58e6, ground_thickness=35e-6,
-                   relative_permeability=1., roughness=dict(kind='smooth')))
+    conductor=conductor)
 saved.to_dict()['current_method']   # 'panel'. 기본 panel 제어값도 저장됨
 result = saved.analyze()
 ```

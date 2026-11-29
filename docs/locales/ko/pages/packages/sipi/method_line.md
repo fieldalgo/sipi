@@ -24,12 +24,16 @@ panel 방법에서 `surface` 도체는 모든 경계에 같은 금속을 준 것
 `equivalent_document()`가 실행되는 문서를 돌려줍니다.
 
 ```python
+from sipi import CrossSectionDocument, microstrip
+from sipi.line_model import TransmissionLineDocument
 from sipi.method_line import MethodTransmissionLineDocument
 
+geometry = CrossSectionDocument(microstrip(width=.5e-3, substrate_height=1e-3,
+                                           thickness=35e-6, eps_r=4.))
+conductor = dict(kind='surface', conductivity=58e6, ground_thickness=35e-6,
+                 relative_permeability=1., roughness=dict(kind='smooth'))
 line = TransmissionLineDocument(geometry, [1e9, 5e9], materials={}, length=.02,
-    schema='sipi.transmission-line/2',
-    conductor=dict(kind='surface', conductivity=58e6, ground_thickness=35e-6,
-                   relative_permeability=1., roughness=dict(kind='smooth')))
+    schema='sipi.transmission-line/2', conductor=conductor)
 saved = MethodTransmissionLineDocument(line, current_method='panel',
     panel=dict(panels_per_edge=64, ground_modes=512, interpolation_degree=14))
 result = saved.analyze()
