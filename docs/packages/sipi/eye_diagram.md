@@ -142,4 +142,4 @@ An independent prototype measured 0.9657 vs 0.9658 UI for the RC width,
 0.004 for the enumeration comparison and 36 MB streamed against 1.8 GB
 unblocked for 2^20 bits. No third-party library is used at runtime.
 
-[Time-domain engine](eye_engine.md) · [Terminations](termination.md)
+[Saved eye analysis](eye_document.md) · [Time-domain engine](eye_engine.md) · [Terminations](termination.md)
