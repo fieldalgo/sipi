@@ -244,7 +244,7 @@ def reflect_short(f):
 
 
 def test_five_lines_heavy_noise_against_nist_multiline_trl():
-    # Pre-registered limit of the sipi-lab comparison (2026-11-29): median beta
+    # Pre-registered limit of the independent comparison (2026-11-29): median beta
     # error at most 1.5 times scikit-rf NISTMultilineTRL on the same noisy data.
     skrf = require_tool('scikit-rf')
     from skrf.calibration import NISTMultilineTRL
