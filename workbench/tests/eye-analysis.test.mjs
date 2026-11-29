@@ -4,7 +4,7 @@
 //   node --test workbench/tests/eye-analysis.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {EYE_SCHEMA, linkPreset, dcMode, defaultState, eyeDocument, stateFromDocument, bathtubs, statEye, contourSegments, logBer, LOG_FLOOR, berColor, warningKind, WARNING_GUIDANCE, eyeCost} from '../ui/eye.js';
+import {EYE_SCHEMA, linkPreset, dcMode, defaultState, eyeDocument, stateFromDocument, bathtubs, statEye, contourSegments, logBer, LOG_FLOOR, berColor, warningKind, WARNING_GUIDANCE, eyeCost, maskShape, searchBlock, maskOutline} from '../ui/eye.js';
 
 const network = {kind: 'touchstone', text: '# GHz S RI R 50\n1 0 0 1 0 1 0 0 0\n', ports: 2, port_names: ['in', 'out']};
 
@@ -114,4 +114,40 @@ test('eye cost: waveform samples, statistical grid and field solves decide the d
   assert.equal(eyeCost({...doc, signal: {...doc.signal, pattern: {kind: 'prbs', order: 15, bits: null}}}), 'heavy');
   assert.equal(eyeCost({...doc, signal: {...doc.signal, pattern: {kind: 'prbs', order: 31, bits: 1000}}}), 'light', 'an explicit length counts');
   assert.equal(eyeCost({...doc, network: {kind: 'transmission-line'}}), 'heavy');
+});
+
+test('optional engine blocks (mask, equalization search, edge jitter) are absent unless used', () => {
+  const doc = eyeDocument(network, linkPreset(['in', 'out']), defaultState());
+  assert.equal('edge_jitter' in doc.tx, false); assert.equal('mask' in doc.analysis, false); assert.equal('equalization_search' in doc.analysis, false);
+  const s = defaultState();
+  s.edge = {on: true, rj_ui: '0.02', dj_ui: '0.05', sj_ui: '0.01', sj_mhz: '100', seed: '7'};
+  s.mask = {...s.mask, on: true, width_ui: '0.4', height_mv: '100', flat_ui: '0.2', centre_ui: '0.05'};
+  Object.assign(s.rx, {ctle: true}); s.search = {on: true, ctle_gains: '-6, -3', ffe: '0, 1 | 1\n-0.1, 0.9 | 1', objective: 'statistical'};
+  const full = eyeDocument(network, linkPreset(['in', 'out']), s);
+  assert.deepEqual(full.tx.edge_jitter, {rj_ui: 0.02, dj_ui: 0.05, sj_ui: 0.01, sj_frequency_hz: 100e6, seed: 7});
+  assert.deepEqual(full.analysis.mask, {shape: {kind: 'hexagon', width_ui: 0.4, height_v: 0.1, flat_ui: 0.2}, centre_ui: 0.05});
+  assert.deepEqual(full.analysis.equalization_search, {ctle_dc_gain_db: [-6, -3], ffe: [{taps: [0, 1], main: 1}, {taps: [-0.1, 0.9], main: 1}], objective: 'statistical'});
+  const {link, state} = stateFromDocument(JSON.parse(JSON.stringify(full)));
+  assert.deepEqual(eyeDocument(network, link, state), full, 'reopens to the same document');
+});
+
+test('mask shapes, outlines and search lists', () => {
+  assert.deepEqual(maskShape({kind: 'polygon', points: '-0.2, 0; 0, -50; 0.2, 0; 0, 50'}), {kind: 'polygon', points: [[-0.2, 0], [0, -0.05], [0.2, 0], [0, 0.05]]});
+  assert.throws(() => maskShape({kind: 'polygon', points: '0.1; 0.2'}), /UI, mV/);
+  const centre = {centre_phase_ui: 0.1, centre_v: 0.002};
+  assert.deepEqual(maskOutline({kind: 'hexagon', width_ui: 0.4, height_v: 0.1, flat_ui: 0}, centre).map(([u, v]) => [+u.toFixed(12), +v.toFixed(9)]),
+    [[-0.1, 2], [0.1, -48], [0.3, 2], [0.1, 52]], 'a diamond like the engine EyeMask.hexagon with flat 0');
+  assert.equal(maskOutline({kind: 'hexagon', width_ui: 0.4, height_v: 0.1, flat_ui: 0.2}, centre).length, 6);
+  assert.deepEqual(searchBlock({ctle_gains: '', ffe: '1 | 0', objective: 'peak-distortion'}), {ctle_dc_gain_db: null, ffe: [{taps: [1], main: 0}], objective: 'peak-distortion'});
+  assert.throws(() => searchBlock({ctle_gains: '', ffe: '', objective: 'peak-distortion'}), /CTLE gains or FFE candidates/);
+  assert.throws(() => searchBlock({ctle_gains: '', ffe: '0.1, 0.9', objective: 'peak-distortion'}), /taps \| main tap/);
+});
+
+test('eye cost counts search candidates and edge-jitter work', () => {
+  const base = eyeDocument(network, linkPreset(['in', 'out']), defaultState());
+  const search = n => ({...base, analysis: {...base.analysis, equalization_search: {ctle_dc_gain_db: Array(n).fill(0), ffe: null, objective: 'peak-distortion'}}});
+  assert.equal(eyeCost(search(16)), 'light', '16 × PRBS7 at 16 samples/UI');
+  assert.equal(eyeCost(search(256)), 'heavy');
+  assert.equal(eyeCost({...base, tx: {...base.tx, edge_jitter: {}}}), 'light', 'PRBS7 edge jitter');
+  assert.equal(eyeCost({...base, signal: {...base.signal, pattern: {kind: 'prbs', order: 11, bits: null}}, tx: {...base.tx, edge_jitter: {}}}), 'heavy', 'PRBS11 edge jitter');
 });

@@ -36,3 +36,4 @@
 .field-off{opacity:.5}.eye-link input{width:100%}.eye .table-scroll table{min-width:520px}#eye-diag th{font-family:ui-monospace,monospace;font-size:12px;font-weight:500}
 .eye [hidden]{display:none!important}.eye-guidance{font-weight:600}.eye-warnings p.eye-guidance{margin-top:2px}
 .eye-cells{image-rendering:pixelated;image-rendering:crisp-edges}
+.eye-mask{fill:rgba(14,92,138,.12);stroke:#0e5c8a;stroke-width:1.8;stroke-dasharray:5 3}.eye-best th,.eye-best td{background:#ecf8f2;font-weight:600}.eye-fail td{color:#a3261b;font-weight:600}.eye textarea{font:inherit;font-size:15px;min-height:72px;padding:8px 10px;border:1px solid #bccbd0;border-radius:5px;width:100%}

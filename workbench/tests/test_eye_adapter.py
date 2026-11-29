@@ -117,3 +117,43 @@ def test_pam4_has_three_eyes_and_the_same_receipt_as_the_cli(tmp_path):
     assert out.read_text(encoding='utf-8') == reply['receipt_text']
     # NRZ documents carry no pam4 block.
     assert 'pam4' not in json.loads(run(document())[0])['signal']
+
+
+def test_mask_search_and_edge_jitter_run_like_the_cli_and_report_their_results(tmp_path):
+    doc = document()
+    doc['rx'] = dict(ctle=dict(dc_gain_db=-3., fz_hz=2e9, fp1_hz=8e9, fp2_hz=20e9), dfe=None)
+    doc['tx'] = dict(doc['tx'], edge_jitter=dict(rj_ui=.01, dj_ui=0., sj_ui=0., sj_frequency_hz=0., seed=1))
+    doc['analysis'] = dict(doc['analysis'], mask=dict(shape=dict(kind='hexagon', width_ui=.3, height_v=.05, flat_ui=.1), centre_ui=0.),
+                           equalization_search=dict(ctle_dc_gain_db=[-6., -3., 0.], ffe=[dict(taps=[0., 1.], main=1), dict(taps=[-.1, .9], main=1)],
+                                                    objective='peak-distortion'))
+    text, reply = run(doc)
+    execution = reply['receipt']['execution']
+    assert execution['status'] == 'complete', execution.get('error')
+    r = execution['result']
+    search = r['equalization_search']
+    assert len(search['candidates']) == 6 and 0 <= search['best'] < 6
+    best = search['candidates'][search['best']]
+    assert best['height_v'] == max(c['height_v'] for c in search['candidates'])
+    assert {'centre_phase_ui', 'centre_v', 'violations', 'margin_v', 'passed'} <= r['bit_eye']['mask'].keys()
+    assert r['statistical_eye']['mask']['violations'] is None
+    assert r['edge_jitter_eye']['method'] == 'exact-edge-phase' and len(r['edge_jitter_eye']['eyes']) == 1
+    # The saved input keeps its own CTLE gain; the search result says which one the eyes used.
+    assert json.loads(text)['rx']['ctle']['dc_gain_db'] == -3.
+    source, out = tmp_path / 'eye.json', tmp_path / 'r.json'
+    source.write_text(text, encoding='utf-8')
+    assert cli.main(['run', str(source), '--output', str(out)]) == 0
+    assert out.read_text(encoding='utf-8') == reply['receipt_text']
+    assert execute(dict(action='eye-open', text=reply['receipt_text']))['consistent'] is True
+
+
+@pytest.mark.parametrize('analysis,message', [
+    (dict(equalization_search=dict(ctle_dc_gain_db=[-3.], ffe=None, objective='peak-distortion')), 'ctle'),
+    (dict(equalization_search=dict(ctle_dc_gain_db=None, ffe=[dict(taps=[1.], main=0)], objective='statistical'), statistical_eye=None), 'statistical'),
+    (dict(mask=dict(shape=dict(kind='hexagon', width_ui=.3, height_v=.05, flat_ui=.4), centre_ui=0.)), 'flat_ui'),
+])
+def test_the_engine_refuses_inconsistent_masks_and_searches(analysis, message):
+    doc = document()
+    doc['rx'] = dict(ctle=None, dfe=None)
+    doc['analysis'] = dict(doc['analysis'], **analysis)
+    with pytest.raises(ValueError, match=message):
+        execute(dict(action='eye-document', document=doc))
