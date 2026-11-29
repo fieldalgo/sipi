@@ -83,6 +83,8 @@ reuse one conforming geometry, with finite material extent and explicit outer bo
 
 [Touchstone input and explicit network comparison](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/touchstone.md)
 read supported single-ended S samples without guessing port correspondence or extrapolating.
+[Touchstone 2.0, mixed-mode and noise files](docs/packages/sipi/touchstone2.md) ([한국어](docs/locales/ko/pages/packages/sipi/touchstone2.md))
+are read and written with explicit mixed-mode and noise choices.
 [Saved measured-versus-model comparison](docs/packages/sipi/network_comparison.md) ([한국어](docs/locales/ko/pages/packages/sipi/network_comparison.md))
 records port pairs, references, delay removal, frequency alignment, quantities and limits as `sipi.network-comparison/1`.
 
