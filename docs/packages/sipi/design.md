@@ -50,7 +50,7 @@ forms still build v1 boxes, so their results are unchanged.
 [`sipi.template-section/2`](template_document.md#version-2-v2-boxes) records v2
 boxes, and [`sipi.impedance-study/5`](study.md#v2-default-boxes-version-5)
 (`box_rule='v2'`) builds its samples, and those of documents that nest it, with
-v2 boxes. New design versions with v2 boxes are follow-up work.
+v2 boxes, as do the [design versions with `box_rule='v2'`](#saved-designs-with-v2-boxes).
 
 **Fixed mesh sizes on v2 boxes.** With the default mesh rule (`far_size` =
 max(width, height) / 24) the far field scales with the box, so v2 adds few
@@ -254,6 +254,24 @@ material evaluation/binding fields as versions 1–3. `material_variables` requi
 never solves. Common saved execution retains the same refined acceptance and
 failure history. Omitting the constructor option keeps the original version
 and canonical JSON; versions 1–3 still reject extra threshold fields.
+
+### Saved designs with v2 boxes
+
+Pass `box_rule='v2'` to save a design that builds every candidate with the
+v2 default boxes above: `ImpedanceDesignDocument` writes
+`sipi.impedance-design/5`, `PairImpedanceDesignDocument` writes
+`sipi.pair-impedance-design/3` and `SampledImpedanceDesignDocument` writes
+`sipi.sampled-impedance-design/2`. Each records `box_rule: "v2"` and validates
+and solves through a [`sipi.impedance-study/5`](study.md#v2-default-boxes-version-5)
+plan, so the nominal mesh is resolved on the v2 section and automatic box
+parameters stay null. Impedance design /5 takes every option of versions 1–4;
+`material_evaluation`, `material_variables` and `search_tolerance_ohm` are
+present only when given. Pair design /3 keeps the version 1 fields and adds
+`material_variables` only when given. A corner design
+(`sipi.corner-impedance-design/1`) accepts a nested impedance design /5. The
+default `box_rule='v1'` writes the earlier versions byte for byte, and they keep
+building v1 boxes; loading never follows `sipi.templates.box_rule`. Loading
+refuses another rule, and earlier versions refuse a `box_rule` field.
 
 `ImpedanceDesign` contains the parameter, target, quantity, requested and refined
 impedances, input document and evaluation history. `residual`,

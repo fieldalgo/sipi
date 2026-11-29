@@ -17,6 +17,7 @@ from ._template_registry import _factory
 __all__ = ['SampledImpedanceDesignDocument']
 
 _SCHEMA = 'sipi.sampled-impedance-design/1'
+_V2 = 'sipi.sampled-impedance-design/2'
 _FIELDS = ('schema', 'template', 'parameters', 'variables', 'quantity', 'frequencies_hz',
            'targets_ohm', 'tolerances_ohm', 'initial', 'max_evaluations', 'mesh',
            'fixed_pitch_m', 'fixed_plane_spacing_m', 'materials', 'material_variables')
@@ -31,15 +32,21 @@ class SampledImpedanceDesignDocument:
     Loading validates nominal/corner/initial geometry and material at every
     frequency without meshing or optimizing. This preflight is outside the
     batch-attempt budget and does not prove validity of every interior point.
+    Version 2 (box_rule='v2') adds box_rule "v2" and builds every candidate
+    with the v2 default boxes, through a sipi.impedance-study/5 plan. The
+    default box_rule='v1' writes version 1 exactly as before.
     """
     def __init__(self, template, parameters, *, variables, bounds, frequencies, targets,
                  tolerances, quantity='z0', initial=None, max_evaluations=64, mesh=None,
                  fixed_pitch_m=None, fixed_plane_spacing_m=None, materials=None,
-                 material_variables=None):
+                 material_variables=None, box_rule='v1'):
+        if box_rule not in ('v1', 'v2'):
+            raise ValueError("box_rule must be 'v1' or 'v2'")
         ranges = _numbers(bounds)
         if not isinstance(variables, (list, tuple)) or len(variables) != 2 or ranges.shape != (2, 2):
             raise ValueError('variables and bounds must each contain two entries')
-        self._data = self._validate(dict(schema=_SCHEMA, template=template, parameters=parameters,
+        self._data = self._validate(dict(schema=_SCHEMA if box_rule == 'v1' else _V2,
+            template=template, parameters=parameters,
             variables=[dict(name=name, bounds=list(bound)) for name, bound in zip(variables, ranges)],
             quantity=quantity, frequencies_hz=_frequencies(frequencies).tolist(),
             targets_ohm=_numbers(targets).tolist(), tolerances_ohm=_numbers(tolerances).tolist(),
@@ -47,7 +54,8 @@ class SampledImpedanceDesignDocument:
             mesh={} if mesh is None else mesh, fixed_pitch_m=fixed_pitch_m,
             fixed_plane_spacing_m=fixed_plane_spacing_m,
             materials=_material_input(0., {} if materials is None else materials)['materials'],
-            material_variables={} if material_variables is None else material_variables))
+            material_variables={} if material_variables is None else material_variables,
+            **({} if box_rule == 'v1' else dict(box_rule='v2'))))
 
     @staticmethod
     def _study(data):
@@ -62,7 +70,8 @@ class SampledImpedanceDesignDocument:
             sampling=dict(kind='corners', variables=[dict(name=v['name'],
                 lower=v['bounds'][0], upper=v['bounds'][1]) for v in data['variables']]),
             mesh=data['mesh'], fixed_pitch_m=data['fixed_pitch_m'],
-            fixed_plane_spacing_m=data['fixed_plane_spacing_m'], **kwargs)
+            fixed_plane_spacing_m=data['fixed_plane_spacing_m'],
+            box_rule=data.get('box_rule', 'v1'), **kwargs)
 
     @staticmethod
     def _validate_frequencies(data, section, materials):
@@ -73,9 +82,12 @@ class SampledImpedanceDesignDocument:
     @classmethod
     def _validate(cls, data):
         data = _copy(data)
-        _keys(data, _FIELDS, where='sampled impedance design')
-        if data['schema'] != _SCHEMA:
+        version2 = isinstance(data, dict) and data.get('schema') == _V2
+        _keys(data, (*_FIELDS, 'box_rule') if version2 else _FIELDS, where='sampled impedance design')
+        if data['schema'] not in (_SCHEMA, _V2):
             raise ValueError('unsupported sampled-impedance-design schema')
+        if version2 and data['box_rule'] != 'v2':
+            raise ValueError("sipi.sampled-impedance-design/2 records box_rule 'v2'")
         if not isinstance(data['quantity'], str) or data['quantity'] not in ('z0', 'z_diff', 'z_common'):
             raise ValueError('quantity must be z0, z_diff or z_common')
         frequencies = _frequencies(data['frequencies_hz'])

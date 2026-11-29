@@ -42,7 +42,7 @@
 연구, panel forward-pair 문서, FEM-shape, yield)와 workbench 양식은 계속 v1 상자를 만들므로 결과가 같습니다.
 [`sipi.template-section/2`](template_document.md#버전-2-v2-상자)는 v2 상자를 기록하고,
 [`sipi.impedance-study/5`](study.md#v2-기본-상자버전-5)(`box_rule='v2'`)는 자기 표본과 이를 중첩한 문서의 표본을
-v2 상자로 만듭니다. v2 상자를 쓰는 설계 문서의 새 버전은 후속 작업입니다.
+v2 상자로 만듭니다. [`box_rule='v2'` 설계 버전](#v2-상자로-저장하는-설계)도 v2 상자를 씁니다.
 
 **v2 상자에서 고정 메시 크기.** 기본 메시 규칙(`far_size` = max(width, height) / 24)에서는 원격 영역이 상자에
 비례하므로 v2가 더하는 점은 적습니다. 절대 `far_size`와 `grade`를 주면 그 크기로 최대 16배 넓은 원격 영역을
@@ -221,6 +221,20 @@ v4는 v1–3의 기하·고정 피치/평면 간격·선택 재료 평가/변수
 필드는 거부합니다. 로드는 계산하지 않으며 공통 실행에서도 최종 세분 기준과
 실패 이력을 유지합니다. 생성자 옵션을 생략하면 기존 버전과 canonical JSON을
 유지하고, v1–3에는 새 필드를 추가할 수 없습니다.
+
+### v2 상자로 저장하는 설계
+
+`box_rule='v2'`를 주면 위 v2 기본 상자로 모든 후보를 만드는 설계를 저장합니다.
+`ImpedanceDesignDocument`는 `sipi.impedance-design/5`, `PairImpedanceDesignDocument`는
+`sipi.pair-impedance-design/3`, `SampledImpedanceDesignDocument`는 `sipi.sampled-impedance-design/2`를
+씁니다. 각각 `box_rule: "v2"`를 기록하고 [`sipi.impedance-study/5`](study.md#v2-기본-상자버전-5) 계획으로
+검증·계산하므로, nominal 메시는 v2 단면에서 해결되고 자동 상자 인자는 null로 남습니다.
+impedance design /5는 버전 1–4의 모든 선택을 받으며 `material_evaluation`·`material_variables`·
+`search_tolerance_ohm`은 줄 때만 있습니다. pair design /3은 버전 1 필드를 유지하고 `material_variables`는
+줄 때만 더합니다. corner 설계(`sipi.corner-impedance-design/1`)는 중첩된 impedance design /5를 받습니다.
+기본값 `box_rule='v1'`은 이전 버전을 바이트 단위로 같게 쓰고, 이 버전들은 계속 v1 상자를 만듭니다.
+읽기는 `sipi.templates.box_rule`을 따르지 않습니다. 다른 규칙은 거부하며, 이전 버전은 `box_rule` 필드를
+거부합니다.
 
 `ImpedanceDesign`은 파라미터·목표·선택량·원/세분 임피던스·입력 문서·평가 이력을 담습니다.
 `residual`, `refined_residual`, `mesh_change`로 목표 오차와 메시 변화를 구분합니다.

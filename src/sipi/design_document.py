@@ -14,6 +14,7 @@ from .impedance_material import _material_input, _models, _sample_material
 __all__ = ['ImpedanceDesignDocument']
 
 _SCHEMA = 'sipi.impedance-design/1'
+_V5 = 'sipi.impedance-design/5'
 _FIELDS = ('schema', 'template', 'parameters', 'variable', 'bounds', 'target_ohm',
            'quantity', 'tolerance_ohm', 'max_evaluations', 'mesh', 'fixed_pitch_m',
            'fixed_plane_spacing_m')
@@ -30,11 +31,18 @@ class ImpedanceDesignDocument:
     Version 3 binds the single search variable to a numeric material-model leaf.
     Bounds remain positive, including for parameters that otherwise allow zero
     or signed values in a study. No global or multi-variable optimum is implied.
+    Version 5 (box_rule='v2') records box_rule "v2" and builds every candidate
+    with the v2 default boxes, through a sipi.impedance-study/5 plan. It takes
+    every option of versions 1 to 4: material_evaluation, material_variables
+    and search_tolerance_ohm are present only when given. The default
+    box_rule='v1' writes versions 1 to 4 exactly as before.
     """
     def __init__(self, template, parameters, *, variable, bounds, target, quantity='z0',
                  tolerance=.1, max_evaluations=40, mesh=None, fixed_pitch_m=None,
                  fixed_plane_spacing_m=None, frequency=None, materials=None, material_variables=None,
-                 search_tolerance=None):
+                 search_tolerance=None, box_rule='v1'):
+        if box_rule not in ('v1', 'v2'):
+            raise ValueError("box_rule must be 'v1' or 'v2'")
         data = dict(schema=_SCHEMA, template=template, parameters=parameters,
             variable=variable, bounds=bounds, target_ohm=target, quantity=quantity,
             tolerance_ohm=tolerance, max_evaluations=max_evaluations,
@@ -48,6 +56,8 @@ class ImpedanceDesignDocument:
                         material_variables=material_variables)
         if search_tolerance is not None:
             data.update(schema='sipi.impedance-design/4', search_tolerance_ohm=search_tolerance)
+        if box_rule == 'v2':
+            data.update(schema=_V5, box_rule='v2')
         self._data = self._validate(data)
 
     @staticmethod
@@ -60,24 +70,33 @@ class ImpedanceDesignDocument:
         return ImpedanceStudyDocument(data['template'], data['parameters'], quantity=data['quantity'],
             sampling=dict(kind='sweep', count=2, variables=[dict(name=data['variable'],
                           lower=data['bounds'][0], upper=data['bounds'][1])]), mesh=data['mesh'],
-            fixed_pitch_m=data['fixed_pitch_m'], fixed_plane_spacing_m=data['fixed_plane_spacing_m'], **kwargs)
+            fixed_pitch_m=data['fixed_pitch_m'], fixed_plane_spacing_m=data['fixed_plane_spacing_m'],
+            box_rule=data.get('box_rule', 'v1'), **kwargs)
 
     @classmethod
     def _validate(cls, data):
         data = _copy(data)
-        version4 = isinstance(data, dict) and data.get('schema') == 'sipi.impedance-design/4'
+        version5 = isinstance(data, dict) and data.get('schema') == _V5
+        # Version 5 carries every optional field of version 4 only when present.
+        version4 = isinstance(data, dict) and (data.get('schema') == 'sipi.impedance-design/4'
+                    or version5 and 'search_tolerance_ohm' in data)
+        optional = version4 or version5
         material_version = isinstance(data, dict) and (data.get('schema') in ('sipi.impedance-design/2', 'sipi.impedance-design/3')
-                            or version4 and ('material_evaluation' in data or 'material_variables' in data))
+                            or optional and ('material_evaluation' in data or 'material_variables' in data))
         version3 = isinstance(data, dict) and (data.get('schema') == 'sipi.impedance-design/3'
-                    or version4 and 'material_variables' in data)
+                    or optional and 'material_variables' in data)
         fields = (*_FIELDS, 'material_evaluation') if material_version else _FIELDS
         if version3:
             fields = (*fields, 'material_variables')
         if version4:
             fields = (*fields, 'search_tolerance_ohm')
+        if version5:
+            fields = (*fields, 'box_rule')
         _keys(data, fields, where='impedance design')
-        if data['schema'] not in (_SCHEMA, 'sipi.impedance-design/2', 'sipi.impedance-design/3', 'sipi.impedance-design/4'):
+        if data['schema'] not in (_SCHEMA, 'sipi.impedance-design/2', 'sipi.impedance-design/3', 'sipi.impedance-design/4', _V5):
             raise ValueError('unsupported impedance-design schema')
+        if version5 and data['box_rule'] != 'v2':
+            raise ValueError("sipi.impedance-design/5 records box_rule 'v2'")
         if material_version:
             _keys(data['material_evaluation'], ('frequency_hz', 'materials'), where='material evaluation')
             if not isinstance(data['material_evaluation']['materials'], dict):

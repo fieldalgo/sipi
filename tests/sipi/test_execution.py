@@ -703,6 +703,18 @@ def documents():
     base.append(harmonic_guard_line())
     from test_two_ground_harmonic_guard_corner_face_resolution_document import document as harmonic_guard_resolution
     base.append(harmonic_guard_resolution())
+    from sipi import PairImpedanceDesignDocument, SampledImpedanceDesignDocument
+    v2_mesh = dict(edge_size=20e-6, far_size=.4e-3, grade=.3)
+    v2_pair = dict(width=.3e-3, gap=.2e-3, substrate_height=.2e-3, eps_r=4)
+    base.append(ImpedanceDesignDocument('microstrip', dict(width=.3e-3, substrate_height=.2e-3, eps_r=4),
+        variable='width', bounds=[.2e-3, .5e-3], target=50., mesh=v2_mesh, box_rule='v2'))
+    base.append(PairImpedanceDesignDocument('coupled_microstrip', v2_pair, variables=['width', 'gap'],
+        bounds=[[.25e-3, .35e-3], [.15e-3, .25e-3]], targets={'z_diff': 100., 'z_common': 30.},
+        tolerances={'z_diff': 1., 'z_common': 1.}, mesh=v2_mesh, box_rule='v2'))
+    base.append(SampledImpedanceDesignDocument('coupled_microstrip', v2_pair, variables=['width', 'dk'],
+        bounds=[[.25e-3, .35e-3], [3.8, 4.4]], frequencies=[1e8, 1e9], targets=[100., 98.],
+        tolerances=[1., 1.], quantity='z_diff', mesh=v2_mesh, materials={'substrate': ConstantDielectric(4)},
+        material_variables={'dk': dict(region='substrate', path=['eps_r'])}, box_rule='v2'))
     return base
 
 
