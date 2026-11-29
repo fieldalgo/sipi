@@ -82,7 +82,7 @@ def edge_jitter_waveform(grid: TimeGrid, spectrum, symbols, jitter=None, *, meth
         if len(active)*len(f) > MAX_EXACT_TERMS:
             raise ValueError(f'exact edge jitter needs more than MAX_EXACT_TERMS = {MAX_EXACT_TERMS}')
         k, dk, jk = active, step[active], j[active]
-        block = max(1, (1 << 22)//max(len(active), 1))
+        block = max(1, (1 << 20)//max(len(active), 1))      # about 16 MB per complex block
         for start in range(1, len(f), block):
             check()
             stop = min(start+block, len(f))

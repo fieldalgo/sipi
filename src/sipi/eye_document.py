@@ -40,7 +40,17 @@ SCHEMA = 'sipi.eye/1'
 MAX_WAVEFORM_SAMPLES = MAX_BITS*32
 MAX_SECONDS = 3600.
 _PRBS_ORDERS = (7, 9, 11, 15, 20, 23, 31)
-_FIELD_KINDS = ('transmission-line', 'volume-line', 'network-transform', 'network-assembly')
+_FIELD_KINDS = ('transmission-line', 'volume-line')
+
+
+def _needs_fields(value):
+    """True when a network object, or any network nested in an assembly or
+    transformation, is a line extraction that meshes and solves fields."""
+    if isinstance(value, dict):
+        return value.get('kind') in _FIELD_KINDS or any(_needs_fields(v) for v in value.values())
+    if isinstance(value, list):
+        return any(_needs_fields(v) for v in value)
+    return False
 # |shaped transfer| where the band taper starts, relative to its maximum.
 # Measured: a 30 ps Gaussian cut at 20 GHz (8e-2 of DC) rang with 1.5e-8 of
 # the energy in the window tail; extending the data to 80 GHz gave 3e-10.
@@ -312,7 +322,10 @@ class EyeDocument:
             if objective == 'statistical' and analysis['statistical_eye'] is None:
                 raise ValueError('the statistical objective needs analysis.statistical_eye')
             if link['aggressors']:
-                raise ValueError('equalization_search does not support aggressors yet')
+                raise ValueError('equalization_search with aggressors is not supported yet: every '
+                                 'candidate would need re-equalized aggressor pulses. Search '
+                                 'without aggressors, then write the chosen ctle dc_gain_db and '
+                                 'ffe into a document that has the aggressors')
             total = len(gains or [None])*len(candidates or [None])
             if total > MAX_SEARCH_CANDIDATES:
                 raise ValueError(f'{total} equalization candidates exceed {MAX_SEARCH_CANDIDATES}')
@@ -329,7 +342,11 @@ class EyeDocument:
         waveform = count*spui if analysis['bit_eye'] is not None else 0
         if 'edge_jitter' in tx:
             if link['aggressors']:
-                raise ValueError('edge_jitter does not support aggressors yet')
+                raise ValueError('edge_jitter with aggressors is not supported yet: the exact edge '
+                                 'waveform covers one period of the victim pattern only. Use '
+                                 'edge_jitter without aggressors, or keep the aggressors and '
+                                 'model jitter with statistical_eye rj_ui/dj_ui/sj_ui (sampling '
+                                 'jitter)')
             waveform = count*spui
             if count*(count*spui//2+1) > _EDGE_TERMS:
                 raise ValueError(f'edge_jitter over {count} symbols needs more than '
@@ -377,7 +394,7 @@ class EyeDocument:
         """
         budget = _integer('max_evaluations', max_evaluations, 2, 10000)
         data = self._data
-        if data['network'].get('kind') in _FIELD_KINDS and len(self._frequency) > budget:
+        if _needs_fields(data['network']) and len(self._frequency) > budget:
             raise ValueError('eye network frequency count exceeds max_evaluations before any field solve')
         start = _time.monotonic()
         limit = data['budgets']['max_seconds']
