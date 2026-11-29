@@ -237,6 +237,7 @@ CPU 강하는 13.2 mV, 판 손실은 0.17 W입니다.
 모델에 없는 것: 비아와 여러 층, 온도 의존 구리(galerkin에는 [σ(T) Joule 반복](https://github.com/fieldalgo/openphysics/blob/b8f7c0427b75362ed5e8298bc81682e7076abe4e/docs/locales/ko/pages/packages/galerkin/temperature_joule_heating.md)이
 있지만 이 API는 아직 쓰지 않음), 두께 방향 전류, 교류 효과.
 전원/접지 평면 쌍의 교류 임피던스는 별도의 실험 모듈인 [평면 쌍 임피던스](plane_pair.md)가 다룹니다.
+그 평면 쌍 위의 디커플링 커패시터, 레귤레이터, 목표 임피던스는 실험 모듈 [전원 분배망](pdn.md)과 저장 문서 `sipi.pdn/1`이 다룹니다.
 
 ### 검증 (`tests/sipi/test_sipi_plane.py`)
 
@@ -260,7 +261,7 @@ CPU 강하는 13.2 mV, 판 손실은 0.17 W입니다.
 
 - 실측 재료 추정과 형상/전파 분산.
 - 시간 영역 응답. [균일 전송선 S·Touchstone 출력](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/network.md)은 명시한 RLGC를 받습니다.
-- 완전한 3D 전이 모델과 DC 전원면을 넘는 전원 분배망: 비아, 여러 층, 디커플링과 레귤레이터 모델. 실험 기능인 [평면 쌍 임피던스](plane_pair.md)는 평면 쌍 하나만의 공진과 포트 임피던스를 줍니다.
+- 완전한 3D 전이 모델과 DC 전원면을 넘는 전원 분배망: 비아, 여러 층, 평면 쌍 사이의 결합. 실험 기능인 [평면 쌍 임피던스](plane_pair.md)와 [전원 분배망](pdn.md)은 디커플링 커패시터, 레귤레이터, 목표 임피던스를 갖춘 평면 쌍 하나를 다룹니다.
 - 레이아웃 가져오기(Gerber, ODB++, IPC-2581), 곡선/구멍을 가진 도체와 Studio 화면. [단순 다각형·국소 마스크·JSONv3](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/polygon_sections.md)와 [사다리꼴·평탄 코팅](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/manufacturing_sections.md)은 지원합니다.
 - 자성 기판: `L`은 모든 곳에서 `mu = mu0`를 가정합니다.
 

@@ -12,11 +12,15 @@ the planes does not vary across the gap, and with exp(+j omega t)
 where Js (A/m) is the sheet current, J (A/m^2) the current injected between the
 planes, and per unit area
 
-    Zs = j omega mu0 d + 2 (1 + j) / (sigma delta)     series (ohm per square),
+    Zs = j omega mu0 d + 2 Zc                          series (ohm per square),
     Ys = j omega eps0 eps_r(f) / d                     shunt (S/m^2),
 
-with delta = sqrt(2 / (omega mu0 sigma)) the skin depth, the factor 2 for the
-two planes, and a complex eps_r = eps' - j eps''. The plane edges (outline and
+with Zc the surface impedance of one plane, the factor 2 for the two planes, and
+a complex eps_r = eps' - j eps''. By default Zc = (1 + j) / (sigma delta), with
+delta = sqrt(2 / (omega mu0 sigma)) the skin depth ("skin"); it holds for copper
+thicker than delta. ``surface_impedance="finite"`` uses
+Zc = (1 + j) / (sigma delta) coth((1 + j) t / delta) for copper of thickness t,
+which tends to the sheet resistance 1 / (sigma t) at low frequency. The plane edges (outline and
 holes) are open: no current crosses them. Eliminating Js,
 
     -div(grad V) / Zs + Ys V = J.
@@ -166,7 +170,12 @@ def _sheet_immittance(pair, f):
     w = 2.0 * np.pi * f
     zs = 1j * w * MU0 * pair.separation
     if pair.conductivity is not None:
-        zs = zs + 2.0 * (1.0 + 1.0j) * np.sqrt(w * MU0 / (2.0 * pair.conductivity))
+        surface = (1.0 + 1.0j) * np.sqrt(w * MU0 / (2.0 * pair.conductivity))
+        if pair.surface_impedance == "finite":
+            # Field entering one face of a sheet of thickness t, none leaving the other:
+            # (1 + j) / (sigma delta) coth((1 + j) t / delta) -> 1 / (sigma t) for t << delta.
+            surface = surface / np.tanh(surface * pair.conductivity * pair.thickness)
+        zs = zs + 2.0 * surface
     ys = 1j * w * EPS0 * pair._permittivity(f) / pair.separation
     return zs, ys
 
@@ -233,6 +242,8 @@ class _Discretization:
         self.B = np.column_stack(columns)
         self.area = float(mesh.areas().sum())
         self._bordered = None
+        self._modes = None                  # (lambda_max, result) of the last mode solve
+        self._tails = None                  # (phi, sums) of the last static solve
 
     def _solver(self):
         """Solve K u = r with 1^T M u = 0, for right-hand sides r with 1^T r = 0 (bordered LU)."""
@@ -251,6 +262,8 @@ class _Discretization:
         their uniform and kept-mode parts and U = K^+ R. Removing the kept modes before
         the solves keeps the small left-out sums free of the kept modes' rounding.
         """
+        if self._tails is not None and self._tails[0] is phi:
+            return self._tails[1]
         n = self.mesh.num_nodes
         solve = self._solver()
         m1 = np.asarray(self.M @ np.ones(n)).ravel()
@@ -264,10 +277,21 @@ class _Discretization:
         u1 = deflate(solve(rhs))
         mu1 = self.M @ u1
         u2 = deflate(solve(mu1))
-        sums = (self.B.T @ u1, u1.T @ mu1, mu1.T @ u2)
-        return tuple((s + s.T) / 2.0 for s in sums)
+        sums = tuple((s + s.T) / 2.0 for s in (self.B.T @ u1, u1.T @ mu1, mu1.T @ u2))
+        self._tails = (phi, sums)
+        return sums
 
-    def modes(self, lambda_max: float):
+    def modes(self, lambda_max: float, max_modes: int | None = None):
+        """``_solve_modes``, keeping the last result for a repeated lambda_max."""
+        if self._modes is None or self._modes[0] != lambda_max:
+            self._modes = (lambda_max, self._solve_modes(lambda_max, max_modes))
+        lam = self._modes[1][0]
+        if max_modes is not None and len(lam) > max_modes and not self._modes[1][2]:
+            raise ValueError(f"the sweep needs {len(lam)} modes, above the limit of {max_modes}; "
+                             "lower the highest frequency or mode_ratio")
+        return self._modes[1]
+
+    def _solve_modes(self, lambda_max: float, max_modes: int | None):
         """(lambda_n, phi_n) of every mode with 0 < lambda_n <= lambda_max, M-orthonormal.
 
         A mesh of at most 600 nodes, or one with few modes above lambda_max, is solved densely
@@ -280,6 +304,9 @@ class _Discretization:
                             for e in self.mesh.boundary_edges.values())
             # Weyl's count for open (Neumann) edges, with room for its fluctuation.
             weyl = self.area * lambda_max / (4 * np.pi) + perimeter * np.sqrt(lambda_max) / (4 * np.pi)
+            if max_modes is not None and weyl > 1.3 * max_modes + 12:
+                raise ValueError(f"the sweep needs about {int(weyl)} modes, above the limit of "
+                                 f"{max_modes}; lower the highest frequency or mode_ratio")
             count = int(np.ceil(1.15 * weyl)) + 12
             shift = -0.01 * lambda_max
             while True:
@@ -315,12 +342,15 @@ class PlanePair:
     holes:        cutouts through the pair (polygons or circles), open edges
     ports:        ``PlanePort`` patches
     conductivity: plane copper conductivity (S/m); None for lossless planes
-    thickness:    copper thickness of each plane (m), used only to report where the skin
-                  depth exceeds it
+    thickness:    copper thickness of each plane (m)
+    surface_impedance: "skin" (default) is the thick-copper sqrt(f) law, with ``thickness``
+                  used only to report where the skin depth exceeds it; "finite" accounts
+                  for ``thickness`` (module docstring)
     """
 
     def __init__(self, outline, separation: float, dielectric, *, holes=(), ports=(),
-                 conductivity: float | None = COPPER_CONDUCTIVITY, thickness: float = 35e-6):
+                 conductivity: float | None = COPPER_CONDUCTIVITY, thickness: float = 35e-6,
+                 surface_impedance: str = "skin"):
         self.outline = outline if isinstance(outline, Circle) else np.asarray(outline, dtype=float)
         if not isinstance(self.outline, Circle) and (
                 self.outline.ndim != 2 or self.outline.shape[1] != 2 or len(self.outline) < 3
@@ -335,6 +365,10 @@ class PlanePair:
         self.separation = float(separation)
         self.thickness = float(thickness)
         self.conductivity = None if conductivity is None else float(conductivity)
+        if surface_impedance not in ("skin", "finite"):
+            raise ValueError('surface_impedance must be "skin" or "finite"')
+        self.surface_impedance = surface_impedance
+        self._solved = None                 # (mesh, its discretization) of the last solve
         if hasattr(dielectric, "permittivity"):
             self.dielectric = dielectric
         else:
@@ -487,7 +521,9 @@ class PlanePair:
             mesh = self.mesh(**options)
         elif mesh_options:
             raise ValueError("give either a mesh or mesh options, not both")
-        return _Discretization(mesh, [p.name for p in self.ports])
+        if self._solved is None or self._solved[0] is not mesh:
+            self._solved = (mesh, _Discretization(mesh, [p.name for p in self.ports]))
+        return self._solved[1]
 
     def modes(self, max_frequency: float, *, mesh: Mesh | None = None,
               cells_per_wavelength: float = 20.0, **mesh_options) -> PlaneModes:
@@ -512,7 +548,8 @@ class PlanePair:
 
     def impedance(self, frequency, *, method: str = "modal", mode_ratio: float = 3.0,
                   mesh: Mesh | None = None, cells_per_wavelength: float = 20.0,
-                  cavity_lobes: float = 8.0, **mesh_options) -> PlaneImpedance:
+                  cavity_lobes: float = 8.0, max_frequency: float | None = None,
+                  max_modes: int | None = None, **mesh_options) -> PlaneImpedance:
         """Port impedance matrix at ``frequency`` (increasing, > 0, Hz).
 
         method:     "modal" (default), "direct" or "cavity" (module docstring)
@@ -523,6 +560,10 @@ class PlanePair:
                     ``cells_per_wavelength``
         cavity_lobes: "cavity" sums modes up to this many zeros of the smallest port's
                     patch factor in each direction
+        max_frequency: the frequency the mode set and the default mesh are sized for
+                    (default: the last sample). Calls on one mesh with one max_frequency
+                    reuse the modes, so more samples inside the band cost little
+        max_modes:  refuse a "modal" sweep that needs more modes than this
 
         ``diagnostics`` of the result:
 
@@ -541,8 +582,11 @@ class PlanePair:
             raise ValueError("frequency must be > 0: the pair is an open circuit at DC")
         if not (np.isfinite(mode_ratio) and mode_ratio >= 1):
             raise ValueError("mode_ratio must be >= 1")
+        if max_frequency is not None and not (np.isfinite(max_frequency) and max_frequency >= f[-1]):
+            raise ValueError("max_frequency must be at least the last frequency")
         zs, ys = _sheet_immittance(self, f)
-        k_max = self._wavenumber_max(f)
+        sized = f if max_frequency is None else np.append(f, float(max_frequency))
+        k_max = self._wavenumber_max(sized)
         names = tuple(p.name for p in self.ports)
         diagnostics = {}
         if method == "cavity":
@@ -551,7 +595,7 @@ class PlanePair:
             z, diagnostics["modes"] = self._cavity(zs, ys, k_max, mode_ratio, cavity_lobes)
             triangles = dict.fromkeys(names)
         elif method in ("modal", "direct"):
-            disc = self._discretize(f, mesh, cells_per_wavelength, mesh_options)
+            disc = self._discretize(sized, mesh, cells_per_wavelength, mesh_options)
             triangles = disc.port_triangles
             edges = disc.mesh.nodes[disc.mesh.triangles]
             longest = float(np.max(np.hypot(*(edges - np.roll(edges, 1, axis=1)).transpose(2, 0, 1))))
@@ -559,7 +603,7 @@ class PlanePair:
                                    "longest_edge": longest,
                                    "longest_edge_over_wavelength": longest * k_max / (2.0 * np.pi)}
             if method == "modal":
-                z, diagnostics["modes"] = self._modal(disc, zs, ys, k_max, mode_ratio)
+                z, diagnostics["modes"] = self._modal(disc, zs, ys, k_max, mode_ratio, max_modes)
             else:
                 z = self._direct(disc, zs, ys)
         else:
@@ -574,8 +618,8 @@ class PlanePair:
         return PlaneImpedance(frequency=f, z=z, port_names=names, method=method,
                               diagnostics=diagnostics)
 
-    def _modal(self, disc, zs, ys, k_max, mode_ratio):
-        lam, phi, complete = disc.modes((mode_ratio * k_max) ** 2)
+    def _modal(self, disc, zs, ys, k_max, mode_ratio, max_modes=None):
+        lam, phi, complete = disc.modes((mode_ratio * k_max) ** 2, max_modes)
         b = phi.T @ disc.B
         ports = len(self.ports)
         z = np.ones((ports, ports))[None] / disc.area / ys[:, None, None]
@@ -701,16 +745,18 @@ class PlanePair:
                                            "reason": f"the model cannot be evaluated beyond the sweep: {error}"}
 
         if self.conductivity is None:
-            result["skin_depth"] = {"thickness_frequency": None, "samples_below": 0}
+            result["skin_depth"] = {"thickness_frequency": None, "samples_below": 0, "model": None}
         else:
             crossover = 1.0 / (np.pi * MU0 * self.conductivity * self.thickness ** 2)
             below = int(np.sum(f < crossover))
-            result["skin_depth"] = {"thickness_frequency": float(crossover), "samples_below": below}
-            if below:
+            result["skin_depth"] = {"thickness_frequency": float(crossover), "samples_below": below,
+                                    "model": self.surface_impedance}
+            if below and self.surface_impedance == "skin":
                 messages.append(
                     f"the skin depth exceeds the {self.thickness:.3g} m copper thickness below "
                     f"{crossover:.4g} Hz ({below} of {len(f)} samples): the sqrt(f) surface impedance "
-                    "understates the plane resistance there")
+                    "understates the plane resistance there; surface_impedance=\"finite\" accounts for "
+                    "the thickness")
 
         wavelength = 2.0 * np.pi / k_max
         result["ports"] = {}

@@ -6,9 +6,10 @@
 two parallel copper planes with a dielectric between them: the power
 distribution network's planes seen from the pads of devices, capacitors and the
 regulator. It is **experimental**: it is not exported from `sipi`, has no saved
-document yet, and its names and defaults may change. Decoupling capacitors and
-regulator models are not connected here; this stage ends at the bare planes'
-Z and its S-parameter/Touchstone form.
+document yet, and its names and defaults may change. Decoupling capacitors, a
+regulator and the target impedance are connected by
+[`sipi.pdn`](pdn.md); this module gives the bare planes' Z and its
+S-parameter/Touchstone form.
 
 ```python
 import numpy as np
@@ -45,7 +46,8 @@ sheet current Js (A/m) and injected current density J (A/m²):
     Ys = j omega eps0 eps_r(f) / d                     S/m^2
 
 - `delta = sqrt(2 / (omega mu0 sigma))` is the skin depth; the factor 2 counts
-  both planes. `conductivity=None` gives lossless planes.
+  both planes. `conductivity=None` gives lossless planes. See
+  [conductor loss](#conductor-loss) for copper thinner than the skin depth.
 - `dielectric` is a real number (lossless) or any model with
   `permittivity(frequency)` returning `eps' - j eps''`, for example
   `WidebandDielectric` (causal) or `ConstantDielectric` (not causal, see
@@ -62,6 +64,28 @@ mesh regions, so the port vectors B are integrated exactly. The mass matrix is
 half the consistent P1 mass and half its row sums. The two err on opposite
 sides of the true wavenumber; the average cut the resonance error of the
 rectangle below by a factor of 25 to 50 on the same meshes.
+
+## Conductor loss
+
+`surface_impedance` selects the surface impedance Zc of each plane in
+`Zs = j omega mu0 d + 2 Zc`:
+
+- `"skin"` (default): `Zc = (1 + j) / (sigma delta)`, the thick-copper law.
+  Below the frequency where the skin depth equals `thickness` (3.57 MHz for
+  35 µm copper) it understates the plane resistance, which tends to zero with
+  frequency; the result then carries a warning. Results with this default are
+  the same as before the option existed.
+- `"finite"`: `Zc = (1 + j) / (sigma delta) coth((1 + j) t / delta)` for copper
+  of thickness t carrying the current on its inner face. It tends to the sheet
+  resistance `1 / (sigma t)` with internal inductance `mu0 t / 3` at low
+  frequency and to the `"skin"` law at high frequency (at the crossover the two
+  differ by 25 %), and raises no warning.
+
+For a regulator at the far end of a 100 × 2 mm strip, the resistance seen at
+10 Hz was 48.94 mΩ with `"finite"` (closed form 48.95 mΩ) and 1.08 mΩ with
+`"skin"`. Use `"finite"` whenever the sweep goes below the crossover and the
+plane resistance matters, as it does with a regulator connected
+([power distribution network](pdn.md)).
 
 ## Methods
 
@@ -94,6 +118,12 @@ passed to those calls directly.
 - `grade`: growth of the edge length per unit distance from the ports; default
   0.15.
 
+`impedance(..., max_frequency=f)` sizes the mode set and the default mesh for f
+instead of the last sample. Calls on one mesh with one `max_frequency` reuse the
+modes, so further samples inside the band cost a sum each (3.6 ms for 134
+samples against 0.57 s for the first call). `max_modes=n` refuses a sweep that
+needs more modes.
+
 A port's self-impedance holds its local spreading inductance, which depends on
 the mesh near the patch. On the rectangle below (lossless, low frequency) the
 default mesh gave the two ports' self-inductances 0.26 % and 0.32 % low and the
@@ -120,9 +150,8 @@ range are also raised as `PlanePairWarning` and listed in
   tabulated model cannot be evaluated outside its table; the value is then
   `None` with the reason.
 - `skin_depth`: the frequency below which the skin depth exceeds `thickness`
-  (3.57 MHz for 35 µm copper) and the number of samples below it. There the
-  `sqrt(f)` surface impedance understates the plane resistance; a warning is
-  raised.
+  (3.57 MHz for 35 µm copper), the number of samples below it and the `model`
+  in use. With `"skin"` a warning is raised for those samples.
 - `ports`: per port, its size, its size over the shortest wavelength (warning
   above 0.1) and its triangle count.
 - `modes`, `mesh`: mode count, node and triangle counts, and the longest edge
@@ -157,13 +186,24 @@ of a resonance by a fraction of its width shows in full, which is why the
 largest error (3.5 % on Z11 with the default mesh, at the 285 MHz minimum) is
 far above the median (0.009 %).
 
-Scaled by the largest |Z| of the sweep instead (max |ΔZ| / max |Z|), the same
-comparison is far smaller, because the peaks then set the scale. On a 50 × 40 mm
-pair (eps_r 4.3, constant tan delta 0.02, three 1 mm ports, 120 frequencies from
-1 MHz to 3 GHz, not part of the test suite) this measure gave Z21 6.9e-5 and
-Z11 8.5e-5 on the default mesh (4942 nodes), and Z21 4.9e-6, 1.0e-6, 2.4e-7 and
-Z11 5.4e-5, 1.4e-5, 4.0e-6 on meshes of 4615, 18230 and 72362 nodes (far_size 1,
-0.5, 0.25 mm; edge_size a quarter of that; grade 0.2, 0.1, 0.05).
+### Side by side with the independent prototype
+
+The method was first studied in an independent prototype (structured grids,
+first-order static correction, consistent mass). Its problems were run again
+here with its error measure, max |ΔZ| / max |Z| over the sweep, which is far
+smaller than the point-by-point measure above because the peaks set the scale.
+Common data: 50 × 40 mm, d = 0.1 mm, eps_r 4.3, constant tan delta 0.02, copper
+5.8e7 S/m, 1 mm square ports at (10, 10), (40, 30), (25, 20) mm. These runs are
+measurements, not part of the test suite (2026-11-29).
+
+| Problem | Prototype | Here |
+|---|---|---|
+| Mode sum against itself with 400 modes per direction, Z11, 120 frequencies 1 MHz to 3 GHz | 100: 1.3e-5; 200: 1.5e-6 | 100: 1.4e-5; 200: 1.9e-6 |
+| FEM against the mode sum, same sweep | h = 0.5, 0.25, 0.125 mm: Z21 1.5e-4, 3.8e-5, 9.5e-6; Z11 2.9e-4, 1.0e-4, 5.1e-5 | 4615, 18230, 72362 nodes (far_size 1, 0.5, 0.25 mm): Z21 4.9e-6, 1.0e-6, 2.4e-7; Z11 5.4e-5, 1.4e-5, 4.0e-6. Default mesh (4942 nodes): Z21 6.9e-5, Z11 8.5e-5 |
+| Strip 100 × 2 mm, end patches 0.4 and 0.1 mm, 200 frequencies 10 MHz to 3 GHz, lossless and lossy: mode sum (2000 modes along the strip) against the closed-form line | ≤ 2.4e-7 | Z11 1.1e-8 to 2.3e-7; Z21 ≤ 6e-15 |
+| The same strip: patch ports against point ports `Z0 / tanh(gamma L)` | 1.1e-3 (0.4 mm), 2.7e-4 (0.1 mm) | lossless 1.1e-3, 2.7e-4; lossy 1.5e-3, 3.8e-4 |
+| The same strip: FEM (far_size 0.25 mm) against the closed-form line | not run | Z11 8.4e-6 to 3.1e-5; Z21 3.7e-6 to 8.5e-6 |
+| Plane with a 30 × 25 mm corner cut, ports 1 and 2, 60 frequencies: modes with static correction against direct | 5, 20, 80 modes: 4.2e-4, 1.9e-4, 2.4e-5 | 5, 20, 78 modes (ratio 1.4, 3, 6.3; 22536 nodes): 3.9e-5, 3.3e-7, 3.1e-9 |
 
 ## Limits
 
@@ -171,8 +211,8 @@ Z11 5.4e-5, 1.4e-5, 4.0e-6 on meshes of 4615, 18230 and 72362 nodes (far_size 1,
   coupling to another pair through holes.
 - Open edges without fringing or radiation; planes of equal conductivity; no
   surface roughness.
-- The `sqrt(f)` conductor loss holds where the skin depth is below the copper
-  thickness (reported, see diagnostics).
+- The default `sqrt(f)` conductor loss holds where the skin depth is below the
+  copper thickness (reported); `surface_impedance="finite"` removes this limit.
 - Frequencies must be above zero: the bare pair is an open circuit at DC.
-- Decoupling capacitors, regulator models and the saved document are the next
-  stage.
+- Decoupling capacitors, a regulator, the target impedance and the saved
+  document are in [`sipi.pdn`](pdn.md).

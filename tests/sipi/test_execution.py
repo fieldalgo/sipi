@@ -93,6 +93,13 @@ def documents():
     # Exercise every registry version through its real validator.
     base.append(ConductivityProfileDocument(
         GaussianConductivityProfile(conductivity=58e6,rms_m=1e-6),[1e9,4e9]))
+    from sipi.pdn import PdnDocument
+    base.append(PdnDocument(
+        dict(outline=dict(polygon=[[0, 0], [.05, 0], [.05, .04], [0, .04]]), holes=[], separation_m=1e-4,
+             dielectric=dict(schema='sipi.dielectric/1', kind='constant', parameters=dict(eps_r=4.2, tan_delta=0.)),
+             conductor=dict(conductivity_s_per_m=None, thickness_m=35e-6, surface_impedance='skin')),
+        [dict(name='load', shape=dict(polygon=[[.01, .01], [.012, .01], [.012, .012], [.01, .012]]),
+              role='load', model=None)], [1e8, 1e9], solver=dict(method='cavity')))
     second = cross().to_dict(); second['schema'] = 'sipi.cross-section/2'
     for trace in second['traces']:
         trace['top_width'] = trace['width']
