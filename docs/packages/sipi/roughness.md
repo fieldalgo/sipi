@@ -92,6 +92,42 @@ There is no automatic migration or result serialization. The constructor still
 defaults to version 1. See the runnable
 [`causal_roughness.py`](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/causal_roughness.py).
 
+## Choosing a model and assigning it per face
+
+Published comparisons of computed and measured line loss show that how the
+roughness input is interpreted can matter more than the field solution.
+Keep these model properties in mind:
+
+- **Hammerstad and Groiss saturate at a resistance ratio of 2.**
+  `1+(2/pi)*atan(1.4*(Rq/delta)^2)` and `1+exp(-(delta/(2*Rq))^1.6)` both
+  approach 2 at high frequency, whatever `Rq` is. Rough foils often show a
+  larger ratio at high frequency, so these models can understate the added
+  loss of rough copper.
+- **Cannonball-Huray has one high-frequency limit for every Rz.** The
+  [ten-point Rz mapping](cannonball.md) fixes the sphere count per tile, so
+  the ratio tends to `1+1.5*14*pi/9` (about 8.3) for any foil. Rz sets only
+  the frequency at which the rise happens. For a low-profile foil, the
+  packing assumption can overstate the loss.
+- **The datasheet value has to match the model input.** Hammerstad and Groiss
+  take the RMS height `Rq`, not the arithmetic mean `Ra`; Cannonball takes
+  the ten-point `Rz`, which standards define differently (ten-point versus
+  maximum peak-to-valley). A datasheet often gives one value for one side of
+  the foil (treated or drum side), measured by its own method. Converting
+  between Ra, Rq and Rz assumes a profile shape, and that choice can change
+  the result more than the choice of model.
+- **Faces of one conductor differ.** The side bonded to the treated foil
+  surface, the opposite side, etched sidewalls and the reference planes can
+  each need a different model. Assign them per face rather than solving twice
+  and averaging: an average weights each surface as half the current, while
+  the actual share follows the current distribution. For a stripline on the
+  default panel path use `surface-faces` in
+  [transmission-line/10](default_line.md#version-10-per-face-roughness-between-two-grounds);
+  other sections use `volume-p1` or the [face documents](face_conductor.md).
+
+None of the models here is fitted to a particular foil. When surface
+impedance samples are available, the [roughness fit](roughness_fit.md) fits
+Huray area ratios at fixed radii; it does not extract them from S-parameters.
+
 ## Validation and limits
 
 `tests/sipi/test_roughness.py` checks the implementation independently using

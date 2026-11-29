@@ -109,3 +109,20 @@ saved = MethodTransmissionLineDocument(line, current_method='volume-p1-recovered
     recovery=dict(support_fraction=0.4), schema='sipi.method-transmission-line/2')
 result = saved.analyze()
 ```
+
+## Version 3: per-face metals between two grounds
+
+`sipi.method-transmission-line/3` admits the values of version 2 with the same
+meaning and the same equivalent documents. Its `panel` method also runs a
+`surface-faces` conductor (per-face metals) between two grounds with open
+sides, as `sipi.two-ground-face-panel-transmission-line/1`
+([two-ground face panel line](two_ground_face_panel_line.md)) with the same
+panel controls. Each signal face, each plane and each ground trace keeps its
+own metal and roughness model, applied to that face's part of the current Gram
+of one panel solve. A single reference metal is used for both planes and every
+ground trace; `kind: "surfaces"` passes through unchanged. Versions 1 and 2
+keep refusing `surface-faces` with the panel method, and other boundaries
+refuse it in version 3 too, because their shared panel solves return
+whole-conductor currents only. `FACE_PANEL_SCHEMAS` lists the versions that
+admit it. [transmission-line/10](default_line.md#version-10-per-face-roughness-between-two-grounds)
+delegates to this version.

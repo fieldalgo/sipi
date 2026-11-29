@@ -76,3 +76,7 @@ fixture는 [`sipi.transmission-line/8`](default_line.md) 문서도 받고, 기�
 거절합니다. `sipi.circuit/2`는 버전 3 변환을 받고 `sipi.circuit/1`은 거절합니다.
 
 [포트 축약](port_reduction.md) · [기준 변경](network.md)
+
+## 버전 4: transmission-line/10
+
+명시적 `sipi.network-transforms/4`는 중첩 [`sipi.transmission-line/10`](default_line.md#버전-10-두-접지-사이의-면별-거칠기)도 입력이나 fixture로, 중첩 [`sipi.network-assembly/3`](network_assembly.md) 원본도 받는 `sipi.network-transforms/3`입니다. 면별 stripline 선로는 그대로 실행되며 선로 단독 결과와 비트 단위로 같습니다. 버전 1–3은 `nested transmission-line/10 requires circuit/3, network-assembly/3, network-transforms/4, network-band/3 or line-length-design/4`로 /10을 계속 거절하므로, 저장 문서와 결과가 바뀌지 않습니다. /10이 없는 버전 4 문서는 스키마 이름만 바뀐 버전 3 문서입니다.

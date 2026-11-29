@@ -76,6 +76,34 @@ CircuitDocument와 NetworkTransformDocument 모두
 transmission-line/8 구성 요소를 거절합니다. 버전 2 조립은 `sipi.circuit/2`와
 `sipi.network-transforms/3` 안에 넣을 수 있고, 이전 회로·변환은 이를 거절합니다.
 
+## 버전 3: transmission-line/10
+
+명시적 `sipi.network-assembly/3`는 중첩 [`sipi.transmission-line/10`](default_line.md#버전-10-두-접지-사이의-면별-거칠기)도 구성 요소로 받는 `sipi.network-assembly/2`입니다. 면별 stripline 선로는 그대로 실행되며 선로 단독 결과와 비트 단위로 같습니다. 버전 1·2는 `nested transmission-line/10 requires circuit/3, network-assembly/3, network-transforms/4, network-band/3 or line-length-design/4`로 /10을 계속 거절하므로, 저장 문서와 결과가 바뀌지 않습니다. /10이 없는 버전 3 문서는 스키마 이름만 바뀐 버전 2 문서입니다.
+
+## 버전 4: 비아
+
+명시한 `sipi.network-assembly/4`는 버전 3(transmission-line/10 포함)에 비아 구성 요소
+`{"kind": "via", "document": ...}`(문서는 [`sipi.via/1`](via.md) 또는
+[`sipi.differential-via/1`](via_pair.md))도 받습니다. 포트는 `entry`, `exit`(단일) 또는
+`entry_p`, `entry_n`, `exit_p`, `exit_n`(쌍)이며 기준 임피던스는 문서의 `reference_ohms`입니다.
+해석 전 검사에서 비아를 모두 확인하며, 주파수가 `f_max`를 넘으면 메시 전에 비아의 규칙
+그대로 거절합니다. 정규화는 비아 문서를 정규형으로 적습니다. 해석은 그 비아 문서를 그대로
+실행하므로 원본 네트워크와 `extractions` 항목(`ViaResult` 또는 `DifferentialViaResult`)이
+비아 단독 결과와 비트 단위로 같습니다.
+
+```python
+channel = NetworkAssemblyDocument(line_near, schema='sipi.network-assembly/4', connections=[
+    dict(network={'kind': 'via', 'document': via_document.to_dict()}, ports=[['far:signal', 'entry']]),
+    dict(network=line_far, ports=[['exit', 'near:signal']]),
+])
+```
+
+버전 1–3과 모든 회로·변환·대역·길이 설계 버전은 비아 구성 요소와 안에 넣은 버전 4 조립을
+거절합니다(`nested via/1 requires network-assembly/4`). 그래서 그들이 받는 문서와 결과는
+바뀌지 않습니다. `sipi.via/1`과 `sipi.differential-via/1`은 단독 저장 입력이기도 하며, 공통
+실행은 네트워크와 비아의 `record()`를 돌려줍니다. 선로 + 비아 + 선로 채널(S21, 반사)과 결합
+쌍 + 차동 비아(Sdd21, Scd21) 예는 `examples/sipi/via_channel.py`에 있습니다.
+
 ## 검증과 한계
 
 저장형 개방/단락 스텁의 구동 전압·전류를 DC·1/4파장·1/2파장 해석해와 절대

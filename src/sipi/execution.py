@@ -93,6 +93,8 @@ from .adaptive_two_ground_face_resolution_document import AdaptiveTwoGroundFaceR
 from .volume_line import VolumeLineDocument
 from .lumped import LumpedNetworkDocument
 from .assembly_document import NetworkAssemblyDocument
+from .via import ViaDocument
+from .via_pair import DifferentialViaDocument
 from .network_document import NetworkTransformDocument
 from .circuit_document import CircuitDocument
 from .modes import ModeTrackingError
@@ -208,6 +210,7 @@ _REGISTRY = {
     'sipi.sampled-panel-forward-pair-selection/1': SampledPanelForwardPairSelectionDocument,
     'sipi.method-transmission-line/1': MethodTransmissionLineDocument,
     'sipi.method-transmission-line/2': MethodTransmissionLineDocument,
+    'sipi.method-transmission-line/3': MethodTransmissionLineDocument,
     'sipi.recovered-transmission-line/1': RecoveredTransmissionLineDocument,
     'sipi.panel-transmission-line/1': PanelTransmissionLineDocument,
     'sipi.panel-transmission-line/2': PanelTransmissionLineDocument,
@@ -283,6 +286,7 @@ _REGISTRY = {
     **{f'sipi.transmission-line/{v}': TransmissionLineDocument for v in (1, 2, 3, 4, 5, 6, 7)},
     'sipi.transmission-line/8': DefaultPanelTransmissionLineDocument,
     'sipi.transmission-line/9': DefaultPanelTransmissionLineDocument,
+    'sipi.transmission-line/10': DefaultPanelTransmissionLineDocument,
     'sipi.volume-line/1': VolumeLineDocument,
     'sipi.volume-line/2': VolumeLineDocument,
     'sipi.volume-line/3': VolumeLineDocument,
@@ -290,15 +294,22 @@ _REGISTRY = {
     'sipi.lumped-network/1': LumpedNetworkDocument,
     'sipi.network-assembly/1': NetworkAssemblyDocument,
     'sipi.network-assembly/2': NetworkAssemblyDocument,
-    **{f'sipi.network-transforms/{v}': NetworkTransformDocument for v in (1, 2, 3)},
+    'sipi.network-assembly/3': NetworkAssemblyDocument,
+    'sipi.network-assembly/4': NetworkAssemblyDocument,
+    'sipi.via/1': ViaDocument,
+    'sipi.differential-via/1': DifferentialViaDocument,
+    **{f'sipi.network-transforms/{v}': NetworkTransformDocument for v in (1, 2, 3, 4)},
     'sipi.circuit/1': CircuitDocument,
     'sipi.circuit/2': CircuitDocument,
+    'sipi.circuit/3': CircuitDocument,
     'sipi.capacitance-3d/1': Capacitance3DDocument,
     'sipi.network-band/1': NetworkBandDocument,
     'sipi.network-band/2': NetworkBandDocument,
+    'sipi.network-band/3': NetworkBandDocument,
     'sipi.line-length-design/1': LineLengthDesignDocument,
     'sipi.line-length-design/2': LineLengthDesignDocument,
     'sipi.line-length-design/3': LineLengthDesignDocument,
+    'sipi.line-length-design/4': LineLengthDesignDocument,
     'sipi.tem-ports-3d/1': TEMPorts3DDocument,
     'sipi.impedance-yield/1': ImpedanceYieldDocument,
     'sipi.yield-design/1': YieldDesignDocument,
@@ -594,7 +605,7 @@ def execute_saved(text, *, max_input_bytes=262144, max_evaluations=128, diagnost
     their separate frequency count is capped at 64 by the saved input contract.
     Bounded TEM-port 3D counts one evaluation per frequency before field work.
     Panel lines count frequencies before any panel or volume field solve.
-    Method lines and transmission-line/8 and /9 run the existing document their
+    Method lines and transmission-line/8, /9 and /10 run the existing document their
     method selects, with the same limits. Recovered lines count frequencies
     before any field solve and record their current method and diagnostics.
     Conductivity profiles count frequencies before constitutive integration.
@@ -955,6 +966,8 @@ def execute_saved(text, *, max_input_bytes=262144, max_evaluations=128, diagnost
             out['result'] = _circuit(result)
         elif isinstance(doc, LumpedNetworkDocument):
             out['result'] = dict(network=_network(result))
+        elif isinstance(doc, (ViaDocument, DifferentialViaDocument)):
+            out['result'] = dict(network=_network(result.network), model=result.record())
         elif isinstance(doc, NetworkAssemblyDocument):
             out['result'] = dict(network=_network(result.network),
                                 source_networks=[_network(n) for n in result.source_networks])

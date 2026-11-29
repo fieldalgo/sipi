@@ -94,3 +94,17 @@ saved = MethodTransmissionLineDocument(line, current_method='volume-p1-recovered
     recovery=dict(support_fraction=0.4), schema='sipi.method-transmission-line/2')
 result = saved.analyze()
 ```
+
+## 버전 3: 두 접지 사이의 면별 금속
+
+`sipi.method-transmission-line/3`은 버전 2의 값을 같은 의미와 같은 대응 문서로 받습니다.
+그 `panel` 방법은 옆면이 열린 두 접지 사이에서 `surface-faces` 도체(면별 금속)도 같은 panel
+제어값으로 `sipi.two-ground-face-panel-transmission-line/1`
+([두 접지 면별 panel 선로](two_ground_face_panel_line.md))로 실행합니다. 신호의 각 면, 각
+평면, 각 접지 트레이스가 자기 금속과 거칠기 모델을 가지며, panel 풀이 한 번의 전류 Gram 중
+그 면의 몫에 적용됩니다. 기준 금속이 하나면 두 평면과 모든 접지 트레이스에 쓰고,
+`kind: "surfaces"`는 그대로 넘깁니다. 버전 1·2는 panel 방법의 `surface-faces`를 계속
+거절하고, 다른 경계는 버전 3에서도 거절합니다. 그 공유 panel 풀이는 도체 전체 전류만 돌려주기
+때문입니다. `FACE_PANEL_SCHEMAS`에 이를 받는 버전이 있습니다.
+[transmission-line/10](default_line.md#버전-10-두-접지-사이의-면별-거칠기)이 이 버전에
+맡깁니다.

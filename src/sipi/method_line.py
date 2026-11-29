@@ -9,6 +9,11 @@ the result of that document; this module adds no numerical path.
 ``sipi.method-transmission-line/2`` admits the same methods with the same
 meaning plus ``volume-p1-recovered``, which runs
 ``sipi.recovered-transmission-line/1``. Version 1 keeps its two values.
+``sipi.method-transmission-line/3`` admits the methods of version 2 and, for
+two grounds with open sides, also runs ``surface-faces`` (per-face metal)
+conductors with the panel method through
+``sipi.two-ground-face-panel-transmission-line/1``. Versions 1 and 2 keep
+refusing that combination.
 """
 import dataclasses
 import json
@@ -18,16 +23,25 @@ from .line_model import TransmissionLineDocument
 from .open_panel_line import OpenPanelTransmissionLineDocument
 from .panel_line import PanelTransmissionLineDocument
 from .recovered_line import RecoveredTransmissionLineDocument
+from .two_ground_face_panel_line import TwoGroundFacePanelTransmissionLineDocument
 from .two_ground_panel_line import TwoGroundPanelTransmissionLineDocument
 
 
-__all__ = ['MethodTransmissionLineDocument', 'CURRENT_METHODS', 'METHODS_BY_SCHEMA', 'RECOVERED_METHOD']
+__all__ = ['MethodTransmissionLineDocument', 'CURRENT_METHODS', 'METHODS_BY_SCHEMA', 'RECOVERED_METHOD',
+           'FACE_PANEL_SCHEMAS']
 
 _SCHEMA = 'sipi.method-transmission-line/1'
 CURRENT_METHODS = ('panel', 'volume-p1')  # the values of version 1, unchanged
 RECOVERED_METHOD = 'volume-p1-recovered'
 METHODS_BY_SCHEMA = {_SCHEMA: CURRENT_METHODS,
-                     'sipi.method-transmission-line/2': CURRENT_METHODS+(RECOVERED_METHOD,)}
+                     'sipi.method-transmission-line/2': CURRENT_METHODS+(RECOVERED_METHOD,),
+                     'sipi.method-transmission-line/3': CURRENT_METHODS+(RECOVERED_METHOD,)}
+# Versions whose panel method also admits surface-faces (per-face metal) conductors.
+FACE_PANEL_SCHEMAS = ('sipi.method-transmission-line/3',)
+_TWO_GROUND = ('ground', 'ground', 'open')
+_FACES_ONLY_TWO_GROUND = ('the panel current method supports surface-faces (per-face metal) only between '
+                          'two grounds with open sides; the bottom-ground and open-box panel solves '
+                          'return whole-conductor currents only')
 _PANEL_KEYS = ('panels_per_edge', 'ground_modes', 'interpolation_degree')
 _OPEN_PANEL_KEYS = ('panels_per_edge', 'interpolation_degree')  # no ground plane, no ground modes
 _OPEN = ('open', 'open', 'open')
@@ -77,6 +91,25 @@ def _two_ground(line, section, panel):
         reference_ohms=line['reference_ohms'], panel=panel))
 
 
+def _two_ground_faces(line, section, panel):
+    """The two-ground face panel line with the same per-face metals.
+
+    A single reference metal is applied to both planes and to every ground
+    trace, as ``_two_ground`` does for whole-conductor metals; explicit
+    reference surfaces pass through unchanged.
+    """
+    conductor = line['conductor']
+    reference = conductor['reference']
+    if not (isinstance(reference, dict) and reference.get('kind') == 'surfaces'):
+        reference = dict(kind='surfaces', bottom=reference, top=reference, sides=None,
+                         conductors={t.name: reference for t in section.traces if t.ground})
+    return TwoGroundFacePanelTransmissionLineDocument.from_dict(dict(
+        schema='sipi.two-ground-face-panel-transmission-line/1', cross_section=line['cross_section'],
+        frequency_hz=line['frequency_hz'], materials=line['materials'], conductors=conductor['conductors'],
+        reference=reference, ground_thickness_m=conductor['ground_thickness'], length_m=line['length_m'],
+        reference_ohms=line['reference_ohms'], panel=panel))
+
+
 def _equivalent(data):
     """The existing document that performs the selected calculation."""
     line = TransmissionLineDocument.from_dict(data['line'])
@@ -88,6 +121,10 @@ def _equivalent(data):
     section = line.cross_section.section
     value = line.to_dict()
     boundaries = (section.bottom, section.top, section.sides)
+    if value['conductor']['kind'] == 'surface-faces' and data['schema'] in FACE_PANEL_SCHEMAS:
+        if boundaries != _TWO_GROUND:
+            raise ValueError(_FACES_ONLY_TWO_GROUND)
+        return _two_ground_faces(value, section, data['panel'])
     if boundaries == ('ground', 'open', 'open'):
         nested = _boundary_line(value, section)
         version = 2 if nested['schema'] == 'sipi.transmission-line/7' else 1
@@ -124,6 +161,16 @@ class MethodTransmissionLineDocument:
     nested line's own mesh. Its refusals (perfect or per-face conductors,
     uncharacterised corners, supports meeting other conductors or open walls)
     are not replaced by another method. Version 1 refuses that value.
+
+    Version 3 (``schema='sipi.method-transmission-line/3'``) admits the methods
+    of version 2. Its ``panel`` method also runs a ``surface-faces`` conductor
+    between two grounds with open sides as
+    ``sipi.two-ground-face-panel-transmission-line/1``: each signal face, both
+    planes and each ground trace (whole or per face) keep their own metal and
+    roughness, applied to the face currents of one shared solve. A single
+    reference metal applies to both planes and every ground trace. Other
+    boundaries refuse ``surface-faces`` with the panel method. Every other
+    combination runs the same document as version 2.
     """
     def __init__(self, line, *, current_method, panel=None, recovery=None, schema=_SCHEMA):
         if not isinstance(line, TransmissionLineDocument):

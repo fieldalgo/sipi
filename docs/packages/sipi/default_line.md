@@ -77,8 +77,9 @@ A refusal never falls back to the P1 method. Each panel refusal says that
 `current_method: "volume-p1"` selects P1 explicitly.
 
 - `surface-faces` conductors (per-face metals) have no panel default and are
-  refused for the panel method. Name `volume-p1` or use a face panel line
-  document.
+  refused for the panel method in versions 8 and 9. Name `volume-p1` or use a
+  face panel line document. [Version 10](#version-10-per-face-roughness-between-two-grounds)
+  admits them between two grounds with open sides.
 - Boundary combinations other than the three above, for example grounded
   sides.
 - Normalization also refuses what the panel documents check without a field
@@ -91,7 +92,7 @@ A refusal never falls back to the P1 method. Each panel refusal says that
   convergence.
 
 Documents that contain a transmission line (circuits, studies, panel lines,
-method lines and others) accept transmission-line/1 to /7 and refuse /8 and /9.
+method lines and others) accept transmission-line/1 to /7 and refuse /8, /9 and /10 unless a newer version admits them (below).
 They are not silently computed with P1. New container versions admit /8
 and /9 explicitly: [`sipi.circuit/2`](circuit_document.md#version-2-default-panel-lines)
 runs a nested transmission-line/8 or /9 unchanged, bit-identical to the line alone, as do
@@ -120,3 +121,83 @@ saved = DefaultPanelTransmissionLineDocument(geometry, [1e9, 5e9], materials={},
     schema='sipi.transmission-line/9')
 saved.to_dict()['recovery']   # {'support_fraction': 0.4}
 ```
+
+## Version 10: per-face roughness between two grounds
+
+PCB copper is often rough differently on each face: the treated side of a foil,
+the side bonded to prepreg, etched sidewalls and the reference planes can each
+need their own roughness model. Versions 8 and 9 take one metal per conductor
+on the panel path, so a line whose faces differ had to be solved twice (smooth
+and rough) and the two results averaged.
+
+`sipi.transmission-line/10` (the same class, `schema='sipi.transmission-line/10'`)
+has the fields of version 9. Between two grounds with open sides (striplines)
+it also runs a `surface-faces` conductor with the panel method, and that is its
+default there, with the same default controls. Each signal face (`bottom`,
+`top`, `left`, `right`) takes its own surface metal and any existing roughness
+model (`smooth`, `hammerstad`, `groiss`, `causal-huray`, `cannonball-huray`),
+or a layered metal. The reference is either one metal for both planes and
+every ground trace, or `kind: "surfaces"` with separate `bottom` and `top`
+plane metals, `sides: null` and a metal (whole or per face) for each ground
+trace. These are the existing [transmission-line/7](line_model.md) records.
+
+`method_document()` returns a `sipi.method-transmission-line/3` document, which
+runs the existing [two-ground face panel line](two_ground_face_panel_line.md)
+(`sipi.two-ground-face-panel-transmission-line/1`) unchanged. One panel solve
+gives the current Gram of each straight face (`parts_b`), and each face's
+surface impedance multiplies its own part, as in every face document:
+R = Σ_b Re Zs_b · parts_b and L_internal = Σ_b Im Zs_b / ω · parts_b. C, G and
+external L come from the same dielectric mesh as the whole-conductor line.
+
+Every other input of version 10 runs exactly what version 9 runs: `surface`
+and `surface-boundaries` conductors give the same equivalent document, and
+`volume-p1` and `volume-p1-recovered` are unchanged. A bottom ground with open
+top and sides, or an open box, still refuses `surface-faces` with the panel
+method in version 10, because those shared panel solves return whole-conductor
+currents only. Name `volume-p1` there, or use the
+[shape face panel line](shape_face_panel_line.md) for a bottom ground. There is
+no fallback.
+
+What the tests check (`tests/sipi/test_default_line_faces.py`, symmetric
+stripline 0.2 mm × 17.5 µm between planes 0.5 mm apart, 1 and 10 GHz):
+
+- The same model on every face (smooth, Cannonball-Huray) reproduces the
+  single-model line: C and G bit-identical, R, L within 1e-12 relative and S
+  within 1e-12. The two documents use different shared solves (whole surfaces
+  and the edge partition of the same solve), so R and L are not bit-identical.
+- Making one face rough raises R by that face's current share. The increase
+  equals an independently written Hammerstad law times that face's part, and
+  also the all-faces increase times the face's share (1e-10). For this
+  stripline the top and bottom faces each carry 31.4% of the signal-face Gram
+  and each side 18.6%.
+- Swapping a rough top face for a rough bottom face, a rough left side for a
+  rough right side, or a rough bottom plane for a rough top plane gives the
+  same R and L (1e-12).
+- Averaging a smooth and a rough whole-signal solve gives each face a share
+  of 0.5. The per-face result equals the smooth solve plus the face's share
+  times the rough−smooth difference. The average overstates a rough top face
+  by (0.5 − 0.314) of that difference.
+
+The face partition itself is checked against recorded independent references
+in the two-ground face tests. At this section's template mesh the P1
+volume-mesh face shares differ (top 34.4%, sides 15.6%), because P1 currents
+converge slowly near corners ([conductor loss](conductor.md)).
+
+```python
+rough = dict(conductivity=58e6, relative_permeability=1.,
+             roughness=dict(kind='cannonball-huray', rz_10point_m=5e-6))
+smooth = dict(conductivity=58e6, relative_permeability=1., roughness=dict(kind='smooth'))
+saved = DefaultPanelTransmissionLineDocument(stripline_geometry, [1e9, 1e10], materials={}, length=.02,
+    conductor=dict(kind='surface-faces', ground_thickness=35e-6,
+                   conductors={'signal': dict(top=rough, bottom=smooth, left=smooth, right=smooth)},
+                   reference=dict(kind='surfaces', bottom=smooth, top=rough, sides=None, conductors={})),
+    schema='sipi.transmission-line/10')
+saved.to_dict()['current_method']   # 'panel'
+result = saved.analyze()
+result.conductor.boundary_labels    # signal faces, then reference:bottom and reference:top
+```
+
+Containers admit /10 in new versions only: `sipi.circuit/3`,
+`sipi.network-assembly/3`, `sipi.network-transforms/4`, `sipi.network-band/3`
+and `sipi.line-length-design/4` run a nested /10 unchanged. Their earlier
+versions keep refusing it.

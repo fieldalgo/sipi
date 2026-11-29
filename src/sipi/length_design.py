@@ -7,14 +7,18 @@ import json
 import numpy as np
 
 from .band import NetworkBandDocument, BandAssessment, assess_band
-from .circuit_document import _LINES, _json_copy, _network_input
+from .circuit_document import _LINES, _LINES_V2, _json_copy, _network_input
 from .document import _keys, _unique_object
 from .network import _scalar
 from .sampling import _integer
 
 __all__ = ['LineLengthDesignDocument', 'LineLengthDesign', 'LengthEvaluation', 'LengthGoalError']
-_SCHEMAS = ('sipi.line-length-design/1', 'sipi.line-length-design/2', 'sipi.line-length-design/3')
-_FIELD = ('sipi.line-length-design/2', 'sipi.line-length-design/3')
+_SCHEMAS = ('sipi.line-length-design/1', 'sipi.line-length-design/2', 'sipi.line-length-design/3',
+            'sipi.line-length-design/4')
+_FIELD = ('sipi.line-length-design/2', 'sipi.line-length-design/3', 'sipi.line-length-design/4')
+# Nested line versions and the network-band version that validates the source.
+_LINE_ADMIT = {'sipi.line-length-design/3': (_LINES, 'sipi.network-band/2'),
+               'sipi.line-length-design/4': (_LINES_V2, 'sipi.network-band/3')}
 
 
 @dataclass(frozen=True)
@@ -78,7 +82,9 @@ class LineLengthDesignDocument:
     An extraction job can contain multiple internal field solves; the budget is
     not a bound on their count, memory or time. Parsing never solves fields.
     Explicit version 3 is version 2 that also admits a zero-length
-    transmission-line/8 or /9 source; version 2 keeps refusing them.
+    transmission-line/8 or /9 source; version 2 keeps refusing them. Version 4
+    also admits a zero-length transmission-line/10 source; versions 2 and 3
+    refuse it.
     """
     def __init__(self, network, *, limits, bounds, tolerance=1e-6, max_evaluations=64,
                  basis='single-ended', schema='sipi.line-length-design/1'):
@@ -97,9 +103,9 @@ class LineLengthDesignDocument:
         if not isinstance(source, dict) or source.get('kind') not in kinds:
             raise ValueError('line length design requires '+('a transmission/volume field source' if field else 'explicit RLGC input'))
         # Reuse the existing RLGC, frequency, reference, basis and limit validators.
-        if data['schema'] == 'sipi.line-length-design/3':
+        if data['schema'] in _LINE_ADMIT:
             band = NetworkBandDocument(source, limits=data['limits'], basis=data['basis'],
-                                       schema='sipi.network-band/2').to_dict()
+                                       schema=_LINE_ADMIT[data['schema']][1]).to_dict()
         else:
             band = NetworkBandDocument(source, limits=data['limits'], basis=data['basis']).to_dict()
         baseline = band['network']['document'] if field else band['network']
@@ -148,8 +154,8 @@ class LineLengthDesignDocument:
         if field:
             field_attempts = attempts = 1
             try:
-                if data['schema'] == 'sipi.line-length-design/3':
-                    document, _, frequency, ports = _network_input(source, admit=_LINES)
+                if data['schema'] in _LINE_ADMIT:
+                    document, _, frequency, ports = _network_input(source, admit=_LINE_ADMIT[data['schema']][0])
                 else:
                     document, _, frequency, ports = _network_input(source)
                 extraction = document.analyze()
