@@ -82,6 +82,14 @@ class FEMShapeLineError(ValueError):
 
 @dataclass(frozen=True)
 class FEMShapeTransmissionLineResult(TransmissionLineResult):
+    """A FEM-shape transmission line solved on one shared mesh, with its current-solver
+    record.
+
+    The fields are those of TransmissionLineResult: R/L/G/C are (F, N, N) SI matrices
+    (ohm/m, H/m, S/m, F/m) at the line's frequencies in Hz, and network is the line's
+    S-parameter network. current_factors holds the FEM-shape surface-current factors and
+    mesh_json the actual mesh used.
+    """
     current_factors: FEMShapeCurrentFactors
     mesh_json: str
 

@@ -31,6 +31,13 @@ def _least_squares_two(objective, initial, budget, optimizer):
 
 @dataclass(frozen=True)
 class PairImpedanceEvaluation:
+    """One solve of a two-parameter pair search.
+
+    parameters are the two factory arguments in the factory's units; impedances are
+    (z_diff, z_common) in ohms; stage is 'search' or 'refinement'; input_json is the
+    solved cross-section and material_evaluation_json the fixed-frequency material
+    evaluation, when used.
+    """
     parameters: tuple[float, float]
     impedances: tuple[float, float]
     stage: str
@@ -61,6 +68,15 @@ class PairImpedanceGoalError(RuntimeError):
 
 @dataclass(frozen=True)
 class PairImpedanceDesign:
+    """A two-parameter pair design whose (z_diff, z_common) meet both targets on the
+    requested and on the refined mesh.
+
+    parameters are the two found factory arguments in the factory's units; targets,
+    tolerances, impedances and refined_impedances are ordered (z_diff, z_common) in
+    ohms; input_json and refined_input_json are the two solved cross-sections; history
+    keeps every evaluation; material_evaluation_json is the fixed-frequency material
+    evaluation, when used.
+    """
     parameters: tuple[float, float]
     targets: tuple[float, float]
     tolerances: tuple[float, float]
