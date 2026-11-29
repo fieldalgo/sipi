@@ -78,6 +78,33 @@ def test_invalid_inputs_rejected(change):
         section(**change)
 
 
+@pytest.mark.parametrize('change, edge', [
+    # Inner edge cutout_width/2 at the trace half-width (existing rule).
+    (dict(cutout_width=.3e-3, plane_width=1.5e-3), 'inner'),
+    # Outer edge cutout_width/2 + plane_width at the trace half-width 0.15 mm:
+    # the catalog's generic starting values (cutout and plane 0.1 mm, width 0.3 mm).
+    (dict(cutout_width=.1e-3, plane_width=.1e-3), 'outer'),
+    (dict(cutout_width=.2e-3, plane_width=.05e-3), 'outer'),
+    # A tapered trace: the outer edge at the top half-width.
+    (dict(width=.35e-3, top_width=.3e-3, cutout_width=.1e-3, plane_width=.1e-3), 'outer'),
+])
+def test_strip_edge_at_a_trace_face_is_refused_before_meshing(change, edge, monkeypatch):
+    monkeypatch.setattr(CrossSection, 'mesh', lambda *a, **k: pytest.fail('meshed'))
+    with pytest.raises(ValueError, match=f'{edge} edge of the inner-plane strips.*change'):
+        section(**change)
+
+
+def test_strip_edges_clear_of_the_trace_faces_are_accepted():
+    # The same widths shifted by a resolvable amount (1 nm builds; meshing that
+    # sliver is the user's cost), and an outer edge outside the trace, which meshes.
+    for change in (dict(cutout_width=.1e-3, plane_width=.1e-3+1e-9),
+                   dict(cutout_width=.1e-3, plane_width=.2e-3)):
+        s = section(**change)
+        xs = sorted({x for t in s.traces for x in (t.xmin, t.xmax)})
+        assert min(b - a for a, b in zip(xs, xs[1:])) > 1e-12
+    assert s.analyze().z0 > 0
+
+
 def test_cutout_close_to_but_not_at_the_trace_width_is_accepted():
     s = section(cutout_width=.3e-3+1e-9)
     assert s.traces[2].x0 - s.traces[1].x1 == pytest.approx(.3e-3+1e-9, rel=1e-9)

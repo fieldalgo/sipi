@@ -1,5 +1,8 @@
 # Changelog
 
+- `cutout_reference_microstrip` refuses, before meshing, inner-plane strips whose outer edge (`cutout_width/2 + plane_width`) lies within the mesher's merge distance of a trace face, as it already did for the inner edge. Example: `width` 0.3 mm with `cutout_width` and `plane_width` 0.1 mm put the outer edge about 1e-20 m from the trace edge, which failed in the mesher with "zero-length edge". The message names the edge, the distance and what to change. Valid inputs are unchanged.
+  `cutout_reference_microstrip`은 이미 안쪽 가장자리에 그랬듯이, 바깥 가장자리(`cutout_width/2 + plane_width`)가 선로 면과 메시 병합 거리 안에 있는 안쪽 면 띠를 메시 전에 거부합니다. 예: `width` 0.3 mm, `cutout_width`·`plane_width` 0.1 mm에서는 바깥 가장자리가 선로 가장자리와 약 1e-20 m 떨어져 메시 생성기가 "zero-length edge"로 실패했습니다. 메시지가 가장자리·거리·바꿀 값을 알려 줍니다. 유효한 입력은 그대로입니다.
+
 New entries go under `## Unreleased`, in English and Korean; a release renames it to `## X.Y.Z - YYYY-MM-DD` ([release rules](docs/release.md#versions-and-the-changelog)).
 새 항목은 `## Unreleased` 아래에 영어·한국어로 적고, 출시 때 그 제목을 `## X.Y.Z - YYYY-MM-DD`로 바꿉니다([출시 규칙](docs/release.ko.md#버전과-변경기록)).
 

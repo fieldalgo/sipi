@@ -1463,12 +1463,20 @@ def cutout_reference_microstrip(*, width, cutout_width, plane_width, lower_heigh
     offset = (cw+pw)/2
     # A strip edge cannot always equal a trace edge exactly (centre and width
     # are stored), and the mesher refuses edges closer than its merge distance.
+    # Both strip edges count: the inner edge at cutout_width/2 and the outer edge
+    # at cutout_width/2 + plane_width (for example width 0.3, cutout 0.1 and plane
+    # 0.1 mm put the outer edge under the trace edge, about 1e-20 m apart).
     tol = 1e-9*math.hypot(box, base.height)
     signal = base.traces[0]
     edges = {signal.width/2, (signal.top_width or signal.width)/2}
-    if any(0 < abs((offset-pw/2)-edge) <= 2*tol for edge in edges):
-        raise ValueError('cutout_width must equal no trace face width to within 1e-9 of the '
-                         'box diagonal; widen or narrow the cutout by a resolvable amount')
+    for name, strip_edge, change in (('inner', offset-pw/2, 'cutout_width'),
+                                     ('outer', offset+pw/2, 'cutout_width or plane_width')):
+        if any(0 < abs(strip_edge-edge) <= 2*tol for edge in edges):
+            raise ValueError(
+                f'the {name} edge of the inner-plane strips ({strip_edge:.6g} m from the centre) '
+                f'lies within {2*tol:.3g} m (2e-9 of the box diagonal) of a trace face half-width '
+                f'({min(edges, key=lambda e: abs(strip_edge-e)):.6g} m), so the mesher cannot '
+                f'separate them; change {change} by more than {2*tol:.3g} m')
     return CrossSection(base.layers,
         [*base.traces, Trace('plane_left', -offset, pw, low, pt, ground=True),
          Trace('plane_right', offset, pw, low, pt, ground=True)], box)
