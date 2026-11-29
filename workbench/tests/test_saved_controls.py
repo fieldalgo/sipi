@@ -104,7 +104,7 @@ def test_nondefault_budget_and_too_many_samples_are_not_silently_changed():
 
 
 # Design documents written by the adapter before it searched every template to half the
-# tolerance and coarsened five search meshes (saved_design_search_default_cases.py).
+# tolerance and coarsened seven search meshes (saved_design_search_default_cases.py).
 BEFORE=json.loads(Path(__file__).with_name('saved_design_search_default_cases.json').read_text(encoding='utf-8'))['records']
 
 
@@ -126,7 +126,7 @@ def test_design_saved_before_the_search_defaults_changed_reopens_unchanged(recor
     assert mesh==saved['mesh'] and search==dict(search_tolerance=saved['search_tolerance_ohm'])
 
 
-def test_automatic_search_mesh_is_coarser_only_for_the_five_point_limit_templates():
+def test_automatic_search_mesh_is_coarser_only_for_the_seven_point_limit_templates():
     """Against the meshes the earlier adapter saved for the same automatic requests."""
     import importlib.util
     import engine
@@ -142,7 +142,8 @@ def test_automatic_search_mesh_is_coarser_only_for_the_five_point_limit_template
             assert mesh==dict(before,edge_size=2*before['edge_size'],far_size=2*before['far_size']),name
             coarser.add(name)
     assert coarser==engine.COARSER_SEARCH_MESH=={'grounded_coplanar','layered_grounded_coplanar','coupled_layered_grounded_coplanar',
-        'asymmetric_coupled_coated_grounded_coplanar','asymmetric_coupled_coated_unbacked_coplanar'}
+        'asymmetric_coupled_coated_grounded_coplanar','asymmetric_coupled_coated_unbacked_coplanar',
+        'coated_microstrip','coupled_coated_unbacked_coplanar'}
 
 
 def test_new_width_search_uses_half_the_tolerance_and_reopened_one_keeps_its_own():
