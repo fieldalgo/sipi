@@ -3,7 +3,8 @@ import {BrowserTransport} from './browser-transport.js';
 import {EngineSession, constrainedDevice, currentDevice} from './jobs.js';
 import {mountPairPreview, requestFromState, editableState} from './pair-preview.js';
 import {mountCatalog, stateFromReply} from './catalog.js';
-import {mountChannel} from './channel.js';
+import {mountChannel, serialTransport, plot} from './channel.js';
+import {mountEye} from './eye.js';
 import {startLanguage, t} from './i18n.js';
 import {openStore, emptyWorkspace, activeDesign, savedDesignIds, withDesign, withState, withLabel, withoutDesign, nextLabel, exportProject, importProject} from './workspace.js';
 
@@ -74,11 +75,21 @@ async function currentCrossSection() {
   const reply = await engineRun(request);
   return {document: reply.document, label: design?.label ?? 'design'};
 }
+// Modules 2 and 3 share one queue of engine requests; module 3 uses module 2's networks.
 function mountChannelModule() {
+  const queue = serialTransport(session);
+  const holder = document.createElement('div'), eyeHolder = document.createElement('div');
   const section = document.querySelector('#routes > section[data-route="channel"]');
-  const holder = document.createElement('div');
   section.classList.remove('placeholder'); section.replaceChildren(holder);
-  mountChannel(holder, {transport: session, crossSection: currentCrossSection});
+  const eyeSection = document.querySelector('#routes > section[data-route="eye"]');
+  eyeSection.classList.remove('placeholder'); eyeSection.removeAttribute('aria-labelledby'); eyeSection.setAttribute('aria-label', 'Eye and signal quality'); eyeSection.replaceChildren(eyeHolder);
+  let eye = null;
+  const channel = mountChannel(holder, {transport: queue, crossSection: currentCrossSection, onNetworks: () => eye?.refresh()});
+  const download = (name, text) => {
+    const url = URL.createObjectURL(new Blob([text], {type: 'application/json'}));
+    const a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  eye = mountEye(eyeHolder, {transport: queue, cancel: () => session.cancel(), sources: channel.sources, plot, download});
 }
 async function mountImpedance() {
   const section = document.querySelector('#routes > section[data-route="impedance"]');
