@@ -11,6 +11,9 @@ let cancelling = false, closed = false, latestNetwork = null, latestStudy = null
 let runSequence = 0;
 let geometryDetail = false;
 let originalParameters = null, savedMesh = null, resolvedMesh = null, resolvedDomain = null;
+// An opened editable design is saved again in its own version; new designs stay version 1.
+const TEMPLATE_SECTION = ['sipi.template-section/1', 'sipi.template-section/2'];
+let editableSchema = TEMPLATE_SECTION[0];
 let projectText = null, activeDesign = null, baseline = null;
 const changedFields = new Set();
 // Display changes never become physical edits to target or study bounds.
@@ -150,7 +153,7 @@ function supportedProject(text) {
   const project = JSON.parse(text);
   for (const design of project.designs) {
     const input = JSON.parse(design.source_text);
-    if (input?.schema !== 'sipi.template-section/1' || !Object.hasOwn(labels, input.template))
+    if (!TEMPLATE_SECTION.includes(input?.schema) || !Object.hasOwn(labels, input.template))
       throw new Error(`No editable form for design “${design.label}”. This workspace opens projects using its supported editable templates; the current project is unchanged.`);
   }
   return project;
@@ -231,6 +234,7 @@ function request(action) {
     if (networkOriginal) networkFields.forEach((id,i) => { if (!networkChanged.has(id)) network.network[networkKeys[i]] = networkOriginal[networkKeys[i]]; });
   }
   if (imported) return {action, document_text: imported, ...network};
+  const version = action === 'template-document' && editableSchema !== TEMPLATE_SECTION[0] ? {schema: editableSchema} : {};
   for (const id of ['box_width', 'air_height']) {
     if (!$(id).disabled && !$(id).checkValidity()) {
       $('domain-settings').open = true; $(id).reportValidity();
@@ -238,7 +242,10 @@ function request(action) {
     }
   }
   if (!$('inputs').reportValidity()) throw new Error('Check the highlighted input.');
-  const input = {action, template, parameters: currentParameters(), ...(savedMesh ? {mesh: {...savedMesh}} : {}), ...network};
+  const input = {action, template, parameters: currentParameters(), ...(savedMesh ? {mesh: {...savedMesh}} : {}), ...network, ...version};
+  // Calculations here build automatic boxes with the v1 rule; version 2 would resolve v2 boxes instead.
+  if (version.schema && ['box_width', 'air_height', 'lower_air_height'].some(key => input.parameters[key] === null))
+    throw new Error('This version-2 design stores explicit box sizes. Enter the box width and air heights before saving it.');
   if (mode === 'study') {
     const mode = $('study-mode').value;
     const count = mode === 'sweep' ? 1 : Number($('study-count').value);
@@ -716,7 +723,7 @@ function chooseTemplate(name) {
     savedSearchTolerance = null; networkOriginal = null; networkChanged.clear();
     template = name; imported = null; geometryDetail = false;
     resolvedMesh = null; resolvedDomain = null;
-    originalParameters = null; savedMesh = null; changedFields.clear();
+    originalParameters = null; savedMesh = null; changedFields.clear(); editableSchema = TEMPLATE_SECTION[0];
     $('box_mode').value = 'auto'; $('air_mode').value = 'auto'; $('lower_air_mode').value = 'auto';
     $('placement').value = ['asymmetric_coupled_coplanar_stripline', 'offset_stripline', 'coplanar_stripline', 'coupled_coplanar_stripline'].includes(name) ? 'fixed' : 'centred';
     if (isAsymmetric(name)) {
@@ -761,6 +768,7 @@ function restoreEditable(restored) {
   chooseTemplate(restored.template);
   originalParameters = {...restored.parameters};
   savedMesh = {...restored.document.mesh};
+  editableSchema = TEMPLATE_SECTION.includes(restored.schema) ? restored.schema : TEMPLATE_SECTION[0];
   meshControls();
   for (const [id, key] of Object.entries(parameterFields(template))) {
     const v = originalParameters[key];
@@ -900,7 +908,7 @@ $('file').addEventListener('change', async () => {
       status(`Loaded ${file.name}. Section, mesh and ${analysisKind} settings restored without calculating.`);
       return;
     }
-    if (value?.schema === 'sipi.template-section/1') {
+    if (TEMPLATE_SECTION.includes(value?.schema)) {
       status('Validating the editable design…');
       const restored = await transport.run({action: 'template-open', text});
       if (sequence !== runSequence || closed) return;

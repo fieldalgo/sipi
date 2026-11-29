@@ -103,6 +103,28 @@ def test_open_rejects_mismatch_and_unknown_options():
         with pytest.raises(ValueError): execute(request)
 
 
+@pytest.mark.parametrize('name', ['coupled_microstrip', 'coupled_stripline', 'microstrip'])
+def test_version_two_editable_roundtrip_keeps_its_schema(name):
+    p = parameters(name)
+    direct = TemplateSectionDocument(name, p, schema='sipi.template-section/2')
+    saved = execute(dict(action='template-document', template=name, parameters=p, schema='sipi.template-section/2'))
+    assert saved['schema'] == 'sipi.template-section/2'
+    assert saved['document_text'] == direct.dumps()
+    opened = execute(dict(action='template-open', text=saved['document_text']))
+    assert opened == saved
+    # Version 2 writes its resolved boxes, so the v1-pinned form rebuilds the same section.
+    assert execute(dict(action='document', template=name, parameters=opened['parameters'],
+                        mesh=opened['document']['mesh']))['document'] == saved['document']
+    # Without a schema the adapter keeps writing version 1.
+    assert execute(dict(action='template-document', template=name, parameters=p))['schema'] == 'sipi.template-section/1'
+
+
+def test_editable_schema_must_be_a_template_section_version():
+    for schema in ('sipi.template-section/3', 'sipi.cross-section/1', None, 2):
+        with pytest.raises(ValueError, match='template-section/1 or /2'):
+            execute(dict(action='template-document', template='stripline', parameters=parameters('stripline'), schema=schema))
+
+
 def test_no_form_for_valid_disabled_template(monkeypatch):
     # Keep the capability gate test even when every registered template has a form.
     monkeypatch.delitem(TEMPLATES, 'layered_broadside_stripline')
