@@ -181,10 +181,12 @@ run ID는 프로젝트 전체에서 유일합니다.
 
 ## 버전 1 변환
 
-`upgrade_project(project, node_id='main', node_label=None)`은 `SavedProject`를 받아 노드가
+`upgrade_project(project, node_id='main', node_label=None, max_project_bytes=None)`은 `SavedProject`를 받아 노드가
 하나인 `SavedGraphProject`를 돌려줍니다. 노드는 첫 설계의 원문과 제어값을 가지고, 원문이나
 제어값이 다른 설계는 그 노드를 덮어씁니다. 설계의 순서·ID·라벨, 기록(바이트 그대로, `consumed`는
-빈 목록), 선택을 유지합니다. 원래 스냅숏은 바뀌지 않습니다.
+빈 목록), 선택을 유지합니다. 원래 스냅숏은 바뀌지 않습니다. 결과는 `max_project_bytes`를 주지 않으면 원본의
+바이트 한도를 유지합니다. 버전 2는 기록마다 겉을 한 겹 더하므로 한도에 꽉 찬 프로젝트는 몇 바이트가
+더 필요할 수 있습니다.
 
 손실 없음이란 버전 1 프로젝트의 모든 필드를 다시 읽어낼 수 있다는 뜻입니다. 시험은 변환된
 프로젝트만으로 버전 1 JSON을 다시 만들어 원래 바이트와 체크섬을 얻고, 각 설계의 request ID가
