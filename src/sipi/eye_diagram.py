@@ -1,0 +1,524 @@
+# Copyright 2026 Yongha Kim (FieldAlgo)
+# SPDX-License-Identifier: Apache-2.0
+"""Experimental NRZ bit and statistical eyes from sampled pulse responses.
+
+Stage 1 of eye analysis on top of ``sipi.eye_engine``: PRBS and user patterns,
+a block-processed bit eye, peak distortion analysis, a statistical eye with
+Gaussian noise and dual-Dirac/sinusoidal timing jitter, transmitter FFE, a
+CTLE transfer function, an ideal DFE and synchronous crosstalk.
+
+Conventions: symbols are +-``amplitude`` (V of source EMF) times a pulse
+response in V per V (``eye_engine.pulse_response``). Phases cover two unit
+intervals, -spui..spui-1 samples around the main cursor sample (the pulse
+maximum); the window is labelled by the bit whose main cursor it contains.
+Patterns repeat periodically, so every bit sees steady-state ISI.
+
+The API is experimental and not exported from the ``sipi`` namespace.
+"""
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from numbers import Integral, Real
+import time as _time
+
+import numpy as np
+from scipy.signal import oaconvolve
+from scipy.special import ndtr
+
+from .eye_engine import TimeGrid, TimeResponse, _readonly
+from .network import _real, _scalar
+
+__all__ = ['prbs', 'Cursors', 'cursors', 'Aggressor', 'tx_ffe', 'ctle_spectrum',
+           'EyeMetrics', 'BitEye', 'bit_eye', 'PeakDistortion', 'peak_distortion',
+           'StatisticalEye', 'statistical_eye', 'EyeCancelled',
+           'MAX_SAMPLES_PER_UI', 'MAX_BITS', 'MAX_POST_CURSORS', 'MAX_VOLTAGE_BINS',
+           'DEFAULT_MAX_SECONDS']
+
+MAX_SAMPLES_PER_UI = 64
+MAX_BITS = 2**20
+MAX_POST_CURSORS = 1000
+MAX_VOLTAGE_BINS = 1024
+DEFAULT_MAX_SECONDS = 30.
+
+# ITU-T O.150 generators x^p + x^q + 1: out[n] = out[n-p] xor out[n-q].
+_PRBS = {7: 6, 9: 5, 11: 9, 15: 14, 20: 3, 23: 18, 31: 28}
+
+
+class EyeCancelled(RuntimeError):
+    """The time budget ran out or ``should_stop`` returned True."""
+
+
+def _integer(name, value, low, high=None):
+    if isinstance(value, bool) or not isinstance(value, Integral) or value < low \
+            or (high is not None and value > high):
+        raise ValueError(f'{name} must be an integer in [{low}, {high if high is not None else "inf"}]')
+    return int(value)
+
+
+def prbs(order, bits=None):
+    """ITU-T O.150 PRBS bits (0/1, uint8), all-ones seed, period 2**order-1.
+
+    ``order`` is 7, 9, 11, 15, 20, 23 or 31; ``bits`` defaults to one period
+    and is at most MAX_BITS.
+    """
+    if order not in _PRBS or isinstance(order, bool):
+        raise ValueError(f'order must be one of {sorted(_PRBS)}')
+    p, q = order, _PRBS[order]
+    n = 2**p-1 if bits is None else _integer('bits', bits, 1)
+    if n > MAX_BITS:
+        raise ValueError(f'bits exceeds MAX_BITS = {MAX_BITS}')
+    out = np.ones(n+p, dtype=np.uint8)
+    i = p
+    while i < n+p:              # a block of q never reads its own output
+        j = min(i+q, n+p)
+        out[i:j] = out[i-p:j-p] ^ out[i-q:j-q]
+        i = j
+    return out[p:].copy()
+
+
+def _bits(name, value):
+    raw = np.asarray(value)
+    if raw.ndim != 1 or not len(raw) or raw.dtype.kind not in 'biu' \
+            or not np.all((raw == 0) | (raw == 1)):
+        raise ValueError(f'{name} must be a nonempty 1D array of 0/1 bits')
+    if len(raw) > MAX_BITS:
+        raise ValueError(f'{name} exceeds MAX_BITS = {MAX_BITS}')
+    return raw.astype(np.int8)
+
+
+def _pulse(pulse):
+    if not isinstance(pulse, TimeResponse) or pulse.kind != 'pulse':
+        raise TypeError('pulse must be a TimeResponse of kind "pulse"')
+    grid = pulse.grid
+    if grid.samples_per_ui > MAX_SAMPLES_PER_UI:
+        raise ValueError(f'samples_per_ui exceeds MAX_SAMPLES_PER_UI = {MAX_SAMPLES_PER_UI}')
+    values = np.asarray(pulse.values, dtype=float)
+    if values.shape != (grid.count,) or not np.all(np.isfinite(values)):
+        raise ValueError('pulse values must be finite, one per grid sample')
+    return grid, values
+
+
+@dataclass(frozen=True)
+class Cursors:
+    """Pulse samples ``values[phase, j]`` at lag j bits (j > 0 post-cursors).
+
+    ``phase`` is in UI (-1..1-1/spui); ``lags`` lists j; ``main`` is the
+    column of j = 0; ``peak`` is the main cursor sample index in the pulse.
+    """
+    phase: np.ndarray
+    lags: np.ndarray
+    values: np.ndarray
+    peak: int
+
+    @property
+    def main(self):
+        return int(np.flatnonzero(self.lags == 0)[0])
+
+
+def _cursor_matrix(values, spui, peak, offset=0):
+    count = len(values)
+    phase = np.arange(-spui, spui)
+    low = -((peak+spui-offset)//spui)-1
+    high = (count-peak+spui+offset)//spui+1
+    lags = np.arange(low, high+1)
+    index = peak+phase[:, None]+lags[None, :]*spui-offset
+    valid = (index >= 0) & (index < count)
+    matrix = np.where(valid, values[np.clip(index, 0, count-1)], 0.)
+    keep = np.any(valid, axis=0) | (lags == 0)
+    return lags[keep], matrix[:, keep]
+
+
+def cursors(pulse: TimeResponse, *, peak=None, post_cursors=None) -> Cursors:
+    """Two-UI cursor table of a pulse; ``peak`` defaults to its maximum sample.
+
+    Samples outside the pulse window are zero; the pulse window itself is one
+    period of a circular transform, so its tail must have decayed. All
+    post-cursors in the window are used unless ``post_cursors`` truncates
+    them; more than MAX_POST_CURSORS is an error.
+    """
+    grid, values = _pulse(pulse)
+    spui = grid.samples_per_ui
+    peak = int(np.argmax(values)) if peak is None else _integer('peak', peak, 0, grid.count-1)
+    if values[peak] <= 0:
+        raise ValueError('the main cursor must be positive')
+    lags, matrix = _cursor_matrix(values, spui, peak)
+    if post_cursors is not None:
+        keep = lags <= _integer('post_cursors', post_cursors, 0, MAX_POST_CURSORS)
+        lags, matrix = lags[keep], matrix[:, keep]
+    if lags.max() > MAX_POST_CURSORS:
+        raise ValueError(f'{lags.max()} post-cursors exceed MAX_POST_CURSORS = '
+                         f'{MAX_POST_CURSORS}; pass post_cursors to truncate')
+    return Cursors(_readonly(np.arange(-spui, spui)/spui), _readonly(lags, int),
+                   _readonly(matrix), peak)
+
+
+@dataclass(frozen=True)
+class Aggressor:
+    """A synchronous aggressor: its pulse at the victim's observation (same
+    grid), its bits (repeated periodically), a whole-sample ``offset`` of its
+    data edges relative to the victim and its symbol ``amplitude`` [V]."""
+    pulse: TimeResponse
+    bits: object
+    offset: int = 0
+    amplitude: float = 1.
+
+
+def _aggressors(victim_grid, peak, aggressors, max_lag):
+    result = []
+    if isinstance(aggressors, (Aggressor, str, bytes)) or not isinstance(aggressors, Sequence):
+        raise ValueError('aggressors must be a sequence of Aggressor')
+    for item in aggressors:
+        if not isinstance(item, Aggressor):
+            raise ValueError('aggressors must be a sequence of Aggressor')
+        grid, values = _pulse(item.pulse)
+        if grid != victim_grid:
+            raise ValueError('aggressor pulses must use the victim TimeGrid')
+        offset = item.offset
+        if isinstance(offset, bool) or not isinstance(offset, Integral):
+            raise ValueError('aggressor offset must be an integer sample count')
+        amplitude = _scalar('aggressor amplitude', item.amplitude)
+        lags, matrix = _cursor_matrix(values, grid.samples_per_ui, peak, int(offset))
+        keep = lags <= max_lag
+        lags, matrix = lags[keep], matrix[:, keep]
+        result.append((lags, matrix*amplitude, _bits('aggressor bits', item.bits)))
+    return result
+
+
+def tx_ffe(pulse: TimeResponse, taps, main) -> TimeResponse:
+    """Transmitter FFE: sum_i taps[i]*p(t-(i-main)*UI) on the same grid.
+
+    Shifts are circular in the pulse window (one transform period); taps are
+    used as given (no normalization).
+    """
+    grid, values = _pulse(pulse)
+    weights = _real('taps', taps)
+    if weights.ndim != 1 or not len(weights):
+        raise ValueError('taps must be a nonempty 1D array')
+    main = _integer('main', main, 0, len(weights)-1)
+    spui = grid.samples_per_ui
+    out = sum(w*np.roll(values, (i-main)*spui) for i, w in enumerate(weights))
+    return TimeResponse(grid, pulse.time, _readonly(out), 'pulse')
+
+
+def ctle_spectrum(frequency, *, dc_gain_db, fz, fp1, fp2):
+    """CTLE H(f) = (g + j f/fz)/((1 + j f/fp1)(1 + j f/fp2)), g = 10**(dc_gain_db/20).
+
+    The Annex 93A form of IEEE 802.3 with frequencies in Hz; multiply it into
+    a transfer before ``pulse_response``.
+    """
+    f = _real('frequency', frequency)
+    gain = 10**(float(_real('dc_gain_db', dc_gain_db))/20)
+    zero, pole1, pole2 = (_scalar(n, v) for n, v in (('fz', fz), ('fp1', fp1), ('fp2', fp2)))
+    jf = 1j*f
+    return (gain+jf/zero)/((1+jf/pole1)*(1+jf/pole2))
+
+
+@dataclass(frozen=True)
+class EyeMetrics:
+    """Per-phase vertical opening [V] and the best phase, height [V] and
+    contiguous width [UI] around it (zero when the eye is closed)."""
+    phase: np.ndarray
+    heights: np.ndarray
+    best_phase: float
+    height: float
+    width: float
+
+
+def _interpolated_width(phase, margin, best, spui):
+    """Width of the run of margin > 0 containing ``best``, with linear crossings."""
+    if margin[best] <= 0:
+        return 0.
+    left = best
+    while left > 0 and margin[left-1] > 0:
+        left -= 1
+    right = best
+    while right < len(margin)-1 and margin[right+1] > 0:
+        right += 1
+    start = phase[left]-(1/spui if left == 0 else
+                         margin[left]/(margin[left]-margin[left-1])/spui)
+    stop = phase[right]+(1/spui if right == len(margin)-1 else
+                         margin[right]/(margin[right]-margin[right+1])/spui)
+    return float(stop-start)
+
+
+def _metrics(phase, heights, spui):
+    best = int(np.argmax(heights))
+    return EyeMetrics(_readonly(phase), _readonly(heights), float(phase[best]),
+                      float(max(heights[best], 0.)), _interpolated_width(phase, heights, best, spui))
+
+
+def _dfe(table, taps):
+    lags, matrix = table
+    taps = _integer('dfe_taps', taps, 0, MAX_POST_CURSORS)
+    weights = np.zeros(taps)
+    if taps:
+        if lags.max() < taps:
+            raise ValueError('dfe_taps exceeds the available post-cursors')
+        spui = matrix.shape[0]//2
+        columns = [int(np.flatnonzero(lags == j)[0]) for j in range(1, taps+1)]
+        weights = matrix[spui, columns].copy()      # cursors at phase 0
+        matrix = matrix.copy()
+        matrix[:, columns] -= weights[None, :]
+    return (lags, matrix), weights
+
+
+def _clock(max_seconds, should_stop):
+    limit = _scalar('max_seconds', max_seconds)
+    if should_stop is not None and not callable(should_stop):
+        raise ValueError('should_stop must be callable or None')
+    start = _time.monotonic()
+
+    def check():
+        if _time.monotonic()-start > limit:
+            raise EyeCancelled(f'eye calculation exceeded max_seconds = {limit:g}')
+        if should_stop is not None and should_stop():
+            raise EyeCancelled('eye calculation stopped by should_stop')
+    return check
+
+
+def _prepare(pulse, aggressors, dfe_taps, post_cursors):
+    grid, values = _pulse(pulse)
+    table = cursors(pulse, post_cursors=post_cursors)
+    (lags, matrix), weights = _dfe((table.lags, table.values), dfe_taps)
+    others = _aggressors(grid, table.peak, aggressors, int(table.lags.max()))
+    return grid, table, lags, matrix, weights, others
+
+
+@dataclass(frozen=True)
+class BitEye:
+    """Block-processed bit eye of one pattern period.
+
+    ``histogram[phase, bin]`` counts samples between ``voltage_edges`` [V];
+    ``metrics`` uses min(v | bit 1) - max(v | bit 0) per phase. ``dfe_weights``
+    are the ideal DFE taps [V per V of symbol amplitude] removed.
+    """
+    metrics: EyeMetrics
+    histogram: np.ndarray
+    voltage_edges: np.ndarray
+    dfe_weights: np.ndarray
+    bits: int
+
+
+def _segment(symbols, start, stop):
+    return symbols[np.arange(start, stop) % len(symbols)]
+
+
+def bit_eye(pulse: TimeResponse, bits, *, amplitude=1., dfe_taps=0, aggressors=(),
+            post_cursors=None, voltage_bins=256, block_bits=4096, max_seconds=DEFAULT_MAX_SECONDS,
+            should_stop: Callable[[], bool] | None = None) -> BitEye:
+    """NRZ bit eye: y_k(phase) = sum_j a_(k-j) c_j(phase) + aggressor terms.
+
+    Bits repeat periodically and every bit of one period is evaluated, in
+    blocks of ``block_bits`` so memory is O(block_bits*samples_per_ui), not
+    O(bits). Ideal DFE with ``dfe_taps`` taps subtracts the phase-0 post-cursors
+    1..n times the decided bits over the whole two-UI window. Aggressor bit
+    k is aligned with victim bit k. The budget is checked between blocks.
+    """
+    check = _clock(max_seconds, should_stop)
+    grid, table, lags, matrix, weights, others = _prepare(pulse, aggressors, dfe_taps, post_cursors)
+    pattern = _bits('bits', bits)
+    level = _scalar('amplitude', amplitude)
+    symbols = level*(2.*pattern-1)
+    nbins = _integer('voltage_bins', voltage_bins, 2, MAX_VOLTAGE_BINS)
+    block = _integer('block_bits', block_bits, 1, MAX_BITS)
+    spui = grid.samples_per_ui
+    limit = level*np.max(np.sum(np.abs(matrix), axis=1))
+    for lags_a, matrix_a, bits_a in others:
+        limit += np.max(np.sum(np.abs(matrix_a), axis=1))
+    limit *= 1+1e-9
+    edges = np.linspace(-limit, limit, nbins+1)
+    histogram = np.zeros((2*spui, nbins), dtype=np.int64)
+    low = np.full(2*spui, np.inf)
+    high = np.full(2*spui, -np.inf)
+    sources = [(lags, matrix, symbols)]+[(la, ma, 2.*ba-1) for la, ma, ba in others]
+    for start in range(0, len(symbols), block):
+        check()
+        stop = min(start+block, len(symbols))
+        wave = np.zeros((2*spui, stop-start))
+        for lg, mat, sym in sources:
+            seg = _segment(sym, start-lg[-1], stop-lg[0])
+            wave += oaconvolve(seg[None, :], mat, mode='valid', axes=1)
+        one = pattern[np.arange(start, stop) % len(pattern)] == 1
+        if np.any(one):
+            low = np.minimum(low, wave[:, one].min(axis=1))
+        if np.any(~one):
+            high = np.maximum(high, wave[:, ~one].max(axis=1))
+        index = np.clip(((wave-edges[0])/(edges[-1]-edges[0])*nbins).astype(np.int64), 0, nbins-1)
+        histogram += np.stack([np.bincount(row, minlength=nbins) for row in index])
+    heights = low-high
+    if not np.all(np.isfinite(heights)):
+        heights = np.where(np.isfinite(heights), heights, 0.)
+    metrics = _metrics(np.arange(-spui, spui)/spui, heights, spui)
+    return BitEye(metrics, _readonly(histogram, np.int64), _readonly(edges),
+                  _readonly(weights*level), len(pattern))
+
+
+@dataclass(frozen=True)
+class PeakDistortion:
+    """Worst-case (peak distortion) eye: per phase 2*(a*c0 - sum |other terms|)."""
+    metrics: EyeMetrics
+    dfe_weights: np.ndarray
+
+
+def peak_distortion(pulse: TimeResponse, *, amplitude=1., dfe_taps=0,
+                    aggressors=(), post_cursors=None) -> PeakDistortion:
+    """Worst-case eye over all symbol sequences (BER-0 eye without noise).
+
+    Equals the bit eye of a pattern that contains each cursor's worst
+    combination; aggressor terms add their absolute cursor sums.
+    """
+    grid, table, lags, matrix, weights, others = _prepare(pulse, aggressors, dfe_taps, post_cursors)
+    level = _scalar('amplitude', amplitude)
+    spui = grid.samples_per_ui
+    main = lags == 0
+    distortion = level*np.sum(np.abs(matrix[:, ~main]), axis=1)
+    for lags_a, matrix_a, bits_a in others:
+        distortion += np.sum(np.abs(matrix_a), axis=1)
+    heights = 2*(level*matrix[:, main][:, 0]-distortion)
+    return PeakDistortion(_metrics(np.arange(-spui, spui)/spui, heights, spui),
+                          _readonly(weights*level))
+
+
+@dataclass(frozen=True)
+class StatisticalEye:
+    """BER map ``ber[phase, voltage]`` at decision thresholds ``voltage`` [V].
+
+    ``height`` [V] is the contiguous threshold range around 0 V with
+    BER <= target at the best phase; ``width`` [UI] is the contiguous phase
+    range around it with BER(0 V) <= target, resolved to 1/samples_per_ui.
+    """
+    phase: np.ndarray
+    voltage: np.ndarray
+    ber: np.ndarray
+    target_ber: float
+    best_phase: float
+    height: float
+    width: float
+    dfe_weights: np.ndarray
+
+
+def _isi_pmf(shifts, size):
+    """PMF over ``size`` bins centred on 0 of sum(+-shifts[i]) with equiprobable
+    signs; ``size`` must exceed 2*sum(|shifts|)."""
+    pmf = np.zeros(size)
+    pmf[size//2] = 1.
+    for shift in np.abs(shifts[shifts != 0]):
+        moved = np.zeros(size)
+        moved[shift:] += pmf[:-shift]
+        moved[:-shift] += pmf[shift:]
+        pmf = moved/2
+    return pmf
+
+
+def _jitter_kernel(spui, rj, dj, sj):
+    """Timing PMF over integer phase shifts: Gaussian RJ (rms UI) convolved with
+    dual Dirac +-dj/2 and sinusoidal jitter of amplitude sj (UI)."""
+    reach = int(np.ceil((7*rj+dj/2+sj)*spui))+1
+    shifts = np.arange(-reach, reach+1)
+    edges = (shifts[:, None]+np.array([-.5, .5]))/spui
+    if rj > 0:
+        # Upper-tail form on the positive side keeps the kernel symmetric.
+        kernel = np.where(shifts > 0, ndtr(-edges[:, 0]/rj)-ndtr(-edges[:, 1]/rj),
+                          ndtr(edges[:, 1]/rj)-ndtr(edges[:, 0]/rj))
+    else:
+        kernel = (shifts == 0).astype(float)
+    if dj > 0:
+        dirac = np.zeros(len(shifts))
+        for centre in (-dj/2, dj/2):
+            x = centre*spui+reach
+            i = int(np.floor(x))
+            dirac[i] += .5*(1-(x-i))
+            dirac[min(i+1, len(shifts)-1)] += .5*(x-i)
+        kernel = np.convolve(kernel, dirac)[reach:reach+len(shifts)]
+    if sj > 0:
+        clipped = np.clip(edges, -sj, sj)
+        sine = (np.arcsin(clipped[:, 1]/sj)-np.arcsin(clipped[:, 0]/sj))/np.pi
+        kernel = np.convolve(kernel, sine)[reach:reach+len(shifts)]
+    return shifts, kernel/np.sum(kernel)
+
+
+def statistical_eye(pulse: TimeResponse, *, amplitude=1., noise_sigma=0., dfe_taps=0,
+                    aggressors=(), post_cursors=None, rj=0., dj=0., sj=0., voltage_bins=512,
+                    isi_oversample=16, target_ber=1e-12, max_seconds=DEFAULT_MAX_SECONDS,
+                    should_stop: Callable[[], bool] | None = None) -> StatisticalEye:
+    """Statistical NRZ eye from cursors with independent equiprobable symbols.
+
+    Per phase, the ISI (and aggressor) distribution is built by convolving
+    two-point PMFs on a voltage grid with nearest-bin rounding: each term
+    moves by at most half a bin, so the PMF support is exact to
+    (number of terms)*step/2. Linear splitting between bins would spread
+    mass and close eyes pessimistically, so it is not offered.
+    BER(v) = 1/2 P(a c0 + X + N < v) + 1/2 P(-a c0 + X + N > v) with Gaussian
+    noise N of rms ``noise_sigma`` [V] (0 gives the noiseless step).
+    Timing jitter (rj rms, dj dual-Dirac peak-to-peak, sj sinusoidal amplitude,
+    all in UI) averages BER over sampling-phase shifts; phases beyond the
+    two-UI window repeat the edge value. This models sampling-clock jitter;
+    jitter of individual transmitted edges is not modelled here.
+    """
+    check = _clock(max_seconds, should_stop)
+    grid, table, lags, matrix, weights, others = _prepare(pulse, aggressors, dfe_taps, post_cursors)
+    level = _scalar('amplitude', amplitude)
+    sigma = _scalar('noise_sigma', noise_sigma, zero=True)
+    rj, dj, sj = (_scalar(n, v, zero=True) for n, v in (('rj', rj), ('dj', dj), ('sj', sj)))
+    nbins = _integer('voltage_bins', voltage_bins, 3, MAX_VOLTAGE_BINS)
+    target = float(_real('target_ber', target_ber))
+    if not 0 < target < .5:
+        raise ValueError('target_ber must be in (0, 0.5)')
+    spui = grid.samples_per_ui
+    main = lags == 0
+    terms = [level*matrix[:, ~main]]+[m for _, m, _ in others]
+    isi = max(np.max(np.sum(np.abs(t), axis=1)) for t in terms) if terms else 0.
+    signal = level*np.max(np.abs(matrix[:, main]))
+    reach = signal+isi+6*sigma
+    voltage = np.linspace(-reach, reach, nbins)
+    step = voltage[1]-voltage[0]
+    fine = step/_integer('isi_oversample', isi_oversample, 1, 64)
+    shifts = np.rint(np.concatenate(terms, axis=1)/fine).astype(np.int64)
+    size = 2*int(np.max(np.sum(np.abs(shifts), axis=1)))+3
+    support = (np.arange(size)-size//2)*fine
+    ber = np.empty((2*spui, nbins))
+    for row in range(2*spui):
+        check()
+        pmf = _isi_pmf(shifts[row], size)
+        nonzero = pmf > 0
+        x, w = support[nonzero], pmf[nonzero]
+        c0 = level*matrix[row, main][0]
+        upper = voltage[:, None]-c0-x[None, :]     # error for +1: c0+x+n < v
+        lower = voltage[:, None]+c0-x[None, :]     # error for -1: -c0+x+n > v
+        if sigma > 0:
+            p_one = ndtr(upper/sigma) @ w
+            p_zero = ndtr(-lower/sigma) @ w
+        else:
+            p_one = (np.where(upper > 0, 1., np.where(upper == 0, .5, 0.))) @ w
+            p_zero = (np.where(lower < 0, 1., np.where(lower == 0, .5, 0.))) @ w
+        ber[row] = .5*(p_one+p_zero)
+    if rj or dj or sj:
+        shifts, kernel = _jitter_kernel(spui, rj, dj, sj)
+        index = np.clip(np.arange(2*spui)[:, None]+shifts[None, :], 0, 2*spui-1)
+        ber = np.einsum('psv,s->pv', ber[index], kernel)
+    centre = int(np.argmin(np.abs(voltage)))
+    heights = np.zeros(2*spui)
+    for row in range(2*spui):
+        ok = ber[row] <= target
+        if ok[centre]:
+            a = b = centre
+            while a > 0 and ok[a-1]:
+                a -= 1
+            while b < nbins-1 and ok[b+1]:
+                b += 1
+            heights[row] = voltage[b]-voltage[a]
+    best = int(np.argmax(heights))
+    open_ = ber[:, centre] <= target
+    width = 0.
+    if open_[best]:
+        a = b = best
+        while a > 0 and open_[a-1]:
+            a -= 1
+        while b < 2*spui-1 and open_[b+1]:
+            b += 1
+        width = (b-a+1)/spui
+    phase = np.arange(-spui, spui)/spui
+    return StatisticalEye(_readonly(phase), _readonly(voltage), _readonly(ber), target,
+                          float(phase[best]), float(heights[best]), float(width),
+                          _readonly(weights*level))
