@@ -40,7 +40,7 @@ async function connect(url) {
 // Visible text that still reads as English interface text. Identifiers, units, file and
 // schema names, port names, engine template summaries and numbers are not interface text.
 const LEFTOVERS = `(() => {
-  const keep = /^(?:SIPI|FieldAlgo|by FieldAlgo|Pyodide|WebAssembly|GHz|MHz|dB|Dk|RMS|Hammerstad|Touchstone|NEXT|FEXT|English|mm|µm|Ω|Ω\\/m|dB\\/m|MS\\/m|S\\/m|H\\/m|F\\/m|Np\\/m|SHA|Ic|tan|δ|εr|ln|by|m|s|f|near|far|positive|negative|p\\d|sipi|json|run|FILE|output|result|engine|R|L|G|C|S|W|H|T|A|B|CCL|PDN|IR|RLGC|PCB|TEM|XY|Hz|KiB|MiB|MB|abs|re|im|d|c|deg)$/i;
+  const keep = /^(?:SIPI|FieldAlgo|by FieldAlgo|Pyodide|WebAssembly|GHz|MHz|dB|Dk|RMS|Hammerstad|Touchstone|NEXT|FEXT|English|mm|µm|Ω|Ω\\/m|dB\\/m|MS\\/m|S\\/m|H\\/m|F\\/m|Np\\/m|SHA|Ic|tan|δ|εr|ln|by|m|s|f|near|far|positive|negative|p\\d|sipi|json|run|FILE|output|result|engine|R|L|G|C|S|W|H|T|A|B|CCL|PDN|IR|RLGC|PCB|TEM|XY|Hz|KiB|MiB|MB|abs|re|im|d|c|deg|x|y|ESR|ESL|nH)$/i;
   const out = new Set();
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
