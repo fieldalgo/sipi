@@ -112,3 +112,13 @@ test('eye analyses are heavy when large or field-solving; heavy ones are saved a
   await assert.rejects(session.run({action: 'eye-run', text: heavy}), HandoffRequired);
   assert.deepEqual(await session.handoffDocument({action: 'eye-run', text: heavy}), {name: 'sipi-eye.json', text: heavy});
 });
+
+test('a TDR is heavy only when large or field-solving; heavy ones are saved as sipi-tdr.json', async () => {
+  const tdr = (dt, kind = 'touchstone') => JSON.stringify({schema: 'sipi.tdr/1', network: {kind}, time_domain: {dt_s: dt, duration_s: 20e-9, pre_time_s: 0}});
+  assert.equal(costClass({action: 'tdr-run', text: tdr(3e-12)}), 'light');
+  assert.equal(costClass({action: 'tdr-run', text: tdr(0.1e-12)}), 'heavy');
+  assert.equal(costClass({action: 'tdr-run', text: tdr(3e-12, 'transmission-line')}), 'heavy');
+  const session = new EngineSession({run: async () => assert.fail('a refused request must not reach the engine')}, {runtime: 'browser', constrained: true});
+  await assert.rejects(session.run({action: 'tdr-run', text: tdr(0.1e-12)}), HandoffRequired);
+  assert.equal((await session.handoffDocument({action: 'tdr-run', text: tdr(0.1e-12)})).name, 'sipi-tdr.json');
+});

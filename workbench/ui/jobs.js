@@ -3,6 +3,7 @@
 // It wraps a BrowserTransport or LocalTransport and keeps their run/cancel/close API.
 
 import {eyeCost} from './eye.js';
+import {tdrCost} from './tdr.js';
 
 // Target searches and parameter studies solve many cross-sections. An eye analysis is
 // heavy when its waveform or statistical grid is large or its channel solves fields.
@@ -12,11 +13,12 @@ const HEAVY_SAVED = /^sipi\.[a-z0-9-]*(?:design|study|yield)\/\d+$/;
 export function costClass(input) {
   if (!input || typeof input !== 'object') return 'light';
   if (HEAVY_ACTIONS.has(input.action)) return 'heavy';
-  if (['saved-analyze', 'saved-receipt', 'saved-record', 'eye-run'].includes(input.action) && typeof input.text === 'string') {
+  if (['saved-analyze', 'saved-receipt', 'saved-record', 'eye-run', 'tdr-run'].includes(input.action) && typeof input.text === 'string') {
     try {
       const doc = JSON.parse(input.text);
       if (HEAVY_SAVED.test(doc?.schema)) return 'heavy';
       if (/^sipi\.eye\/\d+$/.test(doc?.schema)) return eyeCost(doc);
+      if (/^sipi\.tdr\/\d+$/.test(doc?.schema)) return tdrCost(doc);
     } catch { /* the engine reports invalid text */ }
   }
   return 'light';
@@ -83,7 +85,7 @@ export class EngineSession {
   // Builds the saved document for a refused request without the size gate (no field solve).
   async handoffDocument(input) {
     const request = handoffRequest(input);
-    if (!request) return {name: input.action === 'eye-run' ? 'sipi-eye.json' : 'sipi-saved-input.json', text: input.text};
+    if (!request) return {name: {'eye-run': 'sipi-eye.json', 'tdr-run': 'sipi-tdr.json'}[input.action] ?? 'sipi-saved-input.json', text: input.text};
     const result = await this.transport.run(request);
     return {name: input.action === 'design' ? 'sipi-width-search.json' : 'sipi-study.json', text: result.document_text};
   }
