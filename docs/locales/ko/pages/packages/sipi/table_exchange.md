@@ -1,0 +1,157 @@
+# 적층·결과 표 (CSV)
+
+[English](../../../../../packages/sipi/table_exchange.md)
+
+PCB·CCL 실무에서는 적층, 재료값, 결과를 스프레드시트 표로 주고받는 경우가 많습니다.
+`sipi table`은 그런 표와 기존 버전 있는 JSON 문서 사이를 변환합니다. 표는 전달
+형식일 뿐입니다. 가져오기는 항상 기존 문서를 만들고, 그 문서의 엄격한 로더가 다시
+검사하며, 계산은 하지 않습니다. 기본값·메시 설정·허용오차는 문서의 것을 그대로
+쓰며 표가 새로 정하는 것은 없습니다.
+
+| 방향 | 명령 | 받는 것 | 만드는 것 |
+|---|---|---|---|
+| 표 → 입력 | `sipi table import stackup.csv` | `stackup/1` 표 | `sipi.cross-section/1`·`/2`, `sipi.template-section/1`, `sipi.transmission-line/2` |
+| 입력 → 표 | `sipi table export input.json` | 위 네 문서 | `stackup/1` 표 |
+| 영수증 → 표 | `sipi table results result.json` | `sipi run` 영수증 | `result/1` 표 |
+
+`--output`, `--max-input-bytes`는 [저장 입력 명령](cli.md)과 같습니다. 이미 있는
+출력 경로는 덮어쓰지 않고(종료 코드 3), 거절된 표나 문서는 이유를 stderr에 쓰고
+종료 코드 2를 냅니다. `-`는 stdin/stdout입니다. `export`와 `results`의 `--bom`은
+파일 앞에 UTF-8 BOM을 붙입니다. 일부 스프레드시트 프로그램은 BOM이 있어야 한글
+이름을 바르게 보여 줍니다.
+
+```sh
+sipi table import stackup.csv --output line.json
+sipi run line.json --output result.json
+sipi table results result.json --output result.csv
+sipi table results result.json --section propagation --output loss.csv
+sipi table export line.json --length-unit um --frequency-unit GHz --output check.csv
+```
+
+Python 함수는 `sipi.table_exchange`에 있습니다: `stackup_table_to_json(text)`,
+`json_to_stackup_table(text, length_unit=, frequency_unit=, layer_order=)`,
+`receipt_to_result_table(text, section=)`, `read_result_table(text)`. 표 오류는
+`ValueError`의 하위 클래스 `TableError`로 납니다.
+
+## 파일 규칙
+
+- UTF-8, 쉼표 구분, 출력 줄바꿈은 CRLF입니다. 앞의 BOM은 받아들입니다. 세미콜론
+  구분 파일은 그 이유를 밝히고 거절합니다.
+- 비어 있지 않은 첫 줄이 버전 줄입니다: `#sipi-table,stackup/1` 또는
+  `#sipi-table,result/1`. 다른 버전은 거절합니다.
+- 그 뒤 첫 칸이 `#`로 시작하는 줄은 주석입니다. 빈 줄과 (스프레드시트가 쓰는)
+  끝쪽 빈 칸은 무시합니다.
+- 한 줄에 `[이름]`만 있으면 구역이 시작됩니다. 다음 줄이 머리글이고, 그 뒤 줄들이
+  다음 구역 전까지 자료입니다. 같은 구역은 한 번만 쓸 수 있습니다.
+- 머리글 칸은 `name` 또는 `name[unit]`입니다. 수는 소수점 `.`, 천 단위 구분 없음,
+  지수 표기(`1.5e-3`) 가능입니다. `nan`, `inf`, 소수점 쉼표는 거절합니다.
+- 키/값 구역의 머리글은 `key,value,unit`입니다. 글자 값이나 무차원 수는 unit 칸을
+  비워 두거나 `-`를 씁니다.
+- 오류 메시지는 CSV 줄 번호, 구역, 열 또는 키를 밝힙니다.
+
+### 단위
+
+| 양 | 단위 | 저장 단위 |
+|---|---|---|
+| 길이 | `m`, `mm`, `um`, `mil`, `in` | m |
+| 주파수 | `Hz`, `kHz`, `MHz`, `GHz` | Hz |
+| 전도율 | `S/m`, `MS/m` | S/m |
+| 임피던스 | `ohm` | ohm |
+| 각도 | `deg` | 도 |
+| 무차원 | 빈 칸 또는 `-` | — |
+
+단위는 대소문자를 구분합니다. 변환은 십진 연산입니다. `um` 단위의 `100`은
+`100*1e-6`의 곱이 아니라 1e-4 m에 가장 가까운 double로 정확히 반올림됩니다.
+`oz`는 두께가 아니라 구리 무게이므로 거절합니다. 제조사의 공칭 두께를 `um`으로
+적으십시오. 내보내기는 고른 단위로 다시 읽었을 때 저장된 double과 정확히 같아지는
+가장 짧은 십진 문자열을 쓰므로, 어느 단위로 내보낸 표든 바이트 단위로 같은 JSON으로
+돌아옵니다.
+
+## `stackup/1` 구역
+
+단면에는 `[layers]`, `[traces]`, `[box]`가 필요하고 `[mesh]`는 선택입니다.
+`[line]`, `[frequencies]`, `[conductor]`를 모두 더하면 `sipi.transmission-line/2`가
+됩니다. 형상 구역 대신 `[template]`을 쓰면 `sipi.template-section/1`이 됩니다.
+전체 예시는 [영문 문서](../../../../../packages/sipi/table_exchange.md)의 CSV와 같습니다.
+
+- `[layers]`: 유전층마다 `name`, `thickness`, `eps_r`, `tan_delta` 한 줄.
+  `[box]`의 `layer_order`는 필수이며 줄 순서가 `top-down`(제조사 표에서 흔한 위→아래)인지
+  `bottom-up`(JSON 순서)인지 밝힙니다.
+- `[traces]`: `name`, `x`(중심), `width`(아랫면 폭), `thickness`, `ground`
+  (`true`/`false`), 선택 `top_width`, 그리고 `y`(아랫면) 또는 `layer`와 `face`(그 층의
+  `bottom`·`top`) 중 하나. 구리 두께는 트레이스 `thickness`입니다. `top_width` 열이
+  있으면 `sipi.cross-section/2`를 유지합니다.
+- `[box]`: `width`, `bottom`/`top`/`sides`(`ground` 또는 `open`), `layer_order`.
+- `[mesh]`: `edge_size`, `far_size`, `grade`, `min_angle`(`deg`) 중 필요한 것.
+- `[line]`: `length`, `reference`(`ohm`). `[frequencies]`: `frequency` 열 하나.
+- `[conductor]`: `kind`가 `perfect`이면 그것만, `surface`이면 `conductivity`,
+  `relative_permeability`, `ground_thickness`, `roughness`(`smooth`, `roughness_rms`가
+  필요한 `hammerstad`·`groiss`, `rz_10point`가 필요한 `cannonball-huray`). 표면 도체와
+  거칠기 모델의 적용 한계는 [거칠기](roughness.md)와 선로 JSON 문서를 따릅니다.
+- `[template]`: [단면 템플릿](design.md) 이름을 적은 `template` 줄, 그다음 매개변수마다
+  한 줄. 길이 단위는 m로 바꾸고, 빈 칸이나 `-`는 저장된 SI 값 그대로입니다. 빈 값은
+  `null`입니다.
+
+표로 나타낼 수 없어 내보내기에서 이유와 함께 거절하는 것: 다각형 단면
+(`sipi.cross-section/3`), 분산 재료 모델, causal-Huray 목록, 면별·경계별 도체 모델,
+/2가 아닌 transmission-line 버전. 이런 문서는 JSON으로 두십시오.
+
+## `result/1` 표
+
+`sipi table results`는 완료된 영수증(`sipi run`의 `sipi.execution-receipt/1` 또는 그 안의
+`sipi.execution/1`)을 읽습니다. 값은 SI이고 머리글에 단위가 있으며, 같은 double로 다시
+읽히는 가장 짧은 문자열로 씁니다. 실패하거나 미완료인 영수증은 거절합니다.
+
+| 입력 스키마 | 구역 |
+|---|---|
+| cross-section, template-section | `[matrices]` row, column, C, C0, C_loss, L; `[modes]` mode, z, eps_eff, delay |
+| transmission-line/1–/7 | `[rlgc]` frequency, row, column, R, L, G, C; `[propagation]` frequency, mode, z_real, z_imag, eps_eff, delay, alpha, loss, conductor_loss, dielectric_loss |
+| impedance-study/1–/4 | `[study]` index, `parameter:<이름>`…, impedance, error_type, error; `[summary]` |
+| impedance-design/1–/4 | `[design]` quantity, 해의 매개변수 값, target, value, refined 값과 잔차; `[history]` |
+
+모드 줄은 새 해석 없이 기존 `rlgc_propagation` 계약으로 구합니다. 도체 하나면
+`single`, 교환 대칭인 쌍이면 `differential`(Zdiff = 2·Zodd)과 `common`(Zcomm =
+Zeven/2)입니다. `delay`는 위상 지연 β/ω(s/m), `eps_eff`는 (c·β/ω)²입니다. 손실 분해는
+기존의 정확한 전력 분배를 dB/m로 나타낸 것입니다. 단일 단면의 `[modes]` 줄은 영수증의
+`z0_ohm`, `eps_eff`, `delay_s_per_m`을 그대로 옮깁니다. 추출 행렬의 대각이 1e-12까지
+같지 않은 쌍(비대칭 메시만으로도 생김)은 `[rlgc]`/`[matrices]` 줄을 그대로 두고, 모드 표는
+비운 채 이유를 적은 `# omitted:` 주석을 붙입니다. 근사 대칭화는 하지 않습니다. DC 줄은
+`[propagation]`에서 뺍니다.
+
+`--section 이름`은 그 표 하나만, 버전 줄 없이 머리글 한 줄과 함께 씁니다. 스프레드시트나
+그래프 도구에 바로 넣을 때 씁니다.
+
+## 설계 메모와 제안
+
+아래는 설계일 뿐이며 이번 변경에서 구현하지 않았습니다.
+
+**로컬 UI 연결.** 워크벤치의 **Saved analysis** 화면은 이미 등록된 계약의 JSON을 열고
+엔진 호스트(로컬 Python)나 브라우저 Worker로 실행합니다. 제안은 여기에 세 동작을 더하는
+것입니다. *표 가져오기*는 고른 CSV 파일을 글자로 읽어 엔진 쪽에서
+`stackup_table_to_json`을 부르고, 정규 JSON을 기존 편집기에 넣습니다(검사는 문서 로더만
+하며 그 메시지를 CSV 줄 번호와 함께 보여 줌). *표 내보내기*는 현재 입력에
+`json_to_stackup_table`을, *결과 표*는 보이는 영수증에 `receipt_to_result_table`을 부르고
+`--section`에 해당하는 구역 선택을 둡니다. 내려받기는 다른 내보내기처럼 명시적으로만
+합니다. 새 스키마, 프로젝트 필드, 저장 상태는 필요 없습니다. 모듈은 불러올 때 표준
+라이브러리만 쓰고(엔진과 NumPy는 필요할 때 불러옴) 브라우저 Worker에 새 패키지가
+필요 없습니다. 기본 양식과 차동 쌍 미리보기는 이 제안으로 바뀌지 않습니다.
+
+**선택적 `.xlsx`.** 교환 형식은 CSV로 유지합니다. 통합 문서가 필요하면 선택 extra
+`sipi[xlsx]`로 `openpyxl==3.1.5`(MIT, 251 KB 순수 Python `py2.py3-none-any` 휠)와 그
+의존성 `et-xmlfile==2.0.0`(MIT와 Python 라이선스의 표준 라이브러리 코드, 18 KB,
+`py3-none-any`)을 제안합니다. 순수 Python 휠은 Linux·macOS·Windows에 같은 방식으로
+설치되고 Pyodide에서도 불러올 수 있으나, 채택 전에 고정된 Pyodide 판에서 확인하고 두
+라이선스 파일을 [제3자 소프트웨어](../../../../../third-party.md)에 더해야 합니다. 구역마다
+같은 머리글의 시트 하나를 두면 CSV 규칙을 그대로 쓸 수 있습니다. 내보내기만 필요하면
+표준 라이브러리(zip + XML) 작성기가 대안입니다.
+
+**생산 데이터(조사만).** IPC-2581(IPC, XML)은 CAD 자료 안에 적층을 담습니다. 층 기능과
+두께를 가진 순서 있는 층 목록, 그리고 유전율·손실 탄젠트·도체 성질을 담을 수 있는 재료
+사양이 있으며 Rev B에서 적층 교환이 더해졌습니다. 표준 문서는 IPC 간행물이므로 이를
+바탕으로 구현하기 전에 이용 조건을 확인해야 합니다. 컨소시엄 가입은 무료입니다. 필요한
+작업: 적층 부분만 읽는 XML 판독기, 유전층·도체층을 층과 트레이스 두께·위치로 옮기는
+매핑(구리층은 유전층이 아니라 트레이스 `thickness`와 `y`로), 단위 속성 처리, SIPI에 대응이
+없는 성질의 거절. Gerber job 파일(`.gbrjob`, JSON, Ucamco가 무료 공개)도 위→아래 재료
+적층을 두께·재료·유전율·손실 탄젠트와 함께 적으며, 읽기가 더 단순해 첫 대상으로
+알맞습니다. 두 형식 모두 단면을 정할 만큼의 트레이스 형상이나 임피던스 목표를 담지
+않으므로, 가져오기는 `[layers]`와 구리 두께를 채우고 트레이스는 사용자가 넣어야 합니다.
