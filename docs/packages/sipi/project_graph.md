@@ -77,6 +77,7 @@ existing reader when the node is resolved.
   times each upstream document is inlined into one run (a count above one
   repeats that work; a result reference would run it once).
 
+<!-- example: not run, fragment, cross_section_document, line_document, circuit_document, results and engine are prepared elsewhere -->
 ```python
 from sipi.project_graph import ProjectGraph
 
