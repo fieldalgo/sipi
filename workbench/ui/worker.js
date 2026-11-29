@@ -3,6 +3,26 @@
 // returns its identity. Optional fields: progress (true asks for {id, type: 'progress'}
 // messages before the reply; replies keep the original form) and manifest_sha256 (the
 // expected SHA-256 of runtime-manifest.json, checked before anything else is trusted).
+// Engine assets live beside this script, or under the same-origin directory named by
+// ?engine= (a static build keeps the app and the engine in separate versioned paths).
+const engineBase = (() => {
+  const raw = new URLSearchParams(self.location.search).get('engine');
+  const url = new URL(raw ?? './', self.location.href);
+  if (url.origin !== self.location.origin || url.search || url.hash) throw new Error('The engine assets must be a same-origin directory.');
+  return url.href.endsWith('/') ? url.href : url.href + '/';
+})();
+// Only bytes whose SHA-256 matched the manifest reach Pyodide: each listed file is
+// fetched once, checked, then served from memory; other engine requests are refused.
+const nativeFetch = self.fetch.bind(self);
+const verifiedAssets = new Map();
+let sealed = false;
+self.fetch = async (input, init) => {
+  if (!sealed) return nativeFetch(input, init);
+  const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url, engineBase).href;
+  const bytes = verifiedAssets.get(url);
+  if (!bytes) throw new TypeError('Unverified calculation asset requested: ' + url);
+  return new Response(bytes, {status: 200, headers: {'Content-Type': url.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream'}});
+};
 let runtime;
 let running = false;
 let report = () => {};
@@ -12,7 +32,7 @@ async function sha256(bytes) {
 }
 
 async function checkedBytes(path, manifest) {
-  const response = await fetch(new URL(path, self.location.href));
+  const response = await nativeFetch(new URL(path, engineBase));
   if (!response.ok) throw new Error('Could not load calculation asset: ' + path);
   const bytes = await response.arrayBuffer();
   const hash = await sha256(bytes);
@@ -23,7 +43,7 @@ async function checkedBytes(path, manifest) {
 async function initialize(expectedManifest) {
   const started = performance.now();
   report({stage: 'manifest'});
-  const response = await fetch(new URL('./runtime-manifest.json', self.location.href));
+  const response = await nativeFetch(new URL('./runtime-manifest.json', engineBase));
   if (!response.ok) throw new Error('The browser calculation assets are not staged.');
   const manifestBytes = await response.arrayBuffer();
   if (manifestBytes.byteLength > 1024*1024) throw new Error('Browser manifest exceeds 1 MiB.');
@@ -48,11 +68,19 @@ async function initialize(expectedManifest) {
     if (bytes.byteLength !== row.bytes) throw new Error('Calculation asset size mismatch: ' + path);
     verified += bytes.byteLength;
     report({stage: 'verify', loaded: verified, total: declared});
-    if (path.startsWith('wheels/') || path.endsWith('.py')) checked.set(path, bytes);
+    checked.set(path, bytes);
+    verifiedAssets.set(new URL(path, engineBase).href, bytes);
   }
+  sealed = true;
   report({stage: 'runtime'});
-  importScripts(new URL('./runtime/pyodide.js', self.location.href).href);
-  const pyodide = await loadPyodide({indexURL: new URL('./runtime/', self.location.href).href});
+  // The two runtime scripts run from the checked bytes; Pyodide skips loading
+  // pyodide.asm.js again once _createPyodideModule exists.
+  for (const name of ['runtime/pyodide.js', 'runtime/pyodide.asm.js']) {
+    if (!checked.has(name)) throw new Error('Runtime script was not checked: ' + name);
+    const url = URL.createObjectURL(new Blob([checked.get(name)], {type: 'text/javascript'}));
+    try { importScripts(url); } finally { URL.revokeObjectURL(url); }
+  }
+  const pyodide = await loadPyodide({indexURL: new URL('./runtime/', engineBase).href});
   if (pyodide.version !== manifest.pyodide) throw new Error('Browser runtime version does not match its manifest.');
   report({stage: 'packages'});
   await pyodide.loadPackage(['numpy', 'scipy', 'shapely']);
@@ -69,6 +97,7 @@ async function initialize(expectedManifest) {
   }
   pyodide.globals.set('_sipi_source_manifest', manifestText);
   pyodide.runPython(`import sys, json, time\nsys.path.insert(0, ${JSON.stringify(target)})\nfrom engine import execute\nfrom browser_recording import BrowserSourceRecorder\n_sipi_browser_record = BrowserSourceRecorder(_sipi_source_manifest)\nimport sipi, numpy, scipy`);
+  verifiedAssets.clear(); checked.clear();
   const identity = {sipi: pyodide.runPython('sipi.__version__'), engine_commit: manifest.engine_commit ?? null,
     shared_commit: manifest.shared_commit ?? null, pyodide: manifest.pyodide, manifest_sha256: manifestSha256};
   return {pyodide, manifest, identity, initialization_ms: performance.now() - started};
