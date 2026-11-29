@@ -5,7 +5,8 @@
 카탈로그 화면은 안내 양식이 있는 48개 템플릿에 **Find a value**와 **Tolerance study**를
 제공한다. 이 문서는 양식이 없는 등록 템플릿 24개를 같은 도구에 대해 어떻게 검사했는지와
 통과한 템플릿을 기록한다. 통과한 템플릿은 `desktop/engine.py`의 `CATALOG_TOOLS`에 있고,
-나머지는 **Calculate**만 제공한다.
+나머지는 **Calculate**만 제공한다. 지금 목록은 웹 기본값 0.5 Ω에서의 재검증 결과(24개 중 21개)이고,
+이전 0.1 Ω 실행은 아래 이전 기준 절에 남긴다.
 
 ## 웹 기본값 0.5 Ω에서 재검증: 기준(실행 전에 커밋)
 
@@ -37,7 +38,74 @@
   하나, 네 개 병렬. 브라우저 시간은 재지 않는다.
 - 이전 실행에서 통과했다가 이번에 실패한 템플릿은 목록을 바꾸기 전에 회귀로 보고한다.
 
-## 방법(실행 전에 고정)
+## 재검증 결과(0.5 Ω)
+
+시간은 네이티브 벽시계 시간, 점은 찾은 값에서 처음/세분 메시 점 수, 연구는 corners / 균등
+시간이다. "이전"은 아래 0.1 Ω 실행의 결과다. ¹ 대응 양식이 이제 더 거친 탐색 메시(edge·far 크기
+×2)를 쓴다.
+
+| 템플릿 | 탐색 정책 | 변수 | 입력 A | 입력 B | 둘째 변수 | 연구 | 이전 | 결과 |
+|---|---|---|---|---|---|---|---|---|
+| `asymmetric_coupled_layered_coated_grounded_coplanar` ¹ | `asymmetric_coupled_coated_grounded_coplanar` | left_width | 통과 159 s, 52k/192k, Δ +0.092 Ω | 통과 218 s, 71k/250k, Δ +0.099 Ω | right_width: A 통과 168 s, 52k/192k, Δ +0.094 Ω; B 통과 195 s, 74k/259k, Δ +0.100 Ω | 46 / 107 s | 실패 | **검증됨** |
+| `asymmetric_coupled_layered_coated_microstrip` | `asymmetric_coupled_coated_microstrip` | left_width | 통과 95 s, 31k/117k, Δ +0.089 Ω | 통과 141 s, 55k/194k, Δ +0.095 Ω | right_width: A 통과 123 s, 31k/118k, Δ +0.091 Ω; B 통과 96 s, 67k/237k, Δ +0.098 Ω | 14 / 38 s | 통과 | **검증됨** |
+| `asymmetric_coupled_layered_coated_unbacked_coplanar` ¹ | `asymmetric_coupled_coated_unbacked_coplanar` | left_width | 통과 155 s, 61k/232k, Δ +0.099 Ω | 통과 198 s, 75k/280k, Δ +0.104 Ω | right_width: A 통과 176 s, 54k/206k, Δ +0.114 Ω; B 통과 189 s, 66k/245k, Δ +0.121 Ω | 46 / 114 s | 실패 | **검증됨** |
+| `asymmetric_coupled_layered_conformal_coated_grounded_coplanar` | `asymmetric_coupled_conformal_coated_grounded_coplanar` | left_width | 통과 120 s, 42k/164k, Δ +0.104 Ω | 통과 179 s, 59k/213k, Δ +0.107 Ω | right_width: A 통과 102 s, 42k/164k, Δ +0.107 Ω; B 통과 181 s, 62k/223k, Δ +0.106 Ω | 126 / 249 s | 실패 | **검증됨** |
+| `asymmetric_coupled_layered_conformal_coated_microstrip` | `asymmetric_coupled_conformal_coated_microstrip` | left_width | 통과 80 s, 31k/114k, Δ +0.089 Ω | 통과 141 s, 49k/174k, Δ +0.094 Ω | right_width: A 통과 51 s, 31k/114k, Δ +0.090 Ω; B 통과 112 s, 39k/138k, Δ +0.122 Ω | 33 / 68 s | 통과 | **검증됨** |
+| `asymmetric_coupled_layered_conformal_coated_unbacked_coplanar` | `asymmetric_coupled_conformal_coated_unbacked_coplanar` | left_width | 통과 108 s, 50k/195k, Δ +0.131 Ω | 통과 149 s, 61k/233k, Δ +0.132 Ω | right_width: A 통과 110 s, 49k/194k, Δ +0.136 Ω; B 통과 153 s, 61k/230k, Δ +0.140 Ω | 136 / 290 s | 실패 | **검증됨** |
+| `asymmetric_coupled_layered_unbacked_coplanar` | `asymmetric_coupled_unbacked_coplanar` | left_width | 통과 210 s, 74k/288k, Δ +0.133 Ω | 통과 256 s, 78k/296k, Δ +0.140 Ω | right_width: A 통과 264 s, 74k/286k, Δ +0.138 Ω; B 통과 244 s, 77k/291k, Δ +0.153 Ω | 28 / 62 s | 실패 | **검증됨** |
+| `asymmetric_layered_broadside_stripline` | `layered_broadside_stripline` | lower_width | 통과 112 s, 42k/165k, Δ +0.010 Ω | 통과 120 s, 48k/190k, Δ +0.011 Ω | upper_width: A 통과 116 s, 41k/159k, Δ +0.012 Ω; B **실패** 45 s (메시 좌표 겹침) | 5 / 12 s | 통과 | **검증됨** |
+| `coupled_layered_coated_grounded_coplanar` | `coupled_coated_grounded_coplanar` | width | 통과 202 s, 58k/217k, Δ +0.093 Ω | 통과 260 s, 76k/271k, Δ +0.102 Ω | — | 50 / 124 s | 실패 | **검증됨** |
+| `coupled_layered_coated_microstrip` | `coupled_coated_microstrip` | width | 통과 71 s, 23k/85k, Δ +0.100 Ω | 통과 82 s, 36k/119k, Δ +0.103 Ω | — | 13 / 42 s | 통과 | **검증됨** |
+| `coupled_layered_coated_unbacked_coplanar` | `coupled_coated_unbacked_coplanar` | width | 통과 193 s, 69k/267k, Δ +0.096 Ω | **실패** 215 s (점 한도) | — | 51 / 122 s | 실패 | Calculate만 |
+| `coupled_layered_conformal_coated_grounded_coplanar` | `coupled_conformal_coated_grounded_coplanar` | width | 통과 55 s, 28k/108k, Δ +0.152 Ω | 통과 161 s, 40k/138k, Δ +0.139 Ω | — | 148 / 296 s | 통과 | **검증됨** |
+| `coupled_layered_conformal_coated_microstrip` | `coupled_conformal_coated_microstrip` | width | 통과 58 s, 23k/86k, Δ +0.113 Ω | 통과 102 s, 33k/112k, Δ +0.105 Ω | — | 37 / 70 s | 실패 | **검증됨** |
+| `coupled_layered_conformal_coated_unbacked_coplanar` | `coupled_conformal_coated_unbacked_coplanar` | width | 통과 97 s, 36k/142k, Δ +0.150 Ω | 통과 126 s, 45k/169k, Δ +0.146 Ω | — | 142 / 290 s | 실패 | **검증됨** |
+| `coupled_layered_unbacked_coplanar` | `coupled_unbacked_coplanar` | width | 통과 167 s, 54k/211k, Δ +0.115 Ω | 통과 155 s, 57k/214k, Δ +0.127 Ω | — | 28 / 53 s | 실패 | **검증됨** |
+| `layered_coated_grounded_coplanar` | `coated_grounded_coplanar` | width | 통과 163 s, 54k/200k, Δ +0.034 Ω | 통과 227 s, 71k/252k, Δ +0.039 Ω | — | 36 / 123 s | 통과 | **검증됨** |
+| `layered_coated_microstrip` | `coated_microstrip` | width | 통과 150 s, 68k/263k, Δ +0.010 Ω | **실패** 252 s (점 한도) | — | 7 / 14 s | 실패 | Calculate만 |
+| `layered_coated_unbacked_coplanar` | `coated_unbacked_coplanar` | width | 통과 172 s, 59k/231k, Δ +0.069 Ω | 통과 241 s, 72k/267k, Δ +0.072 Ω | — | 38 / 88 s | 실패 | **검증됨** |
+| `layered_conformal_coated_grounded_coplanar` | `conformal_coated_grounded_coplanar` | width | 통과 44 s, 26k/98k, Δ +0.056 Ω | 통과 110 s, 36k/125k, Δ +0.053 Ω | — | 108 / 227 s | 실패 | **검증됨** |
+| `layered_conformal_coated_microstrip` | `conformal_coated_microstrip` | width | 통과 40 s, 20k/71k, Δ +0.039 Ω | 통과 85 s, 29k/98k, Δ +0.033 Ω | — | 25 / 47 s | 통과 | **검증됨** |
+| `layered_conformal_coated_unbacked_coplanar` | `conformal_coated_unbacked_coplanar` | width | 통과 56 s, 32k/126k, Δ +0.119 Ω | 통과 88 s, 39k/149k, Δ +0.104 Ω | — | 118 / 212 s | 실패 | **검증됨** |
+| `layered_unbacked_coplanar` | `unbacked_coplanar` | width | 통과 97 s, 44k/170k, Δ +0.103 Ω | 통과 104 s, 48k/177k, Δ +0.101 Ω | — | 21 / 44 s | 통과 | **검증됨** |
+| `split_gap_broadside_stripline` | `layered_broadside_stripline` | lower_width | 통과 209 s, 76k/296k, Δ +0.010 Ω | **실패** 194 s (점 한도) | upper_width: A 통과 248 s, 70k/274k, Δ +0.011 Ω; B **실패** 218 s (점 한도) | 9 / 18 s | 실패 | Calculate만 |
+| `tapered_layered_broadside_stripline` | `layered_broadside_stripline` | lower_width | 통과 102 s, 43k/164k, Δ +0.015 Ω | 통과 104 s, 47k/183k, Δ +0.015 Ω | upper_width: A 통과 122 s, 40k/154k, Δ +0.016 Ω; B 통과 140 s, 45k/175k, Δ +0.017 Ω | 6 / 11 s | 통과 | **검증됨** |
+
+범위 처리는 24개 모두 통과했고 연구의 모든 행이 끝났다.
+
+- **검증됨(21).** 0.1 Ω에서 통과한 템플릿은 모두 다시 통과했고(회귀 없음), 12개가 더 통과했다.
+  비대칭 표면 쌍은 모두 왼쪽 또는 오른쪽 선폭을 제공한다. 둘째 선폭을 이번에 재서
+  `asymmetric_coupled_layered_coated_microstrip`와
+  `asymmetric_coupled_layered_conformal_coated_microstrip`도 오른쪽 선폭을 제공한다.
+  `asymmetric_layered_broadside_stripline`은 계속 아래 선폭만, `tapered_layered_broadside_stripline`은
+  둘 다 제공한다.
+- **계속 Calculate만(3), 모두 점 한도.** `layered_coated_microstrip`,
+  `coupled_layered_coated_unbacked_coplanar`, `split_gap_broadside_stripline`은 입력 A는 통과하지만,
+  입력 B에서 탐색이 목표에 닿은 뒤 세분 검사(edge·far 크기와 증가율 절반)가 300,000점을 넘는다.
+  마지막 선폭에서의 처음 탐색 메시는 145,746, 82,622, 93,714점(상자 너비 26.4, 13.2, 6.9 mm)이다.
+  세분 이동 0.5 Ω 초과나 시간으로 실패한 템플릿은 없다. 가장 큰 세분 이동은 +0.153 Ω이다.
+- **둘째 선폭.** `asymmetric_layered_broadside_stripline`의 위 선폭 탐색은 offset 0.1 mm에서 다시 두
+  도체 모서리가 3e-20 m 차이로 만나(메시 생성기가 거부) 위 선폭은 제공하지 않는다.
+  `split_gap_broadside_stripline`의 위 선폭은 아래 선폭처럼 입력 B에서 점 한도로 실패한다.
+- **한계 근처.** `asymmetric_coupled_layered_unbacked_coplanar`는 최대 264 s, 세분 296k점이 걸린다.
+  conformal 코팅 coplanar 템플릿의 균등 연구는 표본 8개에 최대 296 s가 걸린다. 브라우저에서는 몇
+  배 길다.
+
+기준선(같은 카탈로그 경로의 양식 템플릿, 판정 없음):
+
+| 템플릿 | 입력 A | 입력 B | 연구 |
+|---|---|---|---|
+| `layered_microstrip` | 통과 114 s, 50k/196k | **실패** 162 s (점 한도) | 5 / 9 s |
+| `coated_microstrip` | 통과 170 s, 67k/260k | **실패** 262 s (점 한도) | 7 / 13 s |
+| `grounded_coplanar` ¹ | 통과 149 s, 62k/244k | 통과 206 s, 78k/291k | 11 / 20 s |
+
+26.4 mm 버전 2 마이크로스트립 상자의 같은 점 한도 실패가 카탈로그 화면의 양식 템플릿
+`layered_microstrip`, `coated_microstrip`에서도 나타난다. 안내 양식은 버전 1 상자를 유지하므로
+영향이 없다.
+
+## 이전 기준(0.1 Ω, 웹 기본값 이전)
+
+### 방법(실행 전에 고정)
 
 - 경로: 카탈로그가 부르는 그대로의 실제 어댑터. 매개변수는 `catalog-document`(버전 2,
   상자를 명시)로 확정하고 메시를 주지 않아 자동 탐색 정책이 적용된다. 템플릿마다 가장 가까운
@@ -59,9 +127,9 @@
 이 실행들은 지금의 [선폭 찾기 기본값](COST.ko.md#선폭-찾기-기본값)보다 앞선 것이다. 허용오차
 0.1 Ω과 그때 대응 양식이 쓰던 탐색 기준(허용오차 전체, 비대칭 쌍과 코플래너 스트립라인은 그
 절반)을 썼다. 새 찾기는 모든 템플릿에서 허용오차의 절반에서 멈추므로, 찾기가 멈출 수 있는 범위가
-좁아지고 평가 횟수가 늘 수 있다. 검증된 템플릿 목록은 이 규칙으로 다시 재지 않았다.
+좁아지고 평가 횟수가 늘 수 있다. 위 재검증이 이 규칙으로 다시 잰 것이다.
 
-## 결과
+### 결과
 
 시간은 네이티브 벽시계 시간, 점은 찾은 값에서 처음/세분 메시 점 수, 연구는 corners / 균등
 시간이다. "세분 미달"은 세분 풀이가 목표에서 0.1 Ω보다 멀었다는 뜻이고, "점 한도"는 세분이
@@ -105,7 +173,7 @@
 `asymmetric_layered_broadside_stripline`(아래 선폭만),
 `tapered_layered_broadside_stripline`(아래·위 선폭).
 
-## 발견
+### 발견
 
 - 실패 대부분은 카탈로그가 쓰는 버전 2 상자에서의 세분 단계 실패다. 양식 정책은 버전 1
   상자에서 검토됐다. 기준선으로 같은 카탈로그 경로에 넣은 양식 템플릿 `layered_microstrip`도
@@ -119,5 +187,5 @@
 ## 검사
 
 `python -m pytest -q workbench/tests/test_catalog_search.py`는 목록, 대응 양식 메시 정책으로의
-연결, 템플릿마다 짧은 거친 메시 탐색 하나, 검증되지 않은 변수의 거부를 확인한다(약 2분).
+연결, 템플릿마다 짧은 거친 메시 탐색 하나, 검증되지 않은 변수의 거부를 확인한다(약 7분).
 전체 검증은 시험 모음에 들어 있지 않다.
