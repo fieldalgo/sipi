@@ -45,7 +45,12 @@ print(saved_schemas())
 네트워크·회로·재료 피팅 등 문서화된 계산 입력을 포함합니다. 각 이름에는
 `sipi.` 접두사가 붙습니다. 프로젝트·실행 기록의 출력 envelope는 계산 입력이
 아닙니다. 미지원 버전·중복 키·비유한 숫자(지수 overflow 포함)·텍스트가 아닌
-입력은 거부합니다.
+입력은 거부합니다. 숫자 필드의 float 범위를 넘는 정수, `"\ud800"`처럼 짝이 없는
+surrogate가 든 문자열, 객체·배열 64단계 또는 배열 안 배열 32단계를 넘는 중첩도
+전계·메시 작업 전에 `ValueError`로 거부합니다. 같은 파싱 규칙을
+`TemplateSectionDocument.loads`, `ImpedanceDesignDocument.loads`,
+`ImpedanceStudyDocument.loads`, `QuasistaticLineDocument.loads`,
+`SavedProject.loads`, `SavedExecutionRecord.loads`에도 적용합니다.
 
 ## 결과 계약
 

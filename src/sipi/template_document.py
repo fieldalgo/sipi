@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from inspect import signature
 import json
 
-from ._validation import _json_copy, _keys, _unique_object
+from ._validation import _json_copy, _json_loads, _keys, _unique_object
 from .document import CrossSectionDocument
 from .sampling import _scalar
 from ._template_registry import _TEMPLATES, _TEMPLATES_V2
@@ -131,7 +131,7 @@ class TemplateSectionDocument:
     def loads(cls, text):
         def reject(value):
             raise ValueError('nonfinite JSON number: '+value)
-        return cls.from_dict(json.loads(text, object_pairs_hook=_unique_object, parse_constant=reject))
+        return cls.from_dict(_json_loads(text, object_pairs_hook=_unique_object, parse_constant=reject))
 
     def dumps(self):
         return self._data_json

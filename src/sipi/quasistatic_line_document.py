@@ -6,6 +6,7 @@ import json
 import numpy as np
 
 from .circuit_document import _json_copy
+from ._validation import _json_loads
 from .document import CrossSectionDocument, _keys, _unique_object
 from .template_document import TemplateSectionDocument
 from .network import _frequencies, _scalar, quasistatic_network
@@ -78,7 +79,7 @@ class QuasistaticLineDocument:
     def loads(cls, text):
         def reject(value):
             raise ValueError('nonfinite JSON number: '+value)
-        return cls.from_dict(json.loads(text, object_pairs_hook=_unique_object, parse_constant=reject))
+        return cls.from_dict(_json_loads(text, object_pairs_hook=_unique_object, parse_constant=reject))
 
     def dumps(self):
         return self._json

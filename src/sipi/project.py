@@ -4,7 +4,7 @@
 from dataclasses import dataclass, field
 import json
 
-from ._validation import _json_copy, _keys, _unique_object, _integer, _reject_number, _float
+from ._validation import _json_copy, _json_loads, _keys, _unique_object, _integer, _reject_number, _float
 from .execution_request import SavedExecutionRequest
 from .execution_record import SavedExecutionRecord, _canonical, _digest, _matches, _RUN, _DIGEST
 
@@ -134,7 +134,7 @@ class SavedProject:
             raise ValueError('saved project must be JSON text')
         if len(text.encode('utf-8')) > limit:
             raise ValueError('saved project exceeds max_project_bytes')
-        data = json.loads(text, object_pairs_hook=_unique_object,
+        data = _json_loads(text, object_pairs_hook=_unique_object,
                           parse_constant=_reject_number, parse_float=_float)
         return cls.from_dict(data, max_project_bytes=limit)
 

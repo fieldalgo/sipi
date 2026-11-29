@@ -19,7 +19,11 @@ def _keys(value, required, optional=(), *, where):
 
 
 def _number(value, where):
-    if isinstance(value, bool) or not isinstance(value, Real) or not math.isfinite(value):
+    try:
+        finite = not isinstance(value, bool) and isinstance(value, Real) and math.isfinite(value)
+    except OverflowError:  # An integer beyond the float range is not finite.
+        finite = False
+    if not finite:
         raise ValueError(f'{where} must be a finite real number')
     return float(value)
 
@@ -74,3 +78,48 @@ def _float(value):
     if not math.isfinite(result):
         _reject_number(value)
     return result
+
+
+# Saved text is bounded before any domain validation. Objects and arrays may nest
+# at most _MAX_JSON_DEPTH levels and arrays directly inside arrays at most
+# _MAX_JSON_ARRAY_DEPTH levels (NumPy's dimension limit), so recursive
+# validators and array conversions only ever see shapes they can reject.
+# Strings must be valid Unicode: an escaped unpaired surrogate (for example
+# "\ud800") would otherwise load but leave canonical text that UTF-8 cannot encode.
+_MAX_JSON_DEPTH = 64
+_MAX_JSON_ARRAY_DEPTH = 32
+
+
+def _unicode(value):
+    try:
+        value.encode('utf-8')
+    except UnicodeEncodeError:
+        raise ValueError('saved JSON strings must not contain unpaired surrogates') from None
+
+
+def _json_loads(text, **options):
+    """json.loads with the caller's hooks, bounded nesting and valid Unicode (ValueError)."""
+    try:
+        data = json.loads(text, **options)
+    except RecursionError:
+        raise ValueError('saved JSON nesting is too deep') from None
+    stack = [(data, 1, 1)]
+    while stack:
+        value, depth, arrays = stack.pop()
+        if isinstance(value, dict):
+            children = value.values()
+            for key in value:
+                _unicode(key)
+        elif isinstance(value, list):
+            children = value
+        else:
+            if isinstance(value, str):
+                _unicode(value)
+            continue
+        if depth > _MAX_JSON_DEPTH or arrays > _MAX_JSON_ARRAY_DEPTH:
+            raise ValueError(f'saved JSON nests deeper than {_MAX_JSON_DEPTH} levels '
+                             f'or {_MAX_JSON_ARRAY_DEPTH} directly nested arrays')
+        for child in children:
+            stack.append((child, depth + 1,
+                          arrays + 1 if isinstance(value, list) and isinstance(child, list) else 1))
+    return data

@@ -5,7 +5,7 @@ from dataclasses import dataclass,field
 import hashlib
 import json
 import re
-from ._validation import _json_copy, _keys, _unique_object, _integer, _reject_number, _float
+from ._validation import _json_copy, _json_loads, _keys, _unique_object, _integer, _reject_number, _float
 from .execution_request import SavedExecutionRequest
 
 __all__ = ['SavedExecutionRecord']
@@ -258,7 +258,7 @@ class SavedExecutionRecord:
         limit=_limit(max_record_bytes)
         if not isinstance(text,str):raise ValueError('saved record must be JSON text')
         if len(text.encode('utf-8'))>limit:raise ValueError('saved result exceeds max_record_bytes')
-        data=json.loads(text,object_pairs_hook=_unique_object,parse_constant=_reject_number,parse_float=_float)
+        data=_json_loads(text,object_pairs_hook=_unique_object,parse_constant=_reject_number,parse_float=_float)
         return cls.from_dict(data,max_record_bytes=limit)
 
     def dumps(self):
