@@ -16,6 +16,7 @@ import json
 
 import numpy as np
 
+from ._validation import _json_loads
 from .boundary_conductor import _boundary_from_factors
 from .conductor import ConductorLoss
 from .dielectric import dielectric_from_dict, _material_samples, _dispersive_from_mesh
@@ -108,7 +109,7 @@ class RecoveredTransmissionLineDocument:
     def loads(cls, text):
         def reject(value):
             raise ValueError('nonfinite JSON number: ' + value)
-        return cls.from_dict(json.loads(text, object_pairs_hook=_unique_object, parse_constant=reject))
+        return cls.from_dict(_json_loads(text, object_pairs_hook=_unique_object, parse_constant=reject))
 
     def dumps(self):
         return json.dumps(self._data, sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False)

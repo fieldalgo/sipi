@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import json
 import numpy as np
 
+from ._validation import _json_loads
 from .document import CrossSectionDocument, _keys, _unique_object
 from .panel_line import PanelTransmissionLineDocument, PanelTransmissionLineResult
 from .panel_shape_conductor import (panel_shape_current_factors,
@@ -99,7 +100,7 @@ class ShapePanelTransmissionLineDocument:
     def loads(cls, text):
         def reject(value):
             raise ValueError('nonfinite JSON number: '+value)
-        return cls.from_dict(json.loads(text, object_pairs_hook=_unique_object, parse_constant=reject))
+        return cls.from_dict(_json_loads(text, object_pairs_hook=_unique_object, parse_constant=reject))
 
     def dumps(self):
         return json.dumps(self._data, sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False)

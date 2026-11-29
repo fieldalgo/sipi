@@ -3,6 +3,7 @@
 """Strict saved inputs for explicit panel-current pair goals."""
 import itertools
 import json
+from ._validation import _json_loads
 from .document import _keys, _unique_object
 from .sampling import _copy, _integer
 from .pair_line_goal_document import ForwardPairDesignDocument, _pair_design_inputs, _GOAL_KEYS
@@ -87,7 +88,7 @@ class PanelForwardPairDesignDocument:
     @classmethod
     def loads(cls,text):
         def reject(value):raise ValueError('nonfinite JSON number: '+value)
-        return cls.from_dict(json.loads(text,object_pairs_hook=_unique_object,parse_constant=reject))
+        return cls.from_dict(_json_loads(text,object_pairs_hook=_unique_object,parse_constant=reject))
 
     def dumps(self):return json.dumps(self._data,sort_keys=True,indent=2,ensure_ascii=False,allow_nan=False)
     def to_dict(self):return json.loads(self.dumps())

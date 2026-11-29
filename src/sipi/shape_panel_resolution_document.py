@@ -4,6 +4,7 @@
 from collections.abc import Mapping
 import json
 
+from ._validation import _json_loads
 from .document import _keys, _unique_object
 from .line_resolution import ResolutionTolerance
 from .line_resolution_document import _SI, _API
@@ -69,7 +70,7 @@ class ShapePanelResolutionDocument:
     def loads(cls, text):
         def reject(value):
             raise ValueError('nonfinite JSON number: '+value)
-        return cls.from_dict(json.loads(text, object_pairs_hook=_unique_object, parse_constant=reject))
+        return cls.from_dict(_json_loads(text, object_pairs_hook=_unique_object, parse_constant=reject))
 
     def dumps(self):
         return json.dumps(self._data, sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False)

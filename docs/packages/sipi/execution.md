@@ -52,9 +52,9 @@ nonfinite numbers (including exponent overflow) and non-text inputs are rejected
 So are integers beyond the float range in numeric fields, strings with unpaired
 surrogates such as `"\ud800"`, and nesting deeper than 64 objects/arrays or 32
 arrays directly inside arrays, all with `ValueError` before any field or mesh work.
-The same parsing rules apply to `TemplateSectionDocument.loads`,
-`ImpedanceDesignDocument.loads`, `ImpedanceStudyDocument.loads`,
-`QuasistaticLineDocument.loads`, `SavedProject.loads` and `SavedExecutionRecord.loads`.
+The same parsing rules apply to the `loads` of every saved document class
+(including templates, designs, studies, lines, projects and execution records)
+and to the offline workbench's request bodies, which answer HTTP 400.
 
 ## Result contract
 

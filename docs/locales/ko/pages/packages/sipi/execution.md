@@ -49,10 +49,9 @@ print(saved_schemas())
 아닙니다. 미지원 버전·중복 키·비유한 숫자(지수 overflow 포함)·텍스트가 아닌
 입력은 거부합니다. 숫자 필드의 float 범위를 넘는 정수, `"\ud800"`처럼 짝이 없는
 surrogate가 든 문자열, 객체·배열 64단계 또는 배열 안 배열 32단계를 넘는 중첩도
-전계·메시 작업 전에 `ValueError`로 거부합니다. 같은 파싱 규칙을
-`TemplateSectionDocument.loads`, `ImpedanceDesignDocument.loads`,
-`ImpedanceStudyDocument.loads`, `QuasistaticLineDocument.loads`,
-`SavedProject.loads`, `SavedExecutionRecord.loads`에도 적용합니다.
+전계·메시 작업 전에 `ValueError`로 거부합니다. 같은 파싱 규칙을 모든 저장
+문서 클래스의 `loads`(템플릿·설계·연구·선로·프로젝트·실행 기록 포함)와 오프라인
+workbench 요청 본문에도 적용하며, workbench는 HTTP 400으로 응답합니다.
 
 ## 결과 계약
 

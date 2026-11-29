@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Saved iid acceptance comparison over explicit, physically identical resolutions."""
 import json
+from ._validation import _json_loads
 from .document import _keys, _unique_object
 from .sampling import _copy, _integer
 from .panel_pair_study import PanelForwardPairStudyDocument
@@ -50,7 +51,7 @@ class PanelResolutionYieldDocument:
     @classmethod
     def loads(cls,text):
         def reject(value):raise ValueError('nonfinite JSON number: '+value)
-        return cls.from_dict(json.loads(text,object_pairs_hook=_unique_object,parse_constant=reject))
+        return cls.from_dict(_json_loads(text,object_pairs_hook=_unique_object,parse_constant=reject))
 
     def dumps(self):return json.dumps(self._data,sort_keys=True,indent=2,ensure_ascii=False,allow_nan=False)
     def to_dict(self):return json.loads(self.dumps())

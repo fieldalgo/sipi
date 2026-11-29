@@ -7,6 +7,7 @@ import json
 
 import numpy as np
 
+from ._validation import _json_loads
 from .circuit_document import _json_copy
 from .conductivity_profile import (GaussianConductivityProfile, ConductivityProfileResult,
                                    _cutoff, _samples)
@@ -79,7 +80,7 @@ class ConductivityProfileDocument:
     def loads(cls, text):
         def reject(value):
             raise ValueError(f'nonfinite JSON number: {value}')
-        return cls.from_dict(json.loads(text, object_pairs_hook=_unique_object,
+        return cls.from_dict(_json_loads(text, object_pairs_hook=_unique_object,
                                        parse_constant=reject))
 
     def dumps(self):

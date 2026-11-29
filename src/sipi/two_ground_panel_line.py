@@ -4,6 +4,7 @@
 from dataclasses import dataclass
 import json
 
+from ._validation import _json_loads
 from ._two_ground_mesh_reuse import _reuse_mesh
 from .document import CrossSectionDocument, _keys, _unique_object
 from .dielectric import dielectric_from_dict, dielectric_to_dict, _material_samples, _dispersive_from_mesh
@@ -120,7 +121,7 @@ class TwoGroundPanelTransmissionLineDocument:
     def loads(cls, text):
         def reject(value):
             raise ValueError('nonfinite JSON number: '+value)
-        return cls.from_dict(json.loads(text, object_pairs_hook=_unique_object, parse_constant=reject))
+        return cls.from_dict(_json_loads(text, object_pairs_hook=_unique_object, parse_constant=reject))
 
     def dumps(self):
         return json.dumps(self._data, sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False)

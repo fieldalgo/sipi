@@ -17,6 +17,7 @@ keeps its two values.
 import dataclasses
 import json
 
+from ._validation import _json_loads
 from .document import _keys, _unique_object
 from .line_model import TransmissionLineDocument
 from .method_line import MethodTransmissionLineDocument, METHODS_BY_SCHEMA, RECOVERED_METHOD
@@ -160,7 +161,7 @@ class DefaultPanelTransmissionLineDocument:
     def loads(cls, text):
         def reject(value):
             raise ValueError('nonfinite JSON number: ' + value)
-        return cls.from_dict(json.loads(text, object_pairs_hook=_unique_object, parse_constant=reject))
+        return cls.from_dict(_json_loads(text, object_pairs_hook=_unique_object, parse_constant=reject))
 
     def dumps(self):
         """Canonical input JSON with the method and panel controls written out."""

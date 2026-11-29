@@ -241,3 +241,50 @@ def test_integer_beyond_float_range_is_a_value_error(value):
         normalize_saved(json.dumps(data), max_input_bytes=LIMIT)
     with pytest.raises(ValueError, match='finite real number'):
         TemplateSectionDocument.loads(json.dumps(data))
+
+
+def _strict_loaders():
+    # Every document class whose loads parses through the bounded helper.
+    import importlib
+    import inspect
+    import pkgutil
+    import sipi
+    found = {}
+    for info in pkgutil.iter_modules(sipi.__path__):
+        module = importlib.import_module('sipi.' + info.name)
+        for name, value in vars(module).items():
+            if (inspect.isclass(value) and value.__module__ == module.__name__
+                    and isinstance(vars(value).get('loads'), classmethod)
+                    and '_json_loads(text' in inspect.getsource(vars(value)['loads'].__func__)):
+                found[f'{info.name}.{name}'] = value
+    return found
+
+
+STRICT_LOADERS = _strict_loaders()
+
+
+def test_strict_loaders_are_discovered():
+    # 121 classes at the time of writing; a shrinking count means a loader stopped using the helper.
+    assert len(STRICT_LOADERS) >= 121, len(STRICT_LOADERS)
+
+
+@pytest.mark.parametrize('name', sorted(STRICT_LOADERS))
+def test_every_strict_loads_rejects_excessive_nesting_before_validation(name):
+    loads = STRICT_LOADERS[name].loads
+    for text in ('{"schema":"x","y":' + '[' * 100000 + ']' * 100000 + '}',
+                 '{"schema":"x","y":' + json.dumps(_nested(33)) + '}',
+                 '{"schema":"x","y":"\\ud800"}'):
+        with pytest.raises(ValueError, match='nest|surrogate'):
+            loads(text)
+
+
+@pytest.mark.parametrize('index', range(len(SEEDS)), ids=[s[0] for s in SEEDS])
+def test_bounded_parse_leaves_valid_text_unchanged(index):
+    from sipi._validation import _float, _json_loads, _reject_number, _unique_object
+    _, data, load, _ = SEEDS[index]
+    hooks = dict(object_pairs_hook=_unique_object, parse_constant=_reject_number, parse_float=_float)
+    for text in (json.dumps(data), json.dumps(data, indent=2, ensure_ascii=False)):
+        assert _json_loads(text, **hooks) == json.loads(text, **hooks)
+        loaded = load(text)
+        canonical = loaded if isinstance(loaded, str) else loaded.dumps()
+        assert canonical == (load(canonical) if isinstance(loaded, str) else load(canonical).dumps())

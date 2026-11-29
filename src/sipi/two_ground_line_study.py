@@ -4,6 +4,7 @@
 from dataclasses import dataclass
 import json
 
+from ._validation import _json_loads
 from ._two_ground_current_reuse import _current_reuse_scope
 from ._two_ground_mesh_reuse import _mesh_reuse_scope
 
@@ -71,7 +72,7 @@ class TwoGroundLineQuantityStudyDocument:
     @classmethod
     def loads(cls, text):
         def reject(value):raise ValueError('nonfinite JSON number: '+value)
-        return cls.from_dict(json.loads(text, object_pairs_hook=_unique_object, parse_constant=reject))
+        return cls.from_dict(_json_loads(text, object_pairs_hook=_unique_object, parse_constant=reject))
 
     def dumps(self):
         return json.dumps(self._data,sort_keys=True,indent=2,ensure_ascii=False,allow_nan=False)
