@@ -1,6 +1,6 @@
 # Touchstone 2.0 files, mixed-mode order and noise data
 
-[한국어](../../locales/ko/pages/packages/sipi/touchstone2.md) · [Touchstone input](touchstone.md) · [Measured-versus-model comparison](network_comparison.md)
+[한국어](../../locales/ko/pages/packages/sipi/touchstone2.md) · [Touchstone input](touchstone.md) · [Measured-versus-model comparison](network_comparison.md) · [Diagnostics and repairs](network_repair.md)
 
 `read_touchstone` and `dumps_touchstone` in `sipi.touchstone` read and write
 S-parameter files in version 1 (single option line) and version 2.0

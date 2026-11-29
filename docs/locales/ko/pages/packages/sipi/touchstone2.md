@@ -1,6 +1,6 @@
 # Touchstone 2.0 파일, 혼합 모드 순서, 잡음 자료
 
-[English](../../../../../packages/sipi/touchstone2.md) · [Touchstone 입력](touchstone.md) · [측정-모델 비교](network_comparison.md)
+[English](../../../../../packages/sipi/touchstone2.md) · [Touchstone 입력](touchstone.md) · [측정-모델 비교](network_comparison.md) · [진단과 보정](network_repair.md)
 
 `sipi.touchstone`의 `read_touchstone`과 `dumps_touchstone`은 버전 1(옵션 줄 하나)과
 버전 2.0(키워드) S-파라미터 파일을 읽고 씁니다. `loads_touchstone`은 계약을 그대로 두고
