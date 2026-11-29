@@ -21,6 +21,12 @@ class MixedBoundaryMulticonductorRLGCLadderResponse:
 
     Both terminal currents enter the line; segment currents point toward far.
     This independent class does not implicitly enter two/four-port wave APIs.
+
+    Units of the fields, as written by to_dict(): time in s; source_voltages,
+    node_voltage and voltage in V; segment_current and current in A; energy in J;
+    energy_rate, series_loss, shunt_loss, line_power, source_power, source_resistor_loss
+    and load_resistor_loss in W; power_balance_relative_error and
+    total_power_balance_relative_error are dimensionless.
     """
     input_json: str
     time: np.ndarray
@@ -91,6 +97,10 @@ def multiconductor_boundary_ladder_response(time, source_voltages, *, signals,
     retain relative1e-10 checks. This finite circuit needs input-specific
     spatial/source/time qualification; no external reactance, dispersion,
     current source, field extraction, saved or wave admission is inferred.
+
+    Units of the inputs, as saved: time in s; source_voltages in V; R in ohm/m; L in
+    H/m; G in S/m; C in F/m; length in m; source_resistance and load_resistance in ohm;
+    signals and cells are counts.
     """
     time, drive, signals, r, l, g, c, length, n, rs, rl = _multiconductor_boundary_input(
         time, source_voltages, signals=signals, R=R, L=L, G=G, C=C,

@@ -27,6 +27,11 @@ class ReactiveRLGCLadderDocument:
     Caller max_evaluations bounds actual time samples, not cells or states.
     The saved cell count remains unchanged under the API's separate 1..128 cap.
     These limits do not guarantee spatial/source convergence or runtime.
+
+    Units of the inputs, as saved: time in s; source_voltages in V; R in ohm/m; L in
+    H/m; G in S/m; C in F/m; length in m; source_resistance, load_resistance and
+    load_branch_resistance in ohm; load_capacitance in F; load_branch_inductance in H;
+    cells is a count.
     """
     def __init__(self, time, source_voltages, *, R, L, G, C, length, cells,
                  source_resistance, load_resistance, load_capacitance,

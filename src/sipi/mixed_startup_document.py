@@ -27,6 +27,11 @@ class MixedSourceRLGCLadderDocument:
     Caller max_evaluations bounds actual time samples, not cells or states.
     The saved cell count remains unchanged under the API's separate 1..128 cap.
     These limits do not guarantee spatial/source convergence or runtime.
+
+    Units of the inputs, as saved: time in s; R in ohm/m; L in H/m; G in S/m; C in F/m;
+    length in m; load_resistance and load_branch_resistance in ohm; load_capacitance in
+    F; load_branch_inductance in H; sources are in V for voltage sources and A for
+    current sources; cells is a count.
     """
     def __init__(self, time, sources, *, R, L, G, C, length, cells,
                  load_resistance, load_capacitance, load_branch_resistance, load_branch_inductance):

@@ -22,6 +22,12 @@ class MulticonductorRLGCLadderResponse:
 
     Both terminal currents enter the line; segment currents point toward far.
     This independent class does not implicitly enter two/four-port wave APIs.
+
+    Units of the fields, as written by to_dict(): time in s; source_voltages,
+    node_voltage and voltage in V; segment_current and current in A; energy in J;
+    energy_rate, series_loss, shunt_loss, line_power, source_power, source_resistor_loss
+    and load_resistor_loss in W; power_balance_relative_error and
+    total_power_balance_relative_error are dimensionless.
     """
     input_json: str
     time: np.ndarray

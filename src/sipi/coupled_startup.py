@@ -20,6 +20,11 @@ class CoupledRLGCLadderResponse(RLGCLadderResponse):
     Node and segment arrays have a final two-conductor axis. Energy and power
     records sum both conductors; individual port powers are voltage*current.
     Both ends' port currents enter the line; segment current points +z.
+
+    Units of the fields, as written by to_dict(): time in s; source_voltages,
+    node_voltage and voltage in V; segment_current and current in A; energy in J;
+    energy_rate, series_loss, shunt_loss, line_power, source_power, source_resistor_loss
+    and load_resistor_loss in W; power_balance_relative_error is dimensionless.
     """
     @property
     def port_names(self):
