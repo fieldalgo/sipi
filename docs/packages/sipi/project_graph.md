@@ -200,6 +200,39 @@ parse the Touchstone text once per resolved document), building the request
 1.1 s, and peak memory is 17 MB. Hashes and request IDs are unchanged by the
 caching; the tests pin them.
 
+### Graphs that consume results
+
+Measured the same way, with every node run and bound in plan order: a *chain*
+repeats lumped network → network-assembly/5 (consuming its result) →
+network-transforms/5 (consuming that result) → circuit/4 (consuming that); a
+*fan* is one lumped network consumed by every circuit; a *diamond* is one
+lumped network consumed twice by each assembly, each assembly inlined into a
+transformation. *First status* is on a fresh graph with all results bound;
+*plan* and *hash all* follow it. The first version re-exported and
+re-normalized every consumed result on every call.
+
+| Graph | Nodes | Run and bind all, s (first version) | Run and bind all, s | First status, ms (first version) | First status, ms | Plan, ms (first version) | Plan, ms | Hash all, s (first version) | Hash all, ms |
+|---|---|---|---|---|---|---|---|---|---|
+| chain | 16 / 64 / 256 | 1.5 / 20 / not run | 0.24 / 1.1 / 5.8 | 65 / 270 / not run | 78 / 250 / 1200 | 57 / 260 / not run | 0.4 / 0.3 / 1.2 | 1.1 / 17 / not run | 2.5 / 8.7 / 140 |
+| fan | 16 / 64 / 256 | 1.7 / 28 / not run | 0.25 / 1.5 / 14* | 62 / 250 / not run | 46 / 200 / 1030 | 63 / 250 / not run | 0.2 / 0.4 / 0.7 | 1.0 / 18 / not run | 1.6 / 8.1 / 90 |
+| diamond | 15 / 63 / 255 | 2.9 / 49 / not run | 0.38 / 2.1 / 11 | 100 / 450 / not run | 91 / 450 / 2070 | 100 / 450 / not run | 0.3 / 0.7 / 0.8 | 1.7 / 31 / not run | 1.4 / 10 / 88 |
+
+\* measured before the last change, which keeps each bound result's network
+digest; chain and diamond at 64 and 256 nodes are after it. The first status
+is linear (about 4–8 ms per node: each consumer's upstream result is exported
+and its document read once); results are then kept per graph, keyed by the
+upstream node, definition hash, request ID, run ID and a digest of the stored
+network, and the statuses of the last eight (results, engine) combinations are
+kept, so plan and hashes take milliseconds. Peak traced memory stays under
+1.5 MB. Running and binding grows about five times for four times the nodes;
+each bind checks the whole graph once.
+
+A transformation consuming the 1.34 MB Touchstone assembly above: planning,
+running and binding both nodes takes 4.6 s, the first status 2.6 s (the
+exported Touchstone is 1.73 MB, read once), plan and hashes then under 1 ms,
+and building the consumer's request in a fresh graph 3.3 s; peak 24 MB. The
+pinned hashes and request IDs are unchanged by the caching.
+
 ## Import footprint and Pyodide
 
 `sipi.project_graph` needs the existing document readers to normalize, so it
