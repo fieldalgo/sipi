@@ -10,6 +10,7 @@ The [installed artifact helper](ARTIFACTS.md) captures actual distribution files
 [Recorded execution](RECORDING.md) can export raw result records and environment manifests from **Saved analysis → Run and keep record** in an installed wheel or staged browser workspace.
 [Browser recording](BROWSER_RECORDING.md) uses checked staged source artifacts for the same record transport.
 [Windows candidate recording](FROZEN_RECORDING.md) identifies the unpacked executable and bundle; acceptance requires its exact real Windows build and smoke.
+[Browser runtime baseline](WEB_BASELINE.md) measures load, calculation and cancellation times of a staged browser workspace.
 
 This source candidate runs the independently installed SIPI engine through a
 local default-browser UI or a browser Worker. It is not a released application.
