@@ -12,7 +12,7 @@
 | 탭 | 경로 | 내용 |
 |---|---|---|
 | 1 Impedance & stackup | `#/impedance`(기본) | `pair-preview.html`의 차동 쌍 작업 공간 |
-| 2 Loss & channel | `#/channel` | 아직 없음 |
+| 2 Loss & channel | `#/channel` | 모델 선로, Touchstone, 혼합 모드, 케스케이드([CHANNEL.ko.md](CHANNEL.ko.md)) |
 | 3 Eye & signal quality | `#/eye` | 아직 없음 |
 | 4 Power delivery | `#/power` | 아직 없음 |
 

@@ -23,3 +23,7 @@
 .cat-dielectric{fill:#e6efe4}.cat-air{fill:#f7fafb}.cat-ground{fill:#7c8b90}.cat-copper{fill:var(--copper)}.cat-label{font-size:13px;fill:#3f5560}
 .catalog-main{max-width:1800px;margin:auto;padding:0 24px 24px}@media(max-width:700px){.catalog-main{padding:0 16px 20px}}
 .cat-tool{margin:20px 0 0;padding:16px 0 0;border-top:1px solid var(--line)}.cat-tool h3{margin:0 0 8px;font-size:17px}
+.channel .panel{margin:20px 0}.channel h1{font-size:24px;margin:0}.ch-list{display:grid;gap:6px;margin-top:12px;font-size:14px}
+.ch-entries{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin:8px 0}.ch-plot{display:block;width:100%;max-height:320px;margin:8px 0;background:#f7fafb;border:1px solid var(--line);border-radius:8px}
+.plot-frame{fill:none;stroke:#c7d3d8}.plot-tick{font-size:11px;fill:#56686f}.plot-label{font-size:12px;fill:#3f5560}.plot-legend{font-size:12px;font-weight:600}
+.ch-pairs{display:grid;gap:4px;margin:6px 0}#ch-cascade-list li{margin:8px 0}.hint.error{color:#a3261b}
