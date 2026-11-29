@@ -12,6 +12,15 @@ python workbench/packaging/static_site.py --staged .validation/web --output .val
 node workbench/tests/static-site-browser.mjs .validation/site
 ```
 
+`browser.py` stages only a clean engine checkout at `packaging/engine-ref.txt`. To
+stage a branch head for development tests, name its full commit explicitly:
+`--allow-engine-ref <40-character sha>`; the manifest then records
+`engine_ref: {pinned, staged}` and the status "development staging: engine commit
+differs from engine-ref.txt", and the default behaviour is unchanged. Wheels are
+built with the running Python's setuptools, which must be 77 or newer for the
+PEP 639 license fields in `pyproject.toml` (for example a virtual environment
+with `pip install 'setuptools>=77'`); an older one stops staging with that message.
+
 | Path | Content | Cache |
 |---|---|---|
 | `index.html` | forwards to the current app, keeping the `#/route` | `no-cache` |
