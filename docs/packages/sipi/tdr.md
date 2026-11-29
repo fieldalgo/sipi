@@ -80,7 +80,8 @@ assert abs(result['impedance_ohms'][300] - 60.0) < 1e-6        # t = 0.4 ns, ins
   must have four ports and the ports are `d_near`, `d_far`, `c_near`, `c_far`).
 - `rise`: `kind` `gaussian` and `t20_80_s`.
 - `time_domain`: `dt_s`, `duration_s`, `pre_time_s` (< duration),
-  `dc` (`given` needs a 0 Hz sample, `extrapolate` needs data without one)
+  `dc` (`given` needs a 0 Hz sample, `extrapolate` needs data without one,
+  `model` evaluates the nested model at 0 Hz; see [choosing `dc`](eye_document.md#choosing-dc))
   and `band_taper` in [0, 1).
 - `distance`: `null`, or exactly one of `velocity_m_per_s` and `eps_eff`.
 - `layer_peeling` (optional, TDR only): `{"peel_until_s": t}` adds

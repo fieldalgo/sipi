@@ -39,7 +39,7 @@ of the experimental function each field becomes.
 | | `dfe` | `null` or `{"taps": n, "phase": "main-cursor"}`; weights are the post-cursors at the main cursor phase | `dfe_taps` |
 | `time_domain` | `window_ui`, `pre_ui` | transform period and the part before t = 0 [UI] | `TimeGrid` |
 | | `post_cursors` | 0..1000 used post-cursors | `post_cursors` |
-| | `dc` | `"given"` when the data have 0 Hz, `"extrapolate"` when not | `dc` |
+| | `dc` | `"given"` when the data have 0 Hz, `"extrapolate"` when not, `"model"` to evaluate the nested model at 0 Hz ([choosing `dc`](#choosing-dc)) | `dc` |
 | | `band_taper` | raised-cosine fraction of the data band, [0, 1) | `band_taper` |
 | | `causality`, `passivity` | `"report"` only; nothing is repaired | |
 | `analysis` | `bit_eye` | `null` or `{"voltage_bins": 2..1024, "block_bits"}` | `bit_eye` |
