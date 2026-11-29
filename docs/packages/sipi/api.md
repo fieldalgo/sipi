@@ -165,9 +165,9 @@ Class. Units named: F, F/m. See [aperture_studies](aperture_studies.md).
 CapacitanceDesign(parameter: 'float', target: 'float', capacitance: 'float', refined_capacitance: 'float', quantity: 'str', document: 'ApertureSectionDocument', history: 'tuple[CapacitanceEvaluation, ...]', input_json: 'str') -> None
 ```
 
-*No docstring.*
+An aperture section whose selected capacitance meets the target on the requested and on the refined mesh.
 
-Class.
+Class. Units named: dimensionless, F, F/m.
 
 ### `CapacitanceEvaluation`
 
@@ -175,9 +175,9 @@ Class.
 CapacitanceEvaluation(parameter: 'float', capacitance: 'float', stage: 'str') -> None
 ```
 
-*No docstring.*
+One solve of an aperture capacitance goal: parameter in the searched variable's units (m for lengths, dimensionless for eps_r), capacitance in F/m and stage 'search' or 'refinement'.
 
-Class.
+Class. Units named: dimensionless, F, F/m.
 
 ### `CapacitanceGoalError`
 
@@ -195,9 +195,9 @@ Class. See [aperture_studies](aperture_studies.md).
 CapacitanceStudy(input_json: 'str', quantity: 'str', rows: 'tuple[CapacitanceStudyRow, ...]', summary: 'object | None') -> None
 ```
 
-*No docstring.*
+All rows of an aperture capacitance study and their descriptive statistics.
 
-Class.
+Class. Units named: F, F/m.
 
 ### `CapacitanceStudyRow`
 
@@ -205,9 +205,9 @@ Class.
 CapacitanceStudyRow(index: 'int', parameters: 'object', document: 'ApertureSectionDocument | None', capacitance: 'float | None', error_type: 'str | None', error: 'str | None') -> None
 ```
 
-*No docstring.*
+One sample of an aperture capacitance study, kept whether or not it solved.
 
-Class.
+Class. Units named: m, dimensionless, F, F/m.
 
 ## `sipi.assembly_document`
 
@@ -283,7 +283,7 @@ AsymmetricVolumeGridPairCapacitanceDocument(*, pitch, grid_width, left_trace_wid
 
 Preserve twenty explicit geometry/material/count inputs and one solve.
 
-Class. See [asymmetric_volume_grid_pair_document](asymmetric_volume_grid_pair_document.md).
+Class. Units named: m, dimensionless. See [asymmetric_volume_grid_pair_document](asymmetric_volume_grid_pair_document.md).
 
 ## `sipi.characteristic`
 
@@ -317,7 +317,7 @@ ConductivityProfileResult(profile: 'GaussianConductivityProfile', frequency: 'np
 
 Read-only frequency/impedance samples and their explicit exterior plane.
 
-Class.
+Class. Units named: Hz, ohm, dimensionless.
 
 ### `GaussianConductivityProfile`
 
@@ -327,7 +327,7 @@ GaussianConductivityProfile(*, conductivity: 'float', rms_m: 'float') -> None
 
 Nonmagnetic half-space sigma(x)=conductivity*Phi(x/rms_m).
 
-Class. See [conductivity_profile](conductivity_profile.md).
+Class. Units named: S, S/m, m. See [conductivity_profile](conductivity_profile.md).
 
 ## `sipi.conductivity_profile_document`
 
@@ -339,7 +339,7 @@ ConductivityProfileDocument(profile, frequency, *, cutoff_rms=8.0)
 
 sipi.conductivity-profile/1, preserving model and exterior-port cutoff.
 
-Class. See [conductivity_profile_document](conductivity_profile_document.md).
+Class. Units named: Hz, S, S/m, m, dimensionless. See [conductivity_profile_document](conductivity_profile_document.md).
 
 ## `sipi.connection`
 
@@ -381,7 +381,7 @@ ideal_junction(frequency, *, port_names, z_ref=50.0)
 
 Zero-length common-voltage node with two or more single-ended ports.
 
-Function. See [named_connections](named_connections.md).
+Function. Units named: Hz, ohm. See [named_connections](named_connections.md).
 
 ## `sipi.corner_document`
 
@@ -403,9 +403,9 @@ Class. Units named: metres. See [corner_document](corner_document.md).
 CornerFEMShapeLineQuantityDesign(parameter: float, target: float, tolerance: float, quantity: str, value: float, refined_value: float, history: tuple[sipi.line_goal.LineQuantityEvaluation, ...], result: sipi.line_model.TransmissionLineResult, refined_result: sipi.line_model.TransmissionLineResult) -> None
 ```
 
-*No docstring.*
+A FEM-shape line quantity goal met with a fixed corner mesh target, on the requested and on the refined mesh.
 
-Class. See [corner_fem_goal](corner_fem_goal.md).
+Class. Units named: ohms. See [corner_fem_goal](corner_fem_goal.md).
 
 ### `seek_corner_fem_shape_line_quantity`
 
@@ -427,7 +427,7 @@ CornerFEMShapeLineQuantityDesignDocument(design: sipi.fem_shape_goal_document.FE
 
 Retain the original bounded design and a separate corner target.
 
-Class. See [corner_fem_goal_document](corner_fem_goal_document.md).
+Class. Units named: m. See [corner_fem_goal_document](corner_fem_goal_document.md).
 
 ## `sipi.corner_fem_line`
 
@@ -439,7 +439,7 @@ CornerFEMShapeTransmissionLineDocument(line: sipi.fem_shape_line.FEMShapeTransmi
 
 Preserve the original line contract and a separate corner target.
 
-Class. See [corner_fem_line](corner_fem_line.md).
+Class. Units named: m. See [corner_fem_line](corner_fem_line.md).
 
 ## `sipi.corner_fem_resolution`
 
@@ -475,7 +475,7 @@ CornerFEMShapeLineQuantityStudyDocument(study: sipi.fem_shape_study.FEMShapeLine
 
 Retain every attempted sample and original descriptive statistics.
 
-Class. See [corner_fem_study](corner_fem_study.md).
+Class. Units named: m. See [corner_fem_study](corner_fem_study.md).
 
 ## `sipi.corner_goal`
 
@@ -499,7 +499,7 @@ CornerImpedanceDesignDocument(design: sipi.design_document.ImpedanceDesignDocume
 
 Retain the original bounded design and a separate corner target.
 
-Class. See [corner_goal_document](corner_goal_document.md).
+Class. Units named: m. See [corner_goal_document](corner_goal_document.md).
 
 ## `sipi.corner_study`
 
@@ -511,7 +511,7 @@ CornerImpedanceStudyDocument(study: sipi.study.ImpedanceStudyDocument, corner_si
 
 Retain a fixed corner target for every existing study sample.
 
-Class. See [corner_study](corner_study.md).
+Class. Units named: m. See [corner_study](corner_study.md).
 
 ## `sipi.coupled_boundary_startup`
 
@@ -523,7 +523,7 @@ coupled_boundary_ladder_response(time, source_voltages, *, R, L, G, C, length, c
 
 Propagate a two-signal passive finite circuit with explicit mixed ends.
 
-Function. See [coupled_boundary_startup](coupled_boundary_startup.md).
+Function. Units named: s, V, ohm, H, H/m, S, S/m, F, F/m, m. See [coupled_boundary_startup](coupled_boundary_startup.md).
 
 ### `MixedBoundaryRLGCLadderResponse`
 
@@ -533,7 +533,7 @@ MixedBoundaryRLGCLadderResponse(input_json: str, time: numpy.ndarray, source_vol
 
 Two-signal circuit response with explicit per-conductor mixed ends.
 
-Class. See [coupled_boundary_startup](coupled_boundary_startup.md).
+Class. Units named: s, V, A, J, W, dimensionless. See [coupled_boundary_startup](coupled_boundary_startup.md).
 
 ## `sipi.coupled_boundary_startup_document`
 
@@ -545,7 +545,7 @@ MixedBoundaryRLGCLadderDocument(time, source_voltages, *, R, L, G, C, length, ce
 
 Explicit cells and uniform PWL samples, validated without propagation.
 
-Class. See [coupled_boundary_startup_document](coupled_boundary_startup_document.md).
+Class. Units named: s, V, ohm, H, H/m, S, S/m, F, F/m, m. See [coupled_boundary_startup_document](coupled_boundary_startup_document.md).
 
 ## `sipi.coupled_capacitive_startup`
 
@@ -557,7 +557,7 @@ CapacitiveRLGCLadderResponse(input_json: str, time: numpy.ndarray, source_voltag
 
 Internal line energy and separate external capacitor energy/current.
 
-Class. See [coupled_capacitive_startup](coupled_capacitive_startup.md).
+Class. Units named: s, V, A, J, W, dimensionless. See [coupled_capacitive_startup](coupled_capacitive_startup.md).
 
 ### `coupled_capacitive_ladder_response`
 
@@ -579,7 +579,7 @@ CapacitiveRLGCLadderDocument(time, source_voltages, *, R, L, G, C, length, cells
 
 Explicit cells and uniform PWL samples, validated without propagation.
 
-Class. See [coupled_capacitive_startup_document](coupled_capacitive_startup_document.md).
+Class. Units named: s, V, ohm, H, H/m, S, S/m, F, F/m, m. See [coupled_capacitive_startup_document](coupled_capacitive_startup_document.md).
 
 ## `sipi.coupled_debye_startup`
 
@@ -601,7 +601,7 @@ CoupledDebyeRLGCLadderResponse(input_json: str, time: numpy.ndarray, source_volt
 
 Four terminals; polarization arrays (time,node,pole,conductor).
 
-Class. See [startup_waves](startup_waves.md).
+Class. Units named: s, V, A, J, W, dimensionless. See [startup_waves](startup_waves.md).
 
 ## `sipi.coupled_debye_startup_document`
 
@@ -613,7 +613,7 @@ CoupledDebyeRLGCLadderDocument(time, source_voltages, *, R, L, G, C_inf, delta_C
 
 Preserve declared poles and PWL samples; validate without propagation.
 
-Class. See [coupled_debye_startup_document](coupled_debye_startup_document.md).
+Class. Units named: s, V, ohm, H, H/m, S, S/m, F, F/m, Hz, m. See [coupled_debye_startup_document](coupled_debye_startup_document.md).
 
 ## `sipi.coupled_reactive_startup`
 
@@ -635,7 +635,7 @@ ReactiveRLGCLadderResponse(input_json: str, time: numpy.ndarray, source_voltages
 
 Separate internal line, external capacitor and external RL branch terms.
 
-Class. See [coupled_reactive_startup](coupled_reactive_startup.md).
+Class. Units named: s, V, A, J, W, dimensionless. See [coupled_reactive_startup](coupled_reactive_startup.md).
 
 ## `sipi.coupled_reactive_startup_document`
 
@@ -647,7 +647,7 @@ ReactiveRLGCLadderDocument(time, source_voltages, *, R, L, G, C, length, cells, 
 
 Explicit cells and uniform PWL samples, validated without propagation.
 
-Class. See [coupled_reactive_startup_document](coupled_reactive_startup_document.md).
+Class. Units named: s, V, ohm, H, H/m, S, S/m, F, F/m, m. See [coupled_reactive_startup_document](coupled_reactive_startup_document.md).
 
 ## `sipi.coupled_startup`
 
@@ -669,7 +669,7 @@ CoupledRLGCLadderResponse(input_json: str, time: numpy.ndarray, source_voltages:
 
 Two-signal states, copied/read-only; port order near0,near1,far0,far1.
 
-Class.
+Class. Units named: s, V, A, J, W, dimensionless.
 
 ## `sipi.coupled_startup_document`
 
@@ -681,7 +681,7 @@ CoupledRLGCLadderDocument(time, source_voltages, *, R, L, G, C, length, cells, s
 
 Explicit cells and uniform PWL samples, validated without propagation.
 
-Class. See [coupled_startup_document](coupled_startup_document.md).
+Class. Units named: s, V, ohm, H, H/m, S, S/m, F, F/m, m. See [coupled_startup_document](coupled_startup_document.md).
 
 ## `sipi.crosssection`
 
@@ -693,7 +693,7 @@ CrossSection(layers, traces, width: 'float', *, bottom: 'str' = 'ground', top: '
 
 Layered cross-section with Trace/PolygonTrace conductors and optional dielectric_regions.
 
-Class. See [overview](overview.md).
+Class. Units named: metres, dimensionless, per-metre, F, F/m, H, H/m. See [overview](overview.md).
 
 ### `Layer`
 
@@ -703,7 +703,7 @@ Layer(name: 'str', thickness: 'float', eps_r: 'float' = 1.0, tan_delta: 'float' 
 
 A dielectric layer: thickness (m), relative permittivity, loss tangent.
 
-Class. See [overview](overview.md).
+Class. Units named: m. See [overview](overview.md).
 
 ### `MeshedCrossSection`
 
@@ -723,7 +723,7 @@ Trace(name: 'str', x: 'float', width: 'float', y: 'float', thickness: 'float' = 
 
 A rectangular or centred trapezoidal conductor.
 
-Class. Units named: V. See [panel_shape_faces](panel_shape_faces.md).
+Class. Units named: m, V. See [panel_shape_faces](panel_shape_faces.md).
 
 ## `sipi.debye_capacitive_startup`
 
@@ -735,7 +735,7 @@ DebyeCapacitiveLadderResponse(input_json: str, time: numpy.ndarray, source_volta
 
 Separate line polarization and external load storage/current.
 
-Class. See [startup_waves](startup_waves.md).
+Class. Units named: s, V, A, J, W, dimensionless. See [startup_waves](startup_waves.md).
 
 ### `psd_coupled_debye_capacitive_ladder_response`
 
@@ -757,7 +757,7 @@ DebyeCapacitiveLadderDocument(time, source_voltages, *, R, L, G, C_inf, delta_C,
 
 Preserve declared poles and PWL samples; validate without propagation.
 
-Class. See [debye_capacitive_startup_document](debye_capacitive_startup_document.md).
+Class. Units named: s, V, ohm, H, H/m, S, S/m, F, F/m, Hz, m. See [debye_capacitive_startup_document](debye_capacitive_startup_document.md).
 
 ## `sipi.debye_reactive_startup`
 
@@ -769,7 +769,7 @@ DebyeReactiveLadderResponse(input_json: str, time: numpy.ndarray, source_voltage
 
 Separate internal polarization, external capacitor and series RL branch.
 
-Class. See [startup_waves](startup_waves.md).
+Class. Units named: s, V, A, J, W, dimensionless. See [startup_waves](startup_waves.md).
 
 ### `psd_coupled_debye_reactive_ladder_response`
 
@@ -791,7 +791,7 @@ DebyeReactiveLadderDocument(time, source_voltages, *, R, L, G, C_inf, delta_C, r
 
 Preserve declared poles and PWL samples; validate without propagation.
 
-Class. See [debye_reactive_startup_document](debye_reactive_startup_document.md).
+Class. Units named: s, V, ohm, H, H/m, S, S/m, F, F/m, Hz, m. See [debye_reactive_startup_document](debye_reactive_startup_document.md).
 
 ## `sipi.debye_startup`
 
@@ -813,7 +813,7 @@ DebyeRLGCLadderResponse(input_json: str, time: numpy.ndarray, source_voltages: n
 
 Separate instantaneous and polarization energies; currents enter the line.
 
-Class. See [startup_waves](startup_waves.md).
+Class. Units named: s, V, A, J, W, dimensionless. See [startup_waves](startup_waves.md).
 
 ## `sipi.debye_startup_document`
 
@@ -825,7 +825,7 @@ DebyeRLGCLadderDocument(time, source_voltages, *, R, L, G, C_inf, delta_C, relax
 
 Preserve declared poles and PWL samples; validate without propagation.
 
-Class. See [debye_startup_document](debye_startup_document.md).
+Class. Units named: s, V, ohm, H, H/m, S, S/m, F, F/m, Hz, m. See [debye_startup_document](debye_startup_document.md).
 
 ## `sipi.design`
 
@@ -835,9 +835,9 @@ Class. See [debye_startup_document](debye_startup_document.md).
 DesignEvaluation(parameter: 'float', impedance: 'float', stage: 'str') -> None
 ```
 
-*No docstring.*
+One solve of an impedance search: parameter in the units of the caller's factory, impedance in ohms and stage 'search' or 'refinement'.
 
-Class.
+Class. Units named: ohms.
 
 ### `GoalMeshSizeLimitError`
 
@@ -889,7 +889,7 @@ ImpedanceDesignDocument(template, parameters, *, variable, bounds, target, quant
 
 Saved goal, positive search interval and nominally resolved mesh settings.
 
-Class. See [design](design.md).
+Class. Units named: ohm, dimensionless, m, Hz. See [design](design.md).
 
 ## `sipi.document`
 
@@ -923,7 +923,7 @@ Class. See [fem_shape_adaptive_document](fem_shape_adaptive_document.md).
 FEMShapeAdaptiveResolution(tolerances: collections.abc.Mapping, evaluations: tuple, comparisons: tuple, mesh_levels: int, expected_outer_evaluations: int, stop_reason: str, failure: sipi.line_resolution.ResolutionFailure | None = None) -> None
 ```
 
-*No docstring.*
+Bounded adaptive mesh refinement history of a FEM-shape line; finite agreement, not an absolute error estimate.
 
 Class.
 
@@ -977,7 +977,7 @@ FEMShapeSample(extension: int, group: int, level: int, sign: int, displacement_m
 
 One vacuum matrix at a fixed-connectivity geometry perturbation.
 
-Class.
+Class. Units named: m, F, F/m, dimensionless.
 
 ## `sipi.fem_shape_goal`
 
@@ -987,9 +987,9 @@ Class.
 FEMShapeLineQuantityDesign(parameter: float, target: float, tolerance: float, quantity: str, value: float, refined_value: float, history: tuple[sipi.line_goal.LineQuantityEvaluation, ...], result: sipi.line_model.TransmissionLineResult, refined_result: sipi.line_model.TransmissionLineResult) -> None
 ```
 
-*No docstring.*
+A FEM-shape line quantity goal met on the requested and on the refined mesh.
 
-Class. See [fem_shape_goal](fem_shape_goal.md).
+Class. Units named: ohms. See [fem_shape_goal](fem_shape_goal.md).
 
 ### `FEMShapeLineQuantityGoalError`
 
@@ -1043,7 +1043,7 @@ FEMShapeTransmissionLineDocument(cross_section, frequency, *, materials, conduct
 
 Strict opt-in saved line, sharing one mesh for vacuum and dielectric.
 
-Class. See [fem_shape_line](fem_shape_line.md).
+Class. Units named: Hz, m, ohm. See [fem_shape_line](fem_shape_line.md).
 
 ### `FEMShapeTransmissionLineResult`
 
@@ -1051,9 +1051,9 @@ Class. See [fem_shape_line](fem_shape_line.md).
 FEMShapeTransmissionLineResult(dielectric: 'DielectricSweep', conductor: 'ConductorLoss | BoundaryConductorLoss | FaceConductorLoss | None', network: 'LineNetwork', input_json: 'str', mesh_settings: 'Mapping', current_factors: sipi.fem_shape_conductor.FEMShapeCurrentFactors, mesh_json: str) -> None
 ```
 
-*No docstring.*
+A FEM-shape transmission line solved on one shared mesh, with its current-solver record.
 
-Class.
+Class. Units named: SI, ohm, H/m, S/m, F/m, Hz.
 
 ## `sipi.fem_shape_loss`
 
@@ -1065,7 +1065,7 @@ fem_shape_conductor_loss_by_boundary(section, frequency, *, conductors, referenc
 
 Apply one surface metal per signal and one common reference metal.
 
-Function. See [fem_shape_loss](fem_shape_loss.md).
+Function. Units named: Hz, m, dimensionless, ohm, H, H/m. See [fem_shape_loss](fem_shape_loss.md).
 
 ## `sipi.fem_shape_resolution`
 
@@ -1085,7 +1085,7 @@ Function. Units named: SI. See [fem_shape_resolution](fem_shape_resolution.md).
 FEMShapeResolutionAssessment(tolerances: collections.abc.Mapping, evaluations: tuple, comparisons: tuple, expected_evaluations: int, failure: sipi.line_resolution.ResolutionFailure | None = None) -> None
 ```
 
-*No docstring.*
+Finite mesh and outer-domain agreement of a FEM-shape line for the selected quantities only; not an absolute error estimate.
 
 Class.
 
@@ -1095,7 +1095,7 @@ Class.
 FEMShapeResolutionFailure(stage: str, input_json: str, kind: str, message: str, details_json: str | None = None) -> None
 ```
 
-*No docstring.*
+The failed step of a FEM-shape resolution assessment: stage, the exact input, the error kind and message, and details_json with the FEM-shape solver's own failure record when it gave one.
 
 Class.
 
@@ -1119,9 +1119,9 @@ Class. See [fem_shape_resolution_document](fem_shape_resolution_document.md).
 FEMShapeLineQuantityStudy(input_json: str, quantity: str, variable_names: tuple[str, ...], rows: tuple[sipi.line_study.LineQuantityStudyRow, ...], summary: object | None) -> None
 ```
 
-*No docstring.*
+All rows of a FEM-shape line quantity study and their descriptive statistics.
 
-Class.
+Class. Units named: ohms.
 
 ### `FEMShapeLineQuantityStudyDocument`
 
@@ -1139,9 +1139,9 @@ Class. Units named: ohm. See [fem_shape_study](fem_shape_study.md).
 FEMShapeLineQuantityStudyRow(index: int, sample_values: tuple[float, ...], parameters_json: str | None, material_evaluation_json: str | None, input_json: str | None, value: float | None, phase: str, error_type: str | None, error: str | None, result: object | None = None, cause_details_json: str | None = None) -> None
 ```
 
-*No docstring.*
+One sample of a FEM-shape line quantity study, kept whether or not it solved.
 
-Class.
+Class. Units named: dimensionless, ohms.
 
 ## `sipi.grid_plate`
 
@@ -1195,7 +1195,7 @@ GridPlateCapacitanceDocument(*, pitch, width, height, backside_depth, eps_r, cel
 
 Preserve bounded geometry and one static field evaluation.
 
-Class. See [grid_plate_document](grid_plate_document.md).
+Class. Units named: m, dimensionless. See [grid_plate_document](grid_plate_document.md).
 
 ## `sipi.hybrid_parameters`
 
@@ -1229,7 +1229,7 @@ layered_surface_impedance(frequency, *, conductivity, relative_permeability=1.0,
 
 Planar MQS surface impedance of 0..32 finite layers on a bulk half-space.
 
-Function. See [layered_metal](layered_metal.md).
+Function. Units named: Hz, S, S/m, dimensionless, m, ohm. See [layered_metal](layered_metal.md).
 
 ### `LayeredSurfaceImpedance`
 
@@ -1271,7 +1271,7 @@ ShuntLossInference(propagation: sipi.propagation.LinePropagation, alpha_input: n
 
 Sampled candidate, including constrained mismatches below G=0 loss.
 
-Class.
+Class. Units named: Hz, ohm, H, H/m, F, F/m, S, S/m, dimensionless.
 
 ## `sipi.lumped`
 
@@ -1293,7 +1293,7 @@ LumpedNetworkDocument(frequency, *, resistance=0.0, inductance=0.0, capacitance=
 
 Strict sipi.lumped-network/1 snapshot; no I/O, expressions or meshing.
 
-Class. See [lumped_network](lumped_network.md).
+Class. Units named: Hz, ohm, H, F. See [lumped_network](lumped_network.md).
 
 ## `sipi.mixed_startup`
 
@@ -1305,7 +1305,7 @@ coupled_mixed_source_ladder_response(time, sources, *, R, L, G, C, length, cells
 
 Propagate two explicitly typed voltage/current sources into a passive line.
 
-Function. See [mixed_startup](mixed_startup.md).
+Function. Units named: s, ohm, H, H/m, S, S/m, F, F/m, m, V. See [mixed_startup](mixed_startup.md).
 
 ### `MixedSourceRLGCLadderResponse`
 
@@ -1315,7 +1315,7 @@ MixedSourceRLGCLadderResponse(input_json: str, time: numpy.ndarray, source_value
 
 Per-source typed inputs and separate series/shunt source losses.
 
-Class. See [startup_waves](startup_waves.md).
+Class. Units named: s, V, A, J, W, dimensionless. See [startup_waves](startup_waves.md).
 
 ## `sipi.mixed_startup_document`
 
@@ -1327,7 +1327,7 @@ MixedSourceRLGCLadderDocument(time, sources, *, R, L, G, C, length, cells, load_
 
 Explicit cells and uniform PWL samples, validated without propagation.
 
-Class. See [mixed_startup_document](mixed_startup_document.md).
+Class. Units named: s, ohm, H, H/m, S, S/m, F, F/m, m, V. See [mixed_startup_document](mixed_startup_document.md).
 
 ## `sipi.mixed_termination`
 
@@ -1339,7 +1339,7 @@ MixedTerminatedNetwork(network: 'LineNetwork', kinds: 'tuple[str, ...]', source_
 
 Port-basis peak phasors; each terminal has its own explicit source kind.
 
-Class. Units named: F, dimensionless, V, A, sqrt(W). See [mixed_circuit](mixed_circuit.md).
+Class. Units named: F, dimensionless, V, A, sqrt(W), W. See [mixed_circuit](mixed_circuit.md).
 
 ### `terminate_mixed_network`
 
@@ -1371,7 +1371,7 @@ ModeTrackingError(message, *, index, frequency)
 
 An unresolved modal basis or continuation, with the failing frequency.
 
-Class. See [modes](modes.md).
+Class. Units named: Hz. See [modes](modes.md).
 
 ### `rlgc_modes`
 
@@ -1381,7 +1381,7 @@ rlgc_modes(frequency, *, R, L, G, C, names=None)
 
 Track distinct modes across supplied positive increasing frequencies.
 
-Function. See [modes](modes.md).
+Function. Units named: Hz, ohm, H, H/m, S, S/m, F, F/m. See [modes](modes.md).
 
 ## `sipi.multiconductor_boundary_startup`
 
@@ -1393,7 +1393,7 @@ MixedBoundaryMulticonductorRLGCLadderResponse(input_json: str, time: numpy.ndarr
 
 Copied/read-only states, with near signals followed by far signals.
 
-Class. See [multiconductor_boundary_startup_waves](multiconductor_boundary_startup_waves.md).
+Class. Units named: s, V, A, J, W, dimensionless. See [multiconductor_boundary_startup_waves](multiconductor_boundary_startup_waves.md).
 
 ### `multiconductor_boundary_ladder_response`
 
@@ -1403,7 +1403,7 @@ multiconductor_boundary_ladder_response(time, source_voltages, *, signals, R, L,
 
 Propagate a separate constant three/four-signal circuit with mixed ends.
 
-Function. See [multiconductor_boundary_startup](multiconductor_boundary_startup.md).
+Function. Units named: s, V, ohm, H, H/m, S, S/m, F, F/m, m. See [multiconductor_boundary_startup](multiconductor_boundary_startup.md).
 
 ## `sipi.multiconductor_boundary_startup_document`
 
@@ -1415,7 +1415,7 @@ MixedBoundaryMulticonductorRLGCLadderDocument(time, source_voltages, *, signals,
 
 Explicit cells and uniform PWL samples, validated without propagation.
 
-Class. See [multiconductor_boundary_startup_document](multiconductor_boundary_startup_document.md).
+Class. Units named: s, V, ohm, H, H/m, S, S/m, F, F/m, m. See [multiconductor_boundary_startup_document](multiconductor_boundary_startup_document.md).
 
 ## `sipi.multiconductor_debye_capacitive_startup`
 
@@ -1427,7 +1427,7 @@ MulticonductorDebyeCapacitiveLadderResponse(input_json: str, time: numpy.ndarray
 
 Separate line polarization and external load storage/current.
 
-Class. See [multiconductor_debye_capacitive_startup_waves](multiconductor_debye_capacitive_startup_waves.md).
+Class. Units named: s, V, A, J, W, dimensionless. See [multiconductor_debye_capacitive_startup_waves](multiconductor_debye_capacitive_startup_waves.md).
 
 ### `psd_multiconductor_debye_capacitive_ladder_response`
 
@@ -1461,7 +1461,7 @@ MixedSourceMulticonductorDebyeReactiveLadderResponse(input_json: str, time: nump
 
 Typed source values and separate voltage-series/current-shunt losses.
 
-Class. See [multiconductor_debye_mixed_startup_waves](multiconductor_debye_mixed_startup_waves.md).
+Class. Units named: s, V, A, J, W, dimensionless. See [multiconductor_debye_mixed_startup_waves](multiconductor_debye_mixed_startup_waves.md).
 
 ### `psd_multiconductor_debye_mixed_reactive_ladder_response`
 
@@ -1471,7 +1471,7 @@ psd_multiconductor_debye_mixed_reactive_ladder_response(time, sources, *, signal
 
 Propagate explicitly typed finite-series voltage and shunted current sources.
 
-Function. See [multiconductor_debye_mixed_startup](multiconductor_debye_mixed_startup.md).
+Function. Units named: s, ohm, H, H/m, S, S/m, F, F/m, Hz, m, V. See [multiconductor_debye_mixed_startup](multiconductor_debye_mixed_startup.md).
 
 ## `sipi.multiconductor_debye_mixed_startup_document`
 
@@ -1529,7 +1529,7 @@ MulticonductorDebyeReactiveLadderResponse(input_json: str, time: numpy.ndarray, 
 
 Separate internal polarization, external capacitor and series RL branch.
 
-Class. See [multiconductor_debye_reactive_startup_waves](multiconductor_debye_reactive_startup_waves.md).
+Class. Units named: s, V, A, J, W, dimensionless. See [multiconductor_debye_reactive_startup_waves](multiconductor_debye_reactive_startup_waves.md).
 
 ### `psd_multiconductor_debye_reactive_ladder_response`
 
@@ -1573,7 +1573,7 @@ MulticonductorDebyeRLGCLadderResponse(input_json: str, time: numpy.ndarray, sour
 
 Six/eight terminals; polarization arrays (time,node,pole,conductor).
 
-Class. See [multiconductor_debye_startup_waves](multiconductor_debye_startup_waves.md).
+Class. Units named: s, V, A, J, W, dimensionless. See [multiconductor_debye_startup_waves](multiconductor_debye_startup_waves.md).
 
 ## `sipi.multiconductor_debye_startup_document`
 
@@ -1585,7 +1585,7 @@ MulticonductorDebyeRLGCLadderDocument(time, source_voltages, *, signals, R, L, G
 
 Preserve declared poles and PWL samples; validate without propagation.
 
-Class. See [multiconductor_debye_startup_document](multiconductor_debye_startup_document.md).
+Class. Units named: s, V, ohm, H, H/m, S, S/m, F, F/m, Hz, m. See [multiconductor_debye_startup_document](multiconductor_debye_startup_document.md).
 
 ## `sipi.multiconductor_startup`
 
@@ -1607,7 +1607,7 @@ MulticonductorRLGCLadderResponse(input_json: str, time: numpy.ndarray, source_vo
 
 Copied/read-only states, with near signals followed by far signals.
 
-Class. See [startup_waves](startup_waves.md).
+Class. Units named: s, V, A, J, W, dimensionless. See [startup_waves](startup_waves.md).
 
 ## `sipi.multiconductor_startup_document`
 
@@ -1619,7 +1619,7 @@ MulticonductorRLGCLadderDocument(time, source_voltages, *, signals, R, L, G, C, 
 
 Explicit cells and uniform PWL samples, validated without propagation.
 
-Class. See [multiconductor_startup_document](multiconductor_startup_document.md).
+Class. Units named: s, V, ohm, H, H/m, S, S/m, F, F/m, m. See [multiconductor_startup_document](multiconductor_startup_document.md).
 
 ## `sipi.network`
 
@@ -1631,7 +1631,7 @@ LineNetwork(frequency: 'np.ndarray', s: 'np.ndarray', z_ref: 'np.ndarray', port_
 
 Frequency samples and power-normalized S, with positive real port Z.
 
-Class. See [connection](connection.md).
+Class. Units named: Hz, ohm, dimensionless. See [connection](connection.md).
 
 ### `quasistatic_network`
 
@@ -1641,7 +1641,7 @@ quasistatic_network(parameters, frequency, *, length, R, z_ref=50.0)
 
 Use extracted C/L and G(f)=2*pi*f*C_loss with explicit conductor R.
 
-Function. See [network](network.md).
+Function. Units named: Hz, m, ohm, F, F/m, H/m. See [network](network.md).
 
 ### `rlgc_network`
 
@@ -1695,7 +1695,7 @@ NortonReactiveRLGCLadderResponse(input_json: str, time: numpy.ndarray, source_cu
 
 Current-source drives and shunt losses, separate from voltage-source data.
 
-Class. See [startup_waves](startup_waves.md).
+Class. Units named: s, V, A, J, W, dimensionless. See [startup_waves](startup_waves.md).
 
 ## `sipi.norton_startup_document`
 
@@ -1707,7 +1707,7 @@ NortonReactiveRLGCLadderDocument(time, source_currents, *, R, L, G, C, length, c
 
 Explicit cells and uniform PWL samples, validated without propagation.
 
-Class. See [norton_startup_document](norton_startup_document.md).
+Class. Units named: s, A, ohm, H, H/m, S, S/m, F, F/m, m. See [norton_startup_document](norton_startup_document.md).
 
 ## `sipi.norton_termination`
 
@@ -1719,7 +1719,7 @@ NortonTerminatedNetwork(network: 'LineNetwork', source_currents: 'np.ndarray', t
 
 Read-only peak-phasor solution of I + Y V = Is at every network port.
 
-Class. See [norton_termination](norton_termination.md).
+Class. Units named: A, S. See [norton_termination](norton_termination.md).
 
 ### `terminate_norton_network`
 
@@ -1739,9 +1739,9 @@ Function. Units named: A, S. See [norton_termination](norton_termination.md).
 PairImpedanceDesign(parameters: tuple[float, float], targets: tuple[float, float], tolerances: tuple[float, float], impedances: tuple[float, float], refined_impedances: tuple[float, float], input_json: str, refined_input_json: str, history: tuple[sipi.pair_design.PairImpedanceEvaluation, ...], material_evaluation_json: str | None = None) -> None
 ```
 
-*No docstring.*
+A two-parameter pair design whose (z_diff, z_common) meet both targets on the requested and on the refined mesh.
 
-Class. See [pair_design](pair_design.md).
+Class. Units named: ohms. See [pair_design](pair_design.md).
 
 ### `PairImpedanceEvaluation`
 
@@ -1749,9 +1749,9 @@ Class. See [pair_design](pair_design.md).
 PairImpedanceEvaluation(parameters: tuple[float, float], impedances: tuple[float, float], stage: str, input_json: str, material_evaluation_json: str | None = None) -> None
 ```
 
-*No docstring.*
+One solve of a two-parameter pair search.
 
-Class. See [pair_material_design](pair_material_design.md).
+Class. Units named: ohms. See [pair_material_design](pair_material_design.md).
 
 ### `PairImpedanceGoalError`
 
@@ -1837,7 +1837,7 @@ impedance_network(frequency, impedance, *, z_ref, names=None)
 
 Convert explicit complex Z[ohm] samples to a single-ended LineNetwork.
 
-Function. Units named: ohm, Hz. See [parameter_network](parameter_network.md).
+Function. Units named: ohm, Hz, A. See [parameter_network](parameter_network.md).
 
 ## `sipi.partitioned_capacitance`
 
@@ -1891,7 +1891,7 @@ PeriodicResponse(time: 'np.ndarray', period: 'float', dt: 'float', incident: 'np
 
 One period of real power waves [sqrt(W)], voltage [V] and current [A].
 
-Class. Units named: sqrt(W), V, A, ohm. See [periodic_mixed](periodic_mixed.md).
+Class. Units named: sqrt(W), W, V, A, ohm. See [periodic_mixed](periodic_mixed.md).
 
 ## `sipi.periodic_mixed`
 
@@ -1913,7 +1913,7 @@ PeriodicMixedResponse(source_voltages: 'np.ndarray', source_currents: 'np.ndarra
 
 Read-only real source and load arrays [N,P], zero in unused-kind columns.
 
-Class. See [periodic_mixed](periodic_mixed.md).
+Class. Units named: V, A. See [periodic_mixed](periodic_mixed.md).
 
 ## `sipi.periodic_norton`
 
@@ -1969,7 +1969,7 @@ circle(center, radius: 'float', n: 'int' = 32) -> 'Circle'
 
 A circular pad or hole (meshine keeps refined nodes on the true circle).
 
-Function. See [overview](overview.md).
+Function. Units named: m. See [overview](overview.md).
 
 ### `edge`
 
@@ -1989,7 +1989,7 @@ IRDropResult(mesh: 'Mesh', potential: 'np.ndarray', current_density: 'np.ndarray
 
 Solution of a PowerPlane.
 
-Class. Units named: metres.
+Class. Units named: metres, V, W, A.
 
 ### `PowerPlane`
 
@@ -1999,7 +1999,7 @@ PowerPlane(outline, thickness: 'float', *, conductivity: 'float' = 58000000.0, h
 
 A copper plane with an outline, holes and terminals (see module docstring).
 
-Class. Units named: S/m. See [overview](overview.md).
+Class. Units named: m, S/m. See [overview](overview.md).
 
 ### `rectangle_outline`
 
@@ -2019,7 +2019,7 @@ Sink(name: 'str', shape: 'object', current: 'float') -> None
 
 A terminal drawing ``current`` (A) out of the plane, spread uniformly over its edge.
 
-Class. See [overview](overview.md).
+Class. Units named: A. See [overview](overview.md).
 
 ### `Source`
 
@@ -2029,7 +2029,7 @@ Source(name: 'str', shape: 'object', voltage: 'float') -> None
 
 A terminal held at ``voltage`` (V): a VRM output or a fixed rail feed.
 
-Class. See [norton_startup](norton_startup.md).
+Class. Units named: V. See [norton_startup](norton_startup.md).
 
 ## `sipi.polygons`
 
@@ -2041,7 +2041,7 @@ DielectricRegion(name: str, vertices: tuple, eps_r: float = 1.0, tan_delta: floa
 
 Local dielectric overriding the underlying layers, with metal taking priority.
 
-Class. See [polygon_sections](polygon_sections.md).
+Class. Units named: m, dimensionless. See [polygon_sections](polygon_sections.md).
 
 ### `PolygonTrace`
 
@@ -2073,7 +2073,7 @@ rlgc_propagation(frequency, *, R, L, G, C)
 
 Single or exchange-symmetric paired line propagation from passive RLGC.
 
-Function. See [propagation](propagation.md).
+Function. Units named: Hz, ohm, H, H/m, S, S/m, F, F/m, rad. See [propagation](propagation.md).
 
 ## `sipi.psd_debye_startup`
 
@@ -2095,7 +2095,7 @@ PSDCoupledDebyeRLGCLadderResponse(input_json: str, time: numpy.ndarray, source_v
 
 Four-terminal response with canonical auxiliary voltages for PSD strengths.
 
-Class. See [startup_waves](startup_waves.md).
+Class. Units named: s, V, A, J, W, dimensionless. See [startup_waves](startup_waves.md).
 
 ## `sipi.psd_debye_startup_document`
 
@@ -2107,7 +2107,7 @@ PSDCoupledDebyeRLGCLadderDocument(time, source_voltages, *, R, L, G, C_inf, delt
 
 Preserve declared poles and PWL samples; validate without propagation.
 
-Class. See [psd_debye_startup_document](psd_debye_startup_document.md).
+Class. Units named: s, V, ohm, H, H/m, S, S/m, F, F/m, Hz, m. See [psd_debye_startup_document](psd_debye_startup_document.md).
 
 ## `sipi.psd_multiconductor_debye_startup`
 
@@ -2129,7 +2129,7 @@ PSDMulticonductorDebyeRLGCLadderResponse(input_json: str, time: numpy.ndarray, s
 
 Six/eight terminals; polarization arrays (time,node,pole,conductor).
 
-Class. See [psd_multiconductor_debye_startup_waves](psd_multiconductor_debye_startup_waves.md).
+Class. Units named: s, V, A, J, W, dimensionless. See [psd_multiconductor_debye_startup_waves](psd_multiconductor_debye_startup_waves.md).
 
 ## `sipi.psd_multiconductor_debye_startup_document`
 
@@ -2141,7 +2141,7 @@ PSDMulticonductorDebyeRLGCLadderDocument(time, source_voltages, *, signals, R, L
 
 Preserve declared poles and PWL samples; validate without propagation.
 
-Class. See [psd_multiconductor_debye_startup_document](psd_multiconductor_debye_startup_document.md).
+Class. Units named: s, V, ohm, H, H/m, S, S/m, F, F/m, Hz, m. See [psd_multiconductor_debye_startup_document](psd_multiconductor_debye_startup_document.md).
 
 ## `sipi.quasistatic`
 
@@ -2163,7 +2163,7 @@ line_parameters(mesh: 'Mesh', eps_r, signals: 'dict', ground, tan_delta=0.0) -> 
 
 Solve C, C0, L and C_loss on one mesh.
 
-Function. See [tensor_electrostatics](tensor_electrostatics.md).
+Function. Units named: dimensionless, F, F/m, H, H/m. See [tensor_electrostatics](tensor_electrostatics.md).
 
 ### `LineParameters`
 
@@ -2195,7 +2195,7 @@ RLGCLadderResponse(input_json: str, time: numpy.ndarray, source_voltages: numpy.
 
 Finite circuit states and port/energy diagnostics, copied and read-only.
 
-Class. See [startup_waves](startup_waves.md).
+Class. Units named: s, V, A, J, W, dimensionless. See [startup_waves](startup_waves.md).
 
 ## `sipi.rlgc_startup_document`
 
@@ -2207,7 +2207,7 @@ RLGCLadderDocument(time, source_voltages, *, R, L, G, C, length, cells, source_r
 
 Explicit cells and uniform PWL samples, validated without propagation.
 
-Class. See [rlgc_startup_document](rlgc_startup_document.md).
+Class. Units named: s, V, ohm, H, H/m, S, S/m, F, F/m, m. See [rlgc_startup_document](rlgc_startup_document.md).
 
 ## `sipi.sampled_design`
 
@@ -2217,9 +2217,9 @@ Class. See [rlgc_startup_document](rlgc_startup_document.md).
 SampledImpedanceDesign(parameters: tuple[float, float], quantity: str, frequencies: tuple[float, ...], targets: tuple[float, ...], tolerances: tuple[float, ...], impedances: tuple[float, ...], refined_impedances: tuple[float, ...], input_json: str, refined_input_json: str, material_sweep_json: str, history: tuple[sipi.sampled_design.SampledImpedanceEvaluation, ...]) -> None
 ```
 
-*No docstring.*
+A design whose selected impedance meets its target at every frequency sample on the requested and on the refined mesh.
 
-Class. See [sampled_design](sampled_design.md).
+Class. Units named: Hz, ohms. See [sampled_design](sampled_design.md).
 
 ### `SampledImpedanceEvaluation`
 
@@ -2227,9 +2227,9 @@ Class. See [sampled_design](sampled_design.md).
 SampledImpedanceEvaluation(parameters: tuple[float, float], impedances: tuple[float, ...], stage: str, input_json: str, material_sweep_json: str, quantity: str) -> None
 ```
 
-*No docstring.*
+One solve of a sampled-frequency impedance search.
 
-Class. See [sampled_design](sampled_design.md).
+Class. Units named: ohms. See [sampled_design](sampled_design.md).
 
 ### `SampledImpedanceGoalError`
 
@@ -2261,7 +2261,7 @@ SampledImpedanceDesignDocument(template, parameters, *, variables, bounds, frequ
 
 Saved finite-frequency goals with named geometry/material variables.
 
-Class. See [sampled_design_document](sampled_design_document.md).
+Class. Units named: Hz, ohm, dimensionless, m. See [sampled_design_document](sampled_design_document.md).
 
 ## `sipi.shape_face_conductor`
 
@@ -2273,7 +2273,7 @@ panel_shape_conductor_loss_by_face(section, frequency, *, conductors, reference,
 
 Weight explicit straight-face shape energies by independent surface laws.
 
-Function. See [shape_face_conductor](shape_face_conductor.md).
+Function. Units named: Hz, m, dimensionless, ohm, H, H/m. See [shape_face_conductor](shape_face_conductor.md).
 
 ### `ShapeFaceConductorLoss`
 
@@ -2283,7 +2283,7 @@ ShapeFaceConductorLoss(frequency: numpy.ndarray, R: numpy.ndarray, L_internal: n
 
 Local face-weighted loss, retaining full shape and whole-current evidence.
 
-Class. See [shape_face_conductor](shape_face_conductor.md).
+Class. Units named: Hz, ohm, H, H/m, m, dimensionless. See [shape_face_conductor](shape_face_conductor.md).
 
 ## `sipi.shape_face_panel_line`
 
@@ -2315,7 +2315,7 @@ ShapeFacePanelTransmissionLineResult(dielectric: 'DielectricSweep', conductor: '
 
 Matched RLGC and retained face/whole current records on the same basis.
 
-Class.
+Class. Units named: ohm, H/m, S/m, F/m, Hz.
 
 ## `sipi.shape_reference_conductor`
 
@@ -2327,7 +2327,7 @@ panel_shape_conductor_loss_with_reference_metals(section, frequency, *, conducto
 
 Weight each whole boundary's shape-current energy by its own surface law.
 
-Function. See [shape_reference_conductor](shape_reference_conductor.md).
+Function. Units named: Hz, m, dimensionless, ohm, H, H/m. See [shape_reference_conductor](shape_reference_conductor.md).
 
 ### `ShapeReferenceConductorLoss`
 
@@ -2337,7 +2337,7 @@ ShapeReferenceConductorLoss(frequency: numpy.ndarray, R: numpy.ndarray, L_intern
 
 Whole signal boundaries, bottom plane, then named grounded traces.
 
-Class. See [shape_reference_conductor](shape_reference_conductor.md).
+Class. Units named: Hz, ohm, H, H/m, m, dimensionless. See [shape_reference_conductor](shape_reference_conductor.md).
 
 ## `sipi.shape_reference_panel_line`
 
@@ -2383,7 +2383,7 @@ LosslessLineResponse(time: numpy.ndarray, source_times: numpy.ndarray, source_vo
 
 Copied read-only source/load samples; both port currents enter the line.
 
-Class. See [startup_waves](startup_waves.md).
+Class. Units named: s, V, ohm, A. See [startup_waves](startup_waves.md).
 
 ## `sipi.startup_document`
 
@@ -2395,7 +2395,7 @@ LosslessStartupDocument(time, *, source_times, source_voltages, z0_ohm, delay_s,
 
 Saved time/PWL/resistive inputs, without waveform work during parsing.
 
-Class. See [startup_document](startup_document.md).
+Class. Units named: s, V, ohm. See [startup_document](startup_document.md).
 
 ## `sipi.startup_waves`
 
@@ -2407,7 +2407,7 @@ startup_port_waves(response, *, z_ref)
 
 Decompose qualified scalar through four-signal startup V/I at explicit real Zref.
 
-Function. Units named: ohms, sqrt(W). See [startup_waves](startup_waves.md).
+Function. Units named: ohms, sqrt(W), W. See [startup_waves](startup_waves.md).
 
 ### `StartupPortWaves`
 
@@ -2417,7 +2417,7 @@ StartupPortWaves(time: numpy.ndarray, voltage: numpy.ndarray, current: numpy.nda
 
 Copied read-only real power waves [sqrt(W)], with currents into the line.
 
-Class. Units named: sqrt(W). See [startup_waves](startup_waves.md).
+Class. Units named: sqrt(W), W. See [startup_waves](startup_waves.md).
 
 ## `sipi.startup_waves_document`
 
@@ -2429,7 +2429,7 @@ StartupPortWavesDocument(startup, *, z_ref, version=1)
 
 Preserve a supported startup document and one real reference per port.
 
-Class. See [startup_waves_document](startup_waves_document.md).
+Class. Units named: ohm. See [startup_waves_document](startup_waves_document.md).
 
 ## `sipi.strip_grid`
 
@@ -2483,7 +2483,7 @@ StripGridCapacitanceDocument(*, pitch, grid_width, trace_width, height, top_clea
 
 Preserve fourteen explicit geometry/material/count inputs and one solve.
 
-Class. See [strip_grid_document](strip_grid_document.md).
+Class. Units named: m, dimensionless. See [strip_grid_document](strip_grid_document.md).
 
 ## `sipi.templates`
 
@@ -2495,7 +2495,7 @@ asymmetric_coupled_coated_grounded_coplanar(*, left_width, right_width, gap, gro
 
 Unequal surface pair and finite grounds under a full-width planar film.
 
-Function. See [asymmetric_coated_coplanar](asymmetric_coated_coplanar.md).
+Function. Units named: metres, dimensionless. See [asymmetric_coated_coplanar](asymmetric_coated_coplanar.md).
 
 ### `asymmetric_coupled_coated_microstrip`
 
@@ -2505,7 +2505,7 @@ asymmetric_coupled_coated_microstrip(*, left_width, right_width, gap, substrate_
 
 Independent signal dimensions under a flat coating over a backing plane.
 
-Function. See [asymmetric_coated_microstrip](asymmetric_coated_microstrip.md).
+Function. Units named: metres, dimensionless. See [asymmetric_coated_microstrip](asymmetric_coated_microstrip.md).
 
 ### `asymmetric_coupled_coated_unbacked_coplanar`
 
@@ -2515,7 +2515,7 @@ asymmetric_coupled_coated_unbacked_coplanar(*, left_width, right_width, gap, gro
 
 Unequal coated surface pair and finite grounds without a backing plane.
 
-Function. See [asymmetric_coated_unbacked_coplanar](asymmetric_coated_unbacked_coplanar.md).
+Function. Units named: metres, dimensionless. See [asymmetric_coated_unbacked_coplanar](asymmetric_coated_unbacked_coplanar.md).
 
 ### `asymmetric_coupled_conformal_coated_grounded_coplanar`
 
@@ -2525,7 +2525,7 @@ asymmetric_coupled_conformal_coated_grounded_coplanar(*, left_width, right_width
 
 Unequal signals between finite grounds under a normal-thickness film.
 
-Function. See [asymmetric_conformal_coplanar](asymmetric_conformal_coplanar.md).
+Function. Units named: metres, dimensionless. See [asymmetric_conformal_coplanar](asymmetric_conformal_coplanar.md).
 
 ### `asymmetric_coupled_conformal_coated_microstrip`
 
@@ -2535,7 +2535,7 @@ asymmetric_coupled_conformal_coated_microstrip(*, left_width, right_width, gap, 
 
 Unequal surface signals with a normal-thickness mitered dielectric film.
 
-Function. See [asymmetric_conformal_microstrip](asymmetric_conformal_microstrip.md).
+Function. Units named: metres, dimensionless. See [asymmetric_conformal_microstrip](asymmetric_conformal_microstrip.md).
 
 ### `asymmetric_coupled_conformal_coated_unbacked_coplanar`
 
@@ -2545,7 +2545,7 @@ asymmetric_coupled_conformal_coated_unbacked_coplanar(*, left_width, right_width
 
 Unequal coated signals and finite grounds without a backing plane.
 
-Function. See [asymmetric_conformal_unbacked](asymmetric_conformal_unbacked.md).
+Function. Units named: metres, dimensionless. See [asymmetric_conformal_unbacked](asymmetric_conformal_unbacked.md).
 
 ### `asymmetric_coupled_coplanar_stripline`
 
@@ -2555,7 +2555,7 @@ asymmetric_coupled_coplanar_stripline(*, left_width, right_width, gap, ground_ga
 
 Unequal buried pair and finite side grounds with a shared bottom height.
 
-Function. See [asymmetric_coplanar_stripline](asymmetric_coplanar_stripline.md).
+Function. Units named: metres, dimensionless. See [asymmetric_coplanar_stripline](asymmetric_coplanar_stripline.md).
 
 ### `asymmetric_coupled_grounded_coplanar`
 
@@ -2565,7 +2565,7 @@ asymmetric_coupled_grounded_coplanar(*, left_width, right_width, gap, ground_gap
 
 Unequal surface pair between finite grounds and above a backing plane.
 
-Function. See [asymmetric_coplanar](asymmetric_coplanar.md).
+Function. Units named: metres, dimensionless. See [asymmetric_coplanar](asymmetric_coplanar.md).
 
 ### `asymmetric_coupled_layered_coated_grounded_coplanar`
 
@@ -2575,7 +2575,7 @@ asymmetric_coupled_layered_coated_grounded_coplanar(*, coating_height, coating_e
 
 Finite side grounds and surface signals above two substrates in a planar film.
 
-Function. See [layered_coated_coplanar](layered_coated_coplanar.md).
+Function. Units named: metres, dimensionless. See [layered_coated_coplanar](layered_coated_coplanar.md).
 
 ### `asymmetric_coupled_layered_coated_microstrip`
 
@@ -2585,7 +2585,7 @@ asymmetric_coupled_layered_coated_microstrip(*, left_width, right_width, gap, lo
 
 Independent signal widths, thicknesses and tapers in a two-substrate film.
 
-Function. See [layered_coated_microstrip](layered_coated_microstrip.md).
+Function. Units named: metres, dimensionless. See [layered_coated_microstrip](layered_coated_microstrip.md).
 
 ### `asymmetric_coupled_layered_coated_unbacked_coplanar`
 
@@ -2595,7 +2595,7 @@ asymmetric_coupled_layered_coated_unbacked_coplanar(*, coating_height, coating_e
 
 Finite side grounds and surface signals above two substrates in a planar film.
 
-Function. See [layered_coated_coplanar](layered_coated_coplanar.md).
+Function. Units named: metres, dimensionless. See [layered_coated_coplanar](layered_coated_coplanar.md).
 
 ### `asymmetric_coupled_layered_conformal_coated_grounded_coplanar`
 
@@ -2605,7 +2605,7 @@ asymmetric_coupled_layered_conformal_coated_grounded_coplanar(*, coating_thickne
 
 Finite coplanar grounds and normal-thickness film above two substrates.
 
-Function.
+Function. Units named: metres, dimensionless.
 
 ### `asymmetric_coupled_layered_conformal_coated_microstrip`
 
@@ -2615,7 +2615,7 @@ asymmetric_coupled_layered_conformal_coated_microstrip(*, left_width, right_widt
 
 Surface signal geometry with a normal-thickness film above two substrates.
 
-Function. See [layered_conformal_microstrip](layered_conformal_microstrip.md).
+Function. Units named: metres, dimensionless. See [layered_conformal_microstrip](layered_conformal_microstrip.md).
 
 ### `asymmetric_coupled_layered_conformal_coated_unbacked_coplanar`
 
@@ -2625,7 +2625,7 @@ asymmetric_coupled_layered_conformal_coated_unbacked_coplanar(*, coating_thickne
 
 Finite coplanar grounds and normal-thickness film above two substrates.
 
-Function.
+Function. Units named: metres, dimensionless.
 
 ### `asymmetric_coupled_layered_coplanar_stripline`
 
@@ -2635,7 +2635,7 @@ asymmetric_coupled_layered_coplanar_stripline(*, left_width, right_width, gap, g
 
 Unequal buried coplanar pair at a two-dielectric interface.
 
-Function. See [study](study.md).
+Function. Units named: metres, dimensionless. See [study](study.md).
 
 ### `asymmetric_coupled_layered_grounded_coplanar`
 
@@ -2645,7 +2645,7 @@ asymmetric_coupled_layered_grounded_coplanar(*, left_width, right_width, gap, gr
 
 Unequal surface pair and independently thick grounds over two substrates.
 
-Function. See [layered_grounded_coplanar](layered_grounded_coplanar.md).
+Function. Units named: metres, dimensionless. See [layered_grounded_coplanar](layered_grounded_coplanar.md).
 
 ### `asymmetric_coupled_layered_microstrip`
 
@@ -2655,7 +2655,7 @@ asymmetric_coupled_layered_microstrip(*, left_width, right_width, gap, lower_hei
 
 Unequal surface pair above two independently specified substrate layers.
 
-Function. See [asymmetric_layered_microstrip](asymmetric_layered_microstrip.md).
+Function. Units named: metres, dimensionless. See [asymmetric_layered_microstrip](asymmetric_layered_microstrip.md).
 
 ### `asymmetric_coupled_layered_stripline`
 
@@ -2665,7 +2665,7 @@ asymmetric_coupled_layered_stripline(*, left_width, right_width, gap, lower_heig
 
 Unequal pair with both bottom faces at a two-dielectric interface.
 
-Function. See [study](study.md).
+Function. Units named: metres, dimensionless. See [study](study.md).
 
 ### `asymmetric_coupled_layered_unbacked_coplanar`
 
@@ -2675,7 +2675,7 @@ asymmetric_coupled_layered_unbacked_coplanar(*, left_width, right_width, gap, gr
 
 Unequal signals and independently thick grounds over two unbacked layers.
 
-Function. See [layered_unbacked_coplanar](layered_unbacked_coplanar.md).
+Function. Units named: metres, dimensionless. See [layered_unbacked_coplanar](layered_unbacked_coplanar.md).
 
 ### `asymmetric_coupled_microstrip`
 
@@ -2685,7 +2685,7 @@ asymmetric_coupled_microstrip(*, left_width, right_width, gap, substrate_height,
 
 Unequal surface traces over a ground plane, positive left and negative right.
 
-Function. See [asymmetric_pitch](asymmetric_pitch.md).
+Function. Units named: metres, dimensionless. See [asymmetric_pitch](asymmetric_pitch.md).
 
 ### `asymmetric_coupled_stripline`
 
@@ -2695,7 +2695,7 @@ asymmetric_coupled_stripline(*, left_width, right_width, gap, plane_spacing, eps
 
 Unequal buried pair, each conductor's vertical midpoint halfway between planes.
 
-Function. See [asymmetric_stripline](asymmetric_stripline.md).
+Function. Units named: metres, dimensionless. See [asymmetric_stripline](asymmetric_stripline.md).
 
 ### `asymmetric_coupled_unbacked_coplanar`
 
@@ -2705,7 +2705,7 @@ asymmetric_coupled_unbacked_coplanar(*, left_width, right_width, gap, ground_gap
 
 Unequal surface signals and finite grounds without a backing plane.
 
-Function. See [asymmetric_unbacked_coplanar](asymmetric_unbacked_coplanar.md).
+Function. Units named: metres, dimensionless. See [asymmetric_unbacked_coplanar](asymmetric_unbacked_coplanar.md).
 
 ### `asymmetric_layered_broadside_stripline`
 
@@ -2715,7 +2715,7 @@ asymmetric_layered_broadside_stripline(*, lower_width, upper_width, gap, lower_h
 
 Unequal rectangular broadside conductors in three explicit dielectrics.
 
-Function. See [asymmetric_broadside](asymmetric_broadside.md).
+Function. Units named: metres, dimensionless. See [asymmetric_broadside](asymmetric_broadside.md).
 
 ### `coated_grounded_coplanar`
 
@@ -2725,7 +2725,7 @@ coated_grounded_coplanar(*, width, gap, ground_width, substrate_height, eps_r, c
 
 One signal and finite coplanar grounds in a flat full-width coating.
 
-Function. See [coated_coplanar](coated_coplanar.md).
+Function. Units named: metres, dimensionless. See [coated_coplanar](coated_coplanar.md).
 
 ### `coated_unbacked_coplanar`
 
@@ -2735,7 +2735,7 @@ coated_unbacked_coplanar(*, width, gap, ground_width, substrate_height, eps_r, c
 
 One coated signal between finite coplanar grounds, without a backing plane.
 
-Function. See [coated_unbacked](coated_unbacked.md).
+Function. Units named: metres, dimensionless. See [coated_unbacked](coated_unbacked.md).
 
 ### `conformal_coated_grounded_coplanar`
 
@@ -2745,7 +2745,7 @@ conformal_coated_grounded_coplanar(*, width, gap, ground_width, substrate_height
 
 Normal-thickness mitered film over one signal and both finite grounds.
 
-Function. See [conformal_coplanar](conformal_coplanar.md).
+Function. Units named: metres, dimensionless. See [conformal_coplanar](conformal_coplanar.md).
 
 ### `conformal_coated_microstrip`
 
@@ -2755,7 +2755,7 @@ conformal_coated_microstrip(*, width, substrate_height, eps_r, coating_thickness
 
 One trace with a straight-sided, mitered conformal dielectric film.
 
-Function. See [conformal_coating](conformal_coating.md).
+Function. Units named: metres, dimensionless. See [conformal_coating](conformal_coating.md).
 
 ### `conformal_coated_unbacked_coplanar`
 
@@ -2765,7 +2765,7 @@ conformal_coated_unbacked_coplanar(*, width, gap, ground_width, substrate_height
 
 Coated signal and finite grounds, with air below the substrate.
 
-Function. See [conformal_coplanar](conformal_coplanar.md).
+Function. Units named: metres, dimensionless. See [conformal_coplanar](conformal_coplanar.md).
 
 ### `coplanar_stripline`
 
@@ -2775,7 +2775,7 @@ coplanar_stripline(*, width, gap, ground_width, plane_spacing, trace_height, eps
 
 One buried trace with finite side grounds between two reference planes.
 
-Function. See [layered_coplanar_stripline](layered_coplanar_stripline.md).
+Function. Units named: metres, dimensionless. See [layered_coplanar_stripline](layered_coplanar_stripline.md).
 
 ### `coupled_coated_grounded_coplanar`
 
@@ -2785,7 +2785,7 @@ coupled_coated_grounded_coplanar(*, width, gap, ground_gap, ground_width, substr
 
 A surface pair between finite coplanar grounds, all in a planar coating.
 
-Function. See [coated_coplanar](coated_coplanar.md).
+Function. Units named: metres, dimensionless. See [coated_coplanar](coated_coplanar.md).
 
 ### `coupled_coated_microstrip`
 
@@ -2795,7 +2795,7 @@ coupled_coated_microstrip(*, width, gap, substrate_height, eps_r, coating_height
 
 Equal-width surface pair embedded in a flat, full-width coating layer.
 
-Function. See [coated_pair](coated_pair.md).
+Function. Units named: metres, dimensionless. See [coated_pair](coated_pair.md).
 
 ### `coupled_coated_unbacked_coplanar`
 
@@ -2805,7 +2805,7 @@ coupled_coated_unbacked_coplanar(*, width, gap, ground_gap, ground_width, substr
 
 Coated equal pair between finite grounds, with air below the substrate.
 
-Function. See [coated_unbacked](coated_unbacked.md).
+Function. Units named: metres, dimensionless. See [coated_unbacked](coated_unbacked.md).
 
 ### `coupled_conformal_coated_grounded_coplanar`
 
@@ -2815,7 +2815,7 @@ coupled_conformal_coated_grounded_coplanar(*, width, gap, ground_gap, ground_wid
 
 Coated equal signal pair between finite grounds above a backing plane.
 
-Function. See [study](study.md).
+Function. Units named: metres, dimensionless. See [study](study.md).
 
 ### `coupled_conformal_coated_microstrip`
 
@@ -2825,7 +2825,7 @@ coupled_conformal_coated_microstrip(*, width, gap, substrate_height, eps_r, coat
 
 Equal surface pair with a mitered normal-thickness dielectric film.
 
-Function. See [conformal_coating](conformal_coating.md).
+Function. Units named: metres, dimensionless. See [conformal_coating](conformal_coating.md).
 
 ### `coupled_conformal_coated_unbacked_coplanar`
 
@@ -2835,7 +2835,7 @@ coupled_conformal_coated_unbacked_coplanar(*, width, gap, ground_gap, ground_wid
 
 Coated signal pair and finite grounds without a backing plane.
 
-Function. See [conformal_coplanar](conformal_coplanar.md).
+Function. Units named: metres, dimensionless. See [conformal_coplanar](conformal_coplanar.md).
 
 ### `coupled_coplanar_stripline`
 
@@ -2845,7 +2845,7 @@ coupled_coplanar_stripline(*, width, gap, ground_gap, ground_width, plane_spacin
 
 Equal buried signal pair and finite outer grounds between two planes.
 
-Function. See [coplanar_stripline](coplanar_stripline.md).
+Function. Units named: metres, dimensionless. See [coplanar_stripline](coplanar_stripline.md).
 
 ### `coupled_dual_stripline`
 
@@ -2855,7 +2855,7 @@ coupled_dual_stripline(*, width, gap, lower_height, middle_height, upper_height,
 
 Equal-width edge-coupled pair on the dual_stripline trace layer.
 
-Function. See [dual_stripline](dual_stripline.md).
+Function. Units named: metres, dimensionless. See [dual_stripline](dual_stripline.md).
 
 ### `coupled_grounded_coplanar`
 
@@ -2865,7 +2865,7 @@ coupled_grounded_coplanar(*, width, gap, ground_gap, ground_width, substrate_hei
 
 Equal-width surface pair between finite coplanar grounds, over a ground plane.
 
-Function. See [coupled_coplanar](coupled_coplanar.md).
+Function. Units named: metres, dimensionless. See [coupled_coplanar](coupled_coplanar.md).
 
 ### `coupled_layered_coated_grounded_coplanar`
 
@@ -2875,7 +2875,7 @@ coupled_layered_coated_grounded_coplanar(*, coating_height, coating_eps_r, coati
 
 Finite side grounds and surface signals above two substrates in a planar film.
 
-Function. See [layered_coated_coplanar](layered_coated_coplanar.md).
+Function. Units named: metres, dimensionless. See [layered_coated_coplanar](layered_coated_coplanar.md).
 
 ### `coupled_layered_coated_microstrip`
 
@@ -2885,7 +2885,7 @@ coupled_layered_coated_microstrip(*, width, gap, lower_height, upper_height, low
 
 Equal surface pair above two substrates inside a planar full-width film.
 
-Function. See [layered_coated_microstrip](layered_coated_microstrip.md).
+Function. Units named: metres, dimensionless. See [layered_coated_microstrip](layered_coated_microstrip.md).
 
 ### `coupled_layered_coated_unbacked_coplanar`
 
@@ -2895,7 +2895,7 @@ coupled_layered_coated_unbacked_coplanar(*, coating_height, coating_eps_r, coati
 
 Finite side grounds and surface signals above two substrates in a planar film.
 
-Function. See [layered_coated_coplanar](layered_coated_coplanar.md).
+Function. Units named: metres, dimensionless. See [layered_coated_coplanar](layered_coated_coplanar.md).
 
 ### `coupled_layered_conformal_coated_grounded_coplanar`
 
@@ -2905,7 +2905,7 @@ coupled_layered_conformal_coated_grounded_coplanar(*, coating_thickness, coating
 
 Finite coplanar grounds and normal-thickness film above two substrates.
 
-Function.
+Function. Units named: metres, dimensionless.
 
 ### `coupled_layered_conformal_coated_microstrip`
 
@@ -2915,7 +2915,7 @@ coupled_layered_conformal_coated_microstrip(*, width, gap, lower_height, upper_h
 
 Surface signal geometry with a normal-thickness film above two substrates.
 
-Function. See [layered_conformal_microstrip](layered_conformal_microstrip.md).
+Function. Units named: metres, dimensionless. See [layered_conformal_microstrip](layered_conformal_microstrip.md).
 
 ### `coupled_layered_conformal_coated_unbacked_coplanar`
 
@@ -2925,7 +2925,7 @@ coupled_layered_conformal_coated_unbacked_coplanar(*, coating_thickness, coating
 
 Finite coplanar grounds and normal-thickness film above two substrates.
 
-Function.
+Function. Units named: metres, dimensionless.
 
 ### `coupled_layered_coplanar_stripline`
 
@@ -2935,7 +2935,7 @@ coupled_layered_coplanar_stripline(*, width, gap, ground_gap, ground_width, lowe
 
 Equal buried coplanar pair at a two-dielectric interface.
 
-Function. See [layered_coplanar_stripline](layered_coplanar_stripline.md).
+Function. Units named: metres, dimensionless. See [layered_coplanar_stripline](layered_coplanar_stripline.md).
 
 ### `coupled_layered_grounded_coplanar`
 
@@ -2945,7 +2945,7 @@ coupled_layered_grounded_coplanar(*, width, gap, ground_gap, ground_width, lower
 
 Equal surface pair between finite grounds above two substrate layers.
 
-Function. See [layered_grounded_coplanar](layered_grounded_coplanar.md).
+Function. Units named: metres, dimensionless. See [layered_grounded_coplanar](layered_grounded_coplanar.md).
 
 ### `coupled_layered_microstrip`
 
@@ -2955,7 +2955,7 @@ coupled_layered_microstrip(*, width, gap, lower_height, upper_height, lower_eps_
 
 Equal surface pair above two substrate layers; gap is between bottom edges.
 
-Function. See [layered_microstrip](layered_microstrip.md).
+Function. Units named: metres, dimensionless. See [layered_microstrip](layered_microstrip.md).
 
 ### `coupled_layered_stripline`
 
@@ -2965,7 +2965,7 @@ coupled_layered_stripline(*, width, gap, lower_height, upper_height, lower_eps_r
 
 Equal-width edge-coupled pair at the layered_stripline dielectric interface.
 
-Function. See [study](study.md).
+Function. Units named: metres, dimensionless. See [study](study.md).
 
 ### `coupled_layered_unbacked_coplanar`
 
@@ -2975,7 +2975,7 @@ coupled_layered_unbacked_coplanar(*, width, gap, ground_gap, ground_width, lower
 
 Equal pair and finite side grounds over two unbacked substrate layers.
 
-Function. See [layered_unbacked_coplanar](layered_unbacked_coplanar.md).
+Function. Units named: metres, dimensionless. See [layered_unbacked_coplanar](layered_unbacked_coplanar.md).
 
 ### `coupled_microstrip`
 
@@ -2985,7 +2985,7 @@ coupled_microstrip(*, width, gap, substrate_height, eps_r, thickness=0.0, tan_de
 
 Equal-width surface pair with edge-to-edge gap and a bottom ground.
 
-Function. See [study](study.md).
+Function. Units named: metres, dimensionless. See [study](study.md).
 
 ### `coupled_unbacked_coplanar`
 
@@ -2995,7 +2995,7 @@ coupled_unbacked_coplanar(*, width, gap, ground_gap, ground_width, substrate_hei
 
 Equal surface pair between finite coplanar grounds without a backing plane.
 
-Function. See [study](study.md).
+Function. Units named: metres, dimensionless. See [study](study.md).
 
 ### `cutout_reference_microstrip`
 
@@ -3005,7 +3005,7 @@ cutout_reference_microstrip(*, width, cutout_width, plane_width, lower_height, u
 
 Surface trace over a cut-out inner plane, referenced to the plane below.
 
-Function. See [cutout_reference_microstrip](cutout_reference_microstrip.md).
+Function. Units named: metres, dimensionless. See [cutout_reference_microstrip](cutout_reference_microstrip.md).
 
 ### `dual_stripline`
 
@@ -3015,7 +3015,7 @@ dual_stripline(*, width, lower_height, middle_height, upper_height, lower_eps_r,
 
 One trace in a three-dielectric stack between two grounded planes.
 
-Function. See [dual_stripline](dual_stripline.md).
+Function. Units named: metres, dimensionless. See [dual_stripline](dual_stripline.md).
 
 ### `grounded_coplanar`
 
@@ -3025,7 +3025,7 @@ grounded_coplanar(*, width, gap, ground_width, substrate_height, eps_r, thicknes
 
 Surface signal with finite coplanar grounds and a bottom ground plane.
 
-Function. See [one_sided_coplanar](one_sided_coplanar.md).
+Function. Units named: metres, dimensionless. See [one_sided_coplanar](one_sided_coplanar.md).
 
 ### `layered_broadside_stripline`
 
@@ -3035,7 +3035,7 @@ layered_broadside_stripline(*, width, gap, lower_height, upper_height, lower_eps
 
 Broadside rectangular pair with three explicit dielectric layers.
 
-Function. See [layered_broadside](layered_broadside.md).
+Function. Units named: metres, dimensionless. See [layered_broadside](layered_broadside.md).
 
 ### `layered_coated_grounded_coplanar`
 
@@ -3045,7 +3045,7 @@ layered_coated_grounded_coplanar(*, coating_height, coating_eps_r, coating_tan_d
 
 Finite side grounds and surface signals above two substrates in a planar film.
 
-Function. See [layered_coated_coplanar](layered_coated_coplanar.md).
+Function. Units named: metres, dimensionless. See [layered_coated_coplanar](layered_coated_coplanar.md).
 
 ### `layered_coated_microstrip`
 
@@ -3055,7 +3055,7 @@ layered_coated_microstrip(*, width, lower_height, upper_height, lower_eps_r, upp
 
 Surface signal above two substrates, embedded in a full-width flat film.
 
-Function. See [layered_coated_microstrip](layered_coated_microstrip.md).
+Function. Units named: metres, dimensionless. See [layered_coated_microstrip](layered_coated_microstrip.md).
 
 ### `layered_coated_unbacked_coplanar`
 
@@ -3065,7 +3065,7 @@ layered_coated_unbacked_coplanar(*, coating_height, coating_eps_r, coating_tan_d
 
 Finite side grounds and surface signals above two substrates in a planar film.
 
-Function. See [layered_coated_coplanar](layered_coated_coplanar.md).
+Function. Units named: metres, dimensionless. See [layered_coated_coplanar](layered_coated_coplanar.md).
 
 ### `layered_conformal_coated_grounded_coplanar`
 
@@ -3075,7 +3075,7 @@ layered_conformal_coated_grounded_coplanar(*, coating_thickness, coating_eps_r, 
 
 Finite coplanar grounds and normal-thickness film above two substrates.
 
-Function. See [layered_conformal_coplanar](layered_conformal_coplanar.md).
+Function. Units named: metres, dimensionless. See [layered_conformal_coplanar](layered_conformal_coplanar.md).
 
 ### `layered_conformal_coated_microstrip`
 
@@ -3085,7 +3085,7 @@ layered_conformal_coated_microstrip(*, width, lower_height, upper_height, lower_
 
 Surface signal geometry with a normal-thickness film above two substrates.
 
-Function. See [layered_conformal_microstrip](layered_conformal_microstrip.md).
+Function. Units named: metres, dimensionless. See [layered_conformal_microstrip](layered_conformal_microstrip.md).
 
 ### `layered_conformal_coated_unbacked_coplanar`
 
@@ -3095,7 +3095,7 @@ layered_conformal_coated_unbacked_coplanar(*, coating_thickness, coating_eps_r, 
 
 Finite coplanar grounds and normal-thickness film above two substrates.
 
-Function. See [layered_conformal_coplanar](layered_conformal_coplanar.md).
+Function. Units named: metres, dimensionless. See [layered_conformal_coplanar](layered_conformal_coplanar.md).
 
 ### `layered_coplanar_stripline`
 
@@ -3105,7 +3105,7 @@ layered_coplanar_stripline(*, width, gap, ground_width, lower_height, upper_heig
 
 Single buried coplanar signal at a two-dielectric interface.
 
-Function. See [study](study.md).
+Function. Units named: metres, dimensionless. See [study](study.md).
 
 ### `layered_grounded_coplanar`
 
@@ -3115,7 +3115,7 @@ layered_grounded_coplanar(*, width, gap, ground_width, lower_height, upper_heigh
 
 Surface signal and finite side grounds above two substrate layers.
 
-Function. See [layered_grounded_coplanar](layered_grounded_coplanar.md).
+Function. Units named: metres, dimensionless. See [layered_grounded_coplanar](layered_grounded_coplanar.md).
 
 ### `layered_microstrip`
 
@@ -3125,7 +3125,7 @@ layered_microstrip(*, width, lower_height, upper_height, lower_eps_r, upper_eps_
 
 One surface trace above two substrate layers and a bottom ground.
 
-Function. See [layered_microstrip](layered_microstrip.md).
+Function. Units named: metres, dimensionless. See [layered_microstrip](layered_microstrip.md).
 
 ### `layered_stripline`
 
@@ -3135,7 +3135,7 @@ layered_stripline(*, width, lower_height, upper_height, lower_eps_r, upper_eps_r
 
 Trace at a two-dielectric interface between two grounded planes.
 
-Function. See [layered_stripline](layered_stripline.md).
+Function. Units named: metres, dimensionless. See [layered_stripline](layered_stripline.md).
 
 ### `layered_unbacked_coplanar`
 
@@ -3145,7 +3145,7 @@ layered_unbacked_coplanar(*, width, gap, ground_width, lower_height, upper_heigh
 
 Finite coplanar grounds and one signal above two unbacked substrates.
 
-Function. See [layered_unbacked_coplanar](layered_unbacked_coplanar.md).
+Function. Units named: metres, dimensionless. See [layered_unbacked_coplanar](layered_unbacked_coplanar.md).
 
 ### `microstrip`
 
@@ -3155,7 +3155,7 @@ microstrip(*, width, substrate_height, eps_r, thickness=0.0, tan_delta=0.0, air_
 
 One surface trace above a grounded substrate; open top and side walls.
 
-Function. See [design](design.md).
+Function. Units named: metres, dimensionless. See [design](design.md).
 
 ### `one_sided_grounded_coplanar`
 
@@ -3165,7 +3165,7 @@ one_sided_grounded_coplanar(*, width, gap, ground_width, substrate_height, eps_r
 
 Surface signal with one finite coplanar ground on its right, over a ground plane.
 
-Function. See [one_sided_coplanar](one_sided_coplanar.md).
+Function. Units named: metres, dimensionless. See [one_sided_coplanar](one_sided_coplanar.md).
 
 ### `split_gap_broadside_stripline`
 
@@ -3175,7 +3175,7 @@ split_gap_broadside_stripline(*, lower_width, upper_width, lower_top_width, uppe
 
 Trapezoidal broadside pair with two explicit materials in the gap.
 
-Function. See [split_gap_broadside](split_gap_broadside.md).
+Function. Units named: metres, dimensionless. See [split_gap_broadside](split_gap_broadside.md).
 
 ### `stripline`
 
@@ -3185,7 +3185,7 @@ stripline(*, width, plane_spacing, eps_r, thickness=0.0, tan_delta=0.0, box_widt
 
 Trace centred between two ground planes in a homogeneous dielectric.
 
-Function. See [design](design.md).
+Function. Units named: metres, dimensionless. See [design](design.md).
 
 ### `tapered_layered_broadside_stripline`
 
@@ -3195,7 +3195,7 @@ tapered_layered_broadside_stripline(*, lower_width, upper_width, lower_top_width
 
 Two trapezoidal broadside conductors in three explicit dielectrics.
 
-Function. See [tapered_broadside](tapered_broadside.md).
+Function. Units named: metres, dimensionless. See [tapered_broadside](tapered_broadside.md).
 
 ### `unbacked_coplanar`
 
@@ -3205,7 +3205,7 @@ unbacked_coplanar(*, width, gap, ground_width, substrate_height, eps_r, thicknes
 
 Surface signal and finite coplanar grounds, with no backing ground plane.
 
-Function. See [open_panel_line](open_panel_line.md).
+Function. Units named: metres, dimensionless. See [open_panel_line](open_panel_line.md).
 
 ## `sipi.termination`
 
@@ -3271,7 +3271,7 @@ ThickGridStripCapacitanceDocument(*, pitch, grid_width, trace_width, height, top
 
 Preserve sixteen explicit geometry/material/count inputs and one solve.
 
-Class. See [thick_grid_strip_document](thick_grid_strip_document.md).
+Class. Units named: m, dimensionless. See [thick_grid_strip_document](thick_grid_strip_document.md).
 
 ## `sipi.volume_grid_pair`
 
@@ -3325,7 +3325,7 @@ VolumeGridPairCapacitanceDocument(*, pitch, grid_width, trace_width, height, top
 
 Preserve nineteen explicit geometry/material/count inputs and one solve.
 
-Class. See [volume_grid_pair_document](volume_grid_pair_document.md).
+Class. Units named: m, dimensionless. See [volume_grid_pair_document](volume_grid_pair_document.md).
 
 ## `sipi.volume_grid_strip`
 
@@ -3379,4 +3379,4 @@ VolumeGridStripCapacitanceDocument(*, pitch, grid_width, trace_width, height, to
 
 Preserve eighteen explicit geometry/material/count inputs and one solve.
 
-Class. See [volume_grid_strip_document](volume_grid_strip_document.md).
+Class. Units named: m, dimensionless. See [volume_grid_strip_document](volume_grid_strip_document.md).
