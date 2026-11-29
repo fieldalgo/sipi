@@ -20,7 +20,7 @@ The regions are `lower_air`, `substrate`, `air`. The substrate has its own
 `lower_air_height+substrate_height`. Upper `air_height` starts at the substrate
 top, **includes copper height**, and must exceed every metal thickness.
 Lower air must be positive and defaults to ten substrate heights; automatic
-upper air is ten substrate heights plus the largest copper thickness.
+upper air is ten substrate heights plus the largest copper thickness. These are the v1 rule's terms; the default [box rule](design.md) v2 doubles the box width and both air heights.
 Explicit air/box dimensions avoid these default dependencies in studies.
 Ground width is a physical input; box and both air heights are separate
 truncations. Enlarging a ground is not an outer-domain convergence check.

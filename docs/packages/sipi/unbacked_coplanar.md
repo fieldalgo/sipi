@@ -25,7 +25,7 @@ finite width, not an outer-domain setting or an infinite-ground approximation.
 
 Layer names are `lower_air`, `substrate`, `air`. Metal sits at
 `lower_air_height+substrate_height`. Lower air defaults to ten substrate heights;
-upper air defaults to ten substrate heights plus metal thickness. Upper air
+upper air defaults to ten substrate heights plus metal thickness. These are the v1 rule's terms; the default [box rule](design.md) v2 doubles the box width and both air heights. Upper air
 starts at the substrate surface and must leave clearance above the copper.
 Both air heights and box width need convergence; they are numerical truncation
 parameters, not manufacturing dimensions. The substrate spans the box width;
