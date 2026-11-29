@@ -56,6 +56,9 @@ function dimensionState() {
   for (const id of fields) $(id).closest('label').classList.toggle('field-active',id===focusedDimension);
 }
 $('runtime-note').textContent = browser ? 'Calculations run in this browser. Design files are not uploaded. The first calculation loads the local engine assets.' : 'Local review build: calculations run on this computer through the SIPI engine. Design files are not uploaded.';
+// The browser engine is unloaded after a long calculation to return its memory.
+const engineLoading = () => browser && !transport.engineLoaded ? ' Loading the calculation engine first (about 10 s).' : '';
+const engineReleased = () => browser && transport.released ? ' Engine memory released; the next calculation reloads the engine (about 10 s).' : '';
 // tone: '' (neutral), 'busy' (task running) or 'success' (task completed); errors use `error`.
 function status(message, error = false, area = activeArea, tone = '') {
   const element = $(area === 'design' ? 'design-status' : area === 'file' ? 'file-status' : area === 'loss' ? 'loss-status' : 'status');
@@ -135,8 +138,8 @@ async function runLoss() {
   $('loss-output').prepend($('cancel'));
   try {
     const settings = lossSettings(), request = input('document');
-    const count = settings.frequency_hz.length, started = performance.now();
-    const progress = () => status(`Calculating conductor loss with panel currents at ${count} frequenc${count === 1 ? 'y' : 'ies'}… ${Math.round((performance.now() - started) / 1000)} s`, false, 'loss', 'busy');
+    const count = settings.frequency_hz.length, started = performance.now(), loading = engineLoading();
+    const progress = () => status(`Calculating conductor loss with panel currents at ${count} frequenc${count === 1 ? 'y' : 'ies'}… ${Math.round((performance.now() - started) / 1000)} s${loading && '.' + loading}`, false, 'loss', 'busy');
     lock(true); progress(); lossTimer = setInterval(() => { if (version === generation) progress(); }, 1000);
     const geometry = await transport.run(request);
     if (version !== generation) return;
@@ -147,7 +150,7 @@ async function runLoss() {
     const record = {geometry_request: request, loss: settings, line_text: text, result,
       material: {label: $('material-label').value, note: $('material-note').value}};
     showLoss(record); latestLoss = record;
-    status(`Conductor loss calculated at ${count} frequenc${count === 1 ? 'y' : 'ies'} in ${((performance.now() - started) / 1000).toFixed(1)} s.`, false, 'loss', 'success');
+    status(`Conductor loss calculated at ${count} frequenc${count === 1 ? 'y' : 'ies'} in ${((performance.now() - started) / 1000).toFixed(1)} s.${engineReleased()}`, false, 'loss', 'success');
   } catch (error) {
     if (version !== generation) return;
     clearLoss(); status(error.message, true, 'loss');
@@ -369,7 +372,7 @@ async function run(action, extra={}) {
       request.design={target:Number($('target').value),bounds:[Number($('lower').value)*1e-3,Number($('upper').value)*1e-3],tolerance:Number($('tolerance').value)};
       if(request.design.bounds[0]>=request.design.bounds[1]) throw new Error('Minimum width must be below maximum width.');
     }
-    lock(true); status(action==='design'?'Searching widths, then checking a separate refined mesh…':'Working…', false, activeArea, 'busy');
+    lock(true); status((action==='design'?'Searching widths, then checking a separate refined mesh…':'Working…')+engineLoading(), false, activeArea, 'busy');
     const result=await transport.run(request);
     if(version!==generation) return;
     if(action==='template-open') {acceptEditable(result); $('material-label').value='Imported design — material not identified'; $('material-note').value=''; status('Design opened. Add material context and calculate to produce a fresh result.', false, activeArea, 'success');}
@@ -387,7 +390,7 @@ async function run(action, extra={}) {
       $('width-result').hidden = !result.design;
       if (result.design) $('chosen-width').textContent = String(Number((result.design.width * 1e3).toPrecision(10)));
       $('result').hidden=false;
-      status(result.design ? 'Width found. Initial and refined target checks passed.' : 'Impedance calculated for the current dimensions.', false, activeArea, 'success');
+      status((result.design ? 'Width found. Initial and refined target checks passed.' : 'Impedance calculated for the current dimensions.')+engineReleased(), false, activeArea, 'success');
       if (result.design) status('Selected width applied. See the result in Find trace width.', false, 'analysis');
     }
   } catch(error) {
