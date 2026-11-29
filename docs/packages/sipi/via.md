@@ -140,6 +140,12 @@ frequencies above `f_max` are rejected. Results are not stored;
 `analyze()` recomputes them, and `ViaResult.record()` gives a JSON
 `sipi.via-result/1` summary (no S-parameters; use `network.touchstone()`).
 
+## In a channel
+
+Wrap the saved via as `{"kind": "via", "document": ...}` in a
+[`sipi.network-assembly/3`](network_assembly.md#version-3-vias) to cascade it
+with line extractions; older containers refuse it.
+
 ## Validation
 
 - **V1 exact.** The 2D ring solve matches the acosh formula for one ground

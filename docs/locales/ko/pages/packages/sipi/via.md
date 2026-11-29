@@ -123,6 +123,12 @@ FR-4에서 접지 비아가 10 mm 떨어져 있으면 `f_max`는 수백 MHz이�
 `analyze()`가 다시 계산하며, `ViaResult.record()`는 JSON `sipi.via-result/1` 요약
 (S 파라미터 제외, `network.touchstone()` 사용)을 줍니다.
 
+## 채널에 넣기
+
+저장한 비아를 `{"kind": "via", "document": ...}`로 감싸
+[`sipi.network-assembly/3`](network_assembly.md#버전-3-비아)에 넣으면 선로 추출과 연쇄할 수
+있습니다. 이전 컨테이너는 이를 거절합니다.
+
 ## 검증
 
 - **V1 정확해.** 2D 고리 풀이는 접지 비아 하나일 때 acosh 식과 세분 0에서
