@@ -34,6 +34,8 @@ class CornerImpedanceStudyDocument:
     Sample generation, budget, failure handling and descriptive statistics
     retain the original study contract. Successful rows carry the explicit
     corner-section snapshot. No sample's convergence is inferred.
+
+    Units: corner_size is a mesh length in m; the nested document keeps its own units.
     """
     _data_json: str = field(repr=False)
 

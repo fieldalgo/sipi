@@ -96,6 +96,9 @@ def rlgc_propagation(frequency, *, R, L, G, C):
     G*abs(Zc)**2/(2*Re Zc). They sum to Re gamma, including high loss, and are
     not separate conductor-only/dielectric-only S21 calculations. This does
     not fit a material, infer valid RLGC or recover DC traveling-wave limits.
+
+    Units: frequency in Hz; R in ohm/m, L in H/m, G in S/m and C in F/m. The result's
+    alpha is in Np/m, beta in rad/m and characteristic impedance in ohm.
     """
     f = _frequencies(frequency)
     if np.any(f <= 0):

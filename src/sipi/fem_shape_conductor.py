@@ -20,7 +20,12 @@ __all__ = ['FEMShapeSample', 'FEMShapeCurrentFactors', 'FEMShapeCurrentError',
 
 @dataclass(frozen=True)
 class FEMShapeSample:
-    """One vacuum matrix at a fixed-connectivity geometry perturbation."""
+    """One vacuum matrix at a fixed-connectivity geometry perturbation.
+
+    Units: displacement_m in m; capacitance_per_permittivity is the vacuum capacitance
+    matrix in F/m divided by epsilon_0, so it is dimensionless; extension, group, level
+    and sign are indices.
+    """
     extension: int
     group: int
     level: int

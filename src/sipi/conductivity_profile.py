@@ -78,6 +78,8 @@ class GaussianConductivityProfile:
     +/-cutoff_rms*rms_m the Gaussian CDF is resolved; beyond it, conductivity
     is respectively zero and the supplied bulk value. Permittivity is eps0
     throughout, including the metal. No Ra/Rz conversion or material fit.
+
+    Units: conductivity in S/m; rms_m in m.
     """
     conductivity: float
     rms_m: float
@@ -125,6 +127,9 @@ class ConductivityProfileResult:
     Positive real impedance means inward time-average dissipation. Reactance
     is the magnetic/electric energy difference and is not forced positive.
     No measured-material or general 2D line validity follows from these fields.
+
+    Units: frequency in Hz; impedance is E/H at the exterior plane in ohm per square;
+    cutoff_rms is a dimensionless multiple of the profile's rms_m.
     """
     profile: GaussianConductivityProfile
     frequency: np.ndarray

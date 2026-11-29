@@ -179,7 +179,12 @@ class MeshedCrossSection:
 
 
 class CrossSection:
-    """Layered cross-section with Trace/PolygonTrace conductors and optional dielectric_regions."""
+    """Layered cross-section with Trace/PolygonTrace conductors and optional dielectric_regions.
+
+    Units: width (the box width) and every layer, trace and region length are in metres;
+    eps_r and tan_delta values are dimensionless. analyze() returns per-metre matrices:
+    C in F/m and L in H/m.
+    """
 
     def __init__(self, layers, traces, width: float, *, bottom: str = "ground",
                  top: str = "open", sides: str = "open", dielectric_regions=()):
