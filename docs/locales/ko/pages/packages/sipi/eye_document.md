@@ -18,7 +18,8 @@
 |---|---|---|---|
 | `network` | `sipi.circuit/1` 네트워크 객체 | `rlgc`, `touchstone`, `lumped-network`, `transmission-line`, `volume-line`, `network-transform`, `network-assembly`(새 중첩 버전 포함); 단일 종단 포트 | `LineNetwork` |
 | `signal` | `bit_rate_bps` | 비트율[bit/s], UI당 1비트 | `unit_interval = 1/bit_rate_bps` |
-| | `modulation` | `"nrz"`만 | |
+| | `modulation` | `"nrz"` 또는 `"pam4"` | NRZ 또는 PAM4 함수 |
+| | `pam4` | PAM4에서만(NRZ에는 없음): `{"inner_level"}` (0, 1), 1/3이면 등간격; 공격자도 같은 변조 | `inner_level` |
 | | `samples_per_ui` | 2..64 | `samples_per_ui` |
 | | `pattern` | `{"kind": "prbs", "order": 7..31, "bits": null 또는 개수}` 또는 `{"kind": "bits", "bits": "0110..."}`, 최대 2^20 비트 | `prbs(order, bits)` |
 | | `swing_v` | 소스 기전력 peak-to-peak[V], 기호는 `+-swing_v/2` | `amplitude = swing_v/2` |
@@ -69,6 +70,10 @@
   `statistical_eye`(`phase_ui` x `voltage_v`의 `ber` 지도 포함): 각각 위상별 높이
   또는 BER 지도, 최적 위상, 높이[V], 폭[UI], 사용한 DFE 가중치[V]. `aggressors`는
   공격자 이름 목록입니다.
+- PAM4에서는 `peak_distortion`·`bit_eye`에 `eyes`(아래·가운데·위, 각각 NRZ 지표
+  필드)가 있고 비트 아이에 `symbols`·`levels_v`가 더해지며, `statistical_eye`에는
+  `ber[eye][phase][voltage]`(문턱별 Gray 부호 비트 오류율), `target_ber`에서의 최적
+  위상·높이·폭을 담은 `eyes`, `levels_v`가 있습니다. NRZ 문서와 결과는 바뀌지 않습니다.
 
 `band_edge_fraction`은 대역 테이퍼가 시작하는 곳에서 성형된 전달 함수 크기를
 최댓값으로 나눈 값입니다. 1e-3을 넘으면 대역 끝이 창 전체에 울린다고 경고합니다.

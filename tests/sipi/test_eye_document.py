@@ -238,3 +238,59 @@ def test_band_edge_ringing_is_reported():
     result = execute_saved(EyeDocument(wide, **fields()).dumps())['result']['diagnostics']
     assert result['band_edge_fraction'] < 1e-3
     assert not any('band edge' in w for w in result['warnings'])
+
+
+def pam4_fields(inner=1/3, **changes):
+    data = fields(**changes)
+    data['signal'] = dict(data['signal'], modulation='pam4', pam4=dict(inner_level=inner))
+    return data
+
+
+def test_nrz_bytes_unchanged_and_pam4_block_rules():
+    # SHA-256 of this NRZ document's canonical bytes before PAM4 existed.
+    import hashlib
+    assert hashlib.sha256(document().dumps().encode()).hexdigest() == \
+        'e1068124e8f8d1b4c49c1794bd451b15515ff2b6aaa8ad90bde6ceee9bd9b8bf'
+    pam4 = EyeDocument(network(), **pam4_fields())
+    assert normalize_saved(pam4.dumps()) == pam4.dumps()
+    bad = [dict(fields()['signal'], pam4=dict(inner_level=.3)),          # pam4 block on NRZ
+           dict(pam4_fields()['signal'], pam4=dict(inner_level=1.)),
+           dict(pam4_fields()['signal'], pam4=dict(inner_level=.3, rlm=.9))]
+    missing = dict(pam4_fields()['signal'])
+    del missing['pam4']
+    for signal in bad+[missing]:
+        with pytest.raises(ValueError):
+            EyeDocument(network(), **dict(fields(), signal=signal))
+    # PRBS7 (127 bits, odd) is used twice: 127 symbols of 16 samples.
+    data = pam4_fields(budgets=dict(max_waveform_samples=127*16-1, max_seconds=30.))
+    with pytest.raises(ValueError, match='waveform samples'):
+        EyeDocument(network(), **data)
+
+
+@pytest.mark.parametrize('inner', [1/3, .3])
+def test_pam4_execution_matches_direct_functions(inner):
+    from sipi.eye_diagram import pam4_bit_eye, pam4_peak_distortion, pam4_statistical_eye
+    doc = EyeDocument(network(), **pam4_fields(inner))
+    r = execute_saved(doc.dumps())['result']
+    net = rlgc_network(np.array(FREQUENCY), length=.1, z_ref=50., names=['p', 'n'], **PAIR)
+    grid = TimeGrid(1e-10, 16, 64, 4)
+    f = grid.frequency
+    k = doc.to_dict()['link']
+    h = terminated_transfer(net, drive=k['drive'], observe=k['observe'],
+                            terminations=k['terminations_ohms'])
+    rs = resample_transfer(net.frequency, h.transfer, grid, dc='extrapolate', band_taper=.1)
+    shape = gaussian_limit(f, 30e-12).spectrum*ctle_spectrum(f, dc_gain_db=-3., fz=2e9, fp1=8e9,
+                                                              fp2=20e9)
+    pulse = tx_ffe(pulse_response(grid, rs.transfer*shape), [1., -.1], 0)
+    common = dict(amplitude=.4, inner_level=inner, dfe_taps=2, post_cursors=50)
+    worst = pam4_peak_distortion(pulse, **common)
+    bit = pam4_bit_eye(pulse, prbs(7), voltage_bins=128, **common)
+    stat = pam4_statistical_eye(pulse, noise_sigma=1e-3, rj=.01, dj=.05, voltage_bins=256,
+                                target_ber=1e-12, **common)
+    for i in range(3):
+        assert r['peak_distortion']['eyes'][i]['heights_v'] == worst.eyes[i].heights.tolist()
+        assert r['bit_eye']['eyes'][i]['heights_v'] == bit.eyes[i].heights.tolist()
+        assert r['statistical_eye']['eyes'][i]['height_v'] == stat.eyes[i].height
+    assert r['statistical_eye']['ber'] == stat.ber.tolist()
+    assert r['bit_eye']['symbols'] == 127 and r['bit_eye']['levels_v'] == (.4*np.array(
+        [-1, -inner, inner, 1])).tolist()

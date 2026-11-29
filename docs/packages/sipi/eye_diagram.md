@@ -2,12 +2,13 @@
 
 [한국어](../../locales/ko/pages/packages/sipi/eye_diagram.md)
 
-`sipi.eye_diagram` builds NRZ eyes from a pulse response of the
+`sipi.eye_diagram` builds NRZ and PAM4 eyes from a pulse response of the
 [time-domain engine](eye_engine.md): a block-processed bit eye, peak
 distortion analysis, a statistical eye with noise and timing jitter,
 transmitter FFE, a CTLE transfer function, an ideal DFE and synchronous
-crosstalk. It is **experimental** and not exported from `sipi`; the saved
-`sipi.eye/1` document, a result object and command-line use come later.
+crosstalk; `sipi.eye_edge_jitter` adds transmitted-edge jitter. These
+functions are **experimental** and not exported from `sipi`; the saved
+[`sipi.eye/1` document](eye_document.md) is the supported way to run them.
 
 ## Conventions
 
@@ -61,9 +62,52 @@ value. `height` is the contiguous threshold range around 0 V with
 BER <= target at the best phase and `width` the contiguous phase range with
 BER(0 V) <= target, resolved to 1/samples_per_ui.
 
-Jitter of individual transmitted edges is not modelled. A linearized version
-(edge shift times the impulse response) differed from exact edge shifts by
-3-16 % in an independent prototype, so it is left for a later stage.
+Statistical-eye jitter is sampling-clock jitter. Jitter of the transmitted
+edges is in `sipi.eye_edge_jitter` (below).
+
+## PAM4
+
+`pam4_symbols(bits)` maps bit pairs (first bit the MSB) with IEEE 802.3 Gray
+coding 00, 01, 11, 10 to level indices 0..3; an odd-length pattern is used
+twice. `pam4_levels(inner_level=1/3)` gives the normalized levels
+`(-1, -e, e, 1)`; `e = 1/3` is equally spaced and other values model level
+mismatch (for these symmetric levels RLM = 3e when e <= 1/3).
+`pam4_bit_eye`, `pam4_peak_distortion` and `pam4_statistical_eye` take the
+same arguments as their NRZ counterparts plus `inner_level`, with symbols at
+`amplitude*levels`, and return the lower, middle and upper eyes. In the
+statistical eye every ISI and aggressor term takes the four levels, and the
+map of threshold i is
+
+```
+map_i(v) = [P(L_i c0 + X + N > v) + P(L_(i+1) c0 + X + N < v)] / 8
+```
+
+which is that threshold's bit error rate with Gray coding (one of two bits
+flips); the three maps at their thresholds add up to the total BER. Without
+ISI and with equal spacing `d` this is `Q(d/2 sigma)/4` per threshold, symbol
+error rate `1.5 Q(d/2 sigma)` and bit error rate `0.75 Q(d/2 sigma)`. Each
+eye's height and width are measured around its level midpoint
+`amplitude*c0*(L_i + L_(i+1))/2`. Aggressors carry their own `modulation` and
+`inner_level`.
+
+## Transmitted-edge jitter
+
+`sipi.eye_edge_jitter.edge_jitter_waveform(grid, spectrum, symbols, jitter, method='exact')`
+builds the received periodic waveform of a whole pattern (`grid.window_ui`
+equals the symbol count) whose edge into symbol k moves by `jitter[k]` UI.
+The exact method gives every edge its own spectral phase
+`exp(-j 2 pi f (k + j_k) T)` (cost: edges with a level change times
+frequencies, checked against the time budget); `method='linear'` keeps the
+first-order term `y0 - sum_k (a_k - a_(k-1)) j_k T h(t - kT)`.
+`waveform_eye(waveform, levels, peak)` then measures the NRZ or PAM4 eyes of
+that waveform. Without jitter the waveform is the circular sum of the
+pulses, so its eyes equal `bit_eye`/`pam4_bit_eye` of the same period.
+
+The linear form's error relative to the jitter effect,
+rms(linear - exact)/rms(exact - unjittered), was 1.7, 3.4, 6.7 and 16.6 %
+for Gaussian RJ of 0.005, 0.01, 0.02 and 0.05 UI (PRBS7, 30 ps Gaussian
+channel), growing linearly with RJ; an independent prototype reported
+3-16 %. The exact form is therefore used for eyes.
 
 ## Equalization and crosstalk
 
@@ -137,6 +181,14 @@ implementation with margin.
 | CTLE zero on the RC pole | `1/(1+jf/fp)^2`; pulse 2nd order in samples/UI | 2.5e-16; 8.8e-5 at 64/UI | 1e-15; 2e-4 |
 | Crosstalk, scaled victim pulse | `2(1-2a-b)`; one-UI offset = pattern delayed one bit | 1e-12 gates | |
 | 2^20 bits, 32 samples/UI | traced peak memory | 21 MB, 1.8 s | 64 MB |
+| PAM4 without ISI, equal and RLM 0.9 levels | `[Q(..)+Q(..)]/8` at every threshold voltage; total `0.75 Q(d/2 sigma)` | 0 relative; 1e-14 | 1e-12 |
+| PAM4 RC worst case, equal and unequal levels | `(L(i+1)-L(i))(1-a) - 2a`; DFE `2/3(1-a) - 2a^(n+1)` | exact | 1e-14 |
+| PAM4 PRBS15 bit eye, noiseless statistical eye | worst case | 4.1e-7 above; width equal, height within one bin | 1e-6 |
+| NRZ results after the multi-level refactor | previous implementation | bit-identical | exact |
+| Edge jitter, none | circular pulse sum; cursor bit eye | 2.4e-15; 2.8e-15 | 1e-13 |
+| Exact edge jitter, RJ 0.02 UI | closed-form Gaussian steps | 3.3e-14 | 1e-12 |
+| Constant edge jitter 2 samples | 2-sample shift | 2.4e-15 | 1e-13 |
+| Linear vs exact edge jitter, RJ 0.005-0.05 UI | ratio bands | 1.7-16.6 % | per-RJ bands |
 
 An independent prototype measured 0.9657 vs 0.9658 UI for the RC width,
 0.004 for the enumeration comparison and 36 MB streamed against 1.8 GB
