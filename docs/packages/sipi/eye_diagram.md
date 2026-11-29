@@ -111,8 +111,10 @@ channel), growing linearly with RJ; an independent prototype reported
 
 ## Eye masks
 
-`EyeMask(points)` is a convex polygon of `(time [UI], voltage [V])` points
-around the eye centre, which it must strictly contain;
+`EyeMask(points)` is a simple polygon of `(time [UI], voltage [V])` points
+around the eye centre, which it must strictly contain. A convex mask has one
+voltage interval per phase; a non-convex one uses the even-odd rule and can
+have several (`EyeMask.intervals`, `EyeMask.convex`);
 `EyeMask.hexagon(width_ui, height_v, flat_ui=0.)` is the usual hexagon
 (a diamond when `flat_ui = 0`). Pass `mask=` and `mask_centre_ui=` to
 `bit_eye`, `pam4_bit_eye`, `statistical_eye` or `pam4_statistical_eye`. The

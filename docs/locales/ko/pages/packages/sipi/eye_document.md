@@ -41,7 +41,7 @@
 | `analysis` | `bit_eye` | `null` 또는 `{"voltage_bins": 2..1024, "block_bits"}` | `bit_eye` |
 | | `statistical_eye` | `null` 또는 `{"target_ber", "noise_sigma_v", "rj_ui", "dj_ui", "sj_ui", "voltage_bins", "isi_oversample"}` | `statistical_eye` |
 | | `mask` | 선택, 쓸 때만 존재: `{"shape": {"kind": "hexagon", "width_ui", "height_v", "flat_ui"} 또는 {"kind": "polygon", "points": [[ui, v], ...]}, "centre_ui"}`, 요청한 모든 눈에 적용 | `EyeMask`, `mask_centre_ui` |
-| | `equalization_search` | 선택, 쓸 때만 존재: `{"ctle_dc_gain_db": [..] 또는 null, "ffe": [{"taps", "main"}, ...] 또는 null, "objective": "peak-distortion" 또는 "statistical"}`. 이득 목록은 `rx.ctle`, 통계 목적은 `statistical_eye`가 필요하고 후보는 최대 256개, 공격자는 아직 불가. 최적 설정이 모든 눈의 CTLE 이득과 FFE를 대신함 | `search_equalization` |
+| | `equalization_search` | 선택, 쓸 때만 존재: `{"ctle_dc_gain_db": [..] 또는 null, "ffe": [{"taps", "main"}, ...] 또는 null, "objective": "peak-distortion" 또는 "statistical"}`. 이득 목록은 `rx.ctle`, 통계 목적은 `statistical_eye`가 필요하고 후보는 최대 256개. 공격자는 후보마다 다시 등화되어(모든 레인이 CTLE·FFE 공유) 누화가 목적에 들어감. 최적 설정이 모든 눈의 CTLE 이득과 FFE를 대신함 | `search_equalization` |
 | `budgets` | `max_waveform_samples` | 최대 2^25, `bits*samples_per_ui`와 `window_ui*samples_per_ui`가 들어가야 함 | |
 | | `max_seconds` | (0, 3600], 해석 시작부터 잼(추출 포함), 비트 블록·통계 위상 사이에서 확인 | `max_seconds` |
 
@@ -65,7 +65,10 @@
 `rj_ui*z_k + dj_ui/2*s_k + sj_ui*sin(2 pi sj_frequency_hz k/bit_rate_bps)` UI만큼
 움직이며, `z_k`는 `numpy.random.default_rng(seed).standard_normal(n)`, 이어서 같은
 생성기의 `s_k = 2*rng.integers(0, 2, n) - 1`입니다. 같은 seed는 같은 눈을 줍니다. FFE는
-기호 준위에 적용하고 DFE 가중치는 다른 눈과 같으며 공격자는 아직 허용하지 않습니다.
+기호 준위에 적용하고 DFE 가중치는 다른 눈과 같습니다. 공격자에는 지터가 없습니다. 동기
+공격자는 같은 패턴 주기 격자에 정확히 중첩하며(희생 패턴 한 주기가 정상 상태가 되도록
+공격자 기호 수가 희생 기호 수를 나누어야 함), 자유 진행 공격자(`bit_rate_bps`)는 비트
+아이처럼 희생 표본 시각에서 계산합니다.
 비용은 (기호 수) x (기호 수 x samples_per_ui / 2) 지수 함수이고 작업 전에 2^30으로
 제한합니다(PRBS7–PRBS11은 되고 PRBS15는 안 됨).
 
@@ -197,22 +200,34 @@ Linux(4코어, Python 3.13, numpy 2.5.3, scipy 1.18.1)에서 결합 마이크로
 | 정확 에지 지터, PRBS9(기호 511) | 0.10 s | 42.5 MB | 0.12 s | 1.2 |
 | 정확 에지 지터, PRBS11(기호 2047) | 1.84 s | 44.2 MB | 1.83 s | 1.0 |
 | 등화 탐색, 후보 64, 최악 목적 | 0.021 s | 0.45 MB | 0.046 s | 2.2 |
+| 정확 에지 지터, PRBS9, 동기 공격자 | 0.11 s | 42.5 MB | 0.13 s | 1.2 |
+| 정확 에지 지터, PRBS9, 자유 진행 공격자(속도 0.77배) | 0.12 s | 42.5 MB | 0.13 s | 1.1 |
+| 등화 탐색, 후보 64, 공격자 포함 | 0.11 s | 0.53 MB | 0.23 s | 2.1 |
+| NRZ 비트 아이, PRBS15, 비볼록(I-beam) 마스크 | 0.072 s | 13.3 MB | 0.129 s | 1.8 |
 | NRZ 비트 아이, 2^20 비트(1단계 측정) | 1.8 s | 21 MB | | |
 
 통계 비용은 무시할 수 없는 커서 수와 촘촘한 ISI 격자에, 에지 지터 비용은 기호 수의 제곱에
 비례합니다. 한 컨테이너에서 잰 값이며 비용 등급의 길잡이이지 보장이 아닙니다.
 
-## 지원하지 않는 조합
+## 조합
 
-| 조합 | 상태 | 메시지 내용 |
-|---|---|---|
-| 공격자와 `tx.edge_jitter` | 작업 전 거부 | 정확 파형은 희생 패턴만 다룸; 공격자 없이 에지 지터를 쓰거나, 공격자와 통계 `rj_ui`/`dj_ui`/`sj_ui`를 쓰라 |
-| 공격자와 `equalization_search` | 작업 전 거부 | 후보마다 공격자 재등화가 필요; 공격자 없이 탐색한 뒤 고른 설정을 공격자 문서에 적으라 |
-| 에지-주파수 항 2^30 초과 에지 지터(PRBS15) | 작업 전 거부 | 더 짧은 패턴 |
-| `rx.ctle` 없는 CTLE 이득 탐색 | 거부 | fz/fp1/fp2 필요 |
-| `statistical_eye` 없는 통계 목적 | 거부 | 통계 설정 필요 |
-| 눈 없는 마스크 | 거부 | 비트 또는 통계 아이 필요 |
-| 비볼록 마스크 | 거부 | 중심을 엄밀히 품는 볼록 다각형 |
+(가) 정의가 분명하고 전수 열거·닫힌 답·독립 경로로 확인함, (나) 모델 선택이 필요함,
+(다) 비용 예산 밖으로 나눕니다. (가)는 지원하고 (나)·(다)는 작업 전에 이유를 담은
+메시지로 거부합니다.
+
+| 조합 | 분류 | 상태 | 확인 또는 메시지 |
+|---|---|---|---|
+| 동기 공격자와 `tx.edge_jitter` | 가 | 지원, 공격자 기호 수가 희생 기호 수를 나눠야 함 | 지터 0이면 공격자 포함 비트 아이와 같음(1e-15 수준) |
+| 자유 진행 공격자와 `tx.edge_jitter` | 가 | 지원 | 지터 0이면 비트 아이와 같음; RJ가 있으면 닫힌 형태 계단·상자와 1.4e-4 V 이내(공격자 보간) |
+| 공격자와 `equalization_search` | 가 | 지원, 후보마다 공격자 재등화 | 각 후보가 그 설정을 적어 넣은 문서와 정확히 같음 |
+| 비볼록(단순 다각형) 마스크 | 가 | 지원, 짝홀 규칙 | 위반 수가 광선 투사와 같음, 여유 1e-12 |
+| 에지 지터와 기호 수가 희생을 나누지 않는 동기 공격자 | 나 | 거부 | 희생 한 주기에서 정상 상태가 없음; 공격자 패턴을 반복·단축하거나 `bit_rate_bps`를 주라 |
+| 공격자 송신 지터 | 나 | 모델링하지 않음(공격자는 지터 없음) | 레인별 지터 모델 필요 |
+| `rx.ctle` 없는 CTLE 이득 탐색 | 나 | 거부 | fz/fp1/fp2 필요 |
+| `statistical_eye` 없는 통계 목적 | 나 | 거부 | 잡음·지터·목표 BER 필요 |
+| 눈 없는 마스크 | 나 | 거부 | 판정 대상 없음 |
+| 에지-주파수 항 2^30 초과 에지 지터(PRBS15) | 다 | 작업 전 거부 | 더 짧은 패턴 |
+| 자기 교차 마스크, 구멍 있는 마스크 | - | 거부 | 중심을 품는 단순 다각형 하나 |
 
 ## 상태
 
