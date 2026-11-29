@@ -13,8 +13,8 @@
 |---|---|---|
 | 1 Impedance & stackup | `#/impedance`(기본) | `pair-preview.html`의 차동 쌍 작업 공간 |
 | 2 Loss & channel | `#/channel` | 모델 선로, Touchstone, 혼합 모드, 케스케이드([CHANNEL.ko.md](CHANNEL.ko.md)) |
-| 3 Eye & signal quality | `#/eye` | 아직 없음 |
-| 4 Power delivery | `#/power` | 아직 없음 |
+| 3 Eye & signal quality | `#/eye` | 저장형 NRZ·PAM4 아이 분석([EYE.ko.md](EYE.ko.md)) |
+| 4 Power delivery | `#/power` | 목표와 비교한 평면 쌍 PDN 임피던스([POWER.ko.md](POWER.ko.md)) |
 
 경로는 URL 조각(#)을 쓰므로 정적 호스트에 재작성 규칙이 필요 없다. 경로는 화면만
 가리키며 입력값은 URL에 넣지 않는다. 모르는 경로는 임피던스 모듈을 연다. 탭을
@@ -143,6 +143,6 @@ node --test workbench/tests/jobs.test.mjs
 node workbench/tests/shell-browser.mjs STAGED_DIR
 ```
 
-브라우저 검사는 경로와 방문 기록, 자리 화면, 적재·계산 상태, 결과 옆의 엔진 정보와
+브라우저 검사는 경로와 방문 기록, 모듈 화면, 적재·계산 상태, 결과 옆의 엔진 정보와
 manifest 해시, 오래됨 표시, 데스크톱 선폭 찾기, 휴대폰 넘기기와 저장 파일, 휴대폰 계산,
 휴대폰 화면 넘침, 원격 요청 없음을 확인한다.
