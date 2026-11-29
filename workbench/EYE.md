@@ -18,8 +18,13 @@ reported, never repaired.
 - **Link**: drive weights (source EMF per port), observation weights (the observed
   voltage is their weighted sum) and a termination for every port. A
   `near:*`/`far:*` pair starts differential (drive ±0.5, observe ±1); two ports
-  start end to end. Aggressors are kept unchanged from an opened file but are not
-  edited here.
+  start end to end.
+- **Aggressors**: name, drive weights ("port=weight, …"; the victim drive is the
+  starting value), PRBS or explicit bits, offset in victim UI and swing. Without
+  their own bit rate they are synchronous (offset a whole number of samples);
+  with one they run asynchronously. Combinations the engine does not support yet
+  (an equalization search or edge jitter with aggressors) are not blocked by the
+  page: the engine refuses them and its message is shown as written.
 - **Signal**: bit rate, NRZ or PAM4 (Gray-coded levels; the inner level is 1/3
   for equal spacing, other values model level mismatch), samples per UI, PRBS
   (order and optional length) or explicit bits, peak-to-peak swing.
@@ -70,7 +75,9 @@ two animation frames included):
 | 64 × 1024 | 294.2 ms | 33.1 ms | 58 535 → 15 |
 
 About 33 ms is the two-frame floor of the measurement, so the canvas is used at
-every size. Engine warnings
+every size. A real PAM4 result with 1024 bit-eye and 1024 statistical voltage
+bins has 599 DOM nodes in the whole results panel (306 of them target-BER
+outline segments) and redraws an eye in 33.2 ms. Engine warnings
 (passivity, causality, window length, band edge) are shown above the results in
 the engine's own words, each followed by a guidance line in the interface
 language. BER 0 is drawn at 1e-30. A result goes out of date when any input
@@ -79,7 +86,8 @@ changes.
 **Calculate eye** runs the document as `sipi run` does; **Export result** writes the
 same `sipi.execution-receipt/1` bytes and **Save eye analysis** writes the document.
 **Open eye analysis or result…** reopens either; a receipt is checked against its
-own input, not run again. **Cancel calculation** stops the browser engine (it reloads
+own input, not run again. The time budget counts from the start of the analysis,
+field extraction included. **Cancel calculation** stops the browser engine (it reloads
 for the next calculation); the engine's time budget stops a run between bit blocks
 or statistical phases (`EyeCancelled`). On phones and small touch devices an eye is heavy,
 and the shell offers to save `sipi-eye.json` for a computer, when its pattern
@@ -93,10 +101,8 @@ record an 8 MiB input limit; run them with `sipi run FILE --max-input-bytes 8388
 --output result.json`.
 
 Not supported by the engine, so not offered: searching DFE taps or CTLE poles
-(the search covers CTLE DC gain and FFE only), a search or edge jitter together
-with aggressors. Not included in the page: editing aggressors, including the
-engine's asynchronous aggressors at their own bit rate (aggressors of an opened
-file are kept unchanged), measured jitter decomposition, compliance
+(the search covers CTLE DC gain and FFE only). Not included in the page:
+measured jitter decomposition, compliance
 masks, and saving eyes in projects. The eye functions are experimental in the
 engine; `sipi.eye/1` is the supported path.
 
@@ -106,5 +112,5 @@ Adapter actions: `eye-document` (canonical document text and controls), `eye-run
 | Check | Needs | Time | Confirms |
 |---|---|---|---|
 | `node --test workbench/tests/eye-analysis.test.mjs workbench/tests/jobs.test.mjs` | Node | < 1 s | explicit document in SI units (PAM4, mask, search and edge-jitter blocks only when used; reopened unchanged), mask outlines like the engine hexagon, search lists, refusals before the engine, saved documents reopen to the same document, bathtubs and outline are selections of each eye's BER map, warning kinds, the size-based hand-off and `sipi-eye.json` |
-| `python -m pytest -q workbench/tests/test_eye_adapter.py` | SIPI import | about 5 s | the receipt equals `sipi run` byte for byte (NRZ, PAM4, and with mask, search and edge jitter); the best candidate is the highest; refusals for an inconsistent search or mask; engine Touchstone text of a channel gives the same eye as the network; reopen and edit detection; time budget; refusals before calculation |
-| `node workbench/tests/eye-browser.mjs STAGED_DIR` | staging, Chrome | about 2 min | channel and link preset; calculation, canvas maps, cursors, bathtub width and warning guidance; PAM4 eyes; mask table and outlines, search table and applying a candidate, edge-jitter eye, in English and Korean; out of date; export, save, reopen; time budget; cancel; a light eye on a phone, a large one handed off, 390 px; Korean |
+| `python -m pytest -q workbench/tests/test_eye_adapter.py` | SIPI import | about 5 s | the receipt equals `sipi run` byte for byte (NRZ, PAM4, and with mask, search and edge jitter); the best candidate is the highest; synchronous and asynchronous aggressors; refusals for an inconsistent search or mask and the engine's own message for a search with aggressors; engine Touchstone text of a channel gives the same eye as the network; reopen and edit detection; time budget; refusals before calculation |
+| `node workbench/tests/eye-browser.mjs STAGED_DIR` | staging, Chrome | about 2 min | channel and link preset; calculation, canvas maps, cursors, bathtub width and warning guidance; PAM4 eyes; mask table and outlines, search table and applying a candidate, edge-jitter eye, in English and Korean; synchronous and asynchronous aggressors and the engine's refusal of a search with aggressors; out of date; export, save, reopen; time budget; cancel; a light eye on a phone, a large one handed off, 390 px; Korean |
