@@ -18,6 +18,7 @@
         "sipi.circuit/1",
         "sipi.circuit/2",
         "sipi.circuit/3",
+        "sipi.circuit/4",
         "sipi.circular-aperture/1",
         "sipi.conductivity-profile/1",
         "sipi.corner-cross-section/1",
@@ -39,6 +40,8 @@
         "sipi.debye-reactive-startup/1",
         "sipi.debye-rlgc-startup/1",
         "sipi.dielectric-fit/1",
+        "sipi.differential-via/1",
+        "sipi.eye/1",
         "sipi.fem-shape-adaptive-resolution/1",
         "sipi.fem-shape-line-quantity-design/1",
         "sipi.fem-shape-line-quantity-study/1",
@@ -50,6 +53,7 @@
         "sipi.impedance-design/2",
         "sipi.impedance-design/3",
         "sipi.impedance-design/4",
+        "sipi.impedance-design/5",
         "sipi.impedance-study/1",
         "sipi.impedance-study/2",
         "sipi.impedance-study/3",
@@ -89,14 +93,18 @@
         "sipi.network-assembly/1",
         "sipi.network-assembly/2",
         "sipi.network-assembly/3",
+        "sipi.network-assembly/4",
+        "sipi.network-assembly/5",
         "sipi.network-band/1",
         "sipi.network-band/2",
         "sipi.network-band/3",
+        "sipi.network-band/4",
         "sipi.network-comparison/1",
         "sipi.network-transforms/1",
         "sipi.network-transforms/2",
         "sipi.network-transforms/3",
         "sipi.network-transforms/4",
+        "sipi.network-transforms/5",
         "sipi.norton-circuit/1",
         "sipi.norton-rlgc-startup/1",
         "sipi.open-panel-transmission-line/1",
@@ -161,6 +169,7 @@
         "sipi.startup-port-waves/8",
         "sipi.startup-port-waves/9",
         "sipi.strip-grid-capacitance/1",
+        "sipi.tdr/1",
         "sipi.tem-ports-3d/1",
         "sipi.template-section/1",
         "sipi.template-section/2",
@@ -213,6 +222,7 @@
         "sipi.two-ground-sampled-forward-pair-selection/1",
         "sipi.two-ground-sampled-forward-pair-study/1",
         "sipi.two-ground-sampled-forward-pair-yield/1",
+        "sipi.via/1",
         "sipi.volume-grid-pair-capacitance/1",
         "sipi.volume-grid-strip-capacitance/1",
         "sipi.volume-line/1",
@@ -393,6 +403,21 @@
       },
       "then": {
         "$ref": "circuit/3.schema.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
+            "const": "sipi.circuit/4"
+          }
+        },
+        "required": [
+          "schema"
+        ]
+      },
+      "then": {
+        "$ref": "circuit/4.schema.json"
       }
     },
     {
@@ -714,6 +739,36 @@
       "if": {
         "properties": {
           "schema": {
+            "const": "sipi.differential-via/1"
+          }
+        },
+        "required": [
+          "schema"
+        ]
+      },
+      "then": {
+        "$ref": "differential-via/1.schema.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
+            "const": "sipi.eye/1"
+          }
+        },
+        "required": [
+          "schema"
+        ]
+      },
+      "then": {
+        "$ref": "eye/1.schema.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
             "const": "sipi.fem-shape-adaptive-resolution/1"
           }
         },
@@ -873,6 +928,21 @@
       },
       "then": {
         "$ref": "impedance-design/4.schema.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
+            "const": "sipi.impedance-design/5"
+          }
+        },
+        "required": [
+          "schema"
+        ]
+      },
+      "then": {
+        "$ref": "impedance-design/5.schema.json"
       }
     },
     {
@@ -1464,6 +1534,36 @@
       "if": {
         "properties": {
           "schema": {
+            "const": "sipi.network-assembly/4"
+          }
+        },
+        "required": [
+          "schema"
+        ]
+      },
+      "then": {
+        "$ref": "network-assembly/4.schema.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
+            "const": "sipi.network-assembly/5"
+          }
+        },
+        "required": [
+          "schema"
+        ]
+      },
+      "then": {
+        "$ref": "network-assembly/5.schema.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
             "const": "sipi.network-band/1"
           }
         },
@@ -1503,6 +1603,21 @@
       },
       "then": {
         "$ref": "network-band/3.schema.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
+            "const": "sipi.network-band/4"
+          }
+        },
+        "required": [
+          "schema"
+        ]
+      },
+      "then": {
+        "$ref": "network-band/4.schema.json"
       }
     },
     {
@@ -1578,6 +1693,21 @@
       },
       "then": {
         "$ref": "network-transforms/4.schema.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
+            "const": "sipi.network-transforms/5"
+          }
+        },
+        "required": [
+          "schema"
+        ]
+      },
+      "then": {
+        "$ref": "network-transforms/5.schema.json"
       }
     },
     {
@@ -2544,6 +2674,21 @@
       "if": {
         "properties": {
           "schema": {
+            "const": "sipi.tdr/1"
+          }
+        },
+        "required": [
+          "schema"
+        ]
+      },
+      "then": {
+        "$ref": "tdr/1.schema.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
             "const": "sipi.tem-ports-3d/1"
           }
         },
@@ -3318,6 +3463,21 @@
       },
       "then": {
         "$ref": "two-ground-sampled-forward-pair-yield/1.schema.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
+            "const": "sipi.via/1"
+          }
+        },
+        "required": [
+          "schema"
+        ]
+      },
+      "then": {
+        "$ref": "via/1.schema.json"
       }
     },
     {
