@@ -100,6 +100,67 @@ def impedance(line, quantity):
     return float(line.even_odd()['z_diff']) if quantity == 'z_diff' else float(line.z0)
 
 
+def search_setup(adapter, request):
+    """(factory, params, variable, search mesh, quantity, tolerance, search_tolerance) of a design request."""
+    doc = adapter.document(request)
+    settings, asymmetric, variable, params, factory, mesh, options = adapter.design_inputs(request, doc)
+    template = request['template']
+    quantity = ('z_diff_forward' if template in adapter.FORWARD_PAIR_TEMPLATES
+                else 'z_diff' if template in adapter.PAIR_TEMPLATES else 'z0')
+    tolerance = settings.get('tolerance', .1)
+    return factory, params, variable, mesh, quantity, tolerance, options.get('search_tolerance', tolerance)
+
+
+def refinement_drift(adapter, request, widths, *, mesh=None):
+    """Search-mesh and refined-mesh impedance at each width, as the search would check it.
+
+    request is the adapter's ``design`` request; mesh optionally replaces the
+    search mesh the adapter would build (a dict of mesh_settings options, or a
+    callable taking the default settings and returning them). Returns one dict
+    per width with the search and refined impedance (or the point-limit error),
+    their mesh points and seconds, and drift = refined - search.
+    """
+    factory, params, variable, search_mesh, quantity, _, _ = search_setup(adapter, request)
+    rows = []
+    for value in widths:
+        section = factory(**{**params, variable: value})
+        if mesh is None:
+            search = section.mesh_settings(**search_mesh)
+        elif callable(mesh):
+            search = section.mesh_settings(**mesh(section.mesh_settings()))
+        else:
+            search = section.mesh_settings(**mesh)
+        fine = dict(search)
+        for key in ('edge_size', 'far_size', 'grade'):
+            fine[key] /= 2
+        row = dict(width=value)
+        for name, options in (('search', search), ('refined', fine)):
+            result = solve(section, options)
+            row[name] = (dict(z=impedance(result['line'], quantity), points=result['points'],
+                              seconds=result['seconds']) if 'line' in result else result)
+        if 'z' in row['search'] and 'z' in row['refined']:
+            row['drift'] = row['refined']['z'] - row['search']['z']
+        rows.append(row)
+    return rows
+
+
+def required_tolerance(drift, search_tolerance, tolerance):
+    """What a measured drift means for a search with these tolerances.
+
+    The search stops with |Z_search - target| <= search_tolerance; the check
+    needs |Z_search + drift - target| <= tolerance. So the check certainly
+    passes when |drift| <= tolerance - search_tolerance, certainly fails when
+    |drift| > tolerance + search_tolerance, and otherwise depends on where the
+    search stops. With search_tolerance = tolerance / 2 a pass is guaranteed
+    from tolerance >= 2 |drift|. The drift at another width can differ.
+    """
+    d = abs(drift)
+    verdict = ('pass' if d <= tolerance - search_tolerance else
+               'fail' if d > tolerance + search_tolerance else 'depends on the stopping residual')
+    return dict(drift=drift, verdict=verdict, tolerance_for_guarantee_at_half=2 * d,
+                search_tolerance_for_guarantee=max(tolerance - d, 0.))
+
+
 def run_template(adapter_path, template):
     adapter = load_adapter(adapter_path)
     request = search_request(adapter, template)
