@@ -1,6 +1,6 @@
 # 유한 두께 기본 메시 검증
 
-[English](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/default-mesh.md) | **한국어**
+[English](../../../../../packages/sipi/default-mesh.md)
 
 [단면 API와 한계](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/overview.md)
 
@@ -101,6 +101,9 @@ w/h = 0.25, 0.5, 1, 2, 4; εr = 4.3, 9.8; h = 1 mm; t = 35 µm;
 기본 대비 중앙값 **1.27배**, 실행 시간이 중앙값 **1.6배**였습니다.
 
 ```python
+from sipi import microstrip
+
+section = microstrip(width=.5e-3, substrate_height=1e-3, eps_r=4.)
 settings = section.mesh_settings()
 field = section.mesh(**settings, corner_size=settings["edge_size"] / 4)
 ```

@@ -1,5 +1,7 @@
 # Fixed-potential guard finite resolution
 
+[한국어](../../locales/ko/pages/packages/sipi/two_ground_harmonic_guard_corner_face_resolution.md)
+
 Use `assess_two_ground_harmonic_guard_corner_face_line_resolution` from
 `sipi.two_ground_harmonic_guard_corner_face_resolution` with a saved
 [fixed-guard line](two_ground_harmonic_guard_corner_face_panel_line.md).
@@ -42,7 +44,5 @@ at 1, 3 and 10 GHz with 1% relative and zero absolute allowance for all six
 quantities, independently reconstructed entrywise differences, failure
 retention, fixed guard assignments/metal laws and admission before fields. It does not qualify floating guards,
 other geometries, measured accuracy, browser execution or another platform.
-
-[한국어](../../locales/ko/pages/packages/sipi/two_ground_harmonic_guard_corner_face_resolution.md)
 
 The [saved assessment](two_ground_harmonic_guard_corner_face_resolution_document.md) preserves explicit inputs and complete or partial finite-comparison evidence through requests, records and projects.

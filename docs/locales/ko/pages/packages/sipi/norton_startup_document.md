@@ -1,5 +1,7 @@
 # 전류 구동 시작 응답 입력 저장
 
+[English](../../../../../packages/sipi/norton_startup_document.md)
+
 `NortonReactiveRLGCLadderDocument`는 [전류원 리액티브 시작 API](norton_startup.md)를
 **sipi.norton-rlgc-startup/1**로 저장합니다. 전류 표본의 A 단위와 소스 병렬 저항을
 명시하며 전압원의 직렬 저항과 구별합니다. 파싱은 회로 전파 없이 입력을 검증합니다.
@@ -71,5 +73,4 @@ SPD 선로 L/C를 요구합니다. 집중 C[F]/분기 R[ohm]는 영·rank-one PS
 기반 LC/KCL/모드/정착 독립 검증은 그대로 필요합니다. 저장 연결이 새 물리 모델·실측
 정확도·브라우저/Windows 통합을 뜻하지는 않습니다.
 
-[전류원 API](norton_startup.md) · [공통 실행](execution.md) ·
-[English](../../../../../packages/sipi/norton_startup_document.md)
+[전류원 API](norton_startup.md) · [공통 실행](execution.md)

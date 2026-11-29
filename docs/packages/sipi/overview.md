@@ -1,5 +1,9 @@
 # sipi — signal and power integrity of PCB cross-sections
 
+[한국어](../../locales/ko/pages/packages/sipi/overview.md)
+
+**New to SIPI?** Start with the [tutorials](tutorials/README.md): installation, a first microstrip, a differential pair, materials and loss, tolerance and yield, saved inputs, reading accuracy, and then S-parameters, Touchstone files, mixed mode and crosstalk, channel cascades and periodic time responses. The [glossary](glossary.md) gives the standard Korean term for each concept, and the [API reference](api.md) lists every public name with its signature.
+
 [Element energy extraction](element_energy.md) reduces cancellation in the P1 capacitance integral without changing the field solve.
 
 [Symmetric-pair modal projection](modal_projection.md) reduces intermediate rounding in even/odd parameters while preserving the symmetry checks.
@@ -48,8 +52,6 @@
 [Normal-thickness coating](conformal_coating.md) supports single/pair sections, saved studies and goals.
 
 [Transverse tensor electrostatics](tensor_electrostatics.md) is available through the mesh APIs.
-
-**English** | [한국어](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/overview.md)
 
 [Documentation home](https://github.com/fieldalgo/openphysics/blob/b8f7c0427b75362ed5e8298bc81682e7076abe4e/docs/README.md)
 
@@ -193,8 +195,9 @@ Two errors remain in every result and both are the user's to check:
    walls outward. For the example microstrip, doubling the box width and the
    air layer changed `z0` by 0.14 %, and open and grounded walls differed by
    0.4 %. Open walls bias microstrip `eps_eff` and Z0 high: about +0.1 to
-   +0.4 % in `eps_eff` with a 40h × 20h box and +0.4 to +1.6 % with the
-   microstrip template's default box; see the
+   +0.4 % in `eps_eff` with a 40h × 20h box, +0.4 to +1.6 % with the microstrip
+   template's v1 default box (20h × 10h) and +0.02 to +0.08 % with its v2 default
+   box (80h × 40h); see the
    [measured table](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/design.md).
 
 ## Validation

@@ -1,5 +1,7 @@
 # Normal-thickness films on coplanar traces
 
+[한국어](../../locales/ko/pages/packages/sipi/conformal_coplanar.md)
+
 Four templates extend the [mitered normal-thickness film](conformal_coating.md)
 to finite coplanar grounds. Every signal and ground trace receives the film;
 only signals may taper. There is no central ground between paired signals.
@@ -44,7 +46,7 @@ modeled. Film outside `box_width` is rejected rather than clipped.
 Upper `air_height` starts above the highest film point and defaults to 10h+t,
 where h is substrate height and t is copper thickness. In unbacked sections,
 positive `lower_air_height` (default 10h) moves the entire substrate, all traces
-and the local film together. All exterior boundaries are open, with only the
+and the local film together. These are the v1 rule's terms; the default [box rule](design.md) v2 uses four times each of them on grounded sections and doubles the box width and both air heights on unbacked ones. All exterior boundaries are open, with only the
 two coplanar grounds defining the reference. Grounded variants retain the
 bottom ground plane. Explicit outer dimensions are recommended for studies.
 
@@ -118,5 +120,3 @@ Rectangular-signal saved width goals (same dimensions otherwise) produced:
 | Unbacked pair, 100 Ω | .54375 | −.1219 | +.1436 |
 
 These are bounded numerical goals, not manufacturing tolerance guarantees.
-
-[한국어](../../locales/ko/pages/packages/sipi/conformal_coplanar.md)

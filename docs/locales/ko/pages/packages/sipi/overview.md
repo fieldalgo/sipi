@@ -1,5 +1,9 @@
 # sipi — PCB 단면의 신호·전원 무결성
 
+[English](../../../../../packages/sipi/overview.md)
+
+**SIPI가 처음이라면** [시작 안내서](tutorials/README.md)부터 보세요. 설치, 첫 마이크로스트립, 차동 쌍, 재료와 손실, 공차와 수율, 저장 입력, 정확도 읽기에 이어 S 파라미터, Touchstone 파일, 혼합 모드와 누화, 채널 연결, 주기 시간 응답을 다룹니다. 개념마다 한국어 표준 용어는 [용어집](glossary.md)에, 모든 공개 이름과 시그니처는 [API 참조](api.md)에 있습니다.
+
 [요소 에너지 추출](element_energy.md)은 필드 해를 바꾸지 않고 P1 정전용량 적분의 상쇄 오차를 줄입니다.
 
 [대칭 쌍 모드 투영](modal_projection.md)은 대칭성 검사를 유지하면서 짝수·홀수 모드 계산의 중간 반올림 오차를 줄입니다.
@@ -32,14 +36,14 @@
 
 [유한 영역의 3D TEM 포트](ports3d.md)는 명시적인 환형 포트와 PEC 벽에서 균일 Maxwell 전파를 풉니다. 고차 모드 방사 경계는 제공하지 않습니다.
 
-[도체별 표면 손실](boundary_conductor.md)은 각 신호와 공통 기준 도체의 표면 법칙·표피깊이를 따로 검사합니다.
+[도체별 표면 손실](boundary_conductor.md)은 각 신호와 공통 기준 도체의 표면 법칙·표피 깊이를 따로 검사합니다.
 
 [임피던스 수율](yield.md)은 무작위 공차의 모든 행을 보존하고 미판정을 포함한 정확 이항 신뢰구간을 제공합니다.
 
 [저장 입력 공통 실행](execution.md)은 브라우저와 로컬 프로그램에 유한 JSON 결과를 제공합니다.
 
 [타원형 개구 행렬](elliptical_aperture.md)은 원형 도체 1개 또는 쌍의 결합 성분을 보존합니다.
-[정전용량 공차·역산](aperture_studies.md)은 저장 샘플링과 세분 목표 검증으로 이 단면을 재사용합니다.
+[정전용량 공차·역산](aperture_studies.md)은 저장 표집과 세분 목표 검증으로 이 단면을 재사용합니다.
 
 [원형 개구의 국소 정전용량](circular_aperture.md)은 편심 도체와 엄격한 저장 입력을 지원합니다.
 
@@ -48,8 +52,6 @@
 [법선 두께 코팅 단면](conformal_coating.md): 단일선·쌍과 저장형 공차·역산.
 
 메시 API에서 [횡방향 텐서 정전계](tensor_electrostatics.md)를 사용할 수 있습니다.
-
-[English](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/overview.md) | **한국어**
 
 [문서 홈](https://github.com/fieldalgo/openphysics/blob/b8f7c0427b75362ed5e8298bc81682e7076abe4e/docs/locales/ko/pages/index.md)
 
@@ -79,7 +81,7 @@ line.C, line.L, line.G(1e9)           # F/m, H/m, S/m 행렬
 
 [템플릿·JSON 문서·목표 임피던스 설계](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/design.md).
 
-[상관 공차 분석과 고정 피치 샘플링](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/study.md).
+[상관 공차 분석과 고정 피치 표집](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/study.md).
 
 ## 계산하는 양
 
@@ -166,8 +168,8 @@ meshine 문구·예외 타입·원인을 유지한 채 그 경로의 설정과 �
 2. **상자 절단.** `"open"` 벽은 절연체, `"ground"` 벽은 도체이며 열린 공간의 선로는 둘 사이에 있습니다. 둘 다
    풀거나 벽을 바깥으로 옮기세요. 예제 마이크로스트립에서 상자 폭과 공기 층을 두 배로 하면 `z0`가 0.14 %
    바뀌었고, 열린 벽과 접지 벽의 차이는 0.4 %였습니다. 열린 벽은 마이크로스트립의 `eps_eff`와 Z0를 높게
-   만듭니다. `eps_eff` 기준 40h × 20h 상자에서 약 +0.1~+0.4 %, 마이크로스트립 템플릿 기본 상자에서
-   +0.4~+1.6 %입니다. [측정 표](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/design.md)를 참고하세요.
+   만듭니다. `eps_eff` 기준 40h × 20h 상자에서 약 +0.1~+0.4 %, 마이크로스트립 템플릿의 v1 기본 상자(20h × 10h)에서
+   +0.4~+1.6 %, v2 기본 상자(80h × 40h)에서 +0.02~+0.08 %입니다. [측정 표](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/design.md)를 참고하세요.
 
 ## 검증
 

@@ -1,5 +1,7 @@
 # Corner-current line manufacturing samples
 
+[한국어](../../locales/ko/pages/packages/sipi/two_ground_corner_face_line_study.md)
+
 `TwoGroundCornerFaceLineQuantityStudyDocument` in
 `sipi.two_ground_corner_face_line_study` stores the separate
 `sipi.two-ground-corner-face-line-quantity-study/1` contract. It combines an
@@ -52,5 +54,3 @@ widths 0.55/0.60/0.65 mm compares panels128/256/512 for R, L and C0 using the
 original 1% relative, zero absolute criterion. Returned propagation is checked
 against independent scalar `sqrt(Z/Y)` and `sqrt(Z*Y)` identities. These are
 finite selected cases, not measured-foil accuracy or platform certification.
-
-[한국어](../../locales/ko/pages/packages/sipi/two_ground_corner_face_line_study.md)

@@ -1,6 +1,6 @@
 # High-frequency conductor surface loss
 
-**English** | [한국어](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/conductor.md)
+[한국어](../../locales/ko/pages/packages/sipi/conductor.md)
 
 [Cross-sections](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/overview.md) · [Uniform-line networks](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/network.md)
 
@@ -18,7 +18,7 @@ from sipi.conductor import surface_conductor_loss
 
 section = coupled_microstrip(width=.5e-3, gap=.3e-3, substrate_height=1e-3,
                             thickness=50e-6, eps_r=4)
-mesh = dict(edge_size=2.5e-6, far_size=.1e-3, grade=.05)
+mesh = dict(edge_size=2.5e-6, grade=.05)
 f = np.array([1e9, 4e9, 10e9])
 loss = surface_conductor_loss(section, f, conductivity=58e6,
                              ground_thickness=35e-6, **mesh)

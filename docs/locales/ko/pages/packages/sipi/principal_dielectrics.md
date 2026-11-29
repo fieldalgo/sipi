@@ -1,5 +1,7 @@
 # 주축 방향별 분산 유전체
 
+[English](../../../../../packages/sipi/principal_dielectrics.md)
+
 [독립 방향 Debye 잔차](tensor_debye.md)는 항마다 다른 축을 허용하는 별도 재료 모델입니다.
 
 `sipi.dielectric.PrincipalAxisDielectric(axis1, axis2, angle_rad=0)`는 기존 스칼라
@@ -55,7 +57,7 @@ result.dielectric.layer_permittivity['substrate']  # read-only (3,2,2)
 내부에서만 스칼라 계수를 단위행렬 배수로 바꿉니다. `DielectricSweep.layer_permittivity`는
 실제로 평가한 스칼라 `(F,)` 또는 텐서 `(F,2,2)` 형태를 복사해 읽기 전용으로 보존합니다.
 진공 C0와 외부 준TEM 인덕턴스 관계는 유지됩니다. 기울어진 재료는 선로 쌍의 교환
-대칭을 깨뜨릴 수 있으므로 짝/홀 모드 전파 지원을 자동으로 뜻하지 않습니다.
+대칭을 깨뜨릴 수 있으므로 even/odd 모드 전파 지원을 자동으로 뜻하지 않습니다.
 
 ## 버전 있는 재료 계약
 
@@ -98,13 +100,12 @@ python -m pytest -q -s tests/sipi/test_principal_dielectric.py tests/sipi/test_t
   외곽 전극은 실제 경계입니다.
 - 스칼라/텐서 혼합 결합 마이크로스트립의 1MHz/100MHz/10GHz 복소 C를 scikit-fem
   12.0.2의 독립 텐서 조립과 비교하며 최대 상대 차이 관문은 `1e-9`입니다. 별도로
-  가장자리 4→1μm 세분화와 박스/공기 크기 두 배 확대의 복소 C 원소 최대 상대 변화가 각각 1% 미만이어야 합니다.
+  가장자리 4→1μm 세분과 상자/공기 크기 두 배 확대의 복소 C 원소 최대 상대 변화가 각각 1% 미만이어야 합니다.
 - 저장된 완전/표면도체 및 체적 선로, 조립, 기준 임피던스 변환, 구동 회로의 입력 보존과 기존 추출 계약을 확인합니다.
 
 이는 명시한 수치 문제의 검증입니다. 실측 적층판, 주파수마다 바뀌는 일반 고유축,
 3D 전이, 전파 전체장 또는 새 운영체제 검증을 뜻하지 않습니다. 구성 재료의 인과성만으로
-주파수 샘플 네트워크의 시간영역 인과성이 인증되지는 않습니다.
+주파수 표본 네트워크의 시간영역 인과성이 인증되지는 않습니다.
 
 [스칼라 재료](dielectrics.md) · [메시 텐서 API](tensor_electrostatics.md) ·
-[저장 선로](line_model.md) · [체적 선로](volume_line.md) ·
-[English](../../../../../packages/sipi/principal_dielectrics.md)
+[저장 선로](line_model.md) · [체적 선로](volume_line.md)

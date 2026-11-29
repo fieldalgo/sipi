@@ -30,6 +30,10 @@ class SampledImpedanceDesignDocument:
     Loading validates nominal/corner/initial geometry and material at every
     frequency without meshing or optimizing. This preflight is outside the
     batch-attempt budget and does not prove validity of every interior point.
+
+    Units: frequencies in Hz; targets and tolerances in ohm, one per frequency; bounds
+    in the units of the searched template parameters (m for lengths, dimensionless for
+    eps_r); fixed_pitch_m and fixed_plane_spacing_m in m; mesh sizes in m.
     """
     def __init__(self, template, parameters, *, variables, bounds, frequencies, targets,
                  tolerances, quantity='z0', initial=None, max_evaluations=64, mesh=None,

@@ -1,6 +1,6 @@
 # Finite-thickness default mesh validation
 
-**English** | [한국어](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/default-mesh.md)
+[한국어](../../locales/ko/pages/packages/sipi/default-mesh.md)
 
 [Cross-section API and limits](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/overview.md)
 
@@ -121,6 +121,9 @@ over the templates of a median **1.27 times** the default node count and a
 median **1.6 times** the default run time.
 
 ```python
+from sipi import microstrip
+
+section = microstrip(width=.5e-3, substrate_height=1e-3, eps_r=4.)
 settings = section.mesh_settings()
 field = section.mesh(**settings, corner_size=settings["edge_size"] / 4)
 ```

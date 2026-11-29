@@ -1,6 +1,6 @@
 # Capacitance across partitioned dielectric domains
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/partitioned_capacitance.md)
+[한국어](../../locales/ko/pages/packages/sipi/partitioned_capacitance.md)
 
 `extract_partitioned_capacitance_3d(mesh, *, eps_r=1., conductors, ground)`
 returns the existing `Capacitance3D` total Maxwell C[F] result for explicitly

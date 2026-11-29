@@ -1,8 +1,10 @@
 # Independently oriented Debye tensors
 
+[한국어](../../locales/ko/pages/packages/sipi/tensor_debye.md)
+
 [Fixed-pole/orientation fitting](tensor_dielectric_fit.md) estimates nonnegative coefficients for this model.
 
-[한국어](../../locales/ko/pages/packages/sipi/tensor_debye.md) · [Fixed principal axes](principal_dielectrics.md) · [Material studies](material_variables.md) · [Material goals](material_goals.md)
+[Fixed principal axes](principal_dielectrics.md) · [Material studies](material_variables.md) · [Material goals](material_goals.md)
 
 `TensorDebyeDielectric` describes a reciprocal transverse relative permittivity
 with independent real orientations for the high-frequency tensor and each

@@ -1,6 +1,6 @@
 # 두 기판 위의 법선 코팅 coplanar 단면
 
-[English](../../../../../packages/sipi/layered_conformal_coplanar.md) | **한국어**
+[English](../../../../../packages/sipi/layered_conformal_coplanar.md)
 
 `layered_conformal_coated_grounded_coplanar`,
 `layered_conformal_coated_unbacked_coplanar` 및 `coupled_`·`asymmetric_coupled_`

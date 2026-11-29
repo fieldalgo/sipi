@@ -1,14 +1,16 @@
 # 3개 유전체 안의 비대칭 broadside 선로
 
+[English](../../../../../packages/sipi/asymmetric_broadside.md)
+
 `asymmetric_layered_broadside_stripline`은 접지 평면 사이에 사각 도체 두 개를
 만듭니다. 아래 도체 이름은 `positive`, 위 도체는 `negative`이며 선폭과 양수
-동박 두께를 각각 지정합니다. 길이 단위는 m, 상대유전율·손실탄젠트는 무차원입니다.
+동박 두께를 각각 지정합니다. 길이 단위는 m, 상대 유전율·손실 탄젠트는 무차원입니다.
 
 `lower_height`·`upper_height`는 동박을 제외한 도체와 접지 평면 사이 거리이며,
 `gap`은 마주 보는 동박 면 사이 거리입니다. 아래 재료층은 아래 동박의 윗면에서
 끝나고, gap 재료가 사이를 채우며, 위 재료층은 위 동박의 아랫면에서 시작합니다.
 전체 평면 간격은 `lower_height + lower_thickness + gap + upper_thickness + upper_height`
-입니다. 세 재료의 유전율과 손실탄젠트를 독립적으로 지정할 수 있습니다.
+입니다. 세 재료의 유전율과 손실 탄젠트를 독립적으로 지정할 수 있습니다.
 
 부호 있는 가로 `offset`은 도체 중심을 `-offset/2`·`+offset/2`에 놓습니다.
 도체 변 사이 간격이나 고정 pitch 조건이 아닙니다. 옆 경계는 열림(정전계의

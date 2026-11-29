@@ -1,5 +1,7 @@
 # Finite corner-current line resolution
 
+[한국어](../../locales/ko/pages/packages/sipi/two_ground_corner_face_resolution.md)
+
 `assess_two_ground_corner_face_line_resolution` in
 `sipi.two_ground_corner_face_resolution` compares explicit
 [corner-power face line](two_ground_corner_face_panel_line.md) calculations.

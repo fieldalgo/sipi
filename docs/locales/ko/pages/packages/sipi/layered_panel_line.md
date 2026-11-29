@@ -1,5 +1,7 @@
 # 고정 금속 코팅을 사용하는 패널 선로
 
+[English](../../../../../packages/sipi/layered_panel_line.md)
+
 [고정 코팅 표본과 동시 수락](layered_panel_study.md)은 버전 2를 명시적으로 선택합니다.
 
 `sipi.panel-transmission-line/2`는 내부 `sipi.transmission-line/7`과 기존
@@ -34,7 +36,7 @@ assert result["status"] == "complete"
 assert result["result"]["current_solver"]["kind"] == "grounded-rectangle-panels"
 ```
 
-코팅에는 기존 잔여 코어·스킨 깊이·1차 표면 섭동 제한이 적용됩니다. 기하는
+코팅에는 기존 잔여 코어·표피 깊이·1차 표면 섭동 제한이 적용됩니다. 기하는
 공유 패널 커널의 볼록성·경계 간격·자원 제한을 만족해야 합니다. 아래 접지,
 열린 위·옆 경계와 양의 도체 두께가 필요합니다. 미지원 공통 표면 모델이나
 면별 모델을 암묵적으로 바꾸지 않습니다. 완전 도체는 기존 패널 계산과 R=0을
@@ -57,5 +59,3 @@ assert result["result"]["current_solver"]["kind"] == "grounded-rectangle-panels"
 [코팅 쌍 선로 역산](layered_panel_goal.md)도 수행할 수 있습니다. 저장형 코팅
 목표 wrapper와 제조 공차 연결은 별도의 계약입니다. 기존 [패널 선로 제한](panel_line.md)과
 [적층 금속 가정](layered_metal.md)도 적용됩니다.
-
-[English](../../../../../packages/sipi/layered_panel_line.md)

@@ -1,5 +1,7 @@
 # Saved mixed terminal circuits
 
+[한국어](../../locales/ko/pages/packages/sipi/mixed_circuit.md)
+
 `sipi.mixed-circuit/1` saves explicit [mixed terminal boundaries](mixed_termination.md)
 through `sipi.mixed_circuit.MixedCircuitDocument`. Ideal voltage/short and
 open/current terminals can coexist while all port voltages and currents remain

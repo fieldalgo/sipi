@@ -1,10 +1,12 @@
 # Sampling lossy scalar-line quantities
 
+[한국어](../../locales/ko/pages/packages/sipi/line_study.md)
+
 [Lossy-line iid yield](line_yield.md) adds confidence bounds while retaining unresolved random samples.
 
 [Explicit /2 paired studies](differential_line_study.md) add asymmetric forward-launch quantities. The default /1 and the scalar contract below remain unchanged.
 
-[한국어](../../locales/ko/pages/packages/sipi/line_study.md) · [Source sampling](study.md) · [Lossy goals](line_goal_document.md)
+[Source sampling](study.md) · [Lossy goals](line_goal_document.md)
 
 `LineQuantityStudyDocument` evaluates full extracted lossy R/L/G/C for each
 geometry/material sample. Its quantity is `impedance_real` (Re(Zc), ohm) or

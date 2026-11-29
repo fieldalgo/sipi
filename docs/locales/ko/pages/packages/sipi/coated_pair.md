@@ -1,5 +1,7 @@
 # 평탄 코팅 안의 edge-coupled 차동선
 
+[English](../../../../../packages/sipi/coated_pair.md)
+
 [비대칭 코팅 microstrip 쌍](asymmetric_coated_microstrip.md)은 좌우 신호 폭·두께·taper를 독립 지정합니다.
 
 `coupled_coated_microstrip`는 기판 표면의 동일 폭 `positive`/`negative` 신호와
@@ -40,7 +42,7 @@ normal의 무효 표본은 실패 행으로 남깁니다. 이전 판독기는 �
   복소 P1 행렬과 상대 차이 1e-9 이하. 조립 검증이며 메시 정확도 근거는 아닙니다.
   별도로 모드 메시 변화 0.5%, 외곽 변화 1%, eps=1 코팅의 일반선 환원 차이
   0.5% 이하가 필요합니다.
-- 정확한 면적/경계, JSON 재현, 네 가지 샘플링·고정 pitch·형상 오류를 확인합니다.
+- 정확한 면적/경계, JSON 재현, 네 가지 표집·고정 pitch·형상 오류를 확인합니다.
   독립 진공 적분을 목표로 저장한 폭 역산은 폭 4% 이내, 요청/세분 메시 잔차
   모두 1Ω 이하입니다. 실제 제조 기판의 측정 검증은 아닙니다.
 

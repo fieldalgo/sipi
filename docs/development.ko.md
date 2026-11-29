@@ -1,7 +1,12 @@
 # 개발
 
+[English](development.md)
+
 [제품과 계산 영역의 경계](architecture.ko.md)에 책임 범위와 화면 없는 전송선
 라이브러리 추출 순서를 정리했습니다. 현재 패키지/API는 바꾸지 않습니다.
+
+PyPI·브라우저·Windows 출시 경로의 상태, 버전·변경기록 규칙과
+`tools/check_release.py`는 [출시 준비 상태와 점검표](release.ko.md)를 참고하세요.
 
 원본·후보의 정확한 소스, 설치 payload와 플랫폼별 세분 기록은
 [격리된 메시 후보 진단](../tools/mesh_diagnostics/README.ko.md)을 참고하세요.
@@ -25,6 +30,17 @@ scikit-rf 2.2.0, 독립 유한요소 비교에는 scikit-fem 12.0.2가 필요합
 `OPENPHYSICS_REQUIRE_CROSSCHECK=1`로 누락된 도구를 skip 대신 오류로 처리합니다.
 기하 계약은 해당 simcase reader와 함께
 `integration/test_geometry_adapters.py`를 명시적으로 실행합니다.
+
+`tests/docs/test_examples.py`는 README.md와 `docs/`(영어·한국어)의 모든 `python` 코드
+블록을 실행합니다. 한 문서의 블록은 차례대로 한 이름공간에서, 새 임시 디렉터리에서
+실행하며 문서 하나가 시험 사례 하나입니다. `PYTHONPATH=src python -m pytest -q tests/docs`로
+실행하고, Linux 코어 하나에서 약 50분이 걸립니다. 코드가 영어 문서와 블록마다 같은 한국어
+문서는 다시 실행하지 않습니다. 혼자 실행할 수 없는 블록(다른 곳에서 준비한 이름을 쓰는 조각,
+셸 명령 다음 단계)은 펜스 바로 앞 줄에 `<!-- example: not run, <이유> -->`로 표시하며
+영어·한국어 문서에 같게 둡니다. 같은 모듈이 `examples/sipi`의 각 스크립트를 새 임시
+디렉터리에서 `__main__`으로 실행합니다. 설치 산출물 실행기가 README.md·`docs/`·`examples/`를 시험 옆에
+복사하므로 CI에서는 분할된 설치 시험 집합에서 플랫폼마다 한 번, 설치된 휠로 예제를
+실행합니다. 소스 시험 집합(`tests/sipi`)은 이를 수집하지 않습니다.
 
 provenance.json은 최초 이전 스냅샷의 파일과 상류 SHA-256을 기록합니다. 그 스냅샷은
 수치 구현·기준값을 보존했고 이후 커밋은 독립 엔진을 확장합니다. 원본 출처 기록을
@@ -102,6 +118,12 @@ PR 갱신은 이전 실행을 취소하고 main은 전체 대기열을 유지합
 쓰며, `--sipi-shard-durations=<linux|darwin|win32>`로 다른 표를 지정할 수 있습니다.
 설치 검사 명령에는 `--shard-count=24 --shard-index=0`을 사용합니다. 플러그인과 시간
 표들도 체크아웃 밖으로 복사하며, 네 휠 대조와 PYTHONPATH 제거는 유지합니다.
+
+완전한 CI 실행이 기록하기 전까지 `tests/docs/test_examples.py`의 표 항목은 추정치입니다.
+로컬 Linux 코어 하나에서 문서·예제 스크립트마다 한 번 잰 초(합계 약 65분, 가장 긴 문서 6.2분)에 macOS는
+1.14, Windows는 1.30(그 표 합계와 Linux 표 합계의 비)을 곱했습니다. 이를 넣으면 기록 기준 가장
+큰 묶음은 Linux/macOS/Windows에서 29/30/36분 대신 32/34/40분입니다. 예제가 든 첫 완전한
+실행으로 세 표를 다시 만드세요.
 
 모듈이 늘거나 시간이 크게 바뀌면 표를 갱신합니다. 완전한 실행 하나의
 `validation-<os>-<시험 집합>-<i>` 아티팩트를 받고
@@ -214,9 +236,10 @@ tests/sipi/reference_data/resolution_studies/generate_finite_resolution_studies.
 <플랫폼>/<시험 집합>=<xml> ... --source "<실행>"`을 실행해 기록을 다시 만듭니다. 생성기는 각
 기본 선로를 로컬에서 다시 풀어 자기 메시의 변형과 일치하는지도 요구합니다.
 
-시간 표는 연구 사례 네 개를 뺍니다(지금 수집되는 node ID를 `--collected`로 지정). 기록 시간이
-854분에서 747분, 묶음당 46.7분이 됩니다. 새 재현 시험은 아직 CI 시간이 없으며 로컬에서
-스레드 하나로 모두 합쳐 9분 걸렸습니다.
+시간 표는 연구 사례를 뺍니다(지금 수집되는 node ID를 `--collected`로 지정). 재현 시험은 자기
+모듈 시간에 기록됩니다. 현재 표(`tools/shards/durations-<linux|darwin|win32>.json`)에서 계산하면
+시험 집합 하나의 기록 시간은 Linux·macOS·Windows에서 약 691, 729, 870분, 스물네 묶음의 묶음당
+평균은 28.8, 30.4, 36.3분입니다. 여덟·열여섯 묶음 때의 수치는 변경 기록에 있습니다.
 
 여러 해상도를 비교하거나 연구를 다른 경로로 다시 실행하던 무거운 시험 다섯 개를 각각 읽고
 아래처럼 정했습니다. 시간은 Validate 실행 46099046636(main `b2cbb002`)의 소스/설치본 분이며
@@ -301,8 +324,8 @@ OpenPhysics main을 병합한 것이다. 이전 공유 커밋과 SIPI의 이전 
 조상으로 남는다. SIPI는 조립·풀이 커널(`assemble_stiffness`, `assemble_mass`,
 `assemble_load`, `solve_dirichlet`, 3D 강성·모서리 행렬)을 `galerkin.kernels`에서
 가져온다. IR drop 풀이는 SI 인자 이름을 쓰고 각 싱크를 들어오는 전류 밀도, 즉 이전
-나가는 값의 정확한 부호 반전으로 넘긴다. galerkin 커패시턴스 교차 검사는
-`relative_permittivity`를 넘긴다. SIPI 계산 공개 이름·입력·결과는 바뀌지 않는다. 형상 어댑터 `to_geometry_v1`만 고정한 simcase가 읽는 형식 0.3 부분을 쓴다([개요](packages/sipi/overview.md)).
+나가는 값의 정확한 부호 반전으로 넘긴다. galerkin 정전용량 교차 검사는
+`relative_permittivity`를 넘긴다. SIPI 계산 공개 이름·입력·결과는 바뀌지 않는다. 형상 어댑터 `to_geometry_v1`만 고정한 simcase가 읽는 형식 0.3 부분을 쓴다([개요](locales/ko/pages/packages/sipi/overview.md)).
 
 이전·새 고정 wheel에서 예제 스크립트 16개의 출력은 바이트 단위로 같았고 시험 수집
 node ID도 같았다. 저장된 scikit-fem 비교 스크립트는 기록된 해시를 유지하며 기록된

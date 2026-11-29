@@ -1,6 +1,6 @@
 # 다신호 Debye 명시 소스 입력 저장
 
-[English](../../../../../packages/sipi/multiconductor_debye_mixed_startup_document.md) | **한국어**
+[English](../../../../../packages/sipi/multiconductor_debye_mixed_startup_document.md)
 
 `MixedSourceMulticonductorDebyeReactiveLadderDocument`는 원래의
 [명시 전압원·전류원](multiconductor_debye_mixed_startup.md)을
@@ -38,16 +38,16 @@ delta_C_f_per_m, relaxation_hz, load_capacitance_f, load_branch_resistance_ohm,
 load_branch_inductance_h를 씁니다. 중복/미지정 키·비유한 JSON·암묵적 소스
 스키마 이전은 거부합니다.
 
-각 소스의 키는 정확히3개입니다. 전압원은 `kind='voltage'`, V 단위 샘플
+각 소스의 키는 정확히3개입니다. 전압원은 `kind='voltage'`, V 단위 표본
 `voltage_v`, `series_resistance_ohm>0`을 보존합니다. 전류원은 `kind='current'`,
-A 단위 샘플 `current_a`, S 단위 `shunt_conductance_s>=0`을 보존합니다.
+A 단위 표본 `current_a`, S 단위 `shunt_conductance_s>=0`을 보존합니다.
 종류는 문자열이어야 합니다. 내부 계산용 등가 전류/컨덕턴스나 검증용 임시
-저항은 저장하지 않습니다. 작은 컨덕턴스와 원래 샘플을 정확히 유지하며
+저항은 저장하지 않습니다. 작은 컨덕턴스와 원래 표본을 정확히 유지하며
 병렬 컨덕턴스0은 이상적 전류원입니다. 이상적 전압/단락·암묵적 저항/컨덕턴스
 alias는 허용하지 않습니다.
 
 공통 입력 검증기는 선로 PSD/강도/null·SPD 저장·외부 C/RL·선언 pole 순서·
-유한 변환 규칙을 유지합니다. 읽기 중 샘플을 바꾸거나 작은 rank를 clipping하거나
+유한 변환 규칙을 유지합니다. 읽기 중 표본을 바꾸거나 작은 rank를 clipping하거나
 전파하지 않습니다. 소스 변환 overflow나 비영 값의 underflow는 엔진 호출 전에
 거부합니다.
 

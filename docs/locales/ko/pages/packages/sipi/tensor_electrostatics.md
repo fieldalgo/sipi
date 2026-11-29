@@ -1,5 +1,7 @@
 # 횡방향 이방성 정전계
 
+[English](../../../../../packages/sipi/tensor_electrostatics.md)
+
 `capacitance_matrix(mesh, eps_r, signals, ground)`는 상대 유전율로 scalar,
 삼각형별 scalar `(T,)`, 일정한 횡방향 행렬 `(2,2)`, 삼각형별 행렬 `(T,2,2)`를
 받습니다. 텐서 축은 메시의 **전역 x/y축**입니다. 기존 galerkin P1 텐서 강성행렬을
@@ -14,7 +16,7 @@
 `C−j C_loss`입니다.
 
 `line_parameters`는 **실수** 텐서와 scalar/삼각형별 tan_delta를 받습니다.
-각 지역의 손실탄젠트 하나가 지역 텐서 전체를 곱합니다. 축별 tangent 행렬은 받지
+각 지역의 손실 탄젠트 하나가 지역 텐서 전체를 곱합니다. 축별 tangent 행렬은 받지
 않고 복소 텐서에 다른 손실 모델을 자동 혼합하지 않습니다. 독립 손실 축을 가진
 일반 복소 텐서는 capacitance_matrix를 사용하세요. 기존 scalar/삼각형별 동작은
 유지합니다.
@@ -67,12 +69,11 @@ full-wave 전파는 이 2차원 계약 밖입니다.
 
 이종 복소 텐서의 차동 microstrip은 같은 메시의 scikit-fem 12.0.2 독립 이방성
 복소 P1 에너지와 최대 상대 C 차이 1e-9로 비교합니다. 별도 4→1μm 모서리 메시
-세분화 및 상자/공기 높이 두 배 변화는 각각 복소 C 성분의 최대 상대 변화 1% 이하를
+세분 및 상자/공기 높이 두 배 변화는 각각 복소 C 성분의 최대 상대 변화 1% 이하를
 요구합니다. 같은 메시 비교만으로 수렴을 증명하지 않습니다. 상호성·양의 용량/
 손실 행렬·입력 사본·잘못된 shape·대칭·정부호·수동성·손실 표현도 검사합니다.
 
 이는 명시한 수치 문제의 검증이지 실측 적층재·주파수 의존 텐서 분산·3차원 전이·
 새 플랫폼 정확도 검증이 아닙니다.
 
-[개요](overview.md) · [유전체 분산](dielectrics.md) ·
-[English](../../../../../packages/sipi/tensor_electrostatics.md)
+[개요](overview.md) · [유전체 분산](dielectrics.md)

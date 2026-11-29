@@ -16,6 +16,8 @@ def ideal_junction(frequency, *, port_names, z_ref=50.0):
     All ports share one electrical reference ground. Currents sum to zero;
     positive real reference impedances may differ. No parasitic inductance,
     capacitance, delay or physical junction geometry is inferred.
+
+    Units: frequency in Hz; z_ref in ohm.
     """
     if not isinstance(port_names, (tuple, list)) or len(port_names) < 2:
         raise ValueError('port_names must list at least two junction ports')

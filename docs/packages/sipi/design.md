@@ -1,8 +1,8 @@
 # Cross-section templates, documents and impedance design
 
-[Normal-thickness coating](conformal_coating.md) supports single/pair sections, saved studies and goals.
+[한국어](../../locales/ko/pages/packages/sipi/design.md)
 
-**English** | [한국어](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/design.md)
+[Normal-thickness coating](conformal_coating.md) supports single/pair sections, saved studies and goals.
 
 [SIPI overview](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/overview.md)
 
@@ -23,7 +23,9 @@ Each function returns a `CrossSection`. Required arguments are keyword-only.
 | `coupled_grounded_coplanar` | `width`, `gap`, `ground_gap`, `ground_width`, `substrate_height`, `eps_r` | Equal-width signal pair between two finite grounds; separate inter-signal and outer-ground gaps |
 
 All accept `thickness=0`, `tan_delta=0` and `box_width=None`. Surface templates
-also accept `air_height=None`, defaulting to `10 * substrate_height + thickness`.
+also accept `air_height=None`, defaulting to `10 * substrate_height + thickness` under
+the v1 box rule and four times that (twice for unbacked templates) under the
+default v2 rule (below).
 Stripline plane spacing includes the conductor thickness. Every side wall is
 open (zero normal displacement); the stripline top is grounded and other tops
 are open.

@@ -1,8 +1,10 @@
 # 지정 주파수 재료를 사용하는 임피던스 공차·역산
 
+[English](../../../../../packages/sipi/material_impedance.md)
+
 공차 study와 구간 역산에 `frequency`(Hz)와 `materials` 매핑을 함께 전달할 수 있습니다.
 [주파수 선로 해석](principal_dielectrics.md)과 같은 스칼라·주축 모델을 사용하며,
-기하 샘플마다 새 메시를 만들고 저장된 주파수에서 고정 재료 모델을 평가합니다.
+기하 표본마다 새 메시를 만들고 저장된 주파수에서 고정 재료 모델을 평가합니다.
 두 인자를 모두 생략하면 기존 상수 단면 동작과 JSON을 그대로 유지합니다.
 빈 매핑을 명시하면 단면의 원래 스칼라 기본값을 사용합니다.
 
@@ -38,7 +40,7 @@ assert result.failed == 0
 result.summary, [row.impedance for row in result.rows]
 ```
 
-이 모드는 **기하 변수만** 샘플링합니다. `eps_r`나 `tan_delta`가 이름에 들어가는
+이 모드는 **기하 변수만** 표집합니다. `eps_r`나 `tan_delta`가 이름에 들어가는
 템플릿 변수는 일부 영역에만 재료를 지정했어도 거부합니다. 재료 변동을 지정해 놓고
 override에 의해 실제로 무시하는 일을 막기 위한 규칙입니다. 모델 파라미터·축 각도
 공차는 미지원입니다. sweep·corners·uniform·상관 normal의 순서·seed·경계·실패 처리는
@@ -51,7 +53,7 @@ override에 의해 실제로 무시하는 일을 막기 위한 규칙입니다. 
 1% 대칭 관문도 적용하고, 통과한 뒤 자기항 평균을 사용합니다. 일반 비대칭 모드 해석기나
 임의 기하의 대칭성 증명을 제공하는 것은 아닙니다.
 
-## 별도 세분화 확인이 있는 구간 역산
+## 별도 세분 확인이 있는 구간 역산
 
 ```python
 from sipi import ImpedanceDesignDocument
@@ -68,9 +70,9 @@ solution.parameter, solution.material_evaluation_json
 ```
 
 요청 메시와 세분 메시 모두 같은 주파수·재료를 사용합니다. 이분법·목표 구간 검사·
-평가 예산·완료된 실패 이력·필수 최종 세분화는 그대로입니다. 구간이 목표를 감싸지
+평가 예산·완료된 실패 이력·필수 최종 세분은 그대로입니다. 구간이 목표를 감싸지
 않거나 세분 메시가 목표를 벗어나면 여전히 `GoalSeekError`입니다. 성공은 제조 공차
-인증이나 외곽 수렴 증거가 아니므로 박스 크기는 별도로 검사해야 합니다.
+인증이나 외곽 수렴 증거가 아니므로 상자 크기는 별도로 검사해야 합니다.
 
 직접 API `seek_impedance(factory, bounds, target, ..., frequency=..., materials=...)`도
 같은 고정 재료 지정을 받습니다. 일반 factory가 어떤 변수를 뜻하는지는 호출자가
@@ -113,17 +115,16 @@ assert np.isclose(replayed_z0, row.impedance, rtol=1e-10, atol=0)
 
 `python -m pytest -q -s tests/sipi/test_material_impedance.py`와 기존 study·제약·
 역산·재료 시험을 실행합니다. 독립 scikit-fem 12.0.2의 복소/진공 해석으로 단일·쌍
-샘플 임피던스를 상대 `1e-9`로 비교합니다. 균일 재료는
+표본 임피던스를 상대 `1e-9`로 비교합니다. 균일 재료는
 `Z=Z_vac/sqrt(Re eps)`를 상대 `1e-10`으로 만족해야 합니다. 독립 Cohn 스트립라인
 식과 분산 재료 폭 역산의 차이는 1% 이내, 양쪽 메시 잔차는 0.25Ω 이내여야 합니다.
 텐서 폭 목표는 양쪽 잔차 1Ω 이내를 요구합니다. 기존 텐서 메시·외곽 수렴 시험도
-유지합니다. JSON 호환성·샘플 재현·제약 결합·복사·입력 사전 거부·normal 실패 행·
+유지합니다. JSON 호환성·표본 재현·제약 결합·복사·입력 사전 거부·normal 실패 행·
 해석 예산은 별도로 검사합니다.
 
 이 작업이 실측 적층재·통계적 수율·재료 피팅·일반 비대칭 전파·새 운영체제·
 브라우저·무설치 입력 화면을 검증했다는 뜻은 아닙니다.
 
-[Study](study.md) · [역산](design.md) · [재료](principal_dielectrics.md) ·
-[English](../../../../../packages/sipi/material_impedance.md)
+[Study](study.md) · [역산](design.md) · [재료](principal_dielectrics.md)
 
 [재료 파라미터 공차 분석(v4)](material_variables.md)은 명시한 재료 모델 항목의 변동을 지원합니다.

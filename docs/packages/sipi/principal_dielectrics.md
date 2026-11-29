@@ -1,5 +1,7 @@
 # Principal-axis dispersive dielectrics
 
+[한국어](../../locales/ko/pages/packages/sipi/principal_dielectrics.md)
+
 [Independently oriented Debye residues](tensor_debye.md) provide a separate model with different axes per relaxation term.
 
 `sipi.dielectric.PrincipalAxisDielectric(axis1, axis2, angle_rad=0)` combines two
@@ -119,5 +121,4 @@ transitions, full-wave propagation or a new platform. Causal constituent models
 alone do not certify time-domain causality of a sampled network.
 
 [Scalar materials](dielectrics.md) · [Mesh tensor API](tensor_electrostatics.md) ·
-[Saved line](line_model.md) · [Volume line](volume_line.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/principal_dielectrics.md)
+[Saved line](line_model.md) · [Volume line](volume_line.md)

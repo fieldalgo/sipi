@@ -1,5 +1,7 @@
 # PSD Debye startup with an external capacitive load
 
+[한국어](../../locales/ko/pages/packages/sipi/debye_capacitive_startup.md)
+
 `psd_coupled_debye_capacitive_ladder_response` combines the explicit
 [PSD Debye circuit](psd_debye_startup.md) with a parallel external two-signal
 capacitor. It is a separate API and response class; existing saved/wave input
@@ -84,8 +86,6 @@ JSON hashes. These are finite-circuit and fixture-specific convergence checks,
 not measured-board accuracy or general meshing/horizon guarantees. Existing
 reference versions/licenses are reused; no new dependency, geometry/material
 extraction, browser/Windows integration or automatic resampling is introduced.
-
-[한국어](../../locales/ko/pages/packages/sipi/debye_capacitive_startup.md)
 
 [Saved external capacitive inputs](debye_capacitive_startup_document.md) distinguish F from F/m.
 

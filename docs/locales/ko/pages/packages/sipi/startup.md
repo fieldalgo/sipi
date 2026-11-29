@@ -1,5 +1,7 @@
 # 무손실 단일 선로 시작 응답
 
+[English](../../../../../packages/sipi/startup.md)
+
 [유한 수동 RLGC 회로](rlgc_startup.md)는 상수 손실을 포함한 명시적 회로 셀을 다룹니다.
 
 [입력 저장](startup_document.md)으로 엄격한 JSON 및 공통 실행에 연결할 수 있습니다.
@@ -29,7 +31,7 @@ record = response.to_dict()
 ## 입력, 좌표와 기록
 
 `time`, `source_times`는 비어 있지 않은, 비음수 초 단위의 유한 실수 배열이며
-엄격히 증가해야 합니다. 한 샘플도 허용합니다. `source_voltages`는 knot마다
+엄격히 증가해야 합니다. 한 표본도 허용합니다. `source_voltages`는 knot마다
 하나의 유한 실수 전압을 가지며 bool은 거부합니다. 첫 knot 이전은 0, knot
 사이는 선형, 마지막 이후는 마지막 값으로 유지합니다. 첫 값이 0이 아니면 그
 시점의 명시적 오른쪽 연속 step이며 한 knot로도 표현합니다. 펄스는 0으로
@@ -86,7 +88,7 @@ record = response.to_dict()
 독립 SciPy 1.18.1 DOP853은 직렬 인덕터와 노드 커패시터 회로를 적분하며
 양 끝에 절반 커패시터를 둡니다. Z0=50옴, 지연 1 ns, Rs=25옴, Rl=100옴,
 초기 에너지 0, 0..2 ns에 1 V까지 상승하는 입력을 맞췄습니다. 0..12 ns의
-1201개 샘플에서 32/64/128 셀 최대 소스/부하 오차는
+1201개 표본에서 32/64/128 셀 최대 소스/부하 오차는
 0.006821/0.004185/0.002662 V입니다. 128 셀 한계는 0.02 V이며 두 세분에서
 오차가 감소해야 합니다. ODE rtol/atol은 1e-10/1e-12, 최대 간격은
 `.2*delay/cells`입니다. 이 공간 회로는 별도 수렴 기준이며 시험에서만 사용하고
@@ -97,7 +99,6 @@ record = response.to_dict()
 일반 TDR/eye/BER 해석은 범위 밖입니다. 실제 기판 기하·재료나 계측기 검증이
 아닙니다. 브라우저/Windows 지원에는 별도 연결 및 정확 빌드 검증이 필요합니다.
 
-[주기 응답](periodic.md) · [네트워크](network.md) ·
-[English](../../../../../packages/sipi/startup.md)
+[주기 응답](periodic.md) · [네트워크](network.md)
 
 [명시적 포트 파형 진단](startup_waves.md)

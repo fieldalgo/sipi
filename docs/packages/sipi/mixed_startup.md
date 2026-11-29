@@ -1,5 +1,7 @@
 # Mixed voltage/current startup sources
 
+[한국어](../../locales/ko/pages/packages/sipi/mixed_startup.md)
+
 `coupled_mixed_source_ladder_response(time, sources, ...)` accepts two explicitly
 typed sources for a constant passive two-signal line with the existing external
 C and series-RL load topology. It returns a separate `MixedSourceRLGCLadderResponse`.

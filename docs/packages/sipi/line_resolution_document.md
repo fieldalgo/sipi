@@ -1,5 +1,7 @@
 # Saved line-resolution requests
 
+[한국어](../../locales/ko/pages/packages/sipi/line_resolution_document.md)
+
 `sipi.line-resolution/1` saves a [finite mesh/domain assessment](line_resolution.md)
 with its original line, explicit outer lines, refinement factor, evaluation
 budget and selected SI tolerances. Nested lines remain transmission-line/1
@@ -52,8 +54,6 @@ Acceptance applies only to the selected quantities at the supplied frequencies.
 It is not an absolute error estimate or evidence that resistance meets a
 capacitance tolerance. The original numerical methods, unresolved refinement
 failures, independent-reference requirements and other saved inputs are unchanged.
-
-[한국어](../../locales/ko/pages/packages/sipi/line_resolution_document.md)
 
 ## Adaptive requests
 

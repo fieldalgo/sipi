@@ -1,5 +1,7 @@
 # 유한 영역의 얇은 격자 접지와 넓은 판 정전용량
 
+[English](../../../../../packages/sipi/grid_plate.md)
+
 `grid_plate_cell`은 장 계산 없이 정합된 정전장 기준 셀을 만들고,
 `extract_grid_plate_capacitance`는 같은 명시 입력으로 기존
 [유한 영역 3D P1 추출기](capacitance3d.md)를 사용하여 **F 단위 전체 정전용량**을

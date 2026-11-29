@@ -1,8 +1,8 @@
 # Common-current iid acceptance bounds
 
-[Explicit fixed-candidate selection /3](common_forward_yield_design.md) adds simultaneous bounds for predeclared common-current candidates.
+[한국어](../../locales/ko/pages/packages/sipi/common_forward_line_yield.md)
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/common_forward_line_yield.md)
+[Explicit fixed-candidate selection /3](common_forward_yield_design.md) adds simultaneous bounds for predeclared common-current candidates.
 
 Explicit `sipi.line-quantity-yield/2` accepts a fixed random
 `sipi.line-quantity-study/3`, including `common_forward_impedance_real`.

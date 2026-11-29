@@ -1,6 +1,6 @@
 # 다신호 Debye 외부 커패시터 시작 응답
 
-[English](../../../../../packages/sipi/multiconductor_debye_capacitive_startup.md) | **한국어**
+[English](../../../../../packages/sipi/multiconductor_debye_capacitive_startup.md)
 
 `psd_multiconductor_debye_capacitive_ladder_response`는3·4신호 영 초기 상태
 유한 회로에서 부하 저항에 병렬 연결된 수동 커패시터를 모델링합니다.
@@ -72,7 +72,7 @@ assert r.to_dict()['scope']=='finite-passive-multiconductor-psd-debye-capacitive
 API가 아닙니다. 비가환 전하 상태 node KCL DOP853 기준은 V1e-8/I1e-9입니다.
 PWL lumpedRC 해석 한계는 길이.01/.001/.0001m 오차 감소와 최종<=1e-3V를 요구합니다.
 scikit-rf2.2.0 독립 modal ABCD의 `Yload=1/R+jωCload`는100/500MHz에서16/32/64cell
-오차 감소·최종<=1e-3V를 요구합니다. 별도128/256/512샘플·8/9/10주기 검사는
+오차 감소·최종<=1e-3V를 요구합니다. 별도128/256/512표본·8/9/10주기 검사는
 PWL/정착 오차를 확인하며 horizon 차<=1e-8V입니다. 지정 fixture 기준이며 임의
 대역·실측 보드 정확도 보장이 아닙니다.
 

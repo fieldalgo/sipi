@@ -1,5 +1,7 @@
 # Integrated currents from capacitance shape derivatives
 
+[한국어](../../locales/ko/pages/packages/sipi/panel_shape_conductor.md)
+
 `panel_shape_current_factors` is an explicit alternative for convex, finite
 conductors over a grounded bottom, with insulated side/top walls in the vacuum
 electric dual. It calls the existing shared boundary solver. It does not change
@@ -69,8 +71,6 @@ potential checks and preserved failure inputs. Finite outer boxes in the image
 check require their own refinement; the smaller-box observation failed before
 the larger-domain check passed. This evidence does not establish arbitrary
 polygon, measured foil, native-platform or whole-product accuracy.
-
-[한국어](../../locales/ko/pages/packages/sipi/panel_shape_conductor.md)
 
 For versioned input and common execution, use the explicit
 [saved shape-current line](shape_panel_line.md) wrapper.

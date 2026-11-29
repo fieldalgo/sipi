@@ -1,6 +1,6 @@
 # Saved multiconductor Debye series RL port waves
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/startup_waves_document_v13.md)
+[한국어](../../locales/ko/pages/packages/sipi/startup_waves_document_v13.md)
 
 Explicit `StartupPortWavesDocument(..., version=13)` adds the
 [17-key multiconductor Debye reactive input](multiconductor_debye_reactive_startup_document.md)

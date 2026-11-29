@@ -1,5 +1,7 @@
 # 두 유전체 경계의 비대칭 매립 코플래너 쌍
 
+[English](../../../../../packages/sipi/asymmetric_layered_coplanar_stripline.md)
+
 `asymmetric_coupled_layered_coplanar_stripline`은 두 접지 평면 사이에 독립
 치수의 신호 두 개와 유한 직사각형 접지 두 개를 놓습니다. 모든 바닥면은
 `lower_height`의 재료 경계에 있고 금속은 위로 뻗습니다. `upper_height`는
@@ -50,9 +52,9 @@ for row in result.rows:
 
 고정 피치는 `gap=pitch-(left_width+right_width)/2`를 유도하고 접지도 함께
 이동해 바깥 간격을 유지합니다. 전체 적층 두께 고정은 정확히 한 층 높이를
-샘플링하고 나머지를 유도합니다. 두 제약을 동시에 사용할 수 있습니다.
+표집하고 나머지를 유도합니다. 두 제약을 동시에 사용할 수 있습니다.
 유한 범위의 잘못된 기하는 계산 전에 거부하고 정규분포의 실패 행은
-클리핑·재샘플링 없이 남깁니다. 재료 study/3·/4는 `lower`·`upper`에 각각
+클리핑·재표집 없이 남깁니다. 재료 study/3·/4는 `lower`·`upper`에 각각
 연결하며 iid 수율·폭 목표·유손실 쌍 line study/2를 재사용합니다.
 
 `z_diff_forward`는 공통 전류 0의 명시 차동 전류 입사값입니다. 대칭 odd mode나

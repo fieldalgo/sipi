@@ -287,6 +287,15 @@ from .templates import tapered_layered_broadside_stripline
 
 from .templates import split_gap_broadside_stripline
 
+from .templates import dual_stripline, coupled_dual_stripline
+__all__ += ['dual_stripline', 'coupled_dual_stripline']
+
+from .templates import cutout_reference_microstrip
+__all__ += ['cutout_reference_microstrip']
+
+from .templates import one_sided_grounded_coplanar
+__all__ += ['one_sided_grounded_coplanar']
+
 from .panel_shape_conductor import (PanelShapeRequest, PanelShapeSample, PanelShapeCurrentFactors,
     PanelShapeCurrentError, panel_shape_current_factors, panel_shape_conductor_loss_by_boundary)
 

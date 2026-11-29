@@ -1,5 +1,7 @@
 # 기하·재료 쌍 임피던스 목표 저장
 
+[English](../../../../../packages/sipi/pair_material_document.md)
+
 `PairImpedanceDesignDocument`에 `material_variables`를 주면
 `sipi.pair-impedance-design/2`를 저장합니다. 이름 있는 재료 숫자 필드 연결로
 [쌍 재료 API](pair_material_design.md)를 재사용하며 함수나 실행 코드를 저장하지
@@ -46,7 +48,7 @@ assert all(abs(r)<=t for r,t in zip(out['result']['refined_residuals_ohm'], [.5,
 
 버전 1은 고정 재료만 지원하고 새 필드를 거부합니다. 버전 2를 자동으로 낮추지 않습니다.
 읽을 때 입력을 복사·정규화하고 study validator로 명목 기하/재료와 네 모서리를 검사합니다.
-명시한 초기점 또는 기본 중간점의 기하와 샘플 재료도 장해석·optimizer 호출 전에 확인합니다.
+명시한 초기점 또는 기본 중간점의 기하와 표본 재료도 장해석·optimizer 호출 전에 확인합니다.
 양끝 유효성이 내부 유효성을 보장하지 않습니다. 주축 각도 pi/2와 pi의 텐서는 대각이지만
 중간 3pi/4는 기울어져 대칭쌍 목표에서 거부합니다. 비메시 사전 검사는 solve 예산 밖입니다.
 
@@ -73,5 +75,4 @@ pitch를 함께 사용할 수 있지만 유도되는 간격을 독립 변수로 
 먼 초기점 복원과 외곽 수렴은 기반 API의 별도 검증을 재사용합니다. 이전 reader는 버전 2를
 거부하며 앱 엔진을 자동 변경하지 않습니다. 일반 정확도·브라우저/Windows 수락을 뜻하지 않습니다.
 
-[쌍 목표 저장](pair_design_document.md) · [실행](execution.md) ·
-[English](../../../../../packages/sipi/pair_material_document.md)
+[쌍 목표 저장](pair_design_document.md) · [실행](execution.md)

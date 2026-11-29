@@ -1,5 +1,7 @@
 # Saved finite RLGC startup inputs
 
+[한국어](../../locales/ko/pages/packages/sipi/rlgc_startup_document.md)
+
 `RLGCLadderDocument` stores `sipi.rlgc-startup/1` and connects the
 [finite passive circuit API](rlgc_startup.md) to common execution. It preserves
 explicit cells, uniform time samples, PWL source and initially zero stored
@@ -79,5 +81,4 @@ This does not extend the physical model to dispersive/coupled lines, reactive
 external loads, general TDR/eye/BER or measured-board accuracy. A saved schema
 does not supply an application form or verify browser/Windows integration.
 
-[Finite circuit API](rlgc_startup.md) · [Common execution](execution.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/rlgc_startup_document.md)
+[Finite circuit API](rlgc_startup.md) · [Common execution](execution.md)

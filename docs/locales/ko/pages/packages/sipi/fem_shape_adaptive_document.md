@@ -1,5 +1,7 @@
 # 예산 내 FEM 연속 세분 요청 저장
 
+[English](../../../../../packages/sipi/fem_shape_adaptive_document.md)
+
 FEMShapeAdaptiveResolutionDocument는 sipi.fem-shape-adaptive-resolution/1이며
 schema, line, outer_lines, tolerances, refinement_factor, max_levels,
 max_solves의 7키를 사용합니다. 중첩 선로와 SI 허용값은 직접 API 규칙을 따릅니다.

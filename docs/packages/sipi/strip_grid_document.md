@@ -1,6 +1,6 @@
 # Saved bounded thin trace/grid capacitance inputs
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/strip_grid_document.md)
+[한국어](../../locales/ko/pages/packages/sipi/strip_grid_document.md)
 
 `StripGridCapacitanceDocument` stores the fourteen explicit inputs of the
 [bounded three-region thin trace/grid cell](strip_grid.md) in

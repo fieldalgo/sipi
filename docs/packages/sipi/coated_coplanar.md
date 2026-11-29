@@ -1,5 +1,7 @@
 # Planar-coated coplanar sections
 
+[한국어](../../locales/ko/pages/packages/sipi/coated_coplanar.md)
+
 `coated_grounded_coplanar` and `coupled_coated_grounded_coplanar` put one or two
 surface signals between two finite grounded conductors. All conductors are
 covered by the same flat, full-width dielectric layer. This prescribed profile
@@ -52,5 +54,4 @@ record the SIPI version alongside inputs.
 
 These geometry-specific checks do not establish measured-board accuracy or a
 universal error bound. [Manufacturing](manufacturing_sections.md) ·
-[Studies](study.md) · [Design](design.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/coated_coplanar.md)
+[Studies](study.md) · [Design](design.md)

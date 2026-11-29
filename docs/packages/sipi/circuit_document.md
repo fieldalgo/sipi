@@ -1,9 +1,9 @@
 # Saved circuit inputs
 
+[한국어](../../locales/ko/pages/packages/sipi/circuit_document.md)
+
 [Saved network transformations](network_document.md) are also accepted as `network-transform` inputs.
 [Saved network assembly](network_assembly.md) is accepted as `network-assembly`.
-
-**English** | [한국어](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/circuit_document.md)
 
 [Overview](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/overview.md) · [Terminations](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/termination.md) · [Touchstone](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/touchstone.md)
 
@@ -107,6 +107,7 @@ version-1 or 2 transformation. A version-2 circuit without transmission-line/8
 normalizes to the version-1 content with only the schema name changed and
 gives the same results. Lines 1 to 7 are accepted by both versions.
 
+<!-- example: not run, fragment, line8 is a transmission-line/8 document prepared as on the default-line page -->
 ```python
 from sipi.circuit_document import CircuitDocument
 

@@ -1,5 +1,7 @@
 # Saved lines with an explicit current method
 
+[한국어](../../locales/ko/pages/packages/sipi/method_line.md)
+
 `MethodTransmissionLineDocument` (`sipi.method-transmission-line/1`) wraps a
 canonical [transmission-line document](line_model.md) and states which
 existing calculation supplies the conductor surface currents. Its fields are
@@ -26,12 +28,16 @@ with no ground plane the grounded traces share the reference metal.
 `equivalent_document()` returns the document that runs.
 
 ```python
+from sipi import CrossSectionDocument, microstrip
+from sipi.line_model import TransmissionLineDocument
 from sipi.method_line import MethodTransmissionLineDocument
 
+geometry = CrossSectionDocument(microstrip(width=.5e-3, substrate_height=1e-3,
+                                           thickness=35e-6, eps_r=4.))
+conductor = dict(kind='surface', conductivity=58e6, ground_thickness=35e-6,
+                 relative_permeability=1., roughness=dict(kind='smooth'))
 line = TransmissionLineDocument(geometry, [1e9, 5e9], materials={}, length=.02,
-    schema='sipi.transmission-line/2',
-    conductor=dict(kind='surface', conductivity=58e6, ground_thickness=35e-6,
-                   relative_permeability=1., roughness=dict(kind='smooth')))
+    schema='sipi.transmission-line/2', conductor=conductor)
 saved = MethodTransmissionLineDocument(line, current_method='panel',
     panel=dict(panels_per_edge=64, ground_modes=512, interpolation_degree=14))
 result = saved.analyze()

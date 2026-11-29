@@ -1,6 +1,8 @@
 # 외부 직렬 RL 분기를 포함한 결합 시작 응답
 
-`coupled_reactive_ladder_response`는 부하 커패시턴스·도체별 저항 종단과 병렬인
+[English](../../../../../packages/sipi/coupled_reactive_startup.md)
+
+`coupled_reactive_ladder_response`는 부하 정전용량·도체별 저항 종단과 병렬인
 명시적 두 전류 **직렬 RL 분기**를 추가하고 `ReactiveRLGCLadderResponse`를 반환합니다.
 [용량성 API](coupled_capacitive_startup.md)와 저장 v3의 계약은 그대로이며 이 별도 API에는
 명시적 저장 v4를 아래 링크에서 설명합니다.
@@ -37,7 +39,7 @@ null/None(저항 경로 없음)입니다.
 
 외부 `load_capacitance` [F], `load_branch_resistance` [ohm],
 `load_branch_inductance` [H]는 모두 명시적인 유한 실수 정확 대칭 2x2 행렬입니다.
-커패시턴스와 분기 저항은 영행렬/rank-one을 포함한 PSD이며, 분기 인덕턴스는 고유값
+정전용량과 분기 저항은 영행렬/rank-one을 포함한 PSD이며, 분기 인덕턴스는 고유값
 비가 1e-12보다 큰 SPD입니다. 음의 고유값을 보정하지 않습니다. 특이/영 인덕턴스,
 스칼라 확장·bool·복소수·비유한 값·비대칭 행렬은 거부합니다. 외부 C/L은 집중 소자로
 선로 C[F/m]·L[H/m]와 구별합니다. 임의 RLC netlist나 초기 인덕터 전류 모델은 아닙니다.
@@ -84,8 +86,7 @@ DC·무손실 pulse 뒤 에너지 교환·혼합 단락/개방·상호 분기 �
 이 근거는 명시한 유한 수동 회로 범위입니다. 임의 주파수 분산·비선형 부하·추가 도체·
 Maxwell 시간 해석·일반 TDR/eye/BER·실측 정확도·브라우저/Windows 동등성은 확인하지 않습니다.
 
-[용량성 부하](coupled_capacitive_startup.md) · [혼합 경계](coupled_boundary_startup.md) ·
-[English](../../../../../packages/sipi/coupled_reactive_startup.md)
+[용량성 부하](coupled_capacitive_startup.md) · [혼합 경계](coupled_boundary_startup.md)
 
 [리액티브 저장 v4](coupled_reactive_startup_document.md)
 

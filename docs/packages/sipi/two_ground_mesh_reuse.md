@@ -1,5 +1,7 @@
 # Request-local two-ground mesh reuse
 
+[한국어](../../locales/ko/pages/packages/sipi/two_ground_mesh_reuse.md)
+
 The single-frequency and finite-grid paired goals reuse identical successful
 cross-section meshes within one synchronous request. Direct saved line calls
 outside a paired goal keep their uncached behavior. No solver, mesh controls,
@@ -37,7 +39,5 @@ platform, arbitrary-geometry accuracy or release support is implied.
 See [current reuse](two_ground_current_reuse.md),
 [saved paired goals](two_ground_pair_goal_document.md) and
 [finite-grid goals](two_ground_sampled_pair_goal_document.md).
-
-[한국어](../../locales/ko/pages/packages/sipi/two_ground_mesh_reuse.md)
 
 Manufacturing requests also have independent temporary scopes; see [study reuse](two_ground_study_reuse.md).

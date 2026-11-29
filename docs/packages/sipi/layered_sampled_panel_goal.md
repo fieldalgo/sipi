@@ -1,5 +1,7 @@
 # Coated pair goals at fixed frequency samples
 
+[한국어](../../locales/ko/pages/packages/sipi/layered_sampled_panel_goal.md)
+
 `seek_sampled_panel_forward_pair_impedances` can use an explicit panel-line/2
 factory with line/7 coated metals. One width and gap must satisfy both real
 forward impedance targets at every supplied frequency. These are Re(Zdd) and
@@ -84,5 +86,4 @@ contracts retain their meanings.
 coated factory inputs and whole-frequency-batch budget through common execution.
 
 [Single-frequency coated goal](layered_panel_goal.md) ·
-[Finite-frequency contract](sampled_panel_pair_goal.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/layered_sampled_panel_goal.md)
+[Finite-frequency contract](sampled_panel_pair_goal.md)

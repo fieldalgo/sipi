@@ -1,9 +1,11 @@
 # 선형 모서리 전류의 유한 비교 저장
 
+[English](../../../../../packages/sipi/two_ground_linear_corner_face_resolution_document.md)
+
 `sipi.two_ground_linear_corner_face_resolution_document`의
 `TwoGroundLinearCornerFaceResolutionDocument`는
 `sipi.two-ground-linear-corner-face-resolution/1` 스키마를 사용합니다.
-명시적 선형 모서리 면별 선로, 모든 세분화 패널 설정, 외곽 선로 문서, 세분화 계수,
+명시적 선형 모서리 면별 선로, 모든 세분 패널 설정, 외곽 선로 문서, 세분 계수,
 전체 선로 평가 한도와 선택한 SI 상대·절대 허용치를 저장합니다.
 [유한 해상도](two_ground_linear_corner_face_resolution.md)를 참고하세요.
 

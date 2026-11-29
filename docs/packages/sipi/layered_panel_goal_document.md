@@ -1,5 +1,7 @@
 # Saved coated panel pair goals
 
+[한국어](../../locales/ko/pages/packages/sipi/layered_panel_goal_document.md)
+
 `PanelForwardPairDesignDocument.from_study(...)` explicitly creates
 `sipi.panel-forward-pair-design/2`. It saves the two ordered source variables,
 fixed coated conductors, two real impedance targets and separate panel

@@ -1,5 +1,7 @@
 # 명시 FEM 형상 에너지 전류
 
+[English](../../../../../packages/sipi/fem_shape_conductor.md)
+
 `fem_shape_current_factors(mesh, signals, ground)`는 진공 P1 전계 에너지의
 기하 미분으로 전체 경계별 전류 에너지를 계산합니다. 외부 galerkin의 조립,
 Dirichlet 및 정전용량 API를 사용합니다. 명시적으로 선택하는 방식이며 기존

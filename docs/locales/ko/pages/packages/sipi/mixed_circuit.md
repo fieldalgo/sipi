@@ -1,5 +1,7 @@
 # 혼합 종단 회로 저장
 
+[English](../../../../../packages/sipi/mixed_circuit.md)
+
 `sipi.mixed-circuit/1`은 `sipi.mixed_circuit.MixedCircuitDocument`로
 [혼합 종단](mixed_termination.md)을 저장합니다. 이상 전압원·단락과 개방·전류원을
 함께 지정하면서 모든 포트의 전압과 전류를 보존합니다. 최상위 필드는

@@ -1,5 +1,7 @@
 # 좌우가 다른 표면 선로 쌍과 전방 전류 임피던스
 
+[English](../../../../../packages/sipi/asymmetric_pair.md)
+
 asymmetric_coupled_microstrip은 공통 접지 기판 위 두 선로에 서로 다른 밑면 폭·두께·
 윗면 폭을 지정합니다. 왼쪽은 positive, 오른쪽은 negative이며 둘 다 substrate_height에서
 시작합니다. gap은 밑면 가장자리 사이 거리이고 전체 밑면 폭 범위의 중심은 x=0입니다.
@@ -12,7 +14,7 @@ left_thickness/right_thickness 기본값은 0, left_top_width/right_top_width는
 테이퍼·영역 잘림을 거부합니다.
 
 기판 표면부터의 기본 공기 높이는 10*substrate_height+max(두께)입니다.
-기본 상자 폭은 max(20*substrate_height,4*span), span=left_width+gap+right_width입니다.
+기본 상자 폭은 max(20*substrate_height,4*span), span=left_width+gap+right_width입니다. 이는 v1 규칙의 항이며, 기본 [상자 규칙](design.md) v2는 각 항의 4배를 씁니다.
 수렴 확인을 위해 둘 다 명시할 수 있습니다. 좌우가 같으면 기존 coupled_microstrip의
 기하와 JSON byte가 같습니다. 직사각형은 기존 v1, 테이퍼는 기존 v2 기하를 사용합니다.
 
@@ -65,7 +67,7 @@ assert abs(result.residual) <= 1 and abs(result.refined_residual) <= 1
 스키마 필드와 옛 정규 입력은 바뀌지 않고 옛 reader는 새 템플릿/quantity를 거부합니다.
 입력과 함께 정확한 엔진 커밋·wheel hash를 저장하세요.
 
-기존 sweep·corners·uniform·상관 normal 샘플링은 실패를 재추출하지 않고 보존하며,
+기존 sweep·corners·uniform·상관 normal 표집은 실패를 재추출하지 않고 보존하며,
 모든 행이 완료돼야 통계를 냅니다. 행별 메시 수렴을 보장하지 않습니다. 선택적인
 [중심 거리 고정](asymmetric_pitch.md)은 두 밑면 폭에서 gap을 유도합니다.
 이 제약 없이 gap을 고정한 상태에서 폭이 바뀌면 중심 간격도 바뀝니다.
@@ -73,15 +75,15 @@ assert abs(result.residual) <= 1 and abs(result.refined_residual) <= 1
 
 [지정 주파수 재료](material_impedance.md)를 쓰는 공차/역산 변수는 여전히 기하만
 허용합니다. z_diff_forward는 교환 대칭을 가정하지 않아 기울어진 횡방향 텐서를
-허용하고 z_diff는 계속 거부합니다. 양 끝은 유효해야 하며 한 끝이 이미 허용 오차를
-만족하는 경우 외에는 목표를 끼워야 합니다. 요청/세분 메시의 잔차가 모두 허용 오차
+허용하고 z_diff는 계속 거부합니다. 양 끝은 유효해야 하며 한 끝이 이미 허용오차를
+만족하는 경우 외에는 목표를 끼워야 합니다. 요청/세분 메시의 잔차가 모두 허용오차
 안에 들어야 합니다. 단조성·수율 확률·제조 정확도를 보장하지 않습니다.
 
 ## 검증 범위
 
 기울어진 재료 시험은 세분 확인의 필요성을 보여 줍니다. edge4 µm에서 100.851 Ω였지만
 edge2 µm 재생은 101.172 Ω로 100±1 Ω 관문에서 거부됐습니다. 처음부터 edge2 µm로
-시작하면 99.995 Ω, edge1 µm 확인은 100.097 Ω로 같은 허용 오차를 만족했습니다.
+시작하면 99.995 Ω, edge1 µm 확인은 100.097 Ω로 같은 허용오차를 만족했습니다.
 특정 시험의 관측값이며 기본 메시의 정확도 보증은 아닙니다.
 
 두께 0인 진공 선로의 독립 영상전하 패널 80→160 변화는 0.3% 미만입니다.

@@ -1,5 +1,7 @@
 # 네트워크 조립 입력 저장
 
+[English](../../../../../packages/sipi/network_assembly.md)
+
 `NetworkAssemblyDocument`는 시작 구성 요소와 새 구성 요소를 잇는 연결 순서를
 저장합니다. [이름 지정 배선과 이상적인 분기점](named_connections.md), 기존 선로
 추출, 명시 네트워크 입력의 엄격한 계약을 재사용합니다.
@@ -90,5 +92,4 @@ transmission-line/8 구성 요소를 거절합니다. 버전 2 조립은 `sipi.c
 검사를 유지합니다. 추가 실측 기판·시간영역·FEM 메시 수렴·새 플랫폼 검증을
 주장하지 않습니다.
 
-[변환](network_document.md) · [구동 회로](circuit_document.md) ·
-[English](../../../../../packages/sipi/network_assembly.md)
+[변환](network_document.md) · [구동 회로](circuit_document.md)

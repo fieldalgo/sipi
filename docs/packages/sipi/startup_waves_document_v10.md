@@ -1,6 +1,6 @@
 # Saved multiconductor Debye port waves
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/startup_waves_document_v10.md)
+[한국어](../../locales/ko/pages/packages/sipi/startup_waves_document_v10.md)
 
 Explicit `StartupPortWavesDocument(..., version=10)` adds
 `sipi.multiconductor-debye-rlgc-startup/1` to the supported nested startup

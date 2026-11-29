@@ -1,5 +1,7 @@
 # Saved corner-resolution sections
 
+[한국어](../../locales/ko/pages/packages/sipi/corner_document.md)
+
 `CornerCrossSectionDocument` stores an existing `CrossSectionDocument` and
 an explicit corner target in metres. The strict `sipi.corner-cross-section/1`
 object has exactly three keys: `schema`, `cross_section`, `corner_size`.
@@ -39,5 +41,3 @@ actual matrices exactly. Record/project reopening uses explicitly cached results
 and is not counted as another field calculation. See the
 [mesh-control limits](corner_mesh_control.md): saving an input adds neither
 absolute accuracy certification nor surface-loss convergence evidence.
-
-[한국어](../../locales/ko/pages/packages/sipi/corner_document.md)

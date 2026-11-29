@@ -1,5 +1,7 @@
 # 실행 결과의 입력 연결
 
+[English](RECEIPTS.md)
+
 공유 Python adapter의 `saved-receipt`는 저장 입력 원문 `text`와 선택 사항인
 `controls`를 받아 `engine`과 기존 `sipi.execution-receipt/1` 봉투를 반환합니다.
 호스트 연결용 계약이며, 입력 프로젝트 UI에는 아직 새 계산 결과를 붙이지 않습니다.

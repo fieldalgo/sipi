@@ -1,5 +1,7 @@
 # Impedance tolerance studies
 
+[한국어](../../locales/ko/pages/packages/sipi/study.md)
+
 [Unequal unbacked coplanar pairs](asymmetric_unbacked_coplanar.md) retain finite ground references and independent upper/lower air truncations.
 
 [Unequal coated coplanar pairs](asymmetric_coated_coplanar.md) retain independent signal/ground copper and explicit film/upper-air dimensions.
@@ -21,8 +23,6 @@
 [Buried coplanar single and differential lines](coplanar_stripline.md) include finite side grounds, saved studies and fixed-pitch impedance goals.
 
 [Three-layer broadside pairs](layered_broadside.md) retain independent lower/gap/upper dielectrics and use `z_diff_forward` in saved studies and goals.
-
-**English** | [한국어](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/study.md)
 
 [Overview](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/overview.md) · [Impedance design](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/design.md)
 

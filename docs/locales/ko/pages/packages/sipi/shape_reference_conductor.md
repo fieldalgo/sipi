@@ -1,5 +1,7 @@
 # 접지 패턴과 바닥 접지판의 표면 금속 분리
 
+[English](../../../../../packages/sipi/shape_reference_conductor.md)
+
 `panel_shape_conductor_loss_with_reference_metals`는 각 신호 전체 둘레,
 바닥 접지판, 이름별 접지 패턴에 서로 다른 표면 재료를 적용합니다.
 [정전용량 형상 미분 전류](panel_shape_conductor.md)의 접지 합산 전 행렬을

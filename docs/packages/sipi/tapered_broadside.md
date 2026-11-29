@@ -1,5 +1,7 @@
 # Trapezoidal broadside conductors
 
+[한국어](../../locales/ko/pages/packages/sipi/tapered_broadside.md)
+
 `tapered_layered_broadside_stripline` extends the explicit three-dielectric
 broadside geometry with independent bottom and top widths for each conductor.
 All lengths are metres. `lower_width` and `upper_width` are the widths at
@@ -95,5 +97,3 @@ check. The qualified 50-ohm goal checks requested and refined residuals within
 0.5 ohm and reproduces the direct API history. This is a numerical acceptance
 condition, not an absolute physical error bound. Tests also cover PCG64
 sampling, correlated face widths, material sweeps and common execution.
-
-[한국어](../../locales/ko/pages/packages/sipi/tapered_broadside.md)

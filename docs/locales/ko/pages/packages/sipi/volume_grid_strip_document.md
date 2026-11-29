@@ -1,6 +1,6 @@
 # 유한 신호선·접지 격자 체적 입력 저장
 
-[English](../../../../../packages/sipi/volume_grid_strip_document.md) | **한국어**
+[English](../../../../../packages/sipi/volume_grid_strip_document.md)
 
 `VolumeGridStripCapacitanceDocument`는 [유한 신호선·접지 체적 셀](volume_grid_strip.md)의
 18개 입력을 `sipi.volume-grid-strip-capacitance/1`에 보존합니다. 두 유한 PEC 체적,

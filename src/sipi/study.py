@@ -40,7 +40,8 @@ _DIFFERENTIAL = frozenset(('coupled_layered_conformal_coated_grounded_coplanar',
                          'coupled_grounded_coplanar', 'coupled_layered_stripline', 'coupled_coated_microstrip',
                          'coupled_coated_grounded_coplanar', 'coupled_unbacked_coplanar',
                          'coupled_coated_unbacked_coplanar', 'coupled_conformal_coated_microstrip',
-                         'coupled_conformal_coated_grounded_coplanar', 'coupled_conformal_coated_unbacked_coplanar'))
+                         'coupled_conformal_coated_grounded_coplanar', 'coupled_conformal_coated_unbacked_coplanar',
+                         'coupled_dual_stripline'))
 _HORIZONTAL_PAIRS = frozenset(('coupled_layered_conformal_coated_grounded_coplanar', 'coupled_layered_conformal_coated_unbacked_coplanar', 'coupled_layered_conformal_coated_microstrip', 'coupled_layered_coated_grounded_coplanar', 'coupled_layered_coated_unbacked_coplanar', 'coupled_layered_coated_microstrip', 'coupled_layered_unbacked_coplanar', 'coupled_layered_grounded_coplanar', 'coupled_microstrip', 'coupled_stripline', 'coupled_grounded_coplanar',
                              'coupled_layered_microstrip',
                              'coupled_layered_coplanar_stripline',
@@ -48,7 +49,8 @@ _HORIZONTAL_PAIRS = frozenset(('coupled_layered_conformal_coated_grounded_coplan
                              'coupled_layered_stripline', 'coupled_coated_microstrip',
                              'coupled_coated_grounded_coplanar', 'coupled_unbacked_coplanar',
                              'coupled_coated_unbacked_coplanar', 'coupled_conformal_coated_microstrip',
-                             'coupled_conformal_coated_grounded_coplanar', 'coupled_conformal_coated_unbacked_coplanar'))
+                             'coupled_conformal_coated_grounded_coplanar', 'coupled_conformal_coated_unbacked_coplanar',
+                             'coupled_dual_stripline'))
 
 
 def _parameters(data, values):

@@ -1,5 +1,7 @@
 # 세 활성 도체의 코너 조화기저 면 전류 저장 선로
 
+[English](../../../../../packages/sipi/two_ground_harmonic_three_active_corner_face_panel_line.md)
+
 `sipi.two_ground_harmonic_three_active_corner_face_panel_line`의
 `TwoGroundHarmonicThreeActiveCornerFacePanelTransmissionLineDocument`는 별도
 `sipi.two-ground-harmonic-three-active-corner-face-panel-transmission-line/1`
@@ -10,7 +12,7 @@
 단면에는 정확히 세 개의 유한 직사각형/사다리꼴 Trace 신호, 위아래 접지와 열린
 측벽이 있어야 한다. 내부 접지 Trace는 지원하지 않는다. 신호의 아래·위·좌우 면과
 두 기준박의 법칙을 명시하고 reference의 sides는 null, conductors는 빈 객체다.
-코팅·거칠기·잔존 코어·재료 소유·표피깊이 제한을 유지한다. SI단위와
+코팅·거칠기·잔존 코어·재료 소유·표피 깊이 제한을 유지한다. SI단위와
 `exp(+j omega t)` convention을 유지한다.
 
 생성자 입력은 cross_section, frequency, materials, conductors, reference,
@@ -40,8 +42,6 @@ current_record의 kind는 two-ground-harmonic-corner-faces-three-active,
 검증한다. 전류장 수렴·독립 기준은 정확한 공유 엔진과 어댑터 근거를 따로 참조한다.
 고정 접지 가드·임의 형상·유전체 경계 코너 법칙·실측 쿠폰·브라우저·다른 플랫폼의
 수락을 뜻하지 않는다.
-
-[English](../../../../../packages/sipi/two_ground_harmonic_three_active_corner_face_panel_line.md)
 
 ## 유한 해상도 비교
 

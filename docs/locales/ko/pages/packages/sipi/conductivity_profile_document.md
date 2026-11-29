@@ -1,4 +1,6 @@
-# 전도율 프로파일 입력 저장
+# 전도도 프로파일 입력 저장
+
+[English](../../../../../packages/sipi/conductivity_profile_document.md)
 
 `ConductivityProfileDocument`는 제한된 [Gaussian 반공간 커널](conductivity_profile.md)의
 입력과 외측 기준면 cutoff를 저장합니다. 이 법칙을 전송선 도체에 추가하지 않습니다.

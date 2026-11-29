@@ -1,5 +1,7 @@
 # 수동 리액티브 부하의 전류 구동 결합 시작 응답
 
+[English](../../../../../packages/sipi/norton_startup.md)
+
 `coupled_norton_reactive_ladder_response`는 상수 수동 두 신호 RLGC 선로와 기존 병렬
 커패시터/직렬RL/병렬저항 부하를 명시적 Norton 전류원 두 개로 구동합니다. 전류 단위와
 병렬 소스 손실 이름을 가진 별도 `NortonReactiveRLGCLadderResponse`를 반환합니다.
@@ -37,7 +39,7 @@ assert not response.to_dict()['states_included']
 유한 양의 병렬 저항에서 근단 선로 전류는 `Iinj-Vnear/Rsh`, 저항이 없으면 정확히
 `Iinj`입니다. 근단 단락에서는 전압0이고 선로 전류는 내부 끝점 C/G와 직렬 flux로
 정합니다. 주입 전류가 선로를 거치지 않고 단락으로 흘러도 공급 전력은0입니다.
-공통 질량 행렬 전파가 상호 끝점 커패시턴스와 고정 단락 노드를 보존합니다.
+공통 질량 행렬 전파가 상호 끝점 정전용량과 고정 단락 노드를 보존합니다.
 
 선로/부하는 기존 리액티브 API 계약입니다. 정확 대칭 실수2x2 PSD 선로R/G, 조건을
 만족하는 SPD 선로L/C, 양의 길이, 명시적1..128셀, PSD 집중 Cload[F]/Rbranch[ohm],
@@ -97,7 +99,6 @@ rtol1e-10/atol1e-12 DC 기준을 만족합니다. 가장 느린 감쇠 시간은
 불변식·복사·엄격 입력도 검사합니다. 혼합V/I 소스 종류·초기 에너지·일반TDR/eye/BER·
 실측 정확도·브라우저/Windows 동등성·최신head 전체 검증을 추정하지 않습니다.
 
-[전압 구동 리액티브 시작 응답](coupled_reactive_startup.md) ·
-[English](../../../../../packages/sipi/norton_startup.md)
+[전압 구동 리액티브 시작 응답](coupled_reactive_startup.md)
 
 [전압원·전류원 혼합 시작 응답](mixed_startup.md)

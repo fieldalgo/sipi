@@ -1,5 +1,7 @@
 # 사다리꼴 도체와 평탄 코팅
 
+[English](../../../../../packages/sipi/manufacturing_sections.md)
+
 [두 기판층 unbacked coplanar 단면](layered_unbacked_coplanar.md)은 하부 접지면 없이 유한 접지와 독립 상·하부 공기를 둡니다.
 
 [두 기판층 grounded coplanar 단면](layered_grounded_coplanar.md)은 유한 측면 접지와 단일·대칭·비대칭 신호를 명시합니다.
@@ -26,8 +28,6 @@
 
 [평탄 코팅 차동선](coated_pair.md)은 공차·목표 폭 설정 저장도 지원합니다.
 
-[English](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/manufacturing_sections.md) | **한국어**
-
 [개요](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/overview.md) · [템플릿·JSON](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/design.md)
 
 `Trace(..., top_width=...)`는 등가 직사각형 폭이 아닌 **중심이 같은 사다리꼴**입니다.
@@ -50,16 +50,16 @@ restored = CrossSectionDocument.loads(document.dumps())
 parameters = restored.analyze()
 ```
 
-기존 템플릿4개는 신호 도체의 선택적 `top_width`를 받습니다. 결합선 `gap`과 공면 간격은
+기존 템플릿4개는 신호 도체의 선택적 `top_width`를 받습니다. 결합선 `gap`과 코플래너 간격은
 **밑면 가장자리** 기준입니다. 윗면을 넓히면 실제 간격이 줄거나 겹칠 수 있으며 메시 전에 거부합니다.
-공면 템플릿 접지는 직사각형입니다. 기본 상자 폭은 기존 밑폭 공식을 유지하므로 윗폭에 비해
+코플래너 템플릿 접지는 직사각형입니다. 기본 상자 폭은 기존 밑폭 공식을 유지하므로 윗폭에 비해
 좁으면 명시적으로 넓혀야 합니다. 직접 `CrossSection`을 구성하면 이 중심정렬 도체와 수평층의
 비중첩 조합을 쓸 수 있습니다. `x0`/`x1`은 밑면 끝, `xmin`/`xmax`는 전체 수평 범위입니다.
 
 `coated_microstrip`은 `sipi.templates`에서 가져옵니다. `coating_height`는 기판 표면부터
 평탄한 코팅 윗면까지의 높이로 **도체 두께를 포함**하며 도체보다 높아야 합니다. 코팅이 도체
 옆과 위를 채우고 그 위에 공기층이 있습니다. `coating_eps_r>=1`, `coating_tan_delta>=0`과
-기판 손실탄젠트는 별개입니다. 다른 표면 템플릿 인자는 같은 뜻입니다. 평탄 충전 모델이며
+기판 손실 탄젠트는 별개입니다. 다른 표면 템플릿 인자는 같은 뜻입니다. 평탄 충전 모델이며
 conformal 코팅·국소 레지스트·meniscus·임의 마스크는 아닙니다.
 
 ## 형상과 메시
@@ -131,3 +131,9 @@ OPENPHYSICS_REQUIRE_CROSSCHECK=1 OPENBLAS_NUM_THREADS=1 \
 독립 위아래 선폭과 식각면은 [사다리꼴 broadside](tapered_broadside.md)를 참고하세요.
 
 네 유전체 층과 gap 내부 계면 위치는 [gap 분할 broadside](split_gap_broadside.md)를 참고하세요.
+
+유전체 세 층이 독립인 dual stripline의 한 신호층은 [dual stripline](dual_stripline.md)을 참고하세요.
+
+내층 기준면 cutout을 통해 더 깊은 기준면을 쓰는 선로는 [내층 기준면을 잘라 낸 마이크로스트립](cutout_reference_microstrip.md)을 참고하세요.
+
+보드 가장자리나 한쪽 ground pour는 [한쪽 접지 grounded coplanar](one_sided_coplanar.md)를 참고하세요.

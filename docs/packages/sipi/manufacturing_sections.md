@@ -1,5 +1,7 @@
 # Tapered conductors and planar coating
 
+[한국어](../../locales/ko/pages/packages/sipi/manufacturing_sections.md)
+
 [Two-substrate unbacked coplanar sections](layered_unbacked_coplanar.md) keep finite grounds and independent upper/lower air without a backing plane.
 
 [Two-substrate grounded coplanar sections](layered_grounded_coplanar.md) retain finite side grounds beside single, equal and unequal signals.
@@ -25,8 +27,6 @@
 [Planar-coated coplanar sections](coated_coplanar.md) support JSON, studies and goals.
 
 [Planar-coated paired traces](coated_pair.md) also support saved studies and width goals.
-
-**English** | [한국어](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/manufacturing_sections.md)
 
 [Overview](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/overview.md) · [Templates and JSON](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/design.md)
 
@@ -156,3 +156,9 @@ See [unequal broadside conductors in three dielectrics](asymmetric_broadside.md)
 See [trapezoidal broadside conductors](tapered_broadside.md) for independent top/bottom widths and etch faces.
 
 See [broadside with an interface inside the gap](split_gap_broadside.md) for four explicit dielectric layers and movable gap material boundaries.
+
+See [dual stripline](dual_stripline.md) for one signal layer of a dual stripline with three independent dielectric layers.
+
+See [microstrip over a cut-out inner plane](cutout_reference_microstrip.md) for a trace referenced to a deeper plane through an inner-plane cutout.
+
+See [grounded coplanar line with one side ground](one_sided_coplanar.md) for a board-edge or one-sided ground pour.

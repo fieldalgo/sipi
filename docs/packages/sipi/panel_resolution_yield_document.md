@@ -1,5 +1,7 @@
 # Saved acceptance comparison across numerical resolutions
 
+[한국어](../../locales/ko/pages/packages/sipi/panel_resolution_yield_document.md)
+
 `PanelResolutionYieldDocument` stores an explicit
 `sipi.panel-resolution-yield/1` request. The five keys are `schema`, `studies`,
 `acceptance`, `confidence` and `minimum_yield`. Supply 2–8 paired study documents

@@ -1,5 +1,7 @@
 # Normal-thickness coating on surface traces
 
+[한국어](../../locales/ko/pages/packages/sipi/conformal_coating.md)
+
 [Coplanar normal-thickness films](conformal_coplanar.md) cover finite grounds with or without a backing plane.
 
 `conformal_coated_microstrip` and `coupled_conformal_coated_microstrip` add a
@@ -31,7 +33,7 @@ grounded; top and side boundaries are open truncations of the exterior.
 
 The substrate extends to height h, the plane film to h+d, and the highest film
 point to h+t+d. `air_height` is the clearance above that highest point; its
-default is 10h+t. Default box widths follow the corresponding bare template.
+default is 10h+t. Default box widths follow the corresponding bare template. These are the v1 rule's terms; the default [box rule](design.md) v2 uses four times each of them.
 Explicit outer dimensions are recommended for convergence studies. A lateral
 film outside the box is rejected rather than clipped. Heights that cannot be
 represented separately in floating point are also rejected.
@@ -94,5 +96,3 @@ film thickness are unsupported. Independently refine thin films, metal corners
 and the exterior for each new geometry. No new runtime dependency or binary is
 bundled; the existing Shapely and independent-test license notices still apply.
 This validation does not establish Windows executable behavior or 3D accuracy.
-
-[한국어](../../locales/ko/pages/packages/sipi/conformal_coating.md)

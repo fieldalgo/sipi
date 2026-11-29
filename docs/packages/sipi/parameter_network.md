@@ -1,6 +1,6 @@
 # Physical impedance and admittance samples
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/parameter_network.md)
+[한국어](../../locales/ko/pages/packages/sipi/parameter_network.md)
 
 `impedance_network(frequency, impedance, *, z_ref, names=None)` and
 `admittance_network(frequency, admittance, *, z_ref, names=None)` convert

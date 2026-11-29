@@ -1,5 +1,7 @@
 # Impedance goals at explicit frequency samples
 
+[한국어](../../locales/ko/pages/packages/sipi/sampled_design.md)
+
 `seek_sampled_impedance` adjusts exactly two positive bounded parameters to
 match one real quasi-static impedance quantity at 2..64 specified frequencies.
 Use `quantity='z0'` for one signal, or `z_diff`/`z_common` for an exchange-symmetric
@@ -103,5 +105,4 @@ lossy objectives and continuous-band optimization are outside this contract.
 The caller must establish model validity and identifiability. No browser,
 application-engine or Windows acceptance follows from these engine checks.
 
-[Pair targets](pair_design.md) · [Material targets](pair_material_design.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/sampled_design.md)
+[Pair targets](pair_design.md) · [Material targets](pair_material_design.md)

@@ -1,8 +1,10 @@
 # Lossy differential forward-impedance goal
 
+[한국어](../../locales/ko/pages/packages/sipi/differential_line_goal.md)
+
 [Saved /2](differential_goal_document.md) connects this API to JSON requests.
 
-[한국어](../../locales/ko/pages/packages/sipi/differential_line_goal.md) · [Goal API](line_goal.md) · [Forward matrices](characteristic.md)
+[Goal API](line_goal.md) · [Forward matrices](characteristic.md)
 
 `differential_forward_impedance_real` targets Re(Zdd) in ohms for exactly two
 ordered signals at one fixed positive frequency. It uses the full lossy forward

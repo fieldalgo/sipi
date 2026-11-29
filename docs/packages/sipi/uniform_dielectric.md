@@ -1,5 +1,7 @@
 # Uniform scalar dielectric reuse
 
+[한국어](../../locales/ko/pages/packages/sipi/uniform_dielectric.md)
+
 Frequency-dependent extraction reuses the vacuum capacitance on a resolved
 mesh when **every actual element has exactly the same scalar permittivity**
 at that frequency. This applies to scalar and multiconductor cross-sections,
@@ -78,5 +80,4 @@ laminate, certify full-wave behavior at these test frequencies, or establish
 general application speedups. Runtime and platform acceptance belong to the
 exact built revision and remain separate from source/installed engine checks.
 
-[Dielectrics](dielectrics.md) · [Sampled goals](sampled_design.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/uniform_dielectric.md)
+[Dielectrics](dielectrics.md) · [Sampled goals](sampled_design.md)

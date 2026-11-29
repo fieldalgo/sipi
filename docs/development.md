@@ -1,8 +1,14 @@
 # Development
 
+[한국어](development.ko.md)
+
 See [product and calculation boundaries](architecture.md) for responsibility
 ownership and the proposed order of extracting a headless line library.
 The existing package/API remains unchanged.
+
+See [release readiness and checklist](release.md) for the state of the PyPI,
+browser and Windows release paths, the version and changelog rules and
+`tools/check_release.py`.
 
 See [isolated mesh candidate diagnostics](../tools/mesh_diagnostics/README.md)
 for exact-source original/candidate builds, installed payload checks and
@@ -30,14 +36,25 @@ to reject missing reference tools instead of skipping those checks.
 `integration/test_geometry_adapters.py`
 checks the versioned geometry contract with the matching simcase reader; run it explicitly.
 
+`tests/docs/test_examples.py` runs every fenced `python` block of README.md and `docs/`
+(English and Korean): the blocks of one page run in order in one namespace, in a fresh
+temporary directory, one case per page. Run it with `PYTHONPATH=src python -m pytest -q
+tests/docs`; it takes about 50 minutes on one Linux core. A Korean page whose code
+matches its English page block for block is not run again. A block that cannot run on
+its own (a fragment that uses names prepared elsewhere, a step after a shell command)
+is marked on the line just before its fence with
+`<!-- example: not run, <reason> -->`, the same in English and Korean. The same module
+runs each script of `examples/sipi` as `__main__` in a fresh temporary directory. The
+installed-artifact runner copies README.md, `docs/` and `examples/` beside the tests, so in CI the
+examples run once per platform against the installed wheels, in the partitioned
+installed suite; the source suite (`tests/sipi`) does not collect them.
+
 `provenance.json` identifies every file in the original extraction snapshot and its
 upstream SHA-256. That snapshot preserved the numerical implementation and fixtures;
 subsequent commits extend the independent engine. Use the exact commit and wheel
 hash to identify later builds, without rewriting the original provenance record.
 The extraction did not publish the website, create a Windows EXE or establish new
 platform support. Original source history remains at the recorded upstream commit.
-
-[한국어](development.ko.md)
 
 ## Exact installed-artifact validation
 
@@ -127,6 +144,13 @@ table is used unless `--sipi-shard-durations=<linux|darwin|win32>` names another
 installed runner, use `--shard-count=24 --shard-index=0`; it copies the plugin and the
 durations tables outside the checkout and still audits all four wheels and clears
 PYTHONPATH.
+
+Until a complete CI run records them, the table entries of `tests/docs/test_examples.py`
+are estimates: the seconds of one local Linux run of each page or example script on one
+core (about 65 minutes in all, the longest page 6.2 minutes), multiplied by 1.14 for macOS
+and 1.30 for Windows (the ratio of those tables' totals to Linux). With them the largest
+recorded part is 32/34/40 minutes on Linux/macOS/Windows instead of 29/30/36. Refresh the
+three tables from the first complete run with the examples.
 
 Refresh the tables when modules are added or their times change much: download the
 `validation-<os>-<suite>-<i>` artifacts of one complete run
@@ -257,9 +281,11 @@ tests/sipi/reference_data/resolution_studies/generate_finite_resolution_studies.
 <platform>/<suite>=<xml> ... --source "<run>"`; the generator also solves each base line
 locally and requires it to match the variant of its own mesh.
 
-The durations table leaves out the four study cases (`--collected` with the node IDs collected
-now): 747 instead of 854 recorded minutes, 46.7 minutes per partition. The new reproduction
-tests have no CI time yet; locally they took 9 minutes together on one thread.
+The durations tables leave out the study cases (`--collected` with the node IDs collected
+now); the reproduction tests are recorded with their modules. Computed from the current
+tables (`tools/shards/durations-<linux|darwin|win32>.json`), one suite records about 691, 729
+and 870 minutes on Linux, macOS and Windows, a mean of 28.8, 30.4 and 36.3 minutes per
+partition of twenty-four. Earlier figures for eight and sixteen partitions are in the changelog.
 
 Five further heavy tests compared several resolutions or ran a study through another path.
 Each was read and decided as below. Times are minutes in Validate run 46099046636 (main

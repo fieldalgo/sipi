@@ -1,5 +1,7 @@
 # Execution receipt transport
 
+[한국어](RECEIPTS.ko.md)
+
 The shared Python adapter accepts `saved-receipt` with raw saved-input `text`
 and optional `controls`. It returns `engine` and the existing
 `sipi.execution-receipt/1` envelope. This is a host integration contract;

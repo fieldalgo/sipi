@@ -1,5 +1,7 @@
 # 세 활성 도체의 코너 조화기저 전류와 표면 손실
 
+[English](../../../../../packages/sipi/two_ground_harmonic_three_active_corner_conductor.md)
+
 `sipi.two_ground_harmonic_three_active_corner_conductor`는 공유 세 활성 도체
 전계를 기존 표면 금속 법칙에 연결하는 명시적 모듈이다. 두 접지 평면·열린 측면
 사이에 유한 직사각형 또는 사다리꼴 `Trace`가 정확히 세 개 있어야 한다. 유한
@@ -21,7 +23,7 @@
 유한 외곽 비교는 서로 다른 검사이며 이 어댑터가 자동 선택하지 않는다.
 
 전체/면별 금속에는 기존 `SurfaceMetal`·적층 금속·`TraceFaceMetals`·
-`ReferenceSurfaceMetals`를 사용한다. 재료·표피깊이·잔존 코어·코팅·거칠기 입력을
+`ReferenceSurfaceMetals`를 사용한다. 재료·표피 깊이·잔존 코어·코팅·거칠기 입력을
 전계 계산 전에 검사한다. 전류 추출은 균일 자기 외부 영역으로 유전체 메타데이터가
 진공 C0·전류 인자에 들어가지 않는다. 표면 임피던스 변경은 각 물리 면에 따로
 적용한다. 유한 금속 확산·일반 미세 거칠기·실측 동박 피팅 기능은 아니다.
@@ -40,8 +42,7 @@
 Trace·절대 정확도·실측·다른 플랫폼 수락도 뜻하지 않는다. 세 신호 목표 설계에는
 별도의 물리량 계약이 필요하다.
 
-[한두 활성 도체의 선형 전류](two_ground_linear_corner_conductor.md) ·
-[English](../../../../../packages/sipi/two_ground_harmonic_three_active_corner_conductor.md)
+[한두 활성 도체의 선형 전류](two_ground_linear_corner_conductor.md)
 
 별도 [세 활성 도체 저장 선로](two_ground_harmonic_three_active_corner_face_panel_line.md)는 같은 유전체 전계와6포트 망을 실행 근거와 연결한다.
 

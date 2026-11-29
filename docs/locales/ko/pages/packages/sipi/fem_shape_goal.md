@@ -1,5 +1,7 @@
 # 검증된 FEM 전류의 유계 목표 역산
 
+[English](../../../../../packages/sipi/fem_shape_goal.md)
+
 `seek_fem_shape_line_quantity`는 명시적인 `FEMShapeTransmissionLineDocument`를
 반환하는 함수를 받습니다. 양의 유한 구간 안에서 변수 하나를 찾아 Re Zc
 (`impedance_real`), Re gamma(`attenuation`), Ic=0의 Re Zdd
@@ -42,7 +44,7 @@ assert line(.0004).to_dict()['length_m'] == 0.
 `seek_line_quantity`의 기준은 바꾸지 않습니다. 이 검사는 외곽·물리 정확도 상한이
 아닙니다.
 
-예산은 실패를 포함한 생성·검증·추출·진단의 모든 시도를 셉니다. 내부 커패시턴스·속도
+예산은 실패를 포함한 생성·검증·추출·진단의 모든 시도를 셉니다. 내부 정전용량·속도
 풀이는 별도로 세지 않으므로 시간·메모리 한도가 아닙니다. 재시도·잘라내기·미분 기준
 완화·다른 전류 방법으로의 대체는 없습니다. KeyboardInterrupt/SystemExit는 전파합니다.
 
@@ -62,5 +64,3 @@ tan_delta .02에서 감쇠 .991319/.991450Np/m, 폭 .4mm에서 공통 임피던�
 명시적으로 재사용하며 추가 물리 역산으로 세지 않습니다. 외곽 충분성·연속 대역·실측
 정확도를 인증하지 않습니다. 기존 기준과 저장 문서는 그대로이며 전체 플랫폼 회귀와
 저장형 생성 함수는 별도 작업입니다.
-
-[English](../../../../../packages/sipi/fem_shape_goal.md)

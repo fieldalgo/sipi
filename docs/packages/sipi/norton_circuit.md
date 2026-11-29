@@ -1,5 +1,7 @@
 # Saved Norton circuits
 
+[한국어](../../locales/ko/pages/packages/sipi/norton_circuit.md)
+
 `sipi.norton_circuit.NortonCircuitDocument` stores a complete frequency-domain
 current-source boundary problem as **`sipi.norton-circuit/1`**. It reuses the
 [Norton API](norton_termination.md) and the [shared execution entry point](execution.md).

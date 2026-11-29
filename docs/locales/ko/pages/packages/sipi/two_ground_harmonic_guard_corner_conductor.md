@@ -1,5 +1,7 @@
 # 두 활성 선로와 고정 전위 유한 가드
 
+[English](../../../../../packages/sipi/two_ground_harmonic_guard_corner_conductor.md)
+
 명시적 `sipi.two_ground_harmonic_guard_corner_conductor` 모듈은 다음 API를 제공한다.
 
 - `two_ground_harmonic_guard_corner_current_factors(section, ...)`: 전체 경계 전류
@@ -52,7 +54,6 @@ R과 내부 L은 기존 복소 표면 임피던스와 물리 전류 Gram을 사�
 공유 장에는 별도의 사다리꼴 유한요소 및 Fourier 원형 독립 기준 근거가 있다.
 등록 기하와 수치 조건의 통과가 임의 기하·실측·미검증 운영체제를 보증하지 않는다.
 
-[세 활성 도체 어댑터](two_ground_harmonic_three_active_corner_conductor.md) ·
-[English](../../../../../packages/sipi/two_ground_harmonic_guard_corner_conductor.md)
+[세 활성 도체 어댑터](two_ground_harmonic_three_active_corner_conductor.md)
 
 별도 [고정 전위 가드 저장 선로](two_ground_harmonic_guard_corner_face_panel_line.md)는 같은 유전체 전계와4포트 망을 실행 근거와 연결한다.

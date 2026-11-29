@@ -1,5 +1,7 @@
 # 고정 전위 가드 유한 해상도 비교 저장
 
+[English](../../../../../packages/sipi/two_ground_harmonic_guard_corner_face_resolution_document.md)
+
 `sipi.two_ground_harmonic_guard_corner_face_resolution_document`의
 `TwoGroundHarmonicGuardCornerFaceResolutionDocument`는 명시적인
 [유한 해상도 비교](two_ground_harmonic_guard_corner_face_resolution.md)를
@@ -27,5 +29,3 @@
 실행을 검사합니다. 물리 예제는 등록한 상대 1%, 절대 0 기준을 유지합니다.
 이는 유한 비교 기준이며 실측 또는 보편적인 정확도 인증이 아닙니다. 목표 탐색,
 공차 연구, 부유 가드 모델, UI 일치, 다른 운영체제 검증을 추가하지 않습니다.
-
-[English](../../../../../packages/sipi/two_ground_harmonic_guard_corner_face_resolution_document.md)

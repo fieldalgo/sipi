@@ -66,7 +66,9 @@ _TEMPLATES = {name: _pinned_v1(getattr(templates, name)) for name in
                'coupled_coated_unbacked_coplanar', 'conformal_coated_microstrip',
                'coupled_conformal_coated_microstrip', 'conformal_coated_grounded_coplanar',
                'coupled_conformal_coated_grounded_coplanar', 'conformal_coated_unbacked_coplanar',
-               'coupled_conformal_coated_unbacked_coplanar')}
+               'coupled_conformal_coated_unbacked_coplanar',
+               'dual_stripline', 'coupled_dual_stripline',
+               'cutout_reference_microstrip', 'one_sided_grounded_coplanar')}
 
 # The same catalog with the v2 default boxes, for documents that record them.
 _TEMPLATES_V2 = {name: _pinned_v2(getattr(templates, name)) for name in _TEMPLATES}

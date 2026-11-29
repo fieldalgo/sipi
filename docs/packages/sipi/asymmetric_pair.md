@@ -1,5 +1,7 @@
 # Unequal surface pairs and forward-current impedance
 
+[한국어](../../locales/ko/pages/packages/sipi/asymmetric_pair.md)
+
 `asymmetric_coupled_microstrip` gives each surface trace its own bottom width,
 thickness and top width over a common grounded substrate. The left trace is
 `positive`, the right is `negative`; both start at `substrate_height`. `gap` is
@@ -15,7 +17,7 @@ Existing geometry checks reject overlap, invalid taper and domain clipping.
 
 Default air height is `10*substrate_height + max(thicknesses)`, measured from the
 substrate surface. Default box width is `max(20*substrate_height, 4*span)`, where
-`span=left_width+gap+right_width`. Both may be supplied explicitly for convergence.
+`span=left_width+gap+right_width`. These are the v1 rule's terms; the default [box rule](design.md) v2 uses four times each of them. Both may be supplied explicitly for convergence.
 Equal left/right inputs reproduce the existing `coupled_microstrip` geometry and
 JSON bytes. Rectangular geometry uses v1; tapered geometry uses v2 as before.
 

@@ -57,8 +57,11 @@ def test_missing_artifacts_fail_before_pytest_and_record_error(tmp_path):
 def test_partition_runner_keeps_external_import_environment_and_fresh_reports(tmp_path, monkeypatch):
     root = tmp_path / 'candidate'
     (root / 'tools').mkdir(parents=True)
-    for name in ('tests', 'integration'):
-        (root / name).mkdir()
+    for name in ('tests', 'integration', 'docs/packages', 'examples/sipi'):
+        (root / name).mkdir(parents=True)
+    (root / 'docs/packages/page.md').write_text('# Page\n')
+    (root / 'examples/sipi/script.py').write_text('print(1)\n')
+    (root / 'README.md').write_text('# Readme\n')
     (root / 'pyproject.toml').write_text('[tool.pytest.ini_options]\n')
     tools = Path(__file__).resolve().parents[1]
     for name in ('check_installed.py', 'verify_install.py', 'pytest_shard.py'):
@@ -80,6 +83,10 @@ def test_partition_runner_keeps_external_import_environment_and_fresh_reports(tm
             name = f'tools/shards/durations-{table}.json'
             assert (cwd / name).read_bytes() == (tools / name[len('tools/'):]).read_bytes()
         assert (cwd / 'tests').is_dir() and (cwd / 'integration').is_dir()
+        # The documentation examples (tests/docs) read README.md and docs/ beside the tests.
+        assert (cwd / 'README.md').read_text() == '# Readme\n'
+        assert (cwd / 'docs/packages/page.md').read_text() == '# Page\n'
+        assert (cwd / 'examples/sipi/script.py').read_text() == 'print(1)\n'
         assert '-p' in command and 'tools.pytest_shard' in command
         assert '--sipi-shard-index=1' in command and '--sipi-shard-count=3' in command
         assert '--sipi-shard-report=' + str(root / '.validation/installed-shard.json') in command

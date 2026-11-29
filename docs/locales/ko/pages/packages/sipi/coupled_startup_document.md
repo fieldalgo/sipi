@@ -1,5 +1,7 @@
 # 두 신호 RLGC 시작 응답 입력 저장
 
+[English](../../../../../packages/sipi/coupled_startup_document.md)
+
 [명시적 혼합 경계 v2](coupled_boundary_startup_document.md)는 이상/개방/단락을 별도로 지원하며 v1은 양의 저항 전용을 유지합니다.
 
 `CoupledRLGCLadderDocument`는 [상수 두 신호 유한 회로](coupled_startup.md)의
@@ -76,5 +78,4 @@ RLGC는 SI 단위의 정확히 대칭인 유한 실수 2x2 행렬입니다. R/G�
 TDR/eye/BER나 실측 기판 정확도는 지원 주장이 아닙니다. 앱 폼 및 브라우저/Windows
 검증은 엔진 JSON 지원과 별도입니다.
 
-[결합 회로 API](coupled_startup.md) · [공통 실행](execution.md) ·
-[English](../../../../../packages/sipi/coupled_startup_document.md)
+[결합 회로 API](coupled_startup.md) · [공통 실행](execution.md)

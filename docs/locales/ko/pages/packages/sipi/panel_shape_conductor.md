@@ -1,5 +1,7 @@
 # 정전용량 형상미분으로 적분 표면전류 계산
 
+[English](../../../../../packages/sipi/panel_shape_conductor.md)
+
 `panel_shape_current_factors`는 유한 두께의 볼록 도체와 하부 접지면에서
 명시적으로 선택하는 계산법입니다. 진공 전기 쌍대 문제의 옆·윗벽은 절연입니다.
 기존 공유 경계 솔버를 호출하며 기존 gradient·dual-cell·panel-current 기본값이나

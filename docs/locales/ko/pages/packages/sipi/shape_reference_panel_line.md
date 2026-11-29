@@ -1,5 +1,7 @@
 # 접지 금속을 분리한 선로 저장
 
+[English](../../../../../packages/sipi/shape_reference_panel_line.md)
+
 `ShapeReferencePanelTransmissionLineDocument`는 [접지 경계별 전체 둘레
 금속 모델](shape_reference_conductor.md)에 맞는 유전체장·RLGC·선로 회로를
 함께 저장합니다. 명시 스키마는 `sipi.shape-reference-panel-transmission-line/1`

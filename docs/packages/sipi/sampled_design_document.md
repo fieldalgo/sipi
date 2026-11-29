@@ -1,5 +1,7 @@
 # Saved goals at explicit frequency samples
 
+[한국어](../../locales/ko/pages/packages/sipi/sampled_design_document.md)
+
 `SampledImpedanceDesignDocument` stores `sipi.sampled-impedance-design/1` and
 connects named template variables to the [sampled impedance API](sampled_design.md).
 It saves exactly two positive bounded variables and one real quasi-static
@@ -103,5 +105,4 @@ continuous-band guarantee, global or measured material identification follows.
 This schema does not update an application engine or establish browser/Windows
 support; older readers reject it.
 
-[Sampled API](sampled_design.md) · [Execution](execution.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/sampled_design_document.md)
+[Sampled API](sampled_design.md) · [Execution](execution.md)

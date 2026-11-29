@@ -81,6 +81,14 @@ class FEMShapeLineError(ValueError):
 
 @dataclass(frozen=True)
 class FEMShapeTransmissionLineResult(TransmissionLineResult):
+    """A FEM-shape transmission line solved on one shared mesh, with its current-solver
+    record.
+
+    The fields are those of TransmissionLineResult: R/L/G/C are (F, N, N) SI matrices
+    (ohm/m, H/m, S/m, F/m) at the line's frequencies in Hz, and network is the line's
+    S-parameter network. current_factors holds the FEM-shape surface-current factors and
+    mesh_json the actual mesh used.
+    """
     current_factors: FEMShapeCurrentFactors
     mesh_json: str
 
@@ -104,6 +112,10 @@ class FEMShapeTransmissionLineDocument:
     One explicit whole-boundary metal per signal and one common reference
     metal. The current method retains its strict derivative/PSD gates and the
     original gradient flux gate. Normalization performs no fields or meshing.
+
+    Units: frequency in Hz; ground_thickness and length in m; z_ref in ohm;
+    cross-section lengths in m and material values as in the transmission-line
+    documents.
     """
     def __init__(self, cross_section, frequency, *, materials, conductors, reference,
                  ground_thickness, length, z_ref=50.):

@@ -1,5 +1,7 @@
 # Saved lines with panel currents by default
 
+[한국어](../../locales/ko/pages/packages/sipi/default_line.md)
+
 `sipi.transmission-line/8` (`DefaultPanelTransmissionLineDocument` in
 `sipi.default_line`) has the fields of [transmission-line/7](line_model.md)
 plus the conductor-current method. `surface` and `surface-boundaries`
@@ -36,7 +38,10 @@ per edge changed C0 by at most 1.5e-6 and each current Gram matrix by at most
 default-mesh time. Trapezoidal (etched) conductors converge most slowly: their
 remaining Gram error at 64 panels is estimated at about 1–2%. For a precision
 run, write `panels_per_edge: 128` explicitly. It takes about twice as long and
-reduces the Gram change about 2.5 times. Layered coplanar striplines between
+reduces the Gram change about 2.5 times. That scan used the v1 template boxes; on
+the default v2 boxes the 54 templates with an open top were measured again and the
+same controls hold (64 to 128 panels: C0 within 1.49e-6, current parts within
+4.0e-3; `ground_modes` 512 to 1024 bit-identical; median v2/v1 time 0.97). Layered coplanar striplines between
 two grounds need 37 interpolation boxes and took about 150–200 s, whatever the
 panel count.
 
@@ -62,11 +67,15 @@ document, and the result keeps this input as `input_json`. `sipi run` and
 equivalent result.
 
 ```python
+from sipi import CrossSectionDocument, microstrip
 from sipi.default_line import DefaultPanelTransmissionLineDocument
 
+geometry = CrossSectionDocument(microstrip(width=.5e-3, substrate_height=1e-3,
+                                           thickness=35e-6, eps_r=4.))
+conductor = dict(kind='surface', conductivity=58e6, ground_thickness=35e-6,
+                 relative_permeability=1., roughness=dict(kind='smooth'))
 saved = DefaultPanelTransmissionLineDocument(geometry, [1e9, 5e9], materials={}, length=.02,
-    conductor=dict(kind='surface', conductivity=58e6, ground_thickness=35e-6,
-                   relative_permeability=1., roughness=dict(kind='smooth')))
+    conductor=conductor)
 saved.to_dict()['current_method']   # 'panel', with the default panel controls saved
 result = saved.analyze()
 ```

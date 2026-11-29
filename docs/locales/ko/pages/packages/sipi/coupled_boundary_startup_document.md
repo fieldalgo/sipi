@@ -1,5 +1,7 @@
 # 혼합 경계 두 신호 시작 응답 저장
 
+[English](../../../../../packages/sipi/coupled_boundary_startup_document.md)
+
 `MixedBoundaryRLGCLadderDocument`는 [명시적 혼합 종단](coupled_boundary_startup.md)의
 **sipi.coupled-rlgc-startup/2**를 저장합니다. v2는 도체별 이상/저항 소스와
 단락/개방/저항 부하를 지원합니다. 기존 [v1 문서](coupled_startup_document.md)는

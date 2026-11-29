@@ -1,5 +1,7 @@
 # Saved PSD-strength Debye startup inputs
 
+[한국어](../../locales/ko/pages/packages/sipi/psd_debye_startup_document.md)
+
 `PSDCoupledDebyeRLGCLadderDocument` stores the explicit
 [two-signal Debye circuit](psd_debye_startup.md) as
 `sipi.psd-coupled-debye-rlgc-startup/1`. It validates through the physical input
@@ -60,8 +62,7 @@ Scalar/strict-SPD Debye documents and wave schemas v1/v2/v3/v4/v5 reject this di
 This saved engine contract does not establish browser/Windows integration,
 general material extraction or measured-board accuracy.
 
-[Physical API](psd_debye_startup.md) · [Scalar saved inputs](debye_startup_document.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/psd_debye_startup_document.md)
+[Physical API](psd_debye_startup.md) · [Scalar saved inputs](debye_startup_document.md)
 
 [Strict-SPD saved inputs](coupled_debye_startup_document.md) retain their original admissibility rules.
 

@@ -1,6 +1,6 @@
 # 다신호 Debye 외부 커패시터 단자 파동 저장
 
-[English](../../../../../packages/sipi/startup_waves_document_v12.md) | **한국어**
+[English](../../../../../packages/sipi/startup_waves_document_v12.md)
 
 명시한 `StartupPortWavesDocument(..., version=12)`이 중첩 입력에
 `sipi.multiconductor-debye-capacitive-startup/1`을 추가합니다. 최상위 키는
@@ -36,7 +36,7 @@ assert request.to_dict()['startup'] == startup.to_dict()
 [물리 회로 저장](multiconductor_debye_capacitive_startup_document.md)의15키·선언한1–2pole·
 PSD 강도/손실·양의 저항 종단·F 단위 명시 PSD 외부 정전용량·cells1–64
 계약을 유지합니다. 읽기/정규화는
-전파하지 않고 시간 샘플·pole 순서·강도·부하 정전용량·기준 저항을 바꾸지 않습니다.
+전파하지 않고 시간 표본·pole 순서·강도·부하 정전용량·기준 저항을 바꾸지 않습니다.
 
 ```python
 from sipi import startup_port_waves

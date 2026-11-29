@@ -71,7 +71,7 @@ assert result.to_dict()['source_evaluation']['field_extractions'] == 1
 검증은 저장 RLGC/S와 개별 reference 손실·유전체 API를 1e−10 이내, 이전 공통
 reference 형식을 1e−12 이내, 기존 회로 단자 전압을 1e−10 이내로 비교합니다.
 한 메시/C0 객체 공유·입력에서 분리된 재생·엄격한 메시 전 거부·모든 진단 보존과
-혼합모드 길이 탐색의 1회 추출을 확인합니다. 독립 필드·평행판·수렴 근거는
+혼합 모드 길이 탐색의 1회 추출을 확인합니다. 독립 필드·평행판·수렴 근거는
 [reference API](reference_surfaces.md)의 검증을 따릅니다. 엔진 계약이며 앱 pin,
 동박 실측·플랫폼 수락 범위는 별도입니다.
 

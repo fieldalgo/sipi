@@ -1,6 +1,6 @@
 # 다신호 Debye 전류원 단자 파동 저장
 
-[English](../../../../../packages/sipi/startup_waves_document_v14.md) | **한국어**
+[English](../../../../../packages/sipi/startup_waves_document_v14.md)
 
 명시한 `StartupPortWavesDocument(..., version=14)`는 기존 v13 종류에
 [17키 다신호 Debye 전류원 입력](multiconductor_debye_norton_startup_document.md)을 추가합니다.
@@ -43,7 +43,7 @@ assert saved.to_dict()['startup']==nested.to_dict()
 
 내부에는 주입 전류 `source_currents_a`와 유한·비음수 소스 병렬 컨덕턴스
 `source_shunt_conductance_s`를 저장합니다. 컨덕턴스0은 이상적 전류원입니다.
-값·선언 pole·null 방향·샘플을 보존하며 전압/저항 alias나 Thevenin 변환은
+값·선언 pole·null 방향·표본을 보존하며 전압/저항 alias나 Thevenin 변환은
 없습니다. 원래 선로 PSD 손실/강도·SPD L/C_inf·외부 C/Rbranch PSD·branch L
 SPD 규칙을 유지합니다. 읽기/정규화는 전파하지 않습니다. 미지정/중복 키·
 비유한 수·잘못된 기준 저항은 실행 전에 실패합니다.

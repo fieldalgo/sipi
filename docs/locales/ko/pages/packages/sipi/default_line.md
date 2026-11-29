@@ -1,5 +1,7 @@
 # 기본 panel 전류의 저장 선로
 
+[English](../../../../../packages/sipi/default_line.md)
+
 `sipi.transmission-line/8`(`sipi.default_line`의 `DefaultPanelTransmissionLineDocument`)은
 [transmission-line/7](line_model.md)의 필드에 도체 전류 방법을 더한 문서입니다.
 `surface`와 `surface-boundaries` 도체는 기본으로 panel 방법을 씁니다. 정규화할 때
@@ -30,8 +32,10 @@
 변 하나당 패널을 64에서 128로 늘리면 C0는 최대 1.5e-6, 전류 Gram 행렬은 각 최대 원소의
 최대 5.2e-3만큼 바뀌었고, panel 시간 중앙값은 P1 기본 메시 시간의 1.05배였습니다. 사다리꼴
 (식각) 도체가 가장 느리게 수렴하며, 64 패널에서 남은 Gram 오차는 약 1–2%로 추정됩니다.
-정밀 계산에는 `panels_per_edge: 128`을 명시하세요. 시간은 약 2배, Gram 변화는 약 2.5배
-줄어듭니다. 위아래 접지 사이의 적층 coplanar stripline은 보간 상자 37개가 필요해 패널 수와
+정밀 계산에는 `panels_per_edge: 128`을 명시하세요. 시간은 약 2배, Gram 변화는 약 2.5배 줄어듭니다. 이 측정은 v1 템플릿 상자로
+했습니다. 기본 v2 상자에서 위가 열린 템플릿 54개를 다시 재어 같은 제어값이 맞음을 확인했습니다(패널
+64→128에서 C0 변화 1.49e-6 이하, 전류 부분 4.0e-3 이하, `ground_modes` 512→1024 비트 동일, v2/v1 시간
+중앙값 0.97). 위아래 접지 사이의 적층 coplanar stripline은 보간 상자 37개가 필요해 패널 수와
 상관없이 약 150–200 s 걸렸습니다.
 
 **정밀 도체 손실: `panels_per_edge`를 128–256으로 쓰세요.** 2026-11-28 독립 비교에서 두 단면의 panel 도체
@@ -49,11 +53,15 @@
 `current_method = {method, equivalent_schema}`를 더합니다.
 
 ```python
+from sipi import CrossSectionDocument, microstrip
 from sipi.default_line import DefaultPanelTransmissionLineDocument
 
+geometry = CrossSectionDocument(microstrip(width=.5e-3, substrate_height=1e-3,
+                                           thickness=35e-6, eps_r=4.))
+conductor = dict(kind='surface', conductivity=58e6, ground_thickness=35e-6,
+                 relative_permeability=1., roughness=dict(kind='smooth'))
 saved = DefaultPanelTransmissionLineDocument(geometry, [1e9, 5e9], materials={}, length=.02,
-    conductor=dict(kind='surface', conductivity=58e6, ground_thickness=35e-6,
-                   relative_permeability=1., roughness=dict(kind='smooth')))
+    conductor=conductor)
 saved.to_dict()['current_method']   # 'panel'. 기본 panel 제어값도 저장됨
 result = saved.analyze()
 ```

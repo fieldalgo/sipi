@@ -1,5 +1,7 @@
 # Local elliptical-aperture capacitance matrices
 
+[한국어](../../locales/ko/pages/packages/sipi/elliptical_aperture.md)
+
 `EllipticalAperture` computes the complex Maxwell capacitance per length for one
 or two round PEC conductors inside an axis-aligned, grounded elliptical boundary.
 The dielectric is homogeneous. It reuses meshine's polygon meshing and Galerkin's
@@ -119,5 +121,3 @@ field/polygon refinement. These results are examples, not universal bounds.
 Independent complex scikit-fem assembly on the same mesh is separately checked
 to `1e-9`, with charge/power duality, input-order permutation, rigid mesh rotation,
 binary geometric scaling, complex-material scaling and strict input replay.
-
-[한국어](../../locales/ko/pages/packages/sipi/elliptical_aperture.md)

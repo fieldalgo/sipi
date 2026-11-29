@@ -1,5 +1,7 @@
 # Two active traces with a fixed-potential finite guard
 
+[한국어](../../locales/ko/pages/packages/sipi/two_ground_harmonic_guard_corner_conductor.md)
+
 The explicit `sipi.two_ground_harmonic_guard_corner_conductor` module provides:
 
 - `two_ground_harmonic_guard_corner_current_factors(section, ...)` for whole boundaries;
@@ -61,7 +63,6 @@ The shared field also has independent tapered finite-element and Fourier-circle
 reference evidence. These registered geometries and numerical gates do not
 certify arbitrary geometry, measurements or an untested operating system.
 
-[Three-active adapter](two_ground_harmonic_three_active_corner_conductor.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/two_ground_harmonic_guard_corner_conductor.md)
+[Three-active adapter](two_ground_harmonic_three_active_corner_conductor.md)
 
 The separate [saved fixed-guard face line](two_ground_harmonic_guard_corner_face_panel_line.md) connects matched dielectric fields and a four-port network with retained execution evidence.

@@ -29,6 +29,11 @@ class ImpedanceDesignDocument:
     Version 3 binds the single search variable to a numeric material-model leaf.
     Bounds remain positive, including for parameters that otherwise allow zero
     or signed values in a study. No global or multi-variable optimum is implied.
+
+    Units: target, tolerance and search_tolerance in ohm (saved as target_ohm,
+    tolerance_ohm, search_tolerance_ohm); bounds in the units of the searched template
+    parameter (m for lengths, dimensionless for eps_r); fixed_pitch_m and
+    fixed_plane_spacing_m in m; frequency in Hz; mesh sizes in m.
     """
     def __init__(self, template, parameters, *, variable, bounds, target, quantity='z0',
                  tolerance=.1, max_evaluations=40, mesh=None, fixed_pitch_m=None,

@@ -1,6 +1,6 @@
 # 다신호 혼합 종단 단자 파동 저장
 
-[English](../../../../../packages/sipi/startup_waves_document_v16.md) | **한국어**
+[English](../../../../../packages/sipi/startup_waves_document_v16.md)
 
 명시 `StartupPortWavesDocument(..., version=16)`는 v15 종류에
 [12키 혼합 종단 입력](multiconductor_boundary_startup_document.md)을 추가합니다.

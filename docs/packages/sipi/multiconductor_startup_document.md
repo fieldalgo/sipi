@@ -1,5 +1,7 @@
 # Saved three/four-signal RLGC startup inputs
 
+[한국어](../../locales/ko/pages/packages/sipi/multiconductor_startup_document.md)
+
 `MulticonductorRLGCLadderDocument` stores explicit
 [three/four-signal constant RLGC inputs](multiconductor_startup.md) as
 `sipi.multiconductor-rlgc-startup/1`. It preserves the declared signal count,

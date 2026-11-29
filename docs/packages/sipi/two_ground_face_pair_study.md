@@ -37,6 +37,7 @@ status and original failed rows. A restored project/record does not rerun fields
 This example converts a [prepared paired goal](two_ground_face_pair_goal_document.md)
 into a four-corner study without solving:
 
+<!-- example: not run, fragment, goal is a prepared paired goal document from its own page -->
 ```python
 from sipi.two_ground_face_pair_study import TwoGroundFaceForwardPairStudyDocument
 

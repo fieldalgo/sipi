@@ -1,5 +1,7 @@
 # FEM quantity samples with explicit corner resolution
 
+[한국어](../../locales/ko/pages/packages/sipi/corner_fem_study.md)
+
 `CornerFEMShapeLineQuantityStudyDocument` saves exactly `schema`, `study` and
 `corner_size` under `sipi.corner-fem-shape-line-quantity-study/1`. The nested
 [original FEM study](fem_shape_study.md) retains its source geometry/material
@@ -56,5 +58,3 @@ material attenuation and saved failures. These finite observations do not
 certify every sample's mesh/outer convergence, weak mutual loss accuracy,
 continuous parameter ranges or new platforms. Existing study schemas continue
 to reject a corner key inside their source mesh.
-
-[한국어](../../locales/ko/pages/packages/sipi/corner_fem_study.md)

@@ -1,9 +1,11 @@
 # 두 변수 임피던스 목표 저장
 
+[English](../../../../../packages/sipi/pair_design_document.md)
+
 `PairImpedanceDesignDocument`는 기하 변수·고정 재료를 `sipi.pair-impedance-design/1`로
 저장하며 [버전 2](pair_material_document.md)는 명시적인 재료 숫자 필드 연결을 추가합니다.
 이름 있는 템플릿 변수를 [두 목표 API](pair_design.md)에 연결하며 callable이나
-임의 실행 코드를 JSON에 넣지 않습니다. 목표와 절대 허용 오차는 정확히
+임의 실행 코드를 JSON에 넣지 않습니다. 목표와 절대 허용오차는 정확히
 `z_diff`, `z_common` 키를 가진 객체이고 단위는 Ω입니다. JSON 키 순서로 모드를
 선택하지 않습니다. 실수 정전 대칭쌍 임피던스이며 복소 유손실·비대칭 전방 여기·
 종단 임피던스가 아닙니다.
@@ -40,7 +42,7 @@ assert output['result']['evaluations'] == 2
 `fixed_pitch_m`, `fixed_plane_spacing_m`, `material_evaluation`입니다.
 순서 있는 두 `variables`는 각각 `name`, `bounds`만 가지며 이름은 서로 달라야 합니다.
 각 bounds는 변수 단위의 양수·유한·엄격 증가 쌍입니다. `initial`은 null(중간값)
-또는 변수 순서대로 각 범위 안의 두 값입니다. 목표·허용 오차는 양수이고 예산은
+또는 변수 순서대로 각 범위 안의 두 값입니다. 목표·허용오차는 양수이고 예산은
 2..10000입니다. 알 수 없는 필드·중복 키·비유한 값·미지원 버전은 거부합니다.
 생성 입력과 반환 사전은 분리된 복사본입니다.
 
@@ -62,7 +64,7 @@ assert output['result']['evaluations'] == 2
 `solve()`는 API의 `PairImpedanceDesign`을 반환하고 `execute_saved()`는 기존
 `sipi.execution/1` 외곽 계약을 사용합니다. 호출자의 `max_evaluations`가 저장 예산보다
 작으면 solve 전에 거부하며 자동으로 줄이지 않습니다. 성공 결과에는 순서 있는 변수
-값, 두 모드의 목표·허용 오차, 요청/세분 값·입력, 완료 이력과 고정 재료가 포함됩니다.
+값, 두 모드의 목표·허용오차, 요청/세분 값·입력, 완료 이력과 고정 재료가 포함됩니다.
 탐색을 재현하려면 목표 JSON을 저장해야 하며 선택 기하만으로 원래 범위·제약을 알 수 없습니다.
 
 실패한 목표는 `status='failed'`, `result=None`이며 시도 수·단계·실패 변수·원인 종류·
@@ -76,5 +78,4 @@ transport adapter는 파일·네트워크·프로세스 작업이나 앱 배포�
 160패널 Green 계산도 같은 목표를 만족해야 합니다. 먼 초기점 탐색·메시·외곽 검사는
 기초 API 시험이 담당합니다. 실측 기판·전역 최적화·브라우저·Windows 수락은 아닙니다.
 
-[공통 실행](execution.md) · [두 목표 API](pair_design.md) ·
-[English](../../../../../packages/sipi/pair_design_document.md)
+[공통 실행](execution.md) · [두 목표 API](pair_design.md)

@@ -1,6 +1,6 @@
 # Saved multiconductor Debye typed-source inputs
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/multiconductor_debye_mixed_startup_document.md)
+[한국어](../../locales/ko/pages/packages/sipi/multiconductor_debye_mixed_startup_document.md)
 
 `MixedSourceMulticonductorDebyeReactiveLadderDocument` preserves original
 [typed voltage/current sources](multiconductor_debye_mixed_startup.md) as

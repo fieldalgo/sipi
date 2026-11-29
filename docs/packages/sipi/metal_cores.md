@@ -1,5 +1,7 @@
 # Explicit core and coating interfaces in 2D metal
 
+[한국어](../../locales/ko/pages/packages/sipi/metal_cores.md)
+
 `mesh_conductor_section(..., metal_cores={name: vertices})` inserts a material
 interface inside an existing finite trace. The trace is the **finished outer
 metal boundary**. `vertices` defines one simple core polygon strictly inside
@@ -72,8 +74,6 @@ from 2 to 4 mm changes L by .01194 (gate .02). Independent Z/J/A errors are
 at most 1.89e-14 on that common mesh. These measurements apply to the stated
 case, not arbitrary thin plating, nonlinear magnetic coatings, temperature
 laws, 3D transitions or measured foil accuracy.
-
-[한국어](../../locales/ko/pages/packages/sipi/metal_cores.md)
 
 ## Save the interface and its material
 

@@ -1,5 +1,7 @@
 # 유한 coplanar 접지선 사이의 비대칭 쌍
 
+[English](../../../../../packages/sipi/asymmetric_coplanar.md)
+
 `asymmetric_coupled_grounded_coplanar`는 아래 접지면 위에 서로 다른 두 표면
 신호선과 유한한 직사각형 접지선 두 개를 놓습니다. 왼쪽이 positive, 오른쪽이
 negative이며 중앙 접지선은 없습니다. 네 도체 바닥은 모두 `substrate_height`에
@@ -25,13 +27,13 @@ x_ground = +/-(S/2 + ground_gap + ground_width/2)
 유지합니다. `eps_r`, `tan_delta`는 기판 물성이고 공기는 유전율 1·손실 0입니다.
 기본 공기 두께는 `10*substrate_height+max(left_thickness,right_thickness,
 ground_thickness)`, 기본 상자 폭은 `max(20*substrate_height,
-4*max(left_width,right_width),S+2*ground_gap+2*ground_width+4*substrate_height)`입니다.
+4*max(left_width,right_width),S+2*ground_gap+2*ground_width+4*substrate_height)`입니다. 이는 v1 규칙의 항이며, 기본 [상자 규칙](design.md) v2는 각 항의 4배를 씁니다.
 유한 접지 폭은 물리 기하의 일부입니다. 무한 접지로 간주하지 말고 수치 상자 폭·공기
 높이와 별도로 영향을 확인하세요.
 
 두 신호가 같고 접지 두께도 같으면 `coupled_grounded_coplanar` 정규 기하와
 일치합니다. 비대칭 쌍의 저장 공차·역산에는 `z_diff_forward`가 필요합니다.
-이는 공통 발사 전류 0인 전방 차동 전류 기준이며 대칭 홀 모드나 종단 입력
+이는 공통 발사 전류 0인 전방 차동 전류 기준이며 대칭 odd 모드나 종단 입력
 임피던스를 뜻하지 않습니다. 유손실 쌍 line study/2는 별도의 명시적
 `differential_forward_impedance_real`과 전체 결합 행렬을 사용합니다.
 
@@ -41,7 +43,7 @@ ground_thickness)`, 기본 상자 폭은 `max(20*substrate_height,
 `gap=fixed_pitch_m-(left_width+right_width)/2`를 유도합니다. 접지선은 지정한
 접지 간격을 유지하도록 전체 신호 구간과 함께 움직이므로 절대 위치 고정이 아닙니다.
 접지 간격·폭·두께는 명시적 표본 변수입니다. nominal도 피치를 만족해야 하고
-피치 제약 아래 gap을 따로 샘플링할 수 없습니다. 전체 접지면 간격 고정 제약은
+피치 제약 아래 gap을 따로 표집할 수 없습니다. 전체 접지면 간격 고정 제약은
 이 구조에 적용하지 않습니다.
 
 ```python

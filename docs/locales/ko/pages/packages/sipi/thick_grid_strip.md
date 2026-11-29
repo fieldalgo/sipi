@@ -1,6 +1,6 @@
 # 유한 두께 접지 격자 위의 얇은 트레이스
 
-[English](../../../../../packages/sipi/thick_grid_strip.md) | **한국어**
+[English](../../../../../packages/sipi/thick_grid_strip.md)
 
 `thick_grid_strip_cell`은 유한 영역 사면체 기하를 준비하고,
 `extract_thick_grid_strip_capacitance`는 **전체 정전용량 C[F]**를 계산합니다.
@@ -27,7 +27,7 @@ z=h에서 x 전체를 지나며1V입니다. 아래 경계는 -d, 위는 h+a입�
 z<0은 eps_below,0<z<h는 eps_substrate, z>h는 eps_above를 사용합니다.
 나머지 면은 절연·반사 경계이며 자동 개방 경계나 파동 포트가 아닙니다.
 
-16개 입력 모두 필수입니다. 치수는 SI 단위의 유한 양수, 상대유전율은 양수입니다.
+16개 입력 모두 필수입니다. 치수는 SI 단위의 유한 양수, 상대 유전율은 양수입니다.
 0<t<d, g<=p, w<=M*p, 홀수 M1..9, 짝수 피치 분할4..32를 요구합니다.
 네 수직 구간은 각각 정수1..128개로 나눕니다. `cells_below`는 -d..-t,
 `cells_grid`는 -t..0, `cells_substrate`는0..h, `cells_above`는 h..h+a입니다.

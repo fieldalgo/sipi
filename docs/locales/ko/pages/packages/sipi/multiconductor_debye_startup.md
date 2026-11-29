@@ -1,6 +1,6 @@
 # 3·4신호 Debye 시작 응답
 
-[English](../../../../../packages/sipi/multiconductor_debye_startup.md) | **한국어**
+[English](../../../../../packages/sipi/multiconductor_debye_startup.md)
 
 `multiconductor_debye_rlgc_ladder_response`는 3·4신호, 양의 저항 종단,1·2개 Debye
 강도를 명시한 초기0 유한 회로를 전파합니다. [상수 다신호 회로](multiconductor_startup.md)에
@@ -84,7 +84,7 @@ pole10/100/1000GHz는 C_inf+sum(DeltaC) 응답으로 접근하며 명시한 유�
 명시한 모드 모델에서 scikit-rf2.2.0 독립 분포 선로 ABCD 기준과100/500MHz의
 16/32/64셀 전압 차이가 감소합니다.64셀에서3/4신호 최대 차이는 각각9.43e-6V와
 2.68e-4V로 원래1e-3V 기준 이내입니다. 동일 유한 회로 주파수 기준에 대한
-주기당128/256/512 시간 샘플은 보간 오차 감소를 별도로 확인합니다.8/9/10주기
+주기당128/256/512 시간 표본은 보간 오차 감소를 별도로 확인합니다.8/9/10주기
 중 마지막4주기 phasor 차이는 최대1.51e-10V로1e-8V 이내입니다. 이 기준은
 시험 입력에 한정되며 다른 입력은 시간/소스/공간을 다시 세분해야 합니다.
 scikit-rf는 기존 BSD-3-Clause 고지를 유지한 시험 전용, SciPy는 기존 전파

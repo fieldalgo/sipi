@@ -1,5 +1,7 @@
 # 임피던스 공차 분석
 
+[English](../../../../../packages/sipi/study.md)
+
 [뒷면 접지판 없는 비대칭 coplanar 쌍](asymmetric_unbacked_coplanar.md)은 유한 접지 기준과 위·아래 공기 외곽을 각각 보존합니다.
 
 [평면 코팅 비대칭 코플래너 쌍](asymmetric_coated_coplanar.md)은 독립 신호·접지 금속과 코팅·상부 공기 치수를 보존합니다.
@@ -22,11 +24,9 @@
 
 [세 유전체 broadside 쌍](layered_broadside.md)은 아래·도체 사이·위 유전체를 보존하고 저장 공차·역산에서 `z_diff_forward`를 사용합니다.
 
-[English](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/study.md) | **한국어**
-
 [개요](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/overview.md) · [임피던스 역산](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/design.md)
 
-`sipi.study.ImpedanceStudyDocument`는 템플릿의 명시 변수를 샘플링해 단일선 또는
+`sipi.study.ImpedanceStudyDocument`는 템플릿의 명시 변수를 표집해 단일선 또는
 대칭 차동 임피던스, 또는 명시적 [전방 전류 쌍 임피던스](asymmetric_pair.md)를 계산합니다. sweep·corners·독립 균등분포·상관 정규분포를
 지원하며 실패 표본을 삭제하거나 다시 추출해 통계를 만들지 않습니다.
 
@@ -46,7 +46,7 @@ result = restored.analyze()
 
 각 행은 선폭·계산한 간격·저장 단면·Zdiff 또는 오류를 보존합니다.
 
-## 입력 저장·샘플링 계약
+## 입력 저장·표집 계약
 
 strict `sipi.impedance-study/1`의 필드는 정확히 `schema`, `template`,
 `parameters`, `sampling`, `quantity`, `mesh`, `fixed_pitch_m`입니다.
@@ -109,7 +109,7 @@ NumPy `Generator(PCG64(seed))`를 사용합니다. 정규분포는 **비유계**
 아래 같은 폭 쌍의 기존 규칙은 그대로입니다.
 
 `fixed_pitch_m`은 `None` 또는 coupled_microstrip·coupled_stripline·coupled_coplanar_stripline·coupled_layered_coplanar_stripline·coupled_grounded_coplanar·coupled_layered_stripline·coupled_coated_microstrip·coupled_coated_grounded_coplanar·coupled_unbacked_coplanar·coupled_coated_unbacked_coplanar·coupled_conformal_coated_microstrip·coupled_conformal_coated_grounded_coplanar·coupled_conformal_coated_unbacked_coplanar의 양의 수평 중심 간 거리입니다.
-독립 변수에 width가 있어야 하고 gap을 독립적으로 샘플링할 수 없습니다.
+독립 변수에 width가 있어야 하고 gap을 독립적으로 표집할 수 없습니다.
 nominal width+gap이 pitch와 상대 1e-12 이내로 같아야 합니다.
 각 행의 `gap=pitch-width`로 두 선의 중심 위치를 유지합니다. 사다리꼴은 기존
 템플릿의 바닥 선폭을 기준으로 합니다. 유한 범위 모서리에서 gap<=0이면 생성 시
@@ -121,11 +121,11 @@ nominal width+gap이 pitch와 상대 1e-12 이내로 같아야 합니다.
 않습니다. [차동 coplanar 치수](coupled_coplanar.md)를 참조하세요.
 
 `broadside_stripline`의 `gap`은 금속 표면 사이 수직 간격이고 `offset`은 부호 있는
-수평 변위입니다. 각각 직접 샘플링하며 `fixed_pitch_m`은 거부합니다. 양의 도체
+수평 변위입니다. 각각 직접 표집하며 `fixed_pitch_m`은 거부합니다. 양의 도체
 두께와 접지면 이격 등 기존 템플릿의 형상 제약을 그대로 적용합니다.
 
 [2유전체 stripline](layered_stripline.md)은 위아래 재료·높이를 분리합니다. 한쪽
-유전율의 샘플링이 다른 쪽 값을 바꾸지 않습니다. `upper_height`는 금속 두께를
+유전율의 표집이 다른 쪽 값을 바꾸지 않습니다. `upper_height`는 금속 두께를
 포함하며 유계 표본의 모든 모서리에서 구리 위 이격이 양수여야 합니다.
 잘못된 정규 표본은 오류 행으로 보존합니다.
 
@@ -151,7 +151,7 @@ saved = plan.dumps()  # sipi.impedance-study/2
 위 높이는 구리를 포함하므로 `thickness`보다 커야 합니다. 다른 높이를 유도한 뒤
 유계 영역의 모든 모서리를 검사합니다. 음의 유도 높이 등 잘못된 정규 표본은
 표본값·유도값을 포함한 실패 행으로 보존합니다. 결정적 형상 제약이며 상관행렬에
-새 독립 변수를 추가하는 의미가 아닙니다. 차동쌍에서 폭도 샘플링하면 수평 고정
+새 독립 변수를 추가하는 의미가 아닙니다. 차동쌍에서 폭도 표집하면 수평 고정
 피치와 함께 적용할 수 있습니다. `samples()`는 독립 변수만, `sample_parameters()`와
 결과 행은 유도값까지 포함한 형상을 반환합니다.
 
@@ -201,7 +201,7 @@ sweep/corners 끝점·순서, uniform 범위, seed/JSON 재현을 검사합니�
 기존 단면 해석 기준과 수렴 한계를 유지합니다.
 [실행 예제](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/tolerance_study.py).
 
-추가한 스트립라인 3종은 네 샘플링 방식 모두 JSON 저장·복원을 검사합니다.
+추가한 스트립라인 3종은 네 표집 방식 모두 JSON 저장·복원을 검사합니다.
 균일 유전체에서 형상을 고정하고 상대 유전율을 1에서 4로 바꾸면 임피던스가 절반이
 되는 해석적 관계를 실제 FEM 분석에서 상대 1e-9 이내로 요구합니다. 재료 스케일링과
 분석 연결 검증이며 절대 형상 정확도나 메시 수렴을 입증하지 않습니다.

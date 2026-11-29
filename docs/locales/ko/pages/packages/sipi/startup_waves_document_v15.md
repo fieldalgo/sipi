@@ -1,6 +1,6 @@
 # 다신호 Debye 혼합 소스 단자 파동 저장
 
-[English](../../../../../packages/sipi/startup_waves_document_v15.md) | **한국어**
+[English](../../../../../packages/sipi/startup_waves_document_v15.md)
 
 명시 `StartupPortWavesDocument(..., version=15)`는 v14 종류에
 [16키 혼합 소스 입력](multiconductor_debye_mixed_startup_document.md)을 추가합니다.

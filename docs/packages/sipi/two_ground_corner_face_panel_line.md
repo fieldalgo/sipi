@@ -1,5 +1,7 @@
 # Saved corner-power face transmission line
 
+[한국어](../../locales/ko/pages/packages/sipi/two_ground_corner_face_panel_line.md)
+
 `TwoGroundCornerFacePanelTransmissionLineDocument`, imported from
 `sipi.two_ground_corner_face_panel_line`, stores the explicit schema
 `sipi.two-ground-corner-face-panel-transmission-line/1`. It connects

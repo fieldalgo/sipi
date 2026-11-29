@@ -1,5 +1,7 @@
 # 전압원·전류원 혼합 종단
 
+[English](../../../../../packages/sipi/mixed_termination.md)
+
 [주기 혼합 전원](periodic_mixed.md)은 실수 전압·전류 파형과 시간·고조파 전력을 연결합니다.
 
 `terminate_mixed_network(network, boundaries)`는 각 포트에서 Thevenin 또는
@@ -82,5 +84,3 @@ scikit-rf 2.2.0(BSD-3-Clause)의 S→Y 절점식으로 고정 전압 절점과
 저장 입력은 [mixed-circuit/1](mixed_circuit.md)을 사용합니다. 이 API는 시간 변환을 추가하지 않습니다.
 새 전계·실측 정확도, 입력 네트워크 수동성·인과성·시작 과도, 앱·Windows 수락을
 입증하지 않습니다.
-
-[English](../../../../../packages/sipi/mixed_termination.md)

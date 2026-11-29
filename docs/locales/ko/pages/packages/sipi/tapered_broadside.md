@@ -1,5 +1,7 @@
 # 사다리꼴 broadside 도체
 
+[English](../../../../../packages/sipi/tapered_broadside.md)
+
 `tapered_layered_broadside_stripline`은 명시적인 3유전체 broadside 단면에서
 각 도체의 아래·위 면 선폭을 독립적으로 지정합니다. 길이 단위는 m입니다.
 `lower_width`와 `upper_width`는 각 도체의 기하학적 아랫면(작은 y) 선폭,
@@ -90,5 +92,3 @@ assert ImpedanceDesignDocument.loads(goal.dumps()).dumps() == goal.dumps()
 한정된 50Ω 사례에서 요청·세분 잔차가 각각 0.5Ω 안에 들고 직접 API의 평가
 이력이 일치하는지 확인합니다. 이는 수치 수락 조건이며 절대 물리 오차 상한은
 아닙니다. PCG64 표본·선폭 상관·재료 공차·공통 실행도 검사합니다.
-
-[English](../../../../../packages/sipi/tapered_broadside.md)

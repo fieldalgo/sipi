@@ -1,5 +1,7 @@
 # 뒷면 접지판이 없는 비대칭 coplanar 쌍
 
+[English](../../../../../packages/sipi/asymmetric_unbacked_coplanar.md)
+
 [평면 코팅 비대칭 쌍](asymmetric_coated_unbacked_coplanar.md)은 기판 위에 명시적인 전체 폭 코팅을 추가합니다.
 
 `asymmetric_coupled_unbacked_coplanar`는 유한 기판 위의 유한 coplanar 접지 사이에
@@ -17,7 +19,7 @@ negative는 오른쪽입니다. `gap`과 `ground_gap`은 아랫변 간격이며 
 가집니다. 금속 아랫면은 `lower_air_height+substrate_height`에 있습니다.
 상부 `air_height`는 기판 윗면에서 시작해 **금속 높이를 포함**하며 모든 금속보다
 높아야 합니다. 하부 공기는 양수이며 기본값은 기판 높이의 10배입니다.
-자동 상부 공기는 기판 높이 10배에 가장 큰 금속 두께를 더합니다.
+자동 상부 공기는 기판 높이 10배에 가장 큰 금속 두께를 더합니다. 이는 v1 규칙의 항이며, 기본 [상자 규칙](design.md) v2는 상자 폭과 두 공기 높이를 2배로 합니다.
 명시적 공기·상자 크기는 공차 분석 중 기본값의 의존성을 피합니다.
 접지 폭은 물리 입력이며 상자·양쪽 공기 높이는 별도 외곽 절단입니다.
 접지를 넓히는 것을 외곽 수렴으로 간주하지 않습니다.

@@ -32,6 +32,7 @@ and the existing `sipi.execution/1` output. This is not a unique invocation ID,
 artifact declaration or runtime attestation. Retain exact engine/dependency
 wheel hashes alongside inputs/results; a development version alone is ambiguous.
 
+<!-- example: not run, reads result.json, written by the sipi run shell command above -->
 ```python
 import json
 from pathlib import Path
@@ -78,3 +79,7 @@ reports that the complete result already exists. Choose a new path to retry.
 This provides no automatic replacement, backup, stale-file recovery or power-loss
 durability guarantee. Hard-link support is required. Filesystem checks were run
 on Linux; Windows/macOS acceptance is separate. Input files remain untouched.
+
+`sipi table import`, `export` and `results` convert CSV stackup tables to these
+inputs and receipts to CSV result tables, with the same output and exit-code
+rules; see [stackup and result tables](table_exchange.md).

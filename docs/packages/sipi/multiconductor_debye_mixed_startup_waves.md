@@ -1,6 +1,6 @@
 # Multiconductor Debye typed-source port waves
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/multiconductor_debye_mixed_startup_waves.md)
+[한국어](../../locales/ko/pages/packages/sipi/multiconductor_debye_mixed_startup_waves.md)
 
 `startup_port_waves` explicitly admits
 `MixedSourceMulticonductorDebyeReactiveLadderResponse` with six/eight positive

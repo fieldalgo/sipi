@@ -1,6 +1,6 @@
 # Multiconductor PSD Debye startup
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/psd_multiconductor_debye_startup.md)
+[한국어](../../locales/ko/pages/packages/sipi/psd_multiconductor_debye_startup.md)
 
 `psd_multiconductor_debye_rlgc_ladder_response` returns a separate
 `PSDMulticonductorDebyeRLGCLadderResponse` for three/four-signal zero-state

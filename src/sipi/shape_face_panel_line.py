@@ -71,7 +71,11 @@ class ShapeFacePanelLineError(ValueError):
 
 @dataclass(frozen=True)
 class ShapeFacePanelTransmissionLineResult(TransmissionLineResult):
-    """Matched RLGC and retained face/whole current records on the same basis."""
+    """Matched RLGC and retained face/whole current records on the same basis.
+
+    Units: as TransmissionLineResult, R/L/G/C are (F, N, N) matrices in ohm/m, H/m, S/m
+    and F/m at the frequencies in Hz.
+    """
     current_factors: PanelShapeFaceCurrentFactors
     panel_settings: object
 

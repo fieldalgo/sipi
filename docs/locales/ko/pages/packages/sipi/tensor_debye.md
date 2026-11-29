@@ -1,8 +1,10 @@
 # 항마다 독립 방향을 갖는 Debye 텐서
 
+[English](../../../../../packages/sipi/tensor_debye.md)
+
 [고정 극점·방향 피팅](tensor_dielectric_fit.md)으로 이 모델의 비음수 계수를 구할 수 있습니다.
 
-[English](../../../../../packages/sipi/tensor_debye.md) · [고정 주축](principal_dielectrics.md) · [재료 공차](material_variables.md) · [재료 역산](material_goals.md)
+[고정 주축](principal_dielectrics.md) · [재료 공차](material_variables.md) · [재료 역산](material_goals.md)
 
 `TensorDebyeDielectric`는 고주파 텐서와 각 양의 준정부호 Debye 잔차가 서로
 다른 실수 회전 방향을 갖는 상반 횡방향 상대 유전율입니다. 주파수 단위는 Hz,
@@ -117,7 +119,7 @@ python -m pytest -q -s tests/sipi/test_tensor_debye.py tests/sipi/test_tensor_de
 커밋된 기준과의 비교를 대체할 수 없습니다.
 
 복소 다층 축전기는 상대오차 `1e-9` 미만을 요구합니다. 변환 타원 동축은 세 단계
-반경/각도 세분화에서 오차 감소, 최종 오차 0.1% 미만, 마지막 관측 수렴차수 1.5
+반경/각도 세분에서 오차 감소, 최종 오차 0.1% 미만, 마지막 관측 수렴차수 1.5
 이상을 요구합니다. 서로 다른 방향을 가진 결합 선로는 1 MHz·100 MHz·10 GHz에서
 scikit-fem 12.0.2 독립 텐서 조립과의 정규화 복소 C 오차 `1e-9` 미만, 메시·상자
 폭·공기 높이의 각각 독립 변화 1% 미만을 요구합니다. 네트워크 상반성·수동성

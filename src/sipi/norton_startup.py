@@ -19,6 +19,14 @@ class NortonReactiveRLGCLadderResponse:
     Port currents enter the line; source_currents are injected Norton currents.
     The difference flows through the near shunt resistor/short. Load branch
     current leaves the line. All energy/loss terms include both conductors.
+
+    Units of the fields, as written by to_dict(): time in s; node_voltage and voltage in
+    V; segment_current, current, load_capacitor_current and load_branch_current in A;
+    energy, load_capacitor_energy and load_branch_energy in J; energy_rate, series_loss,
+    shunt_loss, line_power, source_power, source_shunt_resistor_loss,
+    load_resistor_loss, load_capacitor_power, load_branch_energy_rate and
+    load_branch_resistor_loss in W; power_balance_relative_error and
+    total_power_balance_relative_error are dimensionless.
     """
     input_json: str
     time: np.ndarray

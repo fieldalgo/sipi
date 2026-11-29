@@ -1,11 +1,13 @@
 # 두 신호 유한 RLGC 시작 응답 회로
 
+[English](../../../../../packages/sipi/coupled_startup.md)
+
 [혼합 경계](coupled_boundary_startup.md)는 도체별 이상/개방/단락을 위한 별도 API입니다.
 
 [입력 저장](coupled_startup_document.md)으로 행렬을 보존하고 공통 실행에 연결합니다.
 
 `coupled_rlgc_ladder_response`는 초기 저장 에너지가 없는 균일한 **두 신호 유한
-회로**를 계산합니다. 상수 행렬의 상호 인덕턴스·커패시턴스·직렬 저항·병렬
+회로**를 계산합니다. 상수 행렬의 상호 인덕턴스·정전용량·직렬 저항·병렬
 컨덕턴스를 유지합니다. 도체 수나 종단 종류를 자동 확장하지 않습니다.
 
 ```python
@@ -92,8 +94,7 @@ atol1e-12, 최대 간격은 최소 모드 지연/(5*cells)입니다. 같은 유�
 엄격 입력도 검사합니다. 기존 단일 회로 및 저장 검사는 유지합니다. 실제 기판
 재료 정확도, 임의 분산, 일반 TDR/eye/BER, 브라우저/Windows 지원 검증은 아닙니다.
 
-[단일 유한 회로](rlgc_startup.md) · [주파수 네트워크](network.md) ·
-[English](../../../../../packages/sipi/coupled_startup.md)
+[단일 유한 회로](rlgc_startup.md) · [주파수 네트워크](network.md)
 
 [명시적 결합 Debye 시작 응답](coupled_debye_startup.md)은 행렬 강도와 별도 분극 전력을 보존합니다.
 

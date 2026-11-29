@@ -1,6 +1,6 @@
 # Line-network validation
 
-**English** | [한국어](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/network_validation.md)
+[한국어](../../locales/ko/pages/packages/sipi/network_validation.md)
 
 [Contract](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/network.md)
 

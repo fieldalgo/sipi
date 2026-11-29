@@ -1,5 +1,7 @@
 # Sampled periodic network response
 
+[한국어](../../locales/ko/pages/packages/sipi/periodic.md)
+
 [Lossless scalar startup](startup.md) handles an explicit zero-energy initial condition and resistive ends.
 
 [Periodic sources and finite terminations](periodic_termination.md) solve source/load reflection feedback.

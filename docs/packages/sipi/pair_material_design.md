@@ -1,5 +1,7 @@
 # Geometry and material pair targets
 
+[한국어](../../locales/ko/pages/packages/sipi/pair_material_design.md)
+
 `seek_pair_impedances` can adjust two positive bounded parameters shared by
 `factory(p0,p1)` and `material_factory(p0,p1)`. The first returns a cross-section;
 the second returns a region-name to dielectric-model mapping. A fixed nonnegative
@@ -104,5 +106,4 @@ identify a complete dispersion model, prove uniqueness, establish broadband
 performance or support arbitrary lossy/modal optimization. The caller must
 choose physically meaningful parameters and establish identifiability.
 
-[Pair design](pair_design.md) · [Saved goals](pair_design_document.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/pair_material_design.md)
+[Pair design](pair_design.md) · [Saved goals](pair_design_document.md)

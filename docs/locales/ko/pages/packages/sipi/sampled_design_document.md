@@ -1,7 +1,9 @@
-# 명시 주파수 샘플 목표 저장
+# 명시 주파수 표본 목표 저장
+
+[English](../../../../../packages/sipi/sampled_design_document.md)
 
 `SampledImpedanceDesignDocument`는 `sipi.sampled-impedance-design/1`로 이름 있는
-템플릿 변수를 [주파수 샘플 역산 API](sampled_design.md)에 연결합니다. 양의 범위를
+템플릿 변수를 [주파수 표본 역산 API](sampled_design.md)에 연결합니다. 양의 범위를
 가진 정확히 두 변수와 한 실수 준정적 물리량(`z0`, `z_diff`, `z_common`)을 2~64개의
 명시 주파수에서 저장합니다. 호환되는 템플릿은 기존 scalar/대칭쌍 study registry를
 재사용하며 함수나 실행 코드를 직렬화하지 않습니다.
@@ -42,7 +44,7 @@ assert all(abs(r)<=.5 for r in out['result']['refined_residuals_ohm'])
 
 `variables`는 순서 있는 두 객체이며 각각 `name`과 양의 엄격한 증가 `bounds`를
 갖습니다. `initial`은 null(중간점) 또는 범위 안의 두 값입니다. 주파수는 유한·0 이상·
-엄격한 오름차순이고 목표와 절대 허용 오차는 같은 길이의 양수 벡터이며 Ω 단위입니다.
+엄격한 오름차순이고 목표와 절대 허용오차는 같은 길이의 양수 벡터이며 Ω 단위입니다.
 변수 일괄 평가 예산은 2~10000 정수입니다. 목표와 별도로 주파수만 자동 정렬하지 않습니다.
 
 `materials`는 영역 이름과 인코딩한 유전체 모델의 객체입니다. 빈 override는 기하의
@@ -56,7 +58,7 @@ assert all(abs(r)<=.5 for r in out['result']['refined_residuals_ohm'])
 ## 모든 주파수의 사전 검사
 
 첫 주파수의 study validator로 명목·모서리 입력과 기하/메시 제약을 확인합니다.
-추가 검사는 명목·네 모서리·명시 또는 기본 초기점의 기하와 샘플 모델을 **모든**
+추가 검사는 명목·네 모서리·명시 또는 기본 초기점의 기하와 표본 모델을 **모든**
 주파수에서 검증합니다. 이 추가 검사에서 생성한 각 기하는 주파수 목록 전체에 재사용합니다.
 메시를 만들지 않으며 solve 일괄 평가 예산 밖입니다. 연속 범위 전체의 유효성을
 증명하는 검사는 아닙니다.
@@ -90,5 +92,4 @@ diagnostics 규칙을 사용합니다. 호출자 `max_evaluations`가 저장 일
 앱 엔진을 자동 갱신하거나 브라우저/Windows 지원을 확정하지 않으며 이전 reader는
 이 스키마를 거부합니다.
 
-[주파수 API](sampled_design.md) · [실행](execution.md) ·
-[English](../../../../../packages/sipi/sampled_design_document.md)
+[주파수 API](sampled_design.md) · [실행](execution.md)

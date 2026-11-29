@@ -2,12 +2,16 @@
 
 [Documentation](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/overview.md)
 
+[Tutorials](docs/packages/sipi/tutorials/README.md) ([한국어](docs/locales/ko/pages/packages/sipi/tutorials/README.md)): short, tested walk-throughs for engineers new to SIPI, from a first microstrip to channel loss, crosstalk and time responses.
+
 [Suite documentation](https://github.com/fieldalgo/openphysics/blob/main/docs/README.md)
 
-[Local UI](docs/packages/sipi/local_ui.md) ([한국어](docs/locales/ko/pages/packages/sipi/local_ui.md)):
+[Local UI](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/local_ui.md) ([한국어](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/local_ui.md)):
 the development wheel opens the existing workbench with `sipi` or `sipi gui`.
-[Saved-input commands](docs/packages/sipi/cli.md) provide `sipi validate` and
+[Saved-input commands](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/cli.md) provide `sipi validate` and
 `sipi run` without a GUI, using the same versioned inputs and execution receipts.
+[Stackup and result tables](docs/packages/sipi/table_exchange.md) ([한국어](docs/locales/ko/pages/packages/sipi/table_exchange.md))
+convert CSV stackups to those inputs and receipts to CSV result tables with `sipi table`.
 These are development-wheel capabilities, not a published release announcement.
 
 Per-unit-length parameters of printed-circuit-board transmission lines from
@@ -52,7 +56,7 @@ add explicit sphere populations while preserving the version-1 input contract.
 [High-frequency surface loss](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/conductor.md) separately
 extracts signal/return R and internal L with explicit validity checks.
 
-[Periodic network response](docs/packages/sipi/periodic.md) applies explicit
+[Periodic network response](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/periodic.md) applies explicit
 DC and uniform harmonics to real power waves, with voltage/current output.
 Not implemented: general startup transients, distributed AC power-plane impedance,
 physical three-dimensional via transitions, crosshatched returns and layout import.
@@ -62,12 +66,12 @@ Licensed under Apache-2.0; see [LICENSE](https://github.com/fieldalgo/sipi/blob/
 [Centred trapezoidal conductors and planar coatings](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/manufacturing_sections.md)
 use actual polygonal geometry. Rectangular inputs retain the original mesh and JSON v1;
 tapered inputs use strict JSON v2. Simple polygonal local dielectric regions use
-[geometry JSON v3](docs/packages/sipi/polygon_sections.md); curved or holed mask regions are unsupported.
+[geometry JSON v3](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/polygon_sections.md); curved or holed mask regions are unsupported.
 
-[Normal-thickness films](docs/packages/sipi/conformal_coating.md) cover single/pair traces and
-[coplanar sections](docs/packages/sipi/conformal_coplanar.md), including finite coplanar grounds.
-[Principal-axis dielectrics](docs/packages/sipi/principal_dielectrics.md) and
-[full characteristic matrices](docs/packages/sipi/characteristic.md) retain explicit material and propagation limits.
+[Normal-thickness films](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/conformal_coating.md) cover single/pair traces and
+[coplanar sections](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/conformal_coplanar.md), including finite coplanar grounds.
+[Principal-axis dielectrics](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/principal_dielectrics.md) and
+[full characteristic matrices](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/characteristic.md) retain explicit material and propagation limits.
 
 Frequency-dependent dielectric models and fixed-mesh extraction are available in
 `sipi.dielectric`; see the [contract and validation](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/dielectrics.md).
@@ -88,5 +92,5 @@ read supported single-ended S samples without guessing port correspondence or ex
 
 [Saved circuit inputs](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/circuit_document.md) reproduce network extraction and source/load responses in one versioned JSON document.
 
-[Passive lumped RLC branches](docs/packages/sipi/lumped_network.md) share the network, circuit,
+[Passive lumped RLC branches](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/lumped_network.md) share the network, circuit,
 assembly and transformation contracts, with exact DC open/short behavior and saved inputs.

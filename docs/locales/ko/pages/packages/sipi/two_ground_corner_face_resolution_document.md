@@ -1,5 +1,7 @@
 # 모서리 전송선 유한 비교 저장
 
+[English](../../../../../packages/sipi/two_ground_corner_face_resolution_document.md)
+
 `sipi.two_ground_corner_face_resolution_document`의
 `TwoGroundCornerFaceResolutionDocument`는 별도 스키마
 `sipi.two-ground-corner-face-resolution/1`을 사용합니다. 명시적인

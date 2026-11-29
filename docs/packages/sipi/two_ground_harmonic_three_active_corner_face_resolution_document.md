@@ -1,5 +1,7 @@
 # Saved three-active finite-resolution assessments
 
+[한국어](../../locales/ko/pages/packages/sipi/two_ground_harmonic_three_active_corner_face_resolution_document.md)
+
 `TwoGroundHarmonicThreeActiveCornerFaceResolutionDocument` from
 `sipi.two_ground_harmonic_three_active_corner_face_resolution_document` stores
 an explicit [finite-resolution assessment](two_ground_harmonic_three_active_corner_face_resolution.md).
@@ -33,5 +35,3 @@ absolute criteria; they are finite agreement criteria, not measurement or
 universal accuracy certification. This schema does not imply a scalar or
 paired target for three signals, fixed-guard support, UI parity or another
 platform.
-
-[한국어](../../locales/ko/pages/packages/sipi/two_ground_harmonic_three_active_corner_face_resolution_document.md)

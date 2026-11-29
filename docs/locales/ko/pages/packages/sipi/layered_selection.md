@@ -1,5 +1,7 @@
 # 고정 도금 후보의 수율 기반 선택
 
+[English](../../../../../packages/sipi/layered_selection.md)
+
 명시적 `sipi.yield-design/4`는 고정 도금 재료의 study/4 계약을 허용합니다.
 모든 후보, 같은 단위의 비용, 각 분포를 계산 전에 지정합니다. 기존 동시 신뢰구간
 방식과 선택 규칙은 유지하며, 이전 선택 버전은 기존에 허용한 study 버전을 유지합니다.
@@ -50,5 +52,3 @@ Bonferroni 보정 Clopper–Pearson 구간은 지정된 iid 표본 가정 아래
 단일 임피던스·감쇠와 쌍 신호 차동·공통 목표에서 실제 표피/코어 실패를 보존하고,
 직접 평가 및 독립 유한 이항합 구간과 대조하며 기존 후보 순서와 단위를 검사합니다.
 [도금 모델 한계](layered_metal.md)와 별도 메시·외곽 검증은 계속 적용됩니다.
-
-[English](../../../../../packages/sipi/layered_selection.md)

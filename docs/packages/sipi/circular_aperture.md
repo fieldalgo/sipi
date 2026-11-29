@@ -1,5 +1,7 @@
 # Local circular-aperture capacitance
 
+[한국어](../../locales/ko/pages/packages/sipi/circular_aperture.md)
+
 `CircularAperture` solves the homogeneous two-dimensional electrostatic problem
 between a round PEC conductor and a circular grounded boundary. The conductor
 may be displaced from the aperture centre. It uses the shared Galerkin P1 solver
@@ -86,5 +88,3 @@ Additional checks cover uniform scaling, rigid rotation, mesh-symmetry rotations
 and reflection, homogeneous complex-material scaling, invalid input, polygon
 clearance and saved-input replay. No measured or three-dimensional transition
 accuracy is claimed.
-
-[한국어](../../locales/ko/pages/packages/sipi/circular_aperture.md)

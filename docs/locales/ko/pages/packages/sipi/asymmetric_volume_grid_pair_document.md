@@ -1,6 +1,6 @@
 # 서로 다른 폭의 유한 쌍 신호선·접지 격자 체적 입력 저장
 
-[English](../../../../../packages/sipi/asymmetric_volume_grid_pair_document.md) | **한국어**
+[English](../../../../../packages/sipi/asymmetric_volume_grid_pair_document.md)
 
 `AsymmetricVolumeGridPairCapacitanceDocument`는 [유한 신호선·접지 체적 셀](asymmetric_volume_grid_pair.md)의
 20개 입력을 `sipi.asymmetric-volume-grid-pair-capacitance/1`에 보존합니다. 두 유한 신호선과 유한 PEC 접지 격자,

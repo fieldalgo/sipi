@@ -1,8 +1,8 @@
 # 단면 템플릿·문서·목표 임피던스 설계
 
-[법선 두께 코팅 단면](conformal_coating.md): 단일선·쌍과 저장형 공차·역산.
+[English](../../../../../packages/sipi/design.md)
 
-[English](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/design.md) | **한국어**
+[법선 두께 코팅 단면](conformal_coating.md): 단일선·쌍과 저장형 공차·역산.
 
 [SIPI 개요](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/overview.md)
 
@@ -22,7 +22,8 @@
 | `coupled_grounded_coplanar` | `width`, `gap`, `ground_gap`, `ground_width`, `substrate_height`, `eps_r` | 두 신호선과 양옆 유한 접지; 신호 사이 간격과 외측 접지 간격을 분리 |
 
 모두 `thickness=0`, `tan_delta=0`, `box_width=None`을 받습니다. 표면 템플릿은
-`air_height=None`도 받으며 기본값은 `10 * substrate_height + thickness`입니다.
+`air_height=None`도 받으며 기본값은 v1 상자 규칙에서 `10 * substrate_height + thickness`,
+기본 v2 규칙에서 그 4배(unbacked 템플릿은 2배)입니다(아래).
 스트립라인의 접지면 간격에는 도체 두께가 포함됩니다. 옆벽은 모두 open(법선 전기변위 0),
 스트립라인 위벽은 ground, 나머지 위벽은 open입니다.
 
@@ -31,7 +32,7 @@
 
 | 규칙 | 접지면 있는 표면 템플릿(마이크로스트립, 결합, coated, conformal, grounded coplanar, 적층·비대칭 변형) | unbacked coplanar 템플릿 | 스트립라인 계열 |
 |---|---|---|---|
-| `v1` (2026-11-28 이전) | 폭 `max(20*h, 4*w)`(결합 `4*(2*w+gap)`, 공면 `w+2*gap+2*ground_width+4*h` 및 쌍·비대칭 식도 max에 포함), 공기 `10*h + t` | grounded coplanar와 같고 아래 공기 `10*h` | `max(12*b, 4*w)` 및 쌍·offset 식 |
+| `v1` (2026-11-28 이전) | 폭 `max(20*h, 4*w)`(결합 `4*(2*w+gap)`, 코플래너 `w+2*gap+2*ground_width+4*h` 및 쌍·비대칭 식도 max에 포함), 공기 `10*h + t` | grounded coplanar와 같고 아래 공기 `10*h` | `max(12*b, 4*w)` 및 쌍·offset 식 |
 | `v2` (기본) | v1 폭 항마다 ×4(마이크로스트립 `max(80*h, 16*w)`), 공기 `4*(10*h + t)` | 폭·공기·아래 공기 ×2 | 그대로 |
 
 이전 상자는 `with sipi.templates.box_rule('v1'): ...`로 재현하고, 현재 규칙은
@@ -59,9 +60,9 @@ v2 상자를 기록하는 것은 [`sipi.template-section/2`](template_document.m
 만드세요. `far_size`가 기본 규칙 값의 절반보다 작으면 점 한도 오류 메시지가 이 원인을 먼저 알려 줍니다.
 
 기본 영역은 시작값이며 절단 오차를 보장하지 않습니다. 상자 폭·공기 높이를 각각 늘려 확인하고,
-공면 접지 폭도 별도로 늘리세요. 두께 0은 허용하나 폭·간격·유전체 치수는 양수여야 합니다.
+코플래너 접지 폭도 별도로 늘리세요. 두께 0은 허용하나 폭·간격·유전체 치수는 양수여야 합니다.
 잘못되거나 겹치는 형상은 메시 전에 거부합니다. 신호 이름은 `signal` 또는 순서대로
-`positive`, `negative`, 공면 접지 이름은 `ground_left`, `ground_right`입니다.
+`positive`, `negative`, 코플래너 접지 이름은 `ground_left`, `ground_right`입니다.
 층 이름은 `substrate`, `air` 또는 `dielectric`입니다.
 
 측정한 마이크로스트립 절단 오차(두께 0, `h = 1 mm`, 열린 벽; 메시 `edge_size = min(w, h) / 100`,
@@ -262,9 +263,9 @@ bool만 허용합니다. 기본 `False`는 기존 필드 그대로 `ImpedanceDes
 공식과 비교합니다. 폭 오차 1% 이내, 양쪽 메시 잔차 각각 0.1 Ω 이하가 실행 전 정한 기준입니다.
 Linux, Python 3.12.14, NumPy 2.5.4, SciPy 1.18.1에서 47개 시험이 통과했습니다.
 다른 플랫폼과 설치 패키지 수락은 필수 CI에서 별도로 다룹니다. 기존 물리 참조 허용값은 그대로입니다.
-새 외부 의존성은 없으며 템플릿 동등성만으로 공면 구조 물리가 독립 검증됐다고 주장하지 않습니다.
+새 외부 의존성은 없으며 템플릿 동등성만으로 코플래너 구조 물리가 독립 검증됐다고 주장하지 않습니다.
 
-[상관 공차 분석과 고정 피치 샘플링](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/study.md).
+[상관 공차 분석과 고정 피치 표집](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/study.md).
 
 [지정 주파수 재료 공차·역산](material_impedance.md)은 스칼라·주축 재료 지정을 기하와 함께 보존합니다.
 

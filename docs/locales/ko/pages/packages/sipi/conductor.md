@@ -1,6 +1,6 @@
 # 고주파 도체 표면 손실
 
-[English](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/conductor.md) | **한국어**
+[English](../../../../../packages/sipi/conductor.md)
 
 [단면](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/overview.md) · [균일 전송선 네트워크](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/network.md)
 
@@ -16,7 +16,7 @@ from sipi.conductor import surface_conductor_loss
 
 section = coupled_microstrip(width=.5e-3, gap=.3e-3, substrate_height=1e-3,
                             thickness=50e-6, eps_r=4)
-mesh = dict(edge_size=2.5e-6, far_size=.1e-3, grade=.05)
+mesh = dict(edge_size=2.5e-6, grade=.05)
 f = np.array([1e9, 4e9, 10e9])
 loss = surface_conductor_loss(section, f, conductivity=58e6,
                              ground_thickness=35e-6, **mesh)
@@ -46,7 +46,7 @@ loss.R, loss.L_internal, loss.skin_depth, loss.factors.current_error
   전체 임피던스에 실수인 비인과적 주파수영역 계수를 곱합니다.
   [Cannonball Huray](cannonball.md)는 명시적 10점 Rz를 인과적 구형 법칙에 연결합니다.
   이 표면 어댑터는 Gradient 거칠기를 지원하지 않습니다.
-  별도 [Gaussian 전도율 프로파일 커널](conductivity_profile.md)은 명시적 기준면의
+  별도 [Gaussian 전도도 프로파일 커널](conductivity_profile.md)은 명시적 기준면의
   1D 외측 포트 임피던스를 반환하며 이 어댑터의 승수나 선로 인덕턴스 보정이 아닙니다.
 - 잘못된 재료·표피 깊이 입력은 메시 전에 거부합니다. 적분한 단위 전류 행렬의 최대 차이가
   0.05를 넘으면 세분을 요구하는 `ValueError`를 냅니다. **저항 오차 5% 보장이 아닙니다.**

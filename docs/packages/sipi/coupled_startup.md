@@ -1,5 +1,7 @@
 # Two-signal finite RLGC startup circuit
 
+[한국어](../../locales/ko/pages/packages/sipi/coupled_startup.md)
+
 [Mixed boundaries](coupled_boundary_startup.md) provide a separate API for per-conductor ideal/open/short ends.
 
 [Saved inputs](coupled_startup_document.md) preserve these matrices and connect to common execution.
@@ -106,8 +108,7 @@ inputs. Existing scalar startup and saved-circuit checks remain unchanged.
 These criteria do not establish real-board material accuracy, arbitrary
 dispersion, general TDR/eye/BER, or browser/Windows support.
 
-[Scalar finite circuit](rlgc_startup.md) · [Frequency networks](network.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/coupled_startup.md)
+[Scalar finite circuit](rlgc_startup.md) · [Frequency networks](network.md)
 
 [Explicit coupled Debye startup](coupled_debye_startup.md) retains matrix strengths and separate polarization power.
 

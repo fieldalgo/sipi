@@ -1,5 +1,7 @@
 # 3·4신호 상수 RLGC 시작 응답
 
+[English](../../../../../packages/sipi/multiconductor_startup.md)
+
 `multiconductor_rlgc_ladder_response`는 초기 저장 에너지가 0인 유한 균일
 회로를 계산합니다. `signals=3` 또는 `4`를 명시하며 행렬로 개수를 추정하지
 않습니다. `MulticonductorRLGCLadderResponse`는 기존

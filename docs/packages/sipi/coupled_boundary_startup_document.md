@@ -1,5 +1,7 @@
 # Saved mixed-boundary two-signal startup
 
+[한국어](../../locales/ko/pages/packages/sipi/coupled_boundary_startup_document.md)
+
 `MixedBoundaryRLGCLadderDocument` stores **sipi.coupled-rlgc-startup/2** for
 [explicit mixed ends](coupled_boundary_startup.md). Version2 supports per-conductor
 ideal/resistive sources and short/open/resistive loads. The existing

@@ -1,5 +1,7 @@
 # 재현 가능한 주파수별 선로 모델
 
+[English](../../../../../packages/sipi/line_model.md)
+
 [메시·외곽 평가](line_resolution.md)는 명시적으로 선택한 물리량의 유한 변화 일치 여부와 실패 계산을 보존합니다.
 
 [유손실 목표 역산](line_goal.md)은 단일 선로 Re(Zc) 또는 감쇠량의 목표를 세분 검증합니다.
@@ -12,9 +14,7 @@
 
 버전 3 (`sipi.transmission-line/3`)은 [도체별 surface-boundaries 입력](boundary_conductor.md)을
 지원합니다. 신호별 금속/거칠기와 하나의 공통 기준 금속을 지정하고 메시·C0 풀이를
-공유합니다. 각 금속의 표피깊이를 해당 기하에 검사하며 버전 1/2 및 기본 버전은 유지합니다.
-
-[English](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/line_model.md) | **한국어**
+공유합니다. 각 금속의 표피 깊이를 해당 기하에 검사하며 버전 1/2 및 기본 버전은 유지합니다.
 
 [형상 JSON](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/design.md) · [유전체](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/dielectrics.md) · [도체 손실](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/conductor.md) · [네트워크](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/network.md)
 

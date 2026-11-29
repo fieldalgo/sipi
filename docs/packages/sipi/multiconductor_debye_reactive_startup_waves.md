@@ -1,6 +1,6 @@
 # Multiconductor Debye series RL port waves
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/multiconductor_debye_reactive_startup_waves.md)
+[한국어](../../locales/ko/pages/packages/sipi/multiconductor_debye_reactive_startup_waves.md)
 
 `startup_port_waves` explicitly admits `MulticonductorDebyeReactiveLadderResponse`
 with six/eight positive real port references. It uses the terminal samples from

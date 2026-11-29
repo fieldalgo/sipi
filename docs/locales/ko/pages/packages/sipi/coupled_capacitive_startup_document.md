@@ -1,8 +1,10 @@
-# 부하 커패시턴스를 포함한 결합 시작 응답 저장
+# 부하 정전용량을 포함한 결합 시작 응답 저장
+
+[English](../../../../../packages/sipi/coupled_capacitive_startup_document.md)
 
 `CapacitiveRLGCLadderDocument`는 [수동 용량성 부하 API](coupled_capacitive_startup.md)를
 명시적 **sipi.coupled-rlgc-startup/3**으로 저장합니다. 상수 RLGC 행렬, 도체별 혼합
-저항 경계, 영 초기 상태 PWL 소스와 외부 커패시턴스를 보존하며 물리 API를 바꾸지 않습니다.
+저항 경계, 영 초기 상태 PWL 소스와 외부 정전용량을 보존하며 물리 API를 바꾸지 않습니다.
 
 ```python
 import numpy as np
@@ -44,8 +46,8 @@ assert response.total_power_balance_relative_error <= 1e-10
 0은 이상 소스 또는 단락입니다. null은 저항 부하가 없다는 뜻이며 명시적 커패시터는
 남아 있습니다.
 
-버전은 정확히 v3여야 합니다. 커패시턴스가 0인 v3도 v3로 유지합니다. 양의 저항
-전용 v1과 혼합 v2는 기존 검증과 출력 scope를 유지하며 추가 커패시턴스 키를
+버전은 정확히 v3여야 합니다. 정전용량이 0인 v3도 v3로 유지합니다. 양의 저항
+전용 v1과 혼합 v2는 기존 검증과 출력 scope를 유지하며 추가 정전용량 키를
 거부합니다. 자동 승격은 없습니다. 중복 키·미지원 버전·비유한 JSON 수·잘못된
 중첩 입력을 거부합니다.
 
@@ -64,7 +66,7 @@ assert response.total_power_balance_relative_error <= 1e-10
 않습니다.
 
 6개 행렬/ramp/pulse와 6개 혼합 종단 사례를 직접 API·복원 분석·공통 실행으로 정확히
-재현하고 영/rank-one 커패시턴스도 검사합니다. 입력 복사·무전파 파싱·예산·동일성 검사·
+재현하고 영/rank-one 정전용량도 검사합니다. 입력 복사·무전파 파싱·예산·동일성 검사·
 원래 예외·v1/v2 보존을 확인합니다. API의 독립 LC·모드 세분·비대칭 KCL·DC 정착 기준은
 바뀌지 않습니다. 이 저장 계약이 임의 RLC 회로·주파수 분산·Maxwell 시간 영역 솔버·실측
 정확도·브라우저/Windows 연결을 추가하지는 않습니다.

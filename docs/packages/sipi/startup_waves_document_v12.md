@@ -1,6 +1,6 @@
 # Saved multiconductor Debye capacitive port waves
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/startup_waves_document_v12.md)
+[한국어](../../locales/ko/pages/packages/sipi/startup_waves_document_v12.md)
 
 Explicit `StartupPortWavesDocument(..., version=12)` adds
 `sipi.multiconductor-debye-capacitive-startup/1` to the supported nested startup

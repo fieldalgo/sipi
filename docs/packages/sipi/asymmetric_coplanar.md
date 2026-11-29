@@ -1,5 +1,7 @@
 # Unequal pair with finite coplanar grounds
 
+[한국어](../../locales/ko/pages/packages/sipi/asymmetric_coplanar.md)
+
 `asymmetric_coupled_grounded_coplanar` places two unequal surface signals and
 two finite rectangular ground traces above a backing ground plane. Positive is
 left, negative right, with no ground between them. All four bottom faces are at
@@ -28,7 +30,7 @@ substrate, while air has relative permittivity 1 and zero dielectric loss.
 Default air thickness is `10*substrate_height+max(left_thickness,right_thickness,
 ground_thickness)`. Default box width is
 `max(20*substrate_height,4*max(left_width,right_width),
-S+2*ground_gap+2*ground_width+4*substrate_height)`.
+S+2*ground_gap+2*ground_width+4*substrate_height)`. These are the v1 rule's terms; the default [box rule](design.md) v2 uses four times each of them.
 Finite ground width is part of the physical geometry, not an infinite-ground
 approximation. Vary it separately from the numerical box and air height.
 

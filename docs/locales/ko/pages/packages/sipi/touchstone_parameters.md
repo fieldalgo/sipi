@@ -1,6 +1,6 @@
 # Touchstone 2.0 물리 Y/Z 입력
 
-[English](../../../../../packages/sipi/touchstone_parameters.md) | **한국어**
+[English](../../../../../packages/sipi/touchstone_parameters.md)
 
 `sipi.touchstone`의
 `loads_touchstone_parameters(text, *, z_ref, ports=None, port_names=None)`는
@@ -58,7 +58,7 @@ Hz/kHz/MHz/GHz, full 또는 전치 대칭 lower/upper를 받습니다. 2포트�
 지정하거나 기본 `port1`, `port2`, … 를 사용합니다. 주석·information 블록은
 물리 연결을 정하지 않습니다. 결과 배열은 복사한 읽기 전용입니다.
 
-옵션행은 Y 또는 Z를 명시해야 합니다. S/H/G, 기본 S, 버전 1, 혼합모드·노이즈,
+옵션행은 Y 또는 Z를 명시해야 합니다. S/H/G, 기본 S, 버전 1, 혼합 모드·노이즈,
 알 수 없거나 중복된 키워드, 불완전한 레코드, 비유한 수, `[End]` 뒤 내용은
 거부합니다. 기준저항은 양의 실수이며 주파수에 독립적입니다. 보간·외삽·정규화
 추정·fixture 제거·수동성 보정은 하지 않습니다.

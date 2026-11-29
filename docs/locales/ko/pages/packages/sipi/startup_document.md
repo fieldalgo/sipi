@@ -1,5 +1,7 @@
 # 무손실 시작 응답 입력 저장
 
+[English](../../../../../packages/sipi/startup_document.md)
+
 `LosslessStartupDocument`는 `sipi.lossless-startup/1`을 저장하고
 [무손실 단일 선로 시작 API](startup.md)를 공통 저장 실행에 연결합니다.
 초기 에너지 0인 선로, PWL 입력, 저항 경계와 출력 시각을 명시적으로 보존하며
@@ -70,5 +72,4 @@ transmission/volume line만 허용합니다.
 해석을 추가하지 않습니다. 저장 스키마만으로 앱 폼이나 브라우저/Windows 지원이
 완료되는 것은 아닙니다.
 
-[시작 API](startup.md) · [공통 실행](execution.md) ·
-[English](../../../../../packages/sipi/startup_document.md)
+[시작 API](startup.md) · [공통 실행](execution.md)

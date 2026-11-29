@@ -1,5 +1,7 @@
 # 두 신호 시작 응답의 혼합 경계
 
+[English](../../../../../packages/sipi/coupled_boundary_startup.md)
+
 [명시적 용량성 부하](coupled_capacitive_startup.md)는 내부/외부 에너지를 구분하는 별도 API입니다.
 
 [명시적 저장 v2](coupled_boundary_startup_document.md)로 혼합 종단을 JSON/공통 실행에 연결합니다.
@@ -43,7 +45,7 @@ assert r.to_dict()['input']['load_resistance_ohm'] == [0., None]
 
 각 구간은 전체 R*dx/L*dx, 각 노드는 G*dx/C*dx이며 끝은 절반 가중치입니다.
 이상/단락 고정 전압을 동적 미지수에서 제거합니다. 한 전압만 고정할 때 이미
-역행렬을 취한 상태 행렬의 행/열만 제거하면 상호 커패시턴스 미분 항이 사라집니다.
+역행렬을 취한 상태 행렬의 행/열만 제거하면 상호 정전용량 미분 항이 사라집니다.
 
 M*x_dot=K*x+B*u에서 자유/고정 값 xf,xp를 나누고 T=Mff^-1*Mfp,
 z=xf+T*xp로 두면 z_dot=Mff^-1*Kff*z + Mff^-1*(Kfp-Kff*T)*xp + Mff^-1*Bf*u입니다.
@@ -56,7 +58,7 @@ C_end*V_dot+G_end*V−마지막 구간 전류입니다. 다른 도체 전압 미
 행렬 곱입니다. 유한 소스는 (drive−V)/Rs, 유한 부하는 −V/Rl, 개방 전류는 0입니다.
 미분은 오른쪽 PWL 기울기이며 마지막 표본은 0입니다. 다른 소스가 유한 저항일 때
 부분 이상 소스가 시작 순간 보는 용량은 단순 C00*dx/2가 아닌
-(C00−C01*C10/C11)*dx/2의 Schur 커패시턴스입니다.
+(C00−C01*C10/C11)*dx/2의 Schur 정전용량입니다.
 
 ## 결과와 수락
 
@@ -93,5 +95,4 @@ SciPy1.18.1은 기존 BSD-3-Clause 의존성입니다.
 일반 TDR/eye/BER, 실측 기판 정확도나 자동 수렴은 포함하지 않습니다. 새 의존성은
 없습니다. 저장 입력 연결 및 브라우저/Windows 지원은 별도 검증이 필요합니다.
 
-[양의 저항 회로](coupled_startup.md) · [단일 혼합 종단](rlgc_startup.md) ·
-[English](../../../../../packages/sipi/coupled_boundary_startup.md)
+[양의 저항 회로](coupled_startup.md) · [단일 혼합 종단](rlgc_startup.md)

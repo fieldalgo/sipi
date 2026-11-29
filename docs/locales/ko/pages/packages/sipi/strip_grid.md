@@ -1,6 +1,6 @@
 # 정해진 영역에서 얇은 신호선과 격자 접지의 정전용량
 
-[English](../../../../../packages/sipi/strip_grid.md) | **한국어**
+[English](../../../../../packages/sipi/strip_grid.md)
 
 `strip_grid_cell`은 정합 사면체 셀을 만들고 `extract_strip_grid_capacitance`는
 공유 [3D 정전용량 추출기](capacitance3d.md)로 **전체 정전용량 C[F]**를 풉니다.

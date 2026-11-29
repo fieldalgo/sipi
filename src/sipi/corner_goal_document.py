@@ -34,6 +34,8 @@ class CornerImpedanceDesignDocument:
 
     Normalization performs no field solves. The direct corner goal keeps
     selected-input refinement, original budgets and typed failure history.
+
+    Units: corner_size is a mesh length in m; the nested document keeps its own units.
     """
     _data_json: str = field(repr=False)
 

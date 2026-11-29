@@ -1,5 +1,7 @@
 # 검증된 FEM 전류의 기하·재료 표본 계산
 
+[English](../../../../../packages/sipi/fem_shape_study.md)
+
 `FEMShapeLineQuantityStudyDocument`는 각 표본에 FEM 형상 전류 선로를 명시적으로
 선택합니다. 내부 `ImpedanceStudyDocument`의 study/3 또는 /4가 기하, 고정 양의
 주파수, 유전체 모델, 제약과 표본 생성을 정합니다. `z0` 또는 `z_diff_forward`는
@@ -41,7 +43,7 @@ assert FEMShapeLineQuantityStudyDocument.loads(document.dumps()).dumps() == docu
 선로를 구성합니다. 이 특성량은 포트 기준 임피던스에 의존하지 않습니다.
 
 전계 계산 전에 모든 표본을 생성하고 예산을 확인합니다. 예산은 실패·중복을 포함한
-선로 시도 횟수이며 내부 커패시턴스·속도 풀이 횟수가 아닙니다. 표본의 순서와 값을
+선로 시도 횟수이며 내부 정전용량·속도 풀이 횟수가 아닙니다. 표본의 순서와 값을
 유지하고 실패 뒤의 표본도 시도합니다. 잘라내기·거절 표본화·재추출·중복 제거·가중치
 변경은 하지 않습니다. KeyboardInterrupt/SystemExit는 전파합니다. 명목 입력에서
 정규화한 메시 설정을 재사용하지만 바뀐 기하는 다시 메시합니다. 자동 메시·외곽 수렴
@@ -64,5 +66,3 @@ assert FEMShapeLineQuantityStudyDocument.loads(document.dumps()).dumps() == docu
 새 전계 계산과 구분합니다. 전류 미분 기준·원 gradient flux·금속 조건은 바꾸지
 않습니다. 전체 회귀·플랫폼 지원·실행시간 상한·실측 정확도는 별도 근거가 필요합니다.
 기존 저장 study 기본값은 그대로입니다.
-
-[English](../../../../../packages/sipi/fem_shape_study.md)

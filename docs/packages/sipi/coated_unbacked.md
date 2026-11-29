@@ -1,5 +1,7 @@
 # Planar-coated coplanar sections without backing ground
 
+[한국어](../../locales/ko/pages/packages/sipi/coated_unbacked.md)
+
 `coated_unbacked_coplanar` and `coupled_coated_unbacked_coplanar` place one or two
 signals between finite coplanar grounds in a full-width planar coating. A finite
 substrate has air underneath. All outer boundaries are open (insulating); only
@@ -29,7 +31,7 @@ Layers are `lower_air`, `substrate`, `coating`, `air`. `coating_height` starts a
 the substrate surface, includes copper height, and must exceed `thickness`.
 Upper `air_height` starts **above the coating** and can be less than copper
 thickness; it defaults to ten substrate heights plus copper thickness. Lower
-air defaults to ten substrate heights. Both air heights and box width require
+air defaults to ten substrate heights. These are the v1 rule's terms; the default [box rule](design.md) v2 doubles the box width and both air heights. Both air heights and box width require
 outer-domain convergence. Substrate and coating span the box: lateral board
 edges, conformal/meniscus masks and 3D return-current transitions are not modeled.
 
@@ -63,5 +65,4 @@ Same-mesh agreement is not mesh convergence. These geometry-specific checks do
 not establish measured-board, radiation, 3D via/stub or platform accuracy. Use
 the existing material and quasi-TEM validity limits.
 
-[Ground-backed coating](coated_coplanar.md) · [Studies](study.md) · [Design](design.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/coated_unbacked.md)
+[Ground-backed coating](coated_coplanar.md) · [Studies](study.md) · [Design](design.md)

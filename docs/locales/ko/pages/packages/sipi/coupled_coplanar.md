@@ -1,6 +1,6 @@
 # 차동 grounded coplanar 단면
 
-[English](../../../../../packages/sipi/coupled_coplanar.md) | **한국어**
+[English](../../../../../packages/sipi/coupled_coplanar.md)
 
 `coupled_grounded_coplanar`는 동일 폭 신호선 2개, 양옆 유한 폭 접지 2개와
 아래 접지면을 가진 `CrossSection`을 만듭니다. 신호선 사이에는 접지가 없습니다.
@@ -33,7 +33,7 @@ print(line.even_odd()['z_diff'])
 `tan_delta`는 기판에 적용하고 위층은 공기입니다. 기존 두께·손실·문서 계약을 유지합니다.
 
 기본 공기 높이는 `10*h+t`, 영역 폭은
-`max(20*h,4*w,2*w+gap+2*ground_gap+2*ground_width+4*h)`입니다.
+`max(20*h,4*w,2*w+gap+2*ground_gap+2*ground_width+4*h)`입니다. 이는 v1 규칙의 항이며, 기본 [상자 규칙](design.md) v2는 각 항의 4배를 씁니다.
 위·옆 경계는 전속의 법선 성분이 0인 유한 영역 근사입니다. 메시·폭·공기 높이를
 각각 확인해야 합니다. 유한 `ground_width`는 물리적 형상이므로 더 큰 접지 또는
 무한 접지 근사를 조사할 때만 늘립니다.
@@ -79,7 +79,7 @@ print(line.even_odd()['z_diff'])
   기준 폭 대비 4% 이내.
 
 기준은 폭 .5 mm, 신호 간격 .3 mm, 접지 간격 .2 mm, 접지 폭 1 mm,
-기판 높이 .5 mm, 상대유전율 1, 두께 0입니다. FEM 영역 폭/공기 높이는
+기판 높이 .5 mm, 상대 유전율 1, 두께 0입니다. FEM 영역 폭/공기 높이는
 12/6 mm에서 24/12 mm로 확장합니다. coarse `(edge_size,far_size,grade)`는
 `(8 um,.25 mm,.3)`, fine은 `(2 um,.125 mm,.15)`입니다.
 Linux CPython 3.12.14에서 독립 even/odd는 131.91940/86.22839 Ω,

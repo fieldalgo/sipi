@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import replace
 from functools import wraps
-from inspect import signature
+from inspect import cleandoc, signature
 from numbers import Real
 
 import numpy as np
@@ -91,6 +91,8 @@ __all__ = ['split_gap_broadside_stripline', 'tapered_layered_broadside_stripline
            'conformal_coated_microstrip', 'coupled_conformal_coated_microstrip',
            'conformal_coated_grounded_coplanar', 'coupled_conformal_coated_grounded_coplanar',
            'conformal_coated_unbacked_coplanar', 'coupled_conformal_coated_unbacked_coplanar',
+           'dual_stripline', 'coupled_dual_stripline', 'cutout_reference_microstrip',
+           'one_sided_grounded_coplanar',
            'with_surface_mask']
 
 
@@ -1369,6 +1371,128 @@ def asymmetric_coupled_layered_coplanar_stripline(*, left_width, right_width, ga
          Trace('ground_right', offset, gw, y, gt, ground=True)], box, top='ground')
 
 
+def dual_stripline(*, width, lower_height, middle_height, upper_height,
+                   lower_eps_r, middle_eps_r, upper_eps_r, thickness=0.0,
+                   lower_tan_delta=0.0, middle_tan_delta=0.0, upper_tan_delta=0.0,
+                   box_width=None, top_width=None):
+    """One trace in a three-dielectric stack between two grounded planes.
+
+    This is one signal layer of a dual stripline (plane / core / signal /
+    prepreg / signal / core / plane) with the other signal layer's traces
+    left out. lower_height is the bottom-plane to trace-bottom distance
+    (lower core). middle_height runs from the trace bottom to the
+    middle/upper interface and INCLUDES copper (prepreg); thickness must be
+    smaller than it. upper_height is the interface to top-plane distance
+    (upper core). Materials are independent and not averaged. Sides are
+    insulated; the default box is max(12 b, 4 w) for plane spacing b under
+    both box rules, as for the other stripline families.
+    """
+    w = _positive('width', width)
+    low = _positive('lower_height', lower_height)
+    mid = _positive('middle_height', middle_height)
+    high = _positive('upper_height', upper_height)
+    t = _positive('thickness', thickness, zero=True)
+    if t >= mid:
+        raise ValueError('thickness must be below middle_height to clear the upper interface')
+    box = max(12*(low+mid+high), 4*w) if box_width is None else _positive('box_width', box_width)
+    layers = [Layer('lower', low, _positive('lower_eps_r', lower_eps_r),
+                    _positive('lower_tan_delta', lower_tan_delta, zero=True)),
+              Layer('middle', mid, _positive('middle_eps_r', middle_eps_r),
+                    _positive('middle_tan_delta', middle_tan_delta, zero=True)),
+              Layer('upper', high, _positive('upper_eps_r', upper_eps_r),
+                    _positive('upper_tan_delta', upper_tan_delta, zero=True))]
+    return CrossSection(layers, [Trace('signal', 0.0, w, low, t, top_width=top_width)],
+                        box, top='ground')
+
+
+def coupled_dual_stripline(*, width, gap, lower_height, middle_height, upper_height,
+                           lower_eps_r, middle_eps_r, upper_eps_r, thickness=0.0,
+                           lower_tan_delta=0.0, middle_tan_delta=0.0, upper_tan_delta=0.0,
+                           box_width=None, top_width=None):
+    """Equal-width edge-coupled pair on the dual_stripline trace layer.
+
+    gap is between signal bottom edges; positive is left, negative right.
+    Both traces start at lower_height and extend into the middle dielectric.
+    The default box is the single-trace box widened to 4 (2 w + gap).
+    """
+    gap = _positive('gap', gap)
+    base = dual_stripline(width=width, lower_height=lower_height,
+        middle_height=middle_height, upper_height=upper_height,
+        lower_eps_r=lower_eps_r, middle_eps_r=middle_eps_r, upper_eps_r=upper_eps_r,
+        thickness=thickness, lower_tan_delta=lower_tan_delta,
+        middle_tan_delta=middle_tan_delta, upper_tan_delta=upper_tan_delta,
+        box_width=box_width, top_width=top_width)
+    trace = base.traces[0]
+    offset = (trace.width+gap)/2
+    box = max(base.width, 4*(2*trace.width+gap)) if box_width is None else base.width
+    return CrossSection(base.layers,
+        [Trace('positive', -offset, trace.width, trace.y, trace.thickness, top_width=top_width),
+         Trace('negative', offset, trace.width, trace.y, trace.thickness, top_width=top_width)],
+        box, top='ground')
+
+
+def cutout_reference_microstrip(*, width, cutout_width, plane_width, lower_height,
+                                upper_height, lower_eps_r, upper_eps_r, thickness=0.0,
+                                plane_thickness=0.0, lower_tan_delta=0.0,
+                                upper_tan_delta=0.0, air_height=None, box_width=None,
+                                top_width=None):
+    """Surface trace over a cut-out inner plane, referenced to the plane below.
+
+    The bottom boundary is the deeper reference plane (for example L3). The
+    inner plane (L2) lies at lower_height with a centred cutout of
+    cutout_width; its remaining copper is two finite grounded strips,
+    plane_left and plane_right, each plane_width wide and plane_thickness
+    thick. upper_height runs from the inner plane's bottom face to the trace
+    bottom and INCLUDES the plane copper, so plane_thickness must be below
+    it. A very wide cutout approaches layered_microstrip; plane_width and the
+    open box need separate truncation checks. The default box is the
+    layered_microstrip box widened to cover cutout_width + 2 plane_width + 4 h.
+    """
+    cw = _positive('cutout_width', cutout_width)
+    pw = _positive('plane_width', plane_width)
+    pt = _positive('plane_thickness', plane_thickness, zero=True)
+    base = _layered_surface(microstrip, width=width, lower_height=lower_height,
+        upper_height=upper_height, lower_eps_r=lower_eps_r, upper_eps_r=upper_eps_r,
+        thickness=thickness, lower_tan_delta=lower_tan_delta,
+        upper_tan_delta=upper_tan_delta, air_height=air_height,
+        box_width=box_width, top_width=top_width)
+    low, high = base.layers[0].thickness, base.layers[1].thickness
+    if pt >= high:
+        raise ValueError('plane_thickness must be below upper_height to clear the trace')
+    box = base.width if box_width is not None else max(base.width, _k()*(cw+2*pw+4*(low+high)))
+    offset = (cw+pw)/2
+    # A strip edge cannot always equal a trace edge exactly (centre and width
+    # are stored), and the mesher refuses edges closer than its merge distance.
+    tol = 1e-9*math.hypot(box, base.height)
+    signal = base.traces[0]
+    edges = {signal.width/2, (signal.top_width or signal.width)/2}
+    if any(0 < abs((offset-pw/2)-edge) <= 2*tol for edge in edges):
+        raise ValueError('cutout_width must equal no trace face width to within 1e-9 of the '
+                         'box diagonal; widen or narrow the cutout by a resolvable amount')
+    return CrossSection(base.layers,
+        [*base.traces, Trace('plane_left', -offset, pw, low, pt, ground=True),
+         Trace('plane_right', offset, pw, low, pt, ground=True)], box)
+
+
+def one_sided_grounded_coplanar(*, width, gap, ground_width, substrate_height, eps_r,
+                                thickness=0.0, tan_delta=0.0, air_height=None,
+                                box_width=None, top_width=None):
+    """Surface signal with one finite coplanar ground on its right, over a ground plane.
+
+    As at a board edge or beside a one-sided ground pour: gap is the
+    bottom-edge clearance to the single rectangular ground, ground_right,
+    which shares the signal thickness; only the signal can taper. The signal
+    stays centred at x=0 and the default box is the grounded_coplanar box, so
+    the two sections share their outer domain. For a ground on the left,
+    mirror the result. Ground width and the open box need separate checks.
+    """
+    base = grounded_coplanar(width=width, gap=gap, ground_width=ground_width,
+        substrate_height=substrate_height, eps_r=eps_r, thickness=thickness,
+        tan_delta=tan_delta, air_height=air_height, box_width=box_width, top_width=top_width)
+    signal, _, right = base.traces
+    return CrossSection(base.layers, [signal, right], base.width)
+
+
 def with_surface_mask(section, *, thickness, eps_r, tan_delta=0.0, gap_fill_height=0.0):
     """Add a polygonal mask to coplanar finite rectangular/tapered surface traces.
 
@@ -1788,6 +1912,15 @@ def _unbacked_scale(factory):
 for _name in __all__:
     if 'lower_air_height' in signature(globals()[_name]).parameters:
         globals()[_name] = _unbacked_scale(globals()[_name])
+# One units paragraph, kept here, ends the docstring of every template factory so that
+# help() and the API reference show it.
+_UNITS = ('Units: every length argument (widths, gaps, heights, thicknesses, offsets\n'
+          'and the box_width, air_height and lower_air_height box dimensions) is in\n'
+          'metres. Every eps_r argument is a relative permittivity and every tan_delta\n'
+          'argument a loss tangent, both dimensionless. Where a factory takes box\n'
+          'dimensions, omitted ones follow the active box rule (see box_rule).')
+for _name in __all__:
+    globals()[_name].__doc__ = cleandoc(globals()[_name].__doc__ or '') + '\n\n' + _UNITS
 del _name
 __all__ += ['BOX_RULES', 'DEFAULT_BOX_RULE', 'box_rule', 'current_box_rule']
 

@@ -1,6 +1,6 @@
 # 물리 단위의 2포트 하이브리드 파라미터
 
-[English](../../../../../packages/sipi/hybrid_parameters.md) | **한국어**
+[English](../../../../../packages/sipi/hybrid_parameters.md)
 
 `hybrid_network(frequency, hybrid, *, z_ref, names=None)`는 물리 H 표본을,
 `inverse_hybrid_network(frequency, inverse_hybrid, *, z_ref, names=None)`는 물리 G
@@ -77,7 +77,7 @@ H가0이면 포트1 단락·포트2 개방, G가0이면 포트1 개방·포트2 
 구성하지만 해당 Y는 유한 Z로 표현되지 않습니다. 원래 비교는 NaN 또는 잘못된
 유한 S를 만들었으며 기준 도구 경로의 실패로 기록을 보존합니다. 네 조건부 비교는
 원 Y를 직접 쓰고 해석식 S=I-2α/(1+5α)*[[1,2],[2,4]]와 물리 식을 함께 검사합니다.
-허용 오차나 후보 계산은 바꾸지 않았습니다. 기록된32조건부 비교의 최대 절대 S
+허용오차나 후보 계산은 바꾸지 않았습니다. 기록된32조건부 비교의 최대 절대 S
 차이는1.93e-15이며 이 대수 사례의 일치이지 실측 정확도가 아닙니다.
 
 BSD-3-Clause scikit-rf는 시험 전용이며 저작권·조건·면책문을 검증 기록에

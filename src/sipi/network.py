@@ -78,6 +78,8 @@ class LineNetwork:
     Arrays are copied and made read-only. ``port_names`` documents order;
     ``basis`` is either single-ended or mixed-mode. No passivity/causality claim
     is inferred for arbitrary externally constructed S arrays.
+
+    Units: frequency in Hz; z_ref in ohm; s is dimensionless.
     """
     frequency: np.ndarray
     s: np.ndarray
@@ -245,6 +247,9 @@ def quasistatic_network(parameters, frequency, *, length, R, z_ref=50.0):
 
     R=0 (as an N by N zero matrix) explicitly selects a perfect conductor.
     The extraction does not supply skin effect, roughness or material dispersion.
+
+    Units: frequency in Hz; length in m; R in ohm/m; z_ref in ohm. C and L come from
+    parameters in F/m and H/m.
     """
     from .quasistatic import LineParameters
     if not isinstance(parameters, LineParameters):

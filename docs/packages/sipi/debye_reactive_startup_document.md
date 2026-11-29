@@ -1,5 +1,7 @@
 # Saved Debye inputs with external capacitive and series RL loads
 
+[한국어](../../locales/ko/pages/packages/sipi/debye_reactive_startup_document.md)
+
 `DebyeReactiveLadderDocument` stores the explicit
 [two-signal Debye circuit](debye_reactive_startup.md) as
 `sipi.debye-reactive-startup/1`. It validates through the physical input
@@ -63,8 +65,7 @@ Scalar/strict-SPD Debye documents and wave schemas v1/v2/v3/v4/v5/v6/v7 reject t
 This saved engine contract does not establish browser/Windows integration,
 general material extraction or measured-board accuracy.
 
-[Physical API](debye_reactive_startup.md) · [Scalar saved inputs](debye_startup_document.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/debye_reactive_startup_document.md)
+[Physical API](debye_reactive_startup.md) · [Scalar saved inputs](debye_startup_document.md)
 
 `load_capacitance_f` is the external load's exactly symmetric 2x2 PSD matrix,
 in F. Zero and rank-one matrices are allowed. It is distinct from the

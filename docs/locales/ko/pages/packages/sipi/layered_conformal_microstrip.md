@@ -1,6 +1,6 @@
 # 두 기판층 위의 법선 두께 코팅
 
-[English](../../../../../packages/sipi/layered_conformal_microstrip.md) | **한국어**
+[English](../../../../../packages/sipi/layered_conformal_microstrip.md)
 
 `layered_conformal_coated_microstrip`, `coupled_layered_conformal_coated_microstrip`,
 `asymmetric_coupled_layered_conformal_coated_microstrip`은 직선 측면을 감싸는
@@ -30,8 +30,8 @@ Python 직접 호출·기하 JSON·이름 기반 단면·공차·폭 목표가 �
 사용합니다. 전용 입력 화면 연결은 별도 단계입니다. 단일선 `z0`, 대칭쌍 even/odd 진단, 비대칭쌍
 `z_diff_forward`의 의미를 유지하며 비대칭 신호의 독립 대칭 모드를 가정하지 않습니다.
 
-대표 전계 검사는 기판 0.3/0.7 mm·유전율 3/5·손실탄젠트 0.01/0.03,
-코팅 20 µm·유전율 3.3·손실탄젠트 0.02를 사용합니다. 단일·대칭 신호는
+대표 전계 검사는 기판 0.3/0.7 mm·유전율 3/5·손실 탄젠트 0.01/0.03,
+코팅 20 µm·유전율 3.3·손실 탄젠트 0.02를 사용합니다. 단일·대칭 신호는
 바닥 폭 0.5 mm·위쪽 폭 0.4 mm·두께 35 µm입니다. 비대칭쌍은 각각
 바닥 폭 0.4/0.7 mm·위쪽 폭 0.32/0.55 mm·두께 25/45 µm이며 쌍 간격은 0.3 mm입니다.
 

@@ -1,6 +1,6 @@
 # 다신호 PSD Debye 입력 저장
 
-[English](../../../../../packages/sipi/psd_multiconductor_debye_startup_document.md) | **한국어**
+[English](../../../../../packages/sipi/psd_multiconductor_debye_startup_document.md)
 
 `PSDMulticonductorDebyeRLGCLadderDocument`는
 [3·4신호 PSD Debye 회로](psd_multiconductor_debye_startup.md)의 명시 입력을
@@ -32,7 +32,7 @@ assert PSDMulticonductorDebyeRLGCLadderDocument.loads(text).dumps() == text
 `source_resistance_ohm`, `load_resistance_ohm`, `delta_C_f_per_m`, `relaxation_hz`.
 R/G와 강도는0 방향·작은 양의 값을 포함해 원래 PSD 행렬의 모든 원소를
 보존합니다. 읽기/정규화는 물리 validator를 호출하지만 전파하지 않습니다.
-rank 클리핑·고유벡터 변환·재샘플링·숨은 소스·pole 재정렬·버전 승격은
+rank 클리핑·고유벡터 변환·재표집·숨은 소스·pole 재정렬·버전 승격은
 없습니다. 미지정/중복 키·비유한 값·잘못된 단위/형상·불리언/복소 값·유효하지
 않은 물리 입력을 거부합니다.
 
@@ -56,7 +56,7 @@ assert max(r.power_balance_relative_error, r.total_power_balance_relative_error)
 ```
 
 `max_evaluations`는 cell/신호/pole 수와 별개인 실제 시간 행 수 정수 예산
-2–10000입니다. 저장 샘플 수보다 작으면 단 한 번의 엔진 호출 전에 거부하고
+2–10000입니다. 저장 표본 수보다 작으면 단 한 번의 엔진 호출 전에 거부하고
 cell 수를 재설정하거나 시간을 자르지 않습니다. 공통 실행은 정규 입력을
 보존하고 간결한 물리 결과를 반환하며 같은 예산을 사용합니다. 직접 `analyze`는
 전체 읽기 전용 상태를 제공하고 `to_dict(include_states=True)`로 내보냅니다.

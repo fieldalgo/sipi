@@ -17,7 +17,7 @@ import, CLI, 버전 있는 문서 형식은 유지합니다. SIPI는 제품이�
 | 공통 네트워크·회로 | 포트 순서·기준 임피던스·네트워크 자료·연결·종단·여기·교환 형식. 여러 물리 모델이 사용 | [network.py](../src/sipi/network.py), [connection.py](../src/sipi/connection.py), [termination.py](../src/sipi/termination.py), [circuit_document.py](../src/sipi/circuit_document.py), [touchstone.py](../src/sipi/touchstone.py) |
 | 다른 물리 영역 | 고유 모델 계약을 가진 전원면 전도와 경계가 명시된 3D 해석 | [plane.py](../src/sipi/plane.py), [capacitance3d.py](../src/sipi/capacitance3d.py), [ports3d.py](../src/sipi/ports3d.py) |
 | 제품 애플리케이션 | 저장 문서 실행 분배, 요청·결과 결합, 여러 설계를 담는 프로젝트 | [execution.py](../src/sipi/execution.py), [execution_request.py](../src/sipi/execution_request.py), [execution_record.py](../src/sipi/execution_record.py), [project.py](../src/sipi/project.py) |
-| 실행 호스트·화면 | 입력폼·그림·파일 접근·프로세스/Worker 수명·취소·오래된 결과 차단·패키징 | [workbench](../workbench/README.md), [cli.py](../src/sipi/cli.py), [project_io.py](../src/sipi/project_io.py), [setup.py](../setup.py) |
+| 실행 호스트·화면 | 입력폼·그림·파일 접근·프로세스/Worker 수명·취소·오래된 결과 차단·패키징 | [workbench](../workbench/README.ko.md), [cli.py](../src/sipi/cli.py), [project_io.py](../src/sipi/project_io.py), [setup.py](../setup.py) |
 
 이 표는 책임 경계이며 파일 이동 목록이 아닙니다. 예를 들어 `network.py`에는
 공통 표현인 `LineNetwork`와 선로 전용 `rlgc_network`/`quasistatic_network`가
@@ -75,7 +75,7 @@ SIPI 화면 / CLI / 로컬 호스트 / 브라우저 Worker
 3. `template_document.py`는 `_validation.py`의 JSON 도우미와
    `_template_registry.py`의 단면 생성 함수를 직접 사용합니다. 등록표 때문에
    `study.py`를 import하지 않습니다. 연구 모듈의 `_TEMPLATES` 별칭은 유지하며,
-   단면 준비에는 기존 기하·샘플링·수치 의존성이 필요합니다.
+   단면 준비에는 기존 기하·표집·수치 의존성이 필요합니다.
 4. `project.py`, `execution_record.py`, `project_io.py`, 실행 요청은 공통 검증을
    `_validation.py`에서 가져옵니다. 요청·기록 조합과 도메인별 검증은 기존 모듈에 남습니다.
 5. `execution_request.py`가 여러 물리 모델을 불러오는 `execution.py`를 통해 구체적

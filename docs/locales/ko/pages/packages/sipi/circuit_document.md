@@ -1,9 +1,9 @@
 # 회로 계산 입력 저장
 
+[English](../../../../../packages/sipi/circuit_document.md)
+
 [저장형 네트워크 변환](network_document.md)을 `network-transform` 입력으로 사용할 수 있습니다.
 [저장형 네트워크 조립](network_assembly.md)은 `network-assembly`로 받습니다.
-
-[English](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/circuit_document.md) | **한국어**
 
 [개요](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/overview.md) · [종단 회로](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/termination.md) · [Touchstone](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/touchstone.md)
 
@@ -100,6 +100,7 @@ transmission-line/8도 마찬가지입니다.
 transmission-line/8이 없는 버전 2 회로는 스키마 이름만 다른 버전 1 내용으로 정규화되고
 결과도 같습니다. 선로 1–7은 두 버전 모두 받습니다.
 
+<!-- example: not run, fragment, line8 is a transmission-line/8 document prepared as on the default-line page -->
 ```python
 from sipi.circuit_document import CircuitDocument
 

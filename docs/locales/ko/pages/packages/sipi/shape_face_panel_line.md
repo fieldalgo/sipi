@@ -1,5 +1,7 @@
 # 면별 금속 형상전류 선로 저장
 
+[English](../../../../../packages/sipi/shape_face_panel_line.md)
+
 `ShapeFacePanelTransmissionLineDocument`는 명시 스키마
 `sipi.shape-face-panel-transmission-line/1`로 [직선면 손실 API](shape_face_conductor.md),
 저장된 유전체 메시와 균일 선로 네트워크를 연결합니다. 최상위 키는 정확히
@@ -12,7 +14,7 @@
 도금 문법을 씁니다. `reference`는 `kind: surfaces`, 아래 접지 재료, 위/옆 `null`,
 정확한 접지 패턴 이름을 갖습니다. 각 접지 패턴은 전체 둘레 재료 하나 또는
 `kind: faces`와 네 면 재료를 받습니다. 직접 API의 유한 직사각형/사다리꼴 1~4개,
-아래 접지·위/옆 개방, 개별 침투 깊이/코어, 제한된 형상 제어 조건을 유지합니다.
+아래 접지·위/옆 개방, 개별 표피 깊이/코어, 제한된 형상 제어 조건을 유지합니다.
 
 문서 생성·엄격한 정규화는 재료와 모든 유한 변위를 검사하지만 전계는 풀지 않습니다.
 중복·누락·여분 키와 비유한 JSON 수를 거부하며 접근자는 분리된 자료를 반환합니다.
@@ -53,7 +55,7 @@ assert ShapeFacePanelTransmissionLineDocument.loads(saved).dumps() == saved
 ```
 
 공통 실행은 R/L/G/C, 네트워크, 요청 진단과 명시 `conductor_boundaries`를 반환합니다.
-경계 이름·침투 깊이·거칠기·복소 Zs·각 저항 기여·대응 에너지 행렬을 보존합니다.
+경계 이름·표피 깊이·거칠기·복소 Zs·각 저항 기여·대응 에너지 행렬을 보존합니다.
 `current_solver`의 kind는 `grounded-rectangle-face-capacitance-shape`이며 원래 패턴 순서,
 신호/접지 표시, 면별 에너지, 두 변위 단계, 모든 면별 요청·표본과 원래 전체 전류의
 `whole_current` 기록을 포함합니다. 원면 순서는 기하 순서이고 재료 가중 순서는

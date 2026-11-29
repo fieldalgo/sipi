@@ -1,5 +1,7 @@
 # 유한 RLGC 시작 응답 입력 저장
 
+[English](../../../../../packages/sipi/rlgc_startup_document.md)
+
 `RLGCLadderDocument`는 `sipi.rlgc-startup/1`을 저장하고
 [유한 수동 회로 API](rlgc_startup.md)를 공통 실행에 연결합니다. 명시적 셀 수,
 균일 시간 표본, 구간별 선형 소스와 초기 에너지 0을 보존합니다. 상수 단일
@@ -73,5 +75,4 @@ transmission/volume line에만 적용됩니다. 잘못된 입력, 예산 초과,
 모델을 확장하지 않습니다. 저장 스키마만으로 앱 폼이나 브라우저/Windows 연결이
 검증되는 것은 아닙니다.
 
-[유한 회로 API](rlgc_startup.md) · [공통 실행](execution.md) ·
-[English](../../../../../packages/sipi/rlgc_startup_document.md)
+[유한 회로 API](rlgc_startup.md) · [공통 실행](execution.md)
