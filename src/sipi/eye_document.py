@@ -26,7 +26,7 @@ from .circuit_document import _GATED, _network_input
 from .network import LineNetwork
 from .eye_engine import (TimeGrid, terminated_transfer, resample_transfer, gaussian_limit,
                          impulse_response, pulse_response, network_diagnostics,
-                         causality_report, mode_conversion)
+                         causality_report, mode_conversion, extrapolated_band_message)
 from .eye_edge_jitter import edge_jitter_waveform, waveform_eye, MAX_EXACT_TERMS
 from .eye_engine import TimeResponse
 from .eye_diagram import _async_terms, _async_wave
@@ -696,6 +696,10 @@ class EyeResult:
             warnings.append(f'the shaped transfer is still {self.band_edge_fraction:.3g} of its '
                             f'maximum where the data band ends ({r.data_band:.6g} Hz): the band '
                             'edge rings through the window; extend the data band or slow the rise.')
+        if r.dc_method == 'extrapolate':
+            gap = extrapolated_band_message(self.network.frequency[0], g.unit_interval)
+            if gap:
+                warnings.append(gap+'.')
         diagnostics = dict(
             passivity_max_sigma=n.passivity_max_sigma, reciprocity_max=n.reciprocity_max,
             dc_value=r.dc_value, dc_method=r.dc_method, fitted_delay_s=r.fitted_delay,

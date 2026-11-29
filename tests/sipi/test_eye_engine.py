@@ -137,6 +137,24 @@ def test_lossy_dc_extrapolation_matches_given_dc():
     assert differences[1] < 1e-7 and differences[0]/differences[1] > 4
 
 
+@pytest.mark.parametrize('first, noted', [(5e6, False), (150e6, False), (1e9, True), (75e9, True)])
+def test_extrapolated_band_note_changes_notes_only(monkeypatch, first, noted):
+    # f0 * UI: 5e-4, 0.015 (below the 0.02 threshold), 0.1, 7.5.
+    import sipi.eye_engine as engine
+    g = grid()
+    f = np.arange(first, 100e9+1, 5e6)
+    transfer = through(analytic_line(f, .15, R=5., G=1e-3), **{'near:1': 40., 'far:1': 60.}).transfer
+    with_note = resample_transfer(f, transfer, g, dc='extrapolate')
+    monkeypatch.setattr(engine, 'EXTRAPOLATED_BAND_WARNING', np.inf)
+    without = resample_transfer(f, transfer, g, dc='extrapolate')
+    assert np.array_equal(with_note.transfer, without.transfer)
+    assert with_note.dc_value == without.dc_value
+    extra = [n for n in with_note.notes if n not in without.notes]
+    assert len(extra) == int(noted) and len(with_note.notes) == len(without.notes)+int(noted)
+    if noted:
+        assert extra[0].startswith(f'data start at {first:.6g} Hz') and 'bandpass' in extra[0]
+
+
 def test_analytic_line_helper_matches_rlgc_network():
     f = np.linspace(0, 1e11, 9)
     for R, G in ((0., 0.), (5., 1e-3)):

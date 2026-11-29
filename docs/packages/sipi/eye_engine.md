@@ -67,6 +67,18 @@ its highest frequency, `samples_per_ui/(2*unit_interval)`.
 The result holds `transfer`, `fitted_delay` [s], `data_band` and `nyquist`
 [Hz], `dc_value`, `dc_method` and `notes`.
 
+When extrapolated data start at f0 above `EXTRAPOLATED_BAND_WARNING = 0.02`
+of the symbol rate (f0 * unit interval), a note says that [0, f0] is
+extrapolated, not measured, and that bandpass data cannot represent a
+baseband channel; `sipi.eye/1` repeats it as a warning. Values are
+unchanged. A random symbol stream has about 2 f0 T of its power below f0.
+Linear DC extrapolation changed the pulse of a mismatched lossy line (100 ohm
+ends, R 20 ohm/m, 0.15 m, 30 ps rise) by 6.9e-4 of its peak at f0 T = 0.0125,
+1.4e-3 at 0.02, 6.5e-3 at 0.03 and 2.7e-2 at 0.05; a matched line stayed
+below 3e-7. The threshold sits before that rise and above the field solves
+documented for `sipi.eye/1` (0.2 GHz data at 16 Gb/s, 0.0125); data from
+1 GHz at 10 Gb/s (0.1) and the waveguide example below (1.5) are flagged.
+
 `gaussian_limit(frequency, t20_80, delay=None)` is a unit-DC-gain Gaussian
 whose step has a 20-80 % rise of `t20_80` [s]:
 `sigma = t20_80/1.6832`. The default delay of `5*sigma` leaves
@@ -225,17 +237,21 @@ cause of each warning:
 
 | File, rate, 20–80 % rise | Status, time | Warning | Value | Cause |
 |---|---|---|---|---|
-| `ntwk1.s2p`, 2.5 Gb/s, 100 ps | complete, 0.04 s | precursor area | 3.0e-3 | 0–1 GHz has no data and is filled by linear extrapolation from 1 and 1.1 GHz |
+| `ntwk1.s2p`, 2.5 Gb/s, 100 ps | complete, 0.04 s | data start at 1 GHz (0.4 of the symbol rate) | | 0–1 GHz has no data and is filled by linear extrapolation from 1 and 1.1 GHz |
+| | | precursor area | 3.0e-3 | the same filled band |
 | | | window tail | 1.23e-8 | slow tail of the same filled low band |
 | | | band edge | 0.002 | data stop at 10 GHz while a 100 ps rise still passes 0.2 % there |
-| `line.s2p`, 50 Gb/s, 10 ps | complete, 0.07 s | precursor area | 8.6e-3 | 0–75 GHz has no data; a waveguide passes nothing below cutoff |
+| `line.s2p`, 50 Gb/s, 10 ps | complete, 0.07 s | data start at 75 GHz (1.5 of the symbol rate) | | 0–75 GHz has no data; a waveguide passes nothing below cutoff |
+| | | precursor area | 8.6e-3 | the same invented band |
 | | | window tail | 7.9e-7 | 1.28 ns window shorter than 1/spacing = 5.7 ns (also a note) |
 | | | band edge | 0.00105 | data stop at 110 GHz |
 
 The `ntwk1.s2p` eye is 0.378 V (bit eye, width 0.998 UI) and 0.363 V
 (statistical, 1e-12). The `line.s2p` run completes with a 0.27 V eye, but
 the result has no physical meaning: the band below 75 GHz is invented by
-DC extrapolation. The warnings above flag it only indirectly; there is no
-diagnostic yet that names data starting far above 0 Hz (bandpass data).
+DC extrapolation, which the extrapolated-band warning states. Its other
+numbers did not change when that warning was added. There is no
+measured-channel validation yet: the distribution has no measured four-port
+or two-port baseband channel.
 
 [Saved eye analysis](eye_document.md) · [Bit and statistical eyes](eye_diagram.md) · [Periodic response](periodic.md) · [Terminations](termination.md) · [Networks](network.md)
