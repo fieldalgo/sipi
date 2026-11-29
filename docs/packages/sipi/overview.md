@@ -2,6 +2,8 @@
 
 [한국어](../../locales/ko/pages/packages/sipi/overview.md)
 
+**New to SIPI?** Start with the [tutorials](tutorials/README.md): installation, a first microstrip, a differential pair, materials and loss, tolerance and yield, saved inputs and reading accuracy.
+
 [Web calculation cost table](web_cost.md) records the measured time, mesh size and memory of the web calculations for every template, with proposed cost tiers.
 
 [JSON Schemas for saved documents](json_schemas.md) let other tools check a saved file's schema name and top-level fields; the engine remains the final check.
