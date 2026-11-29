@@ -34,6 +34,8 @@ from .thick_grid_strip import ThickGridStripCell, ThickGridStripCapacitance, thi
 from .partitioned_capacitance import extract_partitioned_capacitance_3d
 from .crosssection import CrossSection, Layer, MeshedCrossSection, Trace
 from .aperture import CircularAperture, ApertureDocument
+from .via import (ViaMetal, ViaDielectric, GroundViaRing, Backdrill, Via, ViaSection, EquivalentRadius,
+                  ViaCapacitance, ViaResult, ViaDocument, ground_ring_equivalent_radius)
 from .aperture_section import RoundConductor, EllipticalAperture, MeshedAperture, ApertureSectionDocument
 from .aperture_study import (ApertureStudyDocument, CapacitanceStudy, CapacitanceStudyRow,
                              ApertureDesignDocument, CapacitanceDesign, CapacitanceEvaluation, CapacitanceGoalError)
@@ -171,6 +173,8 @@ __all__ = ['split_gap_broadside_stripline', 'tapered_layered_broadside_stripline
 'DebyeReactiveLadderDocument', 'DebyeReactiveLadderResponse', 'psd_coupled_debye_reactive_ladder_response', 'DebyeCapacitiveLadderDocument', 'DebyeCapacitiveLadderResponse', 'psd_coupled_debye_capacitive_ladder_response', 'PSDCoupledDebyeRLGCLadderDocument', 'PSDCoupledDebyeRLGCLadderResponse', 'psd_coupled_debye_rlgc_ladder_response', 'CoupledDebyeRLGCLadderDocument', 'CoupledDebyeRLGCLadderResponse', 'coupled_debye_rlgc_ladder_response', 'DebyeRLGCLadderDocument', 'DebyeRLGCLadderResponse', 'debye_rlgc_ladder_response', 'MixedSourceRLGCLadderDocument', 'MixedSourceRLGCLadderResponse', 'coupled_mixed_source_ladder_response', 'NortonReactiveRLGCLadderDocument', 'NortonReactiveRLGCLadderResponse', 'coupled_norton_reactive_ladder_response', 'StartupPortWavesDocument', 'StartupPortWaves', 'startup_port_waves', 'ReactiveRLGCLadderDocument', 'ReactiveRLGCLadderResponse', 'coupled_reactive_ladder_response', 'CapacitiveRLGCLadderDocument', 'CapacitiveRLGCLadderResponse', 'coupled_capacitive_ladder_response', 'MixedBoundaryRLGCLadderDocument', 'MixedBoundaryRLGCLadderResponse', 'coupled_boundary_ladder_response', 'CoupledRLGCLadderDocument', 'CoupledRLGCLadderResponse', 'coupled_rlgc_ladder_response', 'RLGCLadderDocument', 'RLGCLadderResponse', 'rlgc_ladder_response', 'LosslessStartupDocument', 'LosslessLineResponse', 'lossless_line_response', 'SampledImpedanceDesignDocument', 'SampledImpedanceEvaluation', 'SampledImpedanceDesign', 'SampledImpedanceGoalError', 'seek_sampled_impedance',
            'PairImpedanceDesignDocument', 'PairImpedanceEvaluation', 'PairImpedanceDesign', 'PairImpedanceGoalError', 'seek_pair_impedances', "GaussianConductivityProfile", "ConductivityProfileResult", "ConductivityProfileDocument",
            "CircularAperture", "ApertureDocument",
+           "ViaMetal", "ViaDielectric", "GroundViaRing", "Backdrill", "Via", "ViaSection", "EquivalentRadius",
+           "ViaCapacitance", "ViaResult", "ViaDocument", "ground_ring_equivalent_radius",
            "RoundConductor", "EllipticalAperture", "MeshedAperture", "ApertureSectionDocument",
            "ApertureStudyDocument", "CapacitanceStudy", "CapacitanceStudyRow",
            "ApertureDesignDocument", "CapacitanceDesign", "CapacitanceEvaluation", "CapacitanceGoalError",
