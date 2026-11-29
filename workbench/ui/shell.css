@@ -28,3 +28,6 @@
 .ch-entries{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin:8px 0}.ch-plot{display:block;width:100%;max-height:320px;margin:8px 0;background:#f7fafb;border:1px solid var(--line);border-radius:8px}
 .plot-frame{fill:none;stroke:#c7d3d8}.plot-tick{font-size:11px;fill:#56686f}.plot-label{font-size:12px;fill:#3f5560}.plot-legend{font-size:12px;font-weight:600}
 .ch-pairs{display:grid;gap:4px;margin:6px 0}#ch-cascade-list li{margin:8px 0}.hint.error{color:#a3261b}
+#ch-compare h3{margin:18px 0 6px;font-size:17px}.cmp-rows .cmp-row{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));align-items:end;margin:6px 0;padding:0 0 10px;border-bottom:1px solid var(--line)}#cmp-pairs input,#cmp-pairs select{width:100%}#cmp-summary.error{color:#a3261b}
+:lang(ko) .status.error::before{content:'오류 · '}
+#ch-compare .table-scroll table{min-width:640px}#ch-compare .table-scroll{-webkit-overflow-scrolling:touch}
