@@ -10,7 +10,7 @@ Each signal has its own bottom width, thickness and optional centred top width.
 The bottom plane is grounded; the top and sides are open. Air height includes
 copper and must exceed the larger thickness. The automatic air height is ten
 substrate heights plus that thickness; automatic box width is the larger of
-20 substrate heights and four complete signal spans.
+20 substrate heights and four complete signal spans. These are the v1 rule's terms; the default [box rule](design.md) v2 uses four times each of them.
 
 ```python
 from sipi import asymmetric_coupled_layered_microstrip, CrossSectionDocument

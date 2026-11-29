@@ -22,7 +22,7 @@ The three regions are `substrate`, `coating` and `air`. Substrate `eps_r` and
 `tan_delta`, and film `coating_eps_r` and `coating_tan_delta`, remain separate.
 Default box and air dimensions follow the existing uncoated scaffold; the
 automatic air height is 10 substrate heights plus the largest copper thickness,
-now placed above the film. Explicit dimensions avoid this dependence in studies.
+now placed above the film. These are the v1 rule's terms; the default [box rule](design.md) v2 uses four times each of them. Explicit dimensions avoid this dependence in studies.
 Ground width is physical; box width and upper air are separate truncations.
 
 ## Saved studies and targets

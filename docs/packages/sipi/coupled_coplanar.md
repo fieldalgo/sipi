@@ -37,7 +37,7 @@ to the substrate; the upper layer is air. Thickness, loss and taper follow the
 existing template and document contracts.
 
 The default air height is `10*h+t`. Default box width is
-`max(20*h, 4*w, 2*w+gap+2*ground_gap+2*ground_width+4*h)`.
+`max(20*h, 4*w, 2*w+gap+2*ground_gap+2*ground_width+4*h)`. These are the v1 rule's terms; the default [box rule](design.md) v2 uses four times each of them.
 Top and side walls are open (zero normal displacement), a finite-domain
 approximation to open space. Check mesh, box and air dimensions separately.
 Finite `ground_width` is part of the physical geometry: enlarge it only when

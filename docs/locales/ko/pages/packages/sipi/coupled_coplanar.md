@@ -33,7 +33,7 @@ print(line.even_odd()['z_diff'])
 `tan_delta`는 기판에 적용하고 위층은 공기입니다. 기존 두께·손실·문서 계약을 유지합니다.
 
 기본 공기 높이는 `10*h+t`, 영역 폭은
-`max(20*h,4*w,2*w+gap+2*ground_gap+2*ground_width+4*h)`입니다.
+`max(20*h,4*w,2*w+gap+2*ground_gap+2*ground_width+4*h)`입니다. 이는 v1 규칙의 항이며, 기본 [상자 규칙](design.md) v2는 각 항의 4배를 씁니다.
 위·옆 경계는 전속의 법선 성분이 0인 유한 영역 근사입니다. 메시·폭·공기 높이를
 각각 확인해야 합니다. 유한 `ground_width`는 물리적 형상이므로 더 큰 접지 또는
 무한 접지 근사를 조사할 때만 늘립니다.
