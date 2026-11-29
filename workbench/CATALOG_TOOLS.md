@@ -32,6 +32,13 @@ were checked for the same tools, and which ones pass. Passing templates are list
 - Native Linux, one thread per run, four runs in parallel. Browser (Pyodide) times are not
   measured; they are typically several times longer.
 
+These runs predate the current [width-search defaults](COST.md#width-search-defaults).
+They used a 0.1 Ω tolerance and the search threshold the form analogue had then: the
+tolerance, or half of it for unequal pairs and coplanar striplines. New searches stop at
+half the tolerance for every template, which narrows where a search may stop and can
+take more evaluations. The list of validated templates has not been measured again
+under that rule.
+
 ## Results
 
 Times are native wall times; points are initial/refined mesh points at the found value;

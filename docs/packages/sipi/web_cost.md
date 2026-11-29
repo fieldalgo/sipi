@@ -103,6 +103,10 @@ is a better predictor than the template.
   still misses, and the point-limit cases stay over the limit. v1 boxes (7 of 8
   tried still fail) and 35 µm conductors (4 of 4 tried still fail) do not
   explain it. A failed search costs about as much as a successful one.
+  The workbench defaults were changed after this measurement (0.5 Ω, a search
+  that stops at half the tolerance, a coarser search mesh for the five
+  point-limit templates); `workbench/COST.md` gives the reasons. The table below
+  is the measurement with the earlier defaults.
 - **`cutout_reference_microstrip`** (batch branch) fails with the catalog's
   generic starting values: `cutout_width` 0.1 mm and `plane_width` 0.1 mm give a
   zero-length mesh edge, and its lossy line stops with "ground
