@@ -89,3 +89,7 @@ and refuse both; `sipi.circuit/2` admits a version-3 transformation and
 `sipi.circuit/1` refuses it.
 
 [Port reduction](port_reduction.md) · [Reference changes](network.md)
+
+## Version 4: transmission-line/10
+
+Explicit `sipi.network-transforms/4` is `sipi.network-transforms/3` that also admits a nested [`sipi.transmission-line/10`](default_line.md#version-10-per-face-roughness-between-two-grounds) as an input or fixture, and a nested [`sipi.network-assembly/3`](network_assembly.md) source. A per-face stripline line runs unchanged, bit-identical to the line alone. Versions 1 to 3 keep refusing /10 with `nested transmission-line/10 requires circuit/3, network-assembly/3, network-transforms/4, network-band/3 or line-length-design/4`, so their saved documents and results do not change. A version-4 document without /10 is the version-3 document with only the schema name changed.

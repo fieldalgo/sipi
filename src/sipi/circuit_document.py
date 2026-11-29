@@ -20,7 +20,7 @@ from .touchstone import loads_touchstone
 
 __all__ = ['CircuitDocument', 'CircuitResult']
 
-_SCHEMAS = ('sipi.circuit/1', 'sipi.circuit/2')
+_SCHEMAS = ('sipi.circuit/1', 'sipi.circuit/2', 'sipi.circuit/3')
 # Nested schemas that only newer container versions admit. Older containers
 # keep refusing them, so a deployed reader never meets a document it rejects.
 _LINE8 = 'sipi.transmission-line/8'
@@ -31,12 +31,25 @@ _TRANSFORMS3 = 'sipi.network-transforms/3'
 _GATED = (_LINE8, _LINE9, _ASSEMBLY2, _TRANSFORMS3)
 _CONTAINERS = ('circuit/2, network-assembly/2, network-transforms/3, network-band/2 '
                'or line-length-design/3')
+# The second generation: transmission-line/10 and the containers that admit it.
+# Each new container admits everything its predecessor admits; the earlier
+# containers and their admitted sets above are unchanged.
+_LINE10 = 'sipi.transmission-line/10'
+_LINES_V2 = (*_LINES, _LINE10)
+_ASSEMBLY3 = 'sipi.network-assembly/3'
+_TRANSFORMS4 = 'sipi.network-transforms/4'
+_GATED_V2 = (*_GATED, _LINE10, _ASSEMBLY3, _TRANSFORMS4)
+_CONTAINERS_V2 = ('circuit/3, network-assembly/3, network-transforms/4, network-band/3 '
+                  'or line-length-design/4')
+_ADMIT = {'sipi.circuit/2': _GATED, 'sipi.circuit/3': _GATED_V2}
 
 
 def _gate(document, admit):
     schema = document.get('schema') if isinstance(document, dict) else None
     if schema in _GATED and schema not in admit:
         raise ValueError(f'nested {schema[5:]} requires {_CONTAINERS}')
+    if schema in _GATED_V2 and schema not in admit:
+        raise ValueError(f'nested {schema[5:]} requires {_CONTAINERS_V2}')
 
 
 def _network_input(data, *, admit=()):
@@ -72,7 +85,7 @@ def _network_input(data, *, admit=()):
         _keys(data, ('kind', 'document'), where='line extraction network')
         _gate(data['document'], admit)
         if kind == 'transmission-line' and isinstance(data['document'], dict) \
-                and data['document'].get('schema') in _LINES:
+                and data['document'].get('schema') in _LINES_V2:
             from .default_line import DefaultPanelTransmissionLineDocument
             doc = DefaultPanelTransmissionLineDocument.from_dict(data['document'])
         elif kind == 'transmission-line':
@@ -162,7 +175,8 @@ class CircuitDocument:
     Analyze keeps the nested model's mesh, material and skin-depth gates.
     Explicit version 2 has the same fields and also admits a nested
     transmission-line/8 or /9, network-assembly/2 or network-transforms/3;
-    version 1 keeps refusing them.
+    version 1 keeps refusing them. Version 3 also admits transmission-line/10,
+    network-assembly/3 and network-transforms/4; versions 1 and 2 refuse them.
     """
     def __init__(self, network, *, excitation, terminations, schema='sipi.circuit/1'):
         self._data = self._validate(dict(schema=schema, network=network,
@@ -175,7 +189,7 @@ class CircuitDocument:
         _keys(data, ('schema', 'network', 'excitation', 'terminations'), where='circuit')
         if data['schema'] not in _SCHEMAS:
             raise ValueError('unsupported circuit schema')
-        admit = _GATED if data['schema'] == 'sipi.circuit/2' else ()
+        admit = _ADMIT.get(data['schema'], ())
         _, network, frequency, ports = _network_input(data['network'], admit=admit)
         excitation = data['excitation']
         if not isinstance(excitation, dict):
@@ -219,7 +233,7 @@ class CircuitDocument:
 
     def analyze(self):
         data = self.to_dict()
-        admit = _GATED if data['schema'] == 'sipi.circuit/2' else ()
+        admit = _ADMIT.get(data['schema'], ())
         source, _, frequency, ports = _network_input(data['network'], admit=admit)
         extraction = None if isinstance(source, LineNetwork) else source.analyze()
         network = source if extraction is None else extraction.network

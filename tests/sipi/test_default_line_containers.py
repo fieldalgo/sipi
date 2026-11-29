@@ -53,7 +53,7 @@ def test_circuit1_keeps_refusing_line8_before_any_solve(monkeypatch):
             normalize_saved(text)
         with pytest.raises(ValueError, match='nested transmission-line/8 requires circuit/2'):
             CircuitDocument.loads(text)
-    for schema in ('sipi.circuit/0', 'sipi.circuit/3'):
+    for schema in ('sipi.circuit/0', 'sipi.circuit/4'):
         with pytest.raises(ValueError, match='unsupported circuit schema'):
             circuit(RLGC, schema=schema)
 
