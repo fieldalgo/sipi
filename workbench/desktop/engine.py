@@ -338,6 +338,14 @@ def eye(request):
         raise ValueError('Unknown eye action.')
     return saved_input(request, 'sipi.eye/1', EyeDocument)
 
+
+def tdr(request):
+    """Saved TDR/TDT (sipi.tdr/1): document, run (its own max_seconds budget), open."""
+    from sipi.tdr_document import TdrDocument
+    if request.get('action') not in ('tdr-document', 'tdr-run', 'tdr-open'):
+        raise ValueError('Unknown TDR action.')
+    return saved_input(request, 'sipi.tdr/1', TdrDocument)
+
 def engine_info():
     out = {'sipi': sipi.__version__}
     for directory in (Path(__file__).resolve().parent / 'ui', Path(__file__).resolve().parent.parent / 'ui'):
@@ -817,6 +825,8 @@ def execute(request, *, record_provider=None):
         return comparison(request)
     if action in ('eye-document', 'eye-run', 'eye-open'):
         return eye(request)
+    if action in ('tdr-document', 'tdr-run', 'tdr-open'):
+        return tdr(request)
     if action == 'receipt-open':
         return receipt_open(request)
     if action == 'catalog':
