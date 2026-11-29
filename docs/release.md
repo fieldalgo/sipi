@@ -49,7 +49,7 @@ an account or a third party.
 | Engine reference | Fixable now | `workbench/packaging/engine-ref.txt` pins sipi `bcff695`, older than main. For a release it must name the release commit, whose `dependencies.json` then selects the engine. |
 | Manifest trust | Fixable now | The manifest is trusted as served from the same origin. Pinning its SHA-256 in the page, or serving it immutable next to versioned assets, would let the page detect a changed manifest. |
 | CI build | Fixable now | No workflow stages the browser bundle; the node/Chromium browser checks in `workbench/README.md` run locally. |
-| Release status | External | The manifest says `local validation candidate` and `redistribution_review: incomplete`. Completing the redistribution review of the Pyodide runtime (MPL-2.0) and the native libraries in its packages, including GEOS (LGPL-2.1), is a maintainer/legal decision. |
+| Release status | External | The manifest says `local validation candidate` and `redistribution_review: incomplete`. Completing the redistribution review of the Pyodide runtime (MPL-2.0) and the native libraries in its packages, including GEOS (LGPL-2.1), is a maintainer/legal decision; the facts and options are in the [redistribution review packet](#redistribution-review-packet-browser-bundle). |
 | Hosting | External | Static host, TLS and DNS for `sipi.fieldalgo.com`; `application/wasm` for `.wasm`; a per-file limit of at least 16.4 MB; cache rules (versioned paths immutable, `index.html` and the manifest revalidated); a Content-Security-Policy that allows the Worker and WebAssembly compilation; whether any analytics run. |
 
 ### Windows single executable
@@ -65,6 +65,117 @@ an account or a third party.
 | Engine reference | Fixable now | Same `engine-ref.txt` as the browser bundle. |
 | Code signing | External | Authenticode certificate (organization validation or extended validation), where the key lives (hardware token or signing service), the timestamp server, and SmartScreen reputation. |
 | Distribution | External | Where the executable is downloaded from (GitHub Releases or the website), the supported Windows versions, and the redistribution review of the bundled native files (OpenBLAS, the Microsoft C runtime and others listed in `inventory.json`). |
+
+## Redistribution review packet (browser bundle)
+
+This section collects facts for the redistribution review of the browser bundle.
+It is not legal advice, draws no legal conclusion and does not mark the review
+complete: `redistribution_review` stays `incomplete` until the maintainers decide.
+The decisions needed are listed in [Questions for the maintainers](#questions-for-the-maintainers).
+
+**Measured bundle.** `workbench/packaging/browser.py` run with Pyodide 0.29.5,
+`engine-ref.txt` sipi `bcff695` and its shared commit openphysics `e7526cd`.
+The static site build (`workbench/packaging/static_site.py`, `THIRD-PARTY.json`)
+copies the path, SHA-256, size and source of these same files from
+`runtime-manifest.json`; third-party files are hash-pinned, so a static site from
+the same pins carries the same bytes. License texts were read from the files
+named in the table, not from package indexes.
+
+### Components
+
+| Component | Version | Shipped as (bytes, SHA-256 prefix) | License, from | Notice | Source |
+| --- | --- | --- | --- | --- | --- |
+| Pyodide runtime | 0.29.5 | `runtime/pyodide.js` (18,597, `7f832a35`), `pyodide.asm.js` (1,074,322, `356c42f6`), `pyodide.asm.wasm` (8,647,684, `54309a5a`), `pyodide-lock.json` (122,027, `14d2c2db`), unmodified from the npm archive | MPL-2.0, `runtime/LICENSE-PYODIDE.txt` (Pyodide tag 0.29.5, `1f256eca`) | License text kept in `runtime/` and `notices.txt` | MPL-2.0 §3.2 asks distributors of executable form to tell recipients how to obtain the Source Code Form; upstream source is the `pyodide/pyodide` tag 0.29.5 |
+| hiwire (in the runtime) | `6a1e6728` | inside `pyodide.asm.wasm` | MPL-2.0, supplemental notice | in `notices.txt` | as for Pyodide |
+| CPython | 3.13.2 | inside `pyodide.asm.wasm`; standard library `runtime/python_stdlib.zip` (2,424,003, `831fd1e5`) | PSF License 2.0 and included notices, `runtime/LICENSE-PYTHON.txt` (CPython tag v3.13.2, `78b12c3a`) | license text kept | no source obligation in the PSF license |
+| Libraries vendored by CPython/Emscripten | Expat, HACL\*, libmpdec, zlib 1.3.1, bzip2 (recorded 1.0.6, not re-verified), libffi, MiniLZ4, musl, libc++, libc++abi, compiler-rt, Emscripten 4.0.9 | inside the runtime files | MIT, BSD-2-Clause, Zlib, bzip2, MIT OR NCSA, Apache-2.0 WITH LLVM-exception; supplemental notices (`workbench/packaging/notices/manifest.json`, whose own status says "static closure audit incomplete") | in `notices.txt` | none of these licenses requires source distribution |
+| NumPy | 2.2.5 | `runtime/numpy-2.2.5-…wasm32.whl` (2,823,762, `800c98ed`) | BSD-3-Clause, `numpy-2.2.5.dist-info/LICENSE.txt` in the wheel (1,543 bytes, main license only) | wheel license files in `notices.txt`; NumPy's `LICENSES_bundled.txt` (v2.2.5: lapack-lite BSD-3-Clause, dragon4 MIT, libdivide Zlib; Meson, spin and tempita are build tools) is **not** in the wheel or in `notices.txt` | none |
+| SciPy | 1.14.1 | `runtime/scipy-1.14.1-…wasm32.whl` (16,426,457, `7a60ad5e`) | BSD-3-Clause, `scipy-1.14.1.dist-info/LICENSE.txt` (1,536 bytes, main license only) | license files present in the wheel (for example Qhull and ARPACK copying files) reach `notices.txt`; SciPy's `LICENSES_bundled.txt` (v1.14.1: SuperLU, ARPACK, Qhull, Cephes, HiGHS, Boost BSL-1.0, ryu, L-BFGS-B, Faddeeva, qd, UNU.RAN, Biasedurn and others, all permissive) is **not** in the wheel, and SuperLU, Cephes, HiGHS, Boost and ryu do not appear in `notices.txt` | none |
+| OpenBLAS with LAPACK (SciPy BLAS) | 0.3.26 | separate WebAssembly side module `scipy.libs/libopenblas.so` inside the SciPy wheel | BSD-3-Clause, supplemental notices | in `notices.txt` | none |
+| Fortran in SciPy | — | compiled into SciPy's extension modules; the wheel's native-file list has no separate Fortran runtime library | sources are among SciPy's bundled BSD-licensed code | as for SciPy | none |
+| Shapely | 2.0.7 | `runtime/shapely-2.0.7-…wasm32.whl` (832,503, `586daa72`) | BSD-3-Clause, `shapely-2.0.7.dist-info/licenses/LICENSE.txt` | in `notices.txt` | none |
+| **GEOS** | 3.12.1 (version string in both binaries) | two separate WebAssembly side modules inside the Shapely wheel: `shapely.libs/libgeos.so` (2,318,973 bytes, `7fc37b3a`) and `shapely.libs/libgeos_c.so` (199,145, `5aaa3ec2`) | **LGPL-2.1**, supplemental notice `geos-3.12.1.txt`; the Shapely wheel itself carries no GEOS license | in `notices.txt` | LGPL-2.1 has source-availability and relinking/replacement terms for combined works; see [GEOS](#geos-lgpl-21) |
+| array-api-compat | 1.16.0 | `wheels/array_api_compat-1.16.0-py3-none-any.whl` (81,744, `0464934d`), hash-pinned PyPI file | MIT, wheel license file and supplemental notice | in `notices.txt` | none |
+| galerkin, meshine | 0.0.2 (openphysics `e7526cd`) | `wheels/galerkin-0.0.2-…whl` (337,695), `wheels/meshine-0.0.2-…whl` (50,748) | Apache-2.0, LICENSE and NOTICE in the wheels | NOTICE in `notices.txt` | first party; public repository |
+| SIPI | 0.1.0 (sipi `bcff695`) | `wheels/sipi-0.1.0-…whl` (850,781) and the app files | Apache-2.0 | NOTICE in `notices.txt` | first party; public repository |
+
+### GEOS (LGPL-2.1)
+
+Facts for the review:
+
+- **Not statically linked into Shapely.** The `dylink.0` sections of the
+  Shapely wheel show that each of Shapely's three extension modules
+  (`lib`, `_geos`, `_geometry_helpers`) needs `libgeos_c.so`, and `libgeos_c.so`
+  needs `libgeos.so`. Pyodide loads them as separate dynamic libraries at run time.
+  GEOS travels inside the Shapely wheel file, which is one hash-checked download.
+- **The lock has a separate GEOS package.** `pyodide-lock.json` also lists
+  `libgeos` 3.12.1 (`libgeos-3.12.1.zip`, a shared-library package), but the Shapely
+  2.0.7 package in this lock depends only on NumPy and carries its own copies; the
+  stager does not download `libgeos-3.12.1.zip`.
+- **Replacement on the hosted site.** The Worker refuses any file whose SHA-256
+  or size differs from the manifest, and static-site pages pin the manifest hash.
+  A visitor therefore cannot swap `libgeos.so` on the hosted site. All files are
+  plain static files, so anyone can run a copy with a rebuilt GEOS by changing
+  the files and the manifest hashes and hosting it themselves.
+- **Source.** GEOS 3.12.1 is published by the GEOS project as a release archive;
+  the WebAssembly build comes from Pyodide's build recipe for Shapely/GEOS for the
+  0.29.5 distribution. The exact recipe revision, flags and any patches have not
+  been identified yet.
+
+### Where the engine uses Shapely
+
+- **galerkin and meshine** (openphysics `96aad05f`): no Shapely import and no
+  Shapely requirement.
+- **SIPI** imports Shapely in three modules: `polygons.py` and
+  `aperture_section.py` at import time, `templates.py` inside two functions. Because
+  `sipi/__init__.py` imports the first two, `import sipi` needs Shapely even for
+  calculations that never call it.
+- Shapely is called for: polygon traces and local dielectric regions
+  (`PolygonTrace`, `DielectricRegion`, domain construction, gaps and checks),
+  the normal-film (conformal) coatings, `with_surface_mask`, conductor volume
+  meshes with metal cores or polygonal sections, aperture sections, and geometry
+  JSON v3 polygons. Of the 76 registered templates, the 18 conformal ones
+  (9 single-layer, 9 layered) call Shapely when the section is built.
+- **Measured.** Every `analyze`, study, design and network request of the
+  workbench test-case scripts was run natively with a profiler on Shapely
+  (240 s per script): 113 calculations over 30 template ids were recorded. Only
+  the three unequal normal-film templates called Shapely (10 calculations);
+  microstrip, stripline, coupled, coated (planar film), coplanar, layered and
+  broadside forms did not. Scripts that ran out of time, including the symmetric
+  normal-film cases, are not in this count; building
+  `layered_conformal_coated_microstrip` was checked separately and calls Shapely.
+  In the workbench, the conformal templates are the nine **Normal-film** forms.
+
+### Options
+
+| Option | What changes | Effect on users | Rough cost and risk |
+| --- | --- | --- | --- |
+| Keep Shapely with GEOS as shipped | Nothing in code; decide what the LGPL terms require (for example publishing the GEOS source and Pyodide recipe next to the bundle, notices, documented replacement by self-hosting) | All forms available | Small engineering cost: identifying the exact recipe and archiving sources. The answer depends on the maintainers'/counsel's reading of LGPL-2.1 for a dynamically loaded, hash-pinned WebAssembly module |
+| (a1) Browser bundle without Shapely | Make the Shapely imports in `polygons.py` and `aperture_section.py` lazy; the browser stages no Shapely; forms and saved documents that need it are refused in the browser with a clear message; a test keeps the browser set free of Shapely | Browser loses the nine normal-film forms, polygon and aperture documents, surface masks and metal cores; the Python package and Windows executable keep them | A few days including tests. Calculations that do run are the same code, so results do not change |
+| (a2) Replace Shapely with first-party polygon code | Implement union, difference and intersection with holes and multipart results, validity and area, segment/polygon distance and mitred offsets | All forms available without GEOS | Several weeks plus re-validation. Different vertex order or coordinates change meshes, so recorded values, saved results and native/browser parity need rechecking without loosening tolerances; keeping Shapely natively would mean two implementations |
+| (c) Serve GEOS as separate files | Split `shapely.libs/libgeos*.so` out of the Shapely wheel (or obtain a Shapely build that uses the lock's `libgeos` package) and serve them as their own hash-checked files | All forms available | Moderate. Changes the current rule that upstream artifacts are served unmodified; a Shapely build linked to the separate `libgeos` package is not in this Pyodide lock. GEOS is already a separate dynamic module, so this changes the packaging, not the linking |
+
+Independent of the GEOS decision, `notices.txt` lacks the bundled-component
+notices of NumPy and SciPy listed above. Adding the two upstream
+`LICENSES_bundled.txt` files (pinned by hash, like the other supplemental
+notices) can be done without publishing anything.
+
+### Questions for the maintainers
+
+1. Does the company rule exclude any LGPL component in a distributed web bundle,
+   or only a statically linked one? GEOS is loaded here as a separate dynamic
+   WebAssembly module inside the Shapely wheel.
+2. Which option: keep Shapely with GEOS, (a1) a browser bundle without Shapely and
+   without the nine normal-film forms and polygon/aperture documents, (a2) a
+   first-party replacement, or (c) separately served GEOS files?
+3. If GEOS stays: publish the GEOS 3.12.1 source and the Pyodide build recipe next
+   to the bundle, or a written offer? Is replacement by self-hosting a rebuilt
+   bundle enough, given that the hosted Worker refuses changed files?
+4. For Pyodide (MPL-2.0) and hiwire: is a link to the upstream 0.29.5 source
+   enough, or should the source be mirrored next to the bundle?
+5. Add NumPy's and SciPy's `LICENSES_bundled.txt` to the supplemental notices now?
+6. Who records the review as complete, and where (the `redistribution_review`
+   field is copied unchanged into `THIRD-PARTY.json` and `build-report.json`)?
 
 ## Versions and the changelog
 
