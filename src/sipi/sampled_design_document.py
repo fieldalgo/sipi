@@ -12,7 +12,8 @@ from .impedance_material import _material_input, _models, _sample_material, _val
 from .network import _frequencies
 from .sampling import _copy, _integer, _numbers, _scalar
 from .sampled_design import seek_sampled_impedance
-from .study import ImpedanceStudyDocument, _TEMPLATES, _parameters
+from .study import ImpedanceStudyDocument, _parameters
+from ._template_registry import _factory
 
 __all__ = ['SampledImpedanceDesignDocument']
 
@@ -126,7 +127,7 @@ class SampledImpedanceDesignDocument:
         data['material_variables'] = study.get('material_variables', {})
         # Study preflight is reused. These additional checks reuse each point's
         # constructed geometry across every frequency, without field work.
-        factory = _TEMPLATES[data['template']]
+        factory = _factory(study)
         cls._validate_frequencies(data, factory(**data['parameters']), data['materials'])
         if initial is None:
             initial = [v['bounds'][0]+(v['bounds'][1]-v['bounds'][0])/2 for v in variables]
@@ -156,7 +157,7 @@ class SampledImpedanceDesignDocument:
     def solve(self):
         data = self.to_dict(); study = self._study(data).to_dict()
         def factory(a, b):
-            return _TEMPLATES[data['template']](**_parameters(study, [a, b]))
+            return _factory(study)(**_parameters(study, [a, b]))
         kwargs = dict(materials=_models(data))
         if data['material_variables']:
             kwargs = dict(material_factory=lambda a, b: _models(_sample_material(study, [a, b])))

@@ -58,6 +58,7 @@
         "sipi.impedance-study/2",
         "sipi.impedance-study/3",
         "sipi.impedance-study/4",
+        "sipi.impedance-study/5",
         "sipi.impedance-yield/1",
         "sipi.line-length-design/1",
         "sipi.line-length-design/2",
@@ -1003,6 +1004,21 @@
       },
       "then": {
         "$ref": "impedance-study/4.schema.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
+            "const": "sipi.impedance-study/5"
+          }
+        },
+        "required": [
+          "schema"
+        ]
+      },
+      "then": {
+        "$ref": "impedance-study/5.schema.json"
       }
     },
     {
