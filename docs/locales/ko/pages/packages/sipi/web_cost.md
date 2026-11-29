@@ -84,6 +84,9 @@ WebAssembly 힙은 늘기만 합니다. 가장 무거운 손실 선로는 1.4 Gi
   0.5 Ω에서는 26개 중 25개가 성공하고 `coupled_conformal_coated_grounded_coplanar`는 여전히 못 맞추며, 점 한도
   사례는 그대로 한도를 넘습니다. v1 상자(시도한 8개 중 7개 실패)와 35 µm 도체(시도한 4개 모두 실패)로는
   설명되지 않습니다. 실패한 검색도 성공한 검색과 비슷한 비용이 듭니다.
+  이 측정 뒤에 workbench 기본값을 바꿨습니다(0.5 Ω, 허용오차의 절반에서 멈추는 검색, 점 한도 다섯
+  템플릿의 더 성긴 검색 메시). 이유는 `workbench/COST.ko.md`에 있습니다. 아래 표는 이전 기본값으로 잰
+  결과입니다.
 - **`cutout_reference_microstrip`**(배치 브랜치)은 카탈로그의 일반 시작값에서 실패합니다. `cutout_width`
   0.1 mm와 `plane_width` 0.1 mm가 길이 0인 메시 변을 만들고, 손실 선로는 "ground Fourier/quadrature refinement
   did not converge"로 멈춥니다. 카탈로그는 시작값이 모든 템플릿에서 유효한 단면을 만든다고 하므로, 이
