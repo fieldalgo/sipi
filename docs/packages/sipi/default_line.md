@@ -36,7 +36,10 @@ per edge changed C0 by at most 1.5e-6 and each current Gram matrix by at most
 default-mesh time. Trapezoidal (etched) conductors converge most slowly: their
 remaining Gram error at 64 panels is estimated at about 1–2%. For a precision
 run, write `panels_per_edge: 128` explicitly. It takes about twice as long and
-reduces the Gram change about 2.5 times. Layered coplanar striplines between
+reduces the Gram change about 2.5 times. That scan used the v1 template boxes; on
+the default v2 boxes the 54 templates with an open top were measured again and the
+same controls hold (64 to 128 panels: C0 within 1.49e-6, current parts within
+4.0e-3; `ground_modes` 512 to 1024 bit-identical; median v2/v1 time 0.97). Layered coplanar striplines between
 two grounds need 37 interpolation boxes and took about 150–200 s, whatever the
 panel count.
 
