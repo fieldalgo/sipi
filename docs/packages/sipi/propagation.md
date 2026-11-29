@@ -1,5 +1,7 @@
 # Traveling-wave propagation and loss contributions
 
+[한국어](../../locales/ko/pages/packages/sipi/propagation.md)
+
 `rlgc_propagation(frequency, R=..., L=..., G=..., C=...)` accepts the same real
 reciprocal passive RLGC matrices as `rlgc_network`, at strictly positive Hz.
 It supports a single conductor or an exchange-symmetric pair. Every paired

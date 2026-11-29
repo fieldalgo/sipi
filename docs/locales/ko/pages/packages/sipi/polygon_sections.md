@@ -1,6 +1,6 @@
 # 다각형 도체·국소 유전체·표면 마스크
 
-[English](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/polygon_sections.md) | **한국어**
+[English](../../../../../packages/sipi/polygon_sections.md)
 
 [개요](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/overview.md) · [템플릿과 JSON](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/design.md) · [사다리꼴 도체](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/manufacturing_sections.md)
 

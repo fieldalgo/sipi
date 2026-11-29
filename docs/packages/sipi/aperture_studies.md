@@ -1,5 +1,7 @@
 # Local capacitance studies and bounded design
 
+[한국어](../../locales/ko/pages/packages/sipi/aperture_studies.md)
+
 `ApertureStudyDocument` and `ApertureDesignDocument` reuse the saved
 [`ApertureSectionDocument`](elliptical_aperture.md) geometry, mesh and homogeneous
 dielectric. They select a **real capacitance per length in F/m**. They do not
@@ -101,5 +103,3 @@ explicit voltage/charge energy for all pair quantities, independent statistical
 moments/covariance/distribution checks, preserved invalid samples and a real
 coarse-mesh case that fails the final refinement. Existing impedance-study JSON
 and deterministic samples are preserved byte for byte in migration checks.
-
-[한국어](../../locales/ko/pages/packages/sipi/aperture_studies.md)

@@ -1,6 +1,6 @@
 # 분리된 유전체 영역의 정전용량
 
-[English](../../../../../packages/sipi/partitioned_capacitance.md) | **한국어**
+[English](../../../../../packages/sipi/partitioned_capacitance.md)
 
 `extract_partitioned_capacitance_3d(mesh, *, eps_r=1., conductors, ground)`는
 명시적으로 분리된 유전체 영역에서 기존 `Capacitance3D` 전체 Maxwell C[F] 결과를

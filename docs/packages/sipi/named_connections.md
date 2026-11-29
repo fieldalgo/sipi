@@ -1,5 +1,7 @@
 # Named connections and ideal junctions
 
+[한국어](../../locales/ko/pages/packages/sipi/named_connections.md)
+
 `connect_networks(left, right, connections)` joins explicit pairs of port names
 from two single-ended `LineNetwork` objects. Each pair is `(left_name, right_name)`;
 each port may be connected once. There must be at least one connection and one

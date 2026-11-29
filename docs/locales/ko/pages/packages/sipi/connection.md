@@ -1,5 +1,7 @@
 # 네트워크 연결과 알려진 fixture 제거
 
+[English](../../../../../packages/sipi/connection.md)
+
 임의 포트 쌍의 명시적 연결과 이상적인 분기점은
 [이름 지정 연결](named_connections.md)을 참고하세요.
 

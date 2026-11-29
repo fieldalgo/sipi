@@ -1,6 +1,6 @@
 # 다신호 Debye 외부 커패시터 단자 파동 저장
 
-[English](../../../../../packages/sipi/startup_waves_document_v12.md) | **한국어**
+[English](../../../../../packages/sipi/startup_waves_document_v12.md)
 
 명시한 `StartupPortWavesDocument(..., version=12)`이 중첩 입력에
 `sipi.multiconductor-debye-capacitive-startup/1`을 추가합니다. 최상위 키는

@@ -1,5 +1,7 @@
 # Joint acceptance across fixed numerical resolutions
 
+[한국어](../../locales/ko/pages/packages/sipi/panel_resolution_yield.md)
+
 [Saved comparison requests](panel_resolution_yield_document.md) preserve the full evaluation plan.
 
 `assess_panel_pair_resolution_yield` compares 2–8 already calculated
@@ -78,5 +80,4 @@ identity checks and actual coated fields at a specification boundary. The
 small live regression independently regenerates two samples at four resolutions.
 This direct API does not add a saved request or automatically choose a mesh.
 
-[Coated tolerances](layered_panel_study.md) · [Joint iid acceptance](panel_pair_yield.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/panel_resolution_yield.md)
+[Coated tolerances](layered_panel_study.md) · [Joint iid acceptance](panel_pair_yield.md)

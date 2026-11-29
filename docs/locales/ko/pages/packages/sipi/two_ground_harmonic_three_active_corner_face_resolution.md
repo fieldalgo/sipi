@@ -1,5 +1,7 @@
 # 세 능동 도체 조화 전류의 유한 해상도 비교
 
+[English](../../../../../packages/sipi/two_ground_harmonic_three_active_corner_face_resolution.md)
+
 `sipi.two_ground_harmonic_three_active_corner_face_resolution`의
 `assess_two_ground_harmonic_three_active_corner_face_line_resolution`에
 [세 도체 선로 입력](two_ground_harmonic_three_active_corner_face_panel_line.md)을
@@ -37,7 +39,5 @@ Python 기능이며, 평가용 저장 스키마를 추가하거나 기존 입력
 여섯 계산량 모두 상대 1%, 절대 0 기준을 적용합니다. 원소별 차이의 독립 재계산,
 실패 보존, 장 계산 전 입력 거부도 확인합니다. 고정 접지 도체, 다른 형상,
 실측 정확도, 브라우저 실행, 다른 운영체제의 검증을 뜻하지 않습니다.
-
-[English](../../../../../packages/sipi/two_ground_harmonic_three_active_corner_face_resolution.md)
 
 [저장 비교](two_ground_harmonic_three_active_corner_face_resolution_document.md)는 요청·기록·프로젝트에서 명시적 입력과 전체 또는 일부 유한 비교 근거를 보존합니다.

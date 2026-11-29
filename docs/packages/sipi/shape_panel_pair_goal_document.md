@@ -1,5 +1,7 @@
 # Saved shape-current pair goals
 
+[한국어](../../locales/ko/pages/packages/sipi/shape_panel_pair_goal_document.md)
+
 `ShapePanelForwardPairDesignDocument` saves an explicitly selected
 [shape-current pair goal](shape_panel_pair_goal.md) as
 `sipi.shape-panel-forward-pair-design/1`. The three required keys are `schema`,
@@ -65,5 +67,3 @@ prepared = SavedExecutionRequest(text, max_evaluations=64)
 assert prepared.to_dict()['input'] == saved.to_dict()
 # receipt = prepared.run()  # Starts actual fields and bounded optimization.
 ```
-
-[한국어](../../locales/ko/pages/packages/sipi/shape_panel_pair_goal_document.md)

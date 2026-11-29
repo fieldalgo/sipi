@@ -1,5 +1,7 @@
 # 외부 직렬 RL 분기를 포함한 결합 시작 응답
 
+[English](../../../../../packages/sipi/coupled_reactive_startup.md)
+
 `coupled_reactive_ladder_response`는 부하 커패시턴스·도체별 저항 종단과 병렬인
 명시적 두 전류 **직렬 RL 분기**를 추가하고 `ReactiveRLGCLadderResponse`를 반환합니다.
 [용량성 API](coupled_capacitive_startup.md)와 저장 v3의 계약은 그대로이며 이 별도 API에는
@@ -84,8 +86,7 @@ DC·무손실 pulse 뒤 에너지 교환·혼합 단락/개방·상호 분기 �
 이 근거는 명시한 유한 수동 회로 범위입니다. 임의 주파수 분산·비선형 부하·추가 도체·
 Maxwell 시간 해석·일반 TDR/eye/BER·실측 정확도·브라우저/Windows 동등성은 확인하지 않습니다.
 
-[용량성 부하](coupled_capacitive_startup.md) · [혼합 경계](coupled_boundary_startup.md) ·
-[English](../../../../../packages/sipi/coupled_reactive_startup.md)
+[용량성 부하](coupled_capacitive_startup.md) · [혼합 경계](coupled_boundary_startup.md)
 
 [리액티브 저장 v4](coupled_reactive_startup_document.md)
 

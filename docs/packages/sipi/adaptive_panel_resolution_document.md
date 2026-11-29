@@ -1,5 +1,7 @@
 # Saved bounded panel refinement
 
+[한국어](../../locales/ko/pages/packages/sipi/adaptive_panel_resolution_document.md)
+
 `AdaptivePanelResolutionDocument` stores the explicit
 `sipi.adaptive-panel-resolution/1` contract. Its six keys are `schema`, `line`,
 `refinements`, `tolerances`, `refinement_factor` and `max_solves`. Each of two to

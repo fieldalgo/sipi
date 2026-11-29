@@ -1,5 +1,7 @@
 # Mixed boundaries for two-signal startup
 
+[한국어](../../locales/ko/pages/packages/sipi/coupled_boundary_startup.md)
+
 [Explicit capacitive loads](coupled_capacitive_startup.md) use a separate API with internal/external energy accounting.
 
 [Explicit saved v2](coupled_boundary_startup_document.md) connects mixed ends to strict JSON and common execution.
@@ -106,5 +108,4 @@ loads, arbitrary material dispersion, additional conductors, general TDR/eye/BER
 measured-board accuracy or automatic convergence. No new dependency is introduced.
 Saved-input integration and browser/Windows support require separate validation.
 
-[Positive resistive circuit](coupled_startup.md) · [Scalar mixed ends](rlgc_startup.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/coupled_boundary_startup.md)
+[Positive resistive circuit](coupled_startup.md) · [Scalar mixed ends](rlgc_startup.md)

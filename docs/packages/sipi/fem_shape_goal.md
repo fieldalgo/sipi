@@ -1,5 +1,7 @@
 # Bounded goals with checked FEM currents
 
+[한국어](../../locales/ko/pages/packages/sipi/fem_shape_goal.md)
+
 `seek_fem_shape_line_quantity` accepts a callable that returns an explicit
 `FEMShapeTransmissionLineDocument`. It searches one positive bounded parameter
 for Re Zc (`impedance_real`), Re gamma (`attenuation`), Re Zdd at Ic=0
@@ -72,5 +74,3 @@ additional physical inverse-recovery experiments. The current implementation doe
 not certify outer-domain sufficiency, continuous-band behavior or empirical
 accuracy. Existing criteria and saved documents remain unchanged. Full platform
 regression and a saved factory wrapper are separate work.
-
-[한국어](../../locales/ko/pages/packages/sipi/fem_shape_goal.md)

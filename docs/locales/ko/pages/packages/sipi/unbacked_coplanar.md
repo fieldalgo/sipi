@@ -1,5 +1,7 @@
 # 후면 접지면이 없는 coplanar 단면
 
+[English](../../../../../packages/sipi/unbacked_coplanar.md)
+
 `unbacked_coplanar`와 `coupled_unbacked_coplanar`는 두 유한 coplanar 접지 사이에
 표면 신호선 하나 또는 두 개를 둡니다. 유한 두께 기판 위아래에 공기가 있으며
 외곽은 모두 open(절연)입니다. 접지 trace 둘만 전기적 기준을 정의합니다.

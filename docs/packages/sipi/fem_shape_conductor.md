@@ -1,5 +1,7 @@
 # Explicit FEM geometry-energy currents
 
+[한국어](../../locales/ko/pages/packages/sipi/fem_shape_conductor.md)
+
 `fem_shape_current_factors(mesh, signals, ground)` calculates whole-boundary
 current energies from the geometric derivative of a vacuum P1 field. It uses
 external galerkin assembly, Dirichlet and capacitance APIs. It is an explicit
@@ -73,8 +75,6 @@ closed-pair refinement and three/four signal ordering. scikit-fem is a BSD-3-Cla
 test dependency, not a runtime dependency. Reference agreement is distinct from
 mesh/outer convergence. Validation on another operating system or in a browser
 Worker/portable executable must be performed separately for the exact artifact.
-
-[한국어](../../locales/ko/pages/packages/sipi/fem_shape_conductor.md)
 
 The two larger independent P2 checks use [preserved reference observations](fem_shape_references.md); product currents and finite differences still run, with unchanged comparison criteria.
 

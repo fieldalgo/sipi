@@ -1,6 +1,6 @@
 # Saved finite ground-grid thickness inputs
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/thick_grid_strip_document.md)
+[한국어](../../locales/ko/pages/packages/sipi/thick_grid_strip_document.md)
 
 `ThickGridStripCapacitanceDocument` stores all sixteen inputs of the
 [finite-thickness ground-grid cell](thick_grid_strip.md) in

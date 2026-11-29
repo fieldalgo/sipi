@@ -1,5 +1,7 @@
 # 직선면별 형상전류 에너지
 
+[English](../../../../../packages/sipi/panel_shape_faces.md)
+
 `panel_shape_face_current_factors`는 각 직선 도체 면에서 Ki*Kj 적분을
 명시적으로 계산합니다. 바닥 접지·위/옆 열린 경계에 접지 패턴을 포함한
 1~4개의 유한 직사각형 또는 사다리꼴 `Trace`를 지원합니다. 임의

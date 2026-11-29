@@ -1,5 +1,7 @@
 # 평탄 코팅 coplanar 단면
 
+[English](../../../../../packages/sipi/coated_coplanar.md)
+
 `coated_grounded_coplanar`와 `coupled_coated_grounded_coplanar`는 두 유한 접지
 도체 사이에 표면 신호선 하나 또는 두 개를 둡니다. 모든 도체를 같은 평탄한
 전폭 유전체층으로 덮습니다. 지정한 단면이며 conformal mask·meniscus·제조

@@ -1,5 +1,7 @@
 # 정전용량 형상미분 전류를 쓰는 저장 선로
 
+[English](../../../../../packages/sipi/shape_panel_line.md)
+
 `ShapePanelTransmissionLineDocument`는 명시 형상미분 전류를
 `sipi.shape-panel-transmission-line/1`로 저장합니다. 키는 `schema`, `line`,
 `step_fraction` 세 개입니다. 중첩 `line`은 `panel-transmission-line/1` 또는 `/2`로,

@@ -1,5 +1,7 @@
 # Distinct forward modes and sampled-frequency tracking
 
+[한국어](../../locales/ko/pages/packages/sipi/modes.md)
+
 `rlgc_modes` uses the existing [full-matrix characteristic solution](characteristic.md)
 to find distinct forward modes of reciprocal passive RLGC. It normalizes each
 mode to **one watt of forward time-averaged power**, separates its conductor and
@@ -99,5 +101,3 @@ power-dual coordinate changes and exact lossless contributions. Actual asymmetri
 tensor-dielectric shared-mesh and finite-metal results verify that diagnostics do
 not start another field solve. These are algebra and adapter checks, not new
 physical geometry or measured-device validation. No runtime dependency is added.
-
-[한국어](../../locales/ko/pages/packages/sipi/modes.md)

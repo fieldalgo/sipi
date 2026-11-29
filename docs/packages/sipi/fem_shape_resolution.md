@@ -1,5 +1,7 @@
 # Finite resolution observations for checked FEM lines
 
+[한국어](../../locales/ko/pages/packages/sipi/fem_shape_resolution.md)
+
 `assess_fem_shape_line_resolution` connects a checked FEM line to explicit
 mesh and open-domain comparisons. It does not automatically change the current
 method or certify absolute accuracy. Existing line resolution APIs retain their
@@ -72,8 +74,6 @@ relations, and replay those results to check exact disagreement and staged failu
 handling. These finite samples do not prove asymptotic convergence, weak-mode
 accuracy, arbitrary geometry/frequency coverage, empirical validity or another
 platform's results. No general nested-mesh capability is added.
-
-[한국어](../../locales/ko/pages/packages/sipi/fem_shape_resolution.md)
 
 The registered coarse-to-finer input is **not accepted**: the largest mutual
 R change is about 6.57% and internal-L change about 2.93%, both above the

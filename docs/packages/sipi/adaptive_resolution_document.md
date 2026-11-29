@@ -1,5 +1,7 @@
 # Saved bounded refinement
 
+[한국어](../../locales/ko/pages/packages/sipi/adaptive_resolution_document.md)
+
 Explicit `sipi.line-resolution/2` stores the existing
 [bounded refinement](adaptive_line_resolution.md) request. It has the version-1
 keys plus required `max_levels`. Version 1 keeps its original fixed comparison
@@ -65,5 +67,3 @@ Two consecutive finite mesh comparisons and the explicit outer checks do not
 prove absolute error or measured accuracy. No tolerance, geometry, material
 or extraction method is changed to obtain acceptance. Panel-line assessment
 remains a [separate explicit API](panel_resolution.md).
-
-[한국어](../../locales/ko/pages/packages/sipi/adaptive_resolution_document.md)

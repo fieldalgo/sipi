@@ -1,6 +1,6 @@
 # Polygon conductors, local dielectrics and surface masks
 
-**English** | [한국어](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/polygon_sections.md)
+[한국어](../../locales/ko/pages/packages/sipi/polygon_sections.md)
 
 [Overview](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/overview.md) · [Templates and JSON](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/design.md) · [Tapered traces](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/manufacturing_sections.md)
 

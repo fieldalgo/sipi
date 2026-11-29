@@ -1,5 +1,7 @@
 # 준정적 주파수 해석 입력 저장
 
+[English](../../../../../packages/sipi/quasistatic_line_document.md)
+
 `QuasistaticLineDocument`는 명시 기하 또는 편집 가능한 단면과 주파수 계산
 조건을 함께 저장합니다. 기존 준정적 전계·네트워크 엔진을 사용합니다.
 로드는 메시나 해석을 실행하지 않고, `analyze()`는 단면을 한 번 추출해

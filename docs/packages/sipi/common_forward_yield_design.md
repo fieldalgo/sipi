@@ -1,6 +1,6 @@
 # Fixed common-current candidates with simultaneous bounds
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/common_forward_yield_design.md)
+[한국어](../../locales/ko/pages/packages/sipi/common_forward_yield_design.md)
 
 Explicit `sipi.yield-design/3` admits fixed `line-quantity-study/3` candidates,
 including common-current forward Re(Zcc). Every candidate must use the same

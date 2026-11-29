@@ -1,5 +1,7 @@
 # Transverse anisotropic electrostatics
 
+[한국어](../../locales/ko/pages/packages/sipi/tensor_electrostatics.md)
+
 `capacitance_matrix(mesh, eps_r, signals, ground)` accepts relative permittivity as
 a scalar, one scalar per triangle `(T,)`, a constant transverse matrix `(2,2)`, or
 one matrix per triangle `(T,2,2)`. Tensor axes are the mesh's **global x/y axes**.
@@ -81,5 +83,4 @@ shapes, symmetry, positivity, passivity and incompatible loss representations.
 These checks establish the documented numerical problems, not measured laminate,
 frequency-dependent tensor dispersion, 3D transition or new-platform accuracy.
 
-[Overview](overview.md) · [Dielectric dispersion](dielectrics.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/tensor_electrostatics.md)
+[Overview](overview.md) · [Dielectric dispersion](dielectrics.md)

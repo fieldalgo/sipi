@@ -1,6 +1,6 @@
 # DC·AC 도체 내부 전류 확산
 
-[English](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/conductor_diffusion.md) | **한국어**
+[English](../../../../../packages/sipi/conductor_diffusion.md)
 
 [단면](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/overview.md) · [균일 선로 네트워크](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/network.md)
 

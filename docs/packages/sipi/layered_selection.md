@@ -1,5 +1,7 @@
 # Fixed coated candidates and yield-based selection
 
+[한국어](../../locales/ko/pages/packages/sipi/layered_selection.md)
+
 Explicit `sipi.yield-design/4` accepts the fixed-coating study/4 contract.
 Declare all candidates, their costs in a common unit and their distributions
 before solving. The existing simultaneous confidence method and selection rule
@@ -57,5 +59,3 @@ paired forward differential/common candidates, compares direct assessments and
 independent finite-binomial interval bounds, and checks unchanged prior candidate
 ordering/units. [Coating model limits](layered_metal.md) and separate mesh/outer
 validation still apply.
-
-[한국어](../../locales/ko/pages/packages/sipi/layered_selection.md)

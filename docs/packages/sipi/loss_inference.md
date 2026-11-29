@@ -1,5 +1,7 @@
 # Effective shunt-loss inference
 
+[한국어](../../locales/ko/pages/packages/sipi/loss_inference.md)
+
 `infer_shunt_loss` estimates nonnegative scalar shunt conductance G [S/m]
 from **traveling-wave amplitude attenuation** alpha [Np/m] and known R [ohm/m],
 L [H/m] and C [F/m]. It solves the full lossy relation
@@ -46,8 +48,6 @@ Validation includes the independent R=0 analytic inverse, attenuation from the
 eigenvalue magnitudes of a 2x2 telegrapher matrix exponential, low/high-loss RLGC
 replay, exact power balance and below-baseline data preservation. These tests
 establish the inversion contract, not measured laminate accuracy.
-
-[한국어](../../locales/ko/pages/packages/sipi/loss_inference.md)
 
 ## Saved requests
 

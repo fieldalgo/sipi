@@ -1,5 +1,7 @@
 # Microstrip over a cut-out inner plane
 
+[한국어](../../locales/ko/pages/packages/sipi/cutout_reference_microstrip.md)
+
 On thin outer dielectrics a wide RF trace, or a pad that must match a trace,
 is often referenced to a deeper plane: the first inner plane (L2) is cut out
 under the trace and the next plane (L3) becomes the reference.
@@ -66,5 +68,3 @@ The template is in the template catalog: `TemplateSectionDocument` (/1 and
 
 These checks do not establish the effect of a finite cutout length,
 stitching vias, or anything three-dimensional such as a pad transition.
-
-[한국어](../../locales/ko/pages/packages/sipi/cutout_reference_microstrip.md)

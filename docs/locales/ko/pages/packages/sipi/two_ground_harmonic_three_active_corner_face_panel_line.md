@@ -1,5 +1,7 @@
 # 세 활성 도체의 코너 조화기저 면 전류 저장 선로
 
+[English](../../../../../packages/sipi/two_ground_harmonic_three_active_corner_face_panel_line.md)
+
 `sipi.two_ground_harmonic_three_active_corner_face_panel_line`의
 `TwoGroundHarmonicThreeActiveCornerFacePanelTransmissionLineDocument`는 별도
 `sipi.two-ground-harmonic-three-active-corner-face-panel-transmission-line/1`
@@ -40,8 +42,6 @@ current_record의 kind는 two-ground-harmonic-corner-faces-three-active,
 검증한다. 전류장 수렴·독립 기준은 정확한 공유 엔진과 어댑터 근거를 따로 참조한다.
 고정 접지 가드·임의 형상·유전체 경계 코너 법칙·실측 쿠폰·브라우저·다른 플랫폼의
 수락을 뜻하지 않는다.
-
-[English](../../../../../packages/sipi/two_ground_harmonic_three_active_corner_face_panel_line.md)
 
 ## 유한 해상도 비교
 

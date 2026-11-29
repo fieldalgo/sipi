@@ -1,6 +1,6 @@
 # Multiconductor mixed-boundary port waves
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/multiconductor_boundary_startup_waves.md)
+[한국어](../../locales/ko/pages/packages/sipi/multiconductor_boundary_startup_waves.md)
 
 `startup_port_waves` explicitly accepts `MixedBoundaryMulticonductorRLGCLadderResponse`
 with six/eight positive real references. It converts the sampled terminal V/I

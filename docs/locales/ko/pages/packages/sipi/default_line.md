@@ -1,5 +1,7 @@
 # 기본 panel 전류의 저장 선로
 
+[English](../../../../../packages/sipi/default_line.md)
+
 `sipi.transmission-line/8`(`sipi.default_line`의 `DefaultPanelTransmissionLineDocument`)은
 [transmission-line/7](line_model.md)의 필드에 도체 전류 방법을 더한 문서입니다.
 `surface`와 `surface-boundaries` 도체는 기본으로 panel 방법을 씁니다. 정규화할 때

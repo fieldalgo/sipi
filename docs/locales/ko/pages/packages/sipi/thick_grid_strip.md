@@ -1,6 +1,6 @@
 # 유한 두께 접지 격자 위의 얇은 트레이스
 
-[English](../../../../../packages/sipi/thick_grid_strip.md) | **한국어**
+[English](../../../../../packages/sipi/thick_grid_strip.md)
 
 `thick_grid_strip_cell`은 유한 영역 사면체 기하를 준비하고,
 `extract_thick_grid_strip_capacitance`는 **전체 정전용량 C[F]**를 계산합니다.

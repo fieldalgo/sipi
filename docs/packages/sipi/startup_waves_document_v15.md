@@ -1,6 +1,6 @@
 # Saved multiconductor Debye typed-source port waves
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/startup_waves_document_v15.md)
+[한국어](../../locales/ko/pages/packages/sipi/startup_waves_document_v15.md)
 
 Explicit `StartupPortWavesDocument(..., version=15)` adds the
 [16-key typed-source input](multiconductor_debye_mixed_startup_document.md)

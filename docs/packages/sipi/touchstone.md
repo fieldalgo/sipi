@@ -1,6 +1,6 @@
 # Touchstone input and explicit network comparison
 
-**English** | [한국어](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/touchstone.md)
+[한국어](../../locales/ko/pages/packages/sipi/touchstone.md)
 
 [Uniform-line networks](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/network.md) · [Frequency-line inputs](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/line_model.md)
 

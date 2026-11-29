@@ -1,6 +1,6 @@
 # 다신호 PSD Debye 입력 저장
 
-[English](../../../../../packages/sipi/psd_multiconductor_debye_startup_document.md) | **한국어**
+[English](../../../../../packages/sipi/psd_multiconductor_debye_startup_document.md)
 
 `PSDMulticonductorDebyeRLGCLadderDocument`는
 [3·4신호 PSD Debye 회로](psd_multiconductor_debye_startup.md)의 명시 입력을

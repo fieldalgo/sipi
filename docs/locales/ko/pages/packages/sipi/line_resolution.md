@@ -1,5 +1,7 @@
 # 명시적 메시·외곽 평가
 
+[English](../../../../../packages/sipi/line_resolution.md)
+
 [저장 요청](line_resolution_document.md)은 공통 실행에서 SI 허용차와 부분 실패를 보존합니다.
 
 [유계 자동 세분](adaptive_line_resolution.md)은 메시 비교가 연속 두 번 통과해야 명시 외곽을 검사합니다.
@@ -60,5 +62,3 @@ accepted_for_capacitance = report.accepted
 유한 변화는 점근 수렴, 재메시 잡음 제거, 미표본 주파수의 정확도를 보증하거나
 독립 전계·실측 대조를 대체하지 않습니다. 이번 Python API는 새 저장 요청
 스키마를 추가하거나 기존 실행 기본값을 바꾸지 않습니다.
-
-[English](../../../../../packages/sipi/line_resolution.md)

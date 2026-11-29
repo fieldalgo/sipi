@@ -1,6 +1,6 @@
 # Normal-thickness coatings above two substrate layers
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/layered_conformal_microstrip.md)
+[한국어](../../locales/ko/pages/packages/sipi/layered_conformal_microstrip.md)
 
 `layered_conformal_coated_microstrip`, `coupled_layered_conformal_coated_microstrip`
 and `asymmetric_coupled_layered_conformal_coated_microstrip` split the substrate

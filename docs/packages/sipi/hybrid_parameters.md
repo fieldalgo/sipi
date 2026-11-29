@@ -1,6 +1,6 @@
 # Physical two-port hybrid parameters
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/hybrid_parameters.md)
+[한국어](../../locales/ko/pages/packages/sipi/hybrid_parameters.md)
 
 `hybrid_network(frequency, hybrid, *, z_ref, names=None)` converts physical H
 samples. `inverse_hybrid_network(frequency, inverse_hybrid, *, z_ref, names=None)`

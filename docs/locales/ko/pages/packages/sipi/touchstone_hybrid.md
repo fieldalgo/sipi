@@ -1,6 +1,6 @@
 # Touchstone2 물리 하이브리드 입력
 
-[English](../../../../../packages/sipi/touchstone_hybrid.md) | **한국어**
+[English](../../../../../packages/sipi/touchstone_hybrid.md)
 
 `sipi.touchstone.loads_touchstone_hybrid(text, *, z_ref, ports=None, port_names=None)`는
 엄격한 단일 종단 Touchstone2.0 부분집합에서 명시된 물리 H/G를 읽습니다.

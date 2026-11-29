@@ -1,5 +1,8 @@
 # Changelog
 
+- Docs: every English/Korean document pair starts with a relative link to its counterpart on the line after the title (absolute GitHub language links and old `**English** | [한국어]` switchers replaced; switchers further down moved up; body text unchanged). `tools/doc_language_links.py --fix` rewrites them idempotently, and `--check` and `tools/tests/test_doc_language_links.py` check them and the list of deliberately unpaired documents.
+  문서: 모든 영·한 문서 쌍이 제목 다음 줄에 상대 경로로 서로를 가리킵니다(GitHub 절대 언어 링크와 옛 `**English** | [한국어]` 전환 줄 대체, 아래쪽 전환 줄은 위로 옮김, 본문 불변). `tools/doc_language_links.py --fix`가 멱등으로 다시 쓰고, `--check`와 `tools/tests/test_doc_language_links.py`가 링크와 일부러 짝이 없는 문서 목록을 검사합니다.
+
 - New template `one_sided_grounded_coplanar`: a surface trace with a single coplanar ground on its right over a ground plane (board edge, one-sided ground pour). It is `grounded_coplanar` without the left ground and keeps that template's default box under both rules. Added to the template catalog (template-section /1 and /2, `z0` studies, design goals) without changing existing templates or recorded values. Checks: one ground adds 0.503/0.501 of the two-ground capacitance increment over the microstrip (gate 0.45–0.55), a 5 mm gap gives the microstrip Z0 to 0.030 %, and the mirrored section agrees to 1.2e-5. Docs in English and Korean.
   새 템플릿 `one_sided_grounded_coplanar`: 접지면 위 표면 선로의 오른쪽에만 coplanar 접지가 하나 있는 단면(보드 가장자리, 한쪽 ground pour). 왼쪽 접지를 뺀 `grounded_coplanar`이며 두 규칙에서 그 기본 상자를 그대로 씁니다. 템플릿 목록(template-section /1·/2, `z0` 연구, 설계 목표)에 추가했으며 기존 템플릿·기록값은 그대로입니다. 확인: 접지 하나가 마이크로스트립 대비 접지 둘의 커패시턴스 증가분의 0.503/0.501을 더함(기준 0.45–0.55), gap 5 mm에서 마이크로스트립 Z0와 0.030 %, 좌우 반사 단면과 1.2e-5 이내. 문서는 영·한.
 

@@ -1,8 +1,10 @@
 # Sampling lossy differential forward impedance
 
+[한국어](../../locales/ko/pages/packages/sipi/differential_line_study.md)
+
 [Lossy-line iid yield](line_yield.md) adds confidence bounds while retaining unresolved random samples.
 
-[한국어](../../locales/ko/pages/packages/sipi/differential_line_study.md) · [Scalar study](line_study.md) · [Forward launch](differential_line_goal.md) · [Source samples](study.md)
+[Scalar study](line_study.md) · [Forward launch](differential_line_goal.md) · [Source samples](study.md)
 
 Explicit `sipi.line-quantity-study/2` adds the quantity
 `differential_forward_impedance_real` to the existing scalar study contract.

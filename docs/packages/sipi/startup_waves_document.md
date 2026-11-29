@@ -1,5 +1,7 @@
 # Saved startup inputs with port-wave references
 
+[한국어](../../locales/ko/pages/packages/sipi/startup_waves_document.md)
+
 `StartupPortWavesDocument` stores **sipi.startup-port-waves/1** by default, combining a
 complete supported startup document with explicit real port references for
 [wave diagnostics](startup_waves.md). Its constructor takes a supported document
@@ -67,8 +69,7 @@ wave API. This is a saved diagnostic contract, not an added physical solver,
 modal extraction, general TDR inversion or browser/Windows integration.
 
 [Port waves](startup_waves.md) · [Lossless storage](startup_document.md) ·
-[Reactive storage](coupled_reactive_startup_document.md) · [Common execution](execution.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/startup_waves_document.md)
+[Reactive storage](coupled_reactive_startup_document.md) · [Common execution](execution.md)
 
 ## Explicit version2 for current sources
 

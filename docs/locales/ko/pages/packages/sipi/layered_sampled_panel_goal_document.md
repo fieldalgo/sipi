@@ -1,5 +1,7 @@
 # 코팅 선로의 유한 주파수 목표 저장
 
+[English](../../../../../packages/sipi/layered_sampled_panel_goal_document.md)
+
 명시적 `sipi.sampled-panel-forward-pair-design/2` 입력은 유한 주파수 벡터에서
 line/7의 고정 금속 법칙과 panel-line/2 전류 방법을 보존합니다. 생성자에
 `schema='sipi.sampled-panel-forward-pair-design/2'`를 지정합니다.
@@ -76,5 +78,4 @@ study 기준 주파수의 일치, 엄격한 키·유한값, 명목·초기값/�
 특성 행렬·비영 길이 네트워크를 확인합니다. 유한 외곽과 작은 상호 항의 한계는
 직접 API와 같으며 저장 계약이 연속 대역이나 실측 정확도를 추가 보증하지 않습니다.
 
-[단일 주파수 목표 저장](layered_panel_goal_document.md) ·
-[English](../../../../../packages/sipi/layered_sampled_panel_goal_document.md)
+[단일 주파수 목표 저장](layered_panel_goal_document.md)

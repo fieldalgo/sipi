@@ -1,5 +1,7 @@
 # 형상전류 패널·체적 메시의 유계 반복 세분
 
+[English](../../../../../packages/sipi/adaptive_shape_panel_resolution.md)
+
 `refine_shape_panel_line_resolution`은 `ShapePanelTransmissionLineDocument`와
 명시적 `ShapePanelResolutionRefinement(panel_options, outer_documents)`
 2~4단계를 받습니다. 각 단계는 더 세분된 패널 설정과 해당 체적 해상도의

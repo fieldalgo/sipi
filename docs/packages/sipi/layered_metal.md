@@ -1,5 +1,7 @@
 # Planar layered-metal surface impedance
 
+[한국어](../../locales/ko/pages/packages/sipi/layered_metal.md)
+
 `layered_surface_impedance` computes E/H at the finished outer surface of
 perfectly contacted, planar metal layers over a semi-infinite base metal.
 This local magnetoquasistatic (MQS) diffusion model resolves thin coatings without
@@ -47,8 +49,6 @@ checks at 8/12/16 skin depths verify the half-space limit. Layer-order,
 homogeneous partition, zero/thick-layer and diffusion-scale invariants are
 separate checks. No 2D mesh or exterior boundary is used here; these remain
 separate requirements for a subsequent cross-section adapter.
-
-[한국어](../../locales/ko/pages/packages/sipi/layered_metal.md)
 
 ## Explicit cross-section surface material
 

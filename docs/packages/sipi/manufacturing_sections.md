@@ -1,5 +1,7 @@
 # Tapered conductors and planar coating
 
+[한국어](../../locales/ko/pages/packages/sipi/manufacturing_sections.md)
+
 [Two-substrate unbacked coplanar sections](layered_unbacked_coplanar.md) keep finite grounds and independent upper/lower air without a backing plane.
 
 [Two-substrate grounded coplanar sections](layered_grounded_coplanar.md) retain finite side grounds beside single, equal and unequal signals.
@@ -25,8 +27,6 @@
 [Planar-coated coplanar sections](coated_coplanar.md) support JSON, studies and goals.
 
 [Planar-coated paired traces](coated_pair.md) also support saved studies and width goals.
-
-**English** | [한국어](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/manufacturing_sections.md)
 
 [Overview](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/overview.md) · [Templates and JSON](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/design.md)
 

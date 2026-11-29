@@ -1,6 +1,6 @@
 # 3·4신호 Debye 시작 응답
 
-[English](../../../../../packages/sipi/multiconductor_debye_startup.md) | **한국어**
+[English](../../../../../packages/sipi/multiconductor_debye_startup.md)
 
 `multiconductor_debye_rlgc_ladder_response`는 3·4신호, 양의 저항 종단,1·2개 Debye
 강도를 명시한 초기0 유한 회로를 전파합니다. [상수 다신호 회로](multiconductor_startup.md)에

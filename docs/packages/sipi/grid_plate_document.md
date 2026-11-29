@@ -1,5 +1,7 @@
 # Saved bounded grid/plate capacitance inputs
 
+[한국어](../../locales/ko/pages/packages/sipi/grid_plate_document.md)
+
 `GridPlateCapacitanceDocument` stores the explicit
 [bounded thin-grid/broad-plate cell](grid_plate.md) as
 `sipi.grid-plate-capacitance/1`. Total capacitance is in farads. This does not

@@ -1,6 +1,6 @@
 # 다신호 PSD Debye 단자 파동 저장
 
-[English](../../../../../packages/sipi/startup_waves_document_v11.md) | **한국어**
+[English](../../../../../packages/sipi/startup_waves_document_v11.md)
 
 명시한 `StartupPortWavesDocument(..., version=11)`이 중첩 입력에
 `sipi.psd-multiconductor-debye-rlgc-startup/1`을 추가합니다. 최상위 키는

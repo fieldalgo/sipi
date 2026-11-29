@@ -1,5 +1,7 @@
 # 코팅 패널 쌍 선로 공차와 동시 수락
 
+[English](../../../../../packages/sipi/layered_panel_study.md)
+
 [해상도 비교](panel_resolution_yield.md)는 표본 라벨이 서로 다르면 미확정으로 보존합니다.
 
 명시적인 `sipi.panel-forward-pair-study/2`는 기존 쌍 선로 표본 계산을
@@ -83,7 +85,6 @@ study API는 모든 행을 자동 세분하거나 외곽 오차를 보증하지 
 정확도 한계도 유지합니다. 통계 구간은 제시한 표본 모델에 대한 것이며 실측
 생산 수율을 뜻하지 않습니다.
 
-[쌍 표본 계산](panel_pair_study.md) · [동시 수락](panel_pair_yield.md) ·
-[English](../../../../../packages/sipi/layered_panel_study.md)
+[쌍 표본 계산](panel_pair_study.md) · [동시 수락](panel_pair_yield.md)
 
 [유한 주파수 평가](layered_sampled_panel_study.md)는 한 제조 표본을 모든 지정 주파수에서 공유합니다.

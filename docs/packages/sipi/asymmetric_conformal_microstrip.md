@@ -1,8 +1,9 @@
 # Unequal pair with a normal-thickness coating
 
+[한국어](../../locales/ko/pages/packages/sipi/asymmetric_conformal_microstrip.md)
+
 [Finite coplanar grounds](asymmetric_conformal_coplanar.md) add explicit lateral grounds under the same normal-thickness film.
 
-[한국어](../../locales/ko/pages/packages/sipi/asymmetric_conformal_microstrip.md) ·
 [Planar coating](asymmetric_coated_microstrip.md) · [Equal conformal pair](conformal_coating.md)
 
 `asymmetric_coupled_conformal_coated_microstrip` puts two unequal signals on

@@ -1,6 +1,6 @@
 # Multiconductor Debye current-source port waves
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/multiconductor_debye_norton_startup_waves.md)
+[한국어](../../locales/ko/pages/packages/sipi/multiconductor_debye_norton_startup_waves.md)
 
 `startup_port_waves` explicitly admits
 `NortonMulticonductorDebyeReactiveLadderResponse` with six/eight positive real

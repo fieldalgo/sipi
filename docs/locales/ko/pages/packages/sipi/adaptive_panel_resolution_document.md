@@ -1,5 +1,7 @@
 # 제한된 패널 세분 계획 저장
 
+[English](../../../../../packages/sipi/adaptive_panel_resolution_document.md)
+
 `AdaptivePanelResolutionDocument`는 명시적인
 `sipi.adaptive-panel-resolution/1` 계약을 저장합니다. 최상위 여섯 키는 schema,
 line, refinements, tolerances, refinement_factor, max_solves입니다.

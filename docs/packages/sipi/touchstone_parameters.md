@@ -1,6 +1,6 @@
 # Touchstone 2.0 physical Y/Z input
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/touchstone_parameters.md)
+[한국어](../../locales/ko/pages/packages/sipi/touchstone_parameters.md)
 
 `loads_touchstone_parameters(text, *, z_ref, ports=None, port_names=None)` in
 `sipi.touchstone` reads a strict single-ended **version 2.0 Y or Z** subset into

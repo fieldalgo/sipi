@@ -1,8 +1,8 @@
 # 수율 조건으로 고정 설계 후보 선택
 
-[명시적 /2 유손실 후보](lossy_yield_design.md)는 같은 주파수·물리량의 line study들을 비교합니다. 기본 /1의 계약은 아래와 같이 유지합니다.
-
 [English](../../../../../packages/sipi/yield_design.md)
+
+[명시적 /2 유손실 후보](lossy_yield_design.md)는 같은 주파수·물리량의 line study들을 비교합니다. 기본 /1의 계약은 아래와 같이 유지합니다.
 
 `sipi.yield_design.YieldDesignDocument`는 **결과를 보기 전에 지정한 유한 후보 집합**을
 평가하고, 수율 신뢰하한이 목표 이상인 후보 중 비용이 가장 낮은 것을 선택합니다.

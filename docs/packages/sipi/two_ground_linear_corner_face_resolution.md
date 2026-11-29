@@ -1,5 +1,7 @@
 # Explicit linear corner-current finite resolution
 
+[한국어](../../locales/ko/pages/packages/sipi/two_ground_linear_corner_face_resolution.md)
+
 `assess_two_ground_linear_corner_face_line_resolution` from
 `sipi.two_ground_linear_corner_face_resolution` compares a saved
 `TwoGroundLinearCornerFacePanelTransmissionLineDocument` along separate

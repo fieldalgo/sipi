@@ -1,5 +1,7 @@
 # Periodic current sources and open terminals
 
+[한국어](../../locales/ko/pages/packages/sipi/periodic_norton.md)
+
 `periodic_norton_response` applies real current-source waveforms to a
 `LineNetwork` with finite passive parallel admittances. It combines the
 [Norton boundary solver](norton_termination.md) with the existing

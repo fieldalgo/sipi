@@ -1,5 +1,7 @@
 # 횡방향 이방성 정전계
 
+[English](../../../../../packages/sipi/tensor_electrostatics.md)
+
 `capacitance_matrix(mesh, eps_r, signals, ground)`는 상대 유전율로 scalar,
 삼각형별 scalar `(T,)`, 일정한 횡방향 행렬 `(2,2)`, 삼각형별 행렬 `(T,2,2)`를
 받습니다. 텐서 축은 메시의 **전역 x/y축**입니다. 기존 galerkin P1 텐서 강성행렬을
@@ -74,5 +76,4 @@ full-wave 전파는 이 2차원 계약 밖입니다.
 이는 명시한 수치 문제의 검증이지 실측 적층재·주파수 의존 텐서 분산·3차원 전이·
 새 플랫폼 정확도 검증이 아닙니다.
 
-[개요](overview.md) · [유전체 분산](dielectrics.md) ·
-[English](../../../../../packages/sipi/tensor_electrostatics.md)
+[개요](overview.md) · [유전체 분산](dielectrics.md)

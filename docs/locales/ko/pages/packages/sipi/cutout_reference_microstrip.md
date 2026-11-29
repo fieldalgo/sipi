@@ -1,5 +1,7 @@
 # 내층 기준면을 잘라 낸 마이크로스트립
 
+[English](../../../../../packages/sipi/cutout_reference_microstrip.md)
+
 바깥 유전체가 얇은 기판에서 넓은 RF 선로나 선로에 맞춰야 하는 패드는 더 깊은
 기준면을 씁니다. 첫 내층 기준면(L2)을 선로 아래만 잘라 내고 그다음 기준면(L3)을
 기준으로 삼습니다. `cutout_reference_microstrip`이 이 단면을 만듭니다. 모든
@@ -65,5 +67,3 @@ print(section.analyze(**mesh).z0)
 
 이 확인은 유한한 cutout 길이, stitching via, 패드 전이 같은 3차원 효과를
 보장하지 않습니다.
-
-[English](../../../../../packages/sipi/cutout_reference_microstrip.md)

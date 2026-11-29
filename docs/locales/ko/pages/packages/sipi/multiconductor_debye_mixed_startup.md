@@ -1,6 +1,6 @@
 # 명시 전압원·전류원을 섞는 다신호 Debye 회로
 
-[English](../../../../../packages/sipi/multiconductor_debye_mixed_startup.md) | **한국어**
+[English](../../../../../packages/sipi/multiconductor_debye_mixed_startup.md)
 
 `psd_multiconductor_debye_mixed_reactive_ladder_response`는3/4신호·PSD Debye
 분극·외부 커패시터/직렬 RL 부하에 명시 전압원·전류원을 함께 연결합니다.

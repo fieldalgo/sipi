@@ -1,5 +1,7 @@
 # 국소 정전용량 공차 분석과 범위 역산
 
+[English](../../../../../packages/sipi/aperture_studies.md)
+
 `ApertureStudyDocument`와 `ApertureDesignDocument`는
 [`ApertureSectionDocument`](elliptical_aperture.md)의 저장 기하·메시·균일
 유전체를 재사용합니다. 선택 대상은 **실수 단위 길이 정전용량(F/m)**입니다.
@@ -94,5 +96,3 @@ sweep은 변수 하나, corners는 모든 2^n 끝점 조합입니다. normal은 
 명시적 전압·전하 에너지, 독립 통계 모멘트·공분산·분포, 실패 샘플 보존 및
 실제로 최종 세분에서 탈락하는 거친 메시도 확인합니다. 이전 임피던스 study의
 JSON과 결정적 샘플은 이전 검증에서 바이트 단위로 동일함을 확인합니다.
-
-[English](../../../../../packages/sipi/aperture_studies.md)

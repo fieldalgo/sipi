@@ -1,5 +1,7 @@
 # Saved periodic mixed source circuits
 
+[한국어](../../locales/ko/pages/packages/sipi/periodic_mixed_circuit.md)
+
 `sipi.periodic-mixed-circuit/1` stores [periodic mixed sources](periodic_mixed.md)
 through `sipi.periodic_mixed_circuit.PeriodicMixedCircuitDocument`. The exact
 top-level fields are `schema`, `network`, `basis`, `boundaries`.

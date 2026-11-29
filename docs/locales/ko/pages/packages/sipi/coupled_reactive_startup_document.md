@@ -1,5 +1,7 @@
 # 명시적 C·RL 부하를 포함한 결합 시작 응답 저장
 
+[English](../../../../../packages/sipi/coupled_reactive_startup_document.md)
+
 `ReactiveRLGCLadderDocument`는 [외부 직렬 RL 분기 API](coupled_reactive_startup.md)를
 **sipi.coupled-rlgc-startup/4**로 저장합니다. 물리 검증을 재사용하며 행렬·시간 격자·
 경계 입력을 정확히 보존합니다.

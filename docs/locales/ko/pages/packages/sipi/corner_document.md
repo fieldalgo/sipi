@@ -1,5 +1,7 @@
 # 모서리 해상도가 포함된 단면 저장
 
+[English](../../../../../packages/sipi/corner_document.md)
+
 `CornerCrossSectionDocument`는 기존 `CrossSectionDocument`와 미터 단위의
 모서리 목표 크기를 저장합니다. 엄격한 `sipi.corner-cross-section/1`
 객체의 키는 `schema`, `cross_section`, `corner_size` 세 개입니다.
@@ -38,5 +40,3 @@ assert CornerCrossSectionDocument.loads(text).cross_section.dumps() == original.
 기록·프로젝트를 다시 여는 시험은 실제 결과의 명시적인 캐시를 사용하며,
 추가 장 계산으로 세지 않습니다. [메시 제어의 한계](corner_mesh_control.md)를
 참고하세요. 입력 저장 자체가 절대 정확도나 표면 손실 수렴을 인증하지는 않습니다.
-
-[English](../../../../../packages/sipi/corner_document.md)

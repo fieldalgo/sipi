@@ -1,5 +1,7 @@
 # FEM 유한 분해능 요청 저장
 
+[English](../../../../../packages/sipi/fem_shape_resolution_document.md)
+
 FEMShapeResolutionDocument는 sipi.fem-shape-resolution/1을 사용합니다.
 키는 schema, line, outer_lines, refinement_factor, max_solves, tolerances의
 6개입니다. 중첩 선로는 명시적인 FEM 선로이며 기존 저장 형식·기본값은 유지합니다.

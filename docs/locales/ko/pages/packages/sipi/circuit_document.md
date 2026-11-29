@@ -1,9 +1,9 @@
 # 회로 계산 입력 저장
 
+[English](../../../../../packages/sipi/circuit_document.md)
+
 [저장형 네트워크 변환](network_document.md)을 `network-transform` 입력으로 사용할 수 있습니다.
 [저장형 네트워크 조립](network_assembly.md)은 `network-assembly`로 받습니다.
-
-[English](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/circuit_document.md) | **한국어**
 
 [개요](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/overview.md) · [종단 회로](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/termination.md) · [Touchstone](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/touchstone.md)
 

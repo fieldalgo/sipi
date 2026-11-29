@@ -1,5 +1,7 @@
 # Saved coupled startup with explicit C and RL loads
 
+[한국어](../../locales/ko/pages/packages/sipi/coupled_reactive_startup_document.md)
+
 `ReactiveRLGCLadderDocument` stores **sipi.coupled-rlgc-startup/4** for the
 [external series RL branch API](coupled_reactive_startup.md). It reuses the
 physical validator and preserves the exact matrix, time-grid and boundary inputs.

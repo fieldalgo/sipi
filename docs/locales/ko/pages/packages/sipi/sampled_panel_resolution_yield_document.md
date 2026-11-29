@@ -1,5 +1,7 @@
 # 유한 주파수 해상도 수락 요청 저장
 
+[English](../../../../../packages/sipi/sampled_panel_resolution_yield_document.md)
+
 `SampledPanelResolutionYieldDocument`는 `sipi.sampled-panel-resolution-yield/1`로
 명시적인 비교를 저장합니다. 필수 키 다섯 개는 `schema`, `studies`, `acceptance`,
 `confidence`, `minimum_yield`입니다. 중첩 study 2–8개는 명시적인 sampled panel
@@ -72,5 +74,4 @@ null이며 원래 오류는 해당 행에 보존됩니다. 미확정 행이 없�
 두 표본의 base/joint 비교는 독립 검증된 전계 결과를 유지하며 직접·공통 실행이
 같은 결과를 재현합니다.
 
-[코팅 유한 주파수 study](layered_sampled_panel_study.md) ·
-[English](../../../../../packages/sipi/sampled_panel_resolution_yield_document.md)
+[코팅 유한 주파수 study](layered_sampled_panel_study.md)

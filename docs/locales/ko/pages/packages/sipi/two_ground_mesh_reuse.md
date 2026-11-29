@@ -1,5 +1,7 @@
 # 두 접지면 요청 안의 메시 재사용
 
+[English](../../../../../packages/sipi/two_ground_mesh_reuse.md)
+
 단일 주파수와 유한 주파수 격자의 쌍 목표 역산은 동기 요청 한 번 안에서
 동일하게 성공한 단면 메시를 재사용합니다. 역산 밖의 직접 저장 선로 실행은
 기존처럼 매번 계산합니다. 솔버, 메시 설정, 점 수 한도, 목표, 세분 판정과
@@ -34,7 +36,5 @@
 [전류 재사용](two_ground_current_reuse.md),
 [저장 쌍 목표](two_ground_pair_goal_document.md),
 [유한 격자 목표](two_ground_sampled_pair_goal_document.md)를 참고하세요.
-
-[English](../../../../../packages/sipi/two_ground_mesh_reuse.md)
 
 제조 표본 요청도 각각 독립적인 임시 범위를 사용합니다. [표본 요청 재사용](two_ground_study_reuse.md)을 참고하세요.

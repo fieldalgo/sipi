@@ -1,5 +1,7 @@
 # Grounded coplanar line with one side ground
 
+[한국어](../../locales/ko/pages/packages/sipi/one_sided_coplanar.md)
+
 At a board edge, or beside a ground pour on one side only, a surface trace
 has a coplanar ground on one side and none on the other.
 `one_sided_grounded_coplanar` builds that section: the `grounded_coplanar`
@@ -48,5 +50,3 @@ wide, 40 h of air; w 0.35 mm, h 0.2 mm, εr 4.3, zero thickness):
 
 These checks do not establish the effect of a board edge in the dielectric,
 via fences, or a finite trace length.
-
-[한국어](../../locales/ko/pages/packages/sipi/one_sided_coplanar.md)

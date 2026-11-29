@@ -1,5 +1,7 @@
 # Saved line with separate ground metals
 
+[한국어](../../locales/ko/pages/packages/sipi/shape_reference_panel_line.md)
+
 `ShapeReferencePanelTransmissionLineDocument` saves the
 [whole-boundary reference-metal model](shape_reference_conductor.md) with
 matched dielectric fields and an RLGC network. The explicit schema is

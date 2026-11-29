@@ -1,5 +1,7 @@
 # Explicit capacitive loads on a two-signal startup circuit
 
+[한국어](../../locales/ko/pages/packages/sipi/coupled_capacitive_startup.md)
+
 `coupled_capacitive_ladder_response` adds a passive **far-load capacitance
 matrix in farads** to the [mixed-boundary finite circuit](coupled_boundary_startup.md).
 This matrix is separate from the line's per-length C [F/m]. Source, line and
@@ -116,8 +118,7 @@ This remains a finite constant two-signal circuit. Check spatial/source/time
 convergence and settling for each input. Saved capacitor inputs, application
 forms, browser/Windows integration and measured-board accuracy are separate work.
 
-[Mixed resistive boundaries](coupled_boundary_startup.md) · [Positive two-signal circuit](coupled_startup.md) ·
-[한국어](../../locales/ko/pages/packages/sipi/coupled_capacitive_startup.md)
+[Mixed resistive boundaries](coupled_boundary_startup.md) · [Positive two-signal circuit](coupled_startup.md)
 
 [Saved capacitive v3](coupled_capacitive_startup_document.md)
 

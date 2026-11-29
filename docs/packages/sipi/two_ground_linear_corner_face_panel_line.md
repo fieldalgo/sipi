@@ -1,5 +1,7 @@
 # Saved linear corner-density face line
 
+[한국어](../../locales/ko/pages/packages/sipi/two_ground_linear_corner_face_panel_line.md)
+
 `TwoGroundLinearCornerFacePanelTransmissionLineDocument` from
 `sipi.two_ground_linear_corner_face_panel_line` uses the separate schema
 `sipi.two-ground-linear-corner-face-panel-transmission-line/1`. It connects
@@ -52,8 +54,6 @@ failures and actual saved/CLI/project replay. Current-field convergence and
 analytical/reference evidence remain those of the exact shared engine and
 adapter. This does not qualify fixed guards, arbitrary geometry, dielectric
 interface corner laws, physical coupons, browser execution or other platforms.
-
-[한국어](../../locales/ko/pages/packages/sipi/two_ground_linear_corner_face_panel_line.md)
 
 The explicit [finite-resolution route](two_ground_linear_corner_face_resolution.md) compares current, volume and side-width effects with retained evidence.
 

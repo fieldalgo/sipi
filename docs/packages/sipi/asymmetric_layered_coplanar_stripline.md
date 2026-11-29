@@ -1,5 +1,7 @@
 # Unequal buried coplanar pair at a dielectric interface
 
+[한국어](../../locales/ko/pages/packages/sipi/asymmetric_layered_coplanar_stripline.md)
+
 `asymmetric_coupled_layered_coplanar_stripline` places two independently sized
 signal traces and two finite rectangular ground traces between grounded planes.
 All bottom faces lie at `lower_height`, the lower/upper dielectric interface.

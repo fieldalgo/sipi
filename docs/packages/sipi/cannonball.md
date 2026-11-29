@@ -1,5 +1,7 @@
 # Explicit ten-point Rz surface model
 
+[한국어](../../locales/ko/pages/packages/sipi/cannonball.md)
+
 `CannonballHuray` maps positive **ten-point mean roughness Rz(m)** to the existing
 [causal Huray law](roughness.md). Select it when that statistic and approximation apply.
 Here ten-point Rz means the mean of the five highest peaks plus the magnitudes
@@ -64,5 +66,3 @@ Saved replay and equivalent populations require RLGC `1e-12` and S `1e-10`.
 Extreme/rejected inputs, passivity and reciprocity are checked separately.
 These tests do not reproduce the source paper's measured coupons. SciPy supplies
 independent test quadrature; no runtime dependency is added.
-
-[한국어](../../locales/ko/pages/packages/sipi/cannonball.md)

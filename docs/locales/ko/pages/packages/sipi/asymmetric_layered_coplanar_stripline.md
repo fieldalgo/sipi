@@ -1,5 +1,7 @@
 # 두 유전체 경계의 비대칭 매립 코플래너 쌍
 
+[English](../../../../../packages/sipi/asymmetric_layered_coplanar_stripline.md)
+
 `asymmetric_coupled_layered_coplanar_stripline`은 두 접지 평면 사이에 독립
 치수의 신호 두 개와 유한 직사각형 접지 두 개를 놓습니다. 모든 바닥면은
 `lower_height`의 재료 경계에 있고 금속은 위로 뻗습니다. `upper_height`는

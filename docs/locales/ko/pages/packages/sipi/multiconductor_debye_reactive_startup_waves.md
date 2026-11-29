@@ -1,6 +1,6 @@
 # 다신호 Debye 직렬 RL 단자 파동
 
-[English](../../../../../packages/sipi/multiconductor_debye_reactive_startup_waves.md) | **한국어**
+[English](../../../../../packages/sipi/multiconductor_debye_reactive_startup_waves.md)
 
 `startup_port_waves`는 `MulticonductorDebyeReactiveLadderResponse`를
 6·8개의 양의 실수 기준 저항과 함께 명시적으로 수락합니다.

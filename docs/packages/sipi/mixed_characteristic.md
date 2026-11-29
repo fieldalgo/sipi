@@ -1,5 +1,7 @@
 # Differential/common characteristic coordinates
 
+[한국어](../../locales/ko/pages/packages/sipi/mixed_characteristic.md)
+
 `LineCharacteristic.mixed_mode()` expresses the complete forward-wave matrices
 of a two-conductor pair in differential/common coordinates. The first conductor
 is positive and the second negative; names do not infer polarity. The method

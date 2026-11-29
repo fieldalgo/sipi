@@ -1,5 +1,7 @@
 # 전체 행렬을 사용하는 전방파 전파
 
+[English](../../../../../packages/sipi/characteristic.md)
+
 [차동·공통 좌표](mixed_characteristic.md)에서도 쌍의 전체 결합 행렬을 보존합니다.
 [서로 구분되는 모드 추적](modes.md)은 선택적으로 전력 정규화 기저와 모드별 손실 기여를 제공합니다.
 

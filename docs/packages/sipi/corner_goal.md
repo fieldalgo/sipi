@@ -1,5 +1,7 @@
 # Impedance goals with explicit corner resolution
 
+[한국어](../../locales/ko/pages/packages/sipi/corner_goal.md)
+
 `seek_corner_impedance` performs the existing bounded one-variable impedance
 search with an explicit `corner_size` in metres. Pass that value separately
 from `mesh`; it must be finite, positive and no greater than the resolved
@@ -42,5 +44,3 @@ Actual geometry-width and uniform-material searches check both target
 residuals, explicit refinement, independent quadratic capacitance and the
 homogeneous impedance relation. These finite checks do not certify every
 factory, global optimality, outer-domain convergence or conductor-loss accuracy.
-
-[한국어](../../locales/ko/pages/packages/sipi/corner_goal.md)

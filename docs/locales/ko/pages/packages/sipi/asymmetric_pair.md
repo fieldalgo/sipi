@@ -1,5 +1,7 @@
 # 좌우가 다른 표면 선로 쌍과 전방 전류 임피던스
 
+[English](../../../../../packages/sipi/asymmetric_pair.md)
+
 asymmetric_coupled_microstrip은 공통 접지 기판 위 두 선로에 서로 다른 밑면 폭·두께·
 윗면 폭을 지정합니다. 왼쪽은 positive, 오른쪽은 negative이며 둘 다 substrate_height에서
 시작합니다. gap은 밑면 가장자리 사이 거리이고 전체 밑면 폭 범위의 중심은 x=0입니다.

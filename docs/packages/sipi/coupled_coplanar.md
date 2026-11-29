@@ -1,6 +1,6 @@
 # Coupled grounded coplanar pair
 
-**English** | [한국어](../../locales/ko/pages/packages/sipi/coupled_coplanar.md)
+[한국어](../../locales/ko/pages/packages/sipi/coupled_coplanar.md)
 
 `coupled_grounded_coplanar` returns an ordinary `CrossSection` with two equal-width
 surface signals, two outer finite coplanar grounds and a bottom ground plane.

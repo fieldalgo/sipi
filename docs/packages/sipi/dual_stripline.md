@@ -1,5 +1,7 @@
 # Dual stripline: one trace in three dielectric layers
 
+[한국어](../../locales/ko/pages/packages/sipi/dual_stripline.md)
+
 A dual stripline has two signal layers between two reference planes:
 plane / core / signal / prepreg / signal / core / plane. Traces on the two
 signal layers are usually routed at right angles, so a cross-section of one
@@ -66,5 +68,3 @@ only and is refused here.
 
 These checks do not establish absolute accuracy for thin layers, resin-rich
 or glass-weave effects, or copper roughness.
-
-[한국어](../../locales/ko/pages/packages/sipi/dual_stripline.md)

@@ -1,5 +1,7 @@
 # 코팅 제조 표본의 유한 주파수 평가
 
+[English](../../../../../packages/sipi/layered_sampled_panel_study.md)
+
 명시적 `sipi.sampled-panel-forward-pair-study/2`는 line/7의 고정 코팅과
 panel-line/2 전류 방법을 보존합니다. 하나의 제조 기하·재료 표본을 주어진
 전체 주파수 벡터에서 평가합니다. 기본값 버전 1과 기존 금속 계약은 유지하며,
@@ -87,7 +89,6 @@ uniform/normal만 받습니다. 첫 주파수는 study 기준 주파수와 일�
 않습니다.
 
 [고정 주파수 코팅 공차](layered_panel_study.md) ·
-[코팅 주파수 벡터 목표](layered_sampled_panel_goal_document.md) ·
-[English](../../../../../packages/sipi/layered_sampled_panel_study.md)
+[코팅 주파수 벡터 목표](layered_sampled_panel_goal_document.md)
 
 [고정 수치 해상도 비교](sampled_panel_resolution_yield.md).
