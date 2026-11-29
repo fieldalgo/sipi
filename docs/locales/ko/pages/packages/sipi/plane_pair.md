@@ -30,6 +30,8 @@ result.touchstone(50.0)     # Touchstone 2.0 text; no file is written
 pair.modes(3e9).frequency   # resonances up to 3 GHz
 ```
 
+`modes(f, method="cavity")`는 직사각형 외곽의 닫힌 식 공진을 메시 없이 줍니다.
+
 [`examples/sipi/plane_pair_impedance.py`](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/plane_pair_impedance.py)가
 이 평면 쌍의 정전용량, 처음 공진 몇 개, 진단을 출력합니다.
 

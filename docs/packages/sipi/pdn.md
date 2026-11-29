@@ -89,13 +89,27 @@ missed, `analyze` adds samples (`refine_frequencies`):
 
 The procedure is deterministic. It stops at `max_added_frequencies` (default
 1000) or the frequency budget; then `refinement["complete"]` is false and the
-samples added last went to the highest peaks. Two limits remain:
+samples added last went to the highest peaks. Two limits remain, each with an
+optional switch (off when absent, see the document fields):
 
 - A peak that no sample hints at (no local maximum among the given samples) is
-  not found. Give at least some tens of samples per decade.
+  not found. `refinement.seed_resonances` adds the bare planes' resonances
+  inside the sweep as samples before refining (`"modal"` and `"cavity"`; they
+  count against `max_added_frequencies`, lowest first). Components move the
+  peaks away from those frequencies, so a seed is a starting point for the
+  refinement, not the peak. With 8 samples over 3.5 decades on low-loss planes,
+  refinement alone added nothing and left the largest `|Z|` 69 % low; with seeds
+  it was within 0.04 % (14 seeds, 68 samples added). Without seeds, give at
+  least some tens of samples per decade.
 - Between two samples above the target, a narrow dip below it is not searched
-  for. Violation bands can therefore be too wide; they do not lose a violation
-  that the samples show.
+  for, so violation bands can be too wide; they do not lose a violation that the
+  samples show. `refinement.minima` also refines local minima of samples above
+  the target, so a dip that a sample hints at is followed down and splits the
+  band where it goes below the target. `output.violation_details` lists for
+  every band its sample count, `widest_gap` (largest relative spacing between
+  its samples), `minimum_ohms` and `dips`: `"refined"` when the minima were
+  refined to completion, else `"unsearched"`. A dip narrower than `widest_gap`
+  that no sample shows is not excluded in either case.
 
 With `"modal"` and `"cavity"` an added sample costs a sum over modes; with
 `"direct"` it costs one factorization.
@@ -116,6 +130,14 @@ the defaults):
 | `refinement` | `max_added_frequencies` (1000; 0 turns it off), `tolerance` (0.01) |
 | `budgets` | `max_nodes` (30000, at most 50000), `max_modes` (400, at most 400), `max_ports` (100, at most 100), `max_frequencies` (5000, at most 5000) |
 | `reference_ohms` | reference of the plane network output (50) |
+| `output` (optional) | `plane_network` and `violation_details`, both true or false |
+
+Optional fields are written only when given. A document without them has the
+same bytes, request identity and result form as before they existed (pinned by
+a test); the optional switches of `refinement` are `seed_resonances` and
+`minima`. With `output.plane_network` false the result leaves out
+`plane_network` and keeps the load impedance, target assessment and diagnostics
+(15 kB instead of 0.42 MB for 7 ports at 31 frequencies).
 
 - A shape is `{"polygon": [[x, y], ...]}` or
   `{"circle": {"center": [x, y], "radius_m", "segments"}}`, in metres.
@@ -131,7 +153,31 @@ known without a mesh (ports, frequencies), and builds no mesh. Unknown or missin
 fields, duplicate JSON keys, nonfinite numbers and booleans as numbers are
 refused. `analyze` raises `PdnBudgetError` before the eigenmode solve when the
 mesh has more nodes than `max_nodes` or the sweep needs more modes than
-`max_modes`. Under `execute_saved` / `sipi run`, the `"direct"` method counts one
+`max_modes`, and before any mesh when ports² × the most frequencies the run may
+hold (given, band ends, `max_added_frequencies`, capped by `max_frequencies`)
+exceeds
+
+- 12,500,000 in any case (100 ports at 1,250 frequencies, 50 at 5,000), or
+- 500,000 when the result includes the plane network (22 ports at 1,000
+  frequencies, 10 at 5,000); the message names `output.plane_network: false`.
+
+Measured (four cores, `"modal"` unless noted, edge size 0.5 mm for 100 ports):
+
+| Ports × frequencies | Plane network | Time | Peak memory | Result |
+|---|---|---|---|---|
+| 10 × 400 (`"cavity"`) | yes | 0.7 s | 0.19 GB | 1.8 MB |
+| 30 × 5,000 | yes | 5.7 s | 0.94 GB | 202 MB |
+| 100 × 200 (`"cavity"`) | yes | 2.1 s | 0.46 GB | 91 MB |
+| 45 × 5,000 | no | 5.3 s | 0.84 GB | 0.4 MB |
+| 100 × 1,000 | no | 10.0 s | 0.87 GB | 0.1 MB |
+| 100 × 5,000 | no | 16.8 s | 3.4 GB | 0.4 MB |
+
+The plane network takes 46 bytes of JSON per complex value, and a run holds
+about 68 bytes per port pair and frequency at its peak; the two limits keep a
+result below about 23 MB and a run below about 1 GB. The second and third
+rows (with the network) and the last row are now refused. With more than 16 ports the
+sums over modes use matrix products (100 ports at 200 frequencies with
+`"cavity"`: 2.1 s instead of 116 s); at 16 ports or fewer nothing changed. Under `execute_saved` / `sipi run`, the `"direct"` method counts one
 evaluation per frequency (given, band ends and `max_added_frequencies`) against
 `max_evaluations`; `"modal"` and `"cavity"` are bounded by the document's own
 budgets.
@@ -158,9 +204,39 @@ Measured on 2026-11-29, Linux, Python 3.12, pinned engine.
 | P3 document, 60 samples over 5.3 decades | 4990-sample sweep | largest \|Z\| within 2e-3; violation band edges within 4e-3 | +3.5e-4 (165 samples added; the 61 samples alone: −40 %) |
 | P4 modal against direct through `execute_saved`, plane with a hole | each other | 1e-3 | 2.3e-4 |
 
+| H1 8 samples over 3.5 decades, low-loss planes, load and open port | 4000-sample sweep with seeds and refinement | with seeds within 2e-3; without: nothing added | +4.0e-4 with seeds; −69.2 % without |
+| H1 the same with tan delta 0.02 | the same | with seeds within 2e-3 | −2e-4 and 4 of 5 violation bands; refinement alone −23.1 % and 1 band |
+| H1 seeds from the FEM modes | seeds from the closed-form modes | largest \|Z\| 5e-3, its frequency 2e-3 | −1.6e-4, 5.9e-6 |
+| H2 `minima` on the P3 document case | 4990-sample sweep | six bands, edges within 4e-3 | six bands, 2.1e-3 (28 more samples) |
+| H3 result without the plane network | the result with it | equal apart from that key | equal |
+| H3 size limits | refused before meshing | message names the counts and the remedy | passed |
+| H3 mode sums by matrix products (20 ports) | the einsum | 1e-10 | 2e-13 |
+| H4 document without optional fields | bytes, request id and result keys from before the fields | identical | identical |
+
 In the P3 document case the refined result has five violation bands and the
 dense sweep six: the dense sweep finds a dip below the target from 180.5 to
 183.2 MHz that lies between two refined samples above it (second limit above).
+With `refinement.minima` the dip is found (H2).
+
+## In the browser runtime
+
+Under Pyodide 314.0.8 on Node 22 (Python 3.14, wasm32, numpy 2.4.6, scipy
+1.18.0, shapely from the same distribution; `array-api-compat`, galerkin,
+meshine and sipi as pure-Python sources) the code ran unchanged, sparse
+eigenmode solve included, with the same numbers as the native run. Measured on
+2026-11-29:
+
+| Case | Native | Pyodide |
+|---|---|---|
+| Import of `sipi.pdn` | 0.7 s | 4.1 s |
+| The example (5 ports, 5822 nodes, 14 modes, 200 + 82 frequencies) | 0.74 s | 1.3 to 1.8 s |
+| The same pair to 3 GHz on 31246 nodes: mesh | 2.9 s | 5.0 s |
+| ...: 400-frequency modal sweep (103 modes) | 4.4 s | 15.9 s |
+| ...: 200 more frequencies on the same modes | 0.012 s | 0.030 s |
+| Memory | 0.35 GB peak | 0.58 GB wasm heap (1.06 GB process) |
+
+Loading numpy, scipy and shapely took 4.5 s. This was Node, not a browser, and a
+single run of each case.
 
 ## Limits
 

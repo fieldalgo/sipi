@@ -32,6 +32,9 @@ result.touchstone(50.0)     # Touchstone 2.0 text; no file is written
 pair.modes(3e9).frequency   # resonances up to 3 GHz
 ```
 
+`modes(f, method="cavity")` gives the closed-form resonances of a rectangular
+outline without a mesh.
+
 [`examples/sipi/plane_pair_impedance.py`](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/plane_pair_impedance.py)
 prints this pair's capacitance, first resonances and diagnostics.
 

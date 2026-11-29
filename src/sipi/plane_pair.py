@@ -217,6 +217,36 @@ def dielectric_kk_mismatch(model, f_min: float, f_max: float, *, points_per_deca
     return float((np.max(offset) - np.min(offset)) / np.mean(real))
 
 
+#: Above this many ports the sums over modes go through matrix products per frequency
+#: (BLAS) instead of one einsum; at or below it results are bit-identical to the einsum.
+_EINSUM_PORTS = 16
+
+
+def _mode_sum(weight, b):
+    """sum_n weight[f, n] b[n, p] b[n, q] -> (F, P, P)."""
+    if b.shape[1] <= _EINSUM_PORTS:
+        return np.einsum("fn,np,nq->fpq", weight, b, b)
+    out = np.empty((weight.shape[0], b.shape[1], b.shape[1]), dtype=np.result_type(weight, b))
+    transposed = np.ascontiguousarray(b.T)
+    for k, row in enumerate(weight):
+        out[k] = (transposed * row) @ b
+    return out
+
+
+def _separable_sums(fx, fy, weights):
+    """sum_mn w[m, n] fx[m, p] fy[n, p] fx[m, q] fy[n, q] for each w -> list of (P, P)."""
+    if fx.shape[1] <= _EINSUM_PORTS:
+        return [np.einsum("mp,mn,np,mq,nq->pq", fx, w, fy, fx, fy, optimize=True) for w in weights]
+    sums = [np.zeros((fx.shape[1],) * 2) for _ in weights]
+    transposed = np.ascontiguousarray(fy.T)
+    for m, row in enumerate(fx):
+        outer = row[:, None] * row[None, :]
+        for total, w in zip(sums, weights):
+            if np.any(w[m]):
+                total += outer * ((transposed * w[m]) @ fy)
+    return sums
+
+
 class _Discretization:
     """P1 matrices of a meshed plane pair: K, M, port vectors B and the area."""
 
@@ -525,20 +555,37 @@ class PlanePair:
             self._solved = (mesh, _Discretization(mesh, [p.name for p in self.ports]))
         return self._solved[1]
 
-    def modes(self, max_frequency: float, *, mesh: Mesh | None = None,
-              cells_per_wavelength: float = 20.0, **mesh_options) -> PlaneModes:
+    def modes(self, max_frequency: float, *, method: str = "modal", mode_ratio: float = 1.0,
+              mesh: Mesh | None = None, cells_per_wavelength: float = 20.0, **mesh_options) -> PlaneModes:
         """Resonances of the open-edged pair up to ``max_frequency`` (Hz).
 
         The resonant frequency of mode n solves f = c k_n / (2 pi sqrt(eps'(f))); conductor
-        and dielectric loss are ignored.
+        and dielectric loss are ignored. ``method="cavity"`` gives the closed-form modes of
+        a rectangular outline (holes and ports play no part). ``mode_ratio`` only sizes the
+        mode solve, so that a call after ``impedance`` with the same value reuses its modes.
         """
         f = _frequencies([max_frequency])
         if f[0] <= 0:
             raise ValueError("max_frequency must be > 0")
-        disc = self._discretize(f, mesh, cells_per_wavelength, mesh_options)
-        lambda_max = self._wavenumber_max(f) ** 2
-        lam, _, _ = disc.modes(lambda_max)
-        k = np.sqrt(lam[lam <= lambda_max])     # a small mesh hands back all its modes
+        if not (np.isfinite(mode_ratio) and mode_ratio >= 1):
+            raise ValueError("mode_ratio must be >= 1")
+        k_max = self._wavenumber_max(f)
+        if method == "cavity":
+            box = _rectangle(self.outline)
+            if box is None or self.holes or mesh is not None or mesh_options:
+                raise ValueError('method "cavity" needs an axis-aligned rectangular outline given by '
+                                 "its four vertices and no holes, and uses no mesh")
+            a, b = box[2] - box[0], box[3] - box[1]
+            m = np.arange(int(k_max * a / np.pi) + 2)[:, None] * np.pi / a
+            n = np.arange(int(k_max * b / np.pi) + 2)[None, :] * np.pi / b
+            k = np.sort(np.hypot(m, n).ravel())[1:]
+            k = k[k <= k_max]
+        elif method == "modal":
+            disc = self._discretize(f, mesh, cells_per_wavelength, mesh_options)
+            lam, _, _ = disc.modes((mode_ratio * k_max) ** 2)
+            k = np.sqrt(lam[lam <= k_max ** 2])   # the solve hands back more than was asked
+        else:
+            raise ValueError('method must be "modal" or "cavity"')
         if not len(k):
             return PlaneModes(wavenumber=k, frequency=k.copy())
         resonant = k * C0 / (2.0 * np.pi * np.sqrt(self._permittivity(f).real[0]))
@@ -624,7 +671,7 @@ class PlanePair:
         ports = len(self.ports)
         z = np.ones((ports, ports))[None] / disc.area / ys[:, None, None]
         weight = 1.0 / (lam[None, :] / zs[:, None] + ys[:, None])
-        z = z + np.einsum("fn,np,nq->fpq", weight, b, b)
+        z = z + _mode_sum(weight, b)
         if not complete:
             # Left-out modes: 1 / (lambda / Zs + Ys) = Zs / lambda - Zs^2 Ys / lambda^2
             # + Zs^3 Ys^2 / lambda^3 - ..., each sum over them from a static solve.
@@ -690,10 +737,7 @@ class PlanePair:
         switch = (max(mode_ratio, 30.0) * k_max) ** 2
         low = np.argwhere(lam <= switch)
         high = np.where(lam > switch, 1.0 / lam, 0.0)
-        series = []
-        for power in (1, 2, 3):
-            weights = high ** power
-            series.append(np.einsum("mp,mn,np,mq,nq->pq", fx, weights, fy, fx, fy, optimize=True))
+        series = _separable_sums(fx, fy, [high, high ** 2, high ** 3])
         t = zs * ys
         z = (zs[:, None, None] * series[0][None] - (zs * t)[:, None, None] * series[1][None]
              + (zs * t * t)[:, None, None] * series[2][None])
@@ -701,13 +745,12 @@ class PlanePair:
         b_low = fx[low[:, 0]] * fy[low[:, 1]]                       # (modes, P)
         lam_low = lam[low[:, 0], low[:, 1]]
         weight = 1.0 / (lam_low[None, :] / zs[:, None] + ys[:, None])
-        z = z + np.einsum("fn,np,nq->fpq", weight, b_low, b_low)
+        z = z + _mode_sum(weight, b_low)
         # Static sum over the lower quarter of the modes: what halving both counts leaves out.
         full = np.where(np.isfinite(lam), 1.0 / lam, 0.0)
         half = full[:m_count // 2 + 1, :n_count // 2 + 1]
-        s_full = np.einsum("mp,mn,np,mq,nq->pq", fx, full, fy, fx, fy, optimize=True)
-        s_half = np.einsum("mp,mn,np,mq,nq->pq", fx[:m_count // 2 + 1], half, fy[:n_count // 2 + 1],
-                           fx[:m_count // 2 + 1], fy[:n_count // 2 + 1], optimize=True)
+        s_full = _separable_sums(fx, fy, [full])[0]
+        s_half = _separable_sums(fx[:m_count // 2 + 1], fy[:n_count // 2 + 1], [half])[0]
         info = {"count": int((m_count + 1) * (n_count + 1) - 1), "m_max": m_count, "n_max": n_count,
                 "resonant_count": int(len(lam_low)),
                 "static_change_from_half": float(np.max(np.abs(s_full - s_half)) / np.max(np.abs(s_full)))}
