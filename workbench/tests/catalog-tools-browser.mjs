@@ -8,6 +8,7 @@ import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import assert from 'node:assert/strict';
 
+import {chromiumEnv} from './chromium-env.mjs';
 const staged = resolve(process.argv[2] || '.validation/sipi-web');
 const profile = await mkdtemp(join(tmpdir(), 'sipi-tools-'));
 const files = await mkdtemp(join(tmpdir(), 'sipi-tools-files-'));
@@ -41,7 +42,7 @@ try {
   const origin = await until(() => log.match(/http:\/\/127\.0\.0\.1:\d+\//)?.[0], 'server launch', 30000);
   const chrome = process.env.CHROME || spawnSync('which', ['chromium', 'google-chrome', 'chromium-browser'], {encoding: 'utf8'}).stdout?.trim().split('\n')[0];
   assert.ok(chrome, 'Chrome/Chromium is required (set CHROME)');
-  owned.push(spawn(chrome, ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], {stdio: 'ignore'}));
+  owned.push(spawn(chrome, ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], {stdio: 'ignore', env: chromiumEnv()}));
   const port = await until(async () => { try { return (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]; } catch { return null; } }, 'browser port', 30000);
   const target = await until(async () => (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(t => t.type === 'page'), 'page target', 30000);
   const cdp = await connect(target.webSocketDebuggerUrl);
@@ -50,10 +51,10 @@ try {
   let loads = 0;
   const open = async () => {
     await cdp.call('Page.navigate', {url: origin + 'sipi.html?load=' + (++loads)});
-    await until(() => cdp.evaluate(`location.search === '?load=${loads}' && !document.getElementById('project-bar').hidden`), 'workspace ready', 120000);
+    await until(() => cdp.evaluate(`location.search === '?load=${loads}' && document.getElementById('project-bar')?.hidden === false`), 'workspace ready', 120000);
     await cdp.evaluate(`(() => { window.downloads = []; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.downloads.push({name: this.download, href: this.href}); else click.call(this); }; return true; })()`);
     await cdp.evaluate(`document.getElementById('design-new-catalog').click() || true`);
-    await until(() => cdp.evaluate(`!document.getElementById('cat-form').hidden && !document.getElementById('cat-calculate').disabled`), 'catalog design', 180000);
+    await until(() => cdp.evaluate(`document.getElementById('cat-form')?.hidden === false && document.getElementById('cat-calculate')?.disabled === false`), 'catalog design', 180000);
   };
   const q = (selector, expression = 'el') => cdp.evaluate(`(el => ${expression})(document.querySelector(${JSON.stringify(selector)}))`);
   const set = (selector, value, event = 'input') => cdp.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); e.value = ${JSON.stringify(value)}; e.dispatchEvent(new Event(${JSON.stringify(event)}, {bubbles: true})); return true; })()`);
