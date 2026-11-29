@@ -102,6 +102,7 @@ writes the via document canonically. Analysis runs that via document
 unchanged, so its source network and `extractions` entry (a `ViaResult` or
 `DifferentialViaResult`) equal the via alone, bit for bit.
 
+<!-- example: not run, fragment; examples/sipi/via_channel.py runs the full channel -->
 ```python
 channel = NetworkAssemblyDocument(line_near, schema='sipi.network-assembly/4', connections=[
     dict(network={'kind': 'via', 'document': via_document.to_dict()}, ports=[['far:signal', 'entry']]),
