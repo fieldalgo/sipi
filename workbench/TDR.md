@@ -41,9 +41,13 @@ discontinuity only; behind it, multiple reflections and path loss are not
 corrected (every TDR result carries this note).
 
 **Calculate TDR/TDT** runs the document as `sipi run` does; **Export result**
-writes the same `sipi.execution-receipt/1` bytes and **Save TDR analysis** the
+writes the `sipi.execution-receipt/1` receipt and **Save TDR analysis** the
 document; **Open TDR analysis or result…** reopens either, checking a receipt
-against its own input without running it. A result goes out of date when any
+against its own input without running it. The receipt's request part is byte-identical to the one `sipi run` builds for the same
+file. On the same platform the results are byte-identical too; between this browser
+(WebAssembly) and a native `sipi run` the numbers agree to about 1e-11 relative (last-digit
+differences of the numerical libraries, largest measured 1.4e-11), so the files differ in
+those digits. A result goes out of date when any
 input changes. On phones and small touch devices a TDR with more than 131072 time
 samples, more than 4096 peeling layers or a field-solving channel is saved as
 `sipi-tdr.json` for a computer instead of running.
@@ -57,5 +61,5 @@ Adapter actions: `tdr-document`, `tdr-run` (the `sipi run` receipt) and
 | Check | Needs | Time | Confirms |
 |---|---|---|---|
 | `node --test workbench/tests/tdr-analysis.test.mjs workbench/tests/jobs.test.mjs` | Node | < 1 s | window rule and defaults; explicit document in SI units (peeling and distance only when chosen) that reopens unchanged; default ports; note kinds; device cost |
-| `python -m pytest -q workbench/tests/test_tdr_adapter.py` | SIPI import | about 5 s | receipt equals `sipi run` byte for byte; Z inside a 60 Ω line; distance = v·t/2; TDT; layer peeling; reopen and edit detection; the window rule (4 ns off by more than 0.5 Ω, 10 ns within 5e-6 Ω); refusals |
+| `python -m pytest -q workbench/tests/test_tdr_adapter.py` | SIPI import | about 5 s | receipt equals `sipi run` byte for byte on the same platform; Z inside a 60 Ω line; distance = v·t/2; TDT; layer peeling; reopen and edit detection; the window rule (4 ns off by more than 0.5 Ω, 10 ns within 5e-6 Ω); refusals |
 | `node workbench/tests/tdr-browser.mjs STAGED_DIR` | staging, Chrome | about 1 min | window rule beside the inputs; TDR of a 60 Ω line; distance axis; short window flagged and the wrap note; peeling; TDT; mixed-mode refusal in the engine's words; out of date; export, save, reopen; Korean; phone hand-off and 390 px |
