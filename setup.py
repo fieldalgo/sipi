@@ -6,7 +6,7 @@ from setuptools.command.build_py import build_py
 ROOT = Path(__file__).resolve().parent
 UI_FILES = ('app.js', 'browser-transport.js', 'index.html', 'model.js',
             'pair-preview.html', 'pair-preview.js', 'pair-preview.css', 'pair-preview-page.js',
-            'sipi.html', 'shell.js', 'shell.css', 'jobs.js', 'workspace.js', 'catalog.js', 'channel.js', 'i18n.js',
+            'sipi.html', 'shell.js', 'shell.css', 'jobs.js', 'workspace.js', 'catalog.js', 'channel.js', 'i18n.js', 'comparison.js',
             'saved.css', 'saved.html', 'saved.js', 'saved-examples.js', 'material-results.js', 'material-goal-form.js',
             'styles.css', 'transport.js', 'worker.js')
 
