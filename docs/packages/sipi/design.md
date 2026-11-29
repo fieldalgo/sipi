@@ -255,6 +255,54 @@ never solves. Common saved execution retains the same refined acceptance and
 failure history. Omitting the constructor option keeps the original version
 and canonical JSON; versions 1–3 still reject extra threshold fields.
 
+### Version 5: correcting the width on the refined mesh
+
+When the refined check misses, the default (`refinement=None` or `'check'`)
+raises `GoalSeekError` as before. With
+`refinement={'policy': 'root', 'max_refined_evaluations': 3}` (1–8, default 3),
+`seek_impedance` instead corrects the parameter on the refined mesh. Each
+secant step starts from the slope of the two search points nearest the search
+root and stays inside the original bounds and `max_evaluations`. It stops as
+soon as the refined impedance is within `tolerance`. Each refined step is
+recorded with stage `root`. One requested-mesh solve at the corrected
+parameter follows (stage `root-search`), so the result keeps the
+requested-mesh impedance, the refined impedance and how far the parameter moved.
+The result then has `basis == 'refined'` and `search_parameter` (the
+search-mesh root): its `refined_impedance` meets the tolerance, while its
+`impedance` (requested mesh) need not. The answer is a refined-mesh result,
+not a converged one.
+
+Refusals name the reason, with the completed history:
+
+- "refined-mesh root correction did not reach the target within N refined evaluations";
+- "refined-mesh root correction left the search bounds";
+- "evaluation limit reached during refined-mesh root correction";
+- "refined-mesh root correction has no usable slope from the search";
+- a refined mesh past the point limit, `GoalMeshSizeLimitError` at stage
+  `refinement` or `root`, whose message adds "refined-mesh root correction needs
+  the refined mesh: coarsen the search mesh (edge_size first)".
+
+Pass `refinement` to `ImpedanceDesignDocument` to save it as
+`sipi.impedance-design/5`. Version 5 has the fields of version 4, with
+`search_tolerance_ohm` optional and an optional `refinement` that normalization
+always writes: `{"policy": "check"}` (the default, the same search and
+failures as version 4, byte for byte in results and failed receipts) or
+`{"policy": "root", "max_refined_evaluations": 3}`. Saved execution adds
+`basis` and `search_parameter` to the design result only for a corrected
+root. Versions 1–4 are unchanged and reject the field.
+`sipi.corner-impedance-design/1` refuses a nested version 5, because the policy
+is not defined for corner goals.
+
+```python
+from sipi.design_document import ImpedanceDesignDocument
+
+doc = ImpedanceDesignDocument('stripline', dict(width=.5e-3, plane_spacing=1e-3, eps_r=4., box_width=6e-3),
+    variable='width', bounds=[.3e-3, .7e-3], target=50., tolerance=.1,
+    mesh=dict(edge_size=20e-6, far_size=.4e-3, grade=.4), refinement=dict(policy='root'))
+result = doc.solve()
+assert result.basis == 'refined' and abs(result.refined_impedance - 50.) <= .1
+```
+
 `ImpedanceDesign` contains the parameter, target, quantity, requested and refined
 impedances, input document and evaluation history. `residual`,
 `refined_residual` and `mesh_change` keep the target error and mesh change

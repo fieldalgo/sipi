@@ -21,6 +21,9 @@ def _validated(data):
     _keys(data, ('schema', 'design', 'corner_size'), where='corner impedance design')
     if data['schema'] != _SCHEMA:
         raise ValueError('unsupported corner impedance design schema')
+    if isinstance(data['design'], dict) and data['design'].get('schema') == 'sipi.impedance-design/5':
+        raise ValueError('corner-impedance-design/1 nests impedance-design versions 1 to 4; '
+                         'version 5 refinement policies are not defined for corner goals')
     design = ImpedanceDesignDocument.from_dict(data['design'])
     corner = _number(data['corner_size'], 'corner_size')
     canonical = design.to_dict()

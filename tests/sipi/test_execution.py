@@ -109,6 +109,9 @@ def documents():
     base.append(ImpedanceDesignDocument('stripline', dict(width=.5e-3, plane_spacing=1e-3, eps_r=4.),
         variable='width', bounds=[.3e-3, .8e-3], target=50., frequency=1e9,
         materials={'dielectric': ConstantDielectric(4)}))
+    base.append(ImpedanceDesignDocument('stripline', dict(width=.5e-3, plane_spacing=1e-3, eps_r=4.),
+        variable='width', bounds=[.3e-3, .8e-3], target=50., search_tolerance=.05,
+        refinement=dict(policy='root', max_refined_evaluations=2)))
     data = line().to_dict(); data['schema'] = 'sipi.transmission-line/2'
     base.append(TransmissionLineDocument.from_dict(data))
     data = line().to_dict(); data['schema'] = 'sipi.transmission-line/3'

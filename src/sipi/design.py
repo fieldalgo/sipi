@@ -48,6 +48,10 @@ class ImpedanceDesign:
     document: CrossSectionDocument | CornerCrossSectionDocument
     history: tuple[DesignEvaluation, ...]
     material_evaluation_json: str | None = None
+    # Set only by refinement policy 'root': the answer is the refined-mesh root
+    # (basis 'refined'); search_parameter is the search-mesh root it started from.
+    basis: str | None = None
+    search_parameter: float | None = None
 
     @property
     def residual(self):
@@ -87,6 +91,34 @@ class GoalMeshSizeLimitError(GoalSeekError, MeshSizeLimitError):
         self.material_evaluation_json = material_evaluation_json
 
 
+REFINEMENT_POLICIES = ('check', 'root')
+DEFAULT_MAX_REFINED_EVALUATIONS = 3
+
+
+def _refinement(value):
+    """(policy, max_refined_evaluations) of a refinement argument.
+
+    None or 'check': the original refined-mesh check. A dict
+    {'policy': 'check'} is the same; {'policy': 'root', 'max_refined_evaluations': n}
+    (n an integer 1-8, default 3) corrects the width on the refined mesh when the
+    check misses.
+    """
+    if value is None or value == 'check':
+        return 'check', None
+    if not isinstance(value, dict) or value.get('policy') not in REFINEMENT_POLICIES:
+        raise ValueError("refinement must be None, 'check' or {'policy': 'check' | 'root', ...}")
+    if value['policy'] == 'check':
+        if set(value) != {'policy'}:
+            raise ValueError("refinement policy 'check' takes no other fields")
+        return 'check', None
+    if not set(value) <= {'policy', 'max_refined_evaluations'}:
+        raise ValueError("refinement policy 'root' takes only max_refined_evaluations")
+    count = value.get('max_refined_evaluations', DEFAULT_MAX_REFINED_EVALUATIONS)
+    if isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= 8:
+        raise ValueError('max_refined_evaluations must be an integer from 1 to 8')
+    return 'root', count
+
+
 def _positive(name, value):
     if isinstance(value, bool) or not isinstance(value, Real) or not math.isfinite(value) or value <= 0:
         raise ValueError(f'{name} must be a positive finite real number')
@@ -95,7 +127,8 @@ def _positive(name, value):
 
 def seek_impedance(factory, bounds, target, *, quantity='z0', tolerance=0.1,
                    mesh=None, max_evaluations=40, frequency=None, materials=None,
-                   material_factory=None, return_line=False, search_tolerance=None):
+                   material_factory=None, return_line=False, search_tolerance=None,
+                   refinement=None):
     """Bisect a positive parameter range, then check a refined mesh.
 
     factory(parameter) returns a CrossSection. quantity is z0 (one signal),
@@ -134,6 +167,20 @@ def seek_impedance(factory, bounds, target, *, quantity='z0', tolerance=0.1,
     solve occurs. The default False preserves the original result type/fields.
     Both modes require the same successful refinement; failures return no line.
 
+    refinement selects what happens when the refined check misses. None or
+    'check' (the default) raises GoalSeekError as before. {'policy': 'root',
+    'max_refined_evaluations': n} (n 1-8, default 3) instead corrects the
+    parameter on the refined mesh by secant steps, starting from the slope of
+    the two search points nearest the search root, within the original bounds
+    and the evaluation budget, until the refined impedance is within
+    tolerance. Each refined step is recorded with stage 'root'; one
+    requested-mesh solve at the corrected parameter follows (stage
+    'root-search'), so the result keeps both impedances. The result then has
+    basis 'refined' and search_parameter (the search-mesh root): its
+    refined_impedance meets the tolerance, its impedance (requested mesh) need
+    not. Refusals name the reason (no usable slope, bounds, budget, or the
+    refined mesh past the point limit, which cannot be corrected).
+
     Within one material search, identical geometry documents and mesh controls
     reuse their mesh and vacuum capacitance. Material validation and evaluation
     still run at every point. Any document change replaces the one retained
@@ -142,13 +189,15 @@ def seek_impedance(factory, bounds, target, *, quantity='z0', tolerance=0.1,
     """
     return _seek_impedance(factory, bounds, target, quantity=quantity, tolerance=tolerance,
         mesh=mesh, max_evaluations=max_evaluations, frequency=frequency, materials=materials,
-        material_factory=material_factory, return_line=return_line, search_tolerance=search_tolerance)
+        material_factory=material_factory, return_line=return_line, search_tolerance=search_tolerance,
+        refinement=refinement)
 
 
 def _seek_impedance(factory, bounds, target, *, quantity='z0', tolerance=0.1,
                     mesh=None, max_evaluations=40, frequency=None, materials=None,
                     material_factory=None, return_line=False, search_tolerance=None,
-                    document_factory=None, refinement_keys=('edge_size', 'far_size', 'grade')):
+                    document_factory=None, refinement_keys=('edge_size', 'far_size', 'grade'),
+                    refinement=None):
     """Share the bounded search while keeping snapshot/refinement policies explicit."""
     if document_factory is None:
         document_factory = CrossSectionDocument
@@ -172,6 +221,7 @@ def _seek_impedance(factory, bounds, target, *, quantity='z0', tolerance=0.1,
         raise ValueError('search_tolerance must not exceed tolerance')
     if isinstance(max_evaluations, bool) or not isinstance(max_evaluations, int) or max_evaluations < 3:
         raise ValueError('max_evaluations must be an integer >= 3')
+    policy, max_refined = _refinement(refinement)
     options = {} if mesh is None else dict(mesh)
     if material_factory is not None:
         if not callable(material_factory) or materials is not None or frequency is None:
@@ -193,8 +243,11 @@ def _seek_impedance(factory, bounds, target, *, quantity='z0', tolerance=0.1,
                 mesh=section.mesh_settings(**document.mesh_options))
             material_json = (None if evaluated_material is None else
                              json.dumps(evaluated_material, sort_keys=True, allow_nan=False))
+            advice = ('; refined-mesh root correction needs the refined mesh: coarsen the '
+                      'search mesh (edge_size first)'
+                      if policy == 'root' and stage in ('refinement', 'root') else '')
             raise GoalMeshSizeLimitError(
-                f'mesh point limit during {stage}: {exc}', history,
+                f'mesh point limit during {stage}: {exc}{advice}', history,
                 parameter=parameter, stage=stage, cause_type=type(exc).__name__,
                 input_json=failed.dumps(), material_evaluation_json=material_json) from exc
 
@@ -229,6 +282,77 @@ def _seek_impedance(factory, bounds, target, *, quantity='z0', tolerance=0.1,
             raise GoalSeekError('solver returned invalid impedance', history)
         return float(value)
 
+    bounds_given = (lower, upper)
+
+    def refined_root(search_x, refined, search_doc):
+        """Policy 'root': secant steps on the refined mesh after a missed check."""
+        def refined_mesh(section):
+            searched = document_factory(section, mesh=options)
+            fine = section.mesh_settings(**searched.mesh_options)
+            for key in refinement_keys:
+                fine[key] /= 2
+            return fine
+
+        # Initial slope from the two search points nearest the search root.
+        searched = {}
+        for row in history:
+            if row.stage == 'search':
+                searched[row.parameter] = row.impedance
+        near = sorted(searched, key=lambda p: (abs(p - search_x), p))[:2]
+        slope = ((searched[near[1]] - searched[near[0]]) / (near[1] - near[0])
+                 if len(near) == 2 and near[1] != near[0] else float('nan'))
+        if not math.isfinite(slope) or slope == 0:
+            raise GoalSeekError('refined-mesh root correction has no usable slope from the search', history)
+        x, z = search_x, refined
+        for _ in range(max_refined):
+            step = x - (z - target) / slope
+            if not bounds_given[0] <= step <= bounds_given[1]:
+                raise GoalSeekError('refined-mesh root correction left the search bounds', history)
+            # One evaluation for this refined step and one for the final requested-mesh solve.
+            if len(history) + 2 > max_evaluations:
+                raise GoalSeekError('evaluation limit reached during refined-mesh root correction', history)
+            section = factory(step)
+            evaluated = (material if material_factory is None else
+                         _material_input(frequency, material_factory(step)))
+            fine = refined_mesh(section)
+            fine_doc = document_factory(section, mesh=fine)
+            with preserve_mesh_failure(step, 'root', fine_doc, evaluated):
+                line = (section.analyze(**fine) if evaluated is None
+                        else _analyze_material(fine_doc, evaluated, quantity, mesh_reuse=material_mesh))
+            value = impedance(line)
+            history.append(DesignEvaluation(step, value, 'root'))
+            if step != x and value != z:
+                slope = (value - z) / (step - x)
+            x, z = step, value
+            if abs(z - target) <= tolerance:
+                break
+        else:
+            raise GoalSeekError(f'refined-mesh root correction did not reach the target within '
+                                f'{max_refined} refined evaluations', history)
+        # The requested-mesh impedance at the corrected parameter, for the record.
+        section = factory(x)
+        final_doc = document_factory(section, mesh=options)
+        evaluated = (material if material_factory is None else
+                     _material_input(frequency, material_factory(x)))
+        with preserve_mesh_failure(x, 'root-search', final_doc, evaluated):
+            line = (final_doc.analyze() if evaluated is None
+                    else _analyze_material(final_doc, evaluated, quantity, mesh_reuse=material_mesh))
+        value = impedance(line)
+        history.append(DesignEvaluation(x, value, 'root-search'))
+        selected_line = None
+        if return_line:
+            matrices = {}
+            for name in ('C', 'C0', 'L', 'C_loss'):
+                array = np.array(getattr(line, name), copy=True)
+                array.setflags(write=False)
+                matrices[name] = array
+            selected_line = LineParameters(tuple(line.names), **matrices)
+        saved = (None if evaluated is None else
+                 json.dumps(evaluated, sort_keys=True, allow_nan=False))
+        result = ImpedanceDesign(x, target, value, z, quantity, final_doc, tuple(history), saved,
+                                 basis='refined', search_parameter=search_x)
+        return (result, selected_line) if return_line else result
+
     fl, dl, ml, ll = evaluate(lower)
     fu, du, mu, lu = evaluate(upper)
     if abs(fl) <= search_tolerance or abs(fu) <= search_tolerance:
@@ -262,8 +386,11 @@ def _seek_impedance(factory, bounds, target, *, quantity='z0', tolerance=0.1,
     refined = impedance(refined_line)
     history.append(DesignEvaluation(x, refined, 'refinement'))
     if abs(refined-target) > tolerance:
-        raise GoalSeekError('refined mesh misses target; tighten mesh settings and rerun', history)
+        if policy != 'root':
+            raise GoalSeekError('refined mesh misses target; tighten mesh settings and rerun', history)
+        return refined_root(x, refined, doc)
     saved = (None if selected_material is None else
              json.dumps(selected_material, sort_keys=True, allow_nan=False))
     result = ImpedanceDesign(x, target, residual+target, refined, quantity, doc, tuple(history), saved)
     return (result, selected_line) if return_line else result
+

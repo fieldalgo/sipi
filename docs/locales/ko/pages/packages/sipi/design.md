@@ -222,6 +222,33 @@ v4는 v1–3의 기하·고정 피치/평면 간격·선택 재료 평가/변수
 실패 이력을 유지합니다. 생성자 옵션을 생략하면 기존 버전과 canonical JSON을
 유지하고, v1–3에는 새 필드를 추가할 수 없습니다.
 
+### 버전 5: 세분 메시에서 선폭 다시 잡기
+
+세분 확인이 목표를 벗어나면 기본값(`refinement=None` 또는 `'check'`)은 전과 같이 `GoalSeekError`를 냅니다.
+`refinement={'policy': 'root', 'max_refined_evaluations': 3}`(1–8, 기본 3)이면 `seek_impedance`는 세분 메시에서
+변수를 고쳐 잡습니다. 찾기 근에 가장 가까운 두 찾기 점의 기울기로 시작하는 할선 단계를 원래 범위와
+`max_evaluations` 안에서 진행하고, 세분 임피던스가 `tolerance` 안에 들면 멈춥니다. 세분 단계는 이력에 stage `root`로
+남고, 고친 변수에서 요청 메시를 한 번 더 풀어(stage `root-search`) 요청 메시 임피던스, 세분 임피던스, 변수가 움직인
+거리를 모두 남깁니다. 이때 결과의 `basis`는 `'refined'`이고 `search_parameter`는 찾기 메시 근입니다.
+`refined_impedance`는 허용오차를 만족하지만 `impedance`(요청 메시)는 그렇지 않을 수 있습니다. 답은 세분 메시
+기준 결과이며 수렴한 값이 아닙니다.
+
+거부는 완료된 이력과 함께 이유를 밝힙니다.
+
+- "refined-mesh root correction did not reach the target within N refined evaluations"
+- "refined-mesh root correction left the search bounds"
+- "evaluation limit reached during refined-mesh root correction"
+- "refined-mesh root correction has no usable slope from the search"
+- 세분 메시가 점 한도를 넘으면 stage `refinement` 또는 `root`의 `GoalMeshSizeLimitError`이며, 메시지에
+  "refined-mesh root correction needs the refined mesh: coarsen the search mesh (edge_size first)"가 붙습니다.
+
+`ImpedanceDesignDocument`에 `refinement`를 주면 `sipi.impedance-design/5`로 저장합니다. v5는 v4의 필드에
+`search_tolerance_ohm`을 선택으로 두고, 정규화가 항상 기록하는 선택 필드 `refinement`를 더합니다.
+`{"policy": "check"}`(기본, v4와 같은 찾기·실패이며 결과와 실패 영수증이 바이트 단위로 같음) 또는
+`{"policy": "root", "max_refined_evaluations": 3}`입니다. 공통 실행은 고친 근일 때만 설계 결과에 `basis`와
+`search_parameter`를 더합니다. v1–4는 바뀌지 않으며 이 필드를 거부합니다. `sipi.corner-impedance-design/1`은
+모서리 목표에 이 정책이 정의되지 않았으므로 중첩된 v5를 거부합니다. 예제는 [영문 문서](../../../../../packages/sipi/design.md#version-5-correcting-the-width-on-the-refined-mesh)를 보세요.
+
 `ImpedanceDesign`은 파라미터·목표·선택량·원/세분 임피던스·입력 문서·평가 이력을 담습니다.
 `residual`, `refined_residual`, `mesh_change`로 목표 오차와 메시 변화를 구분합니다.
 문서는 원 메시 입력입니다. 구간·평가 상한·파라미터 분해능·세분 검사 실패 시
