@@ -11,6 +11,7 @@ import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import assert from 'node:assert/strict';
 
+import {chromiumEnv} from './chromium-env.mjs';
 const staged = resolve(process.argv[2] || '.validation/sipi-web');
 const profile = await mkdtemp(join(tmpdir(), 'sipi-catalog-'));
 const files = await mkdtemp(join(tmpdir(), 'sipi-catalog-files-'));
@@ -44,14 +45,14 @@ try {
   const origin = await until(() => log.match(/http:\/\/127\.0\.0\.1:\d+\//)?.[0], 'server launch');
   const chrome = process.env.CHROME || spawnSync('which', ['chromium', 'google-chrome', 'chromium-browser'], {encoding: 'utf8'}).stdout?.trim().split('\n')[0];
   assert.ok(chrome, 'Chrome/Chromium is required (set CHROME)');
-  owned.push(spawn(chrome, ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], {stdio: 'ignore'}));
+  owned.push(spawn(chrome, ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], {stdio: 'ignore', env: chromiumEnv()}));
   const port = await until(async () => { try { return (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]; } catch { return null; } }, 'browser port');
   const target = await until(async () => (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(t => t.type === 'page'), 'page target');
   const cdp = await connect(target.webSocketDebuggerUrl);
   await cdp.call('Runtime.enable'); await cdp.call('Page.enable'); await cdp.call('Network.enable'); await cdp.call('DOM.enable');
   await cdp.call('Emulation.setDeviceMetricsOverride', {width: 1280, height: 900, deviceScaleFactor: 1, mobile: false});
   await cdp.call('Page.navigate', {url: origin + 'sipi.html'});
-  await until(() => cdp.evaluate(`!document.getElementById('project-bar').hidden`), 'workspace ready');
+  await until(() => cdp.evaluate(`document.getElementById('project-bar')?.hidden === false`), 'workspace ready');
   await cdp.evaluate(`(() => { window.downloads = []; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.downloads.push({name: this.download, href: this.href}); else click.call(this); }; return true; })()`);
   const q = (selector, expression = 'el') => cdp.evaluate(`(el => ${expression})(document.querySelector(${JSON.stringify(selector)}))`);
   const click = selector => cdp.evaluate(`document.querySelector(${JSON.stringify(selector)}).click() || true`);
