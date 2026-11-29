@@ -479,6 +479,10 @@ def documents():
         recovery=dict(support_fraction=.4), schema='sipi.method-transmission-line/2'))
     base.append(DefaultPanelTransmissionLineDocument(cross(), [1e9, 2e9], materials={}, conductor=surface,
         length=.1, current_method='volume-p1-recovered', schema='sipi.transmission-line/9'))
+    base.append(MethodTransmissionLineDocument(surface_line, current_method='volume-p1-recovered',
+        recovery=dict(support_fraction=.4), schema='sipi.method-transmission-line/3'))
+    base.append(DefaultPanelTransmissionLineDocument(cross(), [1e9, 2e9], materials={}, conductor=surface,
+        length=.1, current_method='volume-p1-recovered', schema='sipi.transmission-line/10'))
     from sipi.open_panel_line import OpenPanelTransmissionLineDocument
     from sipi.templates import unbacked_coplanar
     base.append(OpenPanelTransmissionLineDocument(TransmissionLineDocument(
