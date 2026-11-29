@@ -6,7 +6,8 @@ import json
 import numpy as np
 
 from .document import CrossSectionDocument, _keys, _unique_object
-from .study import ImpedanceStudyDocument, _TEMPLATES, _parameters
+from .study import ImpedanceStudyDocument, _parameters
+from ._template_registry import _factory
 from .sampling import _integer
 from .impedance_material import _models, _sample_material
 from .line_input import _source_study
@@ -21,7 +22,7 @@ _QUANTITIES = ('impedance_real', 'attenuation') + _PAIR
 
 
 def _line(study, parameters, evaluation, data):
-    section = _TEMPLATES[study['template']](**parameters)
+    section = _factory(study)(**parameters)
     count = 2 if study['quantity'] == 'z_diff_forward' else 1
     if sum(not trace.ground for trace in section.traces) != count:
         raise ValueError(f'FEM shape study requires exactly {count} signal(s)')

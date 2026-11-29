@@ -1,7 +1,7 @@
 # Copyright 2026 Yongha Kim (FieldAlgo)
 # SPDX-License-Identifier: Apache-2.0
 """Internal field-free template/material construction for explicit two-ground face-metal consumers."""
-from ._template_registry import _TEMPLATES
+from ._template_registry import _factory
 from ._validation import _keys
 from .document import CrossSectionDocument
 from .impedance_material import _models, _sample_material
@@ -12,7 +12,7 @@ from .two_ground_linear_corner_face_panel_line import TwoGroundLinearCornerFaceP
 
 def _line_from_inputs(data, parameters, evaluation):
     study = data['study']
-    section = _TEMPLATES[study['template']](**parameters)
+    section = _factory(study)(**parameters)
     count = 2 if study['quantity'] == 'z_diff_forward' else 1
     if sum(not trace.ground for trace in section.traces) != count:
         message = ('two-ground paired source requires exactly two signals' if count == 2

@@ -70,3 +70,17 @@ _TEMPLATES = {name: _pinned_v1(getattr(templates, name)) for name in
 
 # The same catalog with the v2 default boxes, for documents that record them.
 _TEMPLATES_V2 = {name: _pinned_v2(getattr(templates, name)) for name in _TEMPLATES}
+
+
+def _factory(data):
+    """The factory a saved document's template is rebuilt with.
+
+    data is a canonical document dictionary with a 'template' entry. Documents
+    that record box_rule 'v2' (sipi.impedance-study/5 and the inputs built on
+    it) use the v2 default boxes; every other document keeps the v1 boxes it
+    was written with. Saved documents look factories up only through this.
+    """
+    rule = data.get('box_rule', 'v1')
+    if rule not in ('v1', 'v2'):
+        raise ValueError("box_rule must be 'v1' or 'v2'")
+    return (_TEMPLATES_V2 if rule == 'v2' else _TEMPLATES)[data['template']]

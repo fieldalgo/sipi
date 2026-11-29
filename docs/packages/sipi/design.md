@@ -46,9 +46,11 @@ it costs about 5–40 % more mesh nodes. Saved documents keep their boxes: every
 document that rebuilds a template from its name and parameters (template
 section /1, impedance, pair, sampled, corner and line-quantity designs and
 studies, panel forward-pair documents, FEM-shape, yield) and the workbench
-forms still build v1 boxes, so their results are unchanged. Only
+forms still build v1 boxes, so their results are unchanged.
 [`sipi.template-section/2`](template_document.md#version-2-v2-boxes) records v2
-boxes. New design and study versions with v2 boxes are follow-up work.
+boxes, and [`sipi.impedance-study/5`](study.md#v2-default-boxes-version-5)
+(`box_rule='v2'`) builds its samples, and those of documents that nest it, with
+v2 boxes. New design versions with v2 boxes are follow-up work.
 
 **Fixed mesh sizes on v2 boxes.** With the default mesh rule (`far_size` =
 max(width, height) / 24) the far field scales with the box, so v2 adds few

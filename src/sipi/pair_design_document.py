@@ -5,7 +5,8 @@ import json
 
 from .document import _keys, _unique_object
 from .sampling import _copy, _integer, _scalar
-from .study import ImpedanceStudyDocument, _parameters, _TEMPLATES
+from .study import ImpedanceStudyDocument, _parameters
+from ._template_registry import _factory
 from .impedance_material import (_material_input, _models, _sample_material,
                                  _validate_material_input)
 from .pair_design import seek_pair_impedances
@@ -119,7 +120,7 @@ class PairImpedanceDesignDocument:
             data['material_variables'] = study['material_variables']
         if initial is None:
             initial = [v['bounds'][0]+(v['bounds'][1]-v['bounds'][0])/2 for v in variables]
-        section = _TEMPLATES[data['template']](**_parameters(study, initial))
+        section = _factory(study)(**_parameters(study, initial))
         if evaluation is not None:
             _validate_material_input(_sample_material(study, initial), section, 'z_diff')
         return data
@@ -143,7 +144,7 @@ class PairImpedanceDesignDocument:
     def solve(self):
         data = self.to_dict(); study = self._study(data).to_dict()
         def factory(a, b):
-            return _TEMPLATES[data['template']](**_parameters(study, [a, b]))
+            return _factory(study)(**_parameters(study, [a, b]))
         evaluation = data['material_evaluation']
         kwargs = {} if evaluation is None else dict(
             frequency=evaluation['frequency_hz'], materials=_models(evaluation))

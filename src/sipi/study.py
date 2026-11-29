@@ -11,7 +11,7 @@ from types import MappingProxyType
 
 import numpy as np
 
-from ._template_registry import _TEMPLATES
+from ._template_registry import _TEMPLATES, _factory
 from .sampling import _numbers, _scalar, _integer, _copy, _validate_sampling, _sample_values
 from .document import CrossSectionDocument, _keys, _unique_object
 from .corner_document import CornerCrossSectionDocument
@@ -103,8 +103,12 @@ class ImpedanceStudy:
         return sum(not row.complete for row in self.rows)
 
 
+_V5 = 'sipi.impedance-study/5'
+_SPACING = ('sipi.impedance-study/2', 'sipi.impedance-study/3', 'sipi.impedance-study/4', _V5)
+
+
 class ImpedanceStudyDocument:
-    """Strict impedance-study/1 through /4, with resolved nominal mesh settings.
+    """Strict impedance-study/1 through /5, with resolved nominal mesh settings.
 
     Sampling is separate from expensive FEM evaluation. Normal samples are
     unbounded: invalid physical inputs remain failed rows, never resampled.
@@ -120,9 +124,20 @@ class ImpedanceStudyDocument:
     Version 4 adds explicit aliases bound to numeric material-model leaves.
     Sampling can combine geometry and material variables; each row preserves
     its actual material_evaluation_json, including invalid sampled values.
+    Version 5 (box_rule='v2') records box_rule "v2": the nominal section, the
+    resolved mesh and every sample are built with the v2 default boxes of
+    sipi.templates.box_rule. Automatic box parameters stay null, so each
+    sample gets the v2 box of its own dimensions. It accepts every option of
+    versions 1 to 4: fixed_plane_spacing_m is always present (null when
+    unused) and material_evaluation and material_variables are present only
+    when given. The default box_rule='v1' writes versions 1 to 4 exactly as
+    before; loading never follows the caller's sipi.templates.box_rule.
     """
     def __init__(self, template, parameters, *, sampling, quantity, mesh=None, fixed_pitch_m=None,
-                 fixed_plane_spacing_m=None, frequency=None, materials=None, material_variables=None):
+                 fixed_plane_spacing_m=None, frequency=None, materials=None, material_variables=None,
+                 box_rule='v1'):
+        if box_rule not in ('v1', 'v2'):
+            raise ValueError("box_rule must be 'v1' or 'v2'")
         data = dict(schema='sipi.impedance-study/1', template=template,
             parameters=parameters, sampling=sampling, quantity=quantity,
             mesh={} if mesh is None else mesh, fixed_pitch_m=fixed_pitch_m)
@@ -135,6 +150,12 @@ class ImpedanceStudyDocument:
         if material_variables is not None:
             data.update(schema='sipi.impedance-study/4', fixed_plane_spacing_m=fixed_plane_spacing_m,
                         material_evaluation=evaluation, material_variables=material_variables)
+        if box_rule == 'v2':
+            data.update(schema=_V5, fixed_plane_spacing_m=fixed_plane_spacing_m, box_rule='v2')
+            if evaluation is None:
+                data.pop('material_evaluation', None)
+            if material_variables is None:
+                data.pop('material_variables', None)
         self._data = self._validate(data)
 
     @staticmethod
@@ -142,20 +163,29 @@ class ImpedanceStudyDocument:
         data = _copy(data)
         if not isinstance(data, dict):
             raise ValueError('impedance study must be an object')
-        if data.get('schema') not in ('sipi.impedance-study/1', 'sipi.impedance-study/2', 'sipi.impedance-study/3', 'sipi.impedance-study/4'):
+        if data.get('schema') not in ('sipi.impedance-study/1', *_SPACING):
             raise ValueError('unsupported impedance-study schema')
+        version5 = data['schema'] == _V5
+        # Version 5 carries materials and bindings when present, as versions 3 and 4 do.
+        materials = 'material_evaluation' in data if version5 else data['schema'] in (
+            'sipi.impedance-study/3', 'sipi.impedance-study/4')
+        aliased = 'material_variables' in data if version5 else data['schema'] == 'sipi.impedance-study/4'
         fields = ['schema', 'template', 'parameters', 'sampling', 'quantity', 'mesh', 'fixed_pitch_m']
-        if data['schema'] in ('sipi.impedance-study/2', 'sipi.impedance-study/3', 'sipi.impedance-study/4'):
+        if data['schema'] in _SPACING:
             fields.append('fixed_plane_spacing_m')
-        if data['schema'] in ('sipi.impedance-study/3', 'sipi.impedance-study/4'):
+        if materials:
             fields.append('material_evaluation')
-        if data['schema'] == 'sipi.impedance-study/4':
+        if aliased:
             fields.append('material_variables')
+        if version5:
+            fields.append('box_rule')
         _keys(data, fields, where='impedance study')
+        if version5 and data['box_rule'] != 'v2':
+            raise ValueError("sipi.impedance-study/5 records box_rule 'v2'")
         template = data['template']
         if not isinstance(template, str) or template not in _TEMPLATES:
             raise ValueError('unsupported study template')
-        factory = _TEMPLATES[template]
+        factory = _factory(data)
         if not isinstance(data['parameters'], dict):
             raise ValueError('parameters must be a template argument object')
         try:
@@ -175,10 +205,10 @@ class ImpedanceStudyDocument:
         if not isinstance(quantity, str) or quantity not in allowed:
             raise ValueError('this template requires quantity='+' or '.join(allowed))
         evaluation = (_validate_material_input(data['material_evaluation'], section, quantity)
-                      if data['schema'] in ('sipi.impedance-study/3', 'sipi.impedance-study/4') else None)
+                      if materials else None)
         forbidden = {name for name in parameters if _is_material_parameter(name)} if evaluation is not None else ()
         bindings = (_material_bindings(data['material_variables'], evaluation, parameters)
-                    if data['schema'] == 'sipi.impedance-study/4' else {})
+                    if aliased else {})
         sampling = _validate_sampling(data['sampling'], set(parameters) | set(bindings), forbidden=forbidden)
         if not set(bindings) <= {v['name'] for v in sampling['variables']}:
             raise ValueError('every material binding must be sampled')
@@ -201,11 +231,13 @@ class ImpedanceStudyDocument:
                 raise ValueError('nominal width (mean for unequal pairs) + gap must equal fixed pitch')
         canonical = dict(schema=data['schema'], template=template, parameters=parameters,
                          quantity=quantity, mesh=mesh, sampling=sampling, fixed_pitch_m=pitch)
+        if version5:
+            canonical['box_rule'] = 'v2'
         if bindings:
             canonical['material_variables'] = bindings
         if evaluation is not None:
             canonical['material_evaluation'] = evaluation
-        if data['schema'] in ('sipi.impedance-study/2', 'sipi.impedance-study/3', 'sipi.impedance-study/4'):
+        if data['schema'] in _SPACING:
             spacing = data['fixed_plane_spacing_m']
             if spacing is not None:
                 spacing = _scalar(spacing, positive=True)
@@ -290,10 +322,10 @@ def _analyze_study(study, *, max_evaluations=128, document_factory=None, input_j
     for i, values in enumerate(parameters):
         doc = None
         evaluation = _sample_material(data, samples[i])
-        saved = (None if data['schema'] != 'sipi.impedance-study/4' else
+        saved = (None if 'material_variables' not in data else
                  json.dumps(evaluation, sort_keys=True, allow_nan=False))
         try:
-            section = _TEMPLATES[data['template']](**values)
+            section = _factory(data)(**values)
             doc = document_factory(section, mesh=data['mesh'])
             line = (doc.analyze() if evaluation is None
                     else _analyze_material(doc, evaluation, data['quantity'],

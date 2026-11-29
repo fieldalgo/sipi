@@ -7,7 +7,8 @@ import json
 
 from .design import seek_impedance
 from .document import _keys, _unique_object
-from .study import ImpedanceStudyDocument, _copy, _integer, _parameters, _scalar, _TEMPLATES
+from .study import ImpedanceStudyDocument, _copy, _integer, _parameters, _scalar
+from ._template_registry import _factory
 from .impedance_material import _material_input, _models, _sample_material
 
 __all__ = ['ImpedanceDesignDocument']
@@ -134,7 +135,7 @@ class ImpedanceDesignDocument:
         data = self.to_dict()
         study = self._study(data).to_dict()
         def factory(value):
-            return _TEMPLATES[data['template']](**_parameters(study, [value]))
+            return _factory(study)(**_parameters(study, [value]))
         evaluation = data.get('material_evaluation')
         kwargs = ({} if evaluation is None else
                   dict(frequency=evaluation['frequency_hz'], materials=_models(evaluation)))

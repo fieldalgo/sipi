@@ -7,7 +7,8 @@ import json
 from .circuit_document import _json_copy
 from .document import CrossSectionDocument, _keys, _number, _unique_object
 from .corner_document import CornerCrossSectionDocument
-from .study import ImpedanceStudyDocument, _TEMPLATES, _analyze_study
+from .study import ImpedanceStudyDocument, _analyze_study
+from ._template_registry import _factory
 
 __all__ = ['CornerImpedanceStudyDocument']
 _SCHEMA = 'sipi.corner-impedance-study/1'
@@ -21,7 +22,7 @@ def _validated(data):
     study = ImpedanceStudyDocument.from_dict(data['study'])
     corner = _number(data['corner_size'], 'corner_size')
     original = study.to_dict()
-    nominal = _TEMPLATES[original['template']](**original['parameters'])
+    nominal = _factory(original)(**original['parameters'])
     CornerCrossSectionDocument(CrossSectionDocument(nominal, mesh=original['mesh']), corner)
     return dict(schema=_SCHEMA, study=original, corner_size=corner)
 

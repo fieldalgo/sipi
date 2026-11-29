@@ -70,7 +70,8 @@ The thirty-six templates are `microstrip`, `stripline`, `coupled_microstrip`, `a
 all template defaults and the nominal resolved mesh settings are saved. A saved
 `None` for an automatic template dimension retains its existing template rule,
 which can change the generated box size when another dimension changes. Supply
-explicit air/box dimensions when those must remain fixed.
+explicit air/box dimensions when those must remain fixed. Versions 1 to 4 build
+the v1 default boxes; [version 5](#v2-default-boxes-version-5) builds v2 boxes.
 
 `quantity` is `z_diff` for `coupled_microstrip`, `coupled_stripline`, `coupled_coplanar_stripline`, `coupled_layered_coplanar_stripline`,
 `broadside_stripline`, `coupled_grounded_coplanar`, `coupled_layered_stripline`,
@@ -172,6 +173,43 @@ not an extra independent variable in the correlation matrix. It can combine
 with fixed horizontal pitch when width is also sampled in a layered pair.
 `samples()` returns independent variables only; `sample_parameters()` and result
 rows retain the full derived geometry.
+
+## v2 default boxes (version 5)
+
+`ImpedanceStudyDocument(..., box_rule='v2')` writes `sipi.impedance-study/5`.
+It builds the nominal section, the resolved nominal mesh and every sample with
+the [v2 default boxes](design.md) and records `box_rule: "v2"`. Automatic
+`box_width`, `air_height` and `lower_air_height` stay `null`, so each sample gets
+the v2 box of its own dimensions, as a direct template call under
+`sipi.templates.box_rule('v2')` would. Version 5 takes every option of versions
+1 to 4: `fixed_plane_spacing_m` is always present (`null` when unused), and
+`material_evaluation` and `material_variables` are present only when given;
+`material_variables` still needs `material_evaluation`. Rows keep their sampled
+`material_evaluation_json` when `material_variables` is present, as in version 4.
+
+The default `box_rule='v1'` writes versions 1 to 4 exactly as before, and those
+versions keep building v1 boxes. Neither the constructor nor loading follows the
+caller's `sipi.templates.box_rule` context. Loading refuses a version 5 document
+without `box_rule: "v2"`, and versions 1 to 4 refuse a `box_rule` field.
+
+Documents that nest a study (corner studies, line-quantity designs and studies,
+panel, shape, FEM-shape and two-ground documents, yield documents) keep their
+own versions and accept a nested version 5, whose rows they then build with v2
+boxes. Line sources still need `material_evaluation`. SIPI releases from before
+version 5 reject such a nested study as an unsupported impedance-study schema;
+they do not rebuild it with other boxes. Stripline families have the same boxes
+under both rules, so only the schema and `box_rule` differ for them. The v2 nominal
+mesh adds about 5–100 % points on the measured sections (see the
+[design page](design.md)), and every sample pays that cost.
+
+```python
+plan = ImpedanceStudyDocument('microstrip',
+    dict(width=.4e-3, substrate_height=.5e-3, eps_r=4.),
+    sampling=dict(kind='sweep', count=3,
+                  variables=[dict(name='width', lower=.3e-3, upper=.5e-3)]),
+    quantity='z0', box_rule='v2')
+plan.to_dict()['schema'], plan.to_dict()['box_rule']   # 'sipi.impedance-study/5', 'v2'
+```
 
 ## Evaluation, failures and summaries
 
