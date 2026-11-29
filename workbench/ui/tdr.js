@@ -3,6 +3,8 @@
 // returned ρ(t) or transmitted step and Z(t) (with the optional layer-peeled profile), and
 // shows the engine's notes in its own words. Every number comes from the engine.
 
+import {dcOptionsHtml, chooseDc, dcChoiceText, dcNoteKind, DC_GUIDANCE} from './dc.js';
+
 export const TDR_SCHEMA = 'sipi.tdr/1';
 export const MIXED_PORTS = ['d_near', 'd_far', 'c_near', 'c_far'];
 
@@ -21,7 +23,7 @@ export function defaultState(frequencies) {
   const rule = windowRule(frequencies);
   return {kind: 'tdr', basis: 'single-ended', port: '', input_port: '', output_port: '',
     rise_ps: '30', dt_ps: '3', duration_ns: rule ? String(+(rule.suggested_s * 1e9).toPrecision(6)) : '10', pre_ns: '0.2',
-    dc: dcMode(frequencies), band_taper: '0.1', distance: 'none', velocity: '1.5e8', eps_eff: '4',
+    dc: 'auto', dc_fallback: dcMode(frequencies), band_taper: '0.1', distance: 'none', velocity: '1.5e8', eps_eff: '4',
     peel: false, peel_until_ns: '2', max_samples: String(2 ** 20), max_seconds: '30'};
 }
 // Ports the measurement can name: the network's own, or the mixed-mode ports of a 4-port.
@@ -44,7 +46,7 @@ export function tdrDocument(network, s) {
     schema: TDR_SCHEMA, network, measurement,
     rise: {kind: 'gaussian', t20_80_s: num(s.rise_ps, 'the rise time') / 1e12},
     time_domain: {dt_s: num(s.dt_ps, 'the time step') / 1e12, duration_s: num(s.duration_ns, 'the window') / 1e9, pre_time_s: num(s.pre_ns, 'the time before the edge') / 1e9,
-      dc: s.dc, band_taper: num(s.band_taper, 'the band taper')},
+      dc: s.dc === 'auto' ? (s.dc_fallback ?? 'extrapolate') : s.dc, band_taper: num(s.band_taper, 'the band taper')},
     distance,
     budgets: {max_waveform_samples: Math.round(num(s.max_samples, 'the sample budget')), max_seconds: num(s.max_seconds, 'the time budget')},
     // Optional: absent unless used, so other documents keep their bytes.
@@ -91,7 +93,7 @@ export function noteKind(text) {
   if (/^precursor area fraction/.test(text)) return 'causality';
   if (/^sigma_max\(S\)/.test(text)) return 'passivity';
   if (/^window tail energy fraction|wrap/i.test(text)) return 'window';
-  return null;
+  return dcNoteKind(text);
 }
 export const NOTE_GUIDANCE = {
   'first-order': 'First-order reading: Z(t) is exact up to the first discontinuity only; behind it, multiple reflections and path loss are not corrected.',
@@ -99,6 +101,7 @@ export const NOTE_GUIDANCE = {
   window: 'Window: make it at least 1/Δf of the data, or the response wraps around.',
   passivity: 'Passivity: the sampled network gains energy at some frequency; nothing is repaired.',
   causality: 'Causality: the response arrives before t = 0; check the model or the data.',
+  ...DC_GUIDANCE,
 };
 
 export function mountTdr(root, {transport, cancel, sources, plot, download}) {
@@ -112,12 +115,13 @@ export function mountTdr(root, {transport, cancel, sources, plot, download}) {
       <label>Basis<select id="tdr-basis"><option value="single-ended">Single-ended</option><option value="mixed-mode">Mixed-mode</option></select></label>
       <label>Port<select id="tdr-port"></select></label><label>Input port<select id="tdr-in"></select></label><label>Output port<select id="tdr-out"></select></label>
       ${field('Rise time 20–80 % · ps', 'tdr-rise')}${field('Time step · ps', 'tdr-dt')}${field('Window · ns', 'tdr-duration')}${field('Before the edge · ns', 'tdr-pre')}
-      <label>Low-frequency data<select id="tdr-dc"><option value="given">Given at 0 Hz</option><option value="extrapolate">Extrapolate to 0 Hz</option></select></label>
+      <label>Low-frequency data<select id="tdr-dc">${dcOptionsHtml()}</select></label>
       ${field('Band taper', 'tdr-taper')}
       <label>Distance axis<select id="tdr-distance"><option value="none">None (time only)</option><option value="velocity">From a velocity</option><option value="eps_eff">From εeff</option></select></label>
       ${field('Velocity · m/s', 'tdr-velocity')}${field('εeff', 'tdr-eps')}
       <label><span><input id="tdr-peel" type="checkbox"> Layer-peeled profile</span></label>${field('Peel until · ns', 'tdr-peel-until')}
       ${field('Sample budget', 'tdr-max-samples')}${field('Time budget · s', 'tdr-max-seconds')}</div>
+    <div id="tdr-dc-info" class="hint"></div>
     <p class="hint" id="tdr-window-help"></p>
     <p class="hint">Mixed-mode needs four ports in the order near +, near −, far +, far −; a differential profile then reads Zdiff (reference 2·Zref). Distance is x = v·t/2 for TDR and v·t for TDT, from the velocity or εeff you enter; nothing is estimated. Layer peeling (TDR only) removes multiple reflections for a lossless line.</p>
     <div class="files"><button id="tdr-run" class="primary" type="button">Calculate TDR/TDT</button><button id="tdr-cancel" type="button" disabled>Cancel calculation</button>
@@ -148,7 +152,7 @@ export function mountTdr(root, {transport, cancel, sources, plot, download}) {
   }
   function writeForm(state) {
     for (const [key, id] of Object.entries(IDS)) { if (['port', 'input_port', 'output_port'].includes(key)) continue; const el = $(id); if (el.type === 'checkbox') el.checked = Boolean(state[key]); else el.value = state[key]; }
-    fillPorts(state); toggles(); windowHelp();
+    fillPorts(state); toggles(); windowHelp(); dcInfo(null);
   }
   function readForm() {
     return Object.fromEntries(Object.entries(IDS).map(([key, id]) => { const el = $(id); return [key, el.type === 'checkbox' ? el.checked : el.value]; }));
@@ -198,9 +202,21 @@ export function mountTdr(root, {transport, cancel, sources, plot, download}) {
     catch (error) { say(error.name === 'AbortError' ? 'Calculation cancelled. No result retained.' : error.message, 'error'); }
     finally { busy = false; controls(); }
   }
+  // Automatic low-frequency handling: the engine's rule for this network, shown with its reason.
   async function documentText() {
-    const network = await chosen().network();
-    return transport.run({action: 'tdr-document', document: tdrDocument(network, readForm())});
+    const network = await chosen().network(), form = readForm();
+    if (form.dc === 'auto') { const choice = await chooseDc(transport, network); dcInfo(choice); form.dc = choice.dc; } else dcInfo(null);
+    return transport.run({action: 'tdr-document', document: tdrDocument(network, form)});
+  }
+  function dcInfo(choice) {
+    const lines = [];
+    if (choice) lines.push(Object.assign(document.createElement('p'), {textContent: dcChoiceText(choice)}));
+    if (choice?.refused) {
+      const original = Object.assign(document.createElement('p'), {textContent: choice.refused}); original.setAttribute('data-i18n-skip', ''); original.lang = 'en';
+      lines.push(original, Object.assign(document.createElement('p'), {className: 'eye-guidance', textContent: DC_GUIDANCE['model-refused']}));
+    }
+    if (!choice && $('tdr-dc').value === 'auto') lines.push(Object.assign(document.createElement('p'), {textContent: 'Automatic: chosen by the engine’s rules when you calculate or save.'}));
+    $('tdr-dc-info').replaceChildren(...lines);
   }
   function draw() {
     const r = result; if (!r) return;
@@ -237,6 +253,7 @@ export function mountTdr(root, {transport, cancel, sources, plot, download}) {
   $('tdr-source').addEventListener('change', selectSource);
   $('tdr-basis').addEventListener('change', () => { fillPorts(); stale(); });
   $('tdr-axis').addEventListener('change', draw);
+  $('tdr-dc').addEventListener('change', () => dcInfo(null));
   for (const el of root.querySelectorAll('.fields input, .fields select'))
     if (!['tdr-source', 'tdr-basis', 'tdr-axis'].includes(el.id)) el.addEventListener(el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input', () => { stale(); toggles(); windowHelp(); });
   $('tdr-run').addEventListener('click', () => task('Calculating the step response in the engine…', async () => {
