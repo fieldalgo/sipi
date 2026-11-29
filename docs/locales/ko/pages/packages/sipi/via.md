@@ -1,0 +1,130 @@
+# 단일 신호 비아 (`sipi.via/1`)
+
+`Via`는 평면 적층을 관통하는 도금 신호 비아 하나를 포트 `entry`, `exit`를 가진
+2포트 `LineNetwork`로 모델링합니다. 결과는 선로 네트워크와 바로 `cascade_networks`할
+수 있습니다. 상한 주파수가 정해진 준정적 모델입니다. 모든 결과에 `f_max`와 그 근거
+규칙을 기록하며, `f_max`를 넘는 주파수는 외삽하지 않고 거절합니다.
+
+```python
+import numpy as np
+from sipi import (Via, ViaMetal, ViaDielectric, GroundViaRing, Backdrill,
+                  ViaDocument, cascade_networks)
+
+mm = 1e-3
+via = Via(
+    metals=[ViaMetal('L1', 'signal'), ViaMetal('L2', 'plane'), ViaMetal('L3', 'signal'),
+            ViaMetal('L4', 'plane'), ViaMetal('L5', 'plane'), ViaMetal('L6', 'signal')],
+    dielectrics=[ViaDielectric(0.1*mm, 3.7, 0.02), ViaDielectric(0.2*mm, 4.0, 0.02),
+                 ViaDielectric(0.3*mm, 4.2, 0.02), ViaDielectric(0.2*mm, 4.0, 0.02),
+                 ViaDielectric(0.1*mm, 3.7, 0.02)],
+    drill_diameter=0.25*mm,
+    pads={'L1': 0.5*mm, 'L3': 0.5*mm},
+    antipads={'L2': 0.7*mm, 'L4': 0.7*mm, 'L5': 0.7*mm},
+    ground_vias=GroundViaRing(count=6, ring_radius=1.0*mm, drill_diameter=0.25*mm),
+    entry='L1', exit='L3',
+    backdrill=Backdrill(depth=0.35*mm, diameter=0.4*mm),   # 또는 None
+)
+f_max, basis = via.frequency_limit()          # 메시 전에 검사
+result = via.analyze(np.linspace(0, 6e9, 61), z_ref=50.)
+result.network                                # 2포트 LineNetwork ('entry', 'exit')
+result.record()                               # JSON: C, 구간, r_eq, f_max, 근거
+saved = ViaDocument(via, np.linspace(0, 6e9, 61)).dumps()
+```
+
+## 입력
+
+길이는 모두 미터입니다. `metals`는 금속층을 **위에서 아래로** 나열하며 각각
+`signal`(pad, 선로) 또는 `plane`(접지)입니다. 금속 두께는 0입니다.
+`dielectrics[i]`는 `metals[i]`와 `metals[i+1]` 사이의 균질 유전체입니다
+(`eps_r >= 1`, `0 <= tan_delta < 1`). `drill_diameter`는 배럴 바깥 지름입니다.
+`pads`는 신호층 이름을 pad 지름에 대응시키며 진입·출구층에는 반드시 있어야 합니다.
+`antipads`는 **모든** 판의 clearance 지름입니다. pad와 antipad는 드릴보다 커야 합니다.
+
+`GroundViaRing(count, ring_radius, drill_diameter)`는 중심 거리 `ring_radius`에
+`count`개(1–64)의 접지 비아를 같은 간격으로 둡니다. 접지 비아는 기판을 관통해 모든
+판을 연결합니다. 서로 겹치면 안 되고, 모든 pad·antipad·백드릴 구멍 밖에 있어야 합니다.
+
+`Backdrill(depth, diameter)`는 아래 금속층부터 `depth`까지 배럴을 제거하며 구멍
+(`diameter` > 드릴)은 공기입니다. 배럴은 아래쪽 포트층까지는 남아야 합니다(스텁 0
+허용). 백드릴 끝보다 아래의 pad는 거절하고, 그 구간의 판은 백드릴 구멍보다 큰
+antipad가 필요합니다.
+
+`entry`와 `exit`는 서로 다른 신호층이며 순서는 자유입니다. 둘을 바꾸면 두 포트가
+정확히 뒤바뀝니다.
+
+## 모델
+
+1. **접지 비아 고리의 등가 반지름.** 고리를 같은 2차원 진공 단위 길이 정전용량을
+   갖는 반지름 `r_eq`의 동축 벽으로 바꿉니다. 접지 비아가 하나면 두 원기둥의 정확식
+   `ln(r_eq/a) = acosh((d² − a² − b²)/(2ab))`을 씁니다. 둘 이상이면 고리 반지름의
+   40배 위치에 단열(법선 전계 0) 원을 둔 2D 유한요소 풀이(meshine 메시, 공유 P1
+   정전용량)로 `r_eq`를 구합니다. 가는 도선 고리 식은 접지 비아의 유한 반지름을
+   수 % 놓치므로 쓰지 않습니다.
+2. **축대칭 정전용량.** (r, z) 정전 풀이 한 번에 1 V 배럴과 pad, antipad가 있는 접지
+   판, `r_eq`의 접지 벽을 모두 넣습니다. 기판 위아래로 `2 r_eq`의 공기를 두고 끝에서
+   법선 전계를 0으로 둡니다. 등급 텐서 격자는 모든 금속 모서리를 가장 작은 치수의
+   1/300까지 세분합니다. 절점 전하를 배럴이 닿는 연속 금속층 사이의 **구간**으로
+   높이별로 나눕니다(경계 위 전하는 양쪽에 절반씩). 합은 총 정전용량이며 장 에너지와도
+   대조합니다.
+3. **구간을 선로로.** 각 구간은 `L' = μ0/(2π) ln(r_eq/a)`, `C' = C_구간/길이`,
+   `G' = ω C' tanδ_eff`인 균일 TEM 선로입니다. `tanδ_eff`는 구간 높이 범위의 장
+   에너지로 각 유전체를 가중합니다. 도체는 무손실입니다.
+4. **조립.** 포트 사이 구간은 연쇄하고, 위쪽 포트 위와 아래쪽 포트 아래(아래 금속층
+   또는 백드릴 끝까지)의 배럴은 끝이 열린 스텁으로 `ideal_junction`과
+   `connect_networks`를 써서 해당 포트에 병렬로 붙입니다.
+
+`Via.capacitance(wall_radius)`는 주어진 벽에 대한 2단계(총·구간·에너지 정전용량,
+손실 탄젠트)만, `ground_ring_equivalent_radius(drill_diameter, ring)`는 1단계만
+제공합니다.
+
+## 상한 주파수와 거절 입력
+
+`frequency_limit()`는 `f_max`와 근거를 돌려주며, `analyze`와 `ViaDocument`는 메시
+전에 이를 넘는 주파수를 거절합니다. 두 규칙 모두 유전율이 가장 큰 유전체 안 파장의
+1/10 이하 전기적 크기를 요구합니다.
+
+| 기준 | 크기 | 이유 |
+| --- | --- | --- |
+| `return_loop` | 고리 지름 `2R + d_ground` | 귀환 전류가 고리에 머물러야 하며, 고리가 크면 판 쌍 공동 모드가 새어 나옴 |
+| `section_length` | 가장 긴 배럴 구간 | pad·antipad 프린징 전하를 구간에 고르게 펼침 |
+
+FR-4에서 접지 비아가 10 mm 떨어져 있으면 `f_max`는 수백 MHz이며, 이 대역에서 이미
+판 쌍 공진 때문에 집중 귀환 모델이 맞지 않습니다. 배럴이 두 판 사이 공동에 들어가는데
+둘러싼 접지 비아가 3개 미만이면 입력을 **거절**합니다. 이때 귀환 경로는 입력에 없는
+기판 외곽에 따라 달라지는 공동 공진이 정하기 때문입니다. 배럴이 판을 하나 이하로
+지나면 접지 비아 1–2개도 받습니다.
+
+## 저장 입력
+
+`ViaDocument(via, frequency, z_ref=50., refinement=0)`는
+`schema: "sipi.via/1"`, `length_unit: "m"`, `stackup`(`metals`, `dielectrics`),
+`drill_diameter`, `pads`, `antipads`, `backdrill`(또는 `null`), `ground_vias`,
+`ports`(`entry`, `exit`), `frequency_hz`, `reference_ohms`, `mesh.refinement`
+(0–3, 단계마다 두 메시를 반으로 세분)를 저장합니다. 모르는·누락 필드, 중복 키,
+비유한 수, 수 자리의 bool, `f_max` 초과 주파수는 거절합니다. 결과는 저장하지 않고
+`analyze()`가 다시 계산하며, `ViaResult.record()`는 JSON `sipi.via-result/1` 요약
+(S 파라미터 제외, `network.touchstone()` 사용)을 줍니다.
+
+## 검증
+
+- **V1 정확해.** 2D 고리 풀이는 접지 비아 하나일 때 acosh 식과 세분 0에서
+  `ln(r_eq/a)` 기준 0.1 % 이내로 맞고 세분 1에서 더 좋아지며, 가는 접지 비아에서는
+  선전하 고리 극한에 다가갑니다. pad에서 먼 구간은 동축 `2π ε h / ln(r_eq/a)`와
+  0.1 % 이내입니다. 저주파에서 `S11 → jω(L_through/Z0 − C_total Z0)/2`입니다.
+- **V4 독립 FEM.** 적층 세 개(스텁 있는 관통 비아, 백드릴 비아, pad 있는 4층 비아)를
+  scikit-fem 12.0.2(BSD-3-Clause), 2차 요소, 따로 작성한 격자로 독립 풀이했습니다
+  (`tests/sipi/reference_values/scikit_fem/via_axisymmetric.py`, 마지막 세분 변화
+  0.003 % 이하). 세분 0에서 총 정전용량은 0.17 % 이내(기준 0.2 %), 모든 구간은
+  0.3 % 이내(기준 0.5 %)이며 세분 1에서 차이가 절반 넘게 줄어듭니다.
+- **V7 내부 일관성.** 전하와 장 에너지가 1e-9까지 같고, 구간 합이 총값이며, S는
+  가역이고, 무손실 비아는 1e-10까지 유니터리, 손실 비아는 수동입니다. 거울 대칭 기판은
+  두 포트 반사가 같고, entry와 exit를 바꾸면 포트가 비트 단위로 뒤바뀝니다.
+- **V6 독립 전파 해석(계획, 미실행).** 같은 비아의 전파(full-wave) 기준값(`f_max`
+  안팎의 S 파라미터)을 별도 프로세스로만 실행하는 독립 솔버로 구해 결과만 비교할
+  계획입니다. 그 소스는 읽거나 링크하지 않습니다. 그때까지 `f_max` 부근 정확도는
+  확인되지 않았습니다.
+
+모델에 없는 것: 금속 두께, 도체 손실, 선로–pad 전이, 접지 비아의 비기능 pad, 판 쌍
+공진(거절 또는 `f_max`로 제외), 접지가 아닌 전위의 전원면.
+
+[English](../../../../../packages/sipi/via.md)

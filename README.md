@@ -88,5 +88,8 @@ read supported single-ended S samples without guessing port correspondence or ex
 
 [Saved circuit inputs](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/circuit_document.md) reproduce network extraction and source/load responses in one versioned JSON document.
 
+[A single signal via](docs/packages/sipi/via.md) ([한국어](docs/locales/ko/pages/packages/sipi/via.md)) becomes a two-port network
+from its stackup, pads, antipads, backdrill and ground-via ring, with a recorded upper frequency.
+
 [Passive lumped RLC branches](docs/packages/sipi/lumped_network.md) share the network, circuit,
 assembly and transformation contracts, with exact DC open/short behavior and saved inputs.
