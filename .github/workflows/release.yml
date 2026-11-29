@@ -1,0 +1,100 @@
+# DRAFT. Builds and checks the PyPI distribution of an existing release tag; publishes nothing.
+#
+# Manual dispatch only: no push, tag or schedule trigger, so creating a tag never starts it.
+# The publish job is disabled (`if: false`) and, once enabled after review, also needs the
+# `pypi` deployment environment with required reviewers and a PyPI trusted publisher for
+# this repository and workflow. See docs/release.md before changing either.
+name: Release (draft)
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to build, exactly v<pyproject version> (for example v0.1.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and check ${{ inputs.tag }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - name: Refuse anything but a v-tag
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+((a|b|rc)[0-9]+)?$ ]] || { echo "not a release tag: $TAG"; exit 1; }
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Install pinned build and check tools
+        run: python -m pip install setuptools==84.0.0 wheel build==1.6.1 twine==7.0.0 pytest
+      - name: Build sdist and wheel
+        # Reproducible wheel timestamps: the commit time of the tagged revision.
+        run: |
+          export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+          python -m build --no-isolation --outdir .validation/dist .
+      - name: Release rules (version, tag, licenses, contents, CHANGELOG, published engine)
+        run: python tools/check_release.py --dist .validation/dist --tag "${{ inputs.tag }}" --release --report .validation/release-check.json
+      - name: Metadata rendering
+        run: python -m twine check --strict .validation/dist/*
+      - name: Installed wheel against the published engine, outside the checkout
+        shell: bash
+        run: |
+          python -m venv "$RUNNER_TEMP/installed"
+          "$RUNNER_TEMP/installed/bin/python" -m pip install .validation/dist/*.whl pytest
+          "$RUNNER_TEMP/installed/bin/python" -m pip check
+          mkdir "$RUNNER_TEMP/wheel-tests"
+          cp tests/wheel/test_sipi_wheel.py "$RUNNER_TEMP/wheel-tests/"
+          cd "$RUNNER_TEMP/wheel-tests"
+          env -u PYTHONPATH "$RUNNER_TEMP/installed/bin/python" -I -m pytest -q -p no:cacheprovider test_sipi_wheel.py
+          "$RUNNER_TEMP/installed/bin/sipi" --version
+          "$RUNNER_TEMP/installed/bin/python" -m pip freeze > "$GITHUB_WORKSPACE/.validation/installed-freeze.txt"
+      - name: Record artifact hashes
+        run: sha256sum .validation/dist/* | tee .validation/SHA256SUMS
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: release-dist-${{ inputs.tag }}
+          retention-days: 30
+          include-hidden-files: true
+          path: |
+            .validation/dist/*
+            .validation/SHA256SUMS
+            .validation/release-check.json
+            .validation/installed-freeze.txt
+
+  publish:
+    # Disabled until the maintainers enable it (docs/release.md, "Publishing"). Enabling it
+    # needs a reviewed commit pin of the publishing action and the protected environment.
+    if: ${{ false }}
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/sipi/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          name: release-dist-${{ inputs.tag }}
+          path: .validation
+      - name: Publishing is not configured
+        run: |
+          echo "Pin pypa/gh-action-pypi-publish by a reviewed commit and upload .validation/dist here."
+          exit 1

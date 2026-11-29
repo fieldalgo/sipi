@@ -3,6 +3,9 @@
 [제품과 계산 영역의 경계](architecture.ko.md)에 책임 범위와 화면 없는 전송선
 라이브러리 추출 순서를 정리했습니다. 현재 패키지/API는 바꾸지 않습니다.
 
+PyPI·브라우저·Windows 출시 경로의 상태, 버전·변경기록 규칙과
+`tools/check_release.py`는 [출시 준비 상태와 점검표](release.ko.md)를 참고하세요.
+
 원본·후보의 정확한 소스, 설치 payload와 플랫폼별 세분 기록은
 [격리된 메시 후보 진단](../tools/mesh_diagnostics/README.ko.md)을 참고하세요.
 해당 진단의 소스 manifest와 runtime 기준은 과거 기록으로 유지합니다.
