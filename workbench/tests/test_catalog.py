@@ -7,7 +7,7 @@ import sys
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'desktop'))
-from engine import (execute, TEMPLATES, PAIR_TEMPLATES, FORWARD_PAIR_TEMPLATES,  # noqa: E402
+from engine import (execute, TEMPLATES, PAIR_TEMPLATES, FORWARD_PAIR_TEMPLATES, ASYMMETRIC_PAIR_TEMPLATES,  # noqa: E402
                     catalog_quantity, serialize_line)
 from sipi._template_registry import _TEMPLATES as REGISTRY  # noqa: E402
 from sipi.template_document import TemplateSectionDocument  # noqa: E402
@@ -28,6 +28,11 @@ def test_catalog_lists_every_registered_template_with_its_signature():
             assert p['kind'] == ('relative_permittivity' if p['name'].endswith('eps_r') else 'loss_tangent'
                                  if p['name'].endswith('tan_delta') else 'signed_length' if p['name'] == 'offset' else 'length')
         assert row['form'] is (name in TEMPLATES)
+        if not row['form']:
+            assert row['search_variables'] == [] and row['study_variables'] == []
+        else:
+            assert row['search_variables'] == (['left_width', 'right_width'] if name in ASYMMETRIC_PAIR_TEMPLATES else ['width'])
+            assert set(row['study_variables']) <= set(params) and row['study_variables']
         assert row['summary']
     json.dumps(reply, allow_nan=False)
     with pytest.raises(ValueError):
