@@ -6,6 +6,7 @@ import {mountCatalog, stateFromReply} from './catalog.js';
 import {mountChannel, serialTransport, plot} from './channel.js';
 import {mountEye} from './eye.js';
 import {mountTdr} from './tdr.js';
+import {formatSeconds} from './cost.js';
 import {startLanguage, t} from './i18n.js';
 import {openStore, emptyWorkspace, activeDesign, savedDesignIds, withDesign, withState, withLabel, withoutDesign, nextLabel, exportProject, importProject} from './workspace.js';
 
@@ -33,16 +34,21 @@ function show() {
 const mb = bytes => (bytes / 1e6).toFixed(1);
 const short = commit => commit ? String(commit).slice(0, 7) : null;
 const STAGES = {manifest: 'reading the asset list', verify: 'verifying files', runtime: 'starting Python', packages: 'loading numerical packages', engine: 'loading the SIPI engine'};
+// The expected browser time of the running calculation, from the cost table.
+function expectation(e) {
+  if (!e) return '';
+  return ` · expected about ${formatSeconds(e.seconds)} s, up to ${formatSeconds(e.upper)} s${e.estimated ? ' (estimate from the mesh size)' : ''}`;
+}
 function render(state) {
   clearInterval(ticker); ticker = null;
   const status = $('job-status');
   const elapsed = () => state.started ? Math.round((Date.now() - state.started) / 1000) : 0;
   if (state.phase === 'loading') {
     const detail = state.stage === 'verify' && state.total ? ` ${mb(state.loaded)} / ${mb(state.total)} MB` : '';
-    const text = () => `Loading the calculation engine: ${STAGES[state.stage] ?? 'starting'}${detail}… ${elapsed()} s`;
+    const text = () => `Loading the calculation engine: ${STAGES[state.stage] ?? 'starting'}${detail}… ${elapsed()} s${expectation(state.expected)}`;
     status.textContent = text(); ticker = setInterval(() => { status.textContent = text(); }, 1000);
   } else if (state.phase === 'calculating') {
-    const text = () => `Calculating… ${elapsed()} s`;
+    const text = () => `Calculating… ${elapsed()} s${expectation(state.expected)}`;
     status.textContent = text(); ticker = setInterval(() => { status.textContent = text(); }, 1000);
   } else if (state.last) {
     status.textContent = state.last.cancelled ? 'Calculation cancelled.' : `${state.last.ok ? 'Last calculation finished' : 'Last calculation failed'} in ${(state.last.ms / 1000).toFixed(1)} s.`;
@@ -62,6 +68,9 @@ function render(state) {
     : 'Calculations run on this computer through the local SIPI engine. Files stay on this device.';
   $('engine-load').hidden = runtime !== 'browser' || Boolean(id?.engine_commit) || state.phase !== 'idle';
   $('handoff').hidden = !state.handoff;
+  const e = state.handoff ? state.expected : null;
+  $('handoff-expected').hidden = !e;
+  $('handoff-expected').textContent = e ? `Expected in this browser: about ${formatSeconds(e.seconds)} s, up to ${formatSeconds(e.upper)} s${e.estimated ? ' (estimate from the mesh size)' : ''}.` : '';
   projectControls();
 }
 function download(name, text) {
@@ -74,7 +83,7 @@ async function currentCrossSection() {
   const request = activeKind === 'catalog' ? (await catalogView.ensure(), catalogView.documentRequest(catalogView.state()))
     : {...module.request('document'), action: 'document'};
   const reply = await engineRun(request);
-  return {document: reply.document, label: design?.label ?? 'design'};
+  return {document: reply.document, label: design?.label ?? 'design', template: request.template};
 }
 // Modules 2 and 3 share one queue of engine requests; module 3 uses module 2's networks.
 function mountChannelModule() {
