@@ -36,20 +36,22 @@ def test_module_stays_small():
     assert len(cost_table.TARGET.read_bytes()) < 32 * 1024
 
 
-def test_half_search_tolerance_templates_match_the_adapter():
-    """ui/search-advice.js names the templates the adapter searches to tolerance / 2."""
+def test_every_template_searches_to_half_the_tolerance_unless_the_request_names_one():
+    """The adapter rule that ui/search-advice.js searchTolerances mirrors."""
     text = (ROOT / 'workbench/ui/search-advice.js').read_text(encoding='utf-8')
-    listed = set(re.findall(r"'([a-z_]+)'", re.search(r'HALF_SEARCH_TOLERANCE = new Set\(\[(.*?)\]\)', text, re.S).group(1)))
+    assert 'search_tolerance: explicit ? design.search_tolerance : tolerance / 2' in text
     cost_table.default_edges(set())     # puts the adapter on the path
     import engine
     measure = cost_table.load_measure()
-    half = set()
+    seen = 0
     for row in engine.catalog()['templates']:
         if not row['search_variables']:
             continue
         request, _ = measure.requests(engine, row['template'], 'search')
         request = dict(request, design=dict(request['design'], tolerance=.2))
-        options = engine.design_inputs(request, engine.document(request))[-1]
-        if options.get('search_tolerance', .2) < .2:
-            half.add(row['template'])
-    assert listed == half
+        assert engine.design_inputs(request, engine.document(request))[-1] == dict(search_tolerance=.1), row['template']
+        for named in (.2, .05):
+            explicit = dict(request, design=dict(request['design'], search_tolerance=named))
+            assert engine.design_inputs(explicit, engine.document(explicit))[-1] == dict(search_tolerance=named), row['template']
+        seen += 1
+    assert seen >= 48
