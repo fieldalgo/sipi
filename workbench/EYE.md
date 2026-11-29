@@ -30,6 +30,24 @@ reported, never repaired.
   noise σ, RJ, DJ, SJ, voltage bins, ISI oversampling); waveform-sample and time
   budgets (default 30 s).
 
+- **Edge jitter, mask & equalization search** (optional engine blocks, absent from
+  the document unless switched on):
+  - *Transmitted-edge jitter*: RJ, DJ, SJ and SJ frequency of the transmitted
+    edges with a seed; the engine moves every edge exactly and adds an
+    edge-jitter eye (same seed, same eye). This differs from the statistical
+    eye's RJ/DJ/SJ, which move the sampling instant.
+  - *Eye mask*: a hexagon (width, height, flat top) or a convex polygon of
+    "UI, mV" points, centred at a phase from the main cursor and at each eye's
+    level midpoint; the engine reports, for the bit eye and the statistical eye
+    (each PAM4 eye), the centre, the bit-eye violations, the margin and
+    pass/fail, and the page draws the mask on both maps.
+  - *Equalization search*: a CTLE DC-gain list and FFE candidates (one per line,
+    "taps | main tap"), objective peak distortion or statistical eye; the engine
+    tries every combination (at most 256) and uses the best for the eyes. The
+    table lists every candidate with its height and width; **Use this setting**
+    writes a candidate's CTLE gain and FFE into the form (the result is then out
+    of date). The saved input keeps its own settings.
+
 Results: peak-distortion, bit-eye and statistical-eye height and width with the
 best phase and DFE weights (PAM4: lower, middle and upper eye each); the pulse
 response with the main-phase cursors marked; the bit-eye histogram (counts per
@@ -38,7 +56,21 @@ outline (PAM4: one map per eye, chosen with **Eye shown**); bathtub curves, whic
 are a row (voltage nearest the eye's threshold: 0 V for NRZ, the midpoint of the
 two levels for a PAM4 eye) and a column (the eye's best phase) of the engine's BER
 map, with the target BER and the engine's width and height; diagnostics and notes.
-Map cells are pixels of a canvas under SVG axes and outlines. Engine warnings
+Map cells are pixels of a canvas under SVG axes, outlines and masks: at every
+grid size measured the canvas was no slower than one SVG rectangle per cell and
+at 1024 voltage bins about five times faster (Chromium, median of 5, layout and
+two animation frames included):
+
+| Cells | SVG rectangles | Canvas | DOM nodes (SVG → canvas) |
+|---|---|---|---|
+| 32 × 64 | 32.7 ms | 33.1 ms | 1 807 → 15 |
+| 32 × 256 | 49.6 ms | 33.2 ms | 7 297 → 15 |
+| 64 × 256 | 115.9 ms | 33.1 ms | 14 603 → 15 |
+| 32 × 1024 | 177.4 ms | 33.3 ms | 29 235 → 15 |
+| 64 × 1024 | 294.2 ms | 33.1 ms | 58 535 → 15 |
+
+About 33 ms is the two-frame floor of the measurement, so the canvas is used at
+every size. Engine warnings
 (passivity, causality, window length, band edge) are shown above the results in
 the engine's own words, each followed by a guidance line in the interface
 language. BER 0 is drawn at 1e-30. A result goes out of date when any input
@@ -53,11 +85,18 @@ or statistical phases (`EyeCancelled`). On phones and small touch devices an eye
 and the shell offers to save `sipi-eye.json` for a computer, when its pattern
 times samples per UI exceeds 262144 waveform samples, its statistical grid
 (voltage bins times ISI oversampling) exceeds 16384, or its channel solves fields
-(transmission line, volume line, assembly, transform); the default PRBS7 eye runs. Inputs over 256 KiB
+(transmission line, volume line, assembly, transform). A search multiplies the
+waveform work by its candidates (and the statistical grid for the statistical
+objective); edge jitter costs symbols² × samples per UI / 2 and is heavy above
+2^22. The default PRBS7 eye runs. Inputs over 256 KiB
 record an 8 MiB input limit; run them with `sipi run FILE --max-input-bytes 8388608
 --output result.json`.
 
-Not included: aggressor editing, transmitted-edge jitter (not in `sipi.eye/1`), measured jitter decomposition, compliance
+Not supported by the engine, so not offered: searching DFE taps or CTLE poles
+(the search covers CTLE DC gain and FFE only), a search or edge jitter together
+with aggressors. Not included in the page: editing aggressors, including the
+engine's asynchronous aggressors at their own bit rate (aggressors of an opened
+file are kept unchanged), measured jitter decomposition, compliance
 masks, and saving eyes in projects. The eye functions are experimental in the
 engine; `sipi.eye/1` is the supported path.
 
@@ -66,6 +105,6 @@ Adapter actions: `eye-document` (canonical document text and controls), `eye-run
 
 | Check | Needs | Time | Confirms |
 |---|---|---|---|
-| `node --test workbench/tests/eye-analysis.test.mjs workbench/tests/jobs.test.mjs` | Node | < 1 s | explicit document in SI units (PAM4 block only for PAM4), refusals before the engine, saved documents reopen to the same document, bathtubs and outline are selections of each eye's BER map, warning kinds, the size-based hand-off and `sipi-eye.json` |
-| `python -m pytest -q workbench/tests/test_eye_adapter.py` | SIPI import | about 5 s | the receipt equals `sipi run` byte for byte (NRZ and PAM4); engine Touchstone text of a channel gives the same eye as the network; reopen and edit detection; time budget; refusals before calculation |
-| `node workbench/tests/eye-browser.mjs STAGED_DIR` | staging, Chrome | about 2 min | channel and link preset; calculation, canvas maps, cursors, bathtub width and warning guidance; PAM4 eyes; out of date; export, save, reopen; time budget; cancel; a light eye on a phone, a large one handed off, 390 px; Korean |
+| `node --test workbench/tests/eye-analysis.test.mjs workbench/tests/jobs.test.mjs` | Node | < 1 s | explicit document in SI units (PAM4, mask, search and edge-jitter blocks only when used; reopened unchanged), mask outlines like the engine hexagon, search lists, refusals before the engine, saved documents reopen to the same document, bathtubs and outline are selections of each eye's BER map, warning kinds, the size-based hand-off and `sipi-eye.json` |
+| `python -m pytest -q workbench/tests/test_eye_adapter.py` | SIPI import | about 5 s | the receipt equals `sipi run` byte for byte (NRZ, PAM4, and with mask, search and edge jitter); the best candidate is the highest; refusals for an inconsistent search or mask; engine Touchstone text of a channel gives the same eye as the network; reopen and edit detection; time budget; refusals before calculation |
+| `node workbench/tests/eye-browser.mjs STAGED_DIR` | staging, Chrome | about 2 min | channel and link preset; calculation, canvas maps, cursors, bathtub width and warning guidance; PAM4 eyes; mask table and outlines, search table and applying a candidate, edge-jitter eye, in English and Korean; out of date; export, save, reopen; time budget; cancel; a light eye on a phone, a large one handed off, 390 px; Korean |
