@@ -20,7 +20,7 @@ import numpy as np
 
 from .document import CrossSectionDocument
 
-__all__ = ['estimate_accuracy', 'ASSUMED_ORDER', 'BOX_TRUNCATION_BOUNDS']
+__all__ = ['estimate_accuracy', 'ASSUMED_ORDER', 'SAFETY_FACTOR', 'BOX_TRUNCATION_BOUNDS']
 
 #: Convergence order assumed for the Richardson estimate when the mesh is
 #: refined by 2. With p = 1 the estimated error of the base result is twice the
@@ -29,6 +29,17 @@ __all__ = ['estimate_accuracy', 'ASSUMED_ORDER', 'BOX_TRUNCATION_BOUNDS']
 #: independent comparison found 1.4-1.8), so p = 1 is a deliberate, slightly
 #: conservative choice, not a measured order.
 ASSUMED_ORDER = 1.0
+
+#: Factor applied to the order-p estimate. The order check in
+#: tools/accuracy_order (twelve template sections, levels 0-3, criteria fixed
+#: before the run) found Z0, Zdiff and Zcommon covered by the order-1 estimate
+#: with estimate/actual 1.25-1.48 (observed order 1.25-1.95), but eps_eff
+#: quantities converge irregularly (observed order 0.11-2.09) and five of
+#: eleven, in four of eight families, were under-estimated, by up to 2.10
+#: times (zero-thickness microstrip eps_eff, 0.020 % actual against 0.009 %).
+#: Its registered rule
+#: sets one factor of 1.25 times the worst ratio, rounded up to 0.05.
+SAFETY_FACTOR = 2.65
 
 # Open-wall truncation recorded by the template box study (2026-11-28): the
 # largest relative error, in percent, against an extrapolated unbounded box over
@@ -142,7 +153,7 @@ def estimate_accuracy(document, *, assumed_order=ASSUMED_ORDER):
     equals the document's ``analyze()`` result) and once more with edge_size,
     far_size and grade halved. For each quantity: ``difference_relative`` is
     (refined - base) / base, ``estimated_error_relative`` is
-    |difference| * 2**p / (2**p - 1) with the assumed order p, and
+    |difference| * 2**p / (2**p - 1) * SAFETY_FACTOR with the assumed order p, and
     ``extrapolated`` is refined + (refined - base) / (2**p - 1). Matrices report
     the largest entry change relative to the largest entry. Box truncation is a
     recorded one-sided bound for default template boxes, or says why it is not
@@ -173,15 +184,17 @@ def _estimate(document, settings, base_meshed, base, assumed_order=ASSUMED_ORDER
     for key, value in q0.items():
         change = (q1[key] - value) / value
         quantities[key] = dict(value=value, refined=q1[key], difference_relative=change,
-                               estimated_error_relative=abs(change) * factor / (factor - 1),
+                               estimated_error_relative=abs(change) * factor / (factor - 1) * SAFETY_FACTOR,
                                extrapolated=q1[key] + (q1[key] - value) / (factor - 1))
     return dict(
         status='complete',
         discretization=dict(
             method='one refinement: edge_size, far_size and grade halved together',
             assumed_order=float(assumed_order),
-            note=('estimated_error_relative assumes the stated order; on Cohn striplines the '
-                  'default-mesh error was 1.47-1.67 times the refinement change, low in Z0'),
+            safety_factor=SAFETY_FACTOR,
+            note=('estimated_error_relative is the order-p estimate times safety_factor; in the '
+                  'order check Z0-type estimates were 3.3-3.9 times the actual error and eps_eff '
+                  'converged irregularly; the default mesh was low in Z0 in every case'),
             mesh=dict(base=settings, refined=refined_settings,
                       base_nodes=int(base_meshed.mesh.num_nodes),
                       refined_nodes=int(refined_meshed.mesh.num_nodes)),
