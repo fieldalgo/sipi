@@ -1,5 +1,8 @@
 # Changelog
 
+- Docs: the `corner_size = edge_size / 4` example of the default-mesh page (EN/KO) now builds the `section` it meshes (a 0.5 mm microstrip); it used an undefined name and failed with NameError.
+  문서: default-mesh 문서(영·한)의 `corner_size = edge_size / 4` 예제가 이제 메시할 `section`(0.5 mm 마이크로스트립)을 직접 만듭니다. 정의되지 않은 이름을 써 NameError로 실패했습니다.
+
 - Docs: the default-line and method-line examples (EN/KO) now prepare their `geometry` (a microstrip `CrossSectionDocument`) and `conductor`, and the method-line example imports `TransmissionLineDocument`; before, they used names defined nowhere on the page and failed with NameError. The calls shown are unchanged.
   문서: default-line과 method-line 예제(영·한)가 이제 `geometry`(마이크로스트립 `CrossSectionDocument`)와 `conductor`를 직접 준비하고, method-line 예제는 `TransmissionLineDocument`를 import합니다. 전에는 문서 어디에도 정의되지 않은 이름을 써 NameError로 실패했습니다. 보여 주는 호출은 그대로입니다.
 
