@@ -222,7 +222,7 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
   }
   function renderTools() {
     const e = entry(), validated = e.search_variables.length > 0 || e.study_variables.length > 0;
-    $('cat-tools-note').textContent = validated ? '' : 'Find a value and tolerance studies are not validated for this cross-section yet: only Calculate is available. They run for the 48 cross-sections that have a guided form.';
+    $('cat-tools-note').textContent = validated ? '' : 'Find a value and tolerance studies are not validated for this cross-section yet: only Calculate is available. They run for the cross-sections with a guided form and for the catalog templates validated so far.';
     options($('cat-search-variable'), e.search_variables); options($('cat-study-var1'), e.study_variables); options($('cat-study-var2'), e.study_variables, true);
     $('cat-study-var2').value = ''; studyDefaults(1); studyDefaults(2);
     lock(busy);

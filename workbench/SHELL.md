@@ -124,12 +124,15 @@ summary and impedance quantity), `catalog-document`, `catalog-open` and
 
 ### Find a value, tolerance studies and computer results
 
-For the 48 cross-sections that have a guided workbench form, the catalog view
-adds three tools. Other registered templates say plainly that only **Calculate**
-is available until their search and study policies are validated.
+For the 48 cross-sections that have a guided workbench form, and for 9 more
+catalog templates validated with the search policy of their nearest form
+([CATALOG_TOOLS.md](CATALOG_TOOLS.md): method, per-template times and mesh points),
+the catalog view adds three tools. The other 15 registered templates say plainly
+that only **Calculate** is available until their search and study policies are
+validated.
 
 - **Find a value** searches the width (for unequal pairs, the chosen left or
-  right width) between explicit bounds for a target impedance. It uses the
+  right width; for validated catalog templates only the widths listed there) between explicit bounds for a target impedance. It uses the
   workbench's reviewed search for that template: the initial and a separately
   refined result must both meet the tolerance, within the existing 32-evaluation,
   300,000-point and five-minute limits. Bounds that do not bracket the target
@@ -154,7 +157,8 @@ is available until their search and study policies are validated.
 Check with `node --test workbench/tests/catalog-tools.test.mjs`,
 `node workbench/tests/catalog-browser.mjs STAGED_DIR`,
 `node workbench/tests/catalog-tools-browser.mjs STAGED_DIR` (with a real engine it
-runs two width searches) and `python -m pytest -q workbench/tests/test_receipt_open.py`.
+runs two width searches), `python -m pytest -q workbench/tests/test_receipt_open.py`
+and `python -m pytest -q workbench/tests/test_catalog_search.py`.
 
 ## Checks
 
