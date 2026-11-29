@@ -77,11 +77,12 @@ Run time with the option (Linux, one thread, default template boxes v2):
 
 | Template | Plain run | With accuracy | Nodes base → refined |
 |---|---:|---:|---:|
-| microstrip w 0.3, h 0.2 mm, 35 µm | 0.83 s | 4.53 s (5.5×) | 5,500 → 17,979 |
-| coupled microstrip, gap 0.2 mm | 1.57 s | 7.86 s (5.0×) | 8,372 → 28,910 |
-| grounded coplanar, gap 0.15 mm | 3.34 s | 22.05 s (6.6×) | 21,073 → 77,191 |
-| stripline w 0.2, b 0.5 mm | 0.56 s | 3.61 s (6.5×) | 4,448 → 12,645 |
-| conformal coated microstrip | 5.24 s | 32.29 s (6.2×) | 26,615 → 95,917 |
+| microstrip w 0.3, h 0.2 mm, 35 µm | 0.80 s | 3.48 s (4.3×) | 5,500 → 17,979 |
+| coupled microstrip, gap 0.2 mm | 1.26 s | 6.04 s (4.8×) | 8,372 → 28,910 |
+| grounded coplanar, gap 0.15 mm | 2.98 s | 16.10 s (5.4×) | 21,073 → 77,191 |
+| stripline w 0.2, b 0.5 mm | 0.53 s | 2.20 s (4.1×) | 4,448 → 12,645 |
+| conformal coated microstrip | 4.46 s | 24.32 s (5.5×) | 26,615 → 95,917 |
 
-The run solves the base twice (once for the result, once inside the estimate)
-and the refined mesh once.
+The run solves the base once, reuses it for the estimate, and adds the refined
+solve: 4.1–5.5 times the plain run here, mostly the refined mesh's 2.8–3.7
+times the nodes.

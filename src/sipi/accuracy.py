@@ -9,7 +9,8 @@ estimate under a stated convergence order. For template sections whose box is
 the default of their box rule it also reports the open-wall truncation bound
 recorded in the template box study. Nothing here changes a result: it is an
 extra, opt-in report (``execute_saved(..., diagnostics=('accuracy',))`` or
-``sipi run --diagnostic accuracy``) that costs one more, larger solve.
+``sipi run --diagnostic accuracy``) that costs one more, larger solve; the
+execution path reuses its base solve instead of solving the base again.
 """
 from __future__ import annotations
 
@@ -151,14 +152,19 @@ def estimate_accuracy(document, *, assumed_order=ASSUMED_ORDER):
     if not (isinstance(assumed_order, (int, float)) and math.isfinite(assumed_order) and assumed_order > 0):
         raise ValueError('assumed_order must be a positive finite number')
     cross = document.cross_section if hasattr(document, 'cross_section') else document
+    settings = cross.section.mesh_settings(**cross.mesh_options)
+    base_meshed = cross.section.mesh(**settings)
+    return _estimate(document, settings, base_meshed, base_meshed.line_parameters(), assumed_order)
+
+
+def _estimate(document, settings, base_meshed, base, assumed_order=ASSUMED_ORDER):
+    """Report from a base already solved on ``settings``; adds the refined solve."""
+    cross = document.cross_section if hasattr(document, 'cross_section') else document
     section = cross.section
-    settings = section.mesh_settings(**cross.mesh_options)
     refined_settings = dict(settings, edge_size=settings['edge_size'] / 2,
                             far_size=settings['far_size'] / 2, grade=settings['grade'] / 2)
     if 'corner_size' in settings:
         refined_settings['corner_size'] = settings['corner_size'] / 2
-    base_meshed = section.mesh(**settings)
-    base = base_meshed.line_parameters()
     refined_meshed = section.mesh(**refined_settings)
     refined = refined_meshed.line_parameters()
     factor = 2.0 ** assumed_order

@@ -593,13 +593,33 @@ def _execute_method(doc, data, max_input_bytes, budget, diagnostics):
     return json.loads(json.dumps(out, ensure_ascii=False, allow_nan=False))
 
 
-def _execute_accuracy(doc, max_input_bytes):
-    """Run a cross-section/template section with the opt-in accuracy report."""
+def _cross_section_result(result):
+    """Execution record of a cross-section's line parameters."""
+    out = dict(names=list(result.names), C_f_per_m=_array(result.C),
+               C0_f_per_m=_array(result.C0), C_loss_f_per_m=_array(result.C_loss),
+               L_h_per_m=_array(result.L))
+    if len(result.names) == 1:
+        out.update(z0_ohm=result.z0, eps_eff=result.eps_eff, delay_s_per_m=result.delay)
+    return out
+
+
+def _execute_accuracy(doc):
+    """Plain cross-section execution plus the accuracy report, solving the base once.
+
+    The base mesh is the document's own (as in ``doc.analyze()``), so the record
+    without 'accuracy' is the plain execution record; the estimate reuses that
+    solve and adds only the refined one.
+    """
     from meshine import MeshSizeLimitError
-    from .accuracy import estimate_accuracy
-    out = execute_saved(doc.dumps(), max_input_bytes=max_input_bytes)
+    from .accuracy import _estimate
+    cross = doc.cross_section if isinstance(doc, TemplateSectionDocument) else doc
+    settings = cross.section.mesh_settings(**cross.mesh_options)
+    base_meshed = cross.section.mesh(**settings)
+    base = base_meshed.line_parameters()
+    out = dict(schema='sipi.execution/1', input=doc.to_dict(), status='complete',
+               result=_cross_section_result(base), error=None)
     try:
-        out['result']['accuracy'] = estimate_accuracy(doc)
+        out['result']['accuracy'] = _estimate(doc, settings, base_meshed, base)
     except (MeshSizeLimitError, ValueError) as exc:
         out['result']['accuracy'] = dict(status='failed', error=dict(type=type(exc).__name__, message=str(exc)))
     return json.loads(json.dumps(out, ensure_ascii=False, allow_nan=False))
@@ -643,7 +663,7 @@ def execute_saved(text, *, max_input_bytes=262144, max_evaluations=128, diagnost
     if 'accuracy' in diagnostics:
         if not isinstance(doc, (CrossSectionDocument, TemplateSectionDocument)) or len(diagnostics) != 1:
             raise ValueError('the accuracy diagnostic requires a top-level cross-section or template section, alone')
-        return _execute_accuracy(doc, max_input_bytes)
+        return _execute_accuracy(doc)
     data = doc.to_dict()
     if isinstance(doc, TEMPorts3DDocument) and len(data['frequency_hz']) > budget:
         raise ValueError('saved 3D frequency count exceeds max_evaluations before any field solve')
@@ -903,11 +923,7 @@ def execute_saved(text, *, max_input_bytes=262144, max_evaluations=128, diagnost
         if isinstance(result, (BandAssessment, NetworkComparisonResult)):
             out['result'] = result.to_dict()
         elif isinstance(doc, (CrossSectionDocument, TemplateSectionDocument, CornerCrossSectionDocument)):
-            out['result'] = dict(names=list(result.names), C_f_per_m=_array(result.C),
-                C0_f_per_m=_array(result.C0), C_loss_f_per_m=_array(result.C_loss),
-                L_h_per_m=_array(result.L))
-            if len(result.names) == 1:
-                out['result'].update(z0_ohm=result.z0, eps_eff=result.eps_eff, delay_s_per_m=result.delay)
+            out['result'] = _cross_section_result(result)
         elif isinstance(doc, (ApertureDocument, ApertureSectionDocument)):
             names = ['signal'] if isinstance(doc, ApertureDocument) else list(doc.section.names)
             out['result'] = dict(names=names, capacitance_f_per_m=_array(result))
