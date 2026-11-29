@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {COST_TABLE} from '../ui/cost-table.js';
 import {MODEL, tierOf, tableRow, modelFor, estimate, requestEstimate, formatSeconds, MEASURED_FREQUENCIES} from '../ui/cost.js';
 import {costClass, handoffRequest, EngineSession, HandoffRequired} from '../ui/jobs.js';
-import {refinementAdvice, adviceText} from '../ui/search-advice.js';
+import {refinementAdvice, adviceText, searchTolerances, HALF_SEARCH_TOLERANCE} from '../ui/search-advice.js';
+import {translate} from '../ui/i18n.js';
 import {TEMPLATE_STARTERS, starter} from '../ui/catalog.js';
 
 const close = (a, b, tol = 1e-9) => assert.ok(Math.abs(a - b) <= tol * Math.max(1, Math.abs(b)), `${a} vs ${b}`);
@@ -126,33 +127,47 @@ test('seconds are shown with one decimal below 10 s', () => {
   assert.equal(formatSeconds(22.4), '22');
 });
 
-test('refinement advice: shift between the meshes and the tolerance that would accept the width', () => {
+test('refinement advice: shift between the meshes and the tolerance rule of the template', () => {
   const history = [
     {parameter: 1e-4, impedance: 108, stage: 'search'},
     {parameter: 6e-4, impedance: 91, stage: 'search'},
     {parameter: 2.67e-4, impedance: 100.03, stage: 'search'},
     {parameter: 2.67e-4, impedance: 100.24, stage: 'refinement'},
   ];
-  const a = refinementAdvice(history, 100);
-  close(a.shift_ohm, 0.21, 1e-9);
-  close(a.residual_ohm, 0.03, 1e-9);
-  close(a.needed_ohm, 0.24, 1e-9);
-  close(a.miss_ohm, 0.24, 1e-9);
+  // Most templates search to the full tolerance: residual + shift as a reference only.
+  const full = {template: 'coupled_microstrip', design: {target: 100, tolerance: 0.01}};
+  const a = refinementAdvice(history, full);
+  close(a.shift_ohm, 0.21); close(a.residual_ohm, 0.03); close(a.miss_ohm, 0.24);
+  assert.equal(a.mode, 'reference');
+  close(a.needed_ohm, 0.24);
   assert.equal(a.same_width, true);
   const text = adviceText(a);
-  assert.match(text, /Refinement shift 0\.210 Ω at 0\.2670 mm/);
-  assert.match(text, /search residual 0\.030 Ω/);
-  assert.match(text, /≈ 0\.24 Ω/);
-  assert.match(text, /not changed here/);
-  // A negative shift uses its magnitude.
-  const b = refinementAdvice([{parameter: 1, impedance: 50.02, stage: 'search'}, {parameter: 1, impedance: 49.8, stage: 'refinement'}], 50);
-  close(b.needed_ohm, 0.02 + 0.22, 1e-9);
+  assert.match(text, /^Refinement shift 0\.210 Ω at 0\.2670 mm \(refined minus search mesh\); search residual 0\.030 Ω\. /);
+  assert.match(text, /no tolerance guarantees the refined check; for reference, residual \+ shift ≈ 0\.24 Ω/);
+  assert.match(text, /The tolerance setting is not changed here\.$/);
+  // Templates searching to half the tolerance: 2 |shift| guarantees the check at this shift.
+  const half = refinementAdvice(history, {template: 'asymmetric_coupled_microstrip', design: {target: 100, tolerance: 0.1}});
+  assert.equal(half.mode, 'half'); close(half.search_tolerance_ohm, 0.05); close(half.needed_ohm, 0.42);
+  assert.match(adviceText(half), /2 × shift ≈ 0\.42 Ω guarantees/);
+  for (const template of HALF_SEARCH_TOLERANCE) assert.equal(searchTolerances({template, design: {tolerance: 0.2}}).search_tolerance, 0.1, template);
+  // An explicit search tolerance below the tolerance: search tolerance + |shift|.
+  const fixed = refinementAdvice(history, {template: 'coupled_microstrip', design: {target: 100, tolerance: 0.1, search_tolerance: 0.02}});
+  assert.equal(fixed.mode, 'fixed'); close(fixed.needed_ohm, 0.23);
+  assert.match(adviceText(fixed), /With search tolerance 0\.020 Ω, .*≈ 0\.23 Ω guarantees/);
+  // A negative shift uses its magnitude; the default tolerance is 0.1 Ω.
+  const b = refinementAdvice([{parameter: 1, impedance: 50.02, stage: 'search'}, {parameter: 1, impedance: 49.8, stage: 'refinement'}], {design: {target: 50}});
+  close(b.needed_ohm, 0.02 + 0.22); assert.equal(b.tolerance_ohm, 0.1);
   assert.equal(adviceText(b, 'number').includes('at 1.000 ('), true);
+  // Every variant reads in Korean as a whole.
+  for (const advice of [a, half, fixed]) {
+    const korean = translate(adviceText(advice));
+    assert.ok(korean && /세분 차이/.test(korean) && !/[A-Za-z]{4,}/.test(korean.replace(/\d+\.\d+ mm/g, '')), korean);
+  }
   // No refinement row, no search row, or no target: no advice.
-  assert.equal(refinementAdvice(history.slice(0, 3), 100), null);
-  assert.equal(refinementAdvice([history[3]], 100), null);
-  assert.equal(refinementAdvice(history, NaN), null);
-  assert.equal(refinementAdvice(undefined, 100), null);
+  assert.equal(refinementAdvice(history.slice(0, 3), full), null);
+  assert.equal(refinementAdvice([history[3]], full), null);
+  assert.equal(refinementAdvice(history, {design: {}}), null);
+  assert.equal(refinementAdvice(undefined, full), null);
 });
 
 test('catalog starting values: the cutout reference microstrip has its own plane and cutout values', () => {
