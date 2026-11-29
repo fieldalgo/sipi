@@ -60,11 +60,7 @@ try {
   const found=spawnSync('which',['chromium','google-chrome','chromium-browser'],{encoding:'utf8'});
   const chrome=process.env.CHROME || found.stdout?.trim().split('\n')[0];
   assert.ok(chrome,'Chrome/Chromium is required');
-  // Chromium drops a non-ASCII path given to DOM.setFileInputFiles (no change
-  // event) under a POSIX/C locale, as in bare Linux containers; give it UTF-8.
-  const utf8=/utf-?8/i.test(process.env.LC_ALL||process.env.LC_CTYPE||process.env.LANG||'');
-  const browserEnv=process.platform==='linux'&&!utf8?{...process.env,LC_ALL:'C.UTF-8'}:process.env;
-  const browser=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--disable-background-networking','--no-first-run','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore',env:browserEnv});owned.push(browser);
+  const browser=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--disable-background-networking','--no-first-run','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});owned.push(browser);
   const port=await until(async()=>{try{return (await readFile(join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0];}catch{return null;}},'browser launch');
   const targets=await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
   cdp=new CDP(targets.find(target=>target.type==='page').webSocketDebuggerUrl);
