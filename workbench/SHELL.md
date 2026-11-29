@@ -53,6 +53,40 @@ Open it in the SIPI desktop application or run `sipi run sipi-width-search.json
 --output result.json`. Single calculations and conductor loss still run on the
 device. The device test is a rule of thumb, not a measurement of free memory.
 
+## Projects in the browser
+
+The project bar above the modules keeps several designs of one project in this
+browser (IndexedDB), so they survive a reload. **Copy as new design** duplicates
+the current inputs; the list switches between designs, each with its own inputs
+and material label; **Design name** renames; **Delete design** removes a design
+that is not yet in a project file, after a confirmation. Results are not stored;
+calculate again after switching or reloading.
+
+- **Export project** writes `sipi-project.json`, an engine `sipi.project/1`
+  file, through the engine's project actions: it creates the project the first
+  time, then updates designs in place and adds new ones, so records already in
+  an opened file are kept. The desktop application and `index.html` open it.
+  Designs in the file cannot be deleted (the engine keeps their history), and the
+  project title is fixed once the file exists.
+- **Open file…** opens a `sipi.project/1` file (every design must be an editable
+  symmetric microstrip or stripline pair, otherwise nothing changes) or adds a
+  `sipi.template-section/1` or `/2` design.
+- New designs in the shell are `sipi.template-section/2`. Opened version-1
+  designs stay version 1 when exported. Width-search and study documents keep the
+  engine's version-1 boxes. The pair forms always have an explicit box, so both
+  versions describe the same geometry.
+- Material labels and notes and the active design are stored
+  in this browser only; the engine file formats have no place for them.
+- The note under the bar says whether the project is stored only in this
+  browser, when it was last exported, or that storage is unavailable (for
+  example some private windows; then nothing survives a reload). Opening another
+  project or starting a new one asks first when there are unexported changes.
+  Two open shell pages share one stored project; the last change wins.
+
+The project bar is locked while a calculation runs. Check with
+`node --test workbench/tests/workspace.test.mjs` and
+`node workbench/tests/project-workspace-browser.mjs STAGED_DIR`.
+
 ## Checks
 
 ```sh

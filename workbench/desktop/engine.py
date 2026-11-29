@@ -492,13 +492,18 @@ def execute(request, *, record_provider=None):
             editable = TemplateSectionDocument.loads(text)
         else:
             required = {'action', 'template', 'parameters'}
-            if not required <= request.keys() or not request.keys() <= required | {'mesh'}:
-                raise ValueError('Saving an editable design needs template, parameters and optional mesh.')
+            if not required <= request.keys() or not request.keys() <= required | {'mesh', 'schema'}:
+                raise ValueError('Saving an editable design needs template, parameters, optional mesh and optional schema.')
+            # Version 1 (v1 boxes) unless the caller names version 2, so existing callers keep their files.
+            schema = request.get('schema', 'sipi.template-section/1')
+            if schema not in ('sipi.template-section/1', 'sipi.template-section/2'):
+                raise ValueError('Editable designs are sipi.template-section/1 or /2.')
             editable = TemplateSectionDocument(request['template'], request['parameters'],
-                                               mesh=request.get('mesh'), schema='sipi.template-section/1')
+                                               mesh=request.get('mesh'), schema=schema)
         if editable.template not in TEMPLATES:
             raise ValueError('This workspace has no editable form for that template; use Saved analysis.')
         return {'engine': engine_info(), 'document_text': editable.dumps(),
+                'schema': editable.to_dict()['schema'],
                 'template': editable.template, 'parameters': editable.parameters,
                 'document': editable.cross_section.to_dict()}
     if action in ('saved-normalize', 'saved-analyze'):
