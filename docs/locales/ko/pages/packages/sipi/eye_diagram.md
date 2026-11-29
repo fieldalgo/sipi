@@ -97,8 +97,9 @@ map_i(v) = [P(L_i c0 + X + N > v) + P(L_(i+1) c0 + X + N < v)] / 8
 
 ## 아이 마스크
 
-`EyeMask(points)`는 눈 중심 둘레 `(시간 [UI], 전압 [V])` 점의 볼록 다각형이며 중심을
-엄밀히 안에 품어야 합니다. `EyeMask.hexagon(width_ui, height_v, flat_ui=0.)`은 흔한
+`EyeMask(points)`는 눈 중심 둘레 `(시간 [UI], 전압 [V])` 점의 단순 다각형이며 중심을
+엄밀히 안에 품어야 합니다. 볼록 마스크는 위상마다 전압 구간이 하나이고, 비볼록 마스크는
+짝홀 규칙으로 여러 구간을 가질 수 있습니다(`EyeMask.intervals`, `EyeMask.convex`). `EyeMask.hexagon(width_ui, height_v, flat_ui=0.)`은 흔한
 육각형입니다(`flat_ui = 0`이면 마름모). `bit_eye`, `pam4_bit_eye`, `statistical_eye`,
 `pam4_statistical_eye`에 `mask=`, `mask_centre_ui=`를 줍니다. 마스크는 주 커서 위상(DFE
 위상)에서 `mask_centre_ui`만큼 떨어진 곳, 전압으로는 각 눈의 준위 중점(NRZ는 0 V, PAM4는
