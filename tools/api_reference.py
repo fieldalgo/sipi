@@ -33,8 +33,10 @@ UNIT = re.compile(
     r'dB|rad|deg|degrees?|metres?|meters?|seconds?|hertz|farads?|henr(?:y|ies)|siemens|'
     r'volts?|amperes?|amps?|watts?|joules?|SI|dimensionless|unitless|per[- ]metre|per[- ]meter|'
     r'sqrt\(W\)|1/m)(?![\w])')
-# A one-letter unit counts only after a number, "[" or "in "; "(F, N, N)" is an array shape.
-LETTER_UNIT = re.compile(r'(?:\d\s?|\[|\bin\s)(m|s|F|H|S|V|A|W|J)(?![\w])')
+# A one-letter unit counts only after a number, "[", "in ", "is " or "are ", or alone in
+# parentheses as in "(V)"; "(F, N, N)" is an array shape, not farads.
+LETTER_UNIT = re.compile(r'(?:\d\s?|\[|\b(?:in|is|are)\s)(m|s|F|H|S|V|A|W|J)(?![\w])'
+                         r'|\((m|s|F|H|S|V|A|W|J)\)')
 QUANTITY = re.compile(
     r'(?:^|_)(?:width|height|thickness|gap|spacing|pitch|length|size|radius|offset|frequency|freq|'
     r'hz|conductivity|resistance|inductance|capacitance|conductance|voltage|current|impedance|'
@@ -70,7 +72,7 @@ def signature(obj):
 def units(doc):
     seen = []
     matches = [(m.start(), m.group(0)) for m in UNIT.finditer(doc)]
-    matches += [(m.start(1), m.group(1)) for m in LETTER_UNIT.finditer(doc)]
+    matches += [(m.start(), m.group(1) or m.group(2)) for m in LETTER_UNIT.finditer(doc)]
     for _, match in sorted(matches):
         if match not in seen:
             seen.append(match)
