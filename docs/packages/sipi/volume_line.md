@@ -2,8 +2,8 @@
 
 [한국어](../../locales/ko/pages/packages/sipi/volume_line.md)
 
-[Conductor diffusion](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/conductor_diffusion.md) · [Dielectric materials](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/dielectrics.md) ·
-[Uniform-line networks](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/network.md)
+[Conductor diffusion](conductor_diffusion.md) · [Dielectric materials](dielectrics.md) ·
+[Uniform-line networks](network.md)
 
 `sipi.volume_line` extracts DC/AC R and total L inside finite conductors, and
 C/G in the dielectric surrounding **those same metal surfaces**. A strict
@@ -28,7 +28,7 @@ print(result.R, result.L, result.G, result.C)  # per-metre SI, (F,N,N)
 print(result.network.s)                     # (F,2N,2N)
 ```
 
-The executable [example](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/volume_line.py) round-trips the
+The executable [example](../../../examples/sipi/volume_line.py) round-trips the
 input and reports sampled values. This is a quasi-TEM/MQS approximation with
 explicit resolution and material limits, not a full-wave or broadband accuracy
 certificate. Refine metal and exterior meshes and enlarge the box independently.
@@ -39,7 +39,7 @@ certificate. Refine metal and exterior meshes and enlarge the box independently.
 polygons and additionally conforms to the layer heights and the two vertical
 walls of the dielectric box. Layers occupy only `[-width/2,width/2] × [0,height]`
 minus the metal; the rest of the nonconducting volume is vacuum. Ground plate
-thickness and magnetic padding follow the [volume conductor contract](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/conductor_diffusion.md).
+thickness and magnetic padding follow the [volume conductor contract](conductor_diffusion.md).
 The option defaults to False in the standalone magnetic mesh API, preserving
 its original mesh behavior. The line document always enables it.
 
@@ -64,7 +64,7 @@ z_ref=50, relative_permeability=1, keep_fields=False)` is the direct mesh API.
 The `MeshedConductors.layer_triangles` mapping must identify the disjoint
 nonmetal triangle sets for every material; any unlisted nonmetal triangles are
 vacuum. `materials` must specify every mapped layer exactly once, using the
-supported [dielectric models](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/dielectrics.md). An explicit mesh-level caller
+supported [dielectric models](dielectrics.md). An explicit mesh-level caller
 owns the region classification; the library does not infer a material from
 coordinates in this path. Fractional/boolean region indices are rejected before
 snapshotting instead of silently truncating them to integers.
@@ -104,7 +104,7 @@ signal order. `input_json` holds the resolved document when analyzed through
 `VolumeLineDocument`, and is None for the direct API. C* is copied/read-only;
 the conductor result keeps its own immutable snapshots and diagnostics.
 Directly constructing a result is not a validation certificate. Port order and
-Touchstone export follow the [network contract](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/network.md).
+Touchstone export follow the [network contract](network.md).
 
 ## Validation and limitations
 

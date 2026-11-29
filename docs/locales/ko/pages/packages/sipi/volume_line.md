@@ -2,8 +2,8 @@
 
 [English](../../../../../packages/sipi/volume_line.md)
 
-[도체 내부 확산](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/conductor_diffusion.md) · [유전체 재료](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/dielectrics.md) ·
-[균일 선로 네트워크](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/network.md)
+[도체 내부 확산](conductor_diffusion.md) · [유전체 재료](dielectrics.md) ·
+[균일 선로 네트워크](network.md)
 
 `sipi.volume_line`은 유한 도체 내부의 DC·AC R과 전체 L, **같은 금속 표면**
 주변 유전체의 C/G를 추출합니다. 엄격한 `sipi.volume-line/1`(공통 전도도) 또는
@@ -27,7 +27,7 @@ print(result.R, result.L, result.G, result.C)  # per-metre SI, (F,N,N)
 print(result.network.s)                     # (F,2N,2N)
 ```
 
-실행 [예제](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/volume_line.py)는 입력 저장·복원을
+실행 [예제](../../../../../../examples/sipi/volume_line.py)는 입력 저장·복원을
 거쳐 값을 출력합니다. 해상도·재료 한계가 있는 quasi-TEM/MQS 근사이며 전파장
 해석이나 광대역 정확도 인증이 아닙니다. 금속·외부 메시와 상자 크기를 각각 검증해야 합니다.
 
@@ -37,7 +37,7 @@ print(result.network.s)                     # (F,2N,2N)
 보존하면서 층 높이와 유전체 상자의 두 수직 벽에 정합하는 메시를 만듭니다.
 층은 `[-width/2,width/2] × [0,height]`에서 금속을 뺀 영역에만 존재하며
 나머지 비전도 부피는 진공입니다. 접지 두께와 자기 padding은
-[도체 부피 계약](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/conductor_diffusion.md)을 따릅니다. 독립 자기 메시 API에서는
+[도체 부피 계약](conductor_diffusion.md)을 따릅니다. 독립 자기 메시 API에서는
 이 옵션이 기본 False로 기존 메시 동작을 보존하고, 선로 문서에서는 항상 True입니다.
 
 `dielectric_view(volume)`는 금속 삼각형을 제거하고 남은 노드를 재번호화하며
@@ -56,7 +56,7 @@ print(result.network.s)                     # (F,2N,2N)
 z_ref=50, relative_permeability=1, keep_fields=False)`는 직접 메시 API입니다.
 `MeshedConductors.layer_triangles`는 각 재료의 서로 겹치지 않는 비금속 삼각형을
 지정해야 하며, 목록에 없는 비금속 삼각형은 진공입니다. `materials`에는 매핑된
-모든 층을 정확히 한 번씩 지정하고 지원 [유전체 모델](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/dielectrics.md)을 사용합니다.
+모든 층을 정확히 한 번씩 지정하고 지원 [유전체 모델](dielectrics.md)을 사용합니다.
 직접 메시 호출자는 재료 분류를 책임지며 이 경로에서는 좌표로 재료를 추정하지 않습니다.
 분수·boolean 영역 인덱스는 정수로 조용히 잘라 저장하지 않고 복사 전에 거부합니다.
 
@@ -92,7 +92,7 @@ C=Re C*, G=−ω Im C*입니다. 네트워크에는 부피 전류의 R과 **전�
 `input_json`은 `VolumeLineDocument`로 풀면 확정 입력이고 직접 API에서는 None입니다.
 C*는 복사 후 읽기 전용이며 도체 결과도 자체 불변 스냅샷·잔차를 보존합니다.
 결과 객체 직접 생성은 검증 인증이 아닙니다. 포트 순서와 Touchstone 내보내기는
-[네트워크 계약](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/network.md)을 따릅니다.
+[네트워크 계약](network.md)을 따릅니다.
 
 ## 검증과 제한
 

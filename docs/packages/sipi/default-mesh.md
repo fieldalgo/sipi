@@ -2,7 +2,7 @@
 
 [한국어](../../locales/ko/pages/packages/sipi/default-mesh.md)
 
-[Cross-section API and limits](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/overview.md)
+[Cross-section API and limits](overview.md)
 
 The default corner target is the minimum of layer thicknesses, trace widths and
 inter-trace gaps divided by 100, capped at each positive conductor thickness

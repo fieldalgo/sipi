@@ -9,7 +9,7 @@
 [Passive port reduction](port_reduction.md) separately supports explicit open/short
 loads and returns S-parameters for retained ports.
 
-[Overview](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/overview.md) · [Line networks](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/network.md)
+[Overview](overview.md) · [Line networks](network.md)
 
 `terminate_network` solves terminal voltages and currents for a `LineNetwork`
 with explicitly named Thevenin sources and finite passive source/load impedances.
@@ -125,6 +125,6 @@ This validates the network/circuit arithmetic, not extracted material accuracy,
 measurement agreement, a frequency bandwidth, or a new spatial discretization.
 Input network mesh/domain/material limitations still apply. Open loads, coupled
 termination networks, time-domain conversion, nonlinear drivers and vias are not
-implemented here. See the executable [coupled example](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/loaded_crosstalk.py).
+implemented here. See the executable [coupled example](../../../examples/sipi/loaded_crosstalk.py).
 
-[Saved circuit inputs: extraction/network, sources, loads and crosstalk](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/circuit_document.md).
+[Saved circuit inputs: extraction/network, sources, loads and crosstalk](circuit_document.md).

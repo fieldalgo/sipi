@@ -2,7 +2,7 @@
 
 [한국어](../../locales/ko/pages/packages/sipi/touchstone.md)
 
-[Uniform-line networks](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/network.md) · [Frequency-line inputs](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/line_model.md)
+[Uniform-line networks](network.md) · [Frequency-line inputs](line_model.md)
 
 `sipi.touchstone.loads_touchstone(text, ports=None, port_names=None)` reads a
 supported single-ended S-parameter file into the existing immutable
@@ -26,7 +26,7 @@ print(comparison.max_abs_error)  # maximum absolute complex-S difference
 
 The file must actually use the supplied port order. Naming the ports does not
 rewire a fixture or de-embed its connections. The runnable
-[synthetic example](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/compare_networks.py) needs no external
+[synthetic example](../../../examples/sipi/compare_networks.py) needs no external
 measurement file and does not claim measured material accuracy.
 
 ## Accepted input

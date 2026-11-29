@@ -2,7 +2,7 @@
 
 [한국어](../../locales/ko/pages/packages/sipi/polygon_sections.md)
 
-[Overview](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/overview.md) · [Templates and JSON](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/design.md) · [Tapered traces](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/manufacturing_sections.md)
+[Overview](overview.md) · [Templates and JSON](design.md) · [Tapered traces](manufacturing_sections.md)
 
 `PolygonTrace(name, vertices, ground=False)` describes a finite simple conductor
 in the cross-section's metre coordinates. Vertices may run clockwise or
@@ -141,8 +141,8 @@ OPENPHYSICS_REQUIRE_CROSSCHECK=1 OPENBLAS_NUM_THREADS=1 \
   python -m pytest -q tests/sipi/test_polygon_sections.py
 ```
 
-Run the [polygon/mask example](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/polygon_mask.py) to save and
+Run the [polygon/mask example](../../../examples/sipi/polygon_mask.py) to save and
 restore both geometries and print a mesh-refinement comparison. SIPI now declares
 its own Shapely requirement (`>=2.0.2`), using the existing reviewed Python API;
-no upstream code or binaries are copied. See the [license inventory](https://github.com/fieldalgo/sipi/blob/main/docs/third-party.md)
+no upstream code or binaries are copied. See the [license inventory](../../third-party.md)
 for Shapely's BSD terms and its dynamically loaded GEOS components.

@@ -60,7 +60,7 @@ dielectric layers and local regions with rectangular, tapered or polygonal trace
 problems with the [galerkin](https://github.com/fieldalgo/openphysics/blob/b8f7c0427b75362ed5e8298bc81682e7076abe4e/docs/packages/galerkin/overview.md) engine. It depends on
 numpy, scipy, galerkin and meshine.
 
-[Causal surface roughness and version-2 line input](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/roughness.md).
+[Causal surface roughness and version-2 line input](roughness.md).
 
 ```python
 from sipi import CrossSection, Layer, Trace
@@ -76,12 +76,12 @@ line.C, line.L, line.G(1e9)           # F/m, H/m, S/m matrices
 ```
 
 Here all lengths are in metres and cross-section results are per metre of line.
-[`examples/sipi/pcb_lines.py`](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/pcb_lines.py) prints the
+[`examples/sipi/pcb_lines.py`](../../../examples/sipi/pcb_lines.py) prints the
 impedance of a 50-ohm-class microstrip and of an edge-coupled differential pair.
 
-[Templates, JSON documents and target-impedance design](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/design.md).
+[Templates, JSON documents and target-impedance design](design.md).
 
-[Correlated tolerance studies and fixed-pitch sampling](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/study.md).
+[Correlated tolerance studies and fixed-pitch sampling](study.md).
 
 ## What is computed
 
@@ -177,7 +177,7 @@ coaxial mesh built directly with meshine.
 For finite-thickness traces the default resolves the conductor side face at
 `thickness / 10` or finer, without imposing `thickness / 100` along the entire
 trace. This is a meshing heuristic, not an error estimator; check refinement
-for each new geometry. See the [finite-thickness validation](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/default-mesh.md).
+for each new geometry. See the [finite-thickness validation](default-mesh.md).
 
 Two errors remain in every result and both are the user's to check:
 
@@ -187,7 +187,7 @@ Two errors remain in every result and both are the user's to check:
    not the error: against independent references the default Z0 was low by
    0.13–0.52 %, about 1.4–1.8 times that difference, and above 0.5 % for
    three zero-thickness sections. See
-   [default mesh against independent references](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/default-mesh.md#default-mesh-against-independent-references).
+   [default mesh against independent references](default-mesh.md#default-mesh-against-independent-references).
 2. **Box truncation.** An `"open"` wall is an insulator, a `"ground"` wall a
    conductor; an open-space line lies between the two. Solve both or move the
    walls outward. For the example microstrip, doubling the box width and the
@@ -196,7 +196,7 @@ Two errors remain in every result and both are the user's to check:
    +0.4 % in `eps_eff` with a 40h × 20h box, +0.4 to +1.6 % with the microstrip
    template's v1 default box (20h × 10h) and +0.02 to +0.08 % with its v2 default
    box (80h × 40h); see the
-   [measured table](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/design.md).
+   [measured table](design.md).
 
 ## Validation
 
@@ -244,7 +244,7 @@ r = plane.solve()
 r.drop("cpu"), r.terminals["cpu"]["min"], r.power_loss, r.max_current_density
 ```
 
-[`examples/sipi/plane_ir_drop.py`](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/plane_ir_drop.py)
+[`examples/sipi/plane_ir_drop.py`](../../../examples/sipi/plane_ir_drop.py)
 prints this plane. The CPU drop is 13.2 mV and the plane loss 0.17 W.
 
 - **Plane.** The outline is a polygon or a `circle`; `holes` are insulated cutouts.
@@ -306,28 +306,28 @@ alongside. It is a plain dictionary and adds no dependency. See [the adapters](h
 ## Not implemented
 
 - Measured material fitting and geometric/full-wave dispersion.
-- Time-domain responses. [Uniform-line S and Touchstone export](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/network.md) accept explicit RLGC.
+- Time-domain responses. [Uniform-line S and Touchstone export](network.md) accept explicit RLGC.
 - Full 3D interconnect transitions and power-delivery networks beyond DC planes: vias, several layers,
   plane resonances, AC PDN impedance, decoupling.
 - Layout import (Gerber, ODB++, IPC-2581), curved or holed conductors and a Studio view.
-  [Simple polygons, local masks and JSON v3](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/polygon_sections.md) and
-  [centred trapezoids and planar coatings](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/manufacturing_sections.md) are supported.
+  [Simple polygons, local masks and JSON v3](polygon_sections.md) and
+  [centred trapezoids and planar coatings](manufacturing_sections.md) are supported.
 - Magnetic substrates: `L` assumes `mu = mu0` everywhere.
 
-[Frequency-dependent dielectric models and extraction](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/dielectrics.md).
+[Frequency-dependent dielectric models and extraction](dielectrics.md).
 
-[One shared-mesh frequency-line model and input JSON](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/line_model.md) combines
+[One shared-mesh frequency-line model and input JSON](line_model.md) combines
 material and conductor extraction with RLGC/S.
 
-[DC/AC metal-volume current diffusion and finite reference plates](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/conductor_diffusion.md).
+[DC/AC metal-volume current diffusion and finite reference plates](conductor_diffusion.md).
 
-[Matched finite-metal/dielectric DC/AC RLGC and versioned JSON](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/volume_line.md).
+[Matched finite-metal/dielectric DC/AC RLGC and versioned JSON](volume_line.md).
 
-[Touchstone input and explicit network comparison](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/touchstone.md).
+[Touchstone input and explicit network comparison](touchstone.md).
 
-[Terminated networks and frequency NEXT/FEXT](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/termination.md) accept explicit source/load impedances.
+[Terminated networks and frequency NEXT/FEXT](termination.md) accept explicit source/load impedances.
 
-[Saved circuit inputs: extraction/network, sources, loads and crosstalk](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/circuit_document.md).
+[Saved circuit inputs: extraction/network, sources, loads and crosstalk](circuit_document.md).
 
 [Principal-axis dispersive materials](principal_dielectrics.md) reuse the saved line material mapping.
 

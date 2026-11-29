@@ -4,7 +4,7 @@
 
 [고정 pole fitting](dielectric_fit.md)은 표본 오차 판정이 있는 수동 Debye 후보를 만듭니다.
 
-[단면](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/overview.md) · [균일 전송선 네트워크](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/network.md)
+[단면](overview.md) · [균일 전송선 네트워크](network.md)
 
 `sipi.dielectric`은 요청한 각 주파수에서 재료를 평가하고, 같은 메시 위에서
 층별 복소 정전문제를 다시 풉니다. 주파수별 정전용량과 유전체 컨덕턴스를
@@ -26,7 +26,7 @@ material_json = json.dumps(dielectric_to_dict(material), allow_nan=False)
 
 R=0은 완전도체를 명시적으로 가정합니다. 직접 비교에는 동일한 확정 메시를
 사용하고, 대상 주파수 범위의 메시 세분과 상자 절단 오차를 따로 확인합니다.
-[실행 예제](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/dispersive_line.py)는 재료값·C·G·전달을 출력합니다.
+[실행 예제](../../../../../../examples/sipi/dispersive_line.py)는 재료값·C·G·전달을 출력합니다.
 
 ## 재료 계약
 
@@ -101,7 +101,7 @@ layer_permittivity 표본을 기록합니다. C는 실수부(F/m),
 효과·구리 거칠기·도체 내부 인덕턴스·복사를 추출하지 않습니다. 인과적인 재료식만으로
 유한 표본 네트워크의 시간영역 인과성이나 실제 적층재 특성을 인증하지 않습니다.
 재료 피팅과 실측 검증은 별도입니다. mixed-mode·Touchstone은
-[네트워크 계약](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/network.md)을 따릅니다.
+[네트워크 계약](network.md)을 따릅니다.
 
 ## 검증과 재현
 
@@ -135,4 +135,4 @@ A. R. Djordjevic 외, *Wideband frequency-domain characterization of FR-4 and
 time-domain causality*, IEEE Transactions on EMC 43(4), 662–667 (2001).
 독립 수식은 [scikit-rf MLine 구현](https://github.com/scikit-rf/scikit-rf/blob/v2.2.0/skrf/media/mline.py)에도 나옵니다.
 
-[공유 메시의 주파수 선로 입력](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/line_model.md)은 이 추출과 재료/도체 모델을 연결하고 전체 입력을 JSON으로 저장합니다.
+[공유 메시의 주파수 선로 입력](line_model.md)은 이 추출과 재료/도체 모델을 연결하고 전체 입력을 JSON으로 저장합니다.

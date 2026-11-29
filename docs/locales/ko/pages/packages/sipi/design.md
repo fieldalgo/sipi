@@ -4,7 +4,7 @@
 
 [법선 두께 코팅 단면](conformal_coating.md): 단일선·쌍과 저장형 공차·역산.
 
-[SIPI 개요](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/overview.md)
+[SIPI 개요](overview.md)
 
 기존 준정적 엔진에 입력 재현성과 제한 있는 탐색을 더합니다. 새로운 물리 모델은 아닙니다.
 모든 길이는 m, 임피던스와 잔차 허용값은 Ω입니다. 물리적 한계는 개요를 참조하세요.
@@ -86,10 +86,10 @@ v1에서 절단 오차를 0.1 % 아래로 두려면 `box_width`와 `air_height`(
 전류 Gram 부분 변화는 최대 4.0e-3으로 v1 상자와 같았습니다.
 
 위 템플릿은 `top_width`도 받으며 `sipi.templates.coated_microstrip`은 평탄 코팅을 더합니다.
-[제조 형상과 JSONv2](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/manufacturing_sections.md)에 형상·간격·스키마 변경을 정의합니다.
+[제조 형상과 JSONv2](manufacturing_sections.md)에 형상·간격·스키마 변경을 정의합니다.
 v2에서는 모든 도체에 필수 `top_width`를 추가하며, 아래 표의 도체 필드는 기존v1 기준입니다.
 
-추가 단면은 [다각형·국소 마스크·JSONv3](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/polygon_sections.md)를 참고하십시오.
+추가 단면은 [다각형·국소 마스크·JSONv3](polygon_sections.md)를 참고하십시오.
 `offset_stripline`, `coupled_stripline`, `broadside_stripline`, `with_surface_mask`는
 `sipi.templates`에서 제공합니다.
 
@@ -117,7 +117,7 @@ JSON 최상위에는 아래 필드가 모두 필요하며 다른 필드는 허�
 
 | 필드 | 계약 |
 |---|---|
-| `schema` | `"sipi.cross-section/1"` or `"sipi.cross-section/2"`; [v3](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/polygon_sections.md) |
+| `schema` | `"sipi.cross-section/1"` or `"sipi.cross-section/2"`; [v3](polygon_sections.md) |
 | `length_unit` | `"m"`; 암묵적 단위 변환 없음 |
 | `layers` | 비어 있지 않은 순서 있는 `{name, thickness, eps_r, tan_delta}` 배열 |
 | `traces` | 비어 있지 않은 순서 있는 `{name, x, width, y, thickness, ground}` 배열 |
@@ -265,7 +265,7 @@ Linux, Python 3.12.14, NumPy 2.5.4, SciPy 1.18.1에서 47개 시험이 통과했
 다른 플랫폼과 설치 패키지 수락은 필수 CI에서 별도로 다룹니다. 기존 물리 참조 허용값은 그대로입니다.
 새 외부 의존성은 없으며 템플릿 동등성만으로 공면 구조 물리가 독립 검증됐다고 주장하지 않습니다.
 
-[상관 공차 분석과 고정 피치 샘플링](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/study.md).
+[상관 공차 분석과 고정 피치 샘플링](study.md).
 
 [지정 주파수 재료 공차·역산](material_impedance.md)은 스칼라·주축 재료 지정을 기하와 함께 보존합니다.
 

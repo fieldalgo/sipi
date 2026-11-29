@@ -351,7 +351,7 @@ NGSolve is stored-only and has no value records yet. The loader and audit follow
 
 | Tool | Mode | Scope |
 |---|---|---|
-| `scikit-rf` | live | Frequency networks, Touchstone and 1D conductivity profiles; required CI, [network scope/cost](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/network_validation.md), [profile scope](packages/sipi/conductivity_profile.md) |
+| `scikit-rf` | live | Frequency networks, Touchstone and 1D conductivity profiles; required CI, [network scope/cost](packages/sipi/network_validation.md), [profile scope](packages/sipi/conductivity_profile.md) |
 | `scikit-fem` | live | Existing permissive comparison tests; required CI |
 | `symfem` | live | Existing permissive element comparisons; required CI |
 | `ngsolve` | stored | Separate generation environment; no value records committed yet |

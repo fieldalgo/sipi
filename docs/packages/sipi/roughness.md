@@ -8,7 +8,7 @@ input that delegates to the same causal law with documented packing assumptions.
 The separate [Groiss RMS option](groiss.md) is noncausal and multiplies the full
 surface impedance by a real factor. It does not change the definitions below.
 
-[Surface extraction](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/conductor.md) · [Frequency-line JSON](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/line_model.md)
+[Surface extraction](conductor.md) · [Frequency-line JSON](line_model.md)
 
 `sipi.roughness.CausalHuray` describes spherical surface populations using
 explicit radii in metres and full-sphere surface-area ratios. It modifies both
@@ -90,7 +90,7 @@ version-mixed fields, duplicate keys and invalid populations fail before
 meshing. `dumps()` preserves the selected input version and resolved mesh.
 There is no automatic migration or result serialization. The constructor still
 defaults to version 1. See the runnable
-[`causal_roughness.py`](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/causal_roughness.py).
+[`causal_roughness.py`](../../../examples/sipi/causal_roughness.py).
 
 ## Validation and limits
 

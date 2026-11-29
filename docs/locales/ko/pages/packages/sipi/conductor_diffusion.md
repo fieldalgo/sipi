@@ -2,7 +2,7 @@
 
 [English](../../../../../packages/sipi/conductor_diffusion.md)
 
-[단면](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/overview.md) · [균일 선로 네트워크](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/network.md)
+[단면](overview.md) · [균일 선로 네트워크](network.md)
 
 `sipi.conductor_diffusion.conductor_impedance`는 유한한 금속 내부의 종방향
 전류와 주변 자기장을 풀어 직렬 임피던스 Z, 저항 R, 금속 내부를 포함하는
@@ -24,7 +24,7 @@ print(series.R[:, 0, 0])  # ohm/m
 print(series.L[:, 0, 0])  # H/m, including internal inductance
 ```
 
-실행 가능한 [예제](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/conductor_diffusion.py)는
+실행 가능한 [예제](../../../../../../examples/sipi/conductor_diffusion.py)는
 해상도와 보존 잔차도 출력합니다. 길이는 m, 주파수는 Hz, 전도도는 S/m입니다.
 `relative_permeability=1`은 비전도 영역까지 **전 영역에 균일하게** 적용됩니다.
 
@@ -145,7 +145,7 @@ Bessel 기준은 k=sqrt(jωµσ), 중심 도체의 I0/I1, 귀환 관의 I/K 수�
 비선형·손실·분산 자기 매질, 3D 전이는 구현하지 않았습니다.
 새 기하·주파수 범위마다 금속·외부 메시를 세분하고 자기 경계를 확대해야 합니다.
 
-동일한 유한 상자 유전체 추출과 부피 JSON은 별도 [부피 선로 모델](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/volume_line.md)을 사용합니다.
+동일한 유한 상자 유전체 추출과 부피 JSON은 별도 [부피 선로 모델](volume_line.md)을 사용합니다.
 
 
 ## 금속 영역의 조각별 전도도

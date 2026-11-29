@@ -24,7 +24,7 @@
 
 [Three-layer broadside pairs](layered_broadside.md) retain independent lower/gap/upper dielectrics and use `z_diff_forward` in saved studies and goals.
 
-[Overview](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/overview.md) · [Impedance design](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/design.md)
+[Overview](overview.md) · [Impedance design](design.md)
 
 `sipi.study.ImpedanceStudyDocument` samples named template parameters and evaluates
 single-line, symmetric differential or explicit [forward-current pair impedance](asymmetric_pair.md). It supports explicit sweeps,
@@ -224,7 +224,7 @@ analysis within relative 1e-10. This is composition/reproduction evidence, not a
 independent accuracy claim. Tests also cover invalid normal geometries without
 resampling, retained solver failures, execution budgets, malformed JSON and
 invalid covariance/shape/seed inputs. Existing cross-section analytical references
-and convergence limits still apply. [Executable example](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/tolerance_study.py).
+and convergence limits still apply. [Executable example](../../../examples/sipi/tolerance_study.py).
 
 All three added stripline templates replay all four sampling modes through JSON.
 For unchanged geometry in a homogeneous dielectric, changing relative permittivity

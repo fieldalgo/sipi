@@ -2,7 +2,7 @@
 
 [한국어](../../locales/ko/pages/packages/sipi/network_validation.md)
 
-[Contract](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/network.md)
+[Contract](network.md)
 
 Acceptance criteria were fixed before implementation. These checks validate
 propagation of supplied RLGC, not copper/material extraction or FEM accuracy.
@@ -25,7 +25,7 @@ The existing cross-section accuracy and mesh-convergence criteria are unchanged.
 stripline extraction bridge, strict input validation and snapshots.
 `tests/sipi/test_crosscheck_skrf_network.py` runs scikit-rf **2.2.0** lazily from
 the `sipi[test]` extra. Required CI fails if it is absent; it is not imported or
-bundled by SIPI. The [license inventory](https://github.com/fieldalgo/sipi/blob/main/docs/third-party.md) records the exact
+bundled by SIPI. The [license inventory](../../third-party.md) records the exact
 version, source license and test-only dependencies.
 
 Local Linux observation (2026-10-30): Python 3.12.14, NumPy 2.5.4, SciPy 1.18.1,

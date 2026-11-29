@@ -2,7 +2,7 @@
 
 [한국어](../../locales/ko/pages/packages/sipi/conductor_diffusion.md)
 
-[Cross-sections](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/overview.md) · [Uniform-line networks](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/network.md)
+[Cross-sections](overview.md) · [Uniform-line networks](network.md)
 
 `sipi.conductor_diffusion.conductor_impedance` solves longitudinal currents
 inside finite metal volumes and the surrounding magnetic field. It extracts
@@ -25,7 +25,7 @@ print(series.R[:, 0, 0])  # ohm/m
 print(series.L[:, 0, 0])  # H/m, including internal inductance
 ```
 
-The runnable [example](https://github.com/fieldalgo/sipi/blob/main/examples/sipi/conductor_diffusion.py) reports
+The runnable [example](../../../examples/sipi/conductor_diffusion.py) reports
 resolution and conservation diagnostics as well. All lengths are metres;
 frequencies are Hz, conductivity is S/m. `relative_permeability=1` is uniform
 **everywhere**, including nonconducting regions.
@@ -160,7 +160,7 @@ not implemented. Refine both metal and exterior meshes and enlarge the
 magnetic boundary for each new geometry/frequency range.
 
 For matched finite-box dielectric extraction and volume JSON, use the separate
-[volume line model](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/volume_line.md).
+[volume line model](volume_line.md).
 
 ## Piecewise conductivity in the metal
 
