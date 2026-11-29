@@ -87,20 +87,28 @@ try {
     ['NEXT S(near:negative, near:positive)', 'FEXT S(far:negative, near:positive)']);
 
   // 3. An explicit port order changes the view.
-  await set('#ch-map0', 'near:negative'); await settled(/View updated|Showing/, 'map change');
-  await set('#ch-map1', 'near:positive'); await settled(/View updated|Showing/, 'map change 2');
+  // Each change waits for its own view update (the page counts finished updates); the
+  // intermediate order near:negative twice is refused and shows single-ended S only.
+  const viewUpdate = async (selector, value, label) => {
+    const before = Number(await cdp.evaluate(`document.querySelector('#ch-status').closest('[data-view-updates]')?.dataset.viewUpdates ?? 0`));
+    await set(selector, value);
+    await until(async () => Number(await cdp.evaluate(`document.querySelector('#ch-status').closest('[data-view-updates]')?.dataset.viewUpdates ?? 0`)) > before, label, 60000);
+    return q('#ch-status', 'el.textContent');
+  };
+  assert.match(await viewUpdate('#ch-map0', 'near:negative', 'map change'), /Showing single-ended S only\.$/);
+  assert.match(await viewUpdate('#ch-map1', 'near:positive', 'map change 2'), /^View updated\.$/);
   assert.match(await q('#ch-mag .plot-legend', 'el.textContent'), /^NEXT S\(near:positive, near:negative\)/);
 
   // 4. Reference change on request, then .s4p export.
   await set('#ch-mode', 'single');
-  await set('#ch-renorm-value', '45', 'input'); await set('#ch-renorm', true);
-  await settled(/View updated/, 'renormalized');
+  await set('#ch-renorm-value', '45', 'input');
+  assert.match(await viewUpdate('#ch-renorm', true, 'renormalized'), /^View updated\.$/);
   assert.match(await q('#ch-summary', 'el.textContent'), /Reference 45, 45, 45, 45 Ω \(changed to 45 Ω on request\)/);
   await click('#ch-export');
   await until(() => cdp.evaluate('window.downloads.length === 1'), 'export', 10000);
   const at45 = await lastDownload();
   assert.match(at45.name, /\.s4p$/); assert.match(at45.text, /\[Reference\] 45 45 45 45/);
-  await set('#ch-renorm', false); await settled(/View updated/, 'reference restored');
+  assert.match(await viewUpdate('#ch-renorm', false, 'reference restored'), /^View updated\.$/);
   await click('#ch-export');
   await until(() => cdp.evaluate('window.downloads.length === 2'), 'export at 50', 10000);
   const at50 = await lastDownload();
