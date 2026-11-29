@@ -91,7 +91,7 @@ __all__ = ['split_gap_broadside_stripline', 'tapered_layered_broadside_stripline
            'conformal_coated_microstrip', 'coupled_conformal_coated_microstrip',
            'conformal_coated_grounded_coplanar', 'coupled_conformal_coated_grounded_coplanar',
            'conformal_coated_unbacked_coplanar', 'coupled_conformal_coated_unbacked_coplanar',
-           'dual_stripline', 'coupled_dual_stripline',
+           'dual_stripline', 'coupled_dual_stripline', 'cutout_reference_microstrip',
            'with_surface_mask']
 
 
@@ -1428,6 +1428,49 @@ def coupled_dual_stripline(*, width, gap, lower_height, middle_height, upper_hei
         [Trace('positive', -offset, trace.width, trace.y, trace.thickness, top_width=top_width),
          Trace('negative', offset, trace.width, trace.y, trace.thickness, top_width=top_width)],
         box, top='ground')
+
+
+def cutout_reference_microstrip(*, width, cutout_width, plane_width, lower_height,
+                                upper_height, lower_eps_r, upper_eps_r, thickness=0.0,
+                                plane_thickness=0.0, lower_tan_delta=0.0,
+                                upper_tan_delta=0.0, air_height=None, box_width=None,
+                                top_width=None):
+    """Surface trace over a cut-out inner plane, referenced to the plane below.
+
+    The bottom boundary is the deeper reference plane (for example L3). The
+    inner plane (L2) lies at lower_height with a centred cutout of
+    cutout_width; its remaining copper is two finite grounded strips,
+    plane_left and plane_right, each plane_width wide and plane_thickness
+    thick. upper_height runs from the inner plane's bottom face to the trace
+    bottom and INCLUDES the plane copper, so plane_thickness must be below
+    it. A very wide cutout approaches layered_microstrip; plane_width and the
+    open box need separate truncation checks. The default box is the
+    layered_microstrip box widened to cover cutout_width + 2 plane_width + 4 h.
+    """
+    cw = _positive('cutout_width', cutout_width)
+    pw = _positive('plane_width', plane_width)
+    pt = _positive('plane_thickness', plane_thickness, zero=True)
+    base = _layered_surface(microstrip, width=width, lower_height=lower_height,
+        upper_height=upper_height, lower_eps_r=lower_eps_r, upper_eps_r=upper_eps_r,
+        thickness=thickness, lower_tan_delta=lower_tan_delta,
+        upper_tan_delta=upper_tan_delta, air_height=air_height,
+        box_width=box_width, top_width=top_width)
+    low, high = base.layers[0].thickness, base.layers[1].thickness
+    if pt >= high:
+        raise ValueError('plane_thickness must be below upper_height to clear the trace')
+    box = base.width if box_width is not None else max(base.width, _k()*(cw+2*pw+4*(low+high)))
+    offset = (cw+pw)/2
+    # A strip edge cannot always equal a trace edge exactly (centre and width
+    # are stored), and the mesher refuses edges closer than its merge distance.
+    tol = 1e-9*math.hypot(box, base.height)
+    signal = base.traces[0]
+    edges = {signal.width/2, (signal.top_width or signal.width)/2}
+    if any(0 < abs((offset-pw/2)-edge) <= 2*tol for edge in edges):
+        raise ValueError('cutout_width must equal no trace face width to within 1e-9 of the '
+                         'box diagonal; widen or narrow the cutout by a resolvable amount')
+    return CrossSection(base.layers,
+        [*base.traces, Trace('plane_left', -offset, pw, low, pt, ground=True),
+         Trace('plane_right', offset, pw, low, pt, ground=True)], box)
 
 
 def with_surface_mask(section, *, thickness, eps_r, tan_delta=0.0, gap_fill_height=0.0):
