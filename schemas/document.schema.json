@@ -27,6 +27,7 @@
         "sipi.corner-fem-shape-resolution/1",
         "sipi.corner-fem-shape-transmission-line/1",
         "sipi.corner-impedance-design/1",
+        "sipi.corner-impedance-design/2",
         "sipi.corner-impedance-study/1",
         "sipi.coupled-debye-rlgc-startup/1",
         "sipi.coupled-rlgc-startup/1",
@@ -542,6 +543,21 @@
       },
       "then": {
         "$ref": "corner-impedance-design/1.schema.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
+            "const": "sipi.corner-impedance-design/2"
+          }
+        },
+        "required": [
+          "schema"
+        ]
+      },
+      "then": {
+        "$ref": "corner-impedance-design/2.schema.json"
       }
     },
     {

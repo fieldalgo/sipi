@@ -292,8 +292,10 @@ failures as version 4, byte for byte in results and failed receipts) or
 `{"policy": "root", "max_refined_evaluations": 3}`. Saved execution adds
 `basis` and `search_parameter` to the design result only for a corrected
 root. Versions 1–4 are unchanged and reject the field.
-`sipi.corner-impedance-design/1` refuses a nested version 5, because the policy
-is not defined for corner goals.
+`sipi.corner-impedance-design/1` refuses a nested version 5;
+[corner design version 2](corner_goal_document.md#version-2-nested-designs-with-a-refinement-policy)
+nests it with the `check` policy and refuses `root`, which is not defined for
+corner goals.
 
 ```python
 from sipi.design_document import ImpedanceDesignDocument
@@ -343,7 +345,9 @@ writes `refinement` (`{"policy": "check"}` when not given); results add `basis`
 and `search_parameter` for a corrected root, as in version 5. Pair design /3
 keeps the version 1 fields and adds `material_variables` only when given.
 `sipi.corner-impedance-design/1` refuses a nested impedance design /6, as it
-refuses version 5. The default `box_rule='v1'` writes the earlier versions
+refuses version 5; save a corner design with v2 boxes as
+[corner design version 2](corner_goal_document.md#version-2-nested-designs-with-a-refinement-policy)
+with the `check` policy. The default `box_rule='v1'` writes the earlier versions
 byte for byte, and they keep building v1 boxes; loading never follows
 `sipi.templates.box_rule`. Loading refuses another rule, and earlier versions
 refuse a `box_rule` field.

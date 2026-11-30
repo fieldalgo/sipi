@@ -146,9 +146,10 @@ def test_single_designs_search_v2_sections(monkeypatch):
 
 
 def test_corner_design_version_1_refuses_a_nested_version_6():
-    # As for /5: corner goals define no refinement policy, so /6 is not nested.
-    with pytest.raises(ValueError, match='versions 1 to 4'):
-        CornerImpedanceDesignDocument(design(box_rule='v2'), 5e-6)
+    # As for /5: corner design /1 nests versions 1 to 4; the constructor writes
+    # corner design /2 for a nested /6 (tests/sipi/test_corner_goal_document_v2.py).
+    assert CornerImpedanceDesignDocument(design(box_rule='v2'), 5e-6).to_dict()['schema'] == \
+        'sipi.corner-impedance-design/2'
     raw = CornerImpedanceDesignDocument(design(), 5e-6).to_dict()
     raw['design'] = design(box_rule='v2').to_dict()
     with pytest.raises(ValueError, match='versions 1 to 4'):
