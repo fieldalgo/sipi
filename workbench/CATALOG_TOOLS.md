@@ -184,15 +184,48 @@ always. The catalog template `coupled_layered_coated_unbacked_coplanar` uses thi
   searches 0.4–0.6 mm, where the finer mesh stays under the point limit; with the fallback
   it runs on the finer mesh again, as when it passed with the five-template adapter. Its
   expected document mesh is back to the finer mesh, and its reference assertion and
-  tolerance are unchanged. Whether it passes again on the real engine is not yet run.
+  tolerance are unchanged. It passes again on the real engine (below).
 - `coupled_layered_coated_unbacked_coplanar` was validated with the coarser mesh always
   (inputs A and B at 0.395 and 0.328 mm). Under the fallback both inputs search on the finer
-  mesh first; they have not been run again. Before the rerun above, with the finer mesh, its
+  mesh first; the rerun is below. Before the rerun above, with the finer mesh, its
   result was "fail (point limit)".
 - The 140 Ω and 100 Ω form searches above are the measured cases for the two regions:
   140 Ω (finer mesh) passed in 311 s; 100 Ω failed on the finer mesh by the point limit in
   94 s and passed on the coarser mesh in 62 s, so a retried search takes about the sum.
-  The fallback itself has not been run end to end on the real engine.
+  The real-engine run of the fallback is below.
+
+### The fallback on the real engine
+
+Run on this branch (engine 96aad05f), native, one thread per run, three or four runs in
+parallel. Form searches use the catalog starting values, bounds 0.1–0.6 mm, 0.5 Ω tolerance;
+"reopen" saves the design document with the reply's `search_mesh`, opens it with
+`design-open` and runs the search the form sends.
+
+| Target | Final mesh | Retry (first stage, width, evaluations) | Total | Width | Refined − search | Reopen |
+|---|---|---|---|---|---|---|
+| 100 Ω | coarser | refinement, 0.600 mm, 2 | 156 s | 0.600 mm | +0.169 Ω | same result, 58 s, no retry |
+| 101 Ω | coarser | refinement, 0.584 mm, 7 | 296 s | 0.577 mm | +0.171 Ω | same result, 99 s, no retry |
+| 130 Ω | finer | — | 254 s | 0.205 mm | +0.197 Ω | same result, 239 s |
+| 140 Ω | finer | — | 273 s | 0.157 mm | +0.229 Ω | same result, 264 s |
+| 150 Ω | finer | — | 267 s | 0.121 mm | +0.256 Ω | same result, 257 s |
+| 157 Ω | finer | — | 245 s | 0.102 mm | +0.281 Ω | same result, 247 s |
+
+All six pass both residuals within 0.5 Ω; the 140 Ω search that missed with the coarser mesh
+always passes again. The retry path runs end to end; a retried search takes the failed first
+attempt plus the second (101 Ω: 296 s, 4 s under the 300 s budget of the criteria). A
+reopened design carries the mesh the search used and repeats the result exactly, without a
+second retry.
+
+Catalog template under the fallback, criteria above unchanged:
+
+| Template | Input A | Input B | Studies | Result |
+|---|---|---|---|---|
+| `coupled_layered_coated_unbacked_coplanar` | pass 174 s, finer mesh, 70k/268k, Δ +0.096 Ω | pass 246 s with a retry (first attempt: refinement at 0.328 mm, 7 evaluations), 42k/156k, Δ +0.120 Ω | 38 / 96 s | **validated** |
+| `layered_coated_microstrip` (policy unchanged) | pass 61 s, 38k/145k, Δ +0.011 Ω | pass 176 s, 80k/296k, Δ +0.009 Ω | 6 / 12 s | **validated** |
+
+Range handling passed for both; 23 of 24 remain validated. The form test
+`test_automatic_width_goal_against_independent_free_space_reference[coupled_coated_unbacked_coplanar]`
+passes again on the real engine with its assertion and tolerance unchanged.
 
 ## Earlier criteria (0.1 Ω, before the web defaults)
 

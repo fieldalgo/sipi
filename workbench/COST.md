@@ -147,8 +147,10 @@ same request missed its refined check by 0.023 Ω.
 
 The cost table's search row for `coupled_coated_unbacked_coplanar` is heavy and was
 measured with the earlier rule (it ended in an error); the expected time shown covers
-one search, not a retry. Not measured: the fallback end to end on the real engine (a
-retried search and a search that passes on the earlier mesh), full width searches of the
+one search, not a retry. On the real engine a retried search takes the failed first
+attempt plus the second (100 Ω: 156 s, 101 Ω: 296 s), and searches that pass on the earlier
+mesh take 245–273 s (130–157 Ω); see [CATALOG_TOOLS.md](CATALOG_TOOLS.md#the-fallback-on-the-real-engine).
+Not measured: full width searches of the
 other templates with the new defaults (the
 shift figures above are single solves at three widths), searches in the browser, and
 the validated catalog templates of [CATALOG_TOOLS.md](CATALOG_TOOLS.md) under the new
