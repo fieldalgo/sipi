@@ -8,7 +8,8 @@ were checked for the same tools, and which ones pass. Passing templates are list
 `CATALOG_TOOLS` in `desktop/engine.py`; the rest offer only **Calculate**. The current
 list comes from the revalidation at the 0.5 Ω web default (21 of 24) and its rerun with the
 coarser search mesh for seven form templates (23 of 24); the earlier 0.1 Ω run is kept below
-as the earlier criteria.
+as the earlier criteria. Since then `coupled_coated_unbacked_coplanar` uses the coarser mesh
+only as a point-limit fallback ([below](#point-limit-fallback-for-coupled_coated_unbacked_coplanar)).
 
 ## Revalidation at the 0.5 Ω web default: criteria (committed before the runs)
 
@@ -169,6 +170,29 @@ widths stay under 300,000 points):
   independent free-space reference than the search value (reference 181.051 Ω, search
   181.141 Ω, refined 181.545 Ω). The test's expected document mesh was updated to the
   coarser mesh; this reference assertion was left unchanged and fails.
+
+## Point-limit fallback for `coupled_coated_unbacked_coplanar`
+
+After the rerun above the user decided (2026-11-30) that `coupled_coated_unbacked_coplanar`
+searches on its earlier, finer automatic mesh and runs the search once more on the coarser
+mesh only when the refined check stops at the 300,000-point limit
+([defaults](COST.md#width-search-defaults)); `coated_microstrip` keeps the coarser mesh
+always. The catalog template `coupled_layered_coated_unbacked_coplanar` uses this policy.
+
+- The form test recorded above as failing,
+  `test_automatic_width_goal_against_independent_free_space_reference[coupled_coated_unbacked_coplanar]`,
+  searches 0.4–0.6 mm, where the finer mesh stays under the point limit; with the fallback
+  it runs on the finer mesh again, as when it passed with the five-template adapter. Its
+  expected document mesh is back to the finer mesh, and its reference assertion and
+  tolerance are unchanged. Whether it passes again on the real engine is not yet run.
+- `coupled_layered_coated_unbacked_coplanar` was validated with the coarser mesh always
+  (inputs A and B at 0.395 and 0.328 mm). Under the fallback both inputs search on the finer
+  mesh first; they have not been run again. Before the rerun above, with the finer mesh, its
+  result was "fail (point limit)".
+- The 140 Ω and 100 Ω form searches above are the measured cases for the two regions:
+  140 Ω (finer mesh) passed in 311 s; 100 Ω failed on the finer mesh by the point limit in
+  94 s and passed on the coarser mesh in 62 s, so a retried search takes about the sum.
+  The fallback itself has not been run end to end on the real engine.
 
 ## Earlier criteria (0.1 Ω, before the web defaults)
 
