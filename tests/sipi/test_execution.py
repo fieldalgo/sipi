@@ -773,6 +773,11 @@ def documents():
         bounds=[[.25e-3, .35e-3], [3.8, 4.4]], frequencies=[1e8, 1e9], targets=[100., 98.],
         tolerances=[1., 1.], quantity='z_diff', mesh=v2_mesh, materials={'substrate': ConstantDielectric(4)},
         material_variables={'dk': dict(region='substrate', path=['eps_r'])}, box_rule='v2'))
+    from sipi import CornerImpedanceDesignDocument
+    base.append(CornerImpedanceDesignDocument(ImpedanceDesignDocument('microstrip',
+        dict(width=.3e-3, substrate_height=.2e-3, eps_r=4, thickness=35e-6), variable='width',
+        bounds=[.2e-3, .5e-3], target=50., mesh=v2_mesh, search_tolerance=.05,
+        refinement=dict(policy='check'), box_rule='v2'), 5e-6))
     return base
 
 

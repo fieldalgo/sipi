@@ -248,7 +248,8 @@ v4는 v1–3의 기하·고정 피치/평면 간격·선택 재료 평가/변수
 `{"policy": "check"}`(기본, v4와 같은 찾기·실패이며 결과와 실패 영수증이 바이트 단위로 같음) 또는
 `{"policy": "root", "max_refined_evaluations": 3}`입니다. 공통 실행은 고친 근일 때만 설계 결과에 `basis`와
 `search_parameter`를 더합니다. v1–4는 바뀌지 않으며 이 필드를 거부합니다. `sipi.corner-impedance-design/1`은
-모서리 목표에 이 정책이 정의되지 않았으므로 중첩된 v5를 거부합니다. 예제는 [영문 문서](../../../../../packages/sipi/design.md#version-5-correcting-the-width-on-the-refined-mesh)를 보세요.
+중첩된 v5를 거부합니다. [corner design 버전 2](corner_goal_document.md#버전-2-세분-정책이-있는-설계-내포)는
+`check` 정책으로 v5를 내포하고, 모서리 목표에 정의되지 않은 `root`는 거부합니다. 예제는 [영문 문서](../../../../../packages/sipi/design.md#version-5-correcting-the-width-on-the-refined-mesh)를 보세요.
 
 `ImpedanceDesign`은 파라미터·목표·선택량·원/세분 임피던스·입력 문서·평가 이력을 담습니다.
 `residual`, `refined_residual`, `mesh_change`로 목표 오차와 메시 변화를 구분합니다.
@@ -279,6 +280,7 @@ impedance design /6은 [버전 5](#버전-5-세분-메시에서-선폭-다시-�
 항상 기록합니다(주지 않으면 `{"policy": "check"}`). 고친 근이면 결과에 버전 5처럼 `basis`와
 `search_parameter`가 더해집니다. pair design /3은 버전 1 필드를 유지하고 `material_variables`는 줄 때만
 더합니다. `sipi.corner-impedance-design/1`은 버전 5처럼 중첩된 impedance design /6을 거부합니다.
+v2 상자를 쓰는 모서리 설계는 `check` 정책으로 [corner design 버전 2](corner_goal_document.md#버전-2-세분-정책이-있는-설계-내포)로 저장하세요.
 기본값 `box_rule='v1'`은 이전 버전을 바이트 단위로 같게 쓰고, 이 버전들은 계속 v1 상자를 만듭니다.
 읽기는 `sipi.templates.box_rule`을 따르지 않습니다. 다른 규칙은 거부하며, 이전 버전은 `box_rule` 필드를
 거부합니다.

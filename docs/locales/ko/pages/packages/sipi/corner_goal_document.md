@@ -44,3 +44,39 @@ assert normalize_saved(saved.dumps()) == saved.dumps()
 역산은 직접 API와 정확히 같은 결과를 내며 저장 전달 검사는 측정 결과를
 명시적으로 재사용합니다. 이 검사는 모든 기하의 수렴, 외곽 독립성,
 도체 손실 정확도나 새로운 플랫폼 지원을 인증하지 않습니다.
+
+## 버전 2: 세분 정책이 있는 설계 내포
+
+`sipi.corner-impedance-design/2`는 같은 세 키를 가지며 impedance design
+버전 5와 6(`search_tolerance_ohm`, 버전 6의 v2 기본 템플릿 상자)을 내포합니다.
+내포된 `refinement` 정책은 `check`여야 합니다. 이 정책은 버전 4 역산과 모서리
+세분 검사를 그대로 반복하므로, 버전 2 문서는 같은 입력을 버전 1로 저장한 것과
+같은 이력·결과·실패 영수증을 냅니다. `root` 정책은 장 풀이 전에 거부합니다.
+모서리 사본과 함께 세분 메시에서 근을 다시 잡는 방법이 정의되지 않았기
+때문입니다. `check` 정책으로 저장하거나, 모서리 목표 없이 내포 설계를 푸세요.
+
+생성자는 내포 설계가 버전 5 또는 6일 때만 버전 2를 쓰므로, 버전 1–4 설계를
+내포하면 여전히 버전 1을 바이트 단위로 같게 씁니다. 버전 1은 내포된 버전 5·6을,
+버전 2는 내포된 버전 1–4를 거부합니다.
+
+```python
+from sipi import ImpedanceDesignDocument, CornerImpedanceDesignDocument
+from sipi.execution import normalize_saved
+
+design = ImpedanceDesignDocument(
+    'microstrip', dict(width=.00038, substrate_height=.0002, eps_r=4.3,
+                       thickness=3.5e-5),
+    variable='width', bounds=[.0003, .00046], target=50., tolerance=.1,
+    search_tolerance=.025, max_evaluations=12,
+    mesh=dict(edge_size=1e-5, far_size=.0002, grade=.15),
+    refinement=dict(policy='check'), box_rule='v2')
+saved = CornerImpedanceDesignDocument(design, corner_size=2.5e-6)
+assert saved.to_dict()['schema'] == 'sipi.corner-impedance-design/2'
+assert normalize_saved(saved.dumps()) == saved.dumps()
+# result = saved.solve()
+```
+
+기본 상자를 쓰는 이 microstrip에서 v2 상자는 같은 폭의 Z0를 0.65–0.80 %
+낮추고, 선택된 폭을 363.125 um(v1 상자)에서 358.125 um로 옮깁니다. 두 변화
+모두 v1 상자에 기록된 열린 벽 한계 1.2 % 안에 있습니다. 측정 예이며 다른
+단면의 한계가 아닙니다.

@@ -281,6 +281,7 @@ _REGISTRY = {
     'sipi.corner-cross-section/1': CornerCrossSectionDocument,
     'sipi.corner-impedance-study/1': CornerImpedanceStudyDocument,
     'sipi.corner-impedance-design/1': CornerImpedanceDesignDocument,
+    'sipi.corner-impedance-design/2': CornerImpedanceDesignDocument,
     'sipi.quasistatic-line/1': QuasistaticLineDocument,
     **{f'sipi.impedance-study/{v}': ImpedanceStudyDocument for v in (1, 2, 3, 4, 5)},
     **{f'sipi.impedance-design/{v}': ImpedanceDesignDocument for v in (1, 2, 3, 4, 5, 6)},
