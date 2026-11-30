@@ -11,6 +11,7 @@ import {join, resolve} from 'node:path';
 import assert from 'node:assert/strict';
 
 import {chromiumEnv} from './chromium-env.mjs';
+import {connect, pageEvents} from './cdp.mjs';
 const staged = resolve(process.argv[2] || '.validation/sipi-web');
 const profile = await mkdtemp(join(tmpdir(), 'sipi-power-'));
 const files = await mkdtemp(join(tmpdir(), 'sipi-power-files-'));
@@ -22,30 +23,6 @@ async function until(fn, label, timeout = 600000) {
   while (Date.now() < end) { const v = await fn(); if (v) return v; await pause(200); }
   throw new Error('Timed out: ' + label);
 }
-async function connect(url) {
-  const ws = new WebSocket(url); let id = 0; const pending = new Map();
-  await new Promise((ok, fail) => { ws.addEventListener('open', ok, {once: true}); ws.addEventListener('error', fail, {once: true}); });
-  ws.addEventListener('message', event => {
-    const data = JSON.parse(event.data);
-    if (data.id && pending.has(data.id)) { const p = pending.get(data.id); pending.delete(data.id); data.error ? p.reject(new Error(JSON.stringify(data.error))) : p.resolve(data.result); }
-    else if (data.method === 'Runtime.exceptionThrown') errors.push(data.params.exceptionDetails);
-    else if (data.method === 'Page.javascriptDialogOpening') ws.send(JSON.stringify({id: ++id, method: 'Page.handleJavaScriptDialog', params: {accept: true}}));
-    else if (data.method === 'Network.requestWillBeSent' && /^https?:/.test(data.params.request.url) && !data.params.request.url.startsWith('http://127.0.0.1:')) remote.push(data.params.request.url);
-  });
-  const call = (method, params = {}) => new Promise((resolve, reject) => { const n = ++id; pending.set(n, {resolve, reject}); ws.send(JSON.stringify({id: n, method, params})); });
-  return {call, async callFunction(declaration, ...args) {
-    // Fixed function source; values travel as CDP call arguments and never become code.
-    const global = await call('Runtime.evaluate', {expression: 'globalThis'});
-    const r = await call('Runtime.callFunctionOn', {functionDeclaration: String(declaration), objectId: global.result.objectId,
-      arguments: args.map(value => ({value})), awaitPromise: true, returnByValue: true});
-    if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
-    return r.result.value;
-  }, async evaluate(expression) {
-    const r = await call('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true});
-    if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
-    return r.result.value;
-  }};
-}
 try {
   const server = spawn(process.env.SIPI_PYTHON || 'python', ['-u', '-m', 'http.server', '0', '--bind', '127.0.0.1', '--directory', staged], {stdio: ['ignore', 'pipe', 'pipe']});
   owned.push(server); let log = ''; server.stdout.on('data', d => log += d); server.stderr.on('data', d => log += d);
@@ -55,10 +32,10 @@ try {
   owned.push(spawn(chrome, ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--no-first-run', '--lang=en-US', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], {stdio: 'ignore', env: chromiumEnv()}));
   const port = await until(async () => { try { return (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]; } catch { return null; } }, 'browser port', 30000);
   const target = await until(async () => (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(t => t.type === 'page'), 'page target', 30000);
-  const cdp = await connect(target.webSocketDebuggerUrl);
+  const cdp = await connect(target.webSocketDebuggerUrl, {onEvent: pageEvents({errors, remote, acceptDialogs: true})});
   await cdp.call('Runtime.enable'); await cdp.call('Page.enable'); await cdp.call('Network.enable'); await cdp.call('DOM.enable');
   await cdp.call('Emulation.setDeviceMetricsOverride', {width: 1280, height: 900, deviceScaleFactor: 1, mobile: false});
-  const q = (selector, read = el => el) => cdp.callFunction(`function (selector) { return (${read})(document.querySelector(selector)); }`, selector);
+  const q = (selector, read) => cdp.query(selector, read);
   const set = (selector, value, event = 'input') => cdp.callFunction(function (selector, value, event) { const e = document.querySelector(selector); e.value = value; e.dispatchEvent(new Event(event, {bubbles: true})); return true; }, selector, value, event);
   const click = selector => cdp.callFunction(function (selector) { return document.querySelector(selector).click() || true; }, selector);
   const status = () => q('#pi-status', el => el.textContent);

@@ -11,6 +11,7 @@ import {join, resolve} from 'node:path';
 import assert from 'node:assert/strict';
 
 import {chromiumEnv} from './chromium-env.mjs';
+import {connect, pageEvents} from './cdp.mjs';
 const staged = resolve(process.argv[2] || '.validation/sipi-web');
 const manifest = JSON.parse(await readFile(join(staged, 'runtime-manifest.json'), 'utf8'));
 const manifestHash = createHash('sha256').update(await readFile(join(staged, 'runtime-manifest.json'))).digest('hex');
@@ -22,22 +23,6 @@ async function until(fn, label, timeout = 120000) {
   while (Date.now() < end) { const v = await fn(); if (v) return v; await pause(150); }
   throw new Error('Timed out: ' + label);
 }
-async function connect(url) {
-  const ws = new WebSocket(url); let id = 0; const pending = new Map();
-  await new Promise((ok, fail) => { ws.addEventListener('open', ok, {once: true}); ws.addEventListener('error', fail, {once: true}); });
-  ws.addEventListener('message', event => {
-    const data = JSON.parse(event.data);
-    if (data.id && pending.has(data.id)) { const p = pending.get(data.id); pending.delete(data.id); data.error ? p.reject(new Error(JSON.stringify(data.error))) : p.resolve(data.result); }
-    else if (data.method === 'Runtime.exceptionThrown') errors.push(data.params.exceptionDetails);
-    else if (data.method === 'Network.requestWillBeSent' && !data.params.request.url.startsWith('http://127.0.0.1:') && /^https?:/.test(data.params.request.url)) remote.push(data.params.request.url);
-  });
-  const call = (method, params = {}) => new Promise((resolve, reject) => { const n = ++id; pending.set(n, {resolve, reject}); ws.send(JSON.stringify({id: n, method, params})); });
-  return {call, async evaluate(expression) {
-    const r = await call('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true});
-    if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
-    return r.result.value;
-  }};
-}
 try {
   const server = spawn(process.env.SIPI_PYTHON || 'python', ['-u', '-m', 'http.server', '0', '--bind', '127.0.0.1', '--directory', staged], {stdio: ['ignore', 'pipe', 'pipe']});
   owned.push(server); let log = ''; server.stdout.on('data', d => log += d); server.stderr.on('data', d => log += d);
@@ -47,14 +32,14 @@ try {
   owned.push(spawn(chrome, ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], {stdio: 'ignore', env: chromiumEnv()}));
   const port = await until(async () => { try { return (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]; } catch { return null; } }, 'browser port');
   const target = await until(async () => (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(t => t.type === 'page'), 'page target');
-  const cdp = await connect(target.webSocketDebuggerUrl);
+  const cdp = await connect(target.webSocketDebuggerUrl, {onEvent: pageEvents({errors, remote})});
   await cdp.call('Runtime.enable'); await cdp.call('Page.enable'); await cdp.call('Network.enable');
   await cdp.call('Emulation.setDeviceMetricsOverride', {width: 1280, height: 900, deviceScaleFactor: 1, mobile: false});
   let loads = 0;
   const open = async hash => {
     // A fresh query forces a new document; a hash-only change would keep the old page.
     await cdp.call('Page.navigate', {url: origin + 'sipi.html?load=' + (++loads) + hash});
-    await until(() => cdp.evaluate(`document.readyState === "complete" && location.search === '?load=${loads}' && !!document.getElementById("inputs")`), 'impedance module mounted');
+    await until(() => cdp.callFunction(function (loads) { return document.readyState === "complete" && location.search === '?load=' + loads && !!document.getElementById("inputs"); }, loads), 'impedance module mounted');
     // Capture downloads and the status bar text over time.
     await cdp.evaluate(`(() => { window.downloads = []; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.downloads.push({name: this.download, href: this.href}); else click.call(this); };
       window.statusLog = []; new MutationObserver(() => window.statusLog.push(document.getElementById('job-status').textContent)).observe(document.getElementById('job-status'), {childList: true, characterData: true, subtree: true}); return true; })()`);
@@ -67,11 +52,11 @@ try {
   assert.equal(await visibleRoute(), 'impedance'); assert.equal(await current(), 'impedance');
   assert.match(await cdp.evaluate(`document.getElementById('engine-chip').textContent`), /loads with the first calculation/);
   for (const route of ['channel', 'eye', 'power']) {
-    await cdp.evaluate(`document.querySelector('.module-tabs a[data-route=${route}]').click()`);
+    await cdp.callFunction(function (route) { return document.querySelector('.module-tabs a[data-route=' + route + ']').click(); }, route);
     await until(async () => await visibleRoute() === route, 'route ' + route, 5000);
     assert.equal(await current(), route);
     // Modules 2, 3 and 4 are working screens.
-    assert.match(await cdp.evaluate(`document.querySelector('section[data-route=${route}]').textContent`), {channel: /Networks and S-parameters/, eye: /NRZ and PAM4 eye analysis/, power: /Power delivery network/}[route]);
+    assert.match(await cdp.callFunction(function (route) { return document.querySelector('section[data-route=' + route + ']').textContent; }, route), {channel: /Networks and S-parameters/, eye: /NRZ and PAM4 eye analysis/, power: /Power delivery network/}[route]);
   }
   await cdp.evaluate('history.back()');
   await until(async () => await visibleRoute() === 'eye', 'history back', 5000);

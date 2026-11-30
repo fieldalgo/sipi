@@ -13,6 +13,7 @@ import {join, resolve} from 'node:path';
 import assert from 'node:assert/strict';
 
 import {chromiumEnv} from './chromium-env.mjs';
+import {connect} from './cdp.mjs';
 const staged = resolve(process.argv[2] || '.validation/sipi-web');
 const withRun = process.argv.includes('--run');
 const python = process.env.SIPI_PYTHON || 'python';
@@ -39,17 +40,14 @@ try {
   owned.push(spawn(chrome, ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], {stdio: 'ignore', env: chromiumEnv()}));
   const port = await until(async () => { try { return (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]; } catch { return null; } }, 'browser port', 30000);
   const target = await until(async () => (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(t => t.type === 'page'), 'page target', 30000);
-  const ws = new WebSocket(target.webSocketDebuggerUrl); let id = 0; const pending = new Map();
-  await new Promise((ok, fail) => { ws.addEventListener('open', ok, {once: true}); ws.addEventListener('error', fail, {once: true}); });
-  ws.addEventListener('message', event => { const d = JSON.parse(event.data); if (d.id && pending.has(d.id)) { const p = pending.get(d.id); pending.delete(d.id); d.error ? p.reject(new Error(JSON.stringify(d.error))) : p.resolve(d.result); } });
-  const call = (method, params = {}) => new Promise((resolve, reject) => { const n = ++id; pending.set(n, {resolve, reject}); ws.send(JSON.stringify({id: n, method, params})); });
-  const evaluate = async expression => { const r = await call('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true}); if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails)); return r.result.value; };
+  const cdp = await connect(target.webSocketDebuggerUrl);
+  const {call, evaluate, callFunction} = cdp;
   await call('Page.enable'); await call('Runtime.enable');
   await call('Page.navigate', {url: origin + 'pair-preview.html'});
   await until(() => evaluate('document.readyState === "complete"'), 'page');
 
   // The browser engine saves every kind of file the web app writes.
-  const saved = await evaluate(`(async () => {
+  const saved = await callFunction(async function (withRun) {
     const {BrowserTransport} = await import('./browser-transport.js'); const c = await import('./catalog.js'); const ch = await import('./channel.js');
     const t = new BrowserTransport(); const run = r => t.run(r);
     const pair = {width: 3e-4, gap: 2e-4, substrate_height: 2e-4, thickness: 3.5e-5, eps_r: 4, box_width: 8e-3, air_height: 2e-3};
@@ -62,13 +60,13 @@ try {
       const section = await run({action: 'catalog-document', template: 'coupled_microstrip', parameters: pair});
       const line = JSON.stringify(ch.lineDocument(section.document, {frequency_hz: [1e9, 5e9], length_m: 0.1, reference_ohms: 50, conductivity: 5.8e7, roughness: {kind: 'smooth'}, ground_thickness: 3.5e-5}));
       const project = (await run({action: 'project-create', text: v2.document_text, project_id: 'p', design_id: 'a', title: 'Board', label: 'A'})).project_text;
-      const results = ${withRun} ? {section: (await run({action: 'catalog-analyze', template: 'coupled_microstrip', parameters: pair})).line,
+      const results = withRun ? {section: (await run({action: 'catalog-analyze', template: 'coupled_microstrip', parameters: pair})).line,
         line: (await run({action: 'saved-analyze', text: line})).execution.result} : null;
       // The engine's canonical form adds resolved defaults (for example panel controls).
       const lineCanonical = (await run({action: 'saved-normalize', text: line})).document_text;
       return {files: {v1: v1.document_text, v2: v2.document_text, catalog: catalog.document_text, search: search.document_text, line, section: section.document_text}, lineCanonical,
         project, results};
-    } finally { await t.close(); } })()`);
+    } finally { await t.close(); } }, withRun);
 
   const canonical = {};
   for (const [name, text] of Object.entries(saved.files)) {
