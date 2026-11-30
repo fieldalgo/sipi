@@ -410,11 +410,11 @@ class EyeDocument:
         data = self._data
         if _needs_fields(data['network']) and len(self._frequency) > budget:
             raise ValueError('eye network frequency count exceeds max_evaluations before any field solve')
-        start = _time.monotonic()
+        start = _time.perf_counter()          # not monotonic: 15.6 ms ticks on Windows (see eye_diagram._clock)
         limit = data['budgets']['max_seconds']
 
         def remaining():
-            left = limit-(_time.monotonic()-start)
+            left = limit-(_time.perf_counter()-start)
             if left <= 0:
                 raise EyeCancelled(f'eye calculation exceeded max_seconds = {limit:g}')
             return left

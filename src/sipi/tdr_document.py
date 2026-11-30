@@ -175,10 +175,11 @@ class TdrDocument:
         data = self._data
         if data['network'].get('kind') in _FIELD_KINDS and len(self._frequency) > budget:
             raise ValueError('tdr network frequency count exceeds max_evaluations before any field solve')
-        start, limit = _time.monotonic(), data['budgets']['max_seconds']
+        # perf_counter, not monotonic: 15.6 ms ticks on Windows hide a budget shorter than one tick
+        start, limit = _time.perf_counter(), data['budgets']['max_seconds']
 
         def check():
-            if _time.monotonic() - start > limit:
+            if _time.perf_counter() - start > limit:
                 raise TdrCancelled(f'tdr calculation exceeded max_seconds = {limit:g}')
 
         source = _network_input(self._model_network if self._model_network is not None

@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Fixed: the time budgets of the eye and TDR calculations (`max_seconds` of `bit_eye`, `statistical_eye`, the equalization search, `sipi.eye/1` and `sipi.tdr/1`) are read from `time.perf_counter()` instead of `time.monotonic()`. On Windows the monotonic clock advances in ticks of about 15.6 ms, so a calculation that ended inside one tick read 0 s elapsed and a budget shorter than a tick was never exceeded; a test of a 1 ns budget passed or failed with the timing of the run. Budgets of seconds, the usual case, behave as before.
+  수정: 아이·TDR 계산의 시간 예산(`bit_eye`, `statistical_eye`, 등화 탐색의 `max_seconds`, `sipi.eye/1`, `sipi.tdr/1`)을 `time.monotonic()` 대신 `time.perf_counter()`로 잽니다. Windows에서는 monotonic 시계가 약 15.6 ms 단위로 움직여, 한 틱 안에 끝난 계산은 경과 시간이 0 s로 읽히고 한 틱보다 짧은 예산은 초과되지 않았습니다. 1 ns 예산을 확인하는 시험이 실행 타이밍에 따라 통과하거나 실패했습니다. 흔히 쓰는 초 단위 예산의 동작은 그대로입니다.
+
 - Workbench checks: eleven browser checks pass values to fixed page functions as CDP call arguments (`Runtime.callFunctionOn`) instead of writing them into evaluated code, the interface-text coverage test decodes `&amp;` last and strips tags in any case, and the static-site build also refuses inline scripts written in upper case. What the checks assert is unchanged.
   Workbench 검사: 브라우저 검사 11개가 값을 실행 코드에 써 넣지 않고 고정된 페이지 함수에 CDP 호출 인자(`Runtime.callFunctionOn`)로 넘깁니다. 화면 문구 범위 시험은 `&amp;`를 마지막에 풀고 대소문자와 관계없이 태그를 걷어내며, 정적 사이트 빌드는 대문자로 쓴 인라인 스크립트도 거부합니다. 검사가 단언하는 내용은 그대로입니다.
 

@@ -362,10 +362,12 @@ def _clock(max_seconds, should_stop):
     limit = _scalar('max_seconds', max_seconds)
     if should_stop is not None and not callable(should_stop):
         raise ValueError('should_stop must be callable or None')
-    start = _time.monotonic()
+    # perf_counter, not monotonic: on Windows monotonic advances in ticks of about 15.6 ms, so a
+    # calculation that ends inside one tick reads 0 s elapsed and a small budget is never exceeded
+    start = _time.perf_counter()
 
     def check():
-        if _time.monotonic()-start > limit:
+        if _time.perf_counter()-start > limit:
             raise EyeCancelled(f'eye calculation exceeded max_seconds = {limit:g}')
         if should_stop is not None and should_stop():
             raise EyeCancelled('eye calculation stopped by should_stop')

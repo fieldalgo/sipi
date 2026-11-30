@@ -226,6 +226,22 @@ def test_request_receipt_cli_and_time_budget(tmp_path, capsys):
     capsys.readouterr()
 
 
+def test_time_budget_does_not_depend_on_the_coarse_monotonic_clock(monkeypatch):
+    # Windows' time.monotonic() advances in ticks of about 15.6 ms: a run that ends inside one
+    # tick read 0 s elapsed and was not stopped. A monotonic clock that never ticks must not
+    # hide the budget.
+    import time
+    import types
+    from sipi import eye_diagram, eye_document
+    coarse = types.SimpleNamespace(monotonic=lambda: 0., perf_counter=time.perf_counter)
+    monkeypatch.setattr(eye_document, '_time', coarse)
+    monkeypatch.setattr(eye_diagram, '_time', coarse)
+    slow = document().to_dict()
+    slow['budgets']['max_seconds'] = 1e-9
+    out = execute_saved(json.dumps(slow))
+    assert out['status'] == 'failed' and out['error']['type'] == 'EyeCancelled'
+
+
 def test_band_edge_ringing_is_reported():
     # The test pair's data stop at 20 GHz, where the 30 ps Gaussian and the
     # CTLE leave 0.162 of the shaped maximum and the cut rings through the
