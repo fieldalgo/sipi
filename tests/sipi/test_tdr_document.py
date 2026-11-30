@@ -142,6 +142,21 @@ def test_request_receipt_cli_and_time_budget(tmp_path, capsys):
     assert out['status'] == 'failed' and out['result'] is None and out['error']['type'] == 'TdrCancelled'
 
 
+def test_time_budget_does_not_depend_on_the_coarse_monotonic_clock(monkeypatch):
+    # Windows' time.monotonic() advances in ticks of about 15.6 ms: a run that ends inside one
+    # tick read 0 s elapsed and was not stopped. A monotonic clock that never ticks must not
+    # hide the budget.
+    import time
+    import types
+    from sipi import tdr_document
+    monkeypatch.setattr(tdr_document, '_time',
+                        types.SimpleNamespace(monotonic=lambda: 0., perf_counter=time.perf_counter))
+    slow = document().to_dict()
+    slow['budgets']['max_seconds'] = 1e-12
+    out = execute_saved(json.dumps(slow))
+    assert out['status'] == 'failed' and out['error']['type'] == 'TdrCancelled'
+
+
 def test_optional_layer_peeling_field():
     plain = document().dumps()
     assert 'layer_peeling' not in plain                      # absent: bytes unchanged

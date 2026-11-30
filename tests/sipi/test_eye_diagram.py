@@ -269,6 +269,26 @@ def test_channel_pulse_bit_eye_bounds_and_budget_checks():
         bit_eye(h, prbs(7))
 
 
+def _coarse_clock():
+    """A stand-in for the time module whose monotonic clock never ticks.
+
+    On Windows time.monotonic() advances in ticks of about 15.6 ms, so a calculation that ends
+    inside one tick reads 0 s elapsed. The budget must be read from the fine clock.
+    """
+    import time
+    import types
+    return types.SimpleNamespace(monotonic=lambda: 0., perf_counter=time.perf_counter)
+
+
+def test_time_budget_does_not_depend_on_the_coarse_monotonic_clock(monkeypatch):
+    from sipi import eye_diagram
+    monkeypatch.setattr(eye_diagram, '_time', _coarse_clock())
+    with pytest.raises(EyeCancelled, match='max_seconds'):
+        statistical_eye(rc_pulse(.4*UI), max_seconds=1e-9)
+    with pytest.raises(EyeCancelled, match='max_seconds'):
+        bit_eye(rc_pulse(.4*UI), prbs(9), block_bits=10, max_seconds=1e-9)
+
+
 def test_two_to_the_twenty_bits_fit_a_small_memory_bound():
     # 2**20 bits at 32 samples/UI, 4096-bit blocks: measured peak 21 MB in
     # 1.8 s (prototype streamed 36 MB vs 1.8 GB unblocked).
