@@ -83,12 +83,21 @@ same text and request identity).
 - **Search tolerance = tolerance / 2 for every template** (before, only the unequal
   pairs and the coplanar striplines; the others searched to the full tolerance, which
   leaves no room for the refinement shift).
-- **A coarser search mesh for seven templates**: `grounded_coplanar`,
+- **A coarser search mesh for six templates**: `grounded_coplanar`,
   `layered_grounded_coplanar`, `coupled_layered_grounded_coplanar`,
   `asymmetric_coupled_coated_grounded_coplanar`,
-  `asymmetric_coupled_coated_unbacked_coplanar`, `coated_microstrip` and
-  `coupled_coated_unbacked_coplanar` use twice the edge size and twice the far size of
-  the earlier search mesh.
+  `asymmetric_coupled_coated_unbacked_coplanar` and `coated_microstrip` always use twice
+  the edge size and twice the far size of the earlier search mesh.
+- **A point-limit fallback for one template**: `coupled_coated_unbacked_coplanar`
+  searches on the earlier search mesh, and only when that search's refined check stops at
+  the 300,000-point limit does it run the search once more on the coarser mesh. Other
+  failures (bounds, a refined check that misses, the evaluation budget, the point limit
+  on the search mesh itself) are not retried, and a request with an explicit mesh never
+  is. The reply records the mesh actually used (`design.search_mesh`; given back as the
+  request mesh it reproduces the search) and, after a retry, `design.mesh_retry` (the
+  first mesh, its stage, width, evaluation count and the engine's message); the page then
+  adds one line saying so. A design saved for a computer before searching (the phone
+  hand-off) keeps the earlier mesh, and `sipi run` does not retry.
 
 **Why 0.5 Ω.** The refined check passes for certain when the refinement shift is at
 most tolerance − search tolerance, which is tolerance / 2 with the rule above.
@@ -112,14 +121,21 @@ every search failed. With the candidate recorded as "far x2, edge x2" in
 points and the shift at 0.3 mm is 0.044–0.177 Ω. One case stays over the limit:
 `coupled_layered_grounded_coplanar` at 0.6 mm. `coated_microstrip` and
 `coupled_coated_unbacked_coplanar` reached the limit only at 0.6 mm (at 0.1 and 0.3 mm
-their refined meshes had at most 245,112 and 272,857 points); they were added to the
-coarser mesh by a user decision, and that they need it was not measured. With the
-candidate their refined meshes stay under the limit at all three widths (at most 213,192
-and 150,705 points), and the shift at 0.3 mm grows from 0.016 to 0.020 Ω and from 0.166
-to 0.224 Ω; the latter is close to the 0.25 Ω half of the default tolerance. A coarser
-search mesh also makes the refined check coarser (it halves the search mesh), so for
-these seven templates the accepted result is checked on a mesh with the edge and far
-size of the earlier search mesh and half its grade.
+their refined meshes had at most 245,112 and 272,857 points); user decisions added them,
+the first always and the second as a fallback. With the candidate their refined meshes
+stay under the limit at all three widths (at most 213,192 and 150,705 points). On the real
+engine `coated_microstrip` then searched 50 Ω in 67 s instead of 143 s
+([CATALOG_TOOLS.md](CATALOG_TOOLS.md)). For `coupled_coated_unbacked_coplanar` the coarser
+mesh's refinement shift exceeds the 0.25 Ω search room below about 0.25 mm (0.10 mm
++0.399, 0.15 +0.307, 0.20 +0.268, 0.25 +0.250, 0.30 +0.224, 0.60 +0.169 Ω), so a 140 Ω
+search that passed on the earlier mesh failed on it, while a 100 Ω search (found at the
+0.6 mm bound) that failed by the point limit on the earlier mesh passed. The two trouble
+regions do not overlap (point limit only near 0.6 mm; too large a shift only below about
+0.25 mm), hence the fallback: earlier mesh first, coarser mesh only at the point limit.
+A retried search takes longer: the failed first attempt (94 s for the 100 Ω search) plus
+the coarser search (62 s). A coarser search mesh also makes the refined check coarser (it
+halves the search mesh), so for these templates the accepted result is checked on a mesh
+with the edge and far size of the earlier search mesh and half its grade.
 
 Full searches with the new defaults were run natively for six templates (catalog
 starting values, bounds 0.1–0.6 mm, 0.5 Ω, one core, other jobs running). The first five
@@ -129,8 +145,10 @@ complete: 8 evaluations, the search within 0.11–0.23 Ω and the refined check 
 evaluations (search 100.069 Ω, refined 100.123 Ω, 143 s); with the earlier defaults the
 same request missed its refined check by 0.023 Ω.
 
-Not measured: full width searches of `coated_microstrip` and
-`coupled_coated_unbacked_coplanar` with the coarser mesh, full width searches of the
+The cost table's search row for `coupled_coated_unbacked_coplanar` is heavy and was
+measured with the earlier rule (it ended in an error); the expected time shown covers
+one search, not a retry. Not measured: the fallback end to end on the real engine (a
+retried search and a search that passes on the earlier mesh), full width searches of the
 other templates with the new defaults (the
 shift figures above are single solves at three widths), searches in the browser, and
 the validated catalog templates of [CATALOG_TOOLS.md](CATALOG_TOOLS.md) under the new
