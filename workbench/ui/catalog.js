@@ -1,7 +1,7 @@
 // "Any cross-section" view of the impedance module: forms generated from the engine's
 // catalog of registered templates (adapter action `catalog`). Calculations and files use
 // the adapter's catalog-* actions; this file only builds requests and shows replies.
-import {refinementAdvice, adviceText} from './search-advice.js';
+import {refinementAdvice, adviceText, retryNote} from './search-advice.js';
 
 export const LENGTH_KINDS = new Set(['length', 'signed_length']);
 const QUANTITY = {
@@ -343,7 +343,7 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
       searchResult = {request, reply, name, value};
       $('cat-search-summary').textContent = `${humanize(name)} ${displayValue(entry(), name, value)}${LENGTH_KINDS.has(entry().parameters.find(p => p.name === name)?.kind) ? ' mm' : ''}: initial ${d.impedance.toFixed(4)} Ω, refined ${d.refined_impedance.toFixed(4)} Ω (target ${d.target} Ω). Both meet the requested tolerance.`;
       $('cat-search-history').textContent = JSON.stringify(d.history, null, 2); $('cat-search-apply').hidden = false; $('cat-search-result').hidden = false;
-      say('Value found. Use it to update the design, then calculate.', 'success');
+      say('Value found. Use it to update the design, then calculate.' + (retryNote(d) ? ' ' + retryNote(d) : ''), 'success');
     });
   });
   $('cat-search-apply').addEventListener('click', () => {
