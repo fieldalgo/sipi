@@ -64,11 +64,14 @@ test('language choice: stored choice, then the browser language, else English', 
 });
 
 // ---- Coverage of the interface strings in the sources ----
-const decode = s => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, ' ');
+// '&amp;' is decoded last, so '&amp;lt;' stays the text '&lt;' instead of being decoded twice.
+const decode = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
 // Text between tags and the translated attributes of an HTML fragment.
 function htmlTexts(html) {
   const out = [];
-  const body = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<code>[\s\S]*?<\/code>|<!--[\s\S]*?-->/g, '<x>');
+  // Tag names in any case, end tags with attributes or spaces ('</script >') and comments
+  // closed by '--!>' are removed as well. This only extracts the repository's own page text.
+  const body = html.replace(/<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>|<style\b[^>]*>[\s\S]*?<\/style\b[^>]*>|<code\b[^>]*>[\s\S]*?<\/code\b[^>]*>|<!--[\s\S]*?--!?>/gi, '<x>');
   for (const m of body.matchAll(/>([^<>]+)</g)) out.push(decode(m[1]).trim());
   for (const m of body.matchAll(/\s(?:placeholder|aria-label|title|label)="([^"]*)"/g)) out.push(decode(m[1]).trim());
   return out.filter(s => /[A-Za-z]/.test(s) && !s.includes('${'));
