@@ -44,8 +44,8 @@ def test_automatic_width_goal_against_independent_free_space_reference(factory):
     assert goal['width']==pytest.approx(.5e-3,rel=.04) and goal['history'][-1]['stage']=='refinement'
     assert result['line'][quantity(factory)]==goal['impedance']
     mesh=factory(**p).mesh_settings();mesh['far_size']/=4
-    # coupled_coated_unbacked_coplanar has the coarser automatic search mesh (COST.md).
-    if factory.__name__=='coupled_coated_unbacked_coplanar':mesh['edge_size']*=2;mesh['far_size']*=2
+    # coupled_coated_unbacked_coplanar searches on this mesh; it retries on the coarser one
+    # only when the refined check stops at the point limit (COST.md), not at this width.
     expected=TemplateSectionDocument(factory.__name__,{**p,'width':goal['width']},mesh=mesh, schema='sipi.template-section/1')
     assert result['document']==expected.cross_section.to_dict()
     assert abs(goal['refined_impedance']/target-1)<abs(goal['impedance']/target-1)<.02
@@ -59,8 +59,6 @@ def test_automatic_width_goal_against_independent_free_space_reference(factory):
 def test_explicit_and_automatic_mesh_transport_preserves_existing_failure(factory,explicit,monkeypatch):
     p=params(factory);expected=dict(VAC_FINE) if explicit else factory(**p).mesh_settings()
     if not explicit:expected['far_size']/=4
-    # coupled_coated_unbacked_coplanar has the coarser automatic search mesh (COST.md).
-    if not explicit and factory.__name__=='coupled_coated_unbacked_coplanar':expected['edge_size']*=2;expected['far_size']*=2
     sentinel=ValueError('unchanged numerical failure')
     def seek(make,bounds,target,**kw):
         assert kw['mesh']==expected and kw['max_evaluations']==32 and kw['return_line'] is True
