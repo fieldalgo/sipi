@@ -7,6 +7,7 @@ import {join, resolve} from 'node:path';
 import assert from 'node:assert/strict';
 
 import {chromiumEnv} from './chromium-env.mjs';
+import {connect, workerEvents} from './cdp.mjs';
 const output = resolve(process.argv[2] || '.validation/sipi-unit-browser');
 const webRoot = process.argv[3] ? resolve(process.argv[3]) : null;
 await mkdir(output, {recursive: true});
@@ -17,41 +18,6 @@ async function until(fn, label, timeout = 90000) {
   const end = Date.now() + timeout;
   while (Date.now() < end) { const value = await fn(); if (value) return value; await pause(150); }
   throw new Error('Timed out: ' + label);
-}
-class CDP {
-  constructor(url) {
-    this.id = 0; this.pending = new Map(); this.ws = new WebSocket(url);
-    this.ready = new Promise((resolve,reject) => {this.ws.addEventListener('open',resolve,{once:true});this.ws.addEventListener('error',reject,{once:true});});
-    this.ws.addEventListener('message', event => {
-      const data = JSON.parse(event.data);
-      if (data.id) { const p = this.pending.get(data.id); if(p){clearTimeout(p.timer);this.pending.delete(data.id);data.error?p.reject(new Error(JSON.stringify(data.error))):p.resolve(data.result);} }
-      else if(data.method === 'Target.attachedToTarget') {
-        const {sessionId,targetInfo}=data.params;
-        if(targetInfo.type==='worker') workerTargets.push(targetInfo.url);
-        (async()=>{
-          await this.call('Network.enable',{},sessionId);
-          if(this.blockedWorkerURLs?.length) await this.call('Network.setBlockedURLs',{urls:this.blockedWorkerURLs},sessionId);
-          await this.call('Runtime.enable',{},sessionId);
-          await this.call('Runtime.runIfWaitingForDebugger',{},sessionId);
-        })().catch(error=>errors.push({workerAttach:error.message}));
-      }
-      else if(data.method === 'Runtime.exceptionThrown') errors.push(data.params.exceptionDetails);
-      else if(data.method === 'Network.requestWillBeSent') {
-        const url = data.params.request.url;
-        if (/^https?:/.test(url) && !url.startsWith('http://127.0.0.1:')) remoteRequests.push(url);
-        if (url.includes('/api/')) apiRequests.push({url,method:data.params.request.method});
-      }
-    });
-  }
-  async call(method, params = {}, sessionId) {
-    await this.ready; const id = ++this.id;
-    return new Promise((resolve,reject) => {const timer=setTimeout(()=>{this.pending.delete(id);reject(new Error('CDP timeout '+method));},30000);this.pending.set(id,{resolve,reject,timer});this.ws.send(JSON.stringify({id,method,params,...(sessionId?{sessionId}:{})}));});
-  }
-  async evaluate(expression) {
-    const r=await this.call('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});
-    if(r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
-    return r.result.value;
-  }
 }
 let cdp, serverLog = '';
 try {
@@ -65,7 +31,7 @@ try {
   const browser=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--disable-background-networking','--no-first-run','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore', env: chromiumEnv()});owned.push(browser);
   const port=await until(async()=>{try{return (await readFile(join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0];}catch{return null;}},'browser launch');
   const targets=await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
-  cdp=new CDP(targets.find(target=>target.type==='page').webSocketDebuggerUrl);
+  cdp=await connect(targets.find(target=>target.type==='page').webSocketDebuggerUrl, {timeout: 30000, onEvent: workerEvents({errors, workerTargets, remoteRequests, apiRequests})});
   await cdp.call('Runtime.enable');await cdp.call('Network.enable');await cdp.call('Page.enable');
   await cdp.call('Target.setAutoAttach',{autoAttach:true,waitForDebuggerOnStart:true,flatten:true});
   const downloads=join(profile,'downloads');await mkdir(downloads);
@@ -81,10 +47,10 @@ try {
     window.fetch=(url,options)=>{if(url==='/api/job' && options?.method==='POST')window.domainRequests.push(JSON.parse(options.body));return fetchOriginal(url,options)};`);
   async function ready() { await until(()=>cdp.evaluate('!document.querySelector("#domain-inspect").disabled'),'domain action complete',180000); }
   async function click(id, expectError=false) {
-    await cdp.evaluate(`document.getElementById('${id}').click()`);await ready();
+    await cdp.callFunction(function (id) { return document.getElementById(id).click(); }, id);await ready();
     assert.equal(await cdp.evaluate('document.querySelector("#status").classList.contains("error")'),expectError,await cdp.evaluate('document.querySelector("#status").textContent'));
   }
-  async function set(id,value) { await cdp.evaluate(`(()=>{const e=document.getElementById(${JSON.stringify(id)});e.value=${JSON.stringify(value)};e.dispatchEvent(new Event('input'))})()`); }
+  async function set(id,value) { await cdp.callFunction(function (id, value) { return (()=>{const e=document.getElementById(id);e.value=value;e.dispatchEvent(new Event('input'))})(); }, id, value); }
   async function save(id='save-editable',name='sipi-editable-design.json') {
     await rm(join(downloads,name),{force:true});await click(id);
     return await until(async()=>{try{return JSON.parse(await readFile(join(downloads,name),'utf8'))}catch{}},name);
@@ -95,14 +61,14 @@ try {
     await cdp.call('DOM.setFileInputFiles',{nodeId:file.nodeId,files:[path]});await ready();
     assert.equal(await cdp.evaluate('document.querySelector("#status").classList.contains("error")'),false,await cdp.evaluate('document.querySelector("#status").textContent'));
   }
-  async function choose(name) { await cdp.evaluate(`document.querySelector('[data-template=${name}]').click()`); }
-  async function switchDesign(id) {await cdp.evaluate(`const e=document.querySelector('#project-design');e.value=${JSON.stringify(id)};e.dispatchEvent(new Event('change'))`);await ready();}
+  async function choose(name) { await cdp.callFunction(function (name) { return document.querySelector('[data-template=' + name + ']').click(); }, name); }
+  async function switchDesign(id) {await cdp.callFunction(function (id) { const e=document.querySelector('#project-design');e.value=id; return e.dispatchEvent(new Event('change')); }, id);await ready();}
 
   const fixtureRun=spawnSync(process.env.SIPI_PYTHON||'python',['workbench/tests/editable_cases.py'],{encoding:'utf8',env:{...process.env,OPENBLAS_NUM_THREADS:'1'}});
   assert.equal(fixtureRun.status,0,fixtureRun.stderr);const fixtures=JSON.parse(fixtureRun.stdout);
   assert.equal(fixtures.cases.length,11);
   await assertRegisteredForms(cdp);
-  async function changeUnit(unit) {await cdp.evaluate(`document.querySelector('#unit').value=${JSON.stringify(unit)};document.querySelector('#unit').dispatchEvent(new Event('change'))`);}
+  async function changeUnit(unit) {await cdp.callFunction(function (unit) { document.querySelector('#unit').value=unit; return document.querySelector('#unit').dispatchEvent(new Event('change')); }, unit);}
   for(const input of fixtures.cases) {
     await open(input);
     for(const unit of ['µm','mil','µm','mm']) {await changeUnit(unit);assert.deepEqual(await save(),input);}
@@ -113,7 +79,7 @@ try {
     function capture(input){if(!input)return false;window.precisionRequests.push(structuredClone(input));return window.probeOnly&&['design','study','analyze','network'].includes(input.action)};
     const post=Worker.prototype.postMessage;Worker.prototype.postMessage=function(message,...rest){if(capture(message.input)){queueMicrotask(()=>this.dispatchEvent(new MessageEvent('message',{data:{id:message.id,status:'error',message:'Captured before calculation'}})));return;}return post.call(this,message,...rest)};
     const originalFetch=window.fetch;window.fetch=(url,options)=>{if(url==='/api/job'&&options?.method==='POST'&&capture(JSON.parse(options.body)))return Promise.resolve(new Response(JSON.stringify({message:'Captured before calculation'}),{status:400}));return originalFetch(url,options)};})();`);
-  async function captured(id,action) {await click(id,true);return cdp.evaluate(`window.precisionRequests.filter(x=>x.action===${JSON.stringify(action)}).at(-1)`);}
+  async function captured(id,action) {await click(id,true);return cdp.callFunction(function (action) { return window.precisionRequests.filter(x=>x.action===action).at(-1); }, action);}
   const goal=await captured('design','design'), study=await captured('study-calculate','study'),cycles=[];
   for(const unit of ['µm','mil','mm','mil','µm','mm']) {
     await changeUnit(unit);const g=await captured('design','design'),t=await captured('study-calculate','study');

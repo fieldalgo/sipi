@@ -15,6 +15,7 @@ function sameMesh(actual,expected){
 }
 
 import {chromiumEnv} from './chromium-env.mjs';
+import {connect, workerEvents} from './cdp.mjs';
 const output = resolve(process.argv[2] || '.validation/sipi-unbacked-browser');
 const webRoot = process.argv[3] ? resolve(process.argv[3]) : null;
 await mkdir(output, {recursive: true});
@@ -25,41 +26,6 @@ async function until(fn, label, timeout = 90000) {
   const end = Date.now() + timeout;
   while (Date.now() < end) { const value = await fn(); if (value) return value; await pause(150); }
   throw new Error('Timed out: ' + label);
-}
-class CDP {
-  constructor(url) {
-    this.id = 0; this.pending = new Map(); this.ws = new WebSocket(url);
-    this.ready = new Promise((resolve,reject) => {this.ws.addEventListener('open',resolve,{once:true});this.ws.addEventListener('error',reject,{once:true});});
-    this.ws.addEventListener('message', event => {
-      const data = JSON.parse(event.data);
-      if (data.id) { const p = this.pending.get(data.id); if(p){clearTimeout(p.timer);this.pending.delete(data.id);data.error?p.reject(new Error(JSON.stringify(data.error))):p.resolve(data.result);} }
-      else if(data.method === 'Target.attachedToTarget') {
-        const {sessionId,targetInfo}=data.params;
-        if(targetInfo.type==='worker') workerTargets.push(targetInfo.url);
-        (async()=>{
-          await this.call('Network.enable',{},sessionId);
-          if(this.blockedWorkerURLs?.length) await this.call('Network.setBlockedURLs',{urls:this.blockedWorkerURLs},sessionId);
-          await this.call('Runtime.enable',{},sessionId);
-          await this.call('Runtime.runIfWaitingForDebugger',{},sessionId);
-        })().catch(error=>errors.push({workerAttach:error.message}));
-      }
-      else if(data.method === 'Runtime.exceptionThrown') errors.push(data.params.exceptionDetails);
-      else if(data.method === 'Network.requestWillBeSent') {
-        const url = data.params.request.url;
-        if (/^https?:/.test(url) && !url.startsWith('http://127.0.0.1:')) remoteRequests.push(url);
-        if (url.includes('/api/')) apiRequests.push({url,method:data.params.request.method});
-      }
-    });
-  }
-  async call(method, params = {}, sessionId) {
-    await this.ready; const id = ++this.id;
-    return new Promise((resolve,reject) => {const timer=setTimeout(()=>{this.pending.delete(id);reject(new Error('CDP timeout '+method));},30000);this.pending.set(id,{resolve,reject,timer});this.ws.send(JSON.stringify({id,method,params,...(sessionId?{sessionId}:{})}));});
-  }
-  async evaluate(expression) {
-    const r=await this.call('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});
-    if(r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
-    return r.result.value;
-  }
 }
 let cdp, serverLog = '';
 const actions=[];
@@ -74,7 +40,7 @@ try {
   const browser=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--disable-background-networking','--no-first-run','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore', env: chromiumEnv()});owned.push(browser);
   const port=await until(async()=>{try{return (await readFile(join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0];}catch{return null;}},'browser launch');
   const targets=await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
-  cdp=new CDP(targets.find(target=>target.type==='page').webSocketDebuggerUrl);
+  cdp=await connect(targets.find(target=>target.type==='page').webSocketDebuggerUrl, {timeout: 30000, onEvent: workerEvents({errors, workerTargets, remoteRequests, apiRequests})});
   await cdp.call('Runtime.enable');await cdp.call('Network.enable');await cdp.call('Page.enable');
   await cdp.call('Target.setAutoAttach',{autoAttach:true,waitForDebuggerOnStart:true,flatten:true});
   const downloads=join(profile,'downloads');await mkdir(downloads);
@@ -92,11 +58,11 @@ try {
   async function ready(timeout=180000) { await until(()=>cdp.evaluate('!document.querySelector("#domain-inspect").disabled'),'domain action complete',timeout); }
   async function click(id, expectError=false) {
     const started=performance.now();
-    await cdp.evaluate(`document.getElementById('${id}').click()`);await ready(id==='design'?310000:180000);
+    await cdp.callFunction(function (id) { return document.getElementById(id).click(); }, id);await ready(id==='design'?310000:180000);
     actions.push({id,seconds:(performance.now()-started)/1000});
     assert.equal(await cdp.evaluate('document.querySelector("#status").classList.contains("error")'),expectError,await cdp.evaluate('document.querySelector("#status").textContent'));
   }
-  async function set(id,value) { await cdp.evaluate(`(()=>{const e=document.getElementById(${JSON.stringify(id)});e.value=${JSON.stringify(value)};e.dispatchEvent(new Event('input'))})()`); }
+  async function set(id,value) { await cdp.callFunction(function (id, value) { return (()=>{const e=document.getElementById(id);e.value=value;e.dispatchEvent(new Event('input'))})(); }, id, value); }
   async function save(id='save-editable',name='sipi-editable-design.json') {
     await rm(join(downloads,name),{force:true});await click(id);
     return await until(async()=>{try{return JSON.parse(await readFile(join(downloads,name),'utf8'))}catch{}},name);
@@ -107,13 +73,13 @@ try {
     await cdp.call('DOM.setFileInputFiles',{nodeId:file.nodeId,files:[path]});await ready();
     assert.equal(await cdp.evaluate('document.querySelector("#status").classList.contains("error")'),false,await cdp.evaluate('document.querySelector("#status").textContent'));
   }
-  async function choose(name) { await cdp.evaluate(`document.querySelector('[data-template=${name}]').click()`); }
-  async function switchDesign(id) {await cdp.evaluate(`const e=document.querySelector('#project-design');e.value=${JSON.stringify(id)};e.dispatchEvent(new Event('change'))`);await ready();}
+  async function choose(name) { await cdp.callFunction(function (name) { return document.querySelector('[data-template=' + name + ']').click(); }, name); }
+  async function switchDesign(id) {await cdp.callFunction(function (id) { const e=document.querySelector('#project-design');e.value=id; return e.dispatchEvent(new Event('change')); }, id);await ready();}
 
   const fixtureRun=spawnSync(process.env.SIPI_PYTHON||'python',['workbench/tests/editable_cases.py'],{encoding:'utf8'});
   assert.equal(fixtureRun.status,0,fixtureRun.stderr);const fixtures=JSON.parse(fixtureRun.stdout);
   assert.equal(fixtures.cases.length,11);await assertRegisteredForms(cdp);
-  for(const input of fixtures.cases){await open(input);for(const unit of ['µm','mil','mm']){await cdp.evaluate(`document.querySelector('#unit').value='${unit}';document.querySelector('#unit').dispatchEvent(new Event('change'))`);assert.deepEqual(await save(),input);}}
+  for(const input of fixtures.cases){await open(input);for(const unit of ['µm','mil','mm']){await cdp.callFunction(function (unit) { document.querySelector('#unit').value=unit; return document.querySelector('#unit').dispatchEvent(new Event('change')); }, unit);assert.deepEqual(await save(),input);}}
   await choose('unbacked_coplanar');
   assert.equal(await cdp.evaluate('document.querySelector("#lower-air-domain-fields").hidden'),false);
   assert.equal(await cdp.evaluate('document.querySelector("#coating-fields").hidden'),true);
@@ -122,7 +88,7 @@ try {
   assert.deepEqual(precise.cross_section.layers.map(l=>l.name),['lower_air','substrate','air']);
   for(const boundary of ['bottom','top','sides'])assert.equal(precise.cross_section.box[boundary],'open');
   precise.cross_section.mesh={edge_size:4e-6,far_size:.00025,grade:.2,min_angle:28};await open(precise);
-  for(const unit of ['µm','mil','mm']){await cdp.evaluate(`document.querySelector('#unit').value='${unit}';document.querySelector('#unit').dispatchEvent(new Event('change'))`);assert.deepEqual(await save(),precise);}
+  for(const unit of ['µm','mil','mm']){await cdp.callFunction(function (unit) { document.querySelector('#unit').value=unit; return document.querySelector('#unit').dispatchEvent(new Event('change')); }, unit);assert.deepEqual(await save(),precise);}
   assert.equal(await cdp.evaluate('document.querySelector("#cross-section").textContent.includes("GROUND PLANE")'),false);
   assert.ok(await cdp.evaluate('document.querySelector("#domain-values").textContent.includes("Lower air height")'));
   await set('project-label','Open domain A');const projectA=await save('project-save','sipi-project.json');
