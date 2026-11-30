@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Workbench checks: every browser-check driver uses one DevTools client, `workbench/tests/cdp.mjs` (`connect`, `callFunction`, `query`), instead of 56 copied wrappers, and passes ids, values, selectors and requests to fixed page functions as call arguments; no driver builds page code from values, which `drivers.test.mjs` now enforces. Assertions, waits and time limits are unchanged.
+  Workbench 검사: 모든 브라우저 검사 드라이버가 복사해 둔 래퍼 56개 대신 DevTools 클라이언트 하나(`workbench/tests/cdp.mjs`: `connect`, `callFunction`, `query`)를 쓰고, id·값·선택자·요청을 고정된 페이지 함수에 호출 인자로 넘깁니다. 값으로 페이지 코드를 조립하는 드라이버는 없으며 `drivers.test.mjs`가 이를 지킵니다. 단언, 기다림, 시간 제한은 그대로입니다.
+
 - Fixed: the time budgets of the eye and TDR calculations (`max_seconds` of `bit_eye`, `statistical_eye`, the equalization search, `sipi.eye/1` and `sipi.tdr/1`) are read from `time.perf_counter()` instead of `time.monotonic()`. On Windows the monotonic clock advances in ticks of about 15.6 ms, so a calculation that ended inside one tick read 0 s elapsed and a budget shorter than a tick was never exceeded; a test of a 1 ns budget passed or failed with the timing of the run. Budgets of seconds, the usual case, behave as before.
   수정: 아이·TDR 계산의 시간 예산(`bit_eye`, `statistical_eye`, 등화 탐색의 `max_seconds`, `sipi.eye/1`, `sipi.tdr/1`)을 `time.monotonic()` 대신 `time.perf_counter()`로 잽니다. Windows에서는 monotonic 시계가 약 15.6 ms 단위로 움직여, 한 틱 안에 끝난 계산은 경과 시간이 0 s로 읽히고 한 틱보다 짧은 예산은 초과되지 않았습니다. 1 ns 예산을 확인하는 시험이 실행 타이밍에 따라 통과하거나 실패했습니다. 흔히 쓰는 초 단위 예산의 동작은 그대로입니다.
 
