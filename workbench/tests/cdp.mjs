@@ -21,6 +21,7 @@ export async function connect(url, {onEvent = () => {}, timeout = null, evaluate
   const evaluateLimit = evaluateTimeout === undefined ? limit('Runtime.evaluate') : evaluateTimeout;
   await new Promise((ok, fail) => { ws.addEventListener('open', ok, {once: true}); ws.addEventListener('error', fail, {once: true}); });
   const cdp = {
+    ws,  // the socket, for the drivers' own close() at the end
     // Sends a command without waiting for its reply (dialog answers sent from an event).
     send(method, params = {}) { ws.send(JSON.stringify({id: ++id, method, params})); },
     call(method, params = {}, sessionId, ms = limit(method)) {
