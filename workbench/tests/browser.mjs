@@ -6,6 +6,7 @@ import {join, resolve} from 'node:path';
 import assert from 'node:assert/strict';
 
 import {chromiumEnv} from './chromium-env.mjs';
+import {connect, workerEvents} from './cdp.mjs';
 const output = resolve(process.argv[2] || '.validation/sipi-browser');
 const webRoot = process.argv[3] ? resolve(process.argv[3]) : null;
 await mkdir(output, {recursive: true});
@@ -16,41 +17,6 @@ async function until(fn, label, timeout = 90000) {
   const end = Date.now() + timeout;
   while (Date.now() < end) { const value = await fn(); if (value) return value; await pause(150); }
   throw new Error('Timed out: ' + label);
-}
-class CDP {
-  constructor(url) {
-    this.id = 0; this.pending = new Map(); this.ws = new WebSocket(url);
-    this.ready = new Promise((resolve,reject) => {this.ws.addEventListener('open',resolve,{once:true});this.ws.addEventListener('error',reject,{once:true});});
-    this.ws.addEventListener('message', event => {
-      const data = JSON.parse(event.data);
-      if (data.id) { const p = this.pending.get(data.id); if(p){clearTimeout(p.timer);this.pending.delete(data.id);data.error?p.reject(new Error(JSON.stringify(data.error))):p.resolve(data.result);} }
-      else if(data.method === 'Target.attachedToTarget') {
-        const {sessionId,targetInfo}=data.params;
-        if(targetInfo.type==='worker') workerTargets.push(targetInfo.url);
-        (async()=>{
-          await this.call('Network.enable',{},sessionId);
-          if(this.blockedWorkerURLs?.length) await this.call('Network.setBlockedURLs',{urls:this.blockedWorkerURLs},sessionId);
-          await this.call('Runtime.enable',{},sessionId);
-          await this.call('Runtime.runIfWaitingForDebugger',{},sessionId);
-        })().catch(error=>errors.push({workerAttach:error.message}));
-      }
-      else if(data.method === 'Runtime.exceptionThrown') errors.push(data.params.exceptionDetails);
-      else if(data.method === 'Network.requestWillBeSent') {
-        const url = data.params.request.url;
-        if (/^https?:/.test(url) && !url.startsWith('http://127.0.0.1:')) remoteRequests.push(url);
-        if (url.includes('/api/')) apiRequests.push({url,method:data.params.request.method});
-      }
-    });
-  }
-  async call(method, params = {}, sessionId) {
-    await this.ready; const id = ++this.id;
-    return new Promise((resolve,reject) => {const timer=setTimeout(()=>{this.pending.delete(id);reject(new Error('CDP timeout '+method));},30000);this.pending.set(id,{resolve,reject,timer});this.ws.send(JSON.stringify({id,method,params,...(sessionId?{sessionId}:{})}));});
-  }
-  async evaluate(expression) {
-    const r=await this.call('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});
-    if(r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
-    return r.result.value;
-  }
 }
 let cdp, serverLog = '';
 try {
@@ -64,7 +30,7 @@ try {
   const browser=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--disable-background-networking','--no-first-run','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore', env: chromiumEnv()});owned.push(browser);
   const port=await until(async()=>{try{return (await readFile(join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0];}catch{return null;}},'browser launch');
   const targets=await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
-  cdp=new CDP(targets.find(target=>target.type==='page').webSocketDebuggerUrl);
+  cdp=await connect(targets.find(target=>target.type==='page').webSocketDebuggerUrl, {timeout: 30000, onEvent: workerEvents({errors, workerTargets, remoteRequests, apiRequests})});
   await cdp.call('Runtime.enable');await cdp.call('Network.enable');await cdp.call('Page.enable');
   await cdp.call('Target.setAutoAttach',{autoAttach:true,waitForDebuggerOnStart:true,flatten:true});
   const downloads=join(profile,'downloads');await mkdir(downloads);
@@ -297,7 +263,7 @@ try {
     await until(()=>cdp.evaluate('!document.querySelector("#project-save").disabled'),'project save finished');return result;
   }
   async function selectDesign(id) {
-    await cdp.evaluate(`document.querySelector('#project-design').value=${JSON.stringify(id)};document.querySelector('#project-design').dispatchEvent(new Event('change'));`);
+    await cdp.callFunction(function (id) { document.querySelector('#project-design').value=id; return document.querySelector('#project-design').dispatchEvent(new Event('change')); }, id);
     await until(()=>cdp.evaluate('!document.querySelector("#project-open").disabled'),'project switch',180000);
     assert.equal(await cdp.evaluate('document.querySelector("#status").classList.contains("error")'),false,await cdp.evaluate('document.querySelector("#status").textContent'));
   }
@@ -371,8 +337,8 @@ try {
   assert.ok(await cdp.evaluate('document.querySelector("#target-label").textContent.includes("Differential")'));
   assert.equal(await cdp.evaluate('document.querySelector("#cross-section").textContent.match(/GROUND PLANE/g).length'),2);
   async function buriedAction(button, outputSelector, label, timeout=300000) {
-    await cdp.evaluate(`document.querySelector(${JSON.stringify(button)}).click()`);
-    await until(()=>cdp.evaluate(`!document.querySelector(${JSON.stringify(outputSelector)}).hidden || document.querySelector('#status').classList.contains('error')`),label,timeout);
+    await cdp.callFunction(function (button) { return document.querySelector(button).click(); }, button);
+    await until(()=>cdp.callFunction(function (outputSelector) { return !document.querySelector(outputSelector).hidden || document.querySelector('#status').classList.contains('error'); }, outputSelector),label,timeout);
     assert.equal(await cdp.evaluate('document.querySelector("#status").classList.contains("error")'),false,await cdp.evaluate('document.querySelector("#status").textContent'));
   }
   await buriedAction('#calculate','#result','buried pair analysis');
@@ -489,7 +455,7 @@ try {
       assert.deepEqual(actual,expected,path);return 0;
     }
     for(const sample of cases) {
-      const result=await cdp.evaluate(`window.workerCall(${JSON.stringify(sample.input)})`);
+      const result=await cdp.callFunction(function (input) { return window.workerCall(input); }, sample.input);
       assert.equal(result.status,'complete',result.message);
       if(sample.input.action==='study') {
         const actual=result.result.study,expected=sample.result.study;
