@@ -198,3 +198,11 @@ test('catalog starting values: the cutout reference microstrip has its own plane
     assert.equal(starter({name, kind: 'length'}, 'cutout_reference_microstrip'), value, name);
   assert.notEqual(starter({name: 'plane_width', kind: 'length'}, 'microstrip'), '1', 'other templates keep the general starters');
 });
+
+test('a search that ran again on the coarser mesh says so in one line, in both languages', async () => {
+  const {retryNote, RETRY_NOTE} = await import('../ui/search-advice.js');
+  assert.equal(retryNote({mesh_retry: {first_stage: 'refinement'}}), RETRY_NOTE);
+  assert.equal(retryNote({search_mesh: {}}), '');
+  assert.equal(retryNote(null), '');
+  assert.match(translate(`Value found. Use it to update the design, then calculate. ${RETRY_NOTE}`), /^값을 찾았습니다\..* 더 성긴 찾기 메시로 다시 실행했습니다\./);
+});

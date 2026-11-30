@@ -516,6 +516,7 @@ export const STRINGS = [
   ['Surface copper: surface-impedance copper has no DC value; for an exact DC use a volume line of the same cross-section, or data with a 0 Hz sample.', '표면 도체: 표면 임피던스 구리에는 DC 값이 없습니다. 정확한 DC가 필요하면 같은 단면의 체적 선로(volume line)나 0 Hz 표본이 있는 데이터를 쓰세요.'],
   ['Unavailable model: a part of this network has no 0 Hz response; the engine names it.', '모델 계산 불가: 이 네트워크의 한 부분에 0 Hz 응답이 없습니다. 엔진이 그 부분을 알려 줍니다.'],
   ['Wide line: the fast loss path cannot be used for this width-to-height range; the engine’s message names the alternative (current method “volume-p1”).', '넓은 선로: 이 폭/높이 범위에서는 빠른 손실 경로를 쓸 수 없습니다. 엔진 메시지가 대안(전류 방법 “volume-p1”)을 알려 줍니다.'],
+  ['The first search stopped at the mesh point limit in its refined check, so it ran again on the coarser search mesh; this took longer.', '첫 찾기가 세분 확인에서 메시 점 한도에 걸려 더 성긴 찾기 메시로 다시 실행했습니다. 그래서 시간이 더 걸렸습니다.'],
   // Module 4: power delivery (power.js)
   ['Frequency', '주파수'],
   ['x · mm', 'x · mm'],
@@ -1043,6 +1044,9 @@ export const PATTERNS = [
   [/^Conductor loss calculated at (\d+) frequenc(?:y|ies) in ([\d.]+) s\.(.*)$/,
     m => `주파수 ${m[1]}개에서 도체 손실을 ${m[2]}초 만에 계산했습니다.${m[3].includes('Engine memory released') ? ' 엔진 메모리를 해제했습니다. 다음 계산은 엔진을 다시 불러옵니다(약 10초).' : ''}`, 'Conductor loss calculated at 3 frequencies in 4.2 s.'],
   [/^(.*?) ?Loading the calculation engine first \(about 10 s\)\.$/, (m, tr) => `${m[1] ? tr(m[1]) + ' ' : ''}먼저 계산 엔진을 불러옵니다(약 10초).`, 'Calculating… Loading the calculation engine first (about 10 s).'],
+  [/^(.+?) The first search stopped at the mesh point limit in its refined check, so it ran again on the coarser search mesh; this took longer\.$/,
+    (m, tr) => `${tr(m[1]) ?? m[1]} 첫 찾기가 세분 확인에서 메시 점 한도에 걸려 더 성긴 찾기 메시로 다시 실행했습니다. 그래서 시간이 더 걸렸습니다.`,
+    'Value found. Use it to update the design, then calculate. The first search stopped at the mesh point limit in its refined check, so it ran again on the coarser search mesh; this took longer.'],
   [/^(.*?) ?Engine memory released; the next calculation reloads the engine \(about 10 s\)\.$/, (m, tr) => `${m[1] ? tr(m[1]) + ' ' : ''}엔진 메모리를 해제했습니다. 다음 계산은 엔진을 다시 불러옵니다(약 10초).`, 'Impedance calculated for the current dimensions. Engine memory released; the next calculation reloads the engine (about 10 s).'],
   [/^Selected width ([\d.e+-]+) mm\. Initial ([\d.e+-]+) Ω; refined ([\d.e+-]+) Ω\. Both meet the requested target tolerance\.$/,
     m => `선택된 선폭 ${m[1]} mm. 처음 ${m[2]} Ω, 세밀한 확인 ${m[3]} Ω. 둘 다 요청한 목표 허용 오차를 만족합니다.`, 'Selected width 0.1234567 mm. Initial 100.01234 Ω; refined 100.02345 Ω. Both meet the requested target tolerance.'],

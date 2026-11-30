@@ -1,5 +1,5 @@
 import {dcNoteKind, DC_GUIDANCE} from './dc.js';
-import {refinementAdvice, adviceText} from './search-advice.js';
+import {refinementAdvice, adviceText, retryNote} from './search-advice.js';
 import {LocalTransport} from './transport.js';
 import {BrowserTransport} from './browser-transport.js';
 
@@ -463,7 +463,7 @@ async function run(action, extra={}) {
       $('width-result').hidden = !result.design;
       if (result.design) $('chosen-width').textContent = String(Number((result.design.width * 1e3).toPrecision(10)));
       $('result').hidden=false; setStale('result', false);
-      status((result.design ? 'Width found. Initial and refined target checks passed.' : 'Impedance calculated for the current dimensions.')+engineReleased(), false, activeArea, 'success');
+      status((result.design ? 'Width found. Initial and refined target checks passed.' + (retryNote(result.design) ? ' ' + retryNote(result.design) : '') : 'Impedance calculated for the current dimensions.')+engineReleased(), false, activeArea, 'success');
       if (result.design) status('Selected width applied. See the result in Find trace width.', false, 'analysis');
     }
   } catch(error) {
