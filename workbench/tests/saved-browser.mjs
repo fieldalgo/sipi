@@ -6,6 +6,7 @@ import {join, resolve} from 'node:path';
 import assert from 'node:assert/strict';
 
 import {chromiumEnv} from './chromium-env.mjs';
+import {connect, workerEvents} from './cdp.mjs';
 const output = resolve(process.argv[2] || '.validation/sipi-saved-browser');
 const webRoot = process.argv[3] ? resolve(process.argv[3]) : null;
 await mkdir(output, {recursive: true});
@@ -16,41 +17,6 @@ async function until(fn, label, timeout = 90000) {
   const end = Date.now() + timeout;
   while (Date.now() < end) { const value = await fn(); if (value) return value; await pause(150); }
   throw new Error('Timed out: ' + label);
-}
-class CDP {
-  constructor(url) {
-    this.id = 0; this.pending = new Map(); this.ws = new WebSocket(url);
-    this.ready = new Promise((resolve,reject) => {this.ws.addEventListener('open',resolve,{once:true});this.ws.addEventListener('error',reject,{once:true});});
-    this.ws.addEventListener('message', event => {
-      const data = JSON.parse(event.data);
-      if (data.id) { const p = this.pending.get(data.id); if(p){clearTimeout(p.timer);this.pending.delete(data.id);data.error?p.reject(new Error(JSON.stringify(data.error))):p.resolve(data.result);} }
-      else if(data.method === 'Target.attachedToTarget') {
-        const {sessionId,targetInfo}=data.params;
-        if(targetInfo.type==='worker') workerTargets.push(targetInfo.url);
-        (async()=>{
-          await this.call('Network.enable',{},sessionId);
-          if(this.blockedWorkerURLs?.length) await this.call('Network.setBlockedURLs',{urls:this.blockedWorkerURLs},sessionId);
-          await this.call('Runtime.enable',{},sessionId);
-          await this.call('Runtime.runIfWaitingForDebugger',{},sessionId);
-        })().catch(error=>errors.push({workerAttach:error.message}));
-      }
-      else if(data.method === 'Runtime.exceptionThrown') errors.push(data.params.exceptionDetails);
-      else if(data.method === 'Network.requestWillBeSent') {
-        const url = data.params.request.url;
-        if (/^https?:/.test(url) && !url.startsWith('http://127.0.0.1:')) remoteRequests.push(url);
-        if (url.includes('/api/')) apiRequests.push({url,method:data.params.request.method});
-      }
-    });
-  }
-  async call(method, params = {}, sessionId) {
-    await this.ready; const id = ++this.id;
-    return new Promise((resolve,reject) => {const timer=setTimeout(()=>{this.pending.delete(id);reject(new Error('CDP timeout '+method));},30000);this.pending.set(id,{resolve,reject,timer});this.ws.send(JSON.stringify({id,method,params,...(sessionId?{sessionId}:{})}));});
-  }
-  async evaluate(expression) {
-    const r=await this.call('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});
-    if(r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
-    return r.result.value;
-  }
 }
 let cdp, serverLog = '';
 try {
@@ -64,7 +30,7 @@ try {
   const browser=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--disable-background-networking','--no-first-run','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore', env: chromiumEnv()});owned.push(browser);
   const port=await until(async()=>{try{return (await readFile(join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0];}catch{return null;}},'browser launch');
   const targets=await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
-  cdp=new CDP(targets.find(target=>target.type==='page').webSocketDebuggerUrl);
+  cdp=await connect(targets.find(target=>target.type==='page').webSocketDebuggerUrl, {timeout: 30000, onEvent: workerEvents({errors, workerTargets, remoteRequests, apiRequests})});
   await cdp.call('Runtime.enable');await cdp.call('Network.enable');await cdp.call('Page.enable');
   await cdp.call('Target.setAutoAttach',{autoAttach:true,waitForDebuggerOnStart:true,flatten:true});
   const downloads=join(profile,'downloads');await mkdir(downloads);
@@ -78,11 +44,11 @@ try {
   await until(()=>cdp.evaluate('!!document.querySelector("#run") && document.readyState==="complete"'),'saved page');
   const status = () => cdp.evaluate('document.querySelector("#status").textContent');
   async function input(text) {
-    await cdp.evaluate(`document.querySelector('#input-text').value=${JSON.stringify(text)};document.querySelector('#input-text').dispatchEvent(new Event('input'));`);
+    await cdp.callFunction(function (text) { document.querySelector('#input-text').value=text; return document.querySelector('#input-text').dispatchEvent(new Event('input')); }, text);
   }
   async function loadExample(id, expected) {
     const before=await cdp.evaluate('document.querySelector("#input-text").value');
-    await cdp.evaluate(`document.querySelector('#example-choice').value=${JSON.stringify(id)};document.querySelector('#example-choice').dispatchEvent(new Event('change'));`);
+    await cdp.callFunction(function (id) { document.querySelector('#example-choice').value=id; return document.querySelector('#example-choice').dispatchEvent(new Event('change')); }, id);
     assert.equal(await cdp.evaluate('document.querySelector("#input-text").value'),before,'selection alone keeps edits');
     assert.ok((await cdp.evaluate('document.querySelector("#example-help").textContent')).length>20);
     await cdp.evaluate('document.querySelector("#example").click()');
@@ -124,14 +90,14 @@ try {
   }
   async function checkViewFallbackAndText(out) {
     const before=await cdp.evaluate('document.querySelector("#output").textContent');
-    const observed=await cdp.evaluate(`(async()=>{
+    const observed=await cdp.callFunction(function (out, value) { return (async()=>{
       const {renderMaterialResults}=await import('./material-results.js'),c=document.querySelector('#material-results');
-      const original=${JSON.stringify(out)},mutations=[v=>v.input.schema='future/1',v=>v.result=null,v=>v.result.parameter=null,v=>v.result.value=Infinity];
+      const original=out,mutations=[v=>v.input.schema='future/1',v=>v.result=null,v=>v.result.parameter=null,v=>v.result.value=Infinity];
       const hidden=mutations.map(change=>{const copy=structuredClone(original);change(copy);renderMaterialResults(c,copy);return c.hidden&&c.children.length===0;});
       const hostile=structuredClone(original);hostile.input.variable='<img src=x onerror="window.materialViewInjected=true">';
       renderMaterialResults(c,hostile);const inert=c.textContent.includes(hostile.input.variable)&&c.querySelector('img')===null&&window.materialViewInjected===undefined;
-      renderMaterialResults(c,original);return {hidden,inert,unchanged:JSON.stringify(original)===${JSON.stringify(JSON.stringify(out))}};
-    })()`);
+      renderMaterialResults(c,original);return {hidden,inert,unchanged:JSON.stringify(original)===value};
+    })(); }, out, JSON.stringify(out));
     assert.ok(observed.hidden.every(Boolean));assert.equal(observed.inert,true);assert.equal(observed.unchanged,true);
     assert.equal(await cdp.evaluate('document.querySelector("#output").textContent'),before);
     await checkResultView(out);
@@ -312,14 +278,14 @@ try {
       await cdp.call('Emulation.setDeviceMetricsOverride',{width:1400,height:1100,deviceScaleFactor:1,mobile:false});
     }
     if(item.name==='mixed-normal') {
-      const probe=await cdp.evaluate(`(async()=>{
-        const {renderMaterialResults}=await import('./material-results.js'),c=document.querySelector('#material-results'),original=${JSON.stringify(got)};
+      const probe=await cdp.callFunction(function (got) { return (async()=>{
+        const {renderMaterialResults}=await import('./material-results.js'),c=document.querySelector('#material-results'),original=got;
         const partial=structuredClone(original);partial.result.summary={mean:50};renderMaterialResults(c,partial);const hidden=c.hidden;
         const hostile=structuredClone(original),failed=hostile.result.rows.find(row=>row.error!==null);
         failed.error='<svg onload="window.materialErrorInjected=true">';renderMaterialResults(c,hostile);
         const inert=c.textContent.includes(failed.error)&&c.querySelector('svg')===null&&window.materialErrorInjected===undefined;
         renderMaterialResults(c,original);return {hidden,inert};
-      })()`);
+      })(); }, got);
       assert.deepEqual(probe,{hidden:true,inert:true});await checkResultView(got);
     }
     materialBatch.push({name:item.name,seconds,status:got.status});

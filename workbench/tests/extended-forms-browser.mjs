@@ -5,47 +5,13 @@ import {tmpdir} from 'node:os';
 import assert from 'node:assert/strict';
 import {assertRegisteredForms} from './registered-forms.mjs';
 import {chromiumEnv} from './chromium-env.mjs';
+import {connect, workerEvents} from './cdp.mjs';
 const output=resolve(process.argv[2]); await mkdir(output,{recursive:true});
 const webRoot=process.argv[3] ? resolve(process.argv[3]) : null;
 const profile=await mkdtemp(join(tmpdir(),'sipi-extended-'));
 const errors=[],remoteRequests=[],apiRequests=[],workerTargets=[],owned=[];
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,label,timeout=120000){const end=Date.now()+timeout;while(Date.now()<end){const v=await fn();if(v)return v;await pause(120);}throw Error('Timed out: '+label);}
-class CDP {
-  constructor(url) {
-    this.id = 0; this.pending = new Map(); this.ws = new WebSocket(url);
-    this.ready = new Promise((resolve,reject) => {this.ws.addEventListener('open',resolve,{once:true});this.ws.addEventListener('error',reject,{once:true});});
-    this.ws.addEventListener('message', event => {
-      const data = JSON.parse(event.data);
-      if (data.id) { const p = this.pending.get(data.id); if(p){clearTimeout(p.timer);this.pending.delete(data.id);data.error?p.reject(new Error(JSON.stringify(data.error))):p.resolve(data.result);} }
-      else if(data.method === 'Target.attachedToTarget') {
-        const {sessionId,targetInfo}=data.params;
-        if(targetInfo.type==='worker') workerTargets.push(targetInfo.url);
-        (async()=>{
-          await this.call('Network.enable',{},sessionId);
-          if(this.blockedWorkerURLs?.length) await this.call('Network.setBlockedURLs',{urls:this.blockedWorkerURLs},sessionId);
-          await this.call('Runtime.enable',{},sessionId);
-          await this.call('Runtime.runIfWaitingForDebugger',{},sessionId);
-        })().catch(error=>errors.push({workerAttach:error.message}));
-      }
-      else if(data.method === 'Runtime.exceptionThrown') errors.push(data.params.exceptionDetails);
-      else if(data.method === 'Network.requestWillBeSent') {
-        const url = data.params.request.url;
-        if (/^https?:/.test(url) && !url.startsWith('http://127.0.0.1:')) remoteRequests.push(url);
-        if (url.includes('/api/')) apiRequests.push({url,method:data.params.request.method});
-      }
-    });
-  }
-  async call(method, params = {}, sessionId) {
-    await this.ready; const id = ++this.id;
-    return new Promise((resolve,reject) => {const timer=setTimeout(()=>{this.pending.delete(id);reject(new Error('CDP timeout '+method));},30000);this.pending.set(id,{resolve,reject,timer});this.ws.send(JSON.stringify({id,method,params,...(sessionId?{sessionId}:{})}));});
-  }
-  async evaluate(expression) {
-    const r=await this.call('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});
-    if(r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
-    return r.result.value;
-  }
-}
 let cdp,serverLog='';const checks=[];
 try {
   const args=webRoot?['-u','-m','http.server','0','--bind','127.0.0.1','--directory',webRoot]:['-u','workbench/desktop/main.py','--no-browser'];
@@ -54,7 +20,7 @@ try {
   const url=await until(()=>{if(server.exitCode!==null)throw Error('Server exited before binding');return serverLog.match(webRoot?/http:\/\/127\.0\.0\.1:\d+\//:/http:\/\/127\.0\.0\.1:\d+\/#token=[\w-]+/)?.[0]},'server');
   const chrome=spawn(process.env.CHROME||'/usr/bin/chromium',['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--disable-background-networking','--no-first-run','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore', env: chromiumEnv()});owned.push(chrome);
   const port=await until(async()=>{try{return (await readFile(join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0]}catch{return null}},'browser');
-  const targets=await(await fetch(`http://127.0.0.1:${port}/json/list`)).json();cdp=new CDP(targets.find(t=>t.type==='page').webSocketDebuggerUrl);
+  const targets=await(await fetch(`http://127.0.0.1:${port}/json/list`)).json();cdp=await connect(targets.find(t=>t.type==='page').webSocketDebuggerUrl, {timeout: 30000, onEvent: workerEvents({errors, workerTargets, remoteRequests, apiRequests})});
   await cdp.call('Runtime.enable');await cdp.call('Network.enable');await cdp.call('Page.enable');
   await cdp.call('Page.navigate',{url});
   await until(()=>cdp.evaluate('document.readyState==="complete" && !!document.querySelector("#network-input-save")'),'page');
@@ -71,13 +37,13 @@ try {
     const status=await cdp.evaluate('document.querySelector("#status").textContent');assert.ok(!status.toLowerCase().includes('error'),status);
   }
   async function download(id,raw=false){
-    const before=await cdp.evaluate('window.downloads.length');await cdp.evaluate(`document.getElementById(${JSON.stringify(id)}).click()`);
-    await until(()=>cdp.evaluate(`window.downloads.length>${before}`),'download '+id);
+    const before=await cdp.evaluate('window.downloads.length');await cdp.callFunction(function (id) { return document.getElementById(id).click(); }, id);
+    await until(()=>cdp.callFunction(function (before) { return window.downloads.length>before; }, before),'download '+id);
     await until(()=>cdp.evaluate('!document.querySelector("#save-editable").disabled'),'save finished');
-    const text=await cdp.evaluate(`window.downloads[${before}]`);return raw ? text : JSON.parse(text);
+    const text=await cdp.callFunction(function (before) { return window.downloads[before]; }, before);return raw ? text : JSON.parse(text);
   }
   async function click(id){
-    await cdp.evaluate(`document.getElementById(${JSON.stringify(id)}).click()`);
+    await cdp.callFunction(function (id) { return document.getElementById(id).click(); }, id);
     await until(()=>cdp.evaluate('!document.querySelector("#save-editable").disabled'),'action '+id,310000);
     assert.equal(await cdp.evaluate('document.querySelector("#status").classList.contains("error")'),false,await cdp.evaluate('document.querySelector("#status").textContent'));
   }
@@ -89,12 +55,12 @@ try {
   await assertRegisteredForms(cdp);
   for(const item of cases){
     // Each button must start a valid editable request without a saved file.
-    await cdp.evaluate(`document.querySelector('[data-template="${item.name}"]').click()`);
+    await cdp.callFunction(function (name) { return document.querySelector('[data-template="' + name + '"]').click(); }, item.name);
     await click('geometry-inspect');const defaults=await download('save-editable');assert.equal(defaults.template,item.name);
     const choices=await cdp.evaluate('[1,2].map(i=>document.getElementById("study-variable-"+i).value)');assert.ok(choices.every(Boolean));
     await load(item.path);
     for(const unit of ['µm','mil','mm']){
-      await cdp.evaluate(`document.querySelector('#unit').value=${JSON.stringify(unit)};document.querySelector('#unit').dispatchEvent(new Event('change',{bubbles:true}));`);
+      await cdp.callFunction(function (unit) { document.querySelector('#unit').value=unit; return document.querySelector('#unit').dispatchEvent(new Event('change',{bubbles:true})); }, unit);
       assert.deepEqual(await download('save-editable'),item.input);
     }
     await click('geometry-inspect');await geometry(item.input.cross_section);
