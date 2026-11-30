@@ -6,6 +6,7 @@ import {join, resolve} from 'node:path';
 import assert from 'node:assert/strict';
 
 import {chromiumEnv} from './chromium-env.mjs';
+import {connect, workerEvents} from './cdp.mjs';
 const output = resolve(process.argv[2] || '.validation/sipi-mesh-browser');
 const webRoot = process.argv[3] ? resolve(process.argv[3]) : null;
 await mkdir(output, {recursive: true});
@@ -16,41 +17,6 @@ async function until(fn, label, timeout = 90000) {
   const end = Date.now() + timeout;
   while (Date.now() < end) { const value = await fn(); if (value) return value; await pause(150); }
   throw new Error('Timed out: ' + label);
-}
-class CDP {
-  constructor(url) {
-    this.id = 0; this.pending = new Map(); this.ws = new WebSocket(url);
-    this.ready = new Promise((resolve,reject) => {this.ws.addEventListener('open',resolve,{once:true});this.ws.addEventListener('error',reject,{once:true});});
-    this.ws.addEventListener('message', event => {
-      const data = JSON.parse(event.data);
-      if (data.id) { const p = this.pending.get(data.id); if(p){clearTimeout(p.timer);this.pending.delete(data.id);data.error?p.reject(new Error(JSON.stringify(data.error))):p.resolve(data.result);} }
-      else if(data.method === 'Target.attachedToTarget') {
-        const {sessionId,targetInfo}=data.params;
-        if(targetInfo.type==='worker') workerTargets.push(targetInfo.url);
-        (async()=>{
-          await this.call('Network.enable',{},sessionId);
-          if(this.blockedWorkerURLs?.length) await this.call('Network.setBlockedURLs',{urls:this.blockedWorkerURLs},sessionId);
-          await this.call('Runtime.enable',{},sessionId);
-          await this.call('Runtime.runIfWaitingForDebugger',{},sessionId);
-        })().catch(error=>errors.push({workerAttach:error.message}));
-      }
-      else if(data.method === 'Runtime.exceptionThrown') errors.push(data.params.exceptionDetails);
-      else if(data.method === 'Network.requestWillBeSent') {
-        const url = data.params.request.url;
-        if (/^https?:/.test(url) && !url.startsWith('http://127.0.0.1:')) remoteRequests.push(url);
-        if (url.includes('/api/')) apiRequests.push({url,method:data.params.request.method});
-      }
-    });
-  }
-  async call(method, params = {}, sessionId) {
-    await this.ready; const id = ++this.id;
-    return new Promise((resolve,reject) => {const timer=setTimeout(()=>{this.pending.delete(id);reject(new Error('CDP timeout '+method));},30000);this.pending.set(id,{resolve,reject,timer});this.ws.send(JSON.stringify({id,method,params,...(sessionId?{sessionId}:{})}));});
-  }
-  async evaluate(expression) {
-    const r=await this.call('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});
-    if(r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
-    return r.result.value;
-  }
 }
 let cdp, serverLog = '';
 try {
@@ -64,7 +30,7 @@ try {
   const browser=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--disable-background-networking','--no-first-run','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore', env: chromiumEnv()});owned.push(browser);
   const port=await until(async()=>{try{return (await readFile(join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0];}catch{return null;}},'browser launch');
   const targets=await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
-  cdp=new CDP(targets.find(target=>target.type==='page').webSocketDebuggerUrl);
+  cdp=await connect(targets.find(target=>target.type==='page').webSocketDebuggerUrl, {timeout: 30000, onEvent: workerEvents({errors, workerTargets, remoteRequests, apiRequests})});
   await cdp.call('Runtime.enable');await cdp.call('Network.enable');await cdp.call('Page.enable');
   await cdp.call('Target.setAutoAttach',{autoAttach:true,waitForDebuggerOnStart:true,flatten:true});
   const downloads=join(profile,'downloads');await mkdir(downloads);
@@ -79,7 +45,7 @@ try {
     const fetchOriginal=window.fetch;
     window.fetch=(url,options)=>{if(url==='/api/job' && options?.method==='POST')window.meshRequests.push(JSON.parse(options.body));return fetchOriginal(url,options)};`);
   async function click(id) {
-    await cdp.evaluate(`document.getElementById('${id}').click()`);
+    await cdp.callFunction(function (id) { return document.getElementById(id).click(); }, id);
     await until(()=>cdp.evaluate('!document.querySelector("#mesh-inspect").disabled'),'mesh action complete',180000);
     assert.equal(await cdp.evaluate('document.querySelector("#status").classList.contains("error")'),false,await cdp.evaluate('document.querySelector("#status").textContent'));
   }

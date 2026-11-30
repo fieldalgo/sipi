@@ -7,6 +7,7 @@ import {join, resolve} from 'node:path';
 import assert from 'node:assert/strict';
 
 import {chromiumEnv} from './chromium-env.mjs';
+import {connect, workerEvents} from './cdp.mjs';
 const buried=process.env.SIPI_ASYMMETRIC_BURIED==='1';const paired=true;
 const template=buried?'asymmetric_coupled_stripline':'asymmetric_coupled_microstrip';
 const quantity='z_diff_forward',extension=paired?'s4p':'s2p';
@@ -21,41 +22,6 @@ async function until(fn, label, timeout = 90000) {
   while (Date.now() < end) { const value = await fn(); if (value) return value; await pause(150); }
   throw new Error('Timed out: ' + label);
 }
-class CDP {
-  constructor(url) {
-    this.id = 0; this.pending = new Map(); this.ws = new WebSocket(url);
-    this.ready = new Promise((resolve,reject) => {this.ws.addEventListener('open',resolve,{once:true});this.ws.addEventListener('error',reject,{once:true});});
-    this.ws.addEventListener('message', event => {
-      const data = JSON.parse(event.data);
-      if (data.id) { const p = this.pending.get(data.id); if(p){clearTimeout(p.timer);this.pending.delete(data.id);data.error?p.reject(new Error(JSON.stringify(data.error))):p.resolve(data.result);} }
-      else if(data.method === 'Target.attachedToTarget') {
-        const {sessionId,targetInfo}=data.params;
-        if(targetInfo.type==='worker') workerTargets.push(targetInfo.url);
-        (async()=>{
-          await this.call('Network.enable',{},sessionId);
-          if(this.blockedWorkerURLs?.length) await this.call('Network.setBlockedURLs',{urls:this.blockedWorkerURLs},sessionId);
-          await this.call('Runtime.enable',{},sessionId);
-          await this.call('Runtime.runIfWaitingForDebugger',{},sessionId);
-        })().catch(error=>errors.push({workerAttach:error.message}));
-      }
-      else if(data.method === 'Runtime.exceptionThrown') errors.push(data.params.exceptionDetails);
-      else if(data.method === 'Network.requestWillBeSent') {
-        const url = data.params.request.url;
-        if (/^https?:/.test(url) && !url.startsWith('http://127.0.0.1:')) remoteRequests.push(url);
-        if (url.includes('/api/')) apiRequests.push({url,method:data.params.request.method});
-      }
-    });
-  }
-  async call(method, params = {}, sessionId) {
-    await this.ready; const id = ++this.id;
-    return new Promise((resolve,reject) => {const timer=setTimeout(()=>{this.pending.delete(id);reject(new Error('CDP timeout '+method));},30000);this.pending.set(id,{resolve,reject,timer});this.ws.send(JSON.stringify({id,method,params,...(sessionId?{sessionId}:{})}));});
-  }
-  async evaluate(expression) {
-    const r=await this.call('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});
-    if(r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
-    return r.result.value;
-  }
-}
 let cdp, serverLog = '';
 const actions=[];
 try {
@@ -69,7 +35,7 @@ try {
   const browser=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--disable-background-networking','--no-first-run','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore', env: chromiumEnv()});owned.push(browser);
   const port=await until(async()=>{try{return (await readFile(join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0];}catch{return null;}},'browser launch');
   const targets=await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
-  cdp=new CDP(targets.find(target=>target.type==='page').webSocketDebuggerUrl);
+  cdp=await connect(targets.find(target=>target.type==='page').webSocketDebuggerUrl, {timeout: 30000, onEvent: workerEvents({errors, workerTargets, remoteRequests, apiRequests})});
   await cdp.call('Runtime.enable');await cdp.call('Network.enable');await cdp.call('Page.enable');
   await cdp.call('Target.setAutoAttach',{autoAttach:true,waitForDebuggerOnStart:true,flatten:true});
   const downloads=join(profile,'downloads');await mkdir(downloads);
@@ -87,11 +53,11 @@ try {
   async function ready(timeout=180000) { await until(()=>cdp.evaluate('!document.querySelector("#domain-inspect").disabled'),'domain action complete',timeout); }
   async function click(id, expectError=false) {
     const started=performance.now();
-    await cdp.evaluate(`document.getElementById('${id}').click()`);await ready(id==='design'?310000:180000);
+    await cdp.callFunction(function (id) { return document.getElementById(id).click(); }, id);await ready(id==='design'?310000:180000);
     actions.push({id,seconds:(performance.now()-started)/1000});
     assert.equal(await cdp.evaluate('document.querySelector("#status").classList.contains("error")'),expectError,await cdp.evaluate('document.querySelector("#status").textContent'));
   }
-  async function set(id,value) { await cdp.evaluate(`(()=>{const e=document.getElementById(${JSON.stringify(id)});e.value=${JSON.stringify(value)};e.dispatchEvent(new Event('input'))})()`); }
+  async function set(id,value) { await cdp.callFunction(function (id, value) { return (()=>{const e=document.getElementById(id);e.value=value;e.dispatchEvent(new Event('input'))})(); }, id, value); }
   async function save(id='save-editable',name='sipi-editable-design.json') {
     await rm(join(downloads,name),{force:true});await click(id);
     return await until(async()=>{try{return JSON.parse(await readFile(join(downloads,name),'utf8'))}catch{}},name);
@@ -102,8 +68,8 @@ try {
     await cdp.call('DOM.setFileInputFiles',{nodeId:file.nodeId,files:[path]});await ready();
     assert.equal(await cdp.evaluate('document.querySelector("#status").classList.contains("error")'),false,await cdp.evaluate('document.querySelector("#status").textContent'));
   }
-  async function choose(name) { await cdp.evaluate(`document.querySelector('[data-template=${name}]').click()`); }
-  async function switchDesign(id) {await cdp.evaluate(`const e=document.querySelector('#project-design');e.value=${JSON.stringify(id)};e.dispatchEvent(new Event('change'))`);await ready();}
+  async function choose(name) { await cdp.callFunction(function (name) { return document.querySelector('[data-template=' + name + ']').click(); }, name); }
+  async function switchDesign(id) {await cdp.callFunction(function (id) { const e=document.querySelector('#project-design');e.value=id; return e.dispatchEvent(new Event('change')); }, id);await ready();}
 
   const fixtureRun=spawnSync(process.env.SIPI_PYTHON||'python',['workbench/tests/asymmetric_pair_cases.py'],{encoding:'utf8'});
   assert.equal(fixtureRun.status,0,fixtureRun.stderr);const precise=JSON.parse(fixtureRun.stdout)[template];
@@ -124,17 +90,17 @@ try {
   }
   await choose(template);
   assert.equal(await cdp.evaluate('document.querySelectorAll("#cross-section [data-geometry-label=trace]").length'),2);
-  for(const id of ['width','thickness','profile','top_width'])assert.equal(await cdp.evaluate(`document.getElementById('${id}').disabled`),true);
-  for(const id of ['left_width','right_width','left_thickness','right_thickness','left_profile','right_profile','target_variable'])assert.equal(await cdp.evaluate(`document.getElementById('${id}').disabled`),false);
+  for(const id of ['width','thickness','profile','top_width'])assert.equal(await cdp.callFunction(function (id) { return document.getElementById(id).disabled; }, id),true);
+  for(const id of ['left_width','right_width','left_thickness','right_thickness','left_profile','right_profile','target_variable'])assert.equal(await cdp.callFunction(function (id) { return document.getElementById(id).disabled; }, id),false);
   const firstInput=await save();exactGeometry(firstInput);await click('calculate');const first=await result('first');
   assert.ok(first.line.z_diff_forward>0);assert.equal(Object.hasOwn(first.line,'z_diff'),false);
   assert.equal(await cdp.evaluate('document.querySelector("#z-label").textContent'),'Forward differential (Ic=0)');
-  for(const id of ['eps-metric','delay-metric'])assert.equal(await cdp.evaluate(`document.getElementById('${id}').hidden`),true);
+  for(const id of ['eps-metric','delay-metric'])assert.equal(await cdp.callFunction(function (id) { return document.getElementById(id).hidden; }, id),true);
   await cdp.evaluate('document.querySelector("#result").scrollIntoView({block:"center"})');
   await writeFile(join(output,'forward-summary-1400.png'),Buffer.from((await cdp.call('Page.captureScreenshot',{format:'png',captureBeyondViewport:true})).data,'base64'));
   await open(precise);
   for(const unit of ['µm','mil','mm']){
-    await cdp.evaluate(`document.querySelector('#unit').value='${unit}';document.querySelector('#unit').dispatchEvent(new Event('change'))`);
+    await cdp.callFunction(function (unit) { document.querySelector('#unit').value=unit; return document.querySelector('#unit').dispatchEvent(new Event('change')); }, unit);
     assert.deepEqual(await save(),precise);
   }
   for(const [id,value] of [['left_width','0'],['right_thickness','-1'],['left_top_width','0'],['height',buried?'.01':'0']]){
@@ -172,7 +138,7 @@ try {
   assert.equal(await cdp.evaluate('document.querySelector("#study-variable-1").value'),'left_width');
   for(const [id,value] of [['study-mode','sweep'],['study-points','2'],['study-variable-1','eps_r']])await set(id,value);
   for(const unit of ['µm','mil','mm']){
-    await cdp.evaluate(`document.querySelector('#unit').value='${unit}';document.querySelector('#unit').dispatchEvent(new Event('change'))`);
+    await cdp.callFunction(function (unit) { document.querySelector('#unit').value=unit; return document.querySelector('#unit').dispatchEvent(new Event('change')); }, unit);
     assert.equal(await cdp.evaluate('Number(document.querySelector("#study-low-1").value)'),3.6);
     assert.equal(await cdp.evaluate('Number(document.querySelector("#study-high-1").value)'),4.4);
   }
