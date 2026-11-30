@@ -12,6 +12,7 @@ import {join, resolve} from 'node:path';
 import assert from 'node:assert/strict';
 
 import {chromiumEnv} from './chromium-env.mjs';
+import {connect} from './cdp.mjs';
 const site = resolve(process.argv[2] || '.validation/site');
 const report = JSON.parse(await readFile(join(site, 'build-report.json'), 'utf8'));
 const work = await mkdtemp(join(tmpdir(), 'sipi-site-'));
@@ -34,26 +35,19 @@ async function session(root) {
   owned.push(spawn(chrome, ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], {stdio: 'ignore', env: chromiumEnv()}));
   const port = await until(async () => { try { return (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]; } catch { return null; } }, 'browser port', 30000);
   const target = await until(async () => (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(t => t.type === 'page'), 'page target', 30000);
-  const ws = new WebSocket(target.webSocketDebuggerUrl); let id = 0; const pending = new Map();
   const seen = {requests: [], csp: [], errors: [], console: []};
-  await new Promise((ok, fail) => { ws.addEventListener('open', ok, {once: true}); ws.addEventListener('error', fail, {once: true}); });
-  const call = (method, params = {}, sessionId) => new Promise((resolve, reject) => { const n = ++id; pending.set(n, {resolve, reject}); ws.send(JSON.stringify({id: n, method, params, ...(sessionId ? {sessionId} : {})})); });
-  ws.addEventListener('message', event => {
-    const data = JSON.parse(event.data);
-    if (data.id && pending.has(data.id)) { const p = pending.get(data.id); pending.delete(data.id); data.error ? p.reject(new Error(JSON.stringify(data.error))) : p.resolve(data.result); return; }
-    const {method, params, sessionId} = data;
+  const cdp = await connect(target.webSocketDebuggerUrl, {onEvent: ({method, params}, cdp) => {
     if (method === 'Target.attachedToTarget') {
-      (async () => { for (const m of ['Network.enable', 'Runtime.enable', 'Log.enable']) await call(m, {}, params.sessionId); await call('Runtime.runIfWaitingForDebugger', {}, params.sessionId); })().catch(() => {});
+      (async () => { for (const m of ['Network.enable', 'Runtime.enable', 'Log.enable']) await cdp.call(m, {}, params.sessionId); await cdp.call('Runtime.runIfWaitingForDebugger', {}, params.sessionId); })().catch(() => {});
     } else if (method === 'Network.requestWillBeSent') seen.requests.push(params.request.url);
     else if (method === 'Log.entryAdded') { const text = params.entry.text; seen.console.push(text); if (/Content Security Policy|Content-Security-Policy/i.test(text)) seen.csp.push(text); }
     else if (method === 'Runtime.consoleAPICalled') { const text = params.args.map(a => a.value ?? a.description).join(' '); seen.console.push(text); if (/Content Security Policy/i.test(text)) seen.csp.push(text); }
     else if (method === 'Runtime.exceptionThrown') seen.errors.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text);
-    void sessionId;
-  });
+  }});
+  const {call, evaluate, callFunction} = cdp;
   for (const m of ['Runtime.enable', 'Page.enable', 'Network.enable', 'Log.enable']) await call(m);
   await call('Target.setAutoAttach', {autoAttach: true, waitForDebuggerOnStart: true, flatten: true});
-  const evaluate = async expression => { const r = await call('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true}); if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails)); return r.result.value; };
-  return {origin, seen, call, evaluate};
+  return {origin, seen, call, evaluate, callFunction};
 }
 const app = `app/${report.app_id}/`, engine = `engine/${report.engine_id}/`;
 async function tampered(name, change) {
@@ -71,7 +65,7 @@ try {
   // 1–4. The built site.
   const s = await session(site);
   await s.call('Page.navigate', {url: s.origin + '#/channel'});
-  await until(() => s.evaluate(`location.pathname.endsWith('/${app}sipi.html') && location.hash === '#/channel'`), 'entry forwards with the route', 30000);
+  await until(() => s.callFunction(function (app) { return location.pathname.endsWith('/' + app + 'sipi.html') && location.hash === '#/channel'; }, app), 'entry forwards with the route', 30000);
   await until(() => s.evaluate(`!document.querySelector('section[data-route=channel]').hidden`), 'route shown', 30000);
   await s.evaluate(`location.hash = '#/impedance'`);
   assert.equal(await calculate(s), 'ok');
