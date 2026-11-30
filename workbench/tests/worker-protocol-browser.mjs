@@ -10,6 +10,7 @@ import {join, resolve} from 'node:path';
 import assert from 'node:assert/strict';
 
 import {chromiumEnv} from './chromium-env.mjs';
+import {connect, pageEvents} from './cdp.mjs';
 const staged = resolve(process.argv[2] || '.validation/sipi-web');
 const manifestHash = createHash('sha256').update(await readFile(join(staged, 'runtime-manifest.json'))).digest('hex');
 const profile = await mkdtemp(join(tmpdir(), 'sipi-worker-'));
@@ -19,28 +20,6 @@ async function until(fn, label, timeout = 90000) {
   const end = Date.now() + timeout;
   while (Date.now() < end) { const v = await fn(); if (v) return v; await pause(150); }
   throw new Error('Timed out: ' + label);
-}
-async function connect(url) {
-  const ws = new WebSocket(url); let id = 0; const pending = new Map();
-  await new Promise((ok, fail) => { ws.addEventListener('open', ok, {once: true}); ws.addEventListener('error', fail, {once: true}); });
-  ws.addEventListener('message', event => {
-    const data = JSON.parse(event.data);
-    if (data.id && pending.has(data.id)) { const p = pending.get(data.id); pending.delete(data.id); data.error ? p.reject(new Error(JSON.stringify(data.error))) : p.resolve(data.result); }
-    else if (data.method === 'Runtime.exceptionThrown') errors.push(data.params.exceptionDetails);
-  });
-  const call = (method, params = {}) => new Promise((resolve, reject) => { const n = ++id; pending.set(n, {resolve, reject}); ws.send(JSON.stringify({id: n, method, params})); });
-  return {call, async callFunction(declaration, ...args) {
-    // Fixed function source; values travel as CDP call arguments and never become code.
-    const global = await call('Runtime.evaluate', {expression: 'globalThis'});
-    const r = await call('Runtime.callFunctionOn', {functionDeclaration: String(declaration), objectId: global.result.objectId,
-      arguments: args.map(value => ({value})), awaitPromise: true, returnByValue: true});
-    if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
-    return r.result.value;
-  }, async evaluate(expression) {
-    const r = await call('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true});
-    if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
-    return r.result.value;
-  }};
 }
 const request = {action: 'analyze', template: 'coupled_microstrip', parameters: {width: 3e-4, gap: 2e-4, substrate_height: 2e-4, thickness: 3.5e-5, eps_r: 4, box_width: 8e-3, air_height: 2e-3}};
 try {
@@ -52,7 +31,7 @@ try {
   owned.push(spawn(chrome, ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], {stdio: 'ignore', env: chromiumEnv()}));
   const port = await until(async () => { try { return (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]; } catch { return null; } }, 'browser port');
   const target = await until(async () => (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(t => t.type === 'page'), 'page target');
-  const cdp = await connect(target.webSocketDebuggerUrl);
+  const cdp = await connect(target.webSocketDebuggerUrl, {onEvent: pageEvents({errors})});
   await cdp.call('Runtime.enable'); await cdp.call('Page.enable');
   await cdp.call('Page.navigate', {url: origin + 'pair-preview.html'});
   await until(() => cdp.evaluate('document.readyState === "complete"'), 'page load');

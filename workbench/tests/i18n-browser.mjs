@@ -12,6 +12,7 @@ import {join, resolve} from 'node:path';
 import assert from 'node:assert/strict';
 
 import {chromiumEnv} from './chromium-env.mjs';
+import {connect, pageEvents} from './cdp.mjs';
 const staged = resolve(process.argv[2] || '.validation/sipi-web');
 const profile = await mkdtemp(join(tmpdir(), 'sipi-i18n-'));
 const owned = [], errors = [], remote = [];
@@ -20,22 +21,6 @@ async function until(fn, label, timeout = 120000) {
   const end = Date.now() + timeout;
   while (Date.now() < end) { const v = await fn(); if (v) return v; await pause(150); }
   throw new Error('Timed out: ' + label);
-}
-async function connect(url) {
-  const ws = new WebSocket(url); let id = 0; const pending = new Map();
-  await new Promise((ok, fail) => { ws.addEventListener('open', ok, {once: true}); ws.addEventListener('error', fail, {once: true}); });
-  ws.addEventListener('message', event => {
-    const data = JSON.parse(event.data);
-    if (data.id && pending.has(data.id)) { const p = pending.get(data.id); pending.delete(data.id); data.error ? p.reject(new Error(JSON.stringify(data.error))) : p.resolve(data.result); }
-    else if (data.method === 'Runtime.exceptionThrown') errors.push(data.params.exceptionDetails);
-    else if (data.method === 'Network.requestWillBeSent' && /^https?:/.test(data.params.request.url) && !data.params.request.url.startsWith('http://127.0.0.1:')) remote.push(data.params.request.url);
-  });
-  const call = (method, params = {}) => new Promise((resolve, reject) => { const n = ++id; pending.set(n, {resolve, reject}); ws.send(JSON.stringify({id: n, method, params})); });
-  return {call, async evaluate(expression) {
-    const r = await call('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true});
-    if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
-    return r.result.value;
-  }};
 }
 // Visible text that still reads as English interface text. Identifiers, units, file and
 // schema names, port names, engine template summaries and numbers are not interface text.
@@ -62,7 +47,7 @@ try {
   owned.push(spawn(chrome, ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--no-first-run', '--lang=en-US', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], {stdio: 'ignore', env: chromiumEnv()}));
   const port = await until(async () => { try { return (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]; } catch { return null; } }, 'browser port', 30000);
   const target = await until(async () => (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(t => t.type === 'page'), 'page target', 30000);
-  const cdp = await connect(target.webSocketDebuggerUrl);
+  const cdp = await connect(target.webSocketDebuggerUrl, {onEvent: pageEvents({errors, remote})});
   await cdp.call('Runtime.enable'); await cdp.call('Page.enable'); await cdp.call('Network.enable');
   await cdp.call('Emulation.setDeviceMetricsOverride', {width: 1280, height: 900, deviceScaleFactor: 1, mobile: false});
   const language = async acceptLanguage => {
@@ -72,13 +57,13 @@ try {
   let loads = 0;
   const open = async hash => {
     await cdp.call('Page.navigate', {url: origin + 'sipi.html?load=' + (++loads) + hash});
-    await until(() => cdp.evaluate(`document.readyState === "complete" && location.search === '?load=${loads}' && !!document.getElementById("inputs") && !!document.getElementById('ch-line-run') && document.getElementById('project-bar').hidden === false`), 'shell mounted');
+    await until(() => cdp.callFunction(function (loads) { return document.readyState === "complete" && location.search === '?load=' + loads && !!document.getElementById("inputs") && !!document.getElementById('ch-line-run') && document.getElementById('project-bar').hidden === false; }, loads), 'shell mounted');
     await pause(300);
   };
-  const text = id => cdp.evaluate(`document.getElementById(${JSON.stringify(id)}).textContent`);
-  const tab = route => cdp.evaluate(`document.querySelector('.module-tabs a[data-route=${route}]').textContent`);
+  const text = id => cdp.callFunction(function (id) { return document.getElementById(id).textContent; }, id);
+  const tab = route => cdp.callFunction(function (route) { return document.querySelector('.module-tabs a[data-route=' + route + ']').textContent; }, route);
   const toggle = async () => { await cdp.evaluate(`document.getElementById('lang-toggle').click()`); await pause(200); };
-  const route = async name => { await cdp.evaluate(`location.hash = '#/${name}'`); await until(() => cdp.evaluate(`!document.querySelector('#routes > section[data-route=${name}]').hidden`), 'route ' + name, 5000); await pause(100); };
+  const route = async name => { await cdp.callFunction(function (name) { return location.hash = '#/' + name; }, name); await until(() => cdp.callFunction(function (name) { return !document.querySelector('#routes > section[data-route=' + name + ']').hidden; }, name), 'route ' + name, 5000); await pause(100); };
   const page = () => cdp.evaluate(`({text: document.body.innerText, title: document.title,
     attrs: [...document.querySelectorAll('[placeholder],[aria-label],[title]')].map(e => [e.getAttribute('placeholder'), e.getAttribute('aria-label'), e.getAttribute('title')].join('|')).join('\\n')})`);
 
