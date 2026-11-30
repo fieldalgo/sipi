@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Workbench checks: every browser-check driver uses one DevTools client, `workbench/tests/cdp.mjs` (`connect`, `callFunction`, `query`), instead of 56 copied wrappers, and passes ids, values, selectors and requests to fixed page functions as call arguments; no driver builds page code from values, which `drivers.test.mjs` now enforces. Assertions, waits and time limits are unchanged.
+  Workbench 검사: 모든 브라우저 검사 드라이버가 복사해 둔 래퍼 56개 대신 DevTools 클라이언트 하나(`workbench/tests/cdp.mjs`: `connect`, `callFunction`, `query`)를 쓰고, id·값·선택자·요청을 고정된 페이지 함수에 호출 인자로 넘깁니다. 값으로 페이지 코드를 조립하는 드라이버는 없으며 `drivers.test.mjs`가 이를 지킵니다. 단언, 기다림, 시간 제한은 그대로입니다.
+
 - Workbench checks: eleven browser checks pass values to fixed page functions as CDP call arguments (`Runtime.callFunctionOn`) instead of writing them into evaluated code, the interface-text coverage test decodes `&amp;` last and strips tags in any case, and the static-site build also refuses inline scripts written in upper case. What the checks assert is unchanged.
   Workbench 검사: 브라우저 검사 11개가 값을 실행 코드에 써 넣지 않고 고정된 페이지 함수에 CDP 호출 인자(`Runtime.callFunctionOn`)로 넘깁니다. 화면 문구 범위 시험은 `&amp;`를 마지막에 풀고 대소문자와 관계없이 태그를 걷어내며, 정적 사이트 빌드는 대문자로 쓴 인라인 스크립트도 거부합니다. 검사가 단언하는 내용은 그대로입니다.
 
