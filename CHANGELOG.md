@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Workbench checks: eleven browser checks pass values to fixed page functions as CDP call arguments (`Runtime.callFunctionOn`) instead of writing them into evaluated code, the interface-text coverage test decodes `&amp;` last and strips tags in any case, and the static-site build also refuses inline scripts written in upper case. What the checks assert is unchanged.
+  Workbench 검사: 브라우저 검사 11개가 값을 실행 코드에 써 넣지 않고 고정된 페이지 함수에 CDP 호출 인자(`Runtime.callFunctionOn`)로 넘깁니다. 화면 문구 범위 시험은 `&amp;`를 마지막에 풀고 대소문자와 관계없이 태그를 걷어내며, 정적 사이트 빌드는 대문자로 쓴 인라인 스크립트도 거부합니다. 검사가 단언하는 내용은 그대로입니다.
+
 - New `sipi.corner-impedance-design/2`: `CornerImpedanceDesignDocument` nests `sipi.impedance-design/5` and `/6` (search tolerance, and the v2 default template boxes of version 6) with the `check` refinement policy, which repeats the version 4 search and corner check, so it gives the same history, result and failed receipt as the same inputs in version 1. The `root` policy is refused before any field solve with the reason: a refined-mesh root with the corner snapshot is not defined. The constructor writes version 2 only for a nested version 5 or 6 design; version 1 is unchanged byte for byte, and its refusal of a nested version 5 or 6 now names version 2.
   새 `sipi.corner-impedance-design/2`: `CornerImpedanceDesignDocument`가 `sipi.impedance-design/5`·`/6`(검색 허용오차, 버전 6의 v2 기본 템플릿 상자)을 `check` 세분 정책으로 내포합니다. 이 정책은 버전 4 역산과 모서리 검사를 그대로 반복하므로, 같은 입력의 버전 1과 같은 이력·결과·실패 영수증을 냅니다. `root` 정책은 장 풀이 전에 이유와 함께 거부합니다(모서리 사본과 함께 세분 메시에서 근을 다시 잡는 방법이 정의되지 않음). 생성자는 내포 설계가 버전 5·6일 때만 버전 2를 쓰고, 버전 1은 바이트 단위로 그대로이며, 내포된 버전 5·6을 거부하는 메시지가 이제 버전 2를 안내합니다.
 
