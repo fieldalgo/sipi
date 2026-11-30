@@ -640,17 +640,31 @@ def execute_study(request, nominal):
                 mesh_policy='fixed resolved nominal mesh; no per-sample refinement check')
 
 
-# Form templates whose refined check exceeded the 300,000-point limit with the search mesh
-# below (tools/width_search/results/drift.json and meshes.json): the first five at every
-# measured width (0.1, 0.3, 0.6 mm), coated_microstrip and coupled_coated_unbacked_coplanar
-# only at 0.6 mm (a user decision includes these two; that they need it was not measured).
-# Their automatic search mesh takes the measured candidate "far x2, edge x2" of
-# tools/width_search/results/meshes.json: edge_size and far_size twice as large. A request
-# with an explicit mesh (a reopened document) is not changed.
+# Two automatic search-mesh policies take the measured candidate "far x2, edge x2" of
+# tools/width_search/results/meshes.json (edge_size and far_size twice as large). Requests
+# with an explicit mesh (a reopened document) are never changed.
+#
+# COARSER_SEARCH_MESH: always. The refined check of the earlier search mesh exceeded the
+# 300,000-point limit at every measured width (0.1, 0.3, 0.6 mm) for the first five, and
+# only at 0.6 mm for coated_microstrip (added by a user decision; with the coarser mesh it
+# completed a 50 ohm search in 67 s instead of 143 s).
 COARSER_SEARCH_MESH = frozenset((
     'grounded_coplanar', 'layered_grounded_coplanar', 'coupled_layered_grounded_coplanar',
     'asymmetric_coupled_coated_grounded_coplanar', 'asymmetric_coupled_coated_unbacked_coplanar',
-    'coated_microstrip', 'coupled_coated_unbacked_coplanar'))
+    'coated_microstrip'))
+# COARSER_ON_POINT_LIMIT: search on the earlier (finer) mesh, and run the search once more
+# on the coarser mesh only when its refined check stops at the point limit (user decision,
+# 2026-11-30). For coupled_coated_unbacked_coplanar the two trouble regions do not overlap:
+# the finer mesh exceeds the point limit only near 0.6 mm, while the coarser mesh's
+# refinement shift exceeds the 0.25 ohm search room below about 0.25 mm (0.10 mm +0.399,
+# 0.15 +0.307, 0.20 +0.268, 0.25 +0.250, 0.30 +0.224, 0.60 +0.169 ohm; a 140 ohm search that
+# passed on the finer mesh failed on the coarser one).
+COARSER_ON_POINT_LIMIT = frozenset(('coupled_coated_unbacked_coplanar',))
+
+
+def coarser_mesh(mesh):
+    """The measured coarser candidate of an automatic search mesh."""
+    return dict(mesh, edge_size=mesh['edge_size'] * 2, far_size=mesh['far_size'] * 2)
 
 
 def design_inputs(request, doc):
@@ -692,8 +706,7 @@ def design_inputs(request, doc):
             mesh['edge_size'] /= 4
             mesh['grade'] /= 2
         if policy in COARSER_SEARCH_MESH:
-            mesh['edge_size'] *= 2
-            mesh['far_size'] *= 2
+            mesh = coarser_mesh(mesh)
     search_options = {}
     if not asymmetric and 'variable' in settings and settings['variable'] != 'width':
         raise ValueError('This target searches width only.')
@@ -1011,12 +1024,27 @@ def execute(request, *, record_provider=None):
         if 'document' in request or 'document_text' in request:
             raise ValueError('Choose a template before searching for a width.')
         settings, asymmetric, variable, params, factory, mesh, search_options = design_inputs(request, doc)
-        result, line = sipi.seek_impedance(
-            lambda value: factory(**{**params, variable: value}),
-            settings.get('bounds'), settings.get('target'),
-            tolerance=settings.get('tolerance', 0.1),
-            quantity=catalog_quantity(request['template']),
-            mesh=mesh, max_evaluations=32, return_line=True, **search_options)
+
+        def search(search_mesh):
+            return sipi.seek_impedance(
+                lambda value: factory(**{**params, variable: value}),
+                settings.get('bounds'), settings.get('target'),
+                tolerance=settings.get('tolerance', 0.1),
+                quantity=catalog_quantity(request['template']),
+                mesh=search_mesh, max_evaluations=32, return_line=True, **search_options)
+        retry = None
+        try:
+            result, line = search(mesh)
+        except sipi.GoalMeshSizeLimitError as error:
+            # Only an automatic mesh of a fallback template, and only when the refined check
+            # stopped at the point limit; any other failure is reported as it is.
+            policy = CATALOG_TOOLS.get(request['template'], request['template'])
+            if request.get('mesh') is not None or policy not in COARSER_ON_POINT_LIMIT or error.stage != 'refinement':
+                raise
+            retry = dict(first_mesh=dict(mesh), first_stage=error.stage, first_parameter=error.parameter,
+                         first_evaluations=len(error.history), first_error=str(error))
+            mesh = coarser_mesh(mesh)
+            result, line = search(mesh)
         # Matrix output must correspond to the returned design, not the initial width.
         out['document'] = sipi.CrossSectionDocument(
             result.document.section,
@@ -1027,7 +1055,11 @@ def execute(request, *, record_provider=None):
             'impedance': result.impedance, 'refined_impedance': result.refined_impedance,
             'residual': result.residual, 'refined_residual': result.refined_residual,
             'mesh_change': result.mesh_change,
-            'history': [vars(row) for row in result.history]}
+            'history': [vars(row) for row in result.history],
+            # The search mesh actually used: passing it as the request mesh reproduces the search.
+            'search_mesh': dict(mesh)}
+        if retry is not None:
+            out['design']['mesh_retry'] = retry
         out['design'].update(search_options)
     return out
 
