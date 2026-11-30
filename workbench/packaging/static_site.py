@@ -52,7 +52,8 @@ def import_map(integrity, modules):
 
 def page(html, *, integrity, manifest_sha256, engine_base, importmap, csp):
     """Add the pins, CSP, import-map integrity and SRI attributes to one page."""
-    if '<head>' not in html or re.search(r'<script(?![^>]*\bsrc=)[^>]*>', html):
+    # Tag names in any case ('<SCRIPT>'); only the page's own sources reach this check.
+    if '<head>' not in html or re.search(r'<script\b(?![^>]*\bsrc=)[^>]*>', html, re.IGNORECASE):
         raise ValueError('Pages need a <head> and no inline scripts (the CSP forbids them).')
     html = html.replace('data-runtime="local"', 'data-runtime="browser"')
     def add_integrity(match):

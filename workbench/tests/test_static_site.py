@@ -95,6 +95,8 @@ def test_app_identity_changes_with_any_app_file(tmp_path):
 def test_refusals(tmp_path):
     with pytest.raises(ValueError, match='inline scripts'):
         build(tmp_path / 'inline', page=PAGE.replace('</head>', '<script>alert(1)</script></head>'))
+    with pytest.raises(ValueError, match='inline scripts'):
+        build(tmp_path / 'inline-upper', page=PAGE.replace('</head>', '<SCRIPT>alert(1)</SCRIPT></head>'))
     with pytest.raises(ValueError, match='unknown local asset'):
         build(tmp_path / 'missing', page=PAGE.replace('./shell.css', './other.css'))
     root = staged(tmp_path / 'tampered')
