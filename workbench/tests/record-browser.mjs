@@ -6,6 +6,7 @@ import {join, resolve} from 'node:path';
 import assert from 'node:assert/strict';
 
 import {chromiumEnv} from './chromium-env.mjs';
+import {connect, workerEvents} from './cdp.mjs';
 const output = resolve(process.argv[2] || '.validation/sipi-record-browser');
 const webRoot = process.argv[3] ? resolve(process.argv[3]) : null;
 const integrityOnly = process.argv[4] === '--expect-integrity-error';
@@ -17,41 +18,6 @@ async function until(fn, label, timeout = 90000) {
   const end = Date.now() + timeout;
   while (Date.now() < end) { const value = await fn(); if (value) return value; await pause(150); }
   throw new Error('Timed out: ' + label);
-}
-class CDP {
-  constructor(url) {
-    this.id = 0; this.pending = new Map(); this.ws = new WebSocket(url);
-    this.ready = new Promise((resolve,reject) => {this.ws.addEventListener('open',resolve,{once:true});this.ws.addEventListener('error',reject,{once:true});});
-    this.ws.addEventListener('message', event => {
-      const data = JSON.parse(event.data);
-      if (data.id) { const p = this.pending.get(data.id); if(p){clearTimeout(p.timer);this.pending.delete(data.id);data.error?p.reject(new Error(JSON.stringify(data.error))):p.resolve(data.result);} }
-      else if(data.method === 'Target.attachedToTarget') {
-        const {sessionId,targetInfo}=data.params;
-        if(targetInfo.type==='worker') workerTargets.push(targetInfo.url);
-        (async()=>{
-          await this.call('Network.enable',{},sessionId);
-          if(this.blockedWorkerURLs?.length) await this.call('Network.setBlockedURLs',{urls:this.blockedWorkerURLs},sessionId);
-          await this.call('Runtime.enable',{},sessionId);
-          await this.call('Runtime.runIfWaitingForDebugger',{},sessionId);
-        })().catch(error=>errors.push({workerAttach:error.message}));
-      }
-      else if(data.method === 'Runtime.exceptionThrown') errors.push(data.params.exceptionDetails);
-      else if(data.method === 'Network.requestWillBeSent') {
-        const url = data.params.request.url;
-        if (/^https?:/.test(url) && !url.startsWith('http://127.0.0.1:')) remoteRequests.push(url);
-        if (url.includes('/api/')) apiRequests.push({url,method:data.params.request.method});
-      }
-    });
-  }
-  async call(method, params = {}, sessionId) {
-    await this.ready; const id = ++this.id;
-    return new Promise((resolve,reject) => {const timer=setTimeout(()=>{this.pending.delete(id);reject(new Error('CDP timeout '+method));},method==='Runtime.evaluate'?310000:30000);this.pending.set(id,{resolve,reject,timer});this.ws.send(JSON.stringify({id,method,params,...(sessionId?{sessionId}:{})}));});
-  }
-  async evaluate(expression) {
-    const r=await this.call('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});
-    if(r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
-    return r.result.value;
-  }
 }
 let cdp, serverLog = '';
 try {
@@ -65,20 +31,20 @@ try {
   const browser=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--disable-background-networking','--no-first-run','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore', env: chromiumEnv()});owned.push(browser);
   const port=await until(async()=>{try{return (await readFile(join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0];}catch{return null;}},'browser launch');
   const targets=await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
-  cdp=new CDP(targets.find(target=>target.type==='page').webSocketDebuggerUrl);
+  cdp=await connect(targets.find(target=>target.type==='page').webSocketDebuggerUrl, {timeout: method => method === 'Runtime.evaluate' ? 310000 : 30000, onEvent: workerEvents({errors, workerTargets, remoteRequests, apiRequests})});
   await cdp.call('Runtime.enable');await cdp.call('Network.enable');await cdp.call('Page.enable');
   await cdp.call('Target.setAutoAttach',{autoAttach:true,waitForDebuggerOnStart:true,flatten:true});
   const downloads=join(profile,'downloads');await mkdir(downloads);
   await cdp.call('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
   await cdp.call('Page.navigate',{url});
   await until(()=>cdp.evaluate('document.readyState==="complete"'),'page');
-  await cdp.evaluate(`(async()=>{window.recordTransport = new (await import(${JSON.stringify(webRoot?'./browser-transport.js':'./transport.js')})).${webRoot?'BrowserTransport':'LocalTransport'}();})()`);
+  await cdp.callFunction(async function (module, className) { window.recordTransport = new (await import(module))[className](); }, webRoot?'./browser-transport.js':'./transport.js', webRoot?'BrowserTransport':'LocalTransport');
   const fixture=spawnSync(process.env.SIPI_PYTHON || 'python',['-c',
     'import json;from sipi import LumpedNetworkDocument;print(json.dumps({str(r):LumpedNetworkDocument([0,1e9],resistance=r).dumps() for r in (10,20)}))'],
     {encoding:'utf8',env:{...process.env,OPENBLAS_NUM_THREADS:'1'}});
   assert.equal(fixture.status,0,fixture.stderr);const texts=JSON.parse(fixture.stdout);
-  const run=input=>cdp.evaluate('window.recordTransport.run('+JSON.stringify(input)+')');
-  const rejected=input=>cdp.evaluate('window.recordTransport.run('+JSON.stringify(input)+').then(()=>({accepted:true}),e=>({accepted:false,message:e.message}))');
+  const run=input=>cdp.callFunction(function (input) { return window.recordTransport.run(input); }, input);
+  const rejected=input=>cdp.callFunction(function (input) { return window.recordTransport.run(input).then(()=>({accepted:true}),e=>({accepted:false,message:e.message})); }, input);
   const input={action:'saved-record',text:texts['10']};
   let checks=[];
   if(integrityOnly) {
@@ -144,7 +110,7 @@ try {
       }
       await writeFile(join(output,'record-'+name+'.json'),recordedOutput.record_text);
     }
-    const cancelled=await cdp.evaluate(`(async()=>{const pending=window.recordTransport.run(${JSON.stringify(input)}).then(()=>({accepted:true}),e=>({accepted:false,name:e.name}));await window.recordTransport.cancel();return pending;})()`);
+    const cancelled=await cdp.callFunction(function (input) { return (async()=>{const pending=window.recordTransport.run(input).then(()=>({accepted:true}),e=>({accepted:false,name:e.name}));await window.recordTransport.cancel();return pending;})(); }, input);
     assert.equal(cancelled.accepted,false);assert.equal(cancelled.name,'AbortError');
     const restarted=await run(input);assert.equal(JSON.parse(restarted.record_text).receipt.execution.status,'complete');
     await writeFile(join(output,'record.json'),first.record_text);
