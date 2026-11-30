@@ -51,3 +51,9 @@ export function adviceText(a, unit = 'mm') {
       : `The saved search tolerance of this design equals its tolerance, so no tolerance guarantees the refined check; for reference, residual + shift ≈ ${a.needed_ohm.toFixed(2)} Ω would have accepted this width.`;
   return `${head} ${rule} The shift can differ at another width. The tolerance setting is not changed here.`;
 }
+
+// The adapter searches coupled_coated_unbacked_coplanar on its finer automatic mesh and runs
+// the search once more on the coarser mesh only when the refined check stopped at the
+// point limit; the reply then carries mesh_retry. One line says so on the page.
+export const RETRY_NOTE = 'The first search stopped at the mesh point limit in its refined check, so it ran again on the coarser search mesh; this took longer.';
+export const retryNote = design => design?.mesh_retry ? RETRY_NOTE : '';
