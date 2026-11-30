@@ -33,7 +33,14 @@ async function connect(url) {
     else if (data.method === 'Network.requestWillBeSent' && /^https?:/.test(data.params.request.url) && !data.params.request.url.startsWith('http://127.0.0.1:')) remote.push(data.params.request.url);
   });
   const call = (method, params = {}) => new Promise((resolve, reject) => { const n = ++id; pending.set(n, {resolve, reject}); ws.send(JSON.stringify({id: n, method, params})); });
-  return {call, async evaluate(expression) {
+  return {call, async callFunction(declaration, ...args) {
+    // Fixed function source; values travel as CDP call arguments and never become code.
+    const global = await call('Runtime.evaluate', {expression: 'globalThis'});
+    const r = await call('Runtime.callFunctionOn', {functionDeclaration: String(declaration), objectId: global.result.objectId,
+      arguments: args.map(value => ({value})), awaitPromise: true, returnByValue: true});
+    if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
+    return r.result.value;
+  }, async evaluate(expression) {
     const r = await call('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true});
     if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
     return r.result.value;
@@ -54,18 +61,18 @@ try {
   await cdp.call('Page.navigate', {url: origin + 'sipi.html'});
   await until(() => cdp.evaluate(`document.getElementById('project-bar')?.hidden === false`), 'workspace ready');
   await cdp.evaluate(`(() => { window.downloads = []; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.downloads.push({name: this.download, href: this.href}); else click.call(this); }; return true; })()`);
-  const q = (selector, expression = 'el') => cdp.evaluate(`(el => ${expression})(document.querySelector(${JSON.stringify(selector)}))`);
-  const click = selector => cdp.evaluate(`document.querySelector(${JSON.stringify(selector)}).click() || true`);
-  const status = () => q('#cat-status', 'el.textContent');
-  const field = (name, value) => cdp.evaluate(`(() => { const i = document.querySelector('label[data-parameter=${name}] input[type=number]'); i.value = ${JSON.stringify(value)}; i.dispatchEvent(new Event('input', {bubbles: true})); return true; })()`);
-  const choose = template => cdp.evaluate(`(() => { const s = document.getElementById('cat-template'); s.value = ${JSON.stringify(template)}; s.dispatchEvent(new Event('change')); return true; })()`);
+  const q = (selector, read = el => el) => cdp.callFunction(`function (selector) { return (${read})(document.querySelector(selector)); }`, selector);
+  const click = selector => cdp.callFunction(function (selector) { return document.querySelector(selector).click() || true; }, selector);
+  const status = () => q('#cat-status', el => el.textContent);
+  const field = (name, value) => cdp.callFunction(function (name, value) { const i = document.querySelector(`label[data-parameter=${name}] input[type=number]`); i.value = value; i.dispatchEvent(new Event('input', {bubbles: true})); return true; }, name, value);
+  const choose = template => cdp.callFunction(function (template) { const s = document.getElementById('cat-template'); s.value = template; s.dispatchEvent(new Event('change')); return true; }, template);
   const lastDownload = () => cdp.evaluate(`(async () => { const d = window.downloads.at(-1); return {name: d.name, text: await (await fetch(d.href)).text()}; })()`);
   const setFile = async (selector, name, text) => {
     const path = join(files, name); await writeFile(path, text);
     const {root} = await cdp.call('DOM.getDocument', {depth: 0});
     const {nodeId} = await cdp.call('DOM.querySelector', {nodeId: root.nodeId, selector});
     await cdp.call('DOM.setFileInputFiles', {nodeId, files: [path]});
-    await cdp.evaluate(`document.querySelector(${JSON.stringify(selector)}).dispatchEvent(new Event('change')) || true`);
+    await cdp.callFunction(function (selector) { return document.querySelector(selector).dispatchEvent(new Event('change')) || true; }, selector);
   };
 
   // 1. Every registered template is offered and its starting values build a valid document.
@@ -78,24 +85,24 @@ try {
 
   // 2. Add a catalog design: the catalog view replaces the guided pair view.
   await click('#design-new-catalog');
-  await until(() => q('#cat-form', '!el.hidden'), 'catalog form');
-  assert.equal(await q('#catalog-view', 'el.hidden'), false); assert.equal(await q('#routes main', 'el.hidden'), true);
+  await until(() => q('#cat-form', el => !el.hidden), 'catalog form');
+  assert.equal(await q('#catalog-view', el => el.hidden), false); assert.equal(await q('#routes main', el => el.hidden), true);
   assert.equal(await cdp.evaluate(`document.querySelectorAll('main').length`), 1, 'one main landmark');
-  assert.equal(await q('#cat-template', 'el.options.length'), engineCheck.count);
+  assert.equal(await q('#cat-template', el => el.options.length), engineCheck.count);
   assert.deepEqual(await cdp.evaluate(`[...document.getElementById('design-select').options].map(o => o.textContent)`), ['Design 1', 'Design 2']);
 
   // 3. Calculate the default pair, then an unequal pair with regenerated fields.
   await click('#cat-calculate');
   await until(async () => /Impedance calculated/.test(await status()), 'catalog calculation');
-  assert.match(await q('#cat-metrics', 'el.textContent'), /Differential impedance.*Common impedance/);
-  assert.equal(await q('#cat-drawing', 'el.hidden'), false);
+  assert.match(await q('#cat-metrics', el => el.textContent), /Differential impedance.*Common impedance/);
+  assert.equal(await q('#cat-drawing', el => el.hidden), false);
   await choose('asymmetric_coupled_layered_microstrip');
   const names = await cdp.evaluate(`[...document.querySelectorAll('label[data-parameter]')].map(l => l.dataset.parameter)`);
   assert.ok(['left_width', 'right_width', 'lower_height', 'upper_eps_r'].every(n => names.includes(n)), names.join());
-  assert.equal(await q('#cat-result', 'el.hidden'), true, 'a new template starts without a result');
+  assert.equal(await q('#cat-result', el => el.hidden), true, 'a new template starts without a result');
   await click('#cat-calculate');
   await until(async () => /Impedance calculated/.test(await status()), 'unequal pair calculation');
-  assert.match(await q('#cat-metrics', 'el.textContent'), /Forward differential \(Ic = 0\)/);
+  assert.match(await q('#cat-metrics', el => el.textContent), /Forward differential \(Ic = 0\)/);
 
   // 4. Editing marks the result out of date and blocks its export.
   await field('left_width', '0.32');
@@ -105,7 +112,7 @@ try {
   // 5. Geometry check (no solve), then save with an automatic box: version 2 with the resolved box.
   await click('#cat-preview');
   await until(async () => /Geometry checked/.test(await status()), 'geometry check');
-  assert.equal(await q('label[data-parameter=box_width] input[type=checkbox]', 'el.checked'), true, 'boxes start automatic');
+  assert.equal(await q('label[data-parameter=box_width] input[type=checkbox]', el => el.checked), true, 'boxes start automatic');
   await click('#cat-save');
   await until(() => cdp.evaluate('window.downloads.length === 1'), 'design saved');
   const saved = JSON.parse((await lastDownload()).text);
@@ -118,8 +125,8 @@ try {
   await choose('microstrip');
   await setFile('#cat-file', 'unequal.json', JSON.stringify(saved));
   await until(async () => /Opened unequal\.json/.test(await status()), 'design reopened');
-  assert.equal(await q('#cat-template', 'el.value'), 'asymmetric_coupled_layered_microstrip');
-  assert.equal(await q('label[data-parameter=left_width] input[type=number]', 'el.value'), '0.32');
+  assert.equal(await q('#cat-template', el => el.value), 'asymmetric_coupled_layered_microstrip');
+  assert.equal(await q('label[data-parameter=left_width] input[type=number]', el => el.value), '0.32');
   await click('#cat-save');
   await until(() => cdp.evaluate('window.downloads.length === 2'), 'saved again');
   assert.deepEqual(JSON.parse((await lastDownload()).text).parameters, saved.parameters, 'unedited values saved exactly');
@@ -130,13 +137,13 @@ try {
   const project = JSON.parse((await lastDownload()).text);
   assert.deepEqual(project.designs.map(d => JSON.parse(d.source_text).template), ['coupled_microstrip', 'asymmetric_coupled_layered_microstrip']);
   await cdp.evaluate(`(() => { const s = document.getElementById('design-select'); s.value = s.options[0].value; s.dispatchEvent(new Event('change')); return true; })()`);
-  await until(() => q('#catalog-view', 'el.hidden'), 'guided view for a pair design');
+  await until(() => q('#catalog-view', el => el.hidden), 'guided view for a pair design');
   await click('#project-new');
   await setFile('#project-file', 'mixed.json', JSON.stringify(project));
   await until(() => cdp.evaluate(`document.getElementById('design-select').options.length === 2`), 'mixed project reopened');
   await cdp.evaluate(`(() => { const s = document.getElementById('design-select'); s.value = s.options[1].value; s.dispatchEvent(new Event('change')); return true; })()`);
-  await until(() => q('#catalog-view', '!el.hidden'), 'catalog view for the catalog design');
-  assert.equal(await q('label[data-parameter=left_width] input[type=number]', 'el.value'), '0.32');
+  await until(() => q('#catalog-view', el => !el.hidden), 'catalog view for the catalog design');
+  assert.equal(await q('label[data-parameter=left_width] input[type=number]', el => el.value), '0.32');
 
   assert.deepEqual(remote, [], 'no requests leave the local origin');
   assert.deepEqual(errors, [], 'no uncaught exceptions');

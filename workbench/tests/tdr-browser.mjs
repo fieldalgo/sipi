@@ -46,7 +46,14 @@ async function connect(url) {
     else if (data.method === 'Network.requestWillBeSent' && /^https?:/.test(data.params.request.url) && !data.params.request.url.startsWith('http://127.0.0.1:')) remote.push(data.params.request.url);
   });
   const call = (method, params = {}) => new Promise((resolve, reject) => { const n = ++id; pending.set(n, {resolve, reject}); ws.send(JSON.stringify({id: n, method, params})); });
-  return {call, async evaluate(expression) {
+  return {call, async callFunction(declaration, ...args) {
+    // Fixed function source; values travel as CDP call arguments and never become code.
+    const global = await call('Runtime.evaluate', {expression: 'globalThis'});
+    const r = await call('Runtime.callFunctionOn', {functionDeclaration: String(declaration), objectId: global.result.objectId,
+      arguments: args.map(value => ({value})), awaitPromise: true, returnByValue: true});
+    if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
+    return r.result.value;
+  }, async evaluate(expression) {
     const r = await call('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true});
     if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
     return r.result.value;
@@ -64,12 +71,12 @@ try {
   const cdp = await connect(target.webSocketDebuggerUrl);
   await cdp.call('Runtime.enable'); await cdp.call('Page.enable'); await cdp.call('Network.enable'); await cdp.call('DOM.enable');
   await cdp.call('Emulation.setDeviceMetricsOverride', {width: 1280, height: 900, deviceScaleFactor: 1, mobile: false});
-  const q = (selector, expression = 'el') => cdp.evaluate(`(el => ${expression})(document.querySelector(${JSON.stringify(selector)}))`);
-  const set = (selector, value, event = 'input') => cdp.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (e.type === 'checkbox') e.checked = ${JSON.stringify(value)}; else e.value = ${JSON.stringify(value)}; e.dispatchEvent(new Event(${JSON.stringify(event)}, {bubbles: true})); return true; })()`);
-  const click = selector => cdp.evaluate(`document.querySelector(${JSON.stringify(selector)}).click() || true`);
-  const text = id => q('#' + id, 'el.textContent');
+  const q = (selector, read = el => el) => cdp.callFunction(`function (selector) { return (${read})(document.querySelector(selector)); }`, selector);
+  const set = (selector, value, event = 'input') => cdp.callFunction(function (selector, value, event) { const e = document.querySelector(selector); if (e.type === 'checkbox') e.checked = value; else e.value = value; e.dispatchEvent(new Event(event, {bubbles: true})); return true; }, selector, value, event);
+  const click = selector => cdp.callFunction(function (selector) { return document.querySelector(selector).click() || true; }, selector);
+  const text = id => q('#' + id, el => el.textContent);
   const settled = async (pattern, label, timeout) => {
-    await until(async () => pattern.test(await text('tdr-status')) || await q('#tdr-status', "el.classList.contains('error')"), label, timeout);
+    await until(async () => pattern.test(await text('tdr-status')) || await q('#tdr-status', el => el.classList.contains('error')), label, timeout);
     return text('tdr-status');
   };
   const setFile = async (input, name, body) => {
@@ -77,14 +84,14 @@ try {
     const {root} = await cdp.call('DOM.getDocument', {depth: 0});
     const {nodeId} = await cdp.call('DOM.querySelector', {nodeId: root.nodeId, selector: input});
     await cdp.call('DOM.setFileInputFiles', {nodeId, files: [path]});
-    await cdp.evaluate(`document.querySelector(${JSON.stringify(input)}).dispatchEvent(new Event('change')) || true`);
+    await cdp.callFunction(function (selector) { return document.querySelector(selector).dispatchEvent(new Event('change')) || true; }, input);
   };
   const lastDownload = () => cdp.evaluate(`(async () => { const d = window.downloads.at(-1); return {name: d.name, text: await (await fetch(d.href)).text()}; })()`);
   const channel = line60();
   let loads = 0;
   const open = async () => {
     await cdp.call('Page.navigate', {url: origin + 'sipi.html?load=' + (++loads) + '#/channel'});
-    await until(() => cdp.evaluate(`location.search === '?load=${loads}' && document.getElementById('project-bar')?.hidden === false && !!document.getElementById('tdr-run')`), 'modules mounted', 60000);
+    await until(() => cdp.callFunction(function (loads) { return location.search === '?load=' + loads && document.getElementById('project-bar')?.hidden === false && !!document.getElementById('tdr-run'); }, loads), 'modules mounted', 60000);
     await cdp.evaluate(`(() => { window.downloads = []; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.downloads.push({name: this.download, href: this.href}); else click.call(this); }; return true; })()`);
     await set('#ch-names', 'near:s, far:s');
     await setFile('#ch-ts-file', 'line60.s2p', channel);
@@ -93,8 +100,8 @@ try {
 
   // 1. The window rule beside the inputs and as the default; data from 0 Hz.
   await open();
-  assert.equal(await q('#tdr-duration', 'el.value'), '10'); assert.equal(await q('#tdr-dc', 'el.value'), 'auto');
-  assert.equal(await text('tdr-dc-info'), 'Automatic: chosen by the engine’s rules when you calculate or save.'); assert.equal(await q('#tdr-port', 'el.value'), 'near:s');
+  assert.equal(await q('#tdr-duration', el => el.value), '10'); assert.equal(await q('#tdr-dc', el => el.value), 'auto');
+  assert.equal(await text('tdr-dc-info'), 'Automatic: chosen by the engine’s rules when you calculate or save.'); assert.equal(await q('#tdr-port', el => el.value), 'near:s');
   assert.match(await text('tdr-window-help'), /^Data spacing 100\.0 MHz up to 20\.00 GHz: make the window at least 1\/Δf = 10\.00 ns/);
 
   // 2. A TDR reads the line impedance; the exported receipt holds the engine values.
@@ -113,16 +120,16 @@ try {
   assert.ok(Math.abs(r.impedance_ohms[inside] - 60) < 0.5, 'Z inside the 60 Ω line: ' + r.impedance_ohms[inside]);
 
   // 3. Distance from εeff; the axis switches to millimetres.
-  assert.equal(await q('#tdr-axis option[value=distance]', 'el.disabled'), true, 'no distance without a velocity');
+  assert.equal(await q('#tdr-axis option[value=distance]', el => el.disabled), true, 'no distance without a velocity');
   await set('#tdr-distance', 'eps_eff', 'change'); await set('#tdr-eps', '2.25');
-  assert.equal(await q('#tdr-result', "el.classList.contains('stale')"), true); assert.equal(await q('#tdr-export', 'el.disabled'), true);
+  assert.equal(await q('#tdr-result', el => el.classList.contains('stale')), true); assert.equal(await q('#tdr-export', el => el.disabled), true);
   await click('#tdr-run'); await settled(/TDR calculated/, 'distance');
   await set('#tdr-axis', 'distance', 'change');
   assert.equal(await cdp.evaluate(`[...document.querySelectorAll('#tdr-impedance .plot-label')].map(t => t.textContent)[0]`), 'Distance · mm');
 
   // 4. A window shorter than 1/Δf is flagged beside the input; the engine reports the wrap.
   await set('#tdr-duration', '4');
-  assert.equal(await q('#tdr-window-help', "el.classList.contains('error')"), true);
+  assert.equal(await q('#tdr-window-help', el => el.classList.contains('error')), true);
   await click('#tdr-run'); await settled(/TDR calculated/, 'short window');
   assert.ok((await cdp.evaluate(`[...document.querySelectorAll('#tdr-notes p:not(.eye-guidance)')].map(p => p.textContent)`)).some(n => /wrap/.test(n)), 'the engine note in its own words');
   assert.ok((await cdp.evaluate(`[...document.querySelectorAll('#tdr-notes .eye-guidance')].map(p => p.textContent)`)).some(g => /^Window: /.test(g)));
@@ -133,14 +140,14 @@ try {
   await click('#tdr-run'); await settled(/TDR calculated/, 'peeled');
   assert.deepEqual(await cdp.evaluate(`[...document.querySelectorAll('#tdr-impedance .plot-legend')].map(t => t.textContent)`), ['Z(t), first-order', 'Layer-peeled Z']);
   await set('#tdr-kind', 'tdt', 'change');
-  assert.equal(await q('#tdr-peel', 'el.disabled'), true); assert.equal(await q('#tdr-out', 'el.value'), 'far:s');
+  assert.equal(await q('#tdr-peel', el => el.disabled), true); assert.equal(await q('#tdr-out', el => el.value), 'far:s');
   await click('#tdr-run'); assert.match(await settled(/TDT calculated/, 'tdt'), /^TDT calculated/);
-  assert.equal(await q('#tdr-impedance', 'el.hidden'), true);
+  assert.equal(await q('#tdr-impedance', el => el.hidden), true);
 
   // 6. Mixed-mode on a two-port network is refused by the engine in its own words.
   await set('#tdr-kind', 'tdr', 'change'); await set('#tdr-basis', 'mixed-mode', 'change');
   await click('#tdr-run');
-  await until(() => q('#tdr-status', "el.classList.contains('error')"), 'mixed-mode refusal');
+  await until(() => q('#tdr-status', el => el.classList.contains('error')), 'mixed-mode refusal');
   assert.match(await text('tdr-status'), /four/);
   await set('#tdr-basis', 'single-ended', 'change');
 
@@ -151,12 +158,12 @@ try {
   await set('#tdr-rise', '45');
   await setFile('#tdr-file', 'saved-tdr.json', saved.text);
   assert.match(await settled(/Opened saved-tdr\.json\./, 'open document'), /Calculate to run it/);
-  assert.equal(await q('#tdr-rise', 'el.value'), '30'); assert.equal(await q('#tdr-peel', 'el.checked'), true);
+  assert.equal(await q('#tdr-rise', el => el.value), '30'); assert.equal(await q('#tdr-peel', el => el.checked), true);
   await setFile('#tdr-file', 'result.json', receipt.text);
   assert.match(await settled(/Opened result\.json: /, 'open receipt'), /checked against its own input/);
   const edited = JSON.parse(receipt.text); edited.request.input.rise.t20_80_s = 4e-11;
   await setFile('#tdr-file', 'edited.json', JSON.stringify(edited));
-  await until(() => q('#tdr-status', "el.classList.contains('error')"), 'edited receipt');
+  await until(() => q('#tdr-status', el => el.classList.contains('error')), 'edited receipt');
   assert.match(await text('tdr-status'), /does not match its own input/);
 
   // 8. Korean: interface translated; engine notes in their own words with Korean guidance.
@@ -178,7 +185,7 @@ try {
   rlgcDoc.time_domain = {...rlgcDoc.time_domain, dc: 'extrapolate'}; delete rlgcDoc.layer_peeling;
   await setFile('#tdr-file', 'rlgc-tdr.json', JSON.stringify(rlgcDoc));
   await settled(/Opened rlgc-tdr\.json\./, 'open rlgc document');
-  assert.equal(await q('#tdr-dc', 'el.value'), 'extrapolate', 'an opened document keeps its dc');
+  assert.equal(await q('#tdr-dc', el => el.value), 'extrapolate', 'an opened document keeps its dc');
   await set('#tdr-dc', 'auto', 'change');
   await click('#tdr-run'); assert.match(await settled(/TDR calculated/, 'rlgc auto'), /^TDR calculated/);
   assert.match(await text('tdr-dc-info'), /^Automatic: model at 0 Hz — every nested model has a 0 Hz response/);
@@ -188,7 +195,7 @@ try {
   await setFile('#ch-ts-file', 'bandpass.s2p', bandpass);
   await until(() => cdp.evaluate(`[...document.getElementById('tdr-source').options].some(o => /bandpass/.test(o.textContent))`), 'bandpass network listed');
   await cdp.evaluate(`(() => { const s = document.getElementById('tdr-source'); s.value = [...s.options].find(o => /bandpass/.test(o.textContent)).value; s.dispatchEvent(new Event('change')); return true; })()`);
-  assert.equal(await q('#tdr-dc', 'el.value'), 'auto');
+  assert.equal(await q('#tdr-dc', el => el.value), 'auto');
   await click('#tdr-run'); assert.match(await settled(/TDR calculated/, 'bandpass auto'), /^TDR calculated/);
   const info = await cdp.evaluate(`[...document.querySelectorAll('#tdr-dc-info p')].map(p => [p.textContent, p.hasAttribute('data-i18n-skip'), p.className])`);
   assert.match(info[0][0], /^Automatic: extrapolate to 0 Hz/);
@@ -209,7 +216,7 @@ try {
   await click('#tdr-run'); await settled(/TDR calculated/, 'light tdr on a phone');
   await set('#tdr-dt', '0.05');
   await click('#tdr-run');
-  await until(() => q('#handoff', '!el.hidden'), 'hand-off', 20000);
+  await until(() => q('#handoff', el => !el.hidden), 'hand-off', 20000);
   await click('#handoff-save'); await until(() => cdp.evaluate('window.downloads.length === 1'), 'hand-off download', 20000);
   const handoff = await lastDownload();
   assert.equal(handoff.name, 'sipi-tdr.json'); assert.equal(JSON.parse(handoff.text).time_domain.dt_s, 5e-14);

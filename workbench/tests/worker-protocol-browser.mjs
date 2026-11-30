@@ -29,7 +29,14 @@ async function connect(url) {
     else if (data.method === 'Runtime.exceptionThrown') errors.push(data.params.exceptionDetails);
   });
   const call = (method, params = {}) => new Promise((resolve, reject) => { const n = ++id; pending.set(n, {resolve, reject}); ws.send(JSON.stringify({id: n, method, params})); });
-  return {call, async evaluate(expression) {
+  return {call, async callFunction(declaration, ...args) {
+    // Fixed function source; values travel as CDP call arguments and never become code.
+    const global = await call('Runtime.evaluate', {expression: 'globalThis'});
+    const r = await call('Runtime.callFunctionOn', {functionDeclaration: String(declaration), objectId: global.result.objectId,
+      arguments: args.map(value => ({value})), awaitPromise: true, returnByValue: true});
+    if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
+    return r.result.value;
+  }, async evaluate(expression) {
     const r = await call('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true});
     if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
     return r.result.value;
@@ -57,19 +64,19 @@ try {
       await new Promise(r => setTimeout(r, 500)); return log.slice(start).filter(m => m.id === id); }}; }; return true; })()`);
 
   // 1. The existing {id, input} form gets exactly one reply and no progress messages.
-  const legacy = await cdp.evaluate(`(async () => { const w = raw(); try { return await w.send({input: ${JSON.stringify(request)}}); } finally { w.close(); } })()`);
+  const legacy = await cdp.callFunction(async function (request) { const w = raw(); try { return await w.send({input: request}); } finally { w.close(); } }, request);
   assert.equal(legacy.length, 1, 'one reply for the existing message form');
   assert.equal(legacy[0].status, 'complete', JSON.stringify(legacy[0]).slice(0, 400));
   assert.equal(legacy[0].result.runtime.manifest_sha256, manifestHash);
 
   // 2–3. hello with progress, then a calculation with progress, on one Worker with the right pin.
-  const pinned = await cdp.evaluate(`(async () => { const w = raw(); try {
-    const hello = await w.send({type: 'hello', progress: true, manifest_sha256: '${manifestHash}'});
-    const calc = await w.send({input: ${JSON.stringify(request)}, progress: true, manifest_sha256: '${manifestHash}'});
+  const pinned = await cdp.callFunction(async function (request, manifestHash) { const w = raw(); try {
+    const hello = await w.send({type: 'hello', progress: true, manifest_sha256: manifestHash});
+    const calc = await w.send({input: request, progress: true, manifest_sha256: manifestHash});
     const unknown = await w.send({type: 'shutdown'});
     const malformed = await w.send({input: {}, manifest_sha256: 'ABC'});
-    const after = await w.send({input: ${JSON.stringify(request)}});
-    return {hello, calc, unknown, malformed, after}; } finally { w.close(); } })()`);
+    const after = await w.send({input: request});
+    return {hello, calc, unknown, malformed, after}; } finally { w.close(); } }, request, manifestHash);
   const stages = pinned.hello.filter(m => m.type === 'progress').map(m => m.stage);
   const order = ['manifest', 'verify', 'runtime', 'packages', 'engine'];
   assert.deepEqual([...new Set(stages)], order, 'loading stages in order');
@@ -89,15 +96,15 @@ try {
   assert.equal(pinned.after.at(-1).status, 'complete', 'refused messages leave the engine usable');
 
   // 4. A wrong pin is refused before the engine loads, and is fatal.
-  const wrong = await cdp.evaluate(`(async () => { const w = raw(); try { return await w.send({type: 'hello', progress: true, manifest_sha256: '${'0'.repeat(64)}'}); } finally { w.close(); } })()`);
+  const wrong = await cdp.callFunction(async function (pin) { const w = raw(); try { return await w.send({type: 'hello', progress: true, manifest_sha256: pin}); } finally { w.close(); } }, '0'.repeat(64));
   const reply = wrong.at(-1);
   assert.equal(reply.status, 'error'); assert.ok(reply.fatal); assert.match(reply.message, /expected SHA-256/);
   assert.deepEqual(wrong.filter(m => m.type === 'progress').map(m => m.stage), ['manifest'], 'nothing past the manifest');
 
   // 5. BrowserTransport: progress callback and info().
-  const viaTransport = await cdp.evaluate(`(async () => { const {BrowserTransport} = await import('./browser-transport.js');
-    const stages = []; const t = new BrowserTransport({manifestSha256: '${manifestHash}', onProgress: p => stages.push(p.stage)});
-    try { const info = await t.info(); const result = await t.run(${JSON.stringify(request)}); return {info, stages, ok: !!result.runtime}; } finally { await t.close(); } })()`);
+  const viaTransport = await cdp.callFunction(async function (request, manifestHash) { const {BrowserTransport} = await import('./browser-transport.js');
+    const stages = []; const t = new BrowserTransport({manifestSha256: manifestHash, onProgress: p => stages.push(p.stage)});
+    try { const info = await t.info(); const result = await t.run(request); return {info, stages, ok: !!result.runtime}; } finally { await t.close(); } }, request, manifestHash);
   assert.equal(viaTransport.info.manifest_sha256, manifestHash);
   assert.ok(viaTransport.ok);
   assert.deepEqual([...new Set(viaTransport.stages)], [...order, 'calculating']);

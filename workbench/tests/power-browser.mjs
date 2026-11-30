@@ -33,7 +33,14 @@ async function connect(url) {
     else if (data.method === 'Network.requestWillBeSent' && /^https?:/.test(data.params.request.url) && !data.params.request.url.startsWith('http://127.0.0.1:')) remote.push(data.params.request.url);
   });
   const call = (method, params = {}) => new Promise((resolve, reject) => { const n = ++id; pending.set(n, {resolve, reject}); ws.send(JSON.stringify({id: n, method, params})); });
-  return {call, async evaluate(expression) {
+  return {call, async callFunction(declaration, ...args) {
+    // Fixed function source; values travel as CDP call arguments and never become code.
+    const global = await call('Runtime.evaluate', {expression: 'globalThis'});
+    const r = await call('Runtime.callFunctionOn', {functionDeclaration: String(declaration), objectId: global.result.objectId,
+      arguments: args.map(value => ({value})), awaitPromise: true, returnByValue: true});
+    if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
+    return r.result.value;
+  }, async evaluate(expression) {
     const r = await call('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true});
     if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
     return r.result.value;
@@ -51,18 +58,18 @@ try {
   const cdp = await connect(target.webSocketDebuggerUrl);
   await cdp.call('Runtime.enable'); await cdp.call('Page.enable'); await cdp.call('Network.enable'); await cdp.call('DOM.enable');
   await cdp.call('Emulation.setDeviceMetricsOverride', {width: 1280, height: 900, deviceScaleFactor: 1, mobile: false});
-  const q = (selector, expression = 'el') => cdp.evaluate(`(el => ${expression})(document.querySelector(${JSON.stringify(selector)}))`);
-  const set = (selector, value, event = 'input') => cdp.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); e.value = ${JSON.stringify(value)}; e.dispatchEvent(new Event(${JSON.stringify(event)}, {bubbles: true})); return true; })()`);
-  const click = selector => cdp.evaluate(`document.querySelector(${JSON.stringify(selector)}).click() || true`);
-  const status = () => q('#pi-status', 'el.textContent');
-  const settled = () => until(async () => !/…$/.test(await status()) && await q('#pi-run', '!el.disabled'), 'power calculation settled');
+  const q = (selector, read = el => el) => cdp.callFunction(`function (selector) { return (${read})(document.querySelector(selector)); }`, selector);
+  const set = (selector, value, event = 'input') => cdp.callFunction(function (selector, value, event) { const e = document.querySelector(selector); e.value = value; e.dispatchEvent(new Event(event, {bubbles: true})); return true; }, selector, value, event);
+  const click = selector => cdp.callFunction(function (selector) { return document.querySelector(selector).click() || true; }, selector);
+  const status = () => q('#pi-status', el => el.textContent);
+  const settled = () => until(async () => !/…$/.test(await status()) && await q('#pi-run', el => !el.disabled), 'power calculation settled');
   let loads = 0;
   const open = async () => {
     await cdp.call('Page.navigate', {url: origin + 'sipi.html?load=' + (++loads) + '#/power'});
-    await until(() => cdp.evaluate(`location.search === '?load=${loads}' && Boolean(document.getElementById('pi-run')) && document.querySelector('section[data-route="power"]')?.hidden === false`), 'power module ready', 120000);
+    await until(() => cdp.callFunction(function (loads) { return location.search === '?load=' + loads && Boolean(document.getElementById('pi-run')) && document.querySelector('section[data-route="power"]')?.hidden === false; }, loads), 'power module ready', 120000);
     await cdp.evaluate(`(() => { window.downloads = []; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.downloads.push({name: this.download, href: this.href}); else click.call(this); }; return true; })()`);
   };
-  const download = k => cdp.evaluate(`(async () => { const d = window.downloads.at(${k}); return {name: d.name, text: await (await fetch(d.href)).text()}; })()`);
+  const download = k => cdp.callFunction(async function (k) { const d = window.downloads.at(k); return {name: d.name, text: await (await fetch(d.href)).text()}; }, k);
   const setFile = async (name, text) => {
     const path = join(files, name); await writeFile(path, text);
     const {root} = await cdp.call('DOM.getDocument', {depth: 0});
@@ -73,12 +80,12 @@ try {
 
   // 1. A new document: the engine example with seeds, minima, details and no plane network.
   await open();
-  assert.equal(await q('#pi-outline', 'el.value'), '0, 0\n100, 0\n100, 80\n0, 80');
+  assert.equal(await q('#pi-outline', el => el.value), '0, 0\n100, 0\n100, 80\n0, 80');
   assert.deepEqual(await cdp.evaluate(`['pi-seeds', 'pi-minima', 'pi-output', 'pi-method'].map(id => document.getElementById(id).value)`), ['on', 'on', 'set', 'modal']);
   assert.deepEqual(await cdp.evaluate(`[document.getElementById('pi-plane-network').checked, document.getElementById('pi-details').checked]`), [false, true]);
   assert.equal(await cdp.evaluate(`document.querySelectorAll('#pi-port-rows tr').length`), 3);
-  assert.match(await q('#pi-target-help', 'el.textContent'), /^Target 25 mΩ = supply × ripple \/ current step, judged from 10 kHz to 100 MHz\.$/);
-  assert.match(await q('#pi-cost', 'el.textContent'), /^0\.68 wavelengths across at the highest frequency; 3 ports × up to 1201 frequencies = 10,809 values\.$/);
+  assert.match(await q('#pi-target-help', el => el.textContent), /^Target 25 mΩ = supply × ripple \/ current step, judged from 10 kHz to 100 MHz\.$/);
+  assert.match(await q('#pi-cost', el => el.textContent), /^0\.68 wavelengths across at the highest frequency; 3 ports × up to 1201 frequencies = 10,809 values\.$/);
   await click('#pi-save');
   await until(() => cdp.evaluate('window.downloads.length === 1'), 'document saved');
   const saved = await download(-1);
@@ -93,7 +100,7 @@ try {
   await click('#pi-run');
   await settled();
   assert.match(await status(), /^Calculated: the target is (not )?met/, await status());
-  assert.match(await q('#pi-summary', 'el.textContent'), /^modal method · 3 ports · \d+ frequencies · .* · target (not met|met at every sample)$/);
+  assert.match(await q('#pi-summary', el => el.textContent), /^modal method · 3 ports · \d+ frequencies · .* · target (not met|met at every sample)$/);
   assert.equal(await cdp.evaluate(`document.querySelectorAll('#pi-plot polyline[data-load="ic"]').length`), 1);
   assert.equal(await cdp.evaluate(`document.querySelectorAll('#pi-plot .pi-target-line').length`), 1);
   assert.equal(await cdp.evaluate(`document.querySelectorAll('#pi-check-rows tr').length`), 1);
@@ -106,7 +113,7 @@ try {
   assert.ok(notes.some(([cls, text]) => cls === 'pi-diagnostic' && /^passivity: \{/.test(text)), 'diagnostic values shown raw');
 
   // 3. Export the receipt and reopen it; an edited copy is warned about.
-  assert.equal(await q('#pi-export', 'el.disabled'), false);
+  assert.equal(await q('#pi-export', el => el.disabled), false);
   await click('#pi-export');
   await until(() => cdp.evaluate('window.downloads.length === 2'), 'result exported');
   const receipt = await download(-1);
@@ -114,23 +121,23 @@ try {
   assert.equal(JSON.parse(receipt.text).schema, 'sipi.execution-receipt/1');
   await setFile('sipi-pdn-result.json', receipt.text);
   await until(async () => /^Opened sipi-pdn-result\.json: a result checked against its own input, not run again\.$/.test(await status()), 'receipt reopened');
-  assert.equal(await q('#pi-result', 'el.hidden'), false);
+  assert.equal(await q('#pi-result', el => el.hidden), false);
   const edited = JSON.parse(receipt.text); edited.request.input.reference_ohms = 25;
   await setFile('edited.json', JSON.stringify(edited));
   await until(async () => /^Warning: the receipt does not match/.test(await status()), 'edited receipt warned');
-  assert.equal(await q('#pi-export', 'el.disabled'), true, 'an inconsistent receipt cannot be exported');
+  assert.equal(await q('#pi-export', el => el.disabled), true, 'an inconsistent receipt cannot be exported');
 
   // 4. An edit marks the result out of date.
   await setFile('sipi-pdn-result.json', receipt.text);
   await until(async () => /^Opened sipi-pdn-result\.json: a result checked/.test(await status()), 'receipt reopened again');
   await set('#pi-voltage', '1.2');
-  assert.equal(await q('#pi-stale', 'el.hidden'), false);
-  assert.equal(await q('#pi-export', 'el.disabled'), true);
+  assert.equal(await q('#pi-stale', el => el.hidden), false);
+  assert.equal(await q('#pi-export', el => el.disabled), true);
 
   // 5. Korean: interface in Korean, engine notes as written with Korean guidance.
   await cdp.evaluate(`document.getElementById('lang-toggle').click()`); await pause(300);
-  assert.equal(await q('#pi-heading', 'el.textContent'), '전원 분배망(PDN)');
-  assert.equal(await q('#pi-run', 'el.textContent'), 'PDN 임피던스 계산');
+  assert.equal(await q('#pi-heading', el => el.textContent), '전원 분배망(PDN)');
+  assert.equal(await q('#pi-run', el => el.textContent), 'PDN 임피던스 계산');
   const koNotes = await cdp.evaluate(`[...document.querySelectorAll('#pi-notes p')].map(p => p.textContent)`);
   assert.ok(koNotes.some(t => /^Only the frequency samples are judged/.test(t)), 'engine note kept in its own words');
   assert.ok(koNotes.some(t => /^표본만 판정합니다/.test(t)), 'guidance in Korean');
@@ -141,9 +148,9 @@ try {
   await cdp.call('Emulation.setTouchEmulationEnabled', {enabled: true, maxTouchPoints: 5});
   await open();
   await set('#pi-stop', '3e9');
-  assert.match(await q('#pi-cost', 'el.textContent'), /^2\.1 wavelengths across .* Heavy: saved for a computer on phones and small devices\.$/);
+  assert.match(await q('#pi-cost', el => el.textContent), /^2\.1 wavelengths across .* Heavy: saved for a computer on phones and small devices\.$/);
   await click('#pi-run');
-  await until(() => q('#handoff', '!el.hidden'), 'hand-off shown', 120000);
+  await until(() => q('#handoff', el => !el.hidden), 'hand-off shown', 120000);
   assert.match(await status(), /limited to a computer/);
   await click('#handoff-save');
   await until(() => cdp.evaluate('window.downloads.length === 1'), 'hand-off saved', 120000);

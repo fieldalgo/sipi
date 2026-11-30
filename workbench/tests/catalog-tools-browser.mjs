@@ -31,7 +31,14 @@ async function connect(url) {
     else if (data.method === 'Network.requestWillBeSent' && /^https?:/.test(data.params.request.url) && !data.params.request.url.startsWith('http://127.0.0.1:')) remote.push(data.params.request.url);
   });
   const call = (method, params = {}) => new Promise((resolve, reject) => { const n = ++id; pending.set(n, {resolve, reject}); ws.send(JSON.stringify({id: n, method, params})); });
-  return {call, async evaluate(expression) {
+  return {call, async callFunction(declaration, ...args) {
+    // Fixed function source; values travel as CDP call arguments and never become code.
+    const global = await call('Runtime.evaluate', {expression: 'globalThis'});
+    const r = await call('Runtime.callFunctionOn', {functionDeclaration: String(declaration), objectId: global.result.objectId,
+      arguments: args.map(value => ({value})), awaitPromise: true, returnByValue: true});
+    if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
+    return r.result.value;
+  }, async evaluate(expression) {
     const r = await call('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true});
     if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
     return r.result.value;
@@ -52,15 +59,15 @@ try {
   let loads = 0;
   const open = async () => {
     await cdp.call('Page.navigate', {url: origin + 'sipi.html?load=' + (++loads)});
-    await until(() => cdp.evaluate(`location.search === '?load=${loads}' && document.getElementById('project-bar')?.hidden === false`), 'workspace ready', 120000);
+    await until(() => cdp.callFunction(function (loads) { return location.search === '?load=' + loads && document.getElementById('project-bar')?.hidden === false; }, loads), 'workspace ready', 120000);
     await cdp.evaluate(`(() => { window.downloads = []; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.downloads.push({name: this.download, href: this.href}); else click.call(this); }; return true; })()`);
     await cdp.evaluate(`document.getElementById('design-new-catalog').click() || true`);
     await until(() => cdp.evaluate(`document.getElementById('cat-form')?.hidden === false && document.getElementById('cat-calculate')?.disabled === false`), 'catalog design', 180000);
   };
-  const q = (selector, expression = 'el') => cdp.evaluate(`(el => ${expression})(document.querySelector(${JSON.stringify(selector)}))`);
-  const set = (selector, value, event = 'input') => cdp.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); e.value = ${JSON.stringify(value)}; e.dispatchEvent(new Event(${JSON.stringify(event)}, {bubbles: true})); return true; })()`);
-  const click = selector => cdp.evaluate(`document.querySelector(${JSON.stringify(selector)}).click() || true`);
-  const status = () => q('#cat-status', 'el.textContent');
+  const q = (selector, read = el => el) => cdp.callFunction(`function (selector) { return (${read})(document.querySelector(selector)); }`, selector);
+  const set = (selector, value, event = 'input') => cdp.callFunction(function (selector, value, event) { const e = document.querySelector(selector); e.value = value; e.dispatchEvent(new Event(event, {bubbles: true})); return true; }, selector, value, event);
+  const click = selector => cdp.callFunction(function (selector) { return document.querySelector(selector).click() || true; }, selector);
+  const status = () => q('#cat-status', el => el.textContent);
   const setFile = async (name, text) => {
     const path = join(files, name); await writeFile(path, text);
     const {root} = await cdp.call('DOM.getDocument', {depth: 0});
@@ -71,8 +78,8 @@ try {
   await open();
 
   // 1. A form template (coupled microstrip) offers width searches and reviewed study inputs.
-  assert.equal(await q('#cat-template', 'el.value'), 'coupled_microstrip');
-  assert.equal(await q('#cat-tools-note', 'el.textContent'), '');
+  assert.equal(await q('#cat-template', el => el.value), 'coupled_microstrip');
+  assert.equal(await q('#cat-tools-note', el => el.textContent), '');
   assert.deepEqual(await cdp.evaluate(`[...document.getElementById('cat-search-variable').options].map(o => o.value)`), ['width']);
   const studyInputs = await cdp.evaluate(`[...document.getElementById('cat-study-var1').options].map(o => o.value)`);
   assert.ok(['width', 'gap', 'eps_r', 'substrate_height'].every(n => studyInputs.includes(n)) && !studyInputs.includes('box_width'), studyInputs.join());
@@ -82,31 +89,31 @@ try {
   //    of it. Native run of this request on the real engine: width 0.3207 mm, search
   //    100.069 Ω, refined 100.123 Ω, 11 evaluations (at the earlier 0.1 Ω default searched
   //    to the full tolerance the refined check missed by 0.023 Ω).
-  assert.equal(await q('#cat-tolerance', 'el.value'), '0.5');
+  assert.equal(await q('#cat-tolerance', el => el.value), '0.5');
   await set('#cat-target', '100'); await set('#cat-lower', '0.1'); await set('#cat-upper', '0.6');
   await click('#cat-search-run');
-  await until(async () => /Value found/.test(await status()) || /error/.test(await q('#cat-status', 'el.className')), 'search');
+  await until(async () => /Value found/.test(await status()) || /error/.test(await q('#cat-status', el => el.className)), 'search');
   assert.match(await status(), /Value found/, await status());
-  const summary = await q('#cat-search-summary', 'el.textContent');
+  const summary = await q('#cat-search-summary', el => el.textContent);
   assert.match(summary, /^Width [\d.]+ mm: initial [\d.]+ Ω, refined [\d.]+ Ω \(target 100 Ω\)/);
   const found = summary.match(/^Width ([\d.]+) mm/)[1];
   await click('#cat-search-apply');
-  assert.equal(await q('label[data-parameter=width] input[type=number]', 'el.value'), found);
-  assert.equal(await q('#cat-search-result', 'el.hidden'), true, 'an applied value clears the search result');
+  assert.equal(await q('label[data-parameter=width] input[type=number]', el => el.value), found);
+  assert.equal(await q('#cat-search-result', el => el.hidden), true, 'an applied value clears the search result');
 
   // 3. A corners study over two inputs: four rows, a summary, and an export.
   await set('#cat-study-mode', 'corners', 'change');
   await set('#cat-study-var1', 'gap', 'change'); await set('#cat-study-var2', 'eps_r', 'change');
-  assert.ok(Number(await q('#cat-study-low1', 'el.value')) < Number(await q('#cat-study-high1', 'el.value')), 'bounds prefilled around the value');
+  assert.ok(Number(await q('#cat-study-low1', el => el.value)) < Number(await q('#cat-study-high1', el => el.value)), 'bounds prefilled around the value');
   await click('#cat-study-run');
-  await until(async () => /Study (complete|incomplete)/.test(await status()) || /error/.test(await q('#cat-status', 'el.className')), 'study');
+  await until(async () => /Study (complete|incomplete)/.test(await status()) || /error/.test(await q('#cat-status', el => el.className)), 'study');
   assert.match(await status(), /Study (complete|incomplete)/, await status());
   assert.equal(await cdp.evaluate(`document.querySelectorAll('#cat-study-rows tr').length`), 4);
   assert.deepEqual(await cdp.evaluate(`[...document.querySelectorAll('#cat-study-head th')].map(t => t.textContent)`), ['Gap', 'εr', 'Differential impedance (symmetric pair) · Ω', 'Status']);
   await click('#cat-study-export');
   await until(() => cdp.evaluate('window.downloads.length === 1'), 'study export', 10000);
   await set('label[data-parameter=gap] input[type=number]', '0.21');
-  assert.equal(await q('#cat-study-result', 'el.hidden'), true, 'an edit clears the study');
+  assert.equal(await q('#cat-study-result', el => el.hidden), true, 'an edit clears the study');
 
   // 4. A receipt from the engine for the saved search: consistent, applicable; an edited copy warns.
   const receipt = await cdp.evaluate(`(async () => { const {BrowserTransport} = await import('./browser-transport.js'); const c = await import('./catalog.js'); const t = new BrowserTransport();
@@ -118,30 +125,30 @@ try {
   assert.equal(receipt.schema, 'sipi.execution-receipt/1');
   await setFile('result.json', JSON.stringify(receipt));
   await until(async () => /Opened result\.json/.test(await status()) || /Not opened/.test(await status()), 'receipt opened');
-  assert.match(await q('#cat-receipt-summary', 'el.textContent'), /^Receipt consistent with its own input\. Status complete\./);
-  assert.equal(await q('#cat-receipt-apply', 'el.hidden'), false);
+  assert.match(await q('#cat-receipt-summary', el => el.textContent), /^Receipt consistent with its own input\. Status complete\./);
+  assert.equal(await q('#cat-receipt-apply', el => el.hidden), false);
   await click('#cat-receipt-apply');
   assert.match(await status(), /set from the computer's result/);
   const edited = structuredClone(receipt); edited.request.request_id = '0'.repeat(64);
   await setFile('edited.json', JSON.stringify(edited));
   await until(async () => /Opened edited\.json/.test(await status()), 'edited receipt opened');
-  assert.match(await q('#cat-receipt-summary', 'el.textContent'), /^Warning: the receipt does not match/);
-  assert.equal(await q('#cat-receipt-apply', 'el.hidden'), true, 'an inconsistent receipt cannot be applied');
+  assert.match(await q('#cat-receipt-summary', el => el.textContent), /^Warning: the receipt does not match/);
+  assert.equal(await q('#cat-receipt-apply', el => el.hidden), true, 'an inconsistent receipt cannot be applied');
   await setFile('other.json', '{"schema":"sipi.execution/1"}');
   await until(async () => /^Not opened: /.test(await status()), 'other file refused');
 
   // 5. A template without a guided form: Calculate only.
   await set('#cat-template', 'split_gap_broadside_stripline', 'change');
-  assert.match(await q('#cat-tools-note', 'el.textContent'), /not validated for this cross-section yet/);
-  assert.equal(await q('#cat-search-run', 'el.disabled'), true); assert.equal(await q('#cat-study-run', 'el.disabled'), true);
-  assert.equal(await q('#cat-calculate', 'el.disabled'), false);
+  assert.match(await q('#cat-tools-note', el => el.textContent), /not validated for this cross-section yet/);
+  assert.equal(await q('#cat-search-run', el => el.disabled), true); assert.equal(await q('#cat-study-run', el => el.disabled), true);
+  assert.equal(await q('#cat-calculate', el => el.disabled), false);
 
   // 6. On a phone the search is not started; the shell offers to save it for a computer.
   await cdp.call('Emulation.setDeviceMetricsOverride', {width: 390, height: 844, deviceScaleFactor: 1, mobile: true});
   await cdp.call('Emulation.setTouchEmulationEnabled', {enabled: true, maxTouchPoints: 5});
   await open();
   await click('#cat-search-run');
-  await until(() => q('#handoff', '!el.hidden'), 'hand-off shown', 120000);
+  await until(() => q('#handoff', el => !el.hidden), 'hand-off shown', 120000);
   assert.match(await status(), /limited to a computer/);
   await click('#handoff-save');
   await until(() => cdp.evaluate('window.downloads.length === 1'), 'hand-off saved', 120000);

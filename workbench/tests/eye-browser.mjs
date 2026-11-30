@@ -45,7 +45,14 @@ async function connect(url) {
     else if (data.method === 'Network.requestWillBeSent' && /^https?:/.test(data.params.request.url) && !data.params.request.url.startsWith('http://127.0.0.1:')) remote.push(data.params.request.url);
   });
   const call = (method, params = {}) => new Promise((resolve, reject) => { const n = ++id; pending.set(n, {resolve, reject}); ws.send(JSON.stringify({id: n, method, params})); });
-  return {call, async evaluate(expression) {
+  return {call, async callFunction(declaration, ...args) {
+    // Fixed function source; values travel as CDP call arguments and never become code.
+    const global = await call('Runtime.evaluate', {expression: 'globalThis'});
+    const r = await call('Runtime.callFunctionOn', {functionDeclaration: String(declaration), objectId: global.result.objectId,
+      arguments: args.map(value => ({value})), awaitPromise: true, returnByValue: true});
+    if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
+    return r.result.value;
+  }, async evaluate(expression) {
     const r = await call('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true});
     if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
     return r.result.value;
@@ -63,12 +70,12 @@ try {
   const cdp = await connect(target.webSocketDebuggerUrl);
   await cdp.call('Runtime.enable'); await cdp.call('Page.enable'); await cdp.call('Network.enable'); await cdp.call('DOM.enable');
   await cdp.call('Emulation.setDeviceMetricsOverride', {width: 1280, height: 900, deviceScaleFactor: 1, mobile: false});
-  const q = (selector, expression = 'el') => cdp.evaluate(`(el => ${expression})(document.querySelector(${JSON.stringify(selector)}))`);
-  const set = (selector, value, event = 'input') => cdp.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (e.type === 'checkbox') e.checked = ${JSON.stringify(value)}; else e.value = ${JSON.stringify(value)}; e.dispatchEvent(new Event(${JSON.stringify(event)}, {bubbles: true})); return true; })()`);
-  const click = selector => cdp.evaluate(`document.querySelector(${JSON.stringify(selector)}).click() || true`);
-  const text = id => q('#' + id, 'el.textContent');
+  const q = (selector, read = el => el) => cdp.callFunction(`function (selector) { return (${read})(document.querySelector(selector)); }`, selector);
+  const set = (selector, value, event = 'input') => cdp.callFunction(function (selector, value, event) { const e = document.querySelector(selector); if (e.type === 'checkbox') e.checked = value; else e.value = value; e.dispatchEvent(new Event(event, {bubbles: true})); return true; }, selector, value, event);
+  const click = selector => cdp.callFunction(function (selector) { return document.querySelector(selector).click() || true; }, selector);
+  const text = id => q('#' + id, el => el.textContent);
   const settled = async (pattern, label, timeout) => {
-    await until(async () => pattern.test(await text('eye-status')) || await q('#eye-status', "el.classList.contains('error')"), label, timeout);
+    await until(async () => pattern.test(await text('eye-status')) || await q('#eye-status', el => el.classList.contains('error')), label, timeout);
     return text('eye-status');
   };
   const setFile = async (input, name, body) => {
@@ -76,14 +83,14 @@ try {
     const {root} = await cdp.call('DOM.getDocument', {depth: 0});
     const {nodeId} = await cdp.call('DOM.querySelector', {nodeId: root.nodeId, selector: input});
     await cdp.call('DOM.setFileInputFiles', {nodeId, files: [path]});
-    await cdp.evaluate(`document.querySelector(${JSON.stringify(input)}).dispatchEvent(new Event('change')) || true`);
+    await cdp.callFunction(function (selector) { return document.querySelector(selector).dispatchEvent(new Event('change')) || true; }, input);
   };
   const lastDownload = () => cdp.evaluate(`(async () => { const d = window.downloads.at(-1); return {name: d.name, text: await (await fetch(d.href)).text()}; })()`);
   const channel = differentialThrough();
   let loads = 0;
   const open = async () => {
     await cdp.call('Page.navigate', {url: origin + 'sipi.html?load=' + (++loads) + '#/channel'});
-    await until(() => cdp.evaluate(`location.search === '?load=${loads}' && document.getElementById('project-bar')?.hidden === false && !!document.getElementById('eye-run')`), 'modules mounted', 60000);
+    await until(() => cdp.callFunction(function (loads) { return location.search === '?load=' + loads && document.getElementById('project-bar')?.hidden === false && !!document.getElementById('eye-run'); }, loads), 'modules mounted', 60000);
     await cdp.evaluate(`(() => { window.downloads = []; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.downloads.push({name: this.download, href: this.href}); else click.call(this); }; return true; })()`);
     await set('#ch-names', 'near:p, near:n, far:p, far:n');
     await setFile('#ch-ts-file', 'through.s4p', channel);
@@ -94,8 +101,8 @@ try {
 
   // 1. The channel from module 2 with a differential link and data from 0 Hz.
   await open();
-  assert.equal(await q('#eye-source', 'el.options.length'), 1);
-  assert.equal(await q('#eye-dc', 'el.value'), 'auto', 'new forms start on Automatic');
+  assert.equal(await q('#eye-source', el => el.options.length), 1);
+  assert.equal(await q('#eye-dc', el => el.value), 'auto', 'new forms start on Automatic');
   assert.deepEqual(await cdp.evaluate(`[...document.querySelectorAll('#eye-link tr')].map(r => [r.querySelector('th').textContent, ...[...r.querySelectorAll('input')].map(i => i.value)])`),
     [['near:p', '0.5', '0', '50'], ['near:n', '-0.5', '0', '50'], ['far:p', '0', '1', '50'], ['far:n', '0', '-1', '50']]);
 
@@ -103,7 +110,7 @@ try {
   await set('#eye-dfe', true, 'change');
   await click('#eye-run');
   assert.match(await settled(/Eye calculated/, 'eye'), /^Eye calculated: \d+ engine warnings\.$/);
-  assert.match(await q('#eye-dc-info', 'el.textContent'), /^Automatic: given at 0 Hz — the data start at 0 Hz\./, 'the file starts at 0 Hz');
+  assert.match(await q('#eye-dc-info', el => el.textContent), /^Automatic: given at 0 Hz — the data start at 0 Hz\./, 'the file starts at 0 Hz');
   const metrics = await cdp.evaluate(`[...document.querySelectorAll('#eye-metrics tr')].map(r => [...r.children].map(c => c.textContent))`);
   assert.deepEqual(metrics.map(r => r[0]), ['Peak distortion', 'Bit eye', 'Statistical eye at BER 1e-12']);
   for (const row of metrics) { assert.ok(Number(row[1]) > 0 && Number(row[2]) > 0, row.join(' ')); assert.match(row[4], /^-?[\d.]+(e-?\d+)?, -?[\d.]+(e-?\d+)?$/, 'two DFE weights'); }
@@ -111,7 +118,7 @@ try {
   assert.ok(await cdp.evaluate(`Number(document.querySelector('#eye-bit-map image.eye-cells').dataset.cells) > 100 && document.querySelector('#eye-bit-map image').getAttribute('href').startsWith('data:image/png')`), 'bit-eye histogram cells on a canvas');
   assert.ok(await cdp.evaluate(`document.querySelectorAll('#eye-pulse .plot-marker').length > 10`), 'cursor markers on the pulse');
   assert.match(await cdp.evaluate(`[...document.querySelectorAll('#eye-bathtub-t .plot-legend')].map(t => t.textContent).join(' | ')`), /Target BER 1e-12: width [\d.]+ UI/);
-  assert.equal(await q('#eye-which-field', 'el.hidden'), true, 'NRZ has one statistical eye');
+  assert.equal(await q('#eye-which-field', el => el.hidden), true, 'NRZ has one statistical eye');
   const guidance = await cdp.evaluate(`[...document.querySelectorAll('#eye-warnings .eye-guidance')].map(p => p.textContent)`);
   assert.ok(guidance.length >= 1 && guidance.every(g => /^(Band edge|Causality|Window length|Passivity|Engine warning): /.test(g)), 'a guidance line per warning: ' + guidance);
   assert.ok(await cdp.evaluate(`document.querySelectorAll('#eye-ber-map .eye-contour').length > 4`), 'target BER outline');
@@ -124,7 +131,7 @@ try {
   assert.deepEqual(await cdp.evaluate(`[...document.querySelectorAll('#eye-metrics th')].map(c => c.textContent)`),
     ['Peak distortion · lower', 'Peak distortion · middle', 'Peak distortion · upper', 'Bit eye · lower', 'Bit eye · middle', 'Bit eye · upper',
      'Statistical eye at BER 1e-12 · lower', 'Statistical eye at BER 1e-12 · middle', 'Statistical eye at BER 1e-12 · upper']);
-  assert.equal(await q('#eye-which-field', 'el.hidden'), false);
+  assert.equal(await q('#eye-which-field', el => el.hidden), false);
   const middle = await cdp.evaluate(`document.querySelector('#eye-bathtub-t .plot-legend').textContent`);
   await set('#eye-which', '2', 'change');
   const upper = await cdp.evaluate(`document.querySelector('#eye-bathtub-t .plot-legend').textContent`);
@@ -155,13 +162,13 @@ try {
   await click('#lang-toggle'); await pause(200);
   // Using a candidate writes it into the form and marks the result out of date.
   await cdp.evaluate(`document.querySelectorAll('#eye-search-rows button')[2].click() || true`);
-  assert.equal(await q('#eye-ffe', 'el.checked'), true); assert.equal(await q('#eye-ffe-taps', 'el.value'), '-0.1, 0.9'); assert.equal(await q('#eye-ffe-main', 'el.value'), '1');
-  assert.equal(await q('#eye-search', 'el.checked'), false);
-  assert.equal(await q('#eye-result', "el.classList.contains('stale')"), true);
+  assert.equal(await q('#eye-ffe', el => el.checked), true); assert.equal(await q('#eye-ffe-taps', el => el.value), '-0.1, 0.9'); assert.equal(await q('#eye-ffe-main', el => el.value), '1');
+  assert.equal(await q('#eye-search', el => el.checked), false);
+  assert.equal(await q('#eye-result', el => el.classList.contains('stale')), true);
   assert.match(await text('eye-status'), /^Setting applied to the form\./);
   await set('#eye-ffe', false, 'change'); await set('#eye-mask', false, 'change'); await set('#eye-edge', false, 'change');
   await click('#eye-run'); await settled(/Eye calculated/, 'options off');
-  assert.equal(await q('#eye-mask-box', 'el.hidden'), true); assert.equal(await q('#eye-search-box', 'el.hidden'), true);
+  assert.equal(await q('#eye-mask-box', el => el.hidden), true); assert.equal(await q('#eye-search-box', el => el.hidden), true);
 
   // 2d. Aggressors: one synchronous and one asynchronous. A search with aggressors runs; edge
   // jitter with a synchronous aggressor whose symbols do not divide the victim's is refused by
@@ -179,7 +186,7 @@ try {
   await set('#eye-search', false, 'change');
   await set('#eye-edge', true, 'change');            // the default synchronous aggressor is PRBS9 (511), the victim PRBS7 (127)
   await click('#eye-run');
-  await until(() => q('#eye-status', "el.classList.contains('error')"), 'refused combination');
+  await until(() => q('#eye-status', el => el.classList.contains('error')), 'refused combination');
   assert.match(await text('eye-status'), /must divide the victim pattern/);
   await set('#eye-edge', false, 'change');
   while (await cdp.evaluate(`document.querySelectorAll('#eye-aggr-rows button').length`)) await cdp.evaluate(`document.querySelector('#eye-aggr-rows button').click() || true`);
@@ -188,10 +195,10 @@ try {
 
   // 3. Editing marks the result out of date; a new calculation clears it.
   await set('#eye-swing', '0.6');
-  assert.equal(await q('#eye-result', "el.classList.contains('stale')"), true);
-  assert.equal(await q('#eye-export', 'el.disabled'), true);
+  assert.equal(await q('#eye-result', el => el.classList.contains('stale')), true);
+  assert.equal(await q('#eye-export', el => el.disabled), true);
   await click('#eye-run'); await settled(/Eye calculated/, 'eye again');
-  assert.equal(await q('#eye-result', "el.classList.contains('stale')"), false);
+  assert.equal(await q('#eye-result', el => el.classList.contains('stale')), false);
 
   // 4. Export the receipt, save the document, reopen both.
   await click('#eye-export');
@@ -211,24 +218,24 @@ try {
   await set('#eye-swing', '0.9');
   await setFile('#eye-file', 'saved-eye.json', saved.text);
   assert.match(await settled(/Opened saved-eye\.json\./, 'open document'), /Calculate to run it/);
-  assert.equal(await q('#eye-swing', 'el.value'), '0.6', 'the form shows the saved document');
-  assert.equal(await q('#eye-source', 'el.selectedOptions[0].textContent'), 'saved-eye.json · touchstone');
+  assert.equal(await q('#eye-swing', el => el.value), '0.6', 'the form shows the saved document');
+  assert.equal(await q('#eye-source', el => el.selectedOptions[0].textContent), 'saved-eye.json · touchstone');
   await setFile('#eye-file', 'result.json', receipt.text);
   assert.match(await settled(/Opened result\.json: /, 'open receipt'), /checked against its own input/);
-  assert.equal(await q('#eye-result', 'el.hidden'), false);
-  assert.equal(await q('#eye-export', 'el.disabled'), false);
+  assert.equal(await q('#eye-result', el => el.hidden), false);
+  assert.equal(await q('#eye-export', el => el.disabled), false);
 
   // 5. The engine's time budget stops a run.
   await set('#eye-max-seconds', '0.000001');
   await click('#eye-run');
-  await until(() => q('#eye-status', "el.classList.contains('error')"), 'time budget');
+  await until(() => q('#eye-status', el => el.classList.contains('error')), 'time budget');
   assert.match(await text('eye-status'), /^Stopped by the 0\.000001 s time budget: /);
   await set('#eye-max-seconds', '30');
 
   // 6. Cancelling a running calculation: no result is retained and the next run works.
   await set('#eye-spu', '64'); await set('#eye-prbs-order', '15'); await set('#eye-max-samples', String(2 ** 25));
   await click('#eye-run');
-  await until(() => q('#eye-cancel', '!el.disabled'), 'running');
+  await until(() => q('#eye-cancel', el => !el.disabled), 'running');
   await pause(300);
   await click('#eye-cancel');
   await until(async () => /cancelled/i.test(await text('eye-status')), 'cancelled', 60000);
@@ -257,10 +264,10 @@ try {
   await cdp.call('Emulation.setTouchEmulationEnabled', {enabled: true, maxTouchPoints: 5});
   await open();
   await click('#eye-run'); await settled(/Eye calculated/, 'light eye on a phone');
-  assert.equal(await q('#handoff', 'el.hidden'), true);
+  assert.equal(await q('#handoff', el => el.hidden), true);
   await set('#eye-prbs-order', '15');
   await click('#eye-run');
-  await until(() => q('#handoff', '!el.hidden'), 'hand-off', 20000);
+  await until(() => q('#handoff', el => !el.hidden), 'hand-off', 20000);
   assert.match(await text('eye-status'), /limited to a computer/);
   await click('#handoff-save');
   await until(() => cdp.evaluate('window.downloads.length === 1'), 'hand-off download', 20000);

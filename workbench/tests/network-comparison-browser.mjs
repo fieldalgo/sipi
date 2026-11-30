@@ -42,7 +42,14 @@ async function connect(url) {
     else if (data.method === 'Network.requestWillBeSent' && /^https?:/.test(data.params.request.url) && !data.params.request.url.startsWith('http://127.0.0.1:')) remote.push(data.params.request.url);
   });
   const call = (method, params = {}) => new Promise((resolve, reject) => { const n = ++id; pending.set(n, {resolve, reject}); ws.send(JSON.stringify({id: n, method, params})); });
-  return {call, async evaluate(expression) {
+  return {call, async callFunction(declaration, ...args) {
+    // Fixed function source; values travel as CDP call arguments and never become code.
+    const global = await call('Runtime.evaluate', {expression: 'globalThis'});
+    const r = await call('Runtime.callFunctionOn', {functionDeclaration: String(declaration), objectId: global.result.objectId,
+      arguments: args.map(value => ({value})), awaitPromise: true, returnByValue: true});
+    if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
+    return r.result.value;
+  }, async evaluate(expression) {
     const r = await call('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true});
     if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
     return r.result.value;
@@ -63,12 +70,12 @@ try {
   await cdp.call('Page.navigate', {url: origin + 'sipi.html#/channel'});
   await until(() => cdp.evaluate(`document.getElementById('project-bar')?.hidden === false && !!document.getElementById('cmp-run')`), 'channel module', 60000);
   await cdp.evaluate(`(() => { window.downloads = []; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.downloads.push({name: this.download, href: this.href}); else click.call(this); }; return true; })()`);
-  const q = (selector, expression = 'el') => cdp.evaluate(`(el => ${expression})(document.querySelector(${JSON.stringify(selector)}))`);
-  const set = (selector, value, event = 'change') => cdp.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (e.type === 'checkbox') e.checked = ${JSON.stringify(value)}; else e.value = ${JSON.stringify(value)}; e.dispatchEvent(new Event(${JSON.stringify(event)}, {bubbles: true})); return true; })()`);
-  const click = selector => cdp.evaluate(`document.querySelector(${JSON.stringify(selector)}).click() || true`);
-  const status = id => q('#' + id, 'el.textContent');
+  const q = (selector, read = el => el) => cdp.callFunction(`function (selector) { return (${read})(document.querySelector(selector)); }`, selector);
+  const set = (selector, value, event = 'change') => cdp.callFunction(function (selector, value, event) { const e = document.querySelector(selector); if (e.type === 'checkbox') e.checked = value; else e.value = value; e.dispatchEvent(new Event(event, {bubbles: true})); return true; }, selector, value, event);
+  const click = selector => cdp.callFunction(function (selector) { return document.querySelector(selector).click() || true; }, selector);
+  const status = id => q('#' + id, el => el.textContent);
   const settled = async (id, pattern, label) => {
-    await until(async () => pattern.test(await status(id)) || await q('#' + id, "el.classList.contains('error')"), label);
+    await until(async () => pattern.test(await status(id)) || await q('#' + id, el => el.classList.contains('error')), label);
     return status(id);
   };
   const setFile = async (input, name, text) => {
@@ -76,10 +83,10 @@ try {
     const {root} = await cdp.call('DOM.getDocument', {depth: 0});
     const {nodeId} = await cdp.call('DOM.querySelector', {nodeId: root.nodeId, selector: input});
     await cdp.call('DOM.setFileInputFiles', {nodeId, files: [path]});
-    await cdp.evaluate(`document.querySelector(${JSON.stringify(input)}).dispatchEvent(new Event('change')) || true`);
+    await cdp.callFunction(function (selector) { return document.querySelector(selector).dispatchEvent(new Event('change')) || true; }, input);
   };
   const lastDownload = () => cdp.evaluate(`(async () => { const d = window.downloads.at(-1); return {name: d.name, text: await (await fetch(d.href)).text()}; })()`);
-  const selectByLabel = (selector, text) => cdp.evaluate(`(() => { const s = document.querySelector(${JSON.stringify(selector)}); const o = [...s.options].find(o => o.textContent.includes(${JSON.stringify(text)})); s.value = o.value; s.dispatchEvent(new Event('change', {bubbles: true})); return o.value; })()`);
+  const selectByLabel = (selector, text) => cdp.callFunction(function (selector, text) { const s = document.querySelector(selector); const o = [...s.options].find(o => o.textContent.includes(text)); s.value = o.value; s.dispatchEvent(new Event('change', {bubbles: true})); return o.value; }, selector, text);
 
   // 1. Two Touchstone files: a 500 ps model line and a 520 ps coupon.
   await set('#ch-names', 'a, b', 'input');
@@ -94,15 +101,15 @@ try {
   assert.deepEqual(await cdp.evaluate(`[...document.querySelectorAll('#ch-delay .plot-legend')].map(t => t.textContent).sort()`), ['τg S(P1, P1)', 'τg S(P2, P1)']);
   assert.match(await cdp.evaluate(`[...document.querySelectorAll('#ch-delay .plot-tick')].map(t => t.textContent).join(' ')`), /520/, 'S21 delay of 520 ps on the axis');
   await set('#ch-gd-floor', '0.5');
-  await until(() => q('#ch-gd-status', '!el.hidden'), 'undefined samples reported');
+  await until(() => q('#ch-gd-status', el => !el.hidden), 'undefined samples reported');
   assert.match(await status('ch-gd-status'), /^Group delay is undefined at 21 samples/);
   await set('#ch-gd-floor', '0');
-  await until(() => q('#ch-gd-status', 'el.hidden'), 'floor reset');
+  await until(() => q('#ch-gd-status', el => el.hidden), 'floor reset');
 
   // 3. A comparison: coupon (measured) against the model, with a limit, a group delay and a band.
   await selectByLabel('#cmp-measured', 'coupon.s2p');
   await selectByLabel('#cmp-model', 'model.s2p');
-  assert.equal(await q('#cmp-label', 'el.value'), 'coupon.s2p', 'the file name is the default label');
+  assert.equal(await q('#cmp-label', el => el.value), 'coupon.s2p', 'the file name is the default label');
   assert.deepEqual(await cdp.evaluate(`[...document.querySelectorAll('#cmp-pairs tr')].map(r => [r.querySelector('th').textContent, r.querySelector('select').value])`), [['a', 'P1'], ['b', 'P2']]);
   await set('#cmp-quantities .cmp-row:nth-child(1) input[inputmode=decimal]', '0.01', 'input');
   await click('#cmp-add-q');
@@ -122,10 +129,10 @@ try {
 
   // 4. Removing the 20 ps from the coupon's ports (10 ps each) removes the delay difference.
   await cdp.evaluate(`(() => { for (const r of document.querySelectorAll('#cmp-pairs tr')) { const i = r.querySelectorAll('input')[0]; i.value = '10'; i.dispatchEvent(new Event('input')); } return true; })()`);
-  assert.equal(await q('#cmp-result', "el.classList.contains('stale')"), true, 'an edited comparison is out of date');
-  assert.equal(await q('#cmp-export', 'el.disabled'), true);
+  assert.equal(await q('#cmp-result', el => el.classList.contains('stale')), true, 'an edited comparison is out of date');
+  assert.equal(await q('#cmp-export', el => el.disabled), true);
   await click('#cmp-run');
-  await until(async () => !(await q('#cmp-result', "el.classList.contains('stale')")), 'fresh comparison');
+  await until(async () => !(await q('#cmp-result', el => el.classList.contains('stale'))), 'fresh comparison');
   assert.match(await status('cmp-summary'), /^All 2 limits met/);
   const delayRow = await cdp.evaluate(`[...document.querySelectorAll('#cmp-rows tr')][2].children[1].textContent`);
   assert.ok(Math.abs(parseFloat(delayRow)) < 1e-3, 'group delay difference after delay removal: ' + delayRow);
@@ -150,8 +157,8 @@ try {
   await set('#cmp-label', 'changed', 'input');
   await setFile('#cmp-file', 'saved-comparison.json', saved.text);
   assert.match(await settled('cmp-status', /Opened saved-comparison\.json\./, 'open document'), /Compare to run it/);
-  assert.equal(await q('#cmp-label', 'el.value'), 'coupon.s2p', 'the form shows the saved document');
-  assert.equal(await q('#cmp-result', 'el.hidden'), true);
+  assert.equal(await q('#cmp-label', el => el.value), 'coupon.s2p', 'the form shows the saved document');
+  assert.equal(await q('#cmp-result', el => el.hidden), true);
   await click('#cmp-run');
   await settled('cmp-status', /Compared/, 'rerun opened');
   assert.match(await status('cmp-summary'), /^All 2 limits met/);
@@ -160,13 +167,13 @@ try {
   assert.match(await status('cmp-summary'), /result from result\.json$/);
   const edited = JSON.parse(receipt.text); edited.request.input.quantities[0].limit = 5;
   await setFile('#cmp-file', 'edited.json', JSON.stringify(edited));
-  await until(() => q('#cmp-status', "el.classList.contains('error')"), 'edited receipt');
+  await until(() => q('#cmp-status', el => el.classList.contains('error')), 'edited receipt');
   assert.match(await status('cmp-status'), /does not match its own input/);
 
   // 6. An engine refusal is shown in its own words.
   await set('#cmp-ref', 'renormalize'); await set('#cmp-ref-value', '-5', 'input');
   await click('#cmp-run');
-  await until(() => q('#cmp-status', "el.classList.contains('error')"), 'refusal');
+  await until(() => q('#cmp-status', el => el.classList.contains('error')), 'refusal');
   assert.match(await status('cmp-status'), /^z_ref must be positive/, 'the engine message, unchanged');
   await set('#cmp-ref', 'require-equal');
   await click('#cmp-run'); await settled('cmp-status', /Compared/, 'after refusal');

@@ -64,6 +64,14 @@ class CDP {
       this.ws.send(JSON.stringify({id, method, params, ...(sessionId ? {sessionId} : {})}));
     });
   }
+  async callFunction(declaration, ...args) {
+    // Fixed function source; values travel as CDP call arguments and never become code.
+    const global = await this.call('Runtime.evaluate', {expression: 'globalThis'});
+    const r = await this.call('Runtime.callFunctionOn', {functionDeclaration: String(declaration), objectId: global.result.objectId,
+      arguments: args.map(value => ({value})), awaitPromise: true, returnByValue: true}, undefined, 600000);
+    if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
+    return r.result.value;
+  }
   async evaluate(expression, timeout = 600000) {
     const r = await this.call('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true}, undefined, timeout);
     if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
@@ -115,7 +123,7 @@ try {
   await cdp.evaluate(`(async () => { const {BrowserTransport} = await import('./browser-transport.js'); window.__t = new BrowserTransport(); return true; })()`);
   const run = async (label, input) => {
     const started = Date.now();
-    const value = await cdp.evaluate(`window.__t.run(${JSON.stringify(input)}).then(r => ({ok: true, runtime: r.runtime ?? r.execution?.runtime ?? null, engine: r.engine ?? null, document: r.document ?? null, z: r.line ? [r.line.z_diff, r.line.z_common] : null}), e => ({ok: false, message: e.message}))`);
+    const value = await cdp.callFunction(function (input) { return window.__t.run(input).then(r => ({ok: true, runtime: r.runtime ?? r.execution?.runtime ?? null, engine: r.engine ?? null, document: r.document ?? null, z: r.line ? [r.line.z_diff, r.line.z_common] : null}), e => ({ok: false, message: e.message})); }, input);
     const row = {label, action: input.action, wall_ms: Date.now() - started, ok: value.ok, message: value.message, runtime: value.runtime, z: value.z};
     record.runs.push(row); console.log(JSON.stringify(row));
     return value;
@@ -135,7 +143,7 @@ try {
   }
   // Cancel during a calculation, then measure the next calculation (includes engine reload).
   const cancelStarted = Date.now();
-  await cdp.evaluate(`(() => { window.__c = window.__t.run(${JSON.stringify(request(presets[2], 'analyze'))}).catch(e => e.name); return true; })()`);
+  await cdp.callFunction(function (input) { window.__c = window.__t.run(input).catch(e => e.name); return true; }, request(presets[2], 'analyze'));
   await pause(1000); await cdp.evaluate('window.__t.cancel().then(() => window.__c)');
   record.cancel = {cancel_ms: Date.now() - cancelStarted};
   await run('after-cancel:surface', request(presets[0], 'analyze'));

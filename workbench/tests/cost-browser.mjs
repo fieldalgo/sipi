@@ -48,7 +48,14 @@ async function connect(url) {
     else if (data.method === 'Network.requestWillBeSent' && /^https?:/.test(data.params.request.url) && !data.params.request.url.startsWith('http://127.0.0.1:')) remote.push(data.params.request.url);
   });
   const call = (method, params = {}) => new Promise((resolve, reject) => { const n = ++id; pending.set(n, {resolve, reject}); ws.send(JSON.stringify({id: n, method, params})); });
-  return {call, async evaluate(expression) {
+  return {call, async callFunction(declaration, ...args) {
+    // Fixed function source; values travel as CDP call arguments and never become code.
+    const global = await call('Runtime.evaluate', {expression: 'globalThis'});
+    const r = await call('Runtime.callFunctionOn', {functionDeclaration: String(declaration), objectId: global.result.objectId,
+      arguments: args.map(value => ({value})), awaitPromise: true, returnByValue: true});
+    if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
+    return r.result.value;
+  }, async evaluate(expression) {
     const r = await call('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true});
     if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
     return r.result.value;
@@ -66,13 +73,13 @@ try {
   const cdp = await connect(target.webSocketDebuggerUrl);
   await cdp.call('Runtime.enable'); await cdp.call('Page.enable'); await cdp.call('Network.enable'); await cdp.call('DOM.enable');
   await cdp.call('Emulation.setDeviceMetricsOverride', {width: 1280, height: 900, deviceScaleFactor: 1, mobile: false});
-  const q = (selector, expression = 'el') => cdp.evaluate(`(el => ${expression})(document.querySelector(${JSON.stringify(selector)}))`);
-  const set = (selector, value, event = 'input') => cdp.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); e.value = ${JSON.stringify(value)}; e.dispatchEvent(new Event(${JSON.stringify(event)}, {bubbles: true})); return true; })()`);
-  const click = selector => cdp.evaluate(`document.querySelector(${JSON.stringify(selector)}).click() || true`);
+  const q = (selector, read = el => el) => cdp.callFunction(`function (selector) { return (${read})(document.querySelector(selector)); }`, selector);
+  const set = (selector, value, event = 'input') => cdp.callFunction(function (selector, value, event) { const e = document.querySelector(selector); e.value = value; e.dispatchEvent(new Event(event, {bubbles: true})); return true; }, selector, value, event);
+  const click = selector => cdp.callFunction(function (selector) { return document.querySelector(selector).click() || true; }, selector);
   let loads = 0;
   const open = async () => {
     await cdp.call('Page.navigate', {url: origin + 'sipi.html?load=' + (++loads)});
-    await until(() => cdp.evaluate(`location.search === '?load=${loads}' && document.getElementById('project-bar')?.hidden === false && Boolean(document.getElementById('tolerance'))`), 'workspace ready', 120000);
+    await until(() => cdp.callFunction(function (loads) { return location.search === '?load=' + loads && document.getElementById('project-bar')?.hidden === false && Boolean(document.getElementById('tolerance')); }, loads), 'workspace ready', 120000);
     await cdp.evaluate(`(() => { window.downloads = []; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.downloads.push({name: this.download, href: this.href}); else click.call(this); }; return true; })()`);
     // Every job-status text, to see the expected time while a calculation runs.
     await cdp.evaluate(`(() => { window.statusLog = []; const s = document.getElementById('job-status'); new MutationObserver(() => window.statusLog.push(s.textContent)).observe(s, {childList: true, characterData: true, subtree: true}); return true; })()`);
@@ -81,7 +88,7 @@ try {
     await click('#design-new-catalog');
     await until(() => cdp.evaluate(`document.getElementById('cat-form')?.hidden === false && document.getElementById('cat-calculate')?.disabled === false`), 'catalog design', 180000);
   };
-  const catStatus = () => q('#cat-status', 'el.textContent');
+  const catStatus = () => q('#cat-status', el => el.textContent);
   const idle = () => until(() => cdp.evaluate(`document.body.dataset.phase === 'idle'`), 'idle');
 
   // 1. Desktop: the guided form's width search misses its refined check (tolerance 0.01 Ω).
@@ -89,40 +96,40 @@ try {
   await open();
   await set('#tolerance', '0.01');
   await click('#design');
-  await until(() => q('#failure-advice', '!el.hidden'), 'guided advice', 600000);
-  const guided = await q('#failure-advice', 'el.textContent');
+  await until(() => q('#failure-advice', el => !el.hidden), 'guided advice', 600000);
+  const guided = await q('#failure-advice', el => el.textContent);
   // The numbers come from the same reply: the history the page lists under the failure.
-  const guidedExpected = expectedAdvice(JSON.parse(await q('#failure-data', 'el.textContent')), Number(await q('#target', 'el.value')));
+  const guidedExpected = expectedAdvice(JSON.parse(await q('#failure-data', el => el.textContent)), Number(await q('#target', el => el.value)));
   assert.equal(guided, guidedExpected.text);
   // The harness engine fakes one history (search 100.03 Ω, refined 100.24 Ω at 0.267 mm).
-  const harness = /engine harness/.test(await q('#engine-chip', 'el.textContent'));
+  const harness = /engine harness/.test(await q('#engine-chip', el => el.textContent));
   if (harness) { assert.ok(Math.abs(guidedExpected.shift - 0.21) < 1e-9 && Math.abs(guidedExpected.residual - 0.03) < 1e-9, 'harness history'); assert.match(guided, /≈ 0\.42 Ω/); }
-  assert.match(await q('#design-status', 'el.textContent'), /refined mesh misses target/);
-  assert.equal(await q('#tolerance', 'el.value'), '0.01', 'the tolerance setting is not changed');
+  assert.match(await q('#design-status', el => el.textContent), /refined mesh misses target/);
+  assert.equal(await q('#tolerance', el => el.value), '0.01', 'the tolerance setting is not changed');
   await idle();
 
   // 2. A catalog calculation shows its expected browser time while it runs.
   await catalog();
-  assert.equal(await q('#cat-template', 'el.value'), 'coupled_microstrip');
+  assert.equal(await q('#cat-template', el => el.value), 'coupled_microstrip');
   await cdp.evaluate('window.statusLog.length = 0');
   await click('#cat-calculate');
-  await until(async () => /Impedance calculated/.test(await catStatus()) || /error/.test(await q('#cat-status', 'el.className')), 'catalog calculation');
+  await until(async () => /Impedance calculated/.test(await catStatus()) || /error/.test(await q('#cat-status', el => el.className)), 'catalog calculation');
   const during = await cdp.evaluate('window.statusLog.filter(t => /^(Calculating|Loading)/.test(t))');
   assert.ok(during.some(t => /· expected about [\d.]+ s, up to [\d.]+ s$/.test(t)), during.join(' | '));
 
   // 3. The catalog search misses its refined check: the summary keeps the engine message.
   await set('#cat-target', '100'); await set('#cat-lower', '0.1'); await set('#cat-upper', '0.6'); await set('#cat-tolerance', '0.01');
   await click('#cat-search-run');
-  await until(() => q('#cat-search-advice', '!el.hidden'), 'catalog advice', 600000);
-  assert.match(await q('#cat-search-summary', 'el.textContent'), /^Not found: refined mesh misses target/);
-  const catalogExpected = expectedAdvice(JSON.parse(await q('#cat-search-history', 'el.textContent')), 100);
-  assert.equal(await q('#cat-search-advice', 'el.textContent'), catalogExpected.text);
+  await until(() => q('#cat-search-advice', el => !el.hidden), 'catalog advice', 600000);
+  assert.match(await q('#cat-search-summary', el => el.textContent), /^Not found: refined mesh misses target/);
+  const catalogExpected = expectedAdvice(JSON.parse(await q('#cat-search-history', el => el.textContent)), 100);
+  assert.equal(await q('#cat-search-advice', el => el.textContent), catalogExpected.text);
   if (harness) assert.ok(Math.abs(catalogExpected.shift - 0.21) < 1e-9, 'harness history');
 
   // 4. Korean: the advice and the engine message (as written, with a note) read in Korean.
   await cdp.evaluate(`document.getElementById('lang-toggle').click()`); await pause(300);
   assert.equal(await cdp.evaluate('document.documentElement.lang'), 'ko');
-  const korean = await q('#cat-search-advice', 'el.textContent');
+  const korean = await q('#cat-search-advice', el => el.textContent);
   assert.match(korean, /세분/, korean);
   // The same numbers, in the Korean sentence of the same rule.
   assert.ok(korean.includes(`${catalogExpected.shift.toFixed(3)} Ω`) && korean.includes(`${catalogExpected.residual.toFixed(3)} Ω`) && korean.includes(`${catalogExpected.needed.toFixed(2)} Ω`), korean);
@@ -138,10 +145,10 @@ try {
   await open();
   await catalog();
   await set('#cat-template', 'asymmetric_coupled_coated_grounded_coplanar', 'change');
-  await until(() => q('#cat-calculate', '!el.disabled'), 'heavy template ready');
+  await until(() => q('#cat-calculate', el => !el.disabled), 'heavy template ready');
   await click('#cat-calculate');
-  await until(() => q('#handoff', '!el.hidden'), 'hand-off shown', 120000);
-  const expected = await q('#handoff-expected', 'el.hidden ? null : el.textContent');
+  await until(() => q('#handoff', el => !el.hidden), 'hand-off shown', 120000);
+  const expected = await q('#handoff-expected', el => el.hidden ? null : el.textContent);
   assert.match(expected ?? '', /^Expected in this browser: about \d+ s, up to \d+ s\.$/, expected);
   assert.equal(await cdp.evaluate('window.statusLog.some(t => /^Calculating/.test(t))'), false, 'nothing ran');
   await click('#handoff-save');
@@ -153,7 +160,7 @@ try {
   assert.equal(doc.template, 'asymmetric_coupled_coated_grounded_coplanar');
   assert.equal(await cdp.evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'no horizontal scroll at 390 px');
   await cdp.evaluate(`document.getElementById('lang-toggle').click()`); await pause(300);
-  const expectedKo = await q('#handoff-expected', 'el.textContent');
+  const expectedKo = await q('#handoff-expected', el => el.textContent);
   assert.match(expectedKo, /^이 브라우저에서 예상: 약 \d+초, 최대 \d+초\.$/, expectedKo);
   assert.equal(await cdp.evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'no horizontal scroll at 390 px in Korean');
 

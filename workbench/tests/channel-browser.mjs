@@ -32,7 +32,14 @@ async function connect(url) {
     else if (data.method === 'Network.requestWillBeSent' && /^https?:/.test(data.params.request.url) && !data.params.request.url.startsWith('http://127.0.0.1:')) remote.push(data.params.request.url);
   });
   const call = (method, params = {}) => new Promise((resolve, reject) => { const n = ++id; pending.set(n, {resolve, reject}); ws.send(JSON.stringify({id: n, method, params})); });
-  return {call, async evaluate(expression) {
+  return {call, async callFunction(declaration, ...args) {
+    // Fixed function source; values travel as CDP call arguments and never become code.
+    const global = await call('Runtime.evaluate', {expression: 'globalThis'});
+    const r = await call('Runtime.callFunctionOn', {functionDeclaration: String(declaration), objectId: global.result.objectId,
+      arguments: args.map(value => ({value})), awaitPromise: true, returnByValue: true});
+    if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
+    return r.result.value;
+  }, async evaluate(expression) {
     const r = await call('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true});
     if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
     return r.result.value;
@@ -53,12 +60,12 @@ try {
   await cdp.call('Page.navigate', {url: origin + 'sipi.html#/channel'});
   await until(() => cdp.evaluate(`document.getElementById('project-bar')?.hidden === false && !!document.getElementById('ch-line-run')`), 'channel module', 60000);
   await cdp.evaluate(`(() => { window.downloads = []; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.downloads.push({name: this.download, href: this.href}); else click.call(this); }; return true; })()`);
-  const q = (selector, expression = 'el') => cdp.evaluate(`(el => ${expression})(document.querySelector(${JSON.stringify(selector)}))`);
-  const set = (selector, value, event = 'change') => cdp.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (e.type === 'checkbox') e.checked = ${JSON.stringify(value)}; else e.value = ${JSON.stringify(value)}; e.dispatchEvent(new Event(${JSON.stringify(event)}, {bubbles: true})); return true; })()`);
-  const click = selector => cdp.evaluate(`document.querySelector(${JSON.stringify(selector)}).click() || true`);
-  const status = () => q('#ch-status', 'el.textContent');
+  const q = (selector, read = el => el) => cdp.callFunction(`function (selector) { return (${read})(document.querySelector(selector)); }`, selector);
+  const set = (selector, value, event = 'change') => cdp.callFunction(function (selector, value, event) { const e = document.querySelector(selector); if (e.type === 'checkbox') e.checked = value; else e.value = value; e.dispatchEvent(new Event(event, {bubbles: true})); return true; }, selector, value, event);
+  const click = selector => cdp.callFunction(function (selector) { return document.querySelector(selector).click() || true; }, selector);
+  const status = () => q('#ch-status', el => el.textContent);
   const settled = async (pattern, label) => {
-    await until(async () => pattern.test(await status()) || await q('#ch-status', "el.classList.contains('error')"), label);
+    await until(async () => pattern.test(await status()) || await q('#ch-status', el => el.classList.contains('error')), label);
     return status();
   };
   const setFile = async (name, text) => {
@@ -74,14 +81,14 @@ try {
   await set('#ch-points', '11', 'input');
   await click('#ch-line-run');
   assert.match(await settled(/Line calculated/, 'line'), /Line calculated at 11 frequencies/);
-  assert.match(await q('#ch-summary', 'el.textContent'), /^4 ports: near:positive, near:negative, far:positive, far:negative\. Reference 50, 50, 50, 50 Ω/);
+  assert.match(await q('#ch-summary', el => el.textContent), /^4 ports: near:positive, near:negative, far:positive, far:negative\. Reference 50, 50, 50, 50 Ω/);
   assert.equal(await cdp.evaluate(`document.querySelectorAll('#ch-rlgc-rows tr').length`), 11);
   assert.ok(await cdp.evaluate(`document.querySelectorAll('#ch-mag polyline').length >= 1 && document.querySelectorAll('#ch-phase polyline').length >= 1`));
-  assert.equal(await q('#ch-mode option[value=mixed]', 'el.disabled'), false, 'default near/far order gives mixed-mode');
+  assert.equal(await q('#ch-mode option[value=mixed]', el => el.disabled), false, 'default near/far order gives mixed-mode');
 
   // 2. Mixed-mode and crosstalk views.
   await set('#ch-mode', 'mixed');
-  assert.ok((await q('#ch-entries', 'el.textContent')).includes('S(d_far, d_near)'));
+  assert.ok((await q('#ch-entries', el => el.textContent)).includes('S(d_far, d_near)'));
   await set('#ch-mode', 'crosstalk');
   assert.deepEqual(await cdp.evaluate(`[...document.querySelectorAll('#ch-mag .plot-legend')].map(t => t.textContent)`),
     ['NEXT S(near:negative, near:positive)', 'FEXT S(far:negative, near:positive)']);
@@ -93,17 +100,17 @@ try {
     const before = Number(await cdp.evaluate(`document.querySelector('#ch-status').closest('[data-view-updates]')?.dataset.viewUpdates ?? 0`));
     await set(selector, value);
     await until(async () => Number(await cdp.evaluate(`document.querySelector('#ch-status').closest('[data-view-updates]')?.dataset.viewUpdates ?? 0`)) > before, label, 60000);
-    return q('#ch-status', 'el.textContent');
+    return q('#ch-status', el => el.textContent);
   };
   assert.match(await viewUpdate('#ch-map0', 'near:negative', 'map change'), /Showing single-ended S only\.$/);
   assert.match(await viewUpdate('#ch-map1', 'near:positive', 'map change 2'), /^View updated\.$/);
-  assert.match(await q('#ch-mag .plot-legend', 'el.textContent'), /^NEXT S\(near:positive, near:negative\)/);
+  assert.match(await q('#ch-mag .plot-legend', el => el.textContent), /^NEXT S\(near:positive, near:negative\)/);
 
   // 4. Reference change on request, then .s4p export.
   await set('#ch-mode', 'single');
   await set('#ch-renorm-value', '45', 'input');
   assert.match(await viewUpdate('#ch-renorm', true, 'renormalized'), /^View updated\.$/);
-  assert.match(await q('#ch-summary', 'el.textContent'), /Reference 45, 45, 45, 45 Ω \(changed to 45 Ω on request\)/);
+  assert.match(await q('#ch-summary', el => el.textContent), /Reference 45, 45, 45, 45 Ω \(changed to 45 Ω on request\)/);
   await click('#ch-export');
   await until(() => cdp.evaluate('window.downloads.length === 1'), 'export', 10000);
   const at45 = await lastDownload();
@@ -118,7 +125,7 @@ try {
   await set('#ch-names', 'near:p, near:n, far:p, far:n', 'input');
   await setFile('thru.s4p', at50.text);
   assert.match(await settled(/Opened thru\.s4p/, 'touchstone'), /4 ports, 11 frequencies/);
-  assert.match(await q('#ch-summary', 'el.textContent'), /^4 ports: near:p, near:n, far:p, far:n\./);
+  assert.match(await q('#ch-summary', el => el.textContent), /^4 ports: near:p, near:n, far:p, far:n\./);
 
   // 6. Cascade: line then the Touchstone thru, with the suggested far → near pairs.
   await cdp.evaluate(`document.querySelector('#ch-list input').click() || true`);
@@ -128,7 +135,7 @@ try {
   assert.equal(await cdp.evaluate(`document.querySelectorAll('#ch-cascade-list .ch-pairs select').length`), 4, 'two suggested pairs');
   await click('#ch-cascade-run');
   assert.match(await settled(/Cascade calculated/, 'cascade'), /Cascade calculated: 4 ports/);
-  assert.match(await q('#ch-summary', 'el.textContent'), /^4 ports: near:positive, near:negative, far:p, far:n\./);
+  assert.match(await q('#ch-summary', el => el.textContent), /^4 ports: near:positive, near:negative, far:p, far:n\./);
 
   // 7. Joined ports with different references are refused by the engine.
   await set('#ch-names', 'near:p, near:n, far:p, far:n', 'input');
@@ -138,7 +145,7 @@ try {
   await cdp.evaluate(`document.querySelector('#ch-list input').click() || true`); await click('#ch-add');
   await cdp.evaluate(`[...document.querySelectorAll('#ch-list label')].find(l => l.textContent.includes('thru45')).querySelector('input').click() || true`); await click('#ch-add');
   await click('#ch-cascade-run');
-  await until(() => q('#ch-status', "el.classList.contains('error')"), 'reference refusal');
+  await until(() => q('#ch-status', el => el.classList.contains('error')), 'reference refusal');
   assert.match(await status(), /reference/i);
 
   // 8. A file without an .sNp name is refused before the engine.

@@ -32,7 +32,14 @@ async function connect(url) {
     else if (data.method === 'Network.requestWillBeSent' && /^https?:/.test(data.params.request.url) && !data.params.request.url.startsWith('http://127.0.0.1:')) remote.push(data.params.request.url);
   });
   const call = (method, params = {}) => new Promise((resolve, reject) => { const n = ++id; pending.set(n, {resolve, reject}); ws.send(JSON.stringify({id: n, method, params})); });
-  return {call, dialogs, async evaluate(expression) {
+  return {call, dialogs, async callFunction(declaration, ...args) {
+    // Fixed function source; values travel as CDP call arguments and never become code.
+    const global = await call('Runtime.evaluate', {expression: 'globalThis'});
+    const r = await call('Runtime.callFunctionOn', {functionDeclaration: String(declaration), objectId: global.result.objectId,
+      arguments: args.map(value => ({value})), awaitPromise: true, returnByValue: true});
+    if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
+    return r.result.value;
+  }, async evaluate(expression) {
     const r = await call('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true});
     if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
     return r.result.value;
@@ -53,15 +60,15 @@ try {
   let loads = 0;
   const open = async () => {
     await cdp.call('Page.navigate', {url: origin + 'sipi.html?load=' + (++loads)});
-    await until(() => cdp.evaluate(`location.search === '?load=${loads}' && document.getElementById('project-bar')?.hidden === false`), 'workspace ready');
+    await until(() => cdp.callFunction(function (loads) { return location.search === '?load=' + loads && document.getElementById('project-bar')?.hidden === false; }, loads), 'workspace ready');
     await cdp.evaluate(`(() => { window.downloads = []; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.downloads.push({name: this.download, href: this.href}); else click.call(this); }; return true; })()`);
   };
-  const value = id => cdp.evaluate(`document.getElementById(${JSON.stringify(id)}).value`);
+  const value = id => cdp.callFunction(function (id) { return document.getElementById(id).value; }, id);
   const note = () => cdp.evaluate(`document.getElementById('storage-note').textContent`);
   const designs = () => cdp.evaluate(`[...document.getElementById('design-select').options].map(o => o.textContent)`);
-  const type = (id, text, event = 'input') => cdp.evaluate(`(() => { const e = document.getElementById(${JSON.stringify(id)}); e.value = ${JSON.stringify(text)}; e.dispatchEvent(new Event(${JSON.stringify(event)}, {bubbles: true})); return true; })()`);
-  const choose = id => cdp.evaluate(`(() => { const s = document.getElementById('design-select'); s.value = [...s.options].find(o => o.textContent === ${JSON.stringify(id)}).value; s.dispatchEvent(new Event('change')); return true; })()`);
-  const click = id => cdp.evaluate(`document.getElementById(${JSON.stringify(id)}).click()`);
+  const type = (id, text, event = 'input') => cdp.callFunction(function (id, text, event) { const e = document.getElementById(id); e.value = text; e.dispatchEvent(new Event(event, {bubbles: true})); return true; }, id, text, event);
+  const choose = id => cdp.callFunction(function (label) { const s = document.getElementById('design-select'); s.value = [...s.options].find(o => o.textContent === label).value; s.dispatchEvent(new Event('change')); return true; }, id);
+  const click = id => cdp.callFunction(function (id) { return document.getElementById(id).click(); }, id);
   const setFile = async (name, text) => {
     const path = join(files, name); await writeFile(path, text);
     const {root} = await cdp.call('DOM.getDocument', {depth: 0});
@@ -121,8 +128,8 @@ try {
   // 5. A version-1 design file is added and saved again as version 1.
   // The engine writes a genuine version-1 file (a relabelled version-2 file would not load).
   const base = JSON.parse(project.designs[0].source_text);
-  const v1 = await cdp.evaluate(`(async () => { const {BrowserTransport} = await import('./browser-transport.js'); const t = new BrowserTransport();
-    try { return (await t.run({action: 'template-document', template: ${JSON.stringify(base.template)}, parameters: ${JSON.stringify({...base.parameters, width: 0.35e-3})}})).document_text; } finally { await t.close(); } })()`);
+  const v1 = await cdp.callFunction(async function (template, parameters) { const {BrowserTransport} = await import('./browser-transport.js'); const t = new BrowserTransport();
+    try { return (await t.run({action: 'template-document', template, parameters})).document_text; } finally { await t.close(); } }, base.template, {...base.parameters, width: 0.35e-3});
   assert.equal(JSON.parse(v1).schema, 'sipi.template-section/1');
   await setFile('legacy.json', v1);
   await until(async () => (await designs()).includes('legacy'), 'version-1 design added');
