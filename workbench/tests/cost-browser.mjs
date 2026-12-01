@@ -95,7 +95,7 @@ try {
   assert.ok(during.some(t => /· expected about [\d.]+ s, up to [\d.]+ s$/.test(t)), during.join(' | '));
 
   // 3. The catalog search misses its refined check: the summary keeps the engine message.
-  //    A search has fifteen minutes and its row's upper time (476 s) stays below, so the
+  //    A search has fifteen minutes and its row's upper time (290 s) stays below, so the
   //    status line has no limit note while it runs.
   await set('#cat-target', '100'); await set('#cat-lower', '0.1'); await set('#cat-upper', '0.6'); await set('#cat-tolerance', '0.01');
   await cdp.evaluate('window.statusLog.length = 0');

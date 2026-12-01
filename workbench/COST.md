@@ -30,8 +30,9 @@ search, a parameter study or a yield run (live or saved), and after five minutes
 in the browser and in the desktop application alike (user decision, 2026-12-01; searches
 had five minutes before). When the upper browser time of a row reaches the limit of its
 request, the status line adds `· may reach the fifteen-minute limit` (or `five-minute`) and
-the hand-off line adds `It may reach the fifteen-minute limit.`; in the table that is five
-search rows and one lossy-line row. A width search of `coupled_coated_unbacked_coplanar`
+the hand-off line adds `It may reach the fifteen-minute limit.`; in the table that is one
+lossy-line row (no search row since the search rows were measured again with the web
+defaults: the largest upper time is 653 s). A width search of `coupled_coated_unbacked_coplanar`
 without an explicit mesh, which can run twice (see [below](#width-search-defaults)), also
 adds `(the search runs again if its first try stops at the mesh point limit)`, whatever
 its upper time.
@@ -123,7 +124,8 @@ earlier 0.1 Ω) and 38 are within 0.25 Ω (half of 0.5 Ω). The five above 0.25 
 `coupled_unbacked_coplanar`, 0.251–0.391 Ω) can still miss at 0.5 Ω; the advice line
 then states the tolerance their shift needs. In the full searches of the
 [web cost table](../docs/packages/sipi/web_cost.md), run with the earlier search rule, 25
-of the 26 searches that missed their refined check at 0.1 Ω succeeded at 0.5 Ω. The
+of the 26 searches that missed their refined check at 0.1 Ω succeeded at 0.5 Ω; measured
+again with the web defaults, 70 of the 71 offered searches complete. The
 shift grows toward narrow traces: at
 0.1 mm it is 0.035–0.734 Ω and 21 of 43 are within 0.25 Ω; at 0.6 mm 40 of 41 are.
 
@@ -159,8 +161,9 @@ evaluations (search 100.069 Ω, refined 100.123 Ω, 143 s); with the earlier def
 same request missed its refined check by 0.023 Ω.
 
 The cost table's search row for `coupled_coated_unbacked_coplanar` is heavy and was
-measured with the earlier rule (it ended in an error); the expected time shown covers
-one search, not a retry. On the real engine a retried search takes the failed first
+measured with the web defaults: it completed without a retry in 155 s native (281 s
+expected in the browser, up to 653 s); the expected time shown covers one search, not a
+retry. On the real engine a retried search takes the failed first
 attempt plus the second (100 Ω: 156 s, 101 Ω: 296 s), and searches that pass on the earlier
 mesh take 245–273 s (130–157 Ω); see [CATALOG_TOOLS.md](CATALOG_TOOLS.md#the-fallback-on-the-real-engine).
 In the browser (the page's Worker in headless Chromium on Linux, engine pin openphysics
@@ -171,11 +174,12 @@ browser's processes held to half a core (a CPU quota, about 2.2 times slower; Ch
 CPU throttling does not reach the Worker) the 101 and 140 Ω searches stopped at that limit
 and the 100 Ω search finished in 294 s on one of two runs; with the limit raised in a test
 copy they finished in 279, 595 and 576 s with the same results, which is why searches now
-have fifteen minutes. About five times slower, a search can still reach it. Not measured: full width searches of the
-other templates with the new defaults (the
-shift figures above are single solves at three widths), other searches in the browser, and
-the validated catalog templates of [CATALOG_TOOLS.md](CATALOG_TOOLS.md) under the new
-rule.
+have fifteen minutes. About five times slower, a search can still reach it. The full width searches of all 71
+offered templates (the form templates and the validated catalog templates of
+[CATALOG_TOOLS.md](CATALOG_TOOLS.md)) were measured natively with the new defaults for the
+[web cost table](../docs/packages/sipi/web_cost.md): 70 complete in 9.5–155 s;
+`coupled_layered_conformal_coated_unbacked_coplanar` misses its refined check. Not
+measured: other searches in the browser, and searches at other targets or starting values.
 
 ## Wide lines
 

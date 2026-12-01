@@ -39,7 +39,7 @@ test('table rows are read by (template, operation)', () => {
   assert.equal(e.source, 'table');
   assert.equal(e.estimated, false);
   assert.equal(e.seconds, row.seconds);
-  assert.equal(estimate({template: 'asymmetric_coupled_coated_grounded_coplanar', operation: 'search'}).failed, true, 'a row measured with an error');
+  assert.equal(estimate({template: 'coupled_layered_conformal_coated_unbacked_coplanar', operation: 'search'}).failed, true, 'a row measured with an error');
 });
 
 test('the mesh-point model: browser = 1.81 x native, heap = 145 MiB + per-point slope', () => {
@@ -224,22 +224,23 @@ test('the time limit: fifteen minutes for searches, studies and yield, live or s
 
 test('the limit note: upper time at the request limit, or a search that may run twice', async () => {
   const {RETRY_NOTE, nearLimit, limitNote, handoffLimitNote} = await import('../ui/cost.js');
-  // The retry template's search (measured 477 s, up to 1109 s) gets both notes; with an
-  // explicit request mesh the adapter never retries, so only the time note remains.
+  // The retry template's search (measured 281 s, up to 653 s) gets the note because it may
+  // retry; with an explicit request mesh the adapter never retries, and 653 s is below the
+  // fifteen-minute limit, so no note remains.
   const retry = requestEstimate({action: 'design', template: 'coupled_coated_unbacked_coplanar'});
   assert.equal(retry.retry, true); assert.equal(retry.limit_seconds, 900);
   assert.equal(limitNote(retry), ' · may reach the fifteen-minute limit' + RETRY_NOTE);
   assert.equal(handoffLimitNote(retry), ` It may reach the fifteen-minute limit${RETRY_NOTE}.`);
   const explicit = requestEstimate({action: 'design', template: 'coupled_coated_unbacked_coplanar', mesh: {edge_size: 5e-7}});
   assert.equal(explicit.retry, undefined);
-  assert.equal(limitNote(explicit), ' · may reach the fifteen-minute limit');
+  assert.equal(limitNote(explicit), '');
   assert.equal(requestEstimate({action: 'analyze', template: 'coupled_coated_unbacked_coplanar'}).retry, undefined);
   // Other rows: the note follows the upper browser time against the request's limit.
   const fast = requestEstimate({action: 'analyze', template: 'microstrip'});
   assert.equal(fast.limit_seconds, 300);
   assert.equal(nearLimit(fast), false); assert.equal(limitNote(fast), ''); assert.equal(handoffLimitNote(fast), '');
-  assert.equal(limitNote(requestEstimate({action: 'design', template: 'coupled_microstrip'})), '');   // up to 476 s of 900
-  assert.equal(limitNote(requestEstimate({action: 'design', template: 'grounded_coplanar'})), ' · may reach the fifteen-minute limit');   // up to 920 s
+  assert.equal(limitNote(requestEstimate({action: 'design', template: 'coupled_microstrip'})), '');   // up to 290 s of 900
+  assert.equal(limitNote(requestEstimate({action: 'design', template: 'grounded_coplanar'})), '');   // up to 260 s of 900
   const lossy = requestEstimate({action: 'saved-analyze', text: '{}', _cost: {template: 'coupled_layered_conformal_coated_grounded_coplanar', operation: 'lossy'}});
   assert.equal(lossy.limit_seconds, 300);
   assert.equal(limitNote(lossy), ' · may reach the five-minute limit');   // up to 338 s of 300
