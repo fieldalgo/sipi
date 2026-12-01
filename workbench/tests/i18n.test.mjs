@@ -160,3 +160,9 @@ test('every interface message of the module scripts has an entry', async () => {
   }
   assert.deepEqual(missing, []);
 });
+
+test('the engine loading stages of the status line read in Korean', () => {
+  assert.equal(translate('Loading the calculation engine: verifying files 1.0 / 30.5 MB… 3 s'), '계산 엔진을 불러오는 중: 파일을 확인하는 중 1.0 / 30.5 MB… 3초');
+  for (const stage of ['reading the asset list', 'verifying files', 'starting Python', 'loading numerical packages', 'loading the SIPI engine', 'starting'])
+    assert.ok(!translate(`Loading the calculation engine: ${stage}… 4 s`).includes(stage), stage);
+});

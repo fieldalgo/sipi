@@ -49,6 +49,9 @@ export const STRINGS = [
   ['Ready.', '준비됨.'],
   ['Calculating…', '계산 중…'],
   ['Calculation cancelled.', '계산을 취소했습니다.'],
+  // Engine loading stages of the status line (shell.js STAGES).
+  ['reading the asset list', '자산 목록을 읽는 중'], ['verifying files', '파일을 확인하는 중'], ['starting Python', 'Python을 시작하는 중'],
+  ['loading numerical packages', '수치 패키지를 불러오는 중'], ['loading the SIPI engine', 'SIPI 엔진을 불러오는 중'], ['starting', '시작하는 중'],
   ['Engine: loads with the first calculation', '엔진: 첫 계산 때 불러옵니다'],
   ['Engine: on this computer', '엔진: 이 컴퓨터'],
   ['Engine commit', '엔진 커밋'],
