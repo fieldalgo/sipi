@@ -1058,6 +1058,13 @@ Saved analysis로 안내합니다. 실패 표본은 실패행으로 남기고 �
 `SIPI_PYTHON`은 검증한 Python, native 실행의 `SIPI_CONSOLE`은 해당 설치본의
 `sipi` 명령으로 지정합니다.
 
+native 모드(`WEB_ROOT` 없음)에서는 두 값 모두 빌드한 SIPI 휠을 설치한 환경의 것이어야
+합니다. 일부 드라이버는 `SIPI_PYTHON -m sipi gui`로, 일부는 `SIPI_CONSOLE gui`로 호스트를
+시작하는데, `gui` 명령은 빌드한 휠 안에서만 화면 파일을 찾습니다. 소스 체크아웃이나
+편집 가능 설치에서는 `sipi: UI assets are unavailable`을 출력하고, 드라이버는 서버를
+기다리다 시간 초과로 실패합니다. 작업 트리의 오래된 빌드 정보가 버전을 바꾸지 않도록
+체크아웃을 깨끗하게 내보낸 뒤 휠을 빌드합니다.
+
 ## 구리 아래 두 기판층을 둔 표면선로
 
 **Two-layer surface line**과 **Two-layer surface pair**에서 두 기판층의 높이,

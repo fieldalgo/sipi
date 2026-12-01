@@ -1220,6 +1220,14 @@ serialized for the engine's strict geometry comparison. Run
 Set `SIPI_PYTHON` to the qualified interpreter and `SIPI_CONSOLE` to its installed
 `sipi` command for native execution.
 
+Native mode (no `WEB_ROOT`) needs both from an environment with a built SIPI wheel
+installed: several drivers start the host with `SIPI_PYTHON -m sipi gui` and others
+with `SIPI_CONSOLE gui`, and the `gui` command finds its interface files only in a
+built wheel. With a source checkout or an editable install it prints
+`sipi: UI assets are unavailable` and the driver times out waiting for the server.
+Build the wheel from a clean export of the checkout, so stale build metadata in the
+working tree cannot change its version.
+
 ## Two substrate layers below surface copper
 
 **Two-layer surface line** and **Two-layer surface pair** retain separate lower
