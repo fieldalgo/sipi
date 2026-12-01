@@ -36,6 +36,30 @@ without an explicit mesh, which can run twice (see [below](#width-search-default
 adds `(the search runs again if its first try stops at the mesh point limit)`, whatever
 its upper time.
 
+## In the desktop application
+
+The desktop application calculates natively on your computer, not in Pyodide, so its status
+line shows `· expected on this computer about X s` instead of the browser time. X is the
+measured native time: the table's browser estimate / 1.81 (the median Pyodide ratio), which
+is the one-core native time of the measurement up to rounding (for an edited mesh, the
+mesh-point model's native time; the lossy-line frequency scaling is kept). No upper value is
+shown: the table's upper value is the largest Pyodide ratio (4.21), which says nothing about
+a native run, and the measurement has no repeat runs and no other computers from which a
+native upper value could be derived. The measurement ran on one core of an Intel Xeon at
+2.10 GHz with one BLAS thread; the desktop application does not pin its threads, and a
+slower computer or other running work takes longer.
+
+The limit note compares that time with the request's limit (`· may reach the
+fifteen-minute limit` or `five-minute`, and the retry note of the search that can run twice,
+as in the browser). With the current table no measured row reaches its limit natively (the
+slowest: a lossy line of `coupled_layered_conformal_coated_grounded_coplanar` about 80 s of
+five minutes, the `asymmetric_coupled_coated_unbacked_coplanar` search about 364 s of
+fifteen), so on the desktop the note appears for the search of
+`coupled_coated_unbacked_coplanar` (retry note, about 264 s expected) and for estimates from
+an edited mesh. For that search the real-engine runs [below](#width-search-defaults) took
+245–273 s without a retry and up to 296 s with one. The hand-off for a computer is a browser
+feature and keeps the browser time.
+
 ## Estimates
 
 A table row is used as measured when the template's starting mesh is unchanged. Two cases
@@ -206,8 +230,10 @@ not blocked by the app; the engine's own message is shown.
   browser check `node workbench/tests/cost-browser.mjs STAGED_DIR` (guided and catalog
   search advice in English and Korean, the expected time while calculating, a heavy
   catalog template saved for a computer on a 390 px phone, no limit note while a search
-  well under fifteen minutes runs, and the fifteen-minute note on the hand-off of the
-  search that can run twice). `tests/test_cost_table.py` keeps the browser and desktop
+  well under fifteen minutes runs, the fifteen-minute note in the status line while the
+  search that can run twice runs, in English and Korean, after which the search is stopped
+  by leaving the page, and the fifteen-minute note on the hand-off of that search). The
+  desktop estimate is checked by `tests/cost.test.mjs` for both runtimes. `tests/test_cost_table.py` keeps the browser and desktop
   limits equal and `tests/test_desktop.py` checks that a desktop job stops at its own limit. The advice is checked
   against the sentence derived in the test from the search history the page lists
   (same reply), so the check holds on the real engine and on the test harness alike;

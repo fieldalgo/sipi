@@ -71,13 +71,31 @@ function requestRow(input) {
   if (input.action === 'design' && input.template) return estimate({template: input.template, operation: 'search', mesh: input.mesh});
   return null;
 }
+// The estimate for the computer running the desktop application, which calculates natively:
+// the measured native one-core time, i.e. the browser estimate / the median Pyodide ratio
+// (1.81). The table's upper value is the largest Pyodide ratio (4.21), which does not apply
+// natively, and the measurement has no repeat runs or other computers to bound a native
+// upper value, so none is given (upper: null). Tier, retry and the request's limit are kept.
+export function computerEstimate(e) {
+  return e ? {...e, seconds: e.seconds / COST_TABLE.ratio.median, upper: null, computer: true} : null;
+}
 // The limit note of an estimate: the upper browser time reaches the request's time limit
 // (fifteen minutes for searches and studies, five otherwise), or the search may run twice.
 // Composed into the status line and the hand-off sentence.
 export const RETRY_NOTE = ' (the search runs again if its first try stops at the mesh point limit)';
 const MINUTES = {300: 'five', 900: 'fifteen'};
 const limitOf = e => e.limit_seconds ?? LIMIT_SECONDS;
-export const nearLimit = e => Boolean(e) && (e.upper >= limitOf(e) || e.retry === true);
+// The browser estimate is compared by its upper value; an estimate for this computer has no
+// upper value and is compared by its expected time.
+export const nearLimit = e => Boolean(e) && ((e.upper ?? e.seconds) >= limitOf(e) || e.retry === true);
 export const limitNote = e => nearLimit(e) ? ` · may reach the ${MINUTES[limitOf(e)]}-minute limit${e.retry ? RETRY_NOTE : ''}` : '';
 export const handoffLimitNote = e => nearLimit(e) ? ` It may reach the ${MINUTES[limitOf(e)]}-minute limit${e.retry ? RETRY_NOTE : ''}.` : '';
 export const formatSeconds = s => s < 10 ? s.toFixed(1) : String(Math.round(s));
+// The status-line suffix of the running calculation: the browser time with its upper value,
+// or in the desktop application the native time for this computer (computerEstimate), then
+// the limit note.
+export function expectation(e) {
+  if (!e) return '';
+  const range = e.computer ? `expected on this computer about ${formatSeconds(e.seconds)} s` : `expected about ${formatSeconds(e.seconds)} s, up to ${formatSeconds(e.upper)} s`;
+  return ` · ${range}${e.estimated ? ' (estimate from the mesh size)' : ''}${limitNote(e)}`;
+}

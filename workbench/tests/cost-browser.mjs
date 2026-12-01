@@ -2,7 +2,9 @@
 //   node workbench/tests/cost-browser.mjs STAGED_DIR
 // Covers: the expected browser time shown while calculating; a heavy catalog template on
 // a phone saved for a computer with its expected time; the refined-check advice under a
-// failed width search in the guided form and the catalog, in English and Korean; 390 px.
+// failed width search in the guided form and the catalog, in English and Korean; the
+// fifteen-minute limit note in the status line while a search runs (English and Korean, then
+// stopped); 390 px.
 import {spawn, spawnSync} from 'node:child_process';
 import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -120,7 +122,29 @@ try {
   await cdp.evaluate(`document.getElementById('lang-toggle').click()`); await pause(300);
   await idle();
 
-  // 5. A phone at 390 px: a heavy catalog template is saved for a computer, with its
+  // 5. The limit note while a calculation runs, in English and Korean: the catalog search of the
+  //    template that may search twice (no explicit mesh) shows the fifteen-minute note and the
+  //    retry note whatever its row's times, so the check does not depend on the search rows
+  //    being re-measured. The search is then stopped by leaving the page (the shell closes
+  //    its session on pagehide, which ends the Worker), so the check stays short.
+  await set('#cat-template', 'coupled_coated_unbacked_coplanar', 'change');
+  await until(() => q('#cat-search-run', el => !el.disabled), 'retry template ready');
+  await cdp.evaluate('window.statusLog.length = 0');
+  await click('#cat-search-run');
+  const runningNote = /^Calculating… \d+ s · expected about \d+ s, up to \d+ s · may reach the fifteen-minute limit \(the search runs again if its first try stops at the mesh point limit\)$/;
+  const runningEn = await until(async () => (await cdp.evaluate('window.statusLog')).find(t => runningNote.test(t)), 'limit note while searching', 120000);
+  assert.equal(await cdp.evaluate(`document.body.dataset.phase`), 'calculating', 'the search is running');
+  await cdp.evaluate(`document.getElementById('lang-toggle').click()`);
+  const runningKoNote = /^계산 중… \d+초 · 예상 약 \d+초, 최대 \d+초 · 15분 한도에 닿을 수 있음\(첫 찾기가 메시 점 한도에서 멈추면 한 번 더 찾음\)$/;
+  // The status line re-renders every second; the Korean text must hold on a later tick too.
+  const runningKo = await until(async () => { const t = await q('#job-status', el => el.textContent); return runningKoNote.test(t) && t; }, 'Korean limit note while searching', 30000);
+  await pause(1500);
+  assert.match(await q('#job-status', el => el.textContent), runningKoNote);
+  assert.equal(await cdp.evaluate(`document.body.dataset.phase`), 'calculating', 'the search is still running');
+  await cdp.evaluate(`document.getElementById('lang-toggle').click()`); await pause(300);
+  assert.equal(await cdp.evaluate('document.documentElement.lang'), 'en');
+
+  // 6. A phone at 390 px: a heavy catalog template is saved for a computer, with its
   //    expected browser time; nothing is calculated.
   await cdp.call('Emulation.setDeviceMetricsOverride', {width: 390, height: 844, deviceScaleFactor: 1, mobile: true});
   await cdp.call('Emulation.setTouchEmulationEnabled', {enabled: true, maxTouchPoints: 5});
@@ -146,7 +170,7 @@ try {
   assert.match(expectedKo, /^이 브라우저에서 예상: 약 \d+초, 최대 \d+초\.$/, expectedKo);
   assert.equal(await cdp.evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'no horizontal scroll at 390 px in Korean');
 
-  // 6. The search of the template that may search twice is saved for a computer with the
+  // 7. The search of the template that may search twice is saved for a computer with the
   //    fifteen-minute limit note and the retry note, in both languages.
   await cdp.evaluate(`document.getElementById('lang-toggle').click()`); await pause(300);
   await set('#cat-template', 'coupled_coated_unbacked_coplanar', 'change');
@@ -166,7 +190,7 @@ try {
 
   assert.deepEqual(remote, [], 'no requests leave the local origin');
   assert.deepEqual(errors, [], 'no uncaught exceptions');
-  console.log(JSON.stringify({staged, guided_advice: guided, handoff_expected: expected, retry_handoff: retryKo, handoff: doc.schema, checks: 6}));
+  console.log(JSON.stringify({staged, guided_advice: guided, running_note: runningEn, running_note_ko: runningKo, handoff_expected: expected, retry_handoff: retryKo, handoff: doc.schema, checks: 7}));
 } finally {
   for (const child of owned.reverse()) child.kill('SIGTERM');
   await pause(300); await rm(profile, {recursive: true, force: true}); await rm(files, {recursive: true, force: true});
