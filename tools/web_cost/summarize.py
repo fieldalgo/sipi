@@ -3,7 +3,8 @@
 """Build the web cost table from native and Pyodide measurements.
 
     python tools/web_cost/summarize.py --native native-main.json native-batch.json \
-        --pyodide pyodide.json --out tools/web_cost/results/cost-table.json
+        --pyodide pyodide.json --out tools/web_cost/results/cost-table.json \
+        [--replace-search native-search.json]
 
 The browser time of every case is estimated as the native single-core time times
 the Pyodide/native ratio measured on the representative cases (median and the
@@ -76,6 +77,9 @@ def main(argv=None):
     parser.add_argument('--markdown', help='also write the per-template table as Markdown')
     parser.add_argument('--search', nargs='*', default=(),
                         help='extra search measurements (e.g. a looser tolerance), kept per template')
+    parser.add_argument('--replace-search', nargs='*', default=(),
+                        help='newer native search measurements that replace the search rows of --native '
+                             '(the Pyodide ratio keeps the --native records it was measured against)')
     args = parser.parse_args(argv)
     native, environments = load(args.native)
     with open(args.pyodide, encoding='utf-8') as handle:
@@ -92,6 +96,15 @@ def main(argv=None):
                                wasm_heap_mib=record['wasm_heap_mib']))
     factor = statistics.median(r['ratio'] for r in ratios)
     worst = max(r['ratio'] for r in ratios)
+    if args.replace_search:
+        newer, more = load(args.replace_search)
+        offset = len(environments)
+        environments += more
+        replaced = {r['template'] for r in newer}
+        if len(replaced) != len(newer) or {r['operation'] for r in newer} != {'search'}:
+            raise SystemExit('--replace-search takes search records, one per template')
+        native = [r for r in native if not (r['operation'] == 'search' and r['template'] in replaced)]
+        native += [dict(r, source=r['source'] + offset) for r in newer]
     rows = []
     for record in native:
         row = {k: record.get(k) for k in ('template', 'operation', 'status', 'wall_s', 'cpu_s',
