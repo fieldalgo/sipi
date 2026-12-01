@@ -188,8 +188,9 @@ CHROME=<chrome 또는 chromium> node tools/web_cost/browser_search_timing.mjs .v
 수동 워크플로 **Browser search timing**(`.github/workflows/browser-search-timing.yml`)은 이 도구를
 `ubuntu-latest`, `macos-15`, `windows-latest` 러너의 Chrome에서 돌리고 `browser-search-timing-<OS>`
 아티팩트를 올립니다. 직접 실행할 때만 돌며(Actions → Browser search timing → Run workflow, 또는
-`gh workflow run browser-search-timing.yml --ref <branch>`), push나 풀 요청에는 돌지 않고 필수 검사도
-아닙니다. GitHub은 워크플로 파일이 기본 브랜치에 있어야 실행 단추를 보여 줍니다.
+`gh workflow run browser-search-timing.yml --ref main`), push나 풀 요청에는 돌지 않고 필수 검사도
+아닙니다. GitHub은 워크플로 파일이 기본 브랜치에 있어야 실행 단추를 보여 주며, 작업은 `main`에서 실행할
+때만 돌므로(다른 브랜치에서 실행하면 건너뜀) `main`의 코드를 잽니다.
 
 ## 넓은 선로
 

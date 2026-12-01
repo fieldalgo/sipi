@@ -18,6 +18,9 @@ concurrency:
 jobs:
   timing:
     name: ${{ matrix.os }}
+    # Only the default branch's own code runs here (CodeQL cache-poisoning finding on
+    # checking out and running code in a dispatched run; user decision, 2026-12-01).
+    if: github.ref == 'refs/heads/main'
     # Engine loads plus three searches of up to fifteen minutes each, and staging.
     timeout-minutes: 90
     strategy:

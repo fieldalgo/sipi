@@ -227,9 +227,10 @@ CHROME=<chrome or chromium> node tools/web_cost/browser_search_timing.mjs .valid
 The manual workflow **Browser search timing** (`.github/workflows/browser-search-timing.yml`)
 runs it in the runner's Chrome on `ubuntu-latest`, `macos-15` and `windows-latest` and uploads
 `browser-search-timing-<OS>` artifacts. It runs only when dispatched (Actions → Browser search
-timing → Run workflow, or `gh workflow run browser-search-timing.yml --ref <branch>`), never
+timing → Run workflow, or `gh workflow run browser-search-timing.yml --ref main`), never
 on push or pull requests, and is not a required check. GitHub offers the dispatch only once
-the workflow file is on the default branch.
+the workflow file is on the default branch, and the job runs only when dispatched on `main`
+(a dispatch on another branch skips it), so it times the code on `main`.
 
 ## Wide lines
 
