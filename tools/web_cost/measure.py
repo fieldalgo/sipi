@@ -19,7 +19,9 @@ thread, through the workbench adapter the web app uses (``execute`` in
   values, so every search is bracketed and starts away from its answer.
 
 Each record keeps wall and CPU seconds, the largest mesh (points) and the number
-of meshes, peak resident memory and the resident memory after imports.
+of meshes, peak resident memory and the resident memory after imports; a search
+also keeps the adapter's search mesh and its point-limit retry (``mesh_retry``,
+null when the search ran once) where the adapter reports them.
 
     PYTHONPATH=src:<galerkin>/src:<meshine>/src python tools/web_cost/measure.py \
         --adapter workbench/desktop/engine.py --out cost.json --jobs 3
@@ -169,6 +171,12 @@ def run_case(adapter_path, template, operation, target, schema=None):
     if reply is not None and operation == 'search':
         record['evaluations'] = len(reply['design']['history'])
         record['target_ohm'] = target
+        # The mesh the adapter searched on, and its point-limit retry when it made one.
+        if 'search_mesh' in reply['design']:
+            record['search_mesh'] = reply['design']['search_mesh']
+        retry = reply['design'].get('mesh_retry')
+        record['mesh_retry'] = None if retry is None else {
+            k: retry.get(k) for k in ('first_stage', 'first_parameter', 'first_evaluations', 'first_error')}
     return record
 
 

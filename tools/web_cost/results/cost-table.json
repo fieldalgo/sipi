@@ -182,6 +182,64 @@
    "catalog_schema": "sipi.template-section/2",
    "search_tolerance_ohm": 0.1,
    "thick_conductors": false
+  },
+  {
+   "python": "3.13.18",
+   "machine": "x86_64",
+   "processor": "x86_64",
+   "system": "Linux",
+   "numpy": "2.5.3",
+   "scipy": "1.18.1",
+   "sipi": "0.1.0",
+   "sipi_commit": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "adapter": "workbench/desktop/engine.py",
+   "threads": 1,
+   "frequencies_hz": [
+    100000000.0,
+    158489319.2461111,
+    251188643.1509582,
+    398107170.5534969,
+    630957344.4801943,
+    1000000000.0,
+    1584893192.4611108,
+    2511886431.509582,
+    3981071705.5349693,
+    6309573444.801943,
+    10000000000.0
+   ],
+   "catalog_schema": "sipi.template-section/2",
+   "thick_conductors": false,
+   "search_tolerance_ohm": 0.5,
+   "engine": "openphysics 0514fce834e87db5a5b63162217f66e8e9061626 (galerkin, meshine src)",
+   "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz, one core per case (taskset), 4-core container, --jobs 3"
+  },
+  {
+   "python": "3.13.18",
+   "machine": "x86_64",
+   "processor": "x86_64",
+   "system": "Linux",
+   "numpy": "2.5.3",
+   "scipy": "1.18.1",
+   "sipi": "0.1.0",
+   "sipi_commit": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "adapter": "workbench/desktop/engine.py",
+   "threads": 1,
+   "frequencies_hz": [
+    100000000.0,
+    158489319.2461111,
+    251188643.1509582,
+    398107170.5534969,
+    630957344.4801943,
+    1000000000.0,
+    1584893192.4611108,
+    2511886431.509582,
+    3981071705.5349693,
+    6309573444.801943,
+    10000000000.0
+   ],
+   "catalog_schema": "sipi.template-section/2",
+   "thick_conductors": false,
+   "search_tolerance_ohm": 0.5
   }
  ],
  "rows": [
@@ -216,26 +274,17 @@
   {
    "template": "asymmetric_coupled_coated_grounded_coplanar",
    "operation": "search",
-   "status": "error",
-   "wall_s": 347.604,
-   "cpu_s": 344.644,
-   "mesh_points_max": 117072,
-   "meshes": 10,
-   "peak_rss_mib": 514.7,
-   "error": "GoalMeshSizeLimitError: mesh point limit during refinement: more than 300000 points; check sizes / min_angle. SIPI: far_size 8.333e-05 m is small for this 0.016 m x 0.00825 m box (the default rule would use max(width, height) / 24 = 0.0006667 m), so the far field takes most points. Template boxes ar",
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 629.2,
-   "browser_s_upper": 1463.4,
-   "tier": "heavy",
-   "retries": [
-    {
-     "tolerance_ohm": 0.5,
-     "status": "error",
-     "wall_s": 289.869,
-     "mesh_points_max": 117072,
-     "error": "GoalMeshSizeLimitError: mesh point limit during refinement: more than 300000 points; check sizes / min_angle. SIPI: far_size 8.333e-05 m is small for this 0.016 m x 0.00825 m box (the default rule would use max(width, height) / 24 = 0.0006667 m), so the far field takes most points. Template boxes ar"
-    }
-   ]
+   "status": "complete",
+   "wall_s": 126.521,
+   "cpu_s": 125.293,
+   "mesh_points_max": 213988,
+   "meshes": 8,
+   "peak_rss_mib": 539.4,
+   "evaluations": 8,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 229.0,
+   "browser_s_upper": 532.7,
+   "tier": "heavy"
   },
   {
    "template": "asymmetric_coupled_coated_microstrip",
@@ -269,15 +318,15 @@
    "template": "asymmetric_coupled_coated_microstrip",
    "operation": "search",
    "status": "complete",
-   "wall_s": 109.877,
-   "cpu_s": 108.918,
-   "mesh_points_max": 131059,
-   "meshes": 11,
-   "peak_rss_mib": 411.9,
-   "evaluations": 11,
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 198.9,
-   "browser_s_upper": 462.6,
+   "wall_s": 54.417,
+   "cpu_s": 54.083,
+   "mesh_points_max": 131377,
+   "meshes": 8,
+   "peak_rss_mib": 396.6,
+   "evaluations": 8,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "browser_s_estimate": 98.5,
+   "browser_s_upper": 229.1,
    "tier": "heavy"
   },
   {
@@ -311,26 +360,17 @@
   {
    "template": "asymmetric_coupled_coated_unbacked_coplanar",
    "operation": "search",
-   "status": "error",
-   "wall_s": 363.989,
-   "cpu_s": 361.276,
-   "mesh_points_max": 124006,
-   "meshes": 10,
-   "peak_rss_mib": 475.5,
-   "error": "GoalMeshSizeLimitError: mesh point limit during refinement: more than 300000 points; check sizes / min_angle. SIPI: far_size 4.297e-05 m is small for this 0.008 m x 0.00825 m box (the default rule would use max(width, height) / 24 = 0.0003438 m), so the far field takes most points. Template boxes ar",
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 658.8,
-   "browser_s_upper": 1532.4,
-   "tier": "heavy",
-   "retries": [
-    {
-     "tolerance_ohm": 0.5,
-     "status": "error",
-     "wall_s": 297.237,
-     "mesh_points_max": 124006,
-     "error": "GoalMeshSizeLimitError: mesh point limit during refinement: more than 300000 points; check sizes / min_angle. SIPI: far_size 4.297e-05 m is small for this 0.008 m x 0.00825 m box (the default rule would use max(width, height) / 24 = 0.0003438 m), so the far field takes most points. Template boxes ar"
-    }
-   ]
+   "status": "complete",
+   "wall_s": 118.881,
+   "cpu_s": 118.157,
+   "mesh_points_max": 223344,
+   "meshes": 8,
+   "peak_rss_mib": 567.4,
+   "evaluations": 8,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 215.2,
+   "browser_s_upper": 500.5,
+   "tier": "heavy"
   },
   {
    "template": "asymmetric_coupled_conformal_coated_grounded_coplanar",
@@ -363,26 +403,17 @@
   {
    "template": "asymmetric_coupled_conformal_coated_grounded_coplanar",
    "operation": "search",
-   "status": "error",
-   "wall_s": 109.48,
-   "cpu_s": 108.838,
-   "mesh_points_max": 154460,
-   "meshes": 12,
-   "peak_rss_mib": 447.8,
-   "error": "GoalSeekError: refined mesh misses target; tighten mesh settings and rerun",
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 198.2,
-   "browser_s_upper": 460.9,
-   "tier": "heavy",
-   "retries": [
-    {
-     "tolerance_ohm": 0.5,
-     "status": "complete",
-     "wall_s": 98.952,
-     "evaluations": 9,
-     "mesh_points_max": 154569
-    }
-   ]
+   "status": "complete",
+   "wall_s": 48.785,
+   "cpu_s": 48.455,
+   "mesh_points_max": 154569,
+   "meshes": 9,
+   "peak_rss_mib": 411.8,
+   "evaluations": 9,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "browser_s_estimate": 88.3,
+   "browser_s_upper": 205.4,
+   "tier": "heavy"
   },
   {
    "template": "asymmetric_coupled_conformal_coated_microstrip",
@@ -415,26 +446,17 @@
   {
    "template": "asymmetric_coupled_conformal_coated_microstrip",
    "operation": "search",
-   "status": "error",
-   "wall_s": 57.998,
-   "cpu_s": 57.62,
+   "status": "complete",
+   "wall_s": 40.975,
+   "cpu_s": 40.536,
    "mesh_points_max": 102245,
    "meshes": 10,
-   "peak_rss_mib": 365.6,
-   "error": "GoalSeekError: refined mesh misses target; tighten mesh settings and rerun",
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 105.0,
-   "browser_s_upper": 244.2,
-   "tier": "heavy",
-   "retries": [
-    {
-     "tolerance_ohm": 0.5,
-     "status": "complete",
-     "wall_s": 66.636,
-     "evaluations": 10,
-     "mesh_points_max": 102245
-    }
-   ]
+   "peak_rss_mib": 310.6,
+   "evaluations": 10,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 74.2,
+   "browser_s_upper": 172.5,
+   "tier": "heavy"
   },
   {
    "template": "asymmetric_coupled_conformal_coated_unbacked_coplanar",
@@ -467,26 +489,17 @@
   {
    "template": "asymmetric_coupled_conformal_coated_unbacked_coplanar",
    "operation": "search",
-   "status": "error",
-   "wall_s": 111.961,
-   "cpu_s": 111.157,
-   "mesh_points_max": 184265,
-   "meshes": 11,
-   "peak_rss_mib": 554.2,
-   "error": "GoalSeekError: refined mesh misses target; tighten mesh settings and rerun",
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 202.6,
-   "browser_s_upper": 471.4,
-   "tier": "heavy",
-   "retries": [
-    {
-     "tolerance_ohm": 0.5,
-     "status": "complete",
-     "wall_s": 99.019,
-     "evaluations": 9,
-     "mesh_points_max": 184080
-    }
-   ]
+   "status": "complete",
+   "wall_s": 52.882,
+   "cpu_s": 52.474,
+   "mesh_points_max": 184080,
+   "meshes": 9,
+   "peak_rss_mib": 501.4,
+   "evaluations": 9,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "browser_s_estimate": 95.7,
+   "browser_s_upper": 222.6,
+   "tier": "heavy"
   },
   {
    "template": "asymmetric_coupled_coplanar_stripline",
@@ -519,26 +532,17 @@
   {
    "template": "asymmetric_coupled_coplanar_stripline",
    "operation": "search",
-   "status": "error",
-   "wall_s": 58.112,
-   "cpu_s": 57.657,
+   "status": "complete",
+   "wall_s": 39.698,
+   "cpu_s": 39.295,
    "mesh_points_max": 114504,
    "meshes": 8,
-   "peak_rss_mib": 357.2,
-   "error": "GoalSeekError: refined mesh misses target; tighten mesh settings and rerun",
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 105.2,
-   "browser_s_upper": 244.7,
-   "tier": "heavy",
-   "retries": [
-    {
-     "tolerance_ohm": 0.5,
-     "status": "complete",
-     "wall_s": 63.495,
-     "evaluations": 8,
-     "mesh_points_max": 114504
-    }
-   ]
+   "peak_rss_mib": 320.0,
+   "evaluations": 8,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 71.9,
+   "browser_s_upper": 167.1,
+   "tier": "heavy"
   },
   {
    "template": "asymmetric_coupled_grounded_coplanar",
@@ -571,26 +575,17 @@
   {
    "template": "asymmetric_coupled_grounded_coplanar",
    "operation": "search",
-   "status": "error",
-   "wall_s": 97.052,
-   "cpu_s": 96.244,
-   "mesh_points_max": 145273,
-   "meshes": 12,
-   "peak_rss_mib": 424.6,
-   "error": "GoalSeekError: refined mesh misses target; tighten mesh settings and rerun",
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 175.7,
-   "browser_s_upper": 408.6,
-   "tier": "heavy",
-   "retries": [
-    {
-     "tolerance_ohm": 0.5,
-     "status": "complete",
-     "wall_s": 83.471,
-     "evaluations": 8,
-     "mesh_points_max": 145460
-    }
-   ]
+   "status": "complete",
+   "wall_s": 44.203,
+   "cpu_s": 43.924,
+   "mesh_points_max": 145460,
+   "meshes": 8,
+   "peak_rss_mib": 398.9,
+   "evaluations": 8,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "browser_s_estimate": 80.0,
+   "browser_s_upper": 186.1,
+   "tier": "heavy"
   },
   {
    "template": "asymmetric_coupled_layered_coated_grounded_coplanar",
@@ -623,8 +618,17 @@
   {
    "template": "asymmetric_coupled_layered_coated_grounded_coplanar",
    "operation": "search",
-   "status": "not offered",
-   "engine": "77ea601 (main; measured from d702e98, same src)"
+   "status": "complete",
+   "wall_s": 88.238,
+   "cpu_s": 87.618,
+   "mesh_points_max": 220731,
+   "meshes": 8,
+   "peak_rss_mib": 562.6,
+   "evaluations": 8,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 159.7,
+   "browser_s_upper": 371.5,
+   "tier": "heavy"
   },
   {
    "template": "asymmetric_coupled_layered_coated_microstrip",
@@ -657,8 +661,17 @@
   {
    "template": "asymmetric_coupled_layered_coated_microstrip",
    "operation": "search",
-   "status": "not offered",
-   "engine": "77ea601 (main; measured from d702e98, same src)"
+   "status": "complete",
+   "wall_s": 45.077,
+   "cpu_s": 44.761,
+   "mesh_points_max": 135879,
+   "meshes": 8,
+   "peak_rss_mib": 432.5,
+   "evaluations": 8,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "browser_s_estimate": 81.6,
+   "browser_s_upper": 189.8,
+   "tier": "heavy"
   },
   {
    "template": "asymmetric_coupled_layered_coated_unbacked_coplanar",
@@ -691,8 +704,17 @@
   {
    "template": "asymmetric_coupled_layered_coated_unbacked_coplanar",
    "operation": "search",
-   "status": "not offered",
-   "engine": "77ea601 (main; measured from d702e98, same src)"
+   "status": "complete",
+   "wall_s": 97.803,
+   "cpu_s": 96.756,
+   "mesh_points_max": 228397,
+   "meshes": 8,
+   "peak_rss_mib": 583.0,
+   "evaluations": 8,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 177.0,
+   "browser_s_upper": 411.8,
+   "tier": "heavy"
   },
   {
    "template": "asymmetric_coupled_layered_conformal_coated_grounded_coplanar",
@@ -725,8 +747,17 @@
   {
    "template": "asymmetric_coupled_layered_conformal_coated_grounded_coplanar",
    "operation": "search",
-   "status": "not offered",
-   "engine": "77ea601 (main; measured from d702e98, same src)"
+   "status": "complete",
+   "wall_s": 64.413,
+   "cpu_s": 64.009,
+   "mesh_points_max": 165374,
+   "meshes": 9,
+   "peak_rss_mib": 445.5,
+   "evaluations": 9,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "browser_s_estimate": 116.6,
+   "browser_s_upper": 271.2,
+   "tier": "heavy"
   },
   {
    "template": "asymmetric_coupled_layered_conformal_coated_microstrip",
@@ -759,8 +790,17 @@
   {
    "template": "asymmetric_coupled_layered_conformal_coated_microstrip",
    "operation": "search",
-   "status": "not offered",
-   "engine": "77ea601 (main; measured from d702e98, same src)"
+   "status": "complete",
+   "wall_s": 53.264,
+   "cpu_s": 52.655,
+   "mesh_points_max": 110541,
+   "meshes": 9,
+   "peak_rss_mib": 334.9,
+   "evaluations": 9,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 96.4,
+   "browser_s_upper": 224.2,
+   "tier": "heavy"
   },
   {
    "template": "asymmetric_coupled_layered_conformal_coated_unbacked_coplanar",
@@ -793,8 +833,17 @@
   {
    "template": "asymmetric_coupled_layered_conformal_coated_unbacked_coplanar",
    "operation": "search",
-   "status": "not offered",
-   "engine": "77ea601 (main; measured from d702e98, same src)"
+   "status": "complete",
+   "wall_s": 63.941,
+   "cpu_s": 63.448,
+   "mesh_points_max": 193641,
+   "meshes": 9,
+   "peak_rss_mib": 544.8,
+   "evaluations": 9,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "browser_s_estimate": 115.7,
+   "browser_s_upper": 269.2,
+   "tier": "heavy"
   },
   {
    "template": "asymmetric_coupled_layered_coplanar_stripline",
@@ -827,26 +876,17 @@
   {
    "template": "asymmetric_coupled_layered_coplanar_stripline",
    "operation": "search",
-   "status": "error",
-   "wall_s": 61.771,
-   "cpu_s": 61.337,
-   "mesh_points_max": 109185,
-   "meshes": 12,
-   "peak_rss_mib": 339.4,
-   "error": "GoalSeekError: refined mesh misses target; tighten mesh settings and rerun",
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 111.8,
-   "browser_s_upper": 260.1,
-   "tier": "heavy",
-   "retries": [
-    {
-     "tolerance_ohm": 0.5,
-     "status": "complete",
-     "wall_s": 54.917,
-     "evaluations": 8,
-     "mesh_points_max": 109170
-    }
-   ]
+   "status": "complete",
+   "wall_s": 31.89,
+   "cpu_s": 31.72,
+   "mesh_points_max": 109170,
+   "meshes": 8,
+   "peak_rss_mib": 306.2,
+   "evaluations": 8,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 57.7,
+   "browser_s_upper": 134.3,
+   "tier": "heavy"
   },
   {
    "template": "asymmetric_coupled_layered_grounded_coplanar",
@@ -879,26 +919,17 @@
   {
    "template": "asymmetric_coupled_layered_grounded_coplanar",
    "operation": "search",
-   "status": "error",
-   "wall_s": 78.068,
-   "cpu_s": 77.418,
+   "status": "complete",
+   "wall_s": 45.14,
+   "cpu_s": 44.875,
    "mesh_points_max": 150719,
    "meshes": 8,
-   "peak_rss_mib": 436.1,
-   "error": "GoalSeekError: refined mesh misses target; tighten mesh settings and rerun",
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 141.3,
-   "browser_s_upper": 328.7,
-   "tier": "heavy",
-   "retries": [
-    {
-     "tolerance_ohm": 0.5,
-     "status": "complete",
-     "wall_s": 87.641,
-     "evaluations": 8,
-     "mesh_points_max": 150719
-    }
-   ]
+   "peak_rss_mib": 441.2,
+   "evaluations": 8,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "browser_s_estimate": 81.7,
+   "browser_s_upper": 190.0,
+   "tier": "heavy"
   },
   {
    "template": "asymmetric_coupled_layered_microstrip",
@@ -931,26 +962,17 @@
   {
    "template": "asymmetric_coupled_layered_microstrip",
    "operation": "search",
-   "status": "error",
-   "wall_s": 31.692,
-   "cpu_s": 31.489,
+   "status": "complete",
+   "wall_s": 20.694,
+   "cpu_s": 20.525,
    "mesh_points_max": 71324,
    "meshes": 8,
-   "peak_rss_mib": 308.0,
-   "error": "GoalSeekError: refined mesh misses target; tighten mesh settings and rerun",
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 57.4,
-   "browser_s_upper": 133.4,
-   "tier": "heavy",
-   "retries": [
-    {
-     "tolerance_ohm": 0.5,
-     "status": "complete",
-     "wall_s": 32.912,
-     "evaluations": 8,
-     "mesh_points_max": 71324
-    }
-   ]
+   "peak_rss_mib": 251.6,
+   "evaluations": 8,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 37.5,
+   "browser_s_upper": 87.1,
+   "tier": "heavy"
   },
   {
    "template": "asymmetric_coupled_layered_stripline",
@@ -983,26 +1005,17 @@
   {
    "template": "asymmetric_coupled_layered_stripline",
    "operation": "search",
-   "status": "error",
-   "wall_s": 18.921,
-   "cpu_s": 18.79,
-   "mesh_points_max": 35774,
-   "meshes": 11,
-   "peak_rss_mib": 202.1,
-   "error": "GoalSeekError: refined mesh misses target; tighten mesh settings and rerun",
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 34.2,
-   "browser_s_upper": 79.7,
-   "tier": "heavy",
-   "retries": [
-    {
-     "tolerance_ohm": 0.5,
-     "status": "complete",
-     "wall_s": 19.006,
-     "evaluations": 8,
-     "mesh_points_max": 35815
-    }
-   ]
+   "status": "complete",
+   "wall_s": 9.467,
+   "cpu_s": 9.428,
+   "mesh_points_max": 35815,
+   "meshes": 8,
+   "peak_rss_mib": 174.4,
+   "evaluations": 8,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "browser_s_estimate": 17.1,
+   "browser_s_upper": 39.9,
+   "tier": "heavy"
   },
   {
    "template": "asymmetric_coupled_layered_unbacked_coplanar",
@@ -1035,8 +1048,17 @@
   {
    "template": "asymmetric_coupled_layered_unbacked_coplanar",
    "operation": "search",
-   "status": "not offered",
-   "engine": "77ea601 (main; measured from d702e98, same src)"
+   "status": "complete",
+   "wall_s": 75.383,
+   "cpu_s": 74.925,
+   "mesh_points_max": 182525,
+   "meshes": 8,
+   "peak_rss_mib": 554.8,
+   "evaluations": 8,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 136.4,
+   "browser_s_upper": 317.4,
+   "tier": "heavy"
   },
   {
    "template": "asymmetric_coupled_microstrip",
@@ -1069,26 +1091,17 @@
   {
    "template": "asymmetric_coupled_microstrip",
    "operation": "search",
-   "status": "error",
-   "wall_s": 38.454,
-   "cpu_s": 38.176,
-   "mesh_points_max": 68445,
-   "meshes": 12,
-   "peak_rss_mib": 295.0,
-   "error": "GoalSeekError: refined mesh misses target; tighten mesh settings and rerun",
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 69.6,
-   "browser_s_upper": 161.9,
-   "tier": "heavy",
-   "retries": [
-    {
-     "tolerance_ohm": 0.5,
-     "status": "complete",
-     "wall_s": 32.33,
-     "evaluations": 8,
-     "mesh_points_max": 68606
-    }
-   ]
+   "status": "complete",
+   "wall_s": 16.94,
+   "cpu_s": 16.846,
+   "mesh_points_max": 68606,
+   "meshes": 8,
+   "peak_rss_mib": 262.2,
+   "evaluations": 8,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "browser_s_estimate": 30.7,
+   "browser_s_upper": 71.3,
+   "tier": "heavy"
   },
   {
    "template": "asymmetric_coupled_stripline",
@@ -1121,26 +1134,17 @@
   {
    "template": "asymmetric_coupled_stripline",
    "operation": "search",
-   "status": "error",
-   "wall_s": 25.246,
-   "cpu_s": 24.969,
+   "status": "complete",
+   "wall_s": 17.76,
+   "cpu_s": 17.612,
    "mesh_points_max": 39070,
    "meshes": 8,
-   "peak_rss_mib": 214.5,
-   "error": "GoalSeekError: refined mesh misses target; tighten mesh settings and rerun",
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 45.7,
-   "browser_s_upper": 106.3,
-   "tier": "heavy",
-   "retries": [
-    {
-     "tolerance_ohm": 0.5,
-     "status": "complete",
-     "wall_s": 26.323,
-     "evaluations": 8,
-     "mesh_points_max": 39070
-    }
-   ]
+   "peak_rss_mib": 187.8,
+   "evaluations": 8,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 32.1,
+   "browser_s_upper": 74.8,
+   "tier": "heavy"
   },
   {
    "template": "asymmetric_coupled_unbacked_coplanar",
@@ -1173,26 +1177,17 @@
   {
    "template": "asymmetric_coupled_unbacked_coplanar",
    "operation": "search",
-   "status": "error",
-   "wall_s": 133.838,
-   "cpu_s": 132.72,
-   "mesh_points_max": 177100,
-   "meshes": 11,
-   "peak_rss_mib": 542.1,
-   "error": "GoalSeekError: refined mesh misses target; tighten mesh settings and rerun",
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 242.2,
-   "browser_s_upper": 563.5,
-   "tier": "heavy",
-   "retries": [
-    {
-     "tolerance_ohm": 0.5,
-     "status": "complete",
-     "wall_s": 125.681,
-     "evaluations": 8,
-     "mesh_points_max": 177072
-    }
-   ]
+   "status": "complete",
+   "wall_s": 66.775,
+   "cpu_s": 66.47,
+   "mesh_points_max": 177072,
+   "meshes": 8,
+   "peak_rss_mib": 515.2,
+   "evaluations": 8,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "browser_s_estimate": 120.9,
+   "browser_s_upper": 281.1,
+   "tier": "heavy"
   },
   {
    "template": "asymmetric_layered_broadside_stripline",
@@ -1225,8 +1220,17 @@
   {
    "template": "asymmetric_layered_broadside_stripline",
    "operation": "search",
-   "status": "not offered",
-   "engine": "77ea601 (main; measured from d702e98, same src)"
+   "status": "complete",
+   "wall_s": 65.579,
+   "cpu_s": 65.123,
+   "mesh_points_max": 155722,
+   "meshes": 8,
+   "peak_rss_mib": 526.3,
+   "evaluations": 8,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 118.7,
+   "browser_s_upper": 276.1,
+   "tier": "heavy"
   },
   {
    "template": "broadside_stripline",
@@ -1260,15 +1264,15 @@
    "template": "broadside_stripline",
    "operation": "search",
    "status": "complete",
-   "wall_s": 106.94,
-   "cpu_s": 106.057,
-   "mesh_points_max": 157134,
-   "meshes": 11,
-   "peak_rss_mib": 503.8,
-   "evaluations": 11,
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 193.6,
-   "browser_s_upper": 450.2,
+   "wall_s": 56.459,
+   "cpu_s": 56.022,
+   "mesh_points_max": 157181,
+   "meshes": 10,
+   "peak_rss_mib": 472.4,
+   "evaluations": 10,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "browser_s_estimate": 102.2,
+   "browser_s_upper": 237.7,
    "tier": "heavy"
   },
   {
@@ -1302,26 +1306,17 @@
   {
    "template": "coated_grounded_coplanar",
    "operation": "search",
-   "status": "error",
-   "wall_s": 176.466,
-   "cpu_s": 175.39,
+   "status": "complete",
+   "wall_s": 115.62,
+   "cpu_s": 114.772,
    "mesh_points_max": 214088,
    "meshes": 10,
-   "peak_rss_mib": 521.1,
-   "error": "GoalSeekError: refined mesh misses target; tighten mesh settings and rerun",
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 319.4,
-   "browser_s_upper": 742.9,
-   "tier": "heavy",
-   "retries": [
-    {
-     "tolerance_ohm": 0.5,
-     "status": "complete",
-     "wall_s": 165.226,
-     "evaluations": 8,
-     "mesh_points_max": 214353
-    }
-   ]
+   "peak_rss_mib": 504.0,
+   "evaluations": 10,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 209.3,
+   "browser_s_upper": 486.8,
+   "tier": "heavy"
   },
   {
    "template": "coated_microstrip",
@@ -1355,15 +1350,15 @@
    "template": "coated_microstrip",
    "operation": "search",
    "status": "complete",
-   "wall_s": 160.616,
-   "cpu_s": 159.386,
-   "mesh_points_max": 245721,
-   "meshes": 11,
-   "peak_rss_mib": 692.3,
-   "evaluations": 11,
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 290.7,
-   "browser_s_upper": 676.2,
+   "wall_s": 35.241,
+   "cpu_s": 35.109,
+   "mesh_points_max": 135009,
+   "meshes": 8,
+   "peak_rss_mib": 414.9,
+   "evaluations": 8,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "browser_s_estimate": 63.8,
+   "browser_s_upper": 148.4,
    "tier": "heavy"
   },
   {
@@ -1397,26 +1392,17 @@
   {
    "template": "coated_unbacked_coplanar",
    "operation": "search",
-   "status": "error",
-   "wall_s": 201.16,
-   "cpu_s": 200.342,
-   "mesh_points_max": 245746,
-   "meshes": 10,
-   "peak_rss_mib": 671.4,
-   "error": "GoalSeekError: refined mesh misses target; tighten mesh settings and rerun",
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 364.1,
-   "browser_s_upper": 846.9,
-   "tier": "heavy",
-   "retries": [
-    {
-     "tolerance_ohm": 0.5,
-     "status": "complete",
-     "wall_s": 191.722,
-     "evaluations": 8,
-     "mesh_points_max": 245997
-    }
-   ]
+   "status": "complete",
+   "wall_s": 118.425,
+   "cpu_s": 117.366,
+   "mesh_points_max": 245997,
+   "meshes": 8,
+   "peak_rss_mib": 607.0,
+   "evaluations": 8,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 214.3,
+   "browser_s_upper": 498.6,
+   "tier": "heavy"
   },
   {
    "template": "conformal_coated_grounded_coplanar",
@@ -1450,15 +1436,15 @@
    "template": "conformal_coated_grounded_coplanar",
    "operation": "search",
    "status": "complete",
-   "wall_s": 48.296,
-   "cpu_s": 48.041,
+   "wall_s": 27.109,
+   "cpu_s": 26.993,
    "mesh_points_max": 95154,
    "meshes": 10,
-   "peak_rss_mib": 322.3,
+   "peak_rss_mib": 267.9,
    "evaluations": 10,
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 87.4,
-   "browser_s_upper": 203.3,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "browser_s_estimate": 49.1,
+   "browser_s_upper": 114.1,
    "tier": "heavy"
   },
   {
@@ -1492,26 +1478,17 @@
   {
    "template": "conformal_coated_microstrip",
    "operation": "search",
-   "status": "error",
-   "wall_s": 33.888,
-   "cpu_s": 33.728,
+   "status": "complete",
+   "wall_s": 22.185,
+   "cpu_s": 21.963,
    "mesh_points_max": 64172,
    "meshes": 10,
-   "peak_rss_mib": 283.1,
-   "error": "GoalSeekError: refined mesh misses target; tighten mesh settings and rerun",
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 61.3,
-   "browser_s_upper": 142.7,
-   "tier": "heavy",
-   "retries": [
-    {
-     "tolerance_ohm": 0.5,
-     "status": "complete",
-     "wall_s": 32.645,
-     "evaluations": 8,
-     "mesh_points_max": 64345
-    }
-   ]
+   "peak_rss_mib": 250.0,
+   "evaluations": 10,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 40.2,
+   "browser_s_upper": 93.4,
+   "tier": "heavy"
   },
   {
    "template": "conformal_coated_unbacked_coplanar",
@@ -1544,26 +1521,17 @@
   {
    "template": "conformal_coated_unbacked_coplanar",
    "operation": "search",
-   "status": "error",
-   "wall_s": 59.147,
-   "cpu_s": 59.019,
+   "status": "complete",
+   "wall_s": 27.654,
+   "cpu_s": 27.382,
    "mesh_points_max": 124941,
    "meshes": 9,
-   "peak_rss_mib": 444.9,
-   "error": "GoalSeekError: refined mesh misses target; tighten mesh settings and rerun",
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 107.1,
-   "browser_s_upper": 249.0,
-   "tier": "heavy",
-   "retries": [
-    {
-     "tolerance_ohm": 0.5,
-     "status": "complete",
-     "wall_s": 52.898,
-     "evaluations": 8,
-     "mesh_points_max": 125017
-    }
-   ]
+   "peak_rss_mib": 387.7,
+   "evaluations": 9,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "browser_s_estimate": 50.1,
+   "browser_s_upper": 116.4,
+   "tier": "heavy"
   },
   {
    "template": "coplanar_stripline",
@@ -1597,15 +1565,15 @@
    "template": "coplanar_stripline",
    "operation": "search",
    "status": "complete",
-   "wall_s": 57.067,
-   "cpu_s": 56.657,
-   "mesh_points_max": 100305,
-   "meshes": 11,
-   "peak_rss_mib": 327.4,
-   "evaluations": 11,
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 103.3,
-   "browser_s_upper": 240.3,
+   "wall_s": 32.202,
+   "cpu_s": 31.894,
+   "mesh_points_max": 100475,
+   "meshes": 8,
+   "peak_rss_mib": 288.5,
+   "evaluations": 8,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 58.3,
+   "browser_s_upper": 135.6,
    "tier": "heavy"
   },
   {
@@ -1640,15 +1608,15 @@
    "template": "coupled_coated_grounded_coplanar",
    "operation": "search",
    "status": "complete",
-   "wall_s": 256.362,
-   "cpu_s": 255.284,
-   "mesh_points_max": 241081,
-   "meshes": 12,
-   "peak_rss_mib": 705.0,
-   "evaluations": 12,
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 464.0,
-   "browser_s_upper": 1079.3,
+   "wall_s": 130.213,
+   "cpu_s": 129.347,
+   "mesh_points_max": 241293,
+   "meshes": 10,
+   "peak_rss_mib": 596.5,
+   "evaluations": 10,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "browser_s_estimate": 235.7,
+   "browser_s_upper": 548.2,
    "tier": "heavy"
   },
   {
@@ -1683,15 +1651,15 @@
    "template": "coupled_coated_microstrip",
    "operation": "search",
    "status": "complete",
-   "wall_s": 73.651,
-   "cpu_s": 73.23,
-   "mesh_points_max": 93634,
-   "meshes": 12,
-   "peak_rss_mib": 328.0,
-   "evaluations": 12,
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 133.3,
-   "browser_s_upper": 310.1,
+   "wall_s": 49.871,
+   "cpu_s": 49.45,
+   "mesh_points_max": 93487,
+   "meshes": 10,
+   "peak_rss_mib": 291.9,
+   "evaluations": 10,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 90.3,
+   "browser_s_upper": 210.0,
    "tier": "heavy"
   },
   {
@@ -1725,26 +1693,17 @@
   {
    "template": "coupled_coated_unbacked_coplanar",
    "operation": "search",
-   "status": "error",
-   "wall_s": 263.526,
-   "cpu_s": 262.347,
+   "status": "complete",
+   "wall_s": 155.14,
+   "cpu_s": 154.037,
    "mesh_points_max": 272683,
    "meshes": 10,
-   "peak_rss_mib": 675.6,
-   "error": "GoalSeekError: refined mesh misses target; tighten mesh settings and rerun",
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 477.0,
-   "browser_s_upper": 1109.4,
-   "tier": "heavy",
-   "retries": [
-    {
-     "tolerance_ohm": 0.5,
-     "status": "complete",
-     "wall_s": 228.514,
-     "evaluations": 8,
-     "mesh_points_max": 273225
-    }
-   ]
+   "peak_rss_mib": 659.4,
+   "evaluations": 10,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "browser_s_estimate": 280.8,
+   "browser_s_upper": 653.1,
+   "tier": "heavy"
   },
   {
    "template": "coupled_conformal_coated_grounded_coplanar",
@@ -1777,26 +1736,17 @@
   {
    "template": "coupled_conformal_coated_grounded_coplanar",
    "operation": "search",
-   "status": "error",
-   "wall_s": 71.193,
-   "cpu_s": 70.779,
-   "mesh_points_max": 104321,
-   "meshes": 12,
-   "peak_rss_mib": 341.1,
-   "error": "GoalSeekError: refined mesh misses target; tighten mesh settings and rerun",
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 128.9,
-   "browser_s_upper": 299.7,
-   "tier": "heavy",
-   "retries": [
-    {
-     "tolerance_ohm": 0.5,
-     "status": "error",
-     "wall_s": 56.254,
-     "mesh_points_max": 104573,
-     "error": "GoalSeekError: refined mesh misses target; tighten mesh settings and rerun"
-    }
-   ]
+   "status": "complete",
+   "wall_s": 39.301,
+   "cpu_s": 38.82,
+   "mesh_points_max": 104430,
+   "meshes": 10,
+   "peak_rss_mib": 293.7,
+   "evaluations": 10,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 71.1,
+   "browser_s_upper": 165.5,
+   "tier": "heavy"
   },
   {
    "template": "coupled_conformal_coated_microstrip",
@@ -1829,26 +1779,17 @@
   {
    "template": "coupled_conformal_coated_microstrip",
    "operation": "search",
-   "status": "error",
-   "wall_s": 46.774,
-   "cpu_s": 46.497,
+   "status": "complete",
+   "wall_s": 26.211,
+   "cpu_s": 26.07,
    "mesh_points_max": 80062,
    "meshes": 10,
-   "peak_rss_mib": 291.9,
-   "error": "GoalSeekError: refined mesh misses target; tighten mesh settings and rerun",
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 84.7,
-   "browser_s_upper": 196.9,
-   "tier": "heavy",
-   "retries": [
-    {
-     "tolerance_ohm": 0.5,
-     "status": "complete",
-     "wall_s": 47.065,
-     "evaluations": 10,
-     "mesh_points_max": 80062
-    }
-   ]
+   "peak_rss_mib": 289.8,
+   "evaluations": 10,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "browser_s_estimate": 47.4,
+   "browser_s_upper": 110.3,
+   "tier": "heavy"
   },
   {
    "template": "coupled_conformal_coated_unbacked_coplanar",
@@ -1881,26 +1822,17 @@
   {
    "template": "coupled_conformal_coated_unbacked_coplanar",
    "operation": "search",
-   "status": "error",
-   "wall_s": 73.318,
-   "cpu_s": 73.016,
-   "mesh_points_max": 134015,
-   "meshes": 11,
-   "peak_rss_mib": 398.8,
-   "error": "GoalSeekError: refined mesh misses target; tighten mesh settings and rerun",
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 132.7,
-   "browser_s_upper": 308.7,
-   "tier": "heavy",
-   "retries": [
-    {
-     "tolerance_ohm": 0.5,
-     "status": "complete",
-     "wall_s": 64.761,
-     "evaluations": 9,
-     "mesh_points_max": 133660
-    }
-   ]
+   "status": "complete",
+   "wall_s": 39.168,
+   "cpu_s": 38.856,
+   "mesh_points_max": 133660,
+   "meshes": 9,
+   "peak_rss_mib": 445.6,
+   "evaluations": 9,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 70.9,
+   "browser_s_upper": 164.9,
+   "tier": "heavy"
   },
   {
    "template": "coupled_coplanar_stripline",
@@ -1933,26 +1865,17 @@
   {
    "template": "coupled_coplanar_stripline",
    "operation": "search",
-   "status": "error",
-   "wall_s": 70.728,
-   "cpu_s": 70.351,
-   "mesh_points_max": 116235,
-   "meshes": 11,
-   "peak_rss_mib": 360.0,
-   "error": "GoalSeekError: refined mesh misses target; tighten mesh settings and rerun",
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 128.0,
-   "browser_s_upper": 297.8,
-   "tier": "heavy",
-   "retries": [
-    {
-     "tolerance_ohm": 0.5,
-     "status": "complete",
-     "wall_s": 68.04,
-     "evaluations": 10,
-     "mesh_points_max": 116030
-    }
-   ]
+   "status": "complete",
+   "wall_s": 39.626,
+   "cpu_s": 39.389,
+   "mesh_points_max": 116030,
+   "meshes": 10,
+   "peak_rss_mib": 322.7,
+   "evaluations": 10,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "browser_s_estimate": 71.7,
+   "browser_s_upper": 166.8,
+   "tier": "heavy"
   },
   {
    "template": "coupled_dual_stripline",
@@ -2019,26 +1942,17 @@
   {
    "template": "coupled_grounded_coplanar",
    "operation": "search",
-   "status": "error",
-   "wall_s": 65.038,
-   "cpu_s": 64.609,
-   "mesh_points_max": 96314,
-   "meshes": 12,
-   "peak_rss_mib": 329.3,
-   "error": "GoalSeekError: refined mesh misses target; tighten mesh settings and rerun",
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 117.7,
-   "browser_s_upper": 273.8,
-   "tier": "heavy",
-   "retries": [
-    {
-     "tolerance_ohm": 0.5,
-     "status": "complete",
-     "wall_s": 54.121,
-     "evaluations": 10,
-     "mesh_points_max": 96620
-    }
-   ]
+   "status": "complete",
+   "wall_s": 37.906,
+   "cpu_s": 37.593,
+   "mesh_points_max": 96620,
+   "meshes": 10,
+   "peak_rss_mib": 316.1,
+   "evaluations": 10,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 68.6,
+   "browser_s_upper": 159.6,
+   "tier": "heavy"
   },
   {
    "template": "coupled_layered_coated_grounded_coplanar",
@@ -2071,8 +1985,17 @@
   {
    "template": "coupled_layered_coated_grounded_coplanar",
    "operation": "search",
-   "status": "not offered",
-   "engine": "77ea601 (main; measured from d702e98, same src)"
+   "status": "complete",
+   "wall_s": 104.354,
+   "cpu_s": 103.648,
+   "mesh_points_max": 249041,
+   "meshes": 10,
+   "peak_rss_mib": 599.5,
+   "evaluations": 10,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "browser_s_estimate": 188.9,
+   "browser_s_upper": 439.3,
+   "tier": "heavy"
   },
   {
    "template": "coupled_layered_coated_microstrip",
@@ -2105,8 +2028,17 @@
   {
    "template": "coupled_layered_coated_microstrip",
    "operation": "search",
-   "status": "not offered",
-   "engine": "77ea601 (main; measured from d702e98, same src)"
+   "status": "complete",
+   "wall_s": 38.282,
+   "cpu_s": 38.123,
+   "mesh_points_max": 97846,
+   "meshes": 10,
+   "peak_rss_mib": 305.5,
+   "evaluations": 10,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 69.3,
+   "browser_s_upper": 161.2,
+   "tier": "heavy"
   },
   {
    "template": "coupled_layered_coated_unbacked_coplanar",
@@ -2139,8 +2071,17 @@
   {
    "template": "coupled_layered_coated_unbacked_coplanar",
    "operation": "search",
-   "status": "not offered",
-   "engine": "77ea601 (main; measured from d702e98, same src)"
+   "status": "complete",
+   "wall_s": 124.937,
+   "cpu_s": 124.218,
+   "mesh_points_max": 279476,
+   "meshes": 10,
+   "peak_rss_mib": 691.1,
+   "evaluations": 10,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "browser_s_estimate": 226.1,
+   "browser_s_upper": 526.0,
+   "tier": "heavy"
   },
   {
    "template": "coupled_layered_conformal_coated_grounded_coplanar",
@@ -2173,8 +2114,17 @@
   {
    "template": "coupled_layered_conformal_coated_grounded_coplanar",
    "operation": "search",
-   "status": "not offered",
-   "engine": "77ea601 (main; measured from d702e98, same src)"
+   "status": "complete",
+   "wall_s": 60.548,
+   "cpu_s": 59.842,
+   "mesh_points_max": 115051,
+   "meshes": 10,
+   "peak_rss_mib": 338.6,
+   "evaluations": 10,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 109.6,
+   "browser_s_upper": 254.9,
+   "tier": "heavy"
   },
   {
    "template": "coupled_layered_conformal_coated_microstrip",
@@ -2207,8 +2157,17 @@
   {
    "template": "coupled_layered_conformal_coated_microstrip",
    "operation": "search",
-   "status": "not offered",
-   "engine": "77ea601 (main; measured from d702e98, same src)"
+   "status": "complete",
+   "wall_s": 42.25,
+   "cpu_s": 41.947,
+   "mesh_points_max": 88248,
+   "meshes": 10,
+   "peak_rss_mib": 260.9,
+   "evaluations": 10,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "browser_s_estimate": 76.5,
+   "browser_s_upper": 177.9,
+   "tier": "heavy"
   },
   {
    "template": "coupled_layered_conformal_coated_unbacked_coplanar",
@@ -2241,8 +2200,17 @@
   {
    "template": "coupled_layered_conformal_coated_unbacked_coplanar",
    "operation": "search",
-   "status": "not offered",
-   "engine": "77ea601 (main; measured from d702e98, same src)"
+   "status": "error",
+   "wall_s": 57.941,
+   "cpu_s": 57.362,
+   "mesh_points_max": 143265,
+   "meshes": 9,
+   "peak_rss_mib": 426.0,
+   "error": "GoalSeekError: refined mesh misses target; tighten mesh settings and rerun",
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 104.9,
+   "browser_s_upper": 243.9,
+   "tier": "heavy"
   },
   {
    "template": "coupled_layered_coplanar_stripline",
@@ -2276,15 +2244,15 @@
    "template": "coupled_layered_coplanar_stripline",
    "operation": "search",
    "status": "complete",
-   "wall_s": 61.292,
-   "cpu_s": 60.85,
-   "mesh_points_max": 110605,
-   "meshes": 11,
-   "peak_rss_mib": 340.2,
-   "evaluations": 11,
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 110.9,
-   "browser_s_upper": 258.0,
+   "wall_s": 34.341,
+   "cpu_s": 34.146,
+   "mesh_points_max": 110600,
+   "meshes": 10,
+   "peak_rss_mib": 330.9,
+   "evaluations": 10,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "browser_s_estimate": 62.2,
+   "browser_s_upper": 144.6,
    "tier": "heavy"
   },
   {
@@ -2318,26 +2286,17 @@
   {
    "template": "coupled_layered_grounded_coplanar",
    "operation": "search",
-   "status": "error",
-   "wall_s": 213.481,
-   "cpu_s": 211.703,
-   "mesh_points_max": 146484,
-   "meshes": 7,
-   "peak_rss_mib": 475.0,
-   "error": "GoalMeshSizeLimitError: mesh point limit during refinement: more than 300000 points; check sizes / min_angle. SIPI: far_size 0.0002083 m is small for this 0.04 m x 0.0205 m box (the default rule would use max(width, height) / 24 = 0.001667 m), so the far field takes most points. Template boxes are l",
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 386.4,
-   "browser_s_upper": 898.8,
-   "tier": "heavy",
-   "retries": [
-    {
-     "tolerance_ohm": 0.5,
-     "status": "error",
-     "wall_s": 230.058,
-     "mesh_points_max": 146484,
-     "error": "GoalMeshSizeLimitError: mesh point limit during refinement: more than 300000 points; check sizes / min_angle. SIPI: far_size 0.0002083 m is small for this 0.04 m x 0.0205 m box (the default rule would use max(width, height) / 24 = 0.001667 m), so the far field takes most points. Template boxes are l"
-    }
-   ]
+   "status": "complete",
+   "wall_s": 123.55,
+   "cpu_s": 122.392,
+   "mesh_points_max": 280894,
+   "meshes": 8,
+   "peak_rss_mib": 849.4,
+   "evaluations": 8,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 223.6,
+   "browser_s_upper": 520.1,
+   "tier": "heavy"
   },
   {
    "template": "coupled_layered_microstrip",
@@ -2371,15 +2330,15 @@
    "template": "coupled_layered_microstrip",
    "operation": "search",
    "status": "complete",
-   "wall_s": 94.824,
-   "cpu_s": 94.023,
+   "wall_s": 55.09,
+   "cpu_s": 54.7,
    "mesh_points_max": 186370,
    "meshes": 8,
-   "peak_rss_mib": 586.8,
+   "peak_rss_mib": 597.3,
    "evaluations": 8,
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 171.6,
-   "browser_s_upper": 399.2,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "browser_s_estimate": 99.7,
+   "browser_s_upper": 231.9,
    "tier": "heavy"
   },
   {
@@ -2413,26 +2372,17 @@
   {
    "template": "coupled_layered_stripline",
    "operation": "search",
-   "status": "error",
-   "wall_s": 83.597,
-   "cpu_s": 83.237,
-   "mesh_points_max": 135605,
-   "meshes": 11,
-   "peak_rss_mib": 488.0,
-   "error": "GoalSeekError: refined mesh misses target; tighten mesh settings and rerun",
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 151.3,
-   "browser_s_upper": 351.9,
-   "tier": "heavy",
-   "retries": [
-    {
-     "tolerance_ohm": 0.5,
-     "status": "complete",
-     "wall_s": 69.746,
-     "evaluations": 8,
-     "mesh_points_max": 136036
-    }
-   ]
+   "status": "complete",
+   "wall_s": 50.923,
+   "cpu_s": 50.459,
+   "mesh_points_max": 136036,
+   "meshes": 8,
+   "peak_rss_mib": 434.0,
+   "evaluations": 8,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 92.2,
+   "browser_s_upper": 214.4,
+   "tier": "heavy"
   },
   {
    "template": "coupled_layered_unbacked_coplanar",
@@ -2465,8 +2415,17 @@
   {
    "template": "coupled_layered_unbacked_coplanar",
    "operation": "search",
-   "status": "not offered",
-   "engine": "77ea601 (main; measured from d702e98, same src)"
+   "status": "complete",
+   "wall_s": 46.717,
+   "cpu_s": 46.213,
+   "mesh_points_max": 134499,
+   "meshes": 10,
+   "peak_rss_mib": 408.6,
+   "evaluations": 10,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "browser_s_estimate": 84.6,
+   "browser_s_upper": 196.7,
+   "tier": "heavy"
   },
   {
    "template": "coupled_microstrip",
@@ -2500,15 +2459,15 @@
    "template": "coupled_microstrip",
    "operation": "search",
    "status": "complete",
-   "wall_s": 113.02,
-   "cpu_s": 111.902,
-   "mesh_points_max": 175458,
-   "meshes": 12,
-   "peak_rss_mib": 565.0,
-   "evaluations": 12,
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 204.6,
-   "browser_s_upper": 475.8,
+   "wall_s": 68.772,
+   "cpu_s": 68.283,
+   "mesh_points_max": 176067,
+   "meshes": 8,
+   "peak_rss_mib": 549.6,
+   "evaluations": 8,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 124.5,
+   "browser_s_upper": 289.5,
    "tier": "heavy"
   },
   {
@@ -2543,15 +2502,15 @@
    "template": "coupled_stripline",
    "operation": "search",
    "status": "complete",
-   "wall_s": 77.732,
-   "cpu_s": 77.16,
+   "wall_s": 44.975,
+   "cpu_s": 44.614,
    "mesh_points_max": 145878,
    "meshes": 8,
-   "peak_rss_mib": 521.3,
+   "peak_rss_mib": 493.0,
    "evaluations": 8,
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 140.7,
-   "browser_s_upper": 327.3,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "browser_s_estimate": 81.4,
+   "browser_s_upper": 189.3,
    "tier": "heavy"
   },
   {
@@ -2585,26 +2544,17 @@
   {
    "template": "coupled_unbacked_coplanar",
    "operation": "search",
-   "status": "error",
-   "wall_s": 89.787,
-   "cpu_s": 89.365,
+   "status": "complete",
+   "wall_s": 66.183,
+   "cpu_s": 65.483,
    "mesh_points_max": 128305,
    "meshes": 10,
-   "peak_rss_mib": 427.7,
-   "error": "GoalSeekError: refined mesh misses target; tighten mesh settings and rerun",
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 162.5,
-   "browser_s_upper": 378.0,
-   "tier": "heavy",
-   "retries": [
-    {
-     "tolerance_ohm": 0.5,
-     "status": "complete",
-     "wall_s": 74.305,
-     "evaluations": 8,
-     "mesh_points_max": 128386
-    }
-   ]
+   "peak_rss_mib": 444.7,
+   "evaluations": 10,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 119.8,
+   "browser_s_upper": 278.6,
+   "tier": "heavy"
   },
   {
    "template": "cutout_reference_microstrip",
@@ -2708,26 +2658,17 @@
   {
    "template": "grounded_coplanar",
    "operation": "search",
-   "status": "error",
-   "wall_s": 218.473,
-   "cpu_s": 216.895,
-   "mesh_points_max": 115493,
-   "meshes": 10,
-   "peak_rss_mib": 520.6,
-   "error": "GoalMeshSizeLimitError: mesh point limit during refinement: more than 300000 points; check sizes / min_angle. SIPI: far_size 8.333e-05 m is small for this 0.016 m x 0.0082 m box (the default rule would use max(width, height) / 24 = 0.0006667 m), so the far field takes most points. Template boxes are",
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 395.4,
-   "browser_s_upper": 919.8,
-   "tier": "heavy",
-   "retries": [
-    {
-     "tolerance_ohm": 0.5,
-     "status": "error",
-     "wall_s": 170.693,
-     "mesh_points_max": 115493,
-     "error": "GoalMeshSizeLimitError: mesh point limit during refinement: more than 300000 points; check sizes / min_angle. SIPI: far_size 8.333e-05 m is small for this 0.016 m x 0.0082 m box (the default rule would use max(width, height) / 24 = 0.0006667 m), so the far field takes most points. Template boxes are"
-    }
-   ]
+   "status": "complete",
+   "wall_s": 61.667,
+   "cpu_s": 61.18,
+   "mesh_points_max": 224734,
+   "meshes": 8,
+   "peak_rss_mib": 626.1,
+   "evaluations": 8,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "browser_s_estimate": 111.6,
+   "browser_s_upper": 259.6,
+   "tier": "heavy"
   },
   {
    "template": "layered_broadside_stripline",
@@ -2761,15 +2702,15 @@
    "template": "layered_broadside_stripline",
    "operation": "search",
    "status": "complete",
-   "wall_s": 98.26,
-   "cpu_s": 97.694,
-   "mesh_points_max": 153395,
-   "meshes": 11,
-   "peak_rss_mib": 499.3,
-   "evaluations": 11,
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 177.9,
-   "browser_s_upper": 413.7,
+   "wall_s": 76.169,
+   "cpu_s": 75.275,
+   "mesh_points_max": 152950,
+   "meshes": 10,
+   "peak_rss_mib": 448.3,
+   "evaluations": 10,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 137.9,
+   "browser_s_upper": 320.7,
    "tier": "heavy"
   },
   {
@@ -2803,8 +2744,17 @@
   {
    "template": "layered_coated_grounded_coplanar",
    "operation": "search",
-   "status": "not offered",
-   "engine": "77ea601 (main; measured from d702e98, same src)"
+   "status": "complete",
+   "wall_s": 79.492,
+   "cpu_s": 78.763,
+   "mesh_points_max": 221043,
+   "meshes": 10,
+   "peak_rss_mib": 568.0,
+   "evaluations": 10,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "browser_s_estimate": 143.9,
+   "browser_s_upper": 334.7,
+   "tier": "heavy"
   },
   {
    "template": "layered_coated_microstrip",
@@ -2837,8 +2787,17 @@
   {
    "template": "layered_coated_microstrip",
    "operation": "search",
-   "status": "not offered",
-   "engine": "77ea601 (main; measured from d702e98, same src)"
+   "status": "complete",
+   "wall_s": 51.994,
+   "cpu_s": 51.533,
+   "mesh_points_max": 145365,
+   "meshes": 8,
+   "peak_rss_mib": 476.2,
+   "evaluations": 8,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 94.1,
+   "browser_s_upper": 218.9,
+   "tier": "heavy"
   },
   {
    "template": "layered_coated_unbacked_coplanar",
@@ -2871,8 +2830,17 @@
   {
    "template": "layered_coated_unbacked_coplanar",
    "operation": "search",
-   "status": "not offered",
-   "engine": "77ea601 (main; measured from d702e98, same src)"
+   "status": "complete",
+   "wall_s": 79.752,
+   "cpu_s": 79.201,
+   "mesh_points_max": 251439,
+   "meshes": 8,
+   "peak_rss_mib": 599.3,
+   "evaluations": 8,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "browser_s_estimate": 144.4,
+   "browser_s_upper": 335.8,
+   "tier": "heavy"
   },
   {
    "template": "layered_conformal_coated_grounded_coplanar",
@@ -2905,8 +2873,17 @@
   {
    "template": "layered_conformal_coated_grounded_coplanar",
    "operation": "search",
-   "status": "not offered",
-   "engine": "77ea601 (main; measured from d702e98, same src)"
+   "status": "complete",
+   "wall_s": 46.704,
+   "cpu_s": 45.904,
+   "mesh_points_max": 105374,
+   "meshes": 9,
+   "peak_rss_mib": 360.2,
+   "evaluations": 9,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 84.5,
+   "browser_s_upper": 196.6,
+   "tier": "heavy"
   },
   {
    "template": "layered_conformal_coated_microstrip",
@@ -2939,8 +2916,17 @@
   {
    "template": "layered_conformal_coated_microstrip",
    "operation": "search",
-   "status": "not offered",
-   "engine": "77ea601 (main; measured from d702e98, same src)"
+   "status": "complete",
+   "wall_s": 31.336,
+   "cpu_s": 31.171,
+   "mesh_points_max": 72007,
+   "meshes": 10,
+   "peak_rss_mib": 247.9,
+   "evaluations": 10,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "browser_s_estimate": 56.7,
+   "browser_s_upper": 131.9,
+   "tier": "heavy"
   },
   {
    "template": "layered_conformal_coated_unbacked_coplanar",
@@ -2973,8 +2959,17 @@
   {
    "template": "layered_conformal_coated_unbacked_coplanar",
    "operation": "search",
-   "status": "not offered",
-   "engine": "77ea601 (main; measured from d702e98, same src)"
+   "status": "complete",
+   "wall_s": 47.784,
+   "cpu_s": 47.295,
+   "mesh_points_max": 133456,
+   "meshes": 9,
+   "peak_rss_mib": 405.0,
+   "evaluations": 9,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 86.5,
+   "browser_s_upper": 201.2,
+   "tier": "heavy"
   },
   {
    "template": "layered_coplanar_stripline",
@@ -3008,15 +3003,15 @@
    "template": "layered_coplanar_stripline",
    "operation": "search",
    "status": "complete",
-   "wall_s": 52.21,
-   "cpu_s": 51.893,
-   "mesh_points_max": 95203,
-   "meshes": 11,
+   "wall_s": 25.049,
+   "cpu_s": 24.887,
+   "mesh_points_max": 95363,
+   "meshes": 8,
    "peak_rss_mib": 306.0,
-   "evaluations": 11,
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 94.5,
-   "browser_s_upper": 219.8,
+   "evaluations": 8,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "browser_s_estimate": 45.3,
+   "browser_s_upper": 105.5,
    "tier": "heavy"
   },
   {
@@ -3050,26 +3045,17 @@
   {
    "template": "layered_grounded_coplanar",
    "operation": "search",
-   "status": "error",
-   "wall_s": 165.705,
-   "cpu_s": 164.269,
-   "mesh_points_max": 120021,
-   "meshes": 7,
-   "peak_rss_mib": 492.4,
-   "error": "GoalMeshSizeLimitError: mesh point limit during refinement: more than 300000 points; check sizes / min_angle. SIPI: far_size 0.0002083 m is small for this 0.04 m x 0.0205 m box (the default rule would use max(width, height) / 24 = 0.001667 m), so the far field takes most points. Template boxes are l",
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 299.9,
-   "browser_s_upper": 697.6,
-   "tier": "heavy",
-   "retries": [
-    {
-     "tolerance_ohm": 0.5,
-     "status": "error",
-     "wall_s": 187.859,
-     "mesh_points_max": 120021,
-     "error": "GoalMeshSizeLimitError: mesh point limit during refinement: more than 300000 points; check sizes / min_angle. SIPI: far_size 0.0002083 m is small for this 0.04 m x 0.0205 m box (the default rule would use max(width, height) / 24 = 0.001667 m), so the far field takes most points. Template boxes are l"
-    }
-   ]
+   "status": "complete",
+   "wall_s": 84.165,
+   "cpu_s": 83.334,
+   "mesh_points_max": 241452,
+   "meshes": 8,
+   "peak_rss_mib": 688.8,
+   "evaluations": 8,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 152.3,
+   "browser_s_upper": 354.3,
+   "tier": "heavy"
   },
   {
    "template": "layered_microstrip",
@@ -3102,26 +3088,17 @@
   {
    "template": "layered_microstrip",
    "operation": "search",
-   "status": "error",
-   "wall_s": 63.019,
-   "cpu_s": 62.61,
-   "mesh_points_max": 120402,
-   "meshes": 11,
-   "peak_rss_mib": 417.2,
-   "error": "GoalSeekError: refined mesh misses target; tighten mesh settings and rerun",
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 114.1,
-   "browser_s_upper": 265.3,
-   "tier": "heavy",
-   "retries": [
-    {
-     "tolerance_ohm": 0.5,
-     "status": "complete",
-     "wall_s": 55.114,
-     "evaluations": 8,
-     "mesh_points_max": 120638
-    }
-   ]
+   "status": "complete",
+   "wall_s": 30.874,
+   "cpu_s": 30.615,
+   "mesh_points_max": 120638,
+   "meshes": 8,
+   "peak_rss_mib": 389.9,
+   "evaluations": 8,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "browser_s_estimate": 55.9,
+   "browser_s_upper": 130.0,
+   "tier": "heavy"
   },
   {
    "template": "layered_stripline",
@@ -3155,15 +3132,15 @@
    "template": "layered_stripline",
    "operation": "search",
    "status": "complete",
-   "wall_s": 36.479,
-   "cpu_s": 36.208,
-   "mesh_points_max": 74229,
-   "meshes": 11,
-   "peak_rss_mib": 316.0,
-   "evaluations": 11,
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 66.0,
-   "browser_s_upper": 153.6,
+   "wall_s": 22.168,
+   "cpu_s": 21.89,
+   "mesh_points_max": 74301,
+   "meshes": 8,
+   "peak_rss_mib": 283.4,
+   "evaluations": 8,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 40.1,
+   "browser_s_upper": 93.3,
    "tier": "heavy"
   },
   {
@@ -3197,8 +3174,17 @@
   {
    "template": "layered_unbacked_coplanar",
    "operation": "search",
-   "status": "not offered",
-   "engine": "77ea601 (main; measured from d702e98, same src)"
+   "status": "complete",
+   "wall_s": 35.258,
+   "cpu_s": 34.926,
+   "mesh_points_max": 124698,
+   "meshes": 8,
+   "peak_rss_mib": 393.6,
+   "evaluations": 8,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "browser_s_estimate": 63.8,
+   "browser_s_upper": 148.4,
+   "tier": "heavy"
   },
   {
    "template": "microstrip",
@@ -3232,15 +3218,15 @@
    "template": "microstrip",
    "operation": "search",
    "status": "complete",
-   "wall_s": 51.095,
-   "cpu_s": 50.788,
-   "mesh_points_max": 111095,
-   "meshes": 11,
-   "peak_rss_mib": 387.8,
-   "evaluations": 11,
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 92.5,
-   "browser_s_upper": 215.1,
+   "wall_s": 29.244,
+   "cpu_s": 28.849,
+   "mesh_points_max": 111390,
+   "meshes": 8,
+   "peak_rss_mib": 377.7,
+   "evaluations": 8,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 52.9,
+   "browser_s_upper": 123.1,
    "tier": "heavy"
   },
   {
@@ -3275,15 +3261,15 @@
    "template": "offset_stripline",
    "operation": "search",
    "status": "complete",
-   "wall_s": 28.983,
-   "cpu_s": 28.745,
-   "mesh_points_max": 63660,
-   "meshes": 11,
-   "peak_rss_mib": 288.3,
-   "evaluations": 11,
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 52.5,
-   "browser_s_upper": 122.0,
+   "wall_s": 14.232,
+   "cpu_s": 14.131,
+   "mesh_points_max": 63593,
+   "meshes": 8,
+   "peak_rss_mib": 250.5,
+   "evaluations": 8,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "browser_s_estimate": 25.8,
+   "browser_s_upper": 59.9,
    "tier": "heavy"
   },
   {
@@ -3386,15 +3372,15 @@
    "template": "stripline",
    "operation": "search",
    "status": "complete",
-   "wall_s": 26.177,
-   "cpu_s": 25.817,
+   "wall_s": 16.163,
+   "cpu_s": 16.124,
    "mesh_points_max": 64383,
    "meshes": 8,
-   "peak_rss_mib": 291.2,
+   "peak_rss_mib": 250.8,
    "evaluations": 8,
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 47.4,
-   "browser_s_upper": 110.2,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 29.3,
+   "browser_s_upper": 68.0,
    "tier": "heavy"
   },
   {
@@ -3428,8 +3414,17 @@
   {
    "template": "tapered_layered_broadside_stripline",
    "operation": "search",
-   "status": "not offered",
-   "engine": "77ea601 (main; measured from d702e98, same src)"
+   "status": "complete",
+   "wall_s": 58.392,
+   "cpu_s": 58.01,
+   "mesh_points_max": 150988,
+   "meshes": 8,
+   "peak_rss_mib": 423.9,
+   "evaluations": 8,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017",
+   "browser_s_estimate": 105.7,
+   "browser_s_upper": 245.8,
+   "tier": "heavy"
   },
   {
    "template": "unbacked_coplanar",
@@ -3462,26 +3457,17 @@
   {
    "template": "unbacked_coplanar",
    "operation": "search",
-   "status": "error",
-   "wall_s": 67.452,
-   "cpu_s": 67.195,
-   "mesh_points_max": 119006,
-   "meshes": 10,
-   "peak_rss_mib": 441.0,
-   "error": "GoalSeekError: refined mesh misses target; tighten mesh settings and rerun",
-   "engine": "77ea601 (main; measured from d702e98, same src)",
-   "browser_s_estimate": 122.1,
-   "browser_s_upper": 284.0,
-   "tier": "heavy",
-   "retries": [
-    {
-     "tolerance_ohm": 0.5,
-     "status": "complete",
-     "wall_s": 63.257,
-     "evaluations": 8,
-     "mesh_points_max": 119316
-    }
-   ]
+   "status": "complete",
+   "wall_s": 37.529,
+   "cpu_s": 37.247,
+   "mesh_points_max": 119316,
+   "meshes": 8,
+   "peak_rss_mib": 347.4,
+   "evaluations": 8,
+   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
+   "browser_s_estimate": 67.9,
+   "browser_s_upper": 158.0,
+   "tier": "heavy"
   }
  ]
 }
