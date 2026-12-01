@@ -7,7 +7,7 @@ import {mountChannel, serialTransport, plot} from './channel.js';
 import {mountEye} from './eye.js';
 import {mountPower} from './power.js';
 import {mountTdr} from './tdr.js';
-import {formatSeconds, limitNote, handoffLimitNote} from './cost.js';
+import {formatSeconds, expectation, handoffLimitNote} from './cost.js';
 import {startLanguage, t} from './i18n.js';
 import {openStore, emptyWorkspace, activeDesign, savedDesignIds, withDesign, withState, withLabel, withoutDesign, nextLabel, exportProject, importProject} from './workspace.js';
 
@@ -35,11 +35,6 @@ function show() {
 const mb = bytes => (bytes / 1e6).toFixed(1);
 const short = commit => commit ? String(commit).slice(0, 7) : null;
 const STAGES = {manifest: 'reading the asset list', verify: 'verifying files', runtime: 'starting Python', packages: 'loading numerical packages', engine: 'loading the SIPI engine'};
-// The expected browser time of the running calculation, from the cost table.
-function expectation(e) {
-  if (!e) return '';
-  return ` · expected about ${formatSeconds(e.seconds)} s, up to ${formatSeconds(e.upper)} s${e.estimated ? ' (estimate from the mesh size)' : ''}${limitNote(e)}`;
-}
 function render(state) {
   clearInterval(ticker); ticker = null;
   const status = $('job-status');

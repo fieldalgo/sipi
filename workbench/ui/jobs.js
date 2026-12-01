@@ -5,7 +5,7 @@
 import {eyeCost} from './eye.js';
 import {tdrCost} from './tdr.js';
 import {pdnCostClass} from './power.js';
-import {requestEstimate} from './cost.js';
+import {requestEstimate, computerEstimate} from './cost.js';
 
 // Target searches and parameter studies solve many cross-sections. An eye analysis is
 // heavy when its waveform or statistical grid is large or its channel solves fields.
@@ -75,10 +75,13 @@ export class EngineSession {
     loaded: message.loaded ?? null, total: message.total ?? null});
   async run(input) {
     // The expected time from the cost table; the page's `_cost` hint never reaches the engine.
-    const expected = requestEstimate(input);
+    // The desktop application calculates natively: its status line shows the estimate for
+    // this computer; the hand-off (a browser on a constrained device) keeps the browser time.
+    const browser = requestEstimate(input);
+    const expected = this.runtime === 'browser' ? browser : computerEstimate(browser);
     const {_cost, ...request} = input && typeof input === 'object' ? input : {};
     if (this.constrained && costClass(input) === 'heavy') {
-      const error = new HandoffRequired(input); this.update({handoff: input, expected}); throw error;
+      const error = new HandoffRequired(input); this.update({handoff: input, expected: browser}); throw error;
     }
     const started = Date.now();
     this.update({phase: this.runtime === 'browser' && !this.state.identity?.engine_commit ? 'loading' : 'calculating', stage: null, started, expected});

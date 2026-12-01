@@ -1139,8 +1139,10 @@ function pdnSummaryKo(part) {
 const RETRY_KO = '(첫 찾기가 메시 점 한도에서 멈추면 한 번 더 찾음)';
 const MINUTES_KO = {five: '5분', fifteen: '15분'};
 function expectKo(suffix) {
-  const m = /^ · expected about (\S+) s, up to (\S+) s( \(estimate from the mesh size\))?( · may reach the (five|fifteen)-minute limit( \(the search runs again if its first try stops at the mesh point limit\))?)?$/.exec(suffix ?? '');
-  return m ? ` · 예상 약 ${m[1]}초, 최대 ${m[2]}초${m[3] ? '(메시 크기로 추정)' : ''}${m[4] ? ` · ${MINUTES_KO[m[5]]} 한도에 닿을 수 있음` + (m[6] ? RETRY_KO : '') : ''}` : (suffix ?? '');
+  // The desktop shows the estimate for this computer without an upper value (ui/shell.js).
+  const m = /^ · expected (on this computer )?about (\S+) s(?:, up to (\S+) s)?( \(estimate from the mesh size\))?( · may reach the (five|fifteen)-minute limit( \(the search runs again if its first try stops at the mesh point limit\))?)?$/.exec(suffix ?? '');
+  if (!m || Boolean(m[1]) === Boolean(m[3])) return suffix ?? '';
+  return ` · ${m[1] ? `이 컴퓨터에서 예상 약 ${m[2]}초` : `예상 약 ${m[2]}초, 최대 ${m[3]}초`}${m[4] ? '(메시 크기로 추정)' : ''}${m[5] ? ` · ${MINUTES_KO[m[6]]} 한도에 닿을 수 있음` + (m[7] ? RETRY_KO : '') : ''}`;
 }
 // The tolerance rule of the refined-check advice (search-advice.js).
 function adviceRuleKo(rule) {
