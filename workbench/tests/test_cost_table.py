@@ -55,3 +55,17 @@ def test_every_template_searches_to_half_the_tolerance_unless_the_request_names_
             assert engine.design_inputs(explicit, engine.document(explicit))[-1] == dict(search_tolerance=named), row['template']
         seen += 1
     assert seen >= 48
+
+
+def test_the_limit_note_follows_the_app_limit_and_the_retry_templates():
+    """ui/cost.js LIMIT_SECONDS and RETRY_SEARCH_TEMPLATES mirror the transports and the adapter."""
+    text = (ROOT / 'workbench/ui/cost.js').read_text(encoding='utf-8')
+    limit = int(re.search(r'export const LIMIT_SECONDS = (\d+);', text).group(1))
+    browser = (ROOT / 'workbench/ui/browser-transport.js').read_text(encoding='utf-8')
+    assert re.search(r"Calculation exceeded the five-minute limit\.'\)\), (\d+)\)", browser).group(1) == str(limit * 1000)
+    desktop = (ROOT / 'workbench/desktop/main.py').read_text(encoding='utf-8')
+    assert re.search(r'^MAX_SECONDS = (\d+)$', desktop, re.M).group(1) == str(limit)
+    templates = set(re.findall(r"'([a-z_]+)'", re.search(r'RETRY_SEARCH_TEMPLATES = new Set\(\[(.*?)\]\)', text).group(1)))
+    cost_table.default_edges(set())     # puts the adapter on the path
+    import engine
+    assert templates == set(engine.COARSER_ON_POINT_LIMIT)

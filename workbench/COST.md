@@ -25,6 +25,14 @@ Width searches, parameter studies, yield and heavy eye or TDR inputs stay heavy 
 before. The table adds heavy template calculations, for example an asymmetric coupled
 coated grounded coplanar line (about 22 s expected, up to 52 s).
 
+**The five-minute limit.** The app stops a calculation after five minutes, in the browser
+and in the desktop application. When the upper browser time of a row is 300 s or more
+(most width-search rows), the status line adds `· may reach the five-minute limit` and the
+hand-off line adds `It may reach the five-minute limit.`. A width search of
+`coupled_coated_unbacked_coplanar` without an explicit mesh, which can run twice (see
+[below](#width-search-defaults)), also adds `(the search runs again if its first try stops
+at the mesh point limit)`, whatever its upper time. The limit itself is unchanged.
+
 ## Estimates
 
 A table row is used as measured when the template's starting mesh is unchanged. Two cases
@@ -152,9 +160,16 @@ measured with the earlier rule (it ended in an error); the expected time shown c
 one search, not a retry. On the real engine a retried search takes the failed first
 attempt plus the second (100 Ω: 156 s, 101 Ω: 296 s), and searches that pass on the earlier
 mesh take 245–273 s (130–157 Ω); see [CATALOG_TOOLS.md](CATALOG_TOOLS.md#the-fallback-on-the-real-engine).
-Not measured: full width searches of the
+In the browser (the page's Worker in headless Chromium on Linux, engine pin openphysics
+0514fce8, the engine already loaded, one run each) the same form searches took 128 s at
+100 Ω (with a retry), 256 s at 101 Ω (with a retry) and 251 s at 140 Ω (no retry), up to
+85 % of the five-minute limit; loading the engine first adds about 8 s. A slower device
+reaches the limit: with the browser's processes held to half a core (a CPU quota, about 2.2
+times slower; Chromium's own CPU throttling does not reach the Worker), the 101 and 140 Ω
+searches stopped at the limit (595 s and 576 s in a test copy with the limit raised) and
+the 100 Ω search finished in 294 s on one of two runs. Not measured: full width searches of the
 other templates with the new defaults (the
-shift figures above are single solves at three widths), searches in the browser, and
+shift figures above are single solves at three widths), other searches in the browser, and
 the validated catalog templates of [CATALOG_TOOLS.md](CATALOG_TOOLS.md) under the new
 rule.
 
@@ -186,7 +201,8 @@ not blocked by the app; the engine's own message is shown.
 * Tests: `node --test tests/cost.test.mjs`, `pytest tests/test_cost_table.py` and the
   browser check `node workbench/tests/cost-browser.mjs STAGED_DIR` (guided and catalog
   search advice in English and Korean, the expected time while calculating, a heavy
-  catalog template saved for a computer on a 390 px phone). The advice is checked
+  catalog template saved for a computer on a 390 px phone, and the five-minute limit note
+  while a search runs and on the hand-off of the search that can run twice). The advice is checked
   against the sentence derived in the test from the search history the page lists
   (same reply), so the check holds on the real engine and on the test harness alike;
   the harness's fixed history is checked as well when the harness engine is detected.

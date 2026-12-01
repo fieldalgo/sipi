@@ -95,9 +95,14 @@ try {
   assert.ok(during.some(t => /· expected about [\d.]+ s, up to [\d.]+ s$/.test(t)), during.join(' | '));
 
   // 3. The catalog search misses its refined check: the summary keeps the engine message.
+  //    Its search row reaches the five-minute limit at the upper time (up to 476 s), so the
+  //    status line says so while it runs.
   await set('#cat-target', '100'); await set('#cat-lower', '0.1'); await set('#cat-upper', '0.6'); await set('#cat-tolerance', '0.01');
+  await cdp.evaluate('window.statusLog.length = 0');
   await click('#cat-search-run');
   await until(() => q('#cat-search-advice', el => !el.hidden), 'catalog advice', 600000);
+  const searching = await cdp.evaluate('window.statusLog.filter(t => /^Calculating/.test(t))');
+  assert.ok(searching.some(t => /· expected about [\d.]+ s, up to [\d.]+ s · may reach the five-minute limit$/.test(t)), searching.join(' | '));
   assert.match(await q('#cat-search-summary', el => el.textContent), /^Not found: refined mesh misses target/);
   const catalogExpected = expectedAdvice(JSON.parse(await q('#cat-search-history', el => el.textContent)), 100);
   assert.equal(await q('#cat-search-advice', el => el.textContent), catalogExpected.text);
@@ -141,9 +146,23 @@ try {
   assert.match(expectedKo, /^이 브라우저에서 예상: 약 \d+초, 최대 \d+초\.$/, expectedKo);
   assert.equal(await cdp.evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'no horizontal scroll at 390 px in Korean');
 
+  // 6. The search of the template that may search twice is saved for a computer with the
+  //    five-minute limit note and the retry note, in both languages.
+  await cdp.evaluate(`document.getElementById('lang-toggle').click()`); await pause(300);
+  await set('#cat-template', 'coupled_coated_unbacked_coplanar', 'change');
+  await until(() => q('#cat-search-run', el => !el.disabled), 'retry template ready');
+  await click('#cat-search-run');
+  const retryLimit = /^Expected in this browser: about \d+ s, up to \d+ s\. It may reach the five-minute limit \(the search runs again if its first try stops at the mesh point limit\)\.$/;
+  await until(async () => retryLimit.test(await q('#handoff-expected', el => el.hidden ? '' : el.textContent)), 'retry hand-off shown', 120000);
+  assert.equal(await cdp.evaluate('window.statusLog.some(t => /^Calculating/.test(t))'), false, 'nothing ran');
+  await cdp.evaluate(`document.getElementById('lang-toggle').click()`); await pause(300);
+  const retryKo = await q('#handoff-expected', el => el.textContent);
+  assert.match(retryKo, /^이 브라우저에서 예상: 약 \d+초, 최대 \d+초\. 5분 계산 한도에 닿을 수 있습니다\(첫 찾기가 메시 점 한도에서 멈추면 한 번 더 찾음\)\.$/, retryKo);
+  assert.equal(await cdp.evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'no horizontal scroll at 390 px with the limit note');
+
   assert.deepEqual(remote, [], 'no requests leave the local origin');
   assert.deepEqual(errors, [], 'no uncaught exceptions');
-  console.log(JSON.stringify({staged, guided_advice: guided, handoff_expected: expected, handoff: doc.schema, checks: 5}));
+  console.log(JSON.stringify({staged, guided_advice: guided, handoff_expected: expected, retry_handoff: retryKo, handoff: doc.schema, checks: 6}));
 } finally {
   for (const child of owned.reverse()) child.kill('SIGTERM');
   await pause(300); await rm(profile, {recursive: true, force: true}); await rm(files, {recursive: true, force: true});

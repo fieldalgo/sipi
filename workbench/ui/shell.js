@@ -7,7 +7,7 @@ import {mountChannel, serialTransport, plot} from './channel.js';
 import {mountEye} from './eye.js';
 import {mountPower} from './power.js';
 import {mountTdr} from './tdr.js';
-import {formatSeconds} from './cost.js';
+import {formatSeconds, limitNote, handoffLimitNote} from './cost.js';
 import {startLanguage, t} from './i18n.js';
 import {openStore, emptyWorkspace, activeDesign, savedDesignIds, withDesign, withState, withLabel, withoutDesign, nextLabel, exportProject, importProject} from './workspace.js';
 
@@ -38,7 +38,7 @@ const STAGES = {manifest: 'reading the asset list', verify: 'verifying files', r
 // The expected browser time of the running calculation, from the cost table.
 function expectation(e) {
   if (!e) return '';
-  return ` · expected about ${formatSeconds(e.seconds)} s, up to ${formatSeconds(e.upper)} s${e.estimated ? ' (estimate from the mesh size)' : ''}`;
+  return ` · expected about ${formatSeconds(e.seconds)} s, up to ${formatSeconds(e.upper)} s${e.estimated ? ' (estimate from the mesh size)' : ''}${limitNote(e)}`;
 }
 function render(state) {
   clearInterval(ticker); ticker = null;
@@ -71,7 +71,7 @@ function render(state) {
   $('handoff').hidden = !state.handoff;
   const e = state.handoff ? state.expected : null;
   $('handoff-expected').hidden = !e;
-  $('handoff-expected').textContent = e ? `Expected in this browser: about ${formatSeconds(e.seconds)} s, up to ${formatSeconds(e.upper)} s${e.estimated ? ' (estimate from the mesh size)' : ''}.` : '';
+  $('handoff-expected').textContent = e ? `Expected in this browser: about ${formatSeconds(e.seconds)} s, up to ${formatSeconds(e.upper)} s${e.estimated ? ' (estimate from the mesh size)' : ''}.${handoffLimitNote(e)}` : '';
   projectControls();
 }
 function download(name, text) {

@@ -10,6 +10,13 @@ const TIER = {f: 'fast', m: 'moderate', h: 'heavy'};
 // points, medians of the measurement); browser = native x the median Pyodide ratio.
 export const MODEL = {per_1e4_s: {analyze: 1.64, lossy: 3.86}, heap_base_mib: 145, heap_per_1e3_mib: {analyze: 5.3, lossy: 9.3},
   search_solves: 15};     // a width search: 8-12 evaluations plus a refinement of about 5 solves
+// The app stops a calculation after five minutes, in the browser (ui/browser-transport.js)
+// and on the desktop (desktop/main.py MAX_SECONDS); tests/test_cost_table.py keeps them equal.
+export const LIMIT_SECONDS = 300;
+// Templates whose width search runs once more on a coarser mesh when the refined check of the
+// first search stops at the mesh point limit, and only without an explicit request mesh
+// (desktop/engine.py COARSER_ON_POINT_LIMIT, kept equal by tests/test_cost_table.py).
+export const RETRY_SEARCH_TEMPLATES = new Set(['coupled_coated_unbacked_coplanar']);
 export const tierOf = seconds => seconds < COST_TABLE.tiers.fast ? 'fast' : seconds < COST_TABLE.tiers.moderate ? 'moderate' : 'heavy';
 
 export function tableRow(template, operation) {
@@ -33,9 +40,13 @@ export const MEASURED_FREQUENCIES = 11;   // the lossy-line rows were measured a
 export function estimate({template, operation, mesh, frequencies}) {
   const row = tableRow(template, operation);
   if (!row) return null;
+  const e = estimateOf({template, operation, mesh, frequencies}, row);
+  return operation === 'search' && RETRY_SEARCH_TEMPLATES.has(template) && !mesh ? {...e, retry: true} : e;
+}
+function estimateOf({template, operation, mesh, frequencies}, row) {
   // A lossy line at another frequency count: scaled linearly (an assumption, marked as such).
   if (operation === 'lossy' && Number.isInteger(frequencies) && frequencies !== MEASURED_FREQUENCIES) {
-    const base = estimate({template, operation, mesh}), k = frequencies / MEASURED_FREQUENCIES;
+    const base = estimateOf({template, operation, mesh}, row), k = frequencies / MEASURED_FREQUENCIES;
     const seconds = base.seconds * k;
     return {...base, seconds, upper: base.upper * k, tier: tierOf(seconds), estimated: true, source: base.source + '+frequencies'};
   }
@@ -57,4 +68,11 @@ export function requestEstimate(input) {
   if (input.action === 'design' && input.template) return estimate({template: input.template, operation: 'search', mesh: input.mesh});
   return null;
 }
+// The limit note of an estimate: the upper browser time reaches the five-minute limit, or
+// the search may run twice. Composed into the status line and the hand-off sentence.
+export const LIMIT_NOTE = ' · may reach the five-minute limit';
+export const RETRY_NOTE = ' (the search runs again if its first try stops at the mesh point limit)';
+export const nearLimit = e => Boolean(e) && (e.upper >= LIMIT_SECONDS || e.retry === true);
+export const limitNote = e => nearLimit(e) ? LIMIT_NOTE + (e.retry ? RETRY_NOTE : '') : '';
+export const handoffLimitNote = e => nearLimit(e) ? ` It may reach the five-minute limit${e.retry ? RETRY_NOTE : ''}.` : '';
 export const formatSeconds = s => s < 10 ? s.toFixed(1) : String(Math.round(s));
