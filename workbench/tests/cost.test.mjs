@@ -113,7 +113,10 @@ test('the session strips the cost hint, reports the expected time and refuses he
   const session = new EngineSession(transport, {runtime: 'local', onState: s => states.push(s)});
   await session.run({action: 'saved-analyze', text: '{}', _cost: {template: 'microstrip', operation: 'lossy'}});
   assert.deepEqual(seen[0], {action: 'saved-analyze', text: '{}'});
-  assert.equal(states.find(s => s.phase === 'calculating').expected.seconds, tableRow('microstrip', 'lossy').seconds);
+  // The local (desktop) runtime shows the native estimate for this computer.
+  const local = states.find(s => s.phase === 'calculating').expected;
+  close(local.seconds, tableRow('microstrip', 'lossy').seconds / COST_TABLE.ratio.median);
+  assert.equal(local.upper, null); assert.equal(local.computer, true);
 
   const phone = new EngineSession(transport, {runtime: 'browser', constrained: true, onState: s => states.push(s)});
   await assert.rejects(phone.run({action: 'catalog-analyze', template: 'asymmetric_coupled_coated_grounded_coplanar'}), HandoffRequired);
@@ -261,4 +264,70 @@ test('the limit note is translated with the status line and the hand-off sentenc
     '이 브라우저에서 예상: 약 477초, 최대 1109초. 15분 계산 한도에 닿을 수 있습니다(첫 찾기가 메시 점 한도에서 멈추면 한 번 더 찾음).');
   assert.equal(translate('Expected in this browser: about 145 s, up to 338 s. It may reach the five-minute limit.'),
     '이 브라우저에서 예상: 약 145초, 최대 338초. 5분 계산 한도에 닿을 수 있습니다.');
+});
+
+test('the desktop shows the native estimate for this computer and compares it with the limit', async () => {
+  const {computerEstimate, expectation, nearLimit} = await import('../ui/cost.js');
+  const median = COST_TABLE.ratio.median;
+  // Browser: expected and upper browser time, the note from the upper value.
+  const lossyRequest = {action: 'saved-analyze', text: '{}', _cost: {template: 'coupled_layered_conformal_coated_grounded_coplanar', operation: 'lossy'}};
+  const lossy = requestEstimate(lossyRequest), row = tableRow('coupled_layered_conformal_coated_grounded_coplanar', 'lossy');
+  assert.equal(expectation(lossy), ` · expected about ${formatSeconds(row.seconds)} s, up to ${formatSeconds(row.upper)} s` + (row.upper >= 300 ? ' · may reach the five-minute limit' : ''));
+  // Desktop: browser estimate / the median ratio, no upper value, the note from that time.
+  const native = computerEstimate(lossy);
+  close(native.seconds, row.seconds / median);
+  assert.equal(native.upper, null); assert.equal(native.limit_seconds, 300); assert.equal(native.tier, lossy.tier);
+  assert.equal(expectation(native), ` · expected on this computer about ${formatSeconds(row.seconds / median)} s` + (row.seconds / median >= 300 ? ' · may reach the five-minute limit' : ''));
+  assert.equal(computerEstimate(null), null); assert.equal(expectation(null), '');
+  // The limit compares the native time: at the limit and just below it.
+  assert.equal(nearLimit({seconds: 300, upper: null, limit_seconds: 300}), true);
+  assert.equal(nearLimit({seconds: 299.9, upper: null, limit_seconds: 300}), false);
+  assert.equal(nearLimit({seconds: 899.9, upper: null, limit_seconds: 900}), false);
+  // A mesh-edited estimate: the model's native time (seconds / median) against five minutes.
+  const edge = tableRow('microstrip', 'analyze').edge_size;
+  for (const k of [2, 40, 80]) {
+    const browser = requestEstimate({action: 'catalog-analyze', template: 'microstrip', mesh: {edge_size: edge / k}}), desk = computerEstimate(browser);
+    assert.equal(desk.estimated, true);
+    assert.equal(expectation(desk), ` · expected on this computer about ${formatSeconds(browser.seconds / median)} s (estimate from the mesh size)` + (browser.seconds / median >= 300 ? ' · may reach the five-minute limit' : ''), String(k));
+  }
+  // A width search on an explicit mesh (fifteen minutes): about 1.5 times finer reaches the limit
+  // in the browser by its upper value but not on the desktop; 4 times finer reaches it on both.
+  const searchEdge = tableRow('microstrip', 'search').edge_size;
+  const finer = k => requestEstimate({action: 'design', template: 'microstrip', mesh: {edge_size: searchEdge / k}});
+  assert.ok(nearLimit(finer(1.5)) && !nearLimit(computerEstimate(finer(1.5))), JSON.stringify(finer(1.5)));
+  assert.match(expectation(computerEstimate(finer(1.5))), /^ · expected on this computer about \d+ s \(estimate from the mesh size\)$/);
+  assert.ok(nearLimit(computerEstimate(finer(4))));
+  assert.match(expectation(computerEstimate(finer(4))), /^ · expected on this computer about \d+ s \(estimate from the mesh size\) · may reach the fifteen-minute limit$/);
+  // The search that may run twice keeps its retry note on the desktop.
+  const retry = computerEstimate(requestEstimate({action: 'design', template: 'coupled_coated_unbacked_coplanar'}));
+  assert.equal(retry.retry, true); assert.equal(retry.limit_seconds, 900);
+  assert.match(expectation(retry), /^ · expected on this computer about \d+ s · may reach the fifteen-minute limit \(the search runs again if its first try stops at the mesh point limit\)$/);
+});
+
+test('the session: desktop status from the native estimate, hand-off from the browser estimate', async () => {
+  const transport = {run: async () => ({ok: true}), cancel() {}, close() {}};
+  const request = {action: 'catalog-analyze', template: 'asymmetric_coupled_coated_grounded_coplanar'};
+  const browserRow = requestEstimate(request);
+  for (const runtime of ['browser', 'local']) {
+    const states = [];
+    await new EngineSession(transport, {runtime, onState: s => states.push(s)}).run(request);
+    const e = states.find(s => s.phase === 'calculating' || s.phase === 'loading').expected;
+    if (runtime === 'browser') assert.deepEqual(e, browserRow);
+    else { close(e.seconds, browserRow.seconds / COST_TABLE.ratio.median); assert.equal(e.upper, null); assert.equal(e.computer, true); }
+  }
+  // A constrained device saves the input with the browser estimate ("Expected in this browser").
+  const phone = new EngineSession(transport, {runtime: 'browser', constrained: true});
+  await assert.rejects(phone.run(request), HandoffRequired);
+  assert.deepEqual(phone.state.expected, browserRow);
+});
+
+test('the desktop estimate is translated with the status line', () => {
+  assert.equal(translate('Calculating… 12 s · expected on this computer about 80 s'), '계산 중… 12초 · 이 컴퓨터에서 예상 약 80초');
+  assert.equal(translate('Calculating… 3 s · expected on this computer about 0.5 s (estimate from the mesh size)'), '계산 중… 3초 · 이 컴퓨터에서 예상 약 0.5초(메시 크기로 추정)');
+  assert.equal(translate('Calculating… 12 s · expected on this computer about 412 s (estimate from the mesh size) · may reach the five-minute limit'),
+    '계산 중… 12초 · 이 컴퓨터에서 예상 약 412초(메시 크기로 추정) · 5분 한도에 닿을 수 있음');
+  assert.equal(translate('Calculating… 12 s · expected on this computer about 264 s · may reach the fifteen-minute limit (the search runs again if its first try stops at the mesh point limit)'),
+    '계산 중… 12초 · 이 컴퓨터에서 예상 약 264초 · 15분 한도에 닿을 수 있음(첫 찾기가 메시 점 한도에서 멈추면 한 번 더 찾음)');
+  // The browser form keeps its upper value.
+  assert.equal(translate('Calculating… 12 s · expected about 145 s, up to 338 s'), '계산 중… 12초 · 예상 약 145초, 최대 338초');
 });
