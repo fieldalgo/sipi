@@ -177,6 +177,32 @@ shift figures above are single solves at three widths), other searches in the br
 the validated catalog templates of [CATALOG_TOOLS.md](CATALOG_TOOLS.md) under the new
 rule.
 
+### Timing the search on other systems
+
+`tools/web_cost/browser_search_timing.mjs` times this search in a real browser through the
+page and its Worker: on a fresh page for each target it loads the engine (timed on its own),
+opens the catalog view and runs the width search of `coupled_coated_unbacked_coplanar` with
+the catalog starting values, bounds 0.1–0.6 mm and tolerance 0.5 Ω at 100, 101 and 140 Ω,
+one at a time. The JSON gives each search's outcome (finished, limit message or error text),
+elapsed seconds, whether it ran again after the point limit (`mesh_retry`), the width found,
+the initial and refined impedance and the WebAssembly heap the page shows, with the OS, CPU,
+browser and the SIPI, engine and shared-package commits. It is a measurement, not a test,
+and changes no limit.
+
+```sh
+python workbench/packaging/browser.py --engine . --shared <openphysics> \
+  --output .validation/sipi-web --allow-engine-ref "$(git rev-parse HEAD)"   # setuptools >= 77
+CHROME=<chrome or chromium> node tools/web_cost/browser_search_timing.mjs .validation/sipi-web \
+  --out timing.json
+```
+
+The manual workflow **Browser search timing** (`.github/workflows/browser-search-timing.yml`)
+runs it in the runner's Chrome on `ubuntu-latest`, `macos-15` and `windows-latest` and uploads
+`browser-search-timing-<OS>` artifacts. It runs only when dispatched (Actions → Browser search
+timing → Run workflow, or `gh workflow run browser-search-timing.yml --ref <branch>`), never
+on push or pull requests, and is not a required check. GitHub offers the dispatch only once
+the workflow file is on the default branch.
+
 ## Wide lines
 
 On templates over a ground plane, a trace wider than about 10 times the substrate

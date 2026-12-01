@@ -146,6 +146,29 @@
 단일 풀이입니다), 브라우저에서의 다른 찾기, 그리고 [CATALOG_TOOLS.ko.md](CATALOG_TOOLS.ko.md)의 검증된
 카탈로그 템플릿을 새 규칙으로 다시 잰 결과.
 
+### 다른 시스템에서 찾기 시간 재기
+
+`tools/web_cost/browser_search_timing.mjs`는 이 찾기를 실제 브라우저에서 페이지와 그 Worker로
+잽니다. 목표마다 새 페이지에서 엔진을 적재하고(따로 잼), 카탈로그 화면을 열어
+`coupled_coated_unbacked_coplanar`의 선폭 찾기를 카탈로그 시작값, 범위 0.1–0.6 mm, 허용오차 0.5 Ω로
+100, 101, 140 Ω에서 하나씩 돌립니다. JSON에는 찾기마다 결과(끝남, 한도 메시지, 오류 문구), 걸린 초,
+점 한도 뒤 다시 찾았는지(`mesh_retry`), 찾은 선폭, 처음·세분 임피던스, 페이지가 보여 주는
+WebAssembly 힙과 함께 OS, CPU, 브라우저, SIPI·엔진·공유 패키지 커밋이 담깁니다. 시험이 아니라
+측정 도구이며 한도를 바꾸지 않습니다.
+
+```sh
+python workbench/packaging/browser.py --engine . --shared <openphysics> \
+  --output .validation/sipi-web --allow-engine-ref "$(git rev-parse HEAD)"   # setuptools >= 77
+CHROME=<chrome 또는 chromium> node tools/web_cost/browser_search_timing.mjs .validation/sipi-web \
+  --out timing.json
+```
+
+수동 워크플로 **Browser search timing**(`.github/workflows/browser-search-timing.yml`)은 이 도구를
+`ubuntu-latest`, `macos-15`, `windows-latest` 러너의 Chrome에서 돌리고 `browser-search-timing-<OS>`
+아티팩트를 올립니다. 직접 실행할 때만 돌며(Actions → Browser search timing → Run workflow, 또는
+`gh workflow run browser-search-timing.yml --ref <branch>`), push나 풀 요청에는 돌지 않고 필수 검사도
+아닙니다. GitHub은 워크플로 파일이 기본 브랜치에 있어야 실행 단추를 보여 줍니다.
+
 ## 넓은 선로
 
 아래 접지가 있는 템플릿에서 선폭이 기판 높이의 약 10배(차동 쌍은 전체 폭 기준 약 5배, 두 접지는

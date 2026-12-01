@@ -1,0 +1,76 @@
+name: Browser search timing
+
+# Manual only: times the slow catalog width search (coupled_coated_unbacked_coplanar at
+# 100, 101 and 140 Ohm) in the runner's Chrome, through the staged browser app and its
+# Worker. A measurement, not a check: it never runs on push or pull requests, is not a
+# required check, and uploads only the timing JSON. See docs/packages/sipi/web_cost.md.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-search-timing-${{ github.ref }}
+  cancel-in-progress: false
+  queue: single
+
+jobs:
+  timing:
+    name: ${{ matrix.os }}
+    # Engine loads plus three searches of up to fifteen minutes each, and staging.
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13.17'
+      # The DevTools client uses the built-in WebSocket of Node 22.
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+      - id: shared
+        shell: python
+        run: |
+          import json, os
+          pin = json.load(open('dependencies.json'))['development_source']['commit']
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              f.write('ref=' + pin + '\n')
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          repository: fieldalgo/openphysics
+          ref: ${{ steps.shared.outputs.ref }}
+          path: .validation/shared
+          persist-credentials: false
+      - name: Install the wheel build backend
+        run: python -m pip install setuptools==84.0.0
+      # Development staging of the dispatched commit (not engine-ref.txt); the manifest says so.
+      - name: Stage the browser app
+        run: python workbench/packaging/browser.py --engine . --shared .validation/shared --output .validation/sipi-web --allow-engine-ref ${{ github.sha }}
+      - name: Find the runner's Chrome
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            Linux) chrome="$(command -v google-chrome || command -v google-chrome-stable)" ;;
+            macOS) chrome='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' ;;
+            Windows) chrome='C:/Program Files/Google/Chrome/Application/chrome.exe' ;;
+          esac
+          if [ -z "$chrome" ] || [ ! -e "$chrome" ]; then echo "No Chrome found on this runner." >&2; exit 1; fi
+          echo "CHROME=$chrome" >> "$GITHUB_ENV"
+      - name: Time the width searches
+        run: node tools/web_cost/browser_search_timing.mjs .validation/sipi-web --out .validation/browser-search-timing-${{ runner.os }}.json
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: browser-search-timing-${{ runner.os }}
+          retention-days: 30
+          include-hidden-files: true
+          if-no-files-found: warn
+          path: .validation/browser-search-timing-${{ runner.os }}.json
