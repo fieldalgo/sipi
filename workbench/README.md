@@ -79,7 +79,7 @@ positions are regenerated from the resulting dimensions. Automatic targets use
 half the factory edge size, quarter far size and unchanged growth. The search
 threshold is half the requested final tolerance; a separate refined solve must
 still meet the requested tolerance. Explicit initial meshes and the existing
-32-evaluation/300,000-point/five-minute limits remain effective.
+32-evaluation/300,000-point/fifteen-minute limits remain effective.
 
 Studies use the same explicit forward quantity and fixed nominal mesh for
 left/right dimensions and material inputs. Invalid samples remain visible;
@@ -119,7 +119,7 @@ Automatic width targets resolve conductor edges at half the factory edge size
 and the far field at one quarter, keeping the factory growth setting. The
 initial search uses half the requested final tolerance; a separate refined
 solve must still satisfy that requested tolerance. Explicit initial meshes are
-preserved. Bounds, the 32-evaluation/300,000-point/five-minute limits and failed
+preserved. Bounds, the 32-evaluation/300,000-point/fifteen-minute limits and failed
 refinement reports remain effective. These are quasi-static, ideal-ground
 cross sections, not validation of three-dimensional ground connections or
 manufactured-board accuracy.
@@ -151,7 +151,7 @@ range before interpreting sample statistics.
 
 Width targets retain the interface heights and material inputs. Automatic
 targets use the existing finer initial mesh and a separate refinement check;
-explicit meshes, the final tolerance and 32-evaluation/300,000-point/five-minute
+explicit meshes, the final tolerance and 32-evaluation/300,000-point/fifteen-minute
 limits remain in force. Supply bounds that bracket the target. These bounded
 quasi-static calculations do not certify arbitrary stacks, manufacturing
 accuracy or three-dimensional transitions.
@@ -179,7 +179,7 @@ endpoint impedances bracket the target; a target outside that interval is an
 error. Automatic width targets use the existing ordinary initial mesh policy
 (edge/far divided by four and growth divided by two) and a separate refined
 solve. Explicit meshes and the requested final tolerance remain unchanged.
-The 32-evaluation, 300,000-point and five-minute limits still apply. Neither
+The 32-evaluation, 300,000-point and fifteen-minute limits still apply. Neither
 successful convergence nor a particular width is guaranteed for arbitrary
 inputs. This homogeneous quasi-static section excludes layer transitions and
 three-dimensional interconnect effects.
@@ -213,8 +213,8 @@ requested-mesh search stopping threshold. The returned design records that
 threshold; final refined acceptance still uses the requested tolerance. Auto
 mesh uses half the factory edge size, one quarter of its far size and unchanged
 growth before the mandatory refinement. Explicit meshes stay explicit. The
-32-evaluation, 300,000-point and five-minute limits are unchanged; refinement
-failure remains an error. Existing forms retain their search policy.
+32-evaluation and 300,000-point limits are unchanged and the fifteen-minute limit
+applies; refinement failure remains an error. Existing forms retain their search policy.
 
 ## Unbacked coplanar form
 
@@ -610,7 +610,8 @@ checks restrict access; this is a desktop loopback service, not a hosted server.
 Use **Exit** to stop it. Merely closing a browser tab does not stop the server.
 `--no-browser` prints the local URL for automation. Requests are limited to
 256 KiB, saved input to 200 KiB, studies/goals to 128 evaluations and each job
-to five minutes. These are not a complete memory/output-size quota. Cancelling
+to five minutes (fifteen for width searches, parameter studies and yield, live or
+saved). These are not a complete memory/output-size quota. Cancelling
 stops the calculation process or Worker.
 
 The local HTTP host sends its response before closing the sending side, then
@@ -1057,7 +1058,7 @@ can be swept or sampled together. Width targeting uses `z0` for one signal and
 automatic normal-film microstrip target starts at five times the factory edge size and
 one quarter of its far size, retaining growth and minimum angle. Factory
 forward calculations and explicit meshes are unchanged. The 32-evaluation,
-300,000-point and five-minute limits still apply; a failed refined
+300,000-point and fifteen-minute limits still apply; a failed refined
 mesh is an unsuccessful target, not a completed result. These forms use the
 existing quasi-static model and do not certify a manufactured stackup.
 
@@ -1110,7 +1111,7 @@ Width targets preserve both air bounds, ground widths and gaps. Automatic
 targeting starts at ten times the factory edge size and one quarter of its far
 size, followed by mandatory refined-mesh acceptance. Explicit meshes and factory
 forward calculations retain their original settings. The 32-evaluation,
-300,000-point and five-minute limits still apply. A refined failure is not a
+300,000-point and fifteen-minute limits still apply. A refined failure is not a
 successful target; tighter targets and arbitrary inputs are not guaranteed.
 
 Check fine mesh separately from enlarging upper air, lower air and box width.

@@ -4,6 +4,22 @@
 export const RELEASE_AFTER_MS = 20000;
 export const RELEASE_HEAP_BYTES = 512 * 1024 * 1024;
 
+// The time limit of one calculation (user decision, 2026-12-01): fifteen minutes for width
+// searches, parameter studies and yield, live or saved, and five minutes for everything else.
+// The desktop server applies the same rule (desktop/main.py limit_seconds, kept equal by
+// tests/test_cost_table.py).
+export const LIMIT_SECONDS = 300, LONG_LIMIT_SECONDS = 900;
+const LONG_ACTIONS = new Set(['design', 'study']), SAVED_ACTIONS = new Set(['saved-analyze', 'saved-receipt', 'saved-record']);
+const LONG_SCHEMA = /^sipi\.[a-z0-9-]*(?:design|study|yield)\/\d+$/;
+export function limitSeconds(request) {
+  if (LONG_ACTIONS.has(request?.action)) return LONG_LIMIT_SECONDS;
+  if (SAVED_ACTIONS.has(request?.action) && typeof request.text === 'string') {
+    try { if (LONG_SCHEMA.test(JSON.parse(request.text)?.schema)) return LONG_LIMIT_SECONDS; } catch { /* the engine reports invalid text */ }
+  }
+  return LIMIT_SECONDS;
+}
+export const limitMessage = seconds => `Calculation exceeded the ${seconds === LONG_LIMIT_SECONDS ? 'fifteen' : 'five'}-minute limit.`;
+
 // Further options: manifestSha256 pins runtime-manifest.json (default: the page's
 // <meta name="sipi-runtime-manifest" content="…">, if any); onProgress receives
 // engine-loading and calculation stages for every request.
@@ -27,7 +43,7 @@ export class BrowserTransport {
   }
   // True when the next run reuses an engine that has already loaded.
   get engineLoaded() { return this.worker !== null && this.loaded; }
-  post(message, onProgress) {
+  post(message, onProgress, seconds = LIMIT_SECONDS) {
     if (!this.worker) {
       const script = new URL('./worker.js', import.meta.url);
       if (this.engineBase) script.searchParams.set('engine', this.engineBase);
@@ -56,14 +72,14 @@ export class BrowserTransport {
     const id = ++this.sequence;
     const progress = onProgress ?? this.onProgress;
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => this.reset(new Error('Calculation exceeded the five-minute limit.')), 300000);
+      const timer = setTimeout(() => this.reset(new Error(limitMessage(seconds))), seconds * 1000);
       this.pending.set(id, {resolve, reject, timer, onProgress: progress});
       this.worker.postMessage({id, ...message, ...(progress ? {progress: true} : {}),
         ...(this.manifestSha256 ? {manifest_sha256: this.manifestSha256} : {})});
     });
   }
   // `_cost` is a page-side cost hint (ui/cost.js); it never reaches the engine.
-  async run(input, {onProgress} = {}) { const {_cost, ...request} = input ?? {}; return this.post({input: request}, onProgress); }
+  async run(input, {onProgress} = {}) { const {_cost, ...request} = input ?? {}; return this.post({input: request}, onProgress, limitSeconds(request)); }
   // Loads the engine without calculating; returns its versions, commits and manifest hash.
   async info({onProgress} = {}) {
     this.identity = await this.post({type: 'hello'}, onProgress);

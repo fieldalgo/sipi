@@ -44,7 +44,8 @@ import starts a server or opens a browser. Source/editable environments without
 built UI assets can use `python workbench/desktop/main.py` from the repository.
 
 The local host retains loopback binding, Host/Origin/token checks, spawned jobs,
-explicit cancellation and a five-minute job limit. It is not a public web server.
+explicit cancellation and a job time limit (fifteen minutes for width searches,
+parameter studies and yield, five otherwise). It is not a public web server.
 Actual Linux installed-wheel browser acceptance does not establish Windows/macOS
 interactive default-browser support. The installation-free Windows single EXE
 remains a separate target and does not require users to install Python.

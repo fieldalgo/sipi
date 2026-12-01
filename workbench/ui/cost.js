@@ -4,15 +4,13 @@
 // < 15 s runs with its expected time shown; heavy shows its expected time and is saved
 // for a computer on a constrained device. Measurements are a guide, not a guarantee.
 import {COST_TABLE} from './cost-table.js';
+import {LIMIT_SECONDS, limitSeconds} from './browser-transport.js';
 
 const TIER = {f: 'fast', m: 'moderate', h: 'heavy'};
 // Mesh-point model (native seconds per 10,000 points and WebAssembly heap per 1,000
 // points, medians of the measurement); browser = native x the median Pyodide ratio.
 export const MODEL = {per_1e4_s: {analyze: 1.64, lossy: 3.86}, heap_base_mib: 145, heap_per_1e3_mib: {analyze: 5.3, lossy: 9.3},
   search_solves: 15};     // a width search: 8-12 evaluations plus a refinement of about 5 solves
-// The app stops a calculation after five minutes, in the browser (ui/browser-transport.js)
-// and on the desktop (desktop/main.py MAX_SECONDS); tests/test_cost_table.py keeps them equal.
-export const LIMIT_SECONDS = 300;
 // Templates whose width search runs once more on a coarser mesh when the refined check of the
 // first search stops at the mesh point limit, and only without an explicit request mesh
 // (desktop/engine.py COARSER_ON_POINT_LIMIT, kept equal by tests/test_cost_table.py).
@@ -60,7 +58,12 @@ function estimateOf({template, operation, mesh, frequencies}, row) {
 }
 // The estimate for an engine request; `_cost` ({template, operation}) is a hint the page
 // adds to requests whose input does not name the template (the session removes it).
+// It carries the time limit of the request (ui/browser-transport.js limitSeconds).
 export function requestEstimate(input) {
+  const e = requestRow(input);
+  return e && {...e, limit_seconds: limitSeconds(input)};
+}
+function requestRow(input) {
   if (!input || typeof input !== 'object') return null;
   const hint = input._cost;
   if (hint?.template) return estimate({...hint, mesh: hint.mesh ?? input.mesh});
@@ -68,11 +71,13 @@ export function requestEstimate(input) {
   if (input.action === 'design' && input.template) return estimate({template: input.template, operation: 'search', mesh: input.mesh});
   return null;
 }
-// The limit note of an estimate: the upper browser time reaches the five-minute limit, or
-// the search may run twice. Composed into the status line and the hand-off sentence.
-export const LIMIT_NOTE = ' · may reach the five-minute limit';
+// The limit note of an estimate: the upper browser time reaches the request's time limit
+// (fifteen minutes for searches and studies, five otherwise), or the search may run twice.
+// Composed into the status line and the hand-off sentence.
 export const RETRY_NOTE = ' (the search runs again if its first try stops at the mesh point limit)';
-export const nearLimit = e => Boolean(e) && (e.upper >= LIMIT_SECONDS || e.retry === true);
-export const limitNote = e => nearLimit(e) ? LIMIT_NOTE + (e.retry ? RETRY_NOTE : '') : '';
-export const handoffLimitNote = e => nearLimit(e) ? ` It may reach the five-minute limit${e.retry ? RETRY_NOTE : ''}.` : '';
+const MINUTES = {300: 'five', 900: 'fifteen'};
+const limitOf = e => e.limit_seconds ?? LIMIT_SECONDS;
+export const nearLimit = e => Boolean(e) && (e.upper >= limitOf(e) || e.retry === true);
+export const limitNote = e => nearLimit(e) ? ` · may reach the ${MINUTES[limitOf(e)]}-minute limit${e.retry ? RETRY_NOTE : ''}` : '';
+export const handoffLimitNote = e => nearLimit(e) ? ` It may reach the ${MINUTES[limitOf(e)]}-minute limit${e.retry ? RETRY_NOTE : ''}.` : '';
 export const formatSeconds = s => s < 10 ? s.toFixed(1) : String(Math.round(s));

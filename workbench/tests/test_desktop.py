@@ -147,3 +147,38 @@ def test_adapter_templates_match_native(name, parameters):
     native = _pinned_v1(getattr(sipi, name))(**parameters).analyze(**options)
     assert result['line']['C'] == native.C.tolist()
     assert result['line']['L'] == native.L.tolist()
+
+
+def test_a_running_job_stops_at_its_own_time_limit(monkeypatch):
+    """A width search or study gets fifteen minutes, any other calculation five; the
+    limit is read from the request when the job starts (main.limit_seconds)."""
+    import main
+
+    class Process:
+        def __init__(self, *args, **kwargs): self.alive = True
+        def start(self): pass
+        def is_alive(self): return self.alive
+        def join(self, timeout=None): pass
+        def terminate(self): self.alive = False
+        def close(self): pass
+
+    class Connection:
+        def poll(self): return False
+        def close(self): pass
+
+    class Context:
+        def Pipe(self, duplex): return Connection(), Connection()
+        def Process(self, **kwargs): return Process()
+
+    monkeypatch.setattr(main.multiprocessing, 'get_context', lambda method: Context())
+    clock = [1000.]
+    monkeypatch.setattr(main.time, 'monotonic', lambda: clock[0])
+    for request, limit, message in (({'action': 'design'}, 900, 'Calculation exceeded the fifteen-minute limit.'),
+                                    (INPUT, 300, 'Calculation exceeded the five-minute limit.')):
+        job = main.Job()
+        assert job.start(request) == {'status': 'running'}
+        assert job.limit == limit
+        clock[0] += limit - 1
+        assert job.read() == {'status': 'running'}
+        clock[0] += 2
+        assert job.read() == {'status': 'error', 'message': message}

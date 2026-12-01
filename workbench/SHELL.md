@@ -134,8 +134,8 @@ validated.
 - **Find a value** searches the width (for unequal pairs, the chosen left or
   right width; for validated catalog templates only the widths listed there) between explicit bounds for a target impedance. It uses the
   workbench's reviewed search for that template: the initial and a separately
-  refined result must both meet the tolerance, within the existing 32-evaluation,
-  300,000-point and five-minute limits. Bounds that do not bracket the target
+  refined result must both meet the tolerance, within the 32-evaluation and
+  300,000-point limits and the fifteen-minute limit of a search. Bounds that do not bracket the target
   fail with the search history. **Use this value** writes the found value into
   the form; calculate again for a result.
 - **Tolerance study** varies one input (sweep) or one or two inputs (corners,

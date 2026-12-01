@@ -207,38 +207,57 @@ test('a search that ran again on the coarser mesh says so in one line, in both l
   assert.match(translate(`Value found. Use it to update the design, then calculate. ${RETRY_NOTE}`), /^값을 찾았습니다\..* 더 성긴 찾기 메시로 다시 실행했습니다\./);
 });
 
-test('the five-minute limit note: upper time at the limit, or a search that may run twice', async () => {
-  const {LIMIT_SECONDS, LIMIT_NOTE, RETRY_NOTE, nearLimit, limitNote, handoffLimitNote} = await import('../ui/cost.js');
-  assert.equal(LIMIT_SECONDS, 300);
+test('the time limit: fifteen minutes for searches, studies and yield, live or saved, five otherwise', async () => {
+  const {LIMIT_SECONDS, LONG_LIMIT_SECONDS, limitSeconds, limitMessage} = await import('../ui/browser-transport.js');
+  assert.equal(LIMIT_SECONDS, 300); assert.equal(LONG_LIMIT_SECONDS, 900);
+  for (const action of ['design', 'study']) assert.equal(limitSeconds({action, template: 'microstrip'}), 900, action);
+  for (const schema of ['sipi.impedance-design/6', 'sipi.corner-impedance-design/2', 'sipi.impedance-study/3', 'sipi.yield/1'])
+    for (const action of ['saved-analyze', 'saved-receipt', 'saved-record'])
+      assert.equal(limitSeconds({action, text: JSON.stringify({schema})}), 900, `${action} ${schema}`);
+  for (const request of [{action: 'analyze', template: 'microstrip'}, {action: 'catalog-analyze'}, {action: 'eye-run', text: '{}'},
+    {action: 'saved-analyze', text: JSON.stringify({schema: 'sipi.template-section/2'})}, {action: 'saved-analyze', text: 'not json'},
+    {action: 'saved-analyze', text: '5'}, {action: 'design-document'}, {type: 'hello'}, null])
+    assert.equal(limitSeconds(request), 300, JSON.stringify(request));
+  assert.equal(limitMessage(300), 'Calculation exceeded the five-minute limit.');
+  assert.equal(limitMessage(900), 'Calculation exceeded the fifteen-minute limit.');
+});
+
+test('the limit note: upper time at the request limit, or a search that may run twice', async () => {
+  const {RETRY_NOTE, nearLimit, limitNote, handoffLimitNote} = await import('../ui/cost.js');
   // The retry template's search (measured 477 s, up to 1109 s) gets both notes; with an
   // explicit request mesh the adapter never retries, so only the time note remains.
   const retry = requestEstimate({action: 'design', template: 'coupled_coated_unbacked_coplanar'});
-  assert.equal(retry.retry, true);
-  assert.equal(limitNote(retry), LIMIT_NOTE + RETRY_NOTE);
+  assert.equal(retry.retry, true); assert.equal(retry.limit_seconds, 900);
+  assert.equal(limitNote(retry), ' · may reach the fifteen-minute limit' + RETRY_NOTE);
+  assert.equal(handoffLimitNote(retry), ` It may reach the fifteen-minute limit${RETRY_NOTE}.`);
   const explicit = requestEstimate({action: 'design', template: 'coupled_coated_unbacked_coplanar', mesh: {edge_size: 5e-7}});
   assert.equal(explicit.retry, undefined);
-  assert.equal(limitNote(explicit), LIMIT_NOTE);
+  assert.equal(limitNote(explicit), ' · may reach the fifteen-minute limit');
   assert.equal(requestEstimate({action: 'analyze', template: 'coupled_coated_unbacked_coplanar'}).retry, undefined);
-  // Other rows: the note follows the upper browser time only.
+  // Other rows: the note follows the upper browser time against the request's limit.
   const fast = requestEstimate({action: 'analyze', template: 'microstrip'});
+  assert.equal(fast.limit_seconds, 300);
   assert.equal(nearLimit(fast), false); assert.equal(limitNote(fast), ''); assert.equal(handoffLimitNote(fast), '');
+  assert.equal(limitNote(requestEstimate({action: 'design', template: 'coupled_microstrip'})), '');   // up to 476 s of 900
+  assert.equal(limitNote(requestEstimate({action: 'design', template: 'grounded_coplanar'})), ' · may reach the fifteen-minute limit');   // up to 920 s
+  const lossy = requestEstimate({action: 'saved-analyze', text: '{}', _cost: {template: 'coupled_layered_conformal_coated_grounded_coplanar', operation: 'lossy'}});
+  assert.equal(lossy.limit_seconds, 300);
+  assert.equal(limitNote(lossy), ' · may reach the five-minute limit');   // up to 338 s of 300
   assert.equal(nearLimit({seconds: 100, upper: 299.9}), false);
   assert.equal(nearLimit({seconds: 100, upper: 300}), true);
+  assert.equal(nearLimit({seconds: 100, upper: 899.9, limit_seconds: 900}), false);
   assert.equal(nearLimit(null), false);
-  const search = requestEstimate({action: 'design', template: 'microstrip'});   // 92.5 s, up to 215 s
-  assert.equal(limitNote(search), '');
-  assert.equal(limitNote(requestEstimate({action: 'design', template: 'coupled_microstrip'})), LIMIT_NOTE);   // up to 476 s
 });
 
 test('the limit note is translated with the status line and the hand-off sentence', async () => {
-  const {LIMIT_NOTE, RETRY_NOTE} = await import('../ui/cost.js');
-  const status = `Calculating… 12 s · expected about 477 s, up to 1109 s${LIMIT_NOTE}${RETRY_NOTE}`;
-  assert.equal(translate(status), '계산 중… 12초 · 예상 약 477초, 최대 1109초 · 5분 한도에 닿을 수 있음(첫 찾기가 메시 점 한도에서 멈추면 한 번 더 찾음)');
-  assert.equal(translate(`Calculating… 12 s · expected about 204 s, up to 476 s${LIMIT_NOTE}`), '계산 중… 12초 · 예상 약 204초, 최대 476초 · 5분 한도에 닿을 수 있음');
-  assert.match(translate('Loading the calculation engine: verifying files… 3 s · expected about 477 s, up to 1109 s (estimate from the mesh size)' + LIMIT_NOTE),
-    /^계산 엔진을 불러오는 중: .*… 3초 · 예상 약 477초, 최대 1109초\(메시 크기로 추정\) · 5분 한도에 닿을 수 있음$/);
-  assert.equal(translate(`Expected in this browser: about 477 s, up to 1109 s. It may reach the five-minute limit${RETRY_NOTE}.`),
-    '이 브라우저에서 예상: 약 477초, 최대 1109초. 5분 계산 한도에 닿을 수 있습니다(첫 찾기가 메시 점 한도에서 멈추면 한 번 더 찾음).');
-  assert.equal(translate('Expected in this browser: about 204 s, up to 476 s. It may reach the five-minute limit.'),
-    '이 브라우저에서 예상: 약 204초, 최대 476초. 5분 계산 한도에 닿을 수 있습니다.');
+  const {RETRY_NOTE} = await import('../ui/cost.js');
+  const status = `Calculating… 12 s · expected about 477 s, up to 1109 s · may reach the fifteen-minute limit${RETRY_NOTE}`;
+  assert.equal(translate(status), '계산 중… 12초 · 예상 약 477초, 최대 1109초 · 15분 한도에 닿을 수 있음(첫 찾기가 메시 점 한도에서 멈추면 한 번 더 찾음)');
+  assert.equal(translate('Calculating… 12 s · expected about 145 s, up to 338 s · may reach the five-minute limit'), '계산 중… 12초 · 예상 약 145초, 최대 338초 · 5분 한도에 닿을 수 있음');
+  assert.match(translate('Loading the calculation engine: verifying files… 3 s · expected about 395 s, up to 920 s (estimate from the mesh size) · may reach the fifteen-minute limit'),
+    /^계산 엔진을 불러오는 중: .*… 3초 · 예상 약 395초, 최대 920초\(메시 크기로 추정\) · 15분 한도에 닿을 수 있음$/);
+  assert.equal(translate(`Expected in this browser: about 477 s, up to 1109 s. It may reach the fifteen-minute limit${RETRY_NOTE}.`),
+    '이 브라우저에서 예상: 약 477초, 최대 1109초. 15분 계산 한도에 닿을 수 있습니다(첫 찾기가 메시 점 한도에서 멈추면 한 번 더 찾음).');
+  assert.equal(translate('Expected in this browser: about 145 s, up to 338 s. It may reach the five-minute limit.'),
+    '이 브라우저에서 예상: 약 145초, 최대 338초. 5분 계산 한도에 닿을 수 있습니다.');
 });

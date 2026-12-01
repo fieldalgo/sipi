@@ -57,14 +57,29 @@ def test_every_template_searches_to_half_the_tolerance_unless_the_request_names_
     assert seen >= 48
 
 
-def test_the_limit_note_follows_the_app_limit_and_the_retry_templates():
-    """ui/cost.js LIMIT_SECONDS and RETRY_SEARCH_TEMPLATES mirror the transports and the adapter."""
-    text = (ROOT / 'workbench/ui/cost.js').read_text(encoding='utf-8')
-    limit = int(re.search(r'export const LIMIT_SECONDS = (\d+);', text).group(1))
+def test_the_time_limit_and_the_retry_templates_match_the_desktop_and_the_adapter():
+    """ui/browser-transport.js limitSeconds mirrors desktop/main.py limit_seconds, and
+    ui/cost.js RETRY_SEARCH_TEMPLATES mirrors the adapter's COARSER_ON_POINT_LIMIT."""
     browser = (ROOT / 'workbench/ui/browser-transport.js').read_text(encoding='utf-8')
-    assert re.search(r"Calculation exceeded the five-minute limit\.'\)\), (\d+)\)", browser).group(1) == str(limit * 1000)
-    desktop = (ROOT / 'workbench/desktop/main.py').read_text(encoding='utf-8')
-    assert re.search(r'^MAX_SECONDS = (\d+)$', desktop, re.M).group(1) == str(limit)
+    short, long = map(int, re.search(r'export const LIMIT_SECONDS = (\d+), LONG_LIMIT_SECONDS = (\d+);', browser).groups())
+    actions = set(re.findall(r"'([a-z-]+)'", re.search(r'const LONG_ACTIONS = new Set\(\[(.*?)\]\)', browser).group(1)))
+    saved = set(re.findall(r"'([a-z-]+)'", re.search(r'SAVED_ACTIONS = new Set\(\[(.*?)\]\)', browser).group(1)))
+    schema = re.search(r'const LONG_SCHEMA = /\^(.*)\$/;', browser).group(1).replace('\\/', '/')
+    sys.path.insert(0, str(ROOT / 'workbench/desktop'))
+    import main
+    assert (short, long) == (main.LIMIT_SECONDS, main.LONG_LIMIT_SECONDS) == (300, 900)
+    assert actions == set(main.LONG_ACTIONS) and saved == set(main.SAVED_ACTIONS)
+    assert schema == main.LONG_SCHEMA.pattern
+    for name in sorted(saved):
+        for doc, limit in (({'schema': 'sipi.impedance-design/6'}, 900), ({'schema': 'sipi.yield/1'}, 900),
+                           ({'schema': 'sipi.template-section/2'}, 300), ([], 300)):
+            assert main.limit_seconds({'action': name, 'text': json.dumps(doc)}) == limit, (name, doc)
+        assert main.limit_seconds({'action': name, 'text': 'not json'}) == 300
+    assert main.limit_seconds({'action': 'design'}) == main.limit_seconds({'action': 'study'}) == 900
+    assert main.limit_seconds({'action': 'analyze'}) == main.limit_seconds(None) == 300
+    assert main.limit_message(300) == 'Calculation exceeded the five-minute limit.'
+    assert main.limit_message(900) == 'Calculation exceeded the fifteen-minute limit.'
+    text = (ROOT / 'workbench/ui/cost.js').read_text(encoding='utf-8')
     templates = set(re.findall(r"'([a-z_]+)'", re.search(r'RETRY_SEARCH_TEMPLATES = new Set\(\[(.*?)\]\)', text).group(1)))
     cost_table.default_edges(set())     # puts the adapter on the path
     import engine
