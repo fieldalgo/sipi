@@ -74,3 +74,9 @@ test('no browser-check driver builds page code from values', async () => {
   for (const file of files) for (const [at, message] of problems(await readFile(new URL(file, dir), 'utf8'))) found.push(`${file}:${at}: ${message}`);
   assert.deepEqual(found, []);
 });
+
+// Measurement tools that drive the page through cdp.mjs follow the same rule.
+test('no browser measurement tool builds page code from values', async () => {
+  const tool = new URL('../../tools/web_cost/browser_search_timing.mjs', import.meta.url);
+  assert.deepEqual(problems(await readFile(tool, 'utf8')), []);
+});
