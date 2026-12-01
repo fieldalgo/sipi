@@ -14,12 +14,24 @@
 // limit), a number of milliseconds, or a function of the method name; evaluate and the
 // callFunctionOn step of callFunction use `evaluateTimeout`, by default the limit of
 // Runtime.evaluate. A command that runs out of time is rejected with 'CDP timeout METHOD'.
+//
+// callFunction and query take two commands: one that names the page's global object, one
+// that calls on it. A navigation between them (an entry page that forwards, a reload)
+// destroys that object's context and Chrome answers 'Cannot find context with specified
+// id'. Both commands are then sent again in the new context, as a single Runtime.evaluate
+// would have run there; any other error is passed on.
 
 export async function connect(url, {onEvent = () => {}, timeout = null, evaluateTimeout} = {}) {
   const ws = new WebSocket(url); const pending = new Map(); let id = 0;
   const limit = method => typeof timeout === 'function' ? timeout(method) : timeout;
   const evaluateLimit = evaluateTimeout === undefined ? limit('Runtime.evaluate') : evaluateTimeout;
   await new Promise((ok, fail) => { ws.addEventListener('open', ok, {once: true}); ws.addEventListener('error', fail, {once: true}); });
+  const contextGone = error => String(error?.message).includes('Cannot find context with specified id');
+  const inCurrentContext = async run => {
+    for (let attempt = 1; ; attempt++) {
+      try { return await run(); } catch (error) { if (!contextGone(error) || attempt === 5) throw error; }
+    }
+  };
   const cdp = {
     ws,  // the socket, for the drivers' own close() at the end
     // Sends a command without waiting for its reply (dialog answers sent from an event).
@@ -39,22 +51,26 @@ export async function connect(url, {onEvent = () => {}, timeout = null, evaluate
     },
     async callFunction(declaration, ...args) {
       // Fixed function source; values travel as CDP call arguments and never become code.
-      const global = await cdp.call('Runtime.evaluate', {expression: 'globalThis'});
-      const r = await cdp.call('Runtime.callFunctionOn', {functionDeclaration: String(declaration), objectId: global.result.objectId,
-        arguments: args.map(value => ({value})), awaitPromise: true, returnByValue: true}, undefined, evaluateLimit);
+      const r = await inCurrentContext(async () => {
+        const global = await cdp.call('Runtime.evaluate', {expression: 'globalThis'});
+        return cdp.call('Runtime.callFunctionOn', {functionDeclaration: String(declaration), objectId: global.result.objectId,
+          arguments: args.map(value => ({value})), awaitPromise: true, returnByValue: true}, undefined, evaluateLimit);
+      });
       if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
       return r.result.value;
     },
     async query(selector, read = el => el) {
       // read(element) for document.querySelector(selector); the element travels as an object
       // reference (null when nothing matches), so neither the selector nor read is spliced.
-      const global = await cdp.call('Runtime.evaluate', {expression: 'globalThis'});
-      const found = await cdp.call('Runtime.callFunctionOn', {functionDeclaration: String(function (selector) { return document.querySelector(selector); }),
-        objectId: global.result.objectId, arguments: [{value: selector}]}, undefined, evaluateLimit);
-      if (found.exceptionDetails) throw new Error(JSON.stringify(found.exceptionDetails));
-      const element = found.result.objectId ? {objectId: found.result.objectId} : {value: null};
-      const r = await cdp.call('Runtime.callFunctionOn', {functionDeclaration: String(read), objectId: global.result.objectId,
-        arguments: [element], awaitPromise: true, returnByValue: true}, undefined, evaluateLimit);
+      const r = await inCurrentContext(async () => {
+        const global = await cdp.call('Runtime.evaluate', {expression: 'globalThis'});
+        const found = await cdp.call('Runtime.callFunctionOn', {functionDeclaration: String(function (selector) { return document.querySelector(selector); }),
+          objectId: global.result.objectId, arguments: [{value: selector}]}, undefined, evaluateLimit);
+        if (found.exceptionDetails) throw new Error(JSON.stringify(found.exceptionDetails));
+        const element = found.result.objectId ? {objectId: found.result.objectId} : {value: null};
+        return cdp.call('Runtime.callFunctionOn', {functionDeclaration: String(read), objectId: global.result.objectId,
+          arguments: [element], awaitPromise: true, returnByValue: true}, undefined, evaluateLimit);
+      });
       if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
       return r.result.value;
     },
