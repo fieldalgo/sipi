@@ -5,6 +5,7 @@ import json
 import mimetypes
 import multiprocessing
 from pathlib import Path
+import re
 import secrets
 import socket
 import threading
@@ -20,7 +21,32 @@ else:
 from sipi._validation import _json_loads  # sipi is already loaded by engine
 
 MAX_BODY = 256 * 1024
-MAX_SECONDS = 300
+# The time limit of one calculation (user decision, 2026-12-01): fifteen minutes for width
+# searches, parameter studies and yield, live or saved, and five minutes for everything else;
+# the browser applies the same rule (ui/browser-transport.js limitSeconds).
+LIMIT_SECONDS = 300
+LONG_LIMIT_SECONDS = 900
+LONG_ACTIONS = frozenset(('design', 'study'))
+SAVED_ACTIONS = frozenset(('saved-analyze', 'saved-receipt', 'saved-record'))
+LONG_SCHEMA = re.compile(r'sipi\.[a-z0-9-]*(?:design|study|yield)/\d+')
+
+
+def limit_seconds(request):
+    action = request.get('action') if isinstance(request, dict) else None
+    if action in LONG_ACTIONS:
+        return LONG_LIMIT_SECONDS
+    if action in SAVED_ACTIONS and isinstance(request.get('text'), str):
+        try:
+            schema = json.loads(request['text']).get('schema')
+        except (ValueError, AttributeError):
+            schema = None   # the engine reports invalid text
+        if isinstance(schema, str) and LONG_SCHEMA.fullmatch(schema):
+            return LONG_LIMIT_SECONDS
+    return LIMIT_SECONDS
+
+
+def limit_message(seconds):
+    return f"Calculation exceeded the {'fifteen' if seconds == LONG_LIMIT_SECONDS else 'five'}-minute limit."
 STATIC = {'/': 'index.html', '/app.js': 'app.js', '/model.js': 'model.js',
           '/pair-preview.html': 'pair-preview.html',
           '/pair-preview.js': 'pair-preview.js',
@@ -44,6 +70,7 @@ class Job:
         self.lock = threading.RLock()
         self.process = self.connection = None
         self.started = None
+        self.limit = LIMIT_SECONDS
         self.state = {'status': 'idle'}
 
     def read(self):
@@ -55,8 +82,8 @@ class Job:
                     except EOFError:
                         self.state = {'status': 'error', 'message': 'Calculation process stopped unexpectedly.'}
                     self._stop()
-                elif time.monotonic() - self.started > MAX_SECONDS:
-                    self.state = {'status': 'error', 'message': 'Calculation exceeded the five-minute limit.'}
+                elif time.monotonic() - self.started > self.limit:
+                    self.state = {'status': 'error', 'message': limit_message(self.limit)}
                     self._stop()
                 elif not self.process.is_alive():
                     self.state = {'status': 'error', 'message': 'Calculation process stopped unexpectedly.'}
@@ -71,6 +98,7 @@ class Job:
             self.connection, child = context.Pipe(duplex=False)
             self.process = context.Process(target=worker, args=(request, child), daemon=True)
             self.state = {'status': 'running'}
+            self.limit = limit_seconds(request)
             self.started = time.monotonic()
             try:
                 self.process.start()

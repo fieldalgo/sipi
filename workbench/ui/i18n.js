@@ -1017,9 +1017,9 @@ export const PATTERNS = [
     (m, tr) => `계산 엔진을 불러오는 중: ${tr(m[1])}${m[2]}… ${m[3]}초${expectKo(m[4])}`, 'Loading the calculation engine: verifying files 1.0 / 30.5 MB… 3 s · expected about 12 s, up to 28 s'],
   [/^Calculating… (\d+) s((?: · expected .*)?)$/, m => `계산 중… ${m[1]}초${expectKo(m[2])}`, 'Calculating… 4 s · expected about 3.0 s, up to 7.0 s (estimate from the mesh size)'],
   [/^Expected in this browser: about (\S+) s, up to (\S+) s( \(estimate from the mesh size\))?\.$/, m => `이 브라우저에서 예상: 약 ${m[1]}초, 최대 ${m[2]}초${m[3] ? '(메시 크기로 추정)' : ''}.`, 'Expected in this browser: about 22 s, up to 52 s.'],
-  [/^Expected in this browser: about (\S+) s, up to (\S+) s( \(estimate from the mesh size\))?\. It may reach the five-minute limit( \(the search runs again if its first try stops at the mesh point limit\))?\.$/,
-    m => `이 브라우저에서 예상: 약 ${m[1]}초, 최대 ${m[2]}초${m[3] ? '(메시 크기로 추정)' : ''}. 5분 계산 한도에 닿을 수 있습니다${m[4] ? RETRY_KO : ''}.`,
-    'Expected in this browser: about 477 s, up to 1109 s. It may reach the five-minute limit (the search runs again if its first try stops at the mesh point limit).'],
+  [/^Expected in this browser: about (\S+) s, up to (\S+) s( \(estimate from the mesh size\))?\. It may reach the (five|fifteen)-minute limit( \(the search runs again if its first try stops at the mesh point limit\))?\.$/,
+    m => `이 브라우저에서 예상: 약 ${m[1]}초, 최대 ${m[2]}초${m[3] ? '(메시 크기로 추정)' : ''}. ${MINUTES_KO[m[4]]} 계산 한도에 닿을 수 있습니다${m[5] ? RETRY_KO : ''}.`,
+    'Expected in this browser: about 477 s, up to 1109 s. It may reach the fifteen-minute limit (the search runs again if its first try stops at the mesh point limit).'],
   [/^Refinement shift (\S+) Ω at (.+?) \(refined minus search mesh\); search residual (\S+) Ω\. (.+) The shift can differ at another width\. The tolerance setting is not changed here\.$/,
     m => `세분 차이 ${m[1]} Ω(${m[2]}에서 세분 메시 − 찾기 메시), 찾기 잔차 ${m[3]} Ω. ${adviceRuleKo(m[4])} 다른 선폭에서는 세분 차이가 다를 수 있습니다. 여기서는 허용오차 설정을 바꾸지 않습니다.`,
     'Refinement shift 0.210 Ω at 0.2670 mm (refined minus search mesh); search residual 0.090 Ω. The search stops at half the tolerance, so a tolerance of at least 2 × shift ≈ 0.42 Ω guarantees the refined check at this shift. The shift can differ at another width. The tolerance setting is not changed here.'],
@@ -1135,11 +1135,12 @@ function pdnSummaryKo(part) {
   return {'target met at every sample': '모든 표본에서 목표 충족', 'target not met': '목표 미충족', 'no target': '목표 없음'}[part] ?? part;
 }
 // The expected-time suffix of the status bar (numbers kept).
-// The five-minute limit note (ui/cost.js limitNote) is part of it.
+// The time limit note (ui/cost.js limitNote) is part of it.
 const RETRY_KO = '(첫 찾기가 메시 점 한도에서 멈추면 한 번 더 찾음)';
+const MINUTES_KO = {five: '5분', fifteen: '15분'};
 function expectKo(suffix) {
-  const m = /^ · expected about (\S+) s, up to (\S+) s( \(estimate from the mesh size\))?( · may reach the five-minute limit( \(the search runs again if its first try stops at the mesh point limit\))?)?$/.exec(suffix ?? '');
-  return m ? ` · 예상 약 ${m[1]}초, 최대 ${m[2]}초${m[3] ? '(메시 크기로 추정)' : ''}${m[4] ? ' · 5분 한도에 닿을 수 있음' + (m[5] ? RETRY_KO : '') : ''}` : (suffix ?? '');
+  const m = /^ · expected about (\S+) s, up to (\S+) s( \(estimate from the mesh size\))?( · may reach the (five|fifteen)-minute limit( \(the search runs again if its first try stops at the mesh point limit\))?)?$/.exec(suffix ?? '');
+  return m ? ` · 예상 약 ${m[1]}초, 최대 ${m[2]}초${m[3] ? '(메시 크기로 추정)' : ''}${m[4] ? ` · ${MINUTES_KO[m[5]]} 한도에 닿을 수 있음` + (m[6] ? RETRY_KO : '') : ''}` : (suffix ?? '');
 }
 // The tolerance rule of the refined-check advice (search-advice.js).
 function adviceRuleKo(rule) {
