@@ -150,18 +150,24 @@ try {
 
   for (const [index, target] of targets.entries()) {
     const record = {target_ohm: target, outcome: null, message: null, engine_load_s: null, elapsed_s: null, page_reported_s: null,
-      mesh_retry: null, width_mm: null, initial_ohm: null, refined_ohm: null, heap_mb_after_load: null, heap_mb_after_search: null,
-      engine_reloaded_during_search: null, starting_values: null};
+      mesh_retry: null, width_mm: null, history_width_mm: null, initial_ohm: null, refined_ohm: null, heap_mb_after_load: null, heap_mb_after_search: null,
+      engine_loaded_before: null, engine_reloaded_during_search: null, starting_values: null};
     report.cases.push(record);
     try {
+      // The workspace keeps its projects in the origin's storage and would reopen the previous
+      // case's catalog design (which loads the engine); every case starts from empty storage.
+      await cdp.call('Page.navigate', {url: 'about:blank'});
+      await cdp.call('Storage.clearDataForOrigin', {origin: origin.replace(/\/$/, ''), storageTypes: 'all'});
       await cdp.call('Page.navigate', {url: origin + 'sipi.html?timing=' + (index + 1)});
       await until(() => cdp.callFunction(function (n) { return location.search === '?timing=' + n && document.getElementById('project-bar')?.hidden === false; }, index + 1), 'workspace ready', 180000);
       report.environment.hardware_concurrency ??= await cdp.evaluate('navigator.hardwareConcurrency');
-      // 1. Load the engine on its own.
+      await until(() => cdp.evaluate(`document.body.dataset.phase === 'idle'`), 'idle page', 600000);
+      // 1. Load the engine on its own (null when something on the page had loaded it already).
+      record.engine_loaded_before = Boolean((await details())['Engine commit']);
       const loadStart = Date.now();
       await click('#engine-load');
       await until(async () => (await cdp.evaluate(`document.body.dataset.phase === 'idle'`)) && (await details())['Engine commit'], 'engine loaded', 600000);
-      record.engine_load_s = (Date.now() - loadStart) / 1000;
+      if (!record.engine_loaded_before) record.engine_load_s = (Date.now() - loadStart) / 1000;
       const identity = await details();
       record.engine = {sipi: identity.SIPI ?? null, engine_commit: identity['Engine commit'] ?? null, pyodide: identity.Pyodide ?? null};
       record.heap_mb_after_load = number(identity['WebAssembly heap']);
@@ -194,6 +200,11 @@ try {
         const m = /^Width ([\d.]+) mm: initial ([\d.]+) Ω, refined ([\d.]+) Ω/.exec(summary);
         if (m) [record.width_mm, record.initial_ohm, record.refined_ohm] = m.slice(1).map(Number);
         record.summary = summary;
+        // The page rounds the width it shows; the history it lists has the refined row's width (m).
+        const history = JSON.parse(await q('#cat-search-history', el => el.textContent) || '[]');
+        const refined = [...history].reverse().find(row => row.stage === 'refinement');
+        record.history_width_mm = Number.isFinite(refined?.parameter) ? refined.parameter * 1e3 : null;
+        record.history_rows = history.length;
         record.heap_mb_after_search = number((await details())['WebAssembly heap']);
       } else {
         record.outcome = LIMIT_TEXT.test(status) ? 'limit' : 'error';
