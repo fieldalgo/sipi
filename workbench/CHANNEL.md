@@ -26,7 +26,12 @@ returned arrays.
   near + port. **Change reference** renormalises only when asked. Magnitudes
   below −300 dB are drawn at that floor; exported S is not clipped.
 - **Export .sNp** writes the engine's Touchstone 2.0 text of the single-ended
-  network shown (after a requested reference change).
+  network shown (after a requested reference change). The suggested file name is
+  the network's name with the extension of the exported port count, added once:
+  `원본.s2p` and `측정.s2p` keep their names, `coupon.S4P` becomes `coupon.s4p`.
+  Letters and digits of any script stay; other characters, including path
+  separators and control characters, become `_`, and a name without a letter or
+  digit becomes `network`. The browser can still change the saved path.
 - **Cascade** joins networks in order through explicit port pairs as a
   `sipi.network-assembly/2` document. Frequencies must match exactly and joined
   ports need identical references; the engine refuses anything else. Remaining

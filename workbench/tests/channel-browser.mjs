@@ -4,7 +4,10 @@
 // mixed-mode and NEXT/FEXT views with an explicit port order; an explicit reference
 // change and .sNp export; opening that export as Touchstone with named ports; a cascade
 // through explicit port pairs; refusal of joined ports with different references and of
-// a file without an .sNp name; no remote request.
+// a file without an .sNp name; suggested export names of Touchstone files (two Korean
+// names with the same data stay different, ASCII names and the network's extension are
+// kept, separators/control characters are replaced, a name without letters gets one);
+// no remote request.
 import {spawn, spawnSync} from 'node:child_process';
 import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -53,6 +56,12 @@ try {
     await cdp.call('DOM.setFileInputFiles', {nodeId, files: [path]});
     await cdp.evaluate(`document.getElementById('ch-ts-file').dispatchEvent(new Event('change')) || true`);
   };
+  const exported = async label => {
+    const before = await cdp.evaluate('window.downloads.length');
+    await click('#ch-export');
+    await until(async () => await cdp.evaluate('window.downloads.length') > before, label, 10000);
+    return lastDownload();
+  };
   const lastDownload = () => cdp.evaluate(`(async () => { const d = window.downloads.at(-1); return {name: d.name, text: await (await fetch(d.href)).text()}; })()`);
 
   // 1. A model line from the current (guided pair) design.
@@ -92,7 +101,7 @@ try {
   await click('#ch-export');
   await until(() => cdp.evaluate('window.downloads.length === 1'), 'export', 10000);
   const at45 = await lastDownload();
-  assert.match(at45.name, /\.s4p$/); assert.match(at45.text, /\[Reference\] 45 45 45 45/);
+  assert.match(at45.name, /^Line_[\w.-]+_mm\.s4p$/, 'an ASCII line label keeps its previous name'); assert.match(at45.text, /\[Reference\] 45 45 45 45/);
   assert.match(await viewUpdate('#ch-renorm', false, 'reference restored'), /^View updated\.$/);
   await click('#ch-export');
   await until(() => cdp.evaluate('window.downloads.length === 2'), 'export at 50', 10000);
@@ -104,6 +113,8 @@ try {
   await setFile('thru.s4p', at50.text);
   assert.match(await settled(/Opened thru\.s4p/, 'touchstone'), /4 ports, 11 frequencies/);
   assert.match(await q('#ch-summary', el => el.textContent), /^4 ports: near:p, near:n, far:p, far:n\./);
+  const thru = await exported('thru export');
+  assert.equal(thru.name, 'thru.s4p', 'an ASCII Touchstone name and its four-port extension are kept, once');
 
   // 6. Cascade: line then the Touchstone thru, with the suggested far → near pairs.
   await cdp.evaluate(`document.querySelector('#ch-list input').click() || true`);
@@ -130,9 +141,27 @@ try {
   await setFile('data.txt', at50.text);
   await until(async () => /Name the file \.sNp/.test(await status()), 'name refusal', 20000);
 
+  // 9. Suggested export names: the name the app gives the download (the anchor's download
+  // attribute); the browser may still adjust the saved path per OS.
+  const s2p = ['# GHz S RI R 50', '1 0.1 0 0.9 -0.1 0.9 -0.1 0.1 0', '2 0.12 0.01 0.88 -0.2 0.88 -0.2 0.12 0.01', ''].join('\n');
+  await set('#ch-names', '', 'input');
+  const openAndExport = async (name, text) => {
+    await setFile(name, text);
+    await until(async () => (await status()).startsWith(`Opened ${name}:`), 'open ' + name, 60000);
+    return exported('export ' + name);
+  };
+  const original = await openAndExport('원본.s2p', s2p), measured = await openAndExport('측정.s2p', s2p);
+  assert.equal(original.name, '원본.s2p'); assert.equal(measured.name, '측정.s2p');
+  assert.equal(original.text, measured.text, 'same data and settings export the same text');
+  assert.equal((await openAndExport('Coupon.S2P', s2p)).name, 'Coupon.s2p');
+  assert.equal((await openAndExport('결합 선로.s4p', at50.text)).name, '결합_선로.s4p');
+  assert.equal((await openAndExport('★☆.s2p', s2p)).name, 'network.s2p');
+  // Backslashes and control characters cannot be in a Windows file name.
+  if (process.platform !== 'win32') assert.equal((await openAndExport('a\\b\u0001c.s2p', s2p)).name, 'a_b_c.s2p');
+
   assert.deepEqual(remote, [], 'no requests leave the local origin');
   assert.deepEqual(errors, [], 'no uncaught exceptions');
-  console.log(JSON.stringify({staged, checks: 8}));
+  console.log(JSON.stringify({staged, checks: 9}));
 } finally {
   for (const child of owned.reverse()) child.kill('SIGTERM');
   await pause(300); await rm(profile, {recursive: true, force: true}); await rm(files, {recursive: true, force: true});
