@@ -1,12 +1,17 @@
 # Copyright 2026 Yongha Kim (FieldAlgo)
 # SPDX-License-Identifier: Apache-2.0
-"""Containers that admit transmission-line/10 by new versions only.
+"""Containers that admit transmission-line/10, and then /11, by new versions only.
 
 circuit/3, network-assembly/3, network-transforms/4, network-band/3 and
 line-length-design/4 admit everything their predecessors admit plus a nested
 transmission-line/10 (and the new assembly/transforms versions). Earlier
 versions keep refusing them, so their accepted documents are unchanged. A
 wrapped per-face line gives the same network, bit for bit, as the line alone.
+
+circuit/5, network-assembly/6, network-transforms/6, network-band/5 and
+line-length-design/5 do the same for transmission-line/11 (per-face metals on
+a microstrip): each is its newest predecessor plus /11 and the new nested
+assembly and transforms versions.
 """
 import json
 
@@ -23,7 +28,7 @@ from sipi.length_design import LineLengthDesignDocument
 from sipi.network_document import NetworkTransformDocument
 from sipi.termination import terminate_network
 
-from test_default_line_faces import F, ROUGH, faces, line
+from test_default_line_faces import ELEVEN, F, ROUGH, faces, line, micro_faces, micro_line
 
 NEAR, FAR = 'near:signal', 'far:signal'
 RLGC = dict(kind='rlgc', frequency_hz=[0, 1e6, 1e9], R=[[10]], L=[[400e-9]], G=[[0]], C=[[100e-12]],
@@ -173,6 +178,132 @@ def test_length_design4_extracts_the_per_face_line_once():
     result = design(zero).solve()
     direct = line(faces(top=ROUGH)).to_dict()
     standalone = type(doc).from_dict(dict(direct, length_m=0.)).analyze()
+    for key in 'RLGC':
+        np.testing.assert_array_equal(getattr(result.extraction, key), getattr(standalone, key))
+    assert result.feasible_length_m < result.infeasible_length_m and result.feasible.passed
+
+
+NEW11 = ('sipi.circuit/5', 'sipi.network-assembly/6', 'sipi.network-transforms/6', 'sipi.network-band/5',
+         'sipi.line-length-design/5')
+PREVIOUS11 = {'sipi.circuit/5': 'sipi.circuit/4', 'sipi.network-assembly/6': 'sipi.network-assembly/5',
+              'sipi.network-transforms/6': 'sipi.network-transforms/5', 'sipi.network-band/5': 'sipi.network-band/4',
+              'sipi.line-length-design/5': 'sipi.line-length-design/4'}
+MESSAGE11 = 'nested transmission-line/11 requires circuit/5, network-assembly/6, network-transforms/6'
+
+
+def per_face11(**changes):
+    """A per-face microstrip (transmission-line/11), panel by default, saved and written sparsely."""
+    doc = micro_line('single', micro_faces('single', bottom=ROUGH))
+    raw = doc.to_dict()
+    sparse = {k: v for k, v in raw.items() if k not in ('current_method', 'panel')}
+    return doc, raw, dict(kind='transmission-line', document=dict(sparse, **changes))
+
+
+def test_new_versions_admit_line11_and_write_its_defaults_without_solving(no_fields):
+    assert set(NEW11) <= set(saved_schemas())
+    _, raw, network = per_face11()
+    _, _, zero = per_face11(length_m=0.)
+    assert raw['schema'] == ELEVEN and raw['current_method'] == 'panel'
+    nested_assembly = dict(kind='network-assembly', document=assembly(network, 'sipi.network-assembly/6').to_dict())
+    nested_transforms = dict(kind='network-transform',
+                             document=transforms(network, 'sipi.network-transforms/6').to_dict())
+    saved = [circuit(network, 'sipi.circuit/5'), assembly(network, 'sipi.network-assembly/6'),
+             transforms(network, 'sipi.network-transforms/6'), band(network, 'sipi.network-band/5'),
+             design(zero, 'sipi.line-length-design/5'), transforms(nested_assembly, 'sipi.network-transforms/6'),
+             circuit(nested_transforms, 'sipi.circuit/5'), band(nested_assembly, 'sipi.network-band/5'),
+             circuit(nested_assembly, 'sipi.circuit/5')]
+    for doc in saved:
+        text = doc.dumps()
+        assert normalize_saved(text) == text and type(doc).loads(text).dumps() == text
+        assert json.loads(text)['schema'] in NEW11
+        assert json.dumps(raw, sort_keys=True)[1:-1] in json.dumps(json.loads(text), sort_keys=True) or \
+            json.dumps(dict(raw, length_m=0.), sort_keys=True)[1:-1] in json.dumps(json.loads(text), sort_keys=True)
+
+
+@pytest.mark.parametrize('make,old', [
+    (circuit, ('sipi.circuit/1', 'sipi.circuit/2', 'sipi.circuit/3', 'sipi.circuit/4')),
+    (assembly, ('sipi.network-assembly/1', 'sipi.network-assembly/2', 'sipi.network-assembly/3',
+                'sipi.network-assembly/4', 'sipi.network-assembly/5')),
+    (transforms, tuple(f'sipi.network-transforms/{v}' for v in (1, 2, 3, 4, 5))),
+    (band, tuple(f'sipi.network-band/{v}' for v in (1, 2, 3, 4))),
+    (design, ('sipi.line-length-design/2', 'sipi.line-length-design/3', 'sipi.line-length-design/4')),
+], ids=['circuit', 'assembly', 'transforms', 'band', 'length'])
+def test_earlier_versions_keep_refusing_line11(no_fields, make, old):
+    _, _, network = per_face11(length_m=0.) if make is design else per_face11()
+    for schema in old:
+        with pytest.raises(ValueError, match=MESSAGE11):
+            make(network, schema=schema)
+
+
+def test_earlier_containers_keep_refusing_the_line11_nested_containers(no_fields):
+    nested_assembly = dict(kind='network-assembly', document=assembly(RLGC, 'sipi.network-assembly/6').to_dict())
+    nested_transforms = dict(kind='network-transform', document=transforms(RLGC, 'sipi.network-transforms/6').to_dict())
+    limits = [dict(LIMITS[0], frequency_hz=[0, 1e9])]
+    for schema in ('sipi.circuit/3', 'sipi.circuit/4'):
+        with pytest.raises(ValueError, match='nested network-assembly/6 requires circuit/5'):
+            circuit(nested_assembly, schema=schema)
+        with pytest.raises(ValueError, match='nested network-transforms/6 requires circuit/5'):
+            circuit(nested_transforms, schema=schema)
+    for schema in ('sipi.network-band/3', 'sipi.network-band/4'):
+        with pytest.raises(ValueError, match='nested network-assembly/6 requires'):
+            NetworkBandDocument(nested_assembly, limits=limits, schema=schema)
+    for schema in ('sipi.network-transforms/4', 'sipi.network-transforms/5'):
+        with pytest.raises(ValueError, match='nested network-assembly/6 requires'):
+            transforms(nested_assembly, schema=schema)
+
+
+def test_line11_versions_without_line11_are_the_previous_versions_with_a_new_schema_name():
+    _, _, line10 = per_face()
+    limits = [dict(LIMITS[0], frequency_hz=[0, 1e9])]
+    pairs = [(make(network, PREVIOUS11[schema]), make(network, schema)) for make, schema, network in (
+        (circuit, 'sipi.circuit/5', RLGC), (assembly, 'sipi.network-assembly/6', RLGC),
+        (transforms, 'sipi.network-transforms/6', RLGC), (circuit, 'sipi.circuit/5', line10),
+        (assembly, 'sipi.network-assembly/6', line10), (band, 'sipi.network-band/5', line10))]
+    pairs.append((NetworkBandDocument(RLGC, limits=limits, schema='sipi.network-band/4'),
+                  NetworkBandDocument(RLGC, limits=limits, schema='sipi.network-band/5')))
+    _, _, zero10 = per_face(length_m=0.)
+    pairs.append((design(zero10, 'sipi.line-length-design/4'), design(zero10, 'sipi.line-length-design/5')))
+    for old, new in pairs:
+        o, n = old.to_dict(), new.to_dict()
+        assert n == dict(o, schema=n['schema'])
+        assert new.dumps() == old.dumps().replace(json.dumps(o['schema']), json.dumps(n['schema']))
+    for old, new in pairs[:3]:
+        np.testing.assert_array_equal(old.analyze().network.s, new.analyze().network.s)
+
+
+@pytest.fixture(scope='module')
+def standalone11():
+    doc, _, _ = per_face11()
+    return doc, doc.analyze()
+
+
+def test_wrapped_line11_is_the_standalone_microstrip_bit_for_bit(standalone11):
+    doc, direct = standalone11
+    network = dict(kind='transmission-line', document=doc.to_dict())
+    out = circuit(network, 'sipi.circuit/5').analyze()
+    assert out.extraction.input_json == doc.dumps()
+    np.testing.assert_array_equal(out.network.s, direct.network.s)
+    for key in 'RLGC':
+        np.testing.assert_array_equal(getattr(out.extraction, key), getattr(direct, key))
+    expected = terminate_network(direct.network, source_voltages={NEAR: 1}, terminations={FAR: 100})
+    for key in ('a', 'b', 'voltage', 'current', 'network_power'):
+        np.testing.assert_array_equal(getattr(out.response, key), getattr(expected, key))
+    saved = assembly(network, 'sipi.network-assembly/6')
+    joined = connect_networks(direct.network, direct.network, [[FAR, NEAR]],
+                              port_names=saved.to_dict()['connections'][0]['port_names'])
+    np.testing.assert_array_equal(saved.analyze().network.s, joined.s)
+    np.testing.assert_array_equal(transforms(network, 'sipi.network-transforms/6').analyze().network.s,
+                                  direct.network.renormalized(75).s)
+    np.testing.assert_array_equal(band(network, 'sipi.network-band/5').analyze().network.s, direct.network.s)
+    executed = execute_saved(circuit(network, 'sipi.circuit/5').dumps())
+    assert executed['status'] == 'complete'
+    assert executed['result']['network'] == execute_saved(doc.dumps())['result']['network']
+
+
+def test_length_design5_extracts_the_per_face_microstrip_once():
+    doc, _, zero = per_face11(length_m=0.)
+    result = design(zero, 'sipi.line-length-design/5').solve()
+    standalone = type(doc).from_dict(dict(doc.to_dict(), length_m=0.)).analyze()
     for key in 'RLGC':
         np.testing.assert_array_equal(getattr(result.extraction, key), getattr(standalone, key))
     assert result.feasible_length_m < result.infeasible_length_m and result.feasible.passed

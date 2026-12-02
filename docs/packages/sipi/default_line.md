@@ -304,3 +304,8 @@ and a coupled pair with a 0.2 mm gap, each in a 2 mm wide open box, 1 and
   the wide faces 0.5 to 0.8 % low (half that at 128 panels); these errors
   largely cancel in the whole conductor, whose self terms change about ten
   times less with the panel count.
+
+Containers admit /11 in new versions only: `sipi.circuit/5`,
+`sipi.network-assembly/6`, `sipi.network-transforms/6`, `sipi.network-band/5`
+and `sipi.line-length-design/5` run a nested /11 unchanged. Their earlier
+versions keep refusing it.
