@@ -26,6 +26,16 @@ export function touchstonePorts(fileName) {
   const match = /\.s(\d+)p$/i.exec(fileName);
   return match ? Number(match[1]) : null;
 }
+// Suggested download name of an exported network: the shown label (for a Touchstone file,
+// its own name) and the extension of the exported network, added once. Letters, marks and
+// digits of every script stay, so 원본.s2p and 측정.s2p remain different names; each run of
+// other characters, including path separators, control and invisible format characters,
+// becomes one '_' as before. Leading dots are dropped (no hidden file); a label without any
+// letter or digit becomes 'network'.
+export function exportFileName(label, extension) {
+  const stem = String(label).normalize('NFC').replace(/[^\p{L}\p{M}\p{N}\p{Pc}.-]+/gu, '_').replace(/\.s\d+p$/i, '').replace(/^\.+/, '');
+  return `${/[\p{L}\p{N}]/u.test(stem) ? stem : 'network'}.${extension}`;
+}
 export function portNames(text, ports) {
   const names = text.split(',').map(s => s.trim()).filter(Boolean);
   if (names.length !== ports) throw new Error(`Enter ${ports} port names, separated by commas.`);
@@ -351,7 +361,7 @@ export function mountChannel(root, {transport: session, crossSection, onNetworks
   $('ch-gd-floor').addEventListener('change', draw);
   $('ch-export').addEventListener('click', () => {
     const v = active?.view; if (!v?.touchstone) return;
-    download(`${active.label.replace(/[^\w.-]+/g, '_').replace(/\.s\d+p$/i, '')}.${v.extension}`, v.touchstone);
+    download(exportFileName(active.label, v.extension), v.touchstone);
   });
   function renderCascade() {
     $('ch-cascade-list').replaceChildren(...cascade.map((step, k) => {
