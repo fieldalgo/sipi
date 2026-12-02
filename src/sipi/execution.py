@@ -39,6 +39,7 @@ from .corner_fem_line import CornerFEMShapeTransmissionLineDocument
 from .two_ground_panel_line import TwoGroundPanelTransmissionLineDocument, TwoGroundPanelLineError
 from .two_ground_conductor import TwoGroundConductorLoss
 from .two_ground_face_panel_line import TwoGroundFacePanelTransmissionLineDocument
+from .grounded_face_panel_line import GroundedFacePanelTransmissionLineDocument
 from .two_ground_corner_face_panel_line import TwoGroundCornerFacePanelTransmissionLineDocument
 from .two_ground_linear_corner_face_panel_line import TwoGroundLinearCornerFacePanelTransmissionLineDocument
 from .two_ground_harmonic_guard_corner_face_panel_line import TwoGroundHarmonicGuardCornerFacePanelTransmissionLineDocument
@@ -216,6 +217,7 @@ _REGISTRY = {
     'sipi.method-transmission-line/1': MethodTransmissionLineDocument,
     'sipi.method-transmission-line/2': MethodTransmissionLineDocument,
     'sipi.method-transmission-line/3': MethodTransmissionLineDocument,
+    'sipi.method-transmission-line/4': MethodTransmissionLineDocument,
     'sipi.recovered-transmission-line/1': RecoveredTransmissionLineDocument,
     'sipi.panel-transmission-line/1': PanelTransmissionLineDocument,
     'sipi.panel-transmission-line/2': PanelTransmissionLineDocument,
@@ -227,6 +229,7 @@ _REGISTRY = {
     'sipi.corner-fem-shape-transmission-line/1': CornerFEMShapeTransmissionLineDocument,
     'sipi.two-ground-panel-transmission-line/1': TwoGroundPanelTransmissionLineDocument,
     'sipi.two-ground-face-panel-transmission-line/1': TwoGroundFacePanelTransmissionLineDocument,
+    'sipi.grounded-face-panel-transmission-line/1': GroundedFacePanelTransmissionLineDocument,
     'sipi.two-ground-corner-face-panel-transmission-line/1': TwoGroundCornerFacePanelTransmissionLineDocument,
     'sipi.two-ground-linear-corner-face-panel-transmission-line/1': TwoGroundLinearCornerFacePanelTransmissionLineDocument,
     'sipi.two-ground-harmonic-guard-corner-face-panel-transmission-line/1': TwoGroundHarmonicGuardCornerFacePanelTransmissionLineDocument,
@@ -293,6 +296,7 @@ _REGISTRY = {
     'sipi.transmission-line/8': DefaultPanelTransmissionLineDocument,
     'sipi.transmission-line/9': DefaultPanelTransmissionLineDocument,
     'sipi.transmission-line/10': DefaultPanelTransmissionLineDocument,
+    'sipi.transmission-line/11': DefaultPanelTransmissionLineDocument,
     'sipi.volume-line/1': VolumeLineDocument,
     'sipi.volume-line/2': VolumeLineDocument,
     'sipi.volume-line/3': VolumeLineDocument,
@@ -699,13 +703,13 @@ def execute_saved(text, *, max_input_bytes=262144, max_evaluations=128, diagnost
         raise ValueError('saved recovered-line frequency count exceeds max_evaluations before any field solve')
     if isinstance(doc, ShapePanelTransmissionLineDocument) and len(data['line']['line']['frequency_hz']) > budget:
         raise ValueError('saved shape-panel-line frequency count exceeds max_evaluations before any field solve')
-    if isinstance(doc, (ShapeReferencePanelTransmissionLineDocument, ShapeFacePanelTransmissionLineDocument, FEMShapeTransmissionLineDocument, TwoGroundPanelTransmissionLineDocument)) and len(data['frequency_hz']) > budget:
+    if isinstance(doc, (ShapeReferencePanelTransmissionLineDocument, ShapeFacePanelTransmissionLineDocument, FEMShapeTransmissionLineDocument, TwoGroundPanelTransmissionLineDocument, GroundedFacePanelTransmissionLineDocument)) and len(data['frequency_hz']) > budget:
         raise ValueError('saved shape-reference line frequency count exceeds max_evaluations before any field solve')
     if isinstance(doc, CornerFEMShapeTransmissionLineDocument) and len(data['line']['frequency_hz']) > budget:
         raise ValueError('saved corner FEM line frequency count exceeds max_evaluations before any field solve')
     if isinstance(doc, (MethodTransmissionLineDocument, DefaultPanelTransmissionLineDocument)):
         return _execute_method(doc, data, max_input_bytes, budget, diagnostics)
-    if diagnostics and not isinstance(doc, (TransmissionLineDocument, VolumeLineDocument, PanelTransmissionLineDocument, OpenPanelTransmissionLineDocument, RecoveredTransmissionLineDocument, ShapePanelTransmissionLineDocument, ShapeReferencePanelTransmissionLineDocument, ShapeFacePanelTransmissionLineDocument, FEMShapeTransmissionLineDocument, CornerFEMShapeTransmissionLineDocument, TwoGroundPanelTransmissionLineDocument)):
+    if diagnostics and not isinstance(doc, (TransmissionLineDocument, VolumeLineDocument, PanelTransmissionLineDocument, OpenPanelTransmissionLineDocument, RecoveredTransmissionLineDocument, ShapePanelTransmissionLineDocument, ShapeReferencePanelTransmissionLineDocument, ShapeFacePanelTransmissionLineDocument, FEMShapeTransmissionLineDocument, CornerFEMShapeTransmissionLineDocument, TwoGroundPanelTransmissionLineDocument, GroundedFacePanelTransmissionLineDocument)):
         raise ValueError('diagnostics require a top-level transmission-line, volume-line or panel-line')
     out = dict(schema='sipi.execution/1', input=data, status='complete', result=None, error=None)
     if isinstance(doc, (MixedBoundaryMulticonductorRLGCLadderDocument, MixedSourceMulticonductorDebyeReactiveLadderDocument, NortonMulticonductorDebyeReactiveLadderDocument, MulticonductorDebyeReactiveLadderDocument, MulticonductorDebyeCapacitiveLadderDocument, PSDMulticonductorDebyeRLGCLadderDocument, MulticonductorDebyeRLGCLadderDocument, MulticonductorRLGCLadderDocument, LosslessStartupDocument, RLGCLadderDocument, CoupledRLGCLadderDocument, MixedBoundaryRLGCLadderDocument, CapacitiveRLGCLadderDocument, ReactiveRLGCLadderDocument, StartupPortWavesDocument, NortonReactiveRLGCLadderDocument, MixedSourceRLGCLadderDocument, DebyeRLGCLadderDocument, CoupledDebyeRLGCLadderDocument, PSDCoupledDebyeRLGCLadderDocument, DebyeCapacitiveLadderDocument, DebyeReactiveLadderDocument)):
@@ -952,7 +956,7 @@ def execute_saved(text, *, max_input_bytes=262144, max_evaluations=128, diagnost
         try:
             result = doc.analyze()
         except (ShapePanelLineError, ShapeFacePanelLineError, FEMShapeLineError, TwoGroundPanelLineError, PanelCurrentError) as exc:
-            if not isinstance(doc, (ShapePanelTransmissionLineDocument, ShapeReferencePanelTransmissionLineDocument, ShapeFacePanelTransmissionLineDocument, FEMShapeTransmissionLineDocument, CornerFEMShapeTransmissionLineDocument, TwoGroundPanelTransmissionLineDocument, PanelTransmissionLineDocument, OpenPanelTransmissionLineDocument)):
+            if not isinstance(doc, (ShapePanelTransmissionLineDocument, ShapeReferencePanelTransmissionLineDocument, ShapeFacePanelTransmissionLineDocument, FEMShapeTransmissionLineDocument, CornerFEMShapeTransmissionLineDocument, TwoGroundPanelTransmissionLineDocument, PanelTransmissionLineDocument, OpenPanelTransmissionLineDocument, GroundedFacePanelTransmissionLineDocument)):
                 raise
             out.update(status='failed', error=exc.to_dict())
             return json.loads(json.dumps(out, ensure_ascii=False, allow_nan=False))
@@ -984,12 +988,12 @@ def execute_saved(text, *, max_input_bytes=262144, max_evaluations=128, diagnost
                 C0_f_per_m=_array(line.C0), C_loss_f_per_m=_array(line.C_loss),
                 L_h_per_m=_array(line.L), network=_network(result.network),
                 model='constant diagonal series R; quasi-static C/L and constant-tangent G(f)')
-        elif isinstance(doc, (TransmissionLineDocument, VolumeLineDocument, PanelTransmissionLineDocument, OpenPanelTransmissionLineDocument, RecoveredTransmissionLineDocument, ShapePanelTransmissionLineDocument, ShapeReferencePanelTransmissionLineDocument, ShapeFacePanelTransmissionLineDocument, FEMShapeTransmissionLineDocument, CornerFEMShapeTransmissionLineDocument, TwoGroundPanelTransmissionLineDocument)):
+        elif isinstance(doc, (TransmissionLineDocument, VolumeLineDocument, PanelTransmissionLineDocument, OpenPanelTransmissionLineDocument, RecoveredTransmissionLineDocument, ShapePanelTransmissionLineDocument, ShapeReferencePanelTransmissionLineDocument, ShapeFacePanelTransmissionLineDocument, FEMShapeTransmissionLineDocument, CornerFEMShapeTransmissionLineDocument, TwoGroundPanelTransmissionLineDocument, GroundedFacePanelTransmissionLineDocument)):
             out['result'] = dict(names=list(result.names), frequency_hz=_array(result.frequency),
                 R_ohm_per_m=_array(result.R), L_h_per_m=_array(result.L),
                 G_s_per_m=_array(result.G), C_f_per_m=_array(result.C),
                 network=_network(result.network), diagnostics=_diagnostics(result, diagnostics))
-            if isinstance(doc, (TransmissionLineDocument, PanelTransmissionLineDocument, OpenPanelTransmissionLineDocument, RecoveredTransmissionLineDocument, ShapePanelTransmissionLineDocument, ShapeReferencePanelTransmissionLineDocument, ShapeFacePanelTransmissionLineDocument, FEMShapeTransmissionLineDocument, CornerFEMShapeTransmissionLineDocument, TwoGroundPanelTransmissionLineDocument)) and isinstance(result.conductor, (BoundaryConductorLoss, FaceConductorLoss, ShapeReferenceConductorLoss, ShapeFaceConductorLoss, TwoGroundConductorLoss)):
+            if isinstance(doc, (TransmissionLineDocument, PanelTransmissionLineDocument, OpenPanelTransmissionLineDocument, RecoveredTransmissionLineDocument, ShapePanelTransmissionLineDocument, ShapeReferencePanelTransmissionLineDocument, ShapeFacePanelTransmissionLineDocument, FEMShapeTransmissionLineDocument, CornerFEMShapeTransmissionLineDocument, TwoGroundPanelTransmissionLineDocument, GroundedFacePanelTransmissionLineDocument)) and isinstance(result.conductor, (BoundaryConductorLoss, FaceConductorLoss, ShapeReferenceConductorLoss, ShapeFaceConductorLoss, TwoGroundConductorLoss)):
                 loss = result.conductor
                 out['result']['conductor_boundaries'] = dict(labels=list(loss.boundary_labels),
                     skin_depth_m=_array(loss.skin_depth), roughness_factor=_array(loss.roughness_factor),
@@ -1004,6 +1008,8 @@ def execute_saved(text, *, max_input_bytes=262144, max_evaluations=128, diagnost
             if isinstance(result.conductor, (ShapeReferenceConductorLoss, ShapeFaceConductorLoss)):
                 out['result']['conductor_boundaries']['surface_current_factors_per_m'] = _array(result.conductor.boundary_parts)
             if isinstance(doc, RecoveredTransmissionLineDocument):
+                out['result']['current_solver'] = result.current_record()
+            elif isinstance(doc, GroundedFacePanelTransmissionLineDocument):
                 out['result']['current_solver'] = result.current_record()
             elif isinstance(doc, TwoGroundFacePanelTransmissionLineDocument):
                 out['result']['current_solver'] = result.current_record()

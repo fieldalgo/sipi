@@ -114,3 +114,19 @@ result = saved.analyze()
 때문입니다. `FACE_PANEL_SCHEMAS`에 이를 받는 버전이 있습니다.
 [transmission-line/10](default_line.md#버전-10-두-접지-사이의-면별-거칠기)이 이 버전에
 맡깁니다.
+
+## 버전 4: 마이크로스트립의 면별 금속
+
+`sipi.method-transmission-line/4`는 버전 3이 받는 것을 같은 의미와 같은 대응 문서로 받습니다.
+그 `panel` 방법은 아래 접지면에 윗면·옆면이 열린 단면(단일·결합 마이크로스트립과 접지 coplanar
+선로)에서도 `surface-faces` 도체를 같은 panel 제어값으로
+`sipi.grounded-face-panel-transmission-line/1`
+([마이크로스트립 면별 panel 선로](grounded_face_panel_line.md))로 실행합니다. 신호의 각 면, 아래
+평면, 각 접지 트레이스가 자기 금속과 거칠기 모델을 가지며, 아래 접지 panel 풀이 한 번의 전류
+Gram 중 그 면의 몫에 적용됩니다. 그 풀이의 도체 전체 결과는 전체 표면 panel 선로가 쓰는 결과와
+비트 단위로 같습니다. 기준 금속이 하나면 평면과 모든 접지 트레이스에 쓰고, `kind: "surfaces"`는
+그대로 넘깁니다. 버전 3은 이 조합을 예전 메시지로 계속 거절하고, 열린 상자(접지 평면 없음)는
+여전히 panel 방법의 `surface-faces`를 거절합니다. `FACE_PANEL_BOUNDARIES`는 이런 버전마다 받는
+경계(아래, 위, 옆)를 담습니다.
+[transmission-line/11](default_line.md#버전-11-마이크로스트립의-면별-거칠기)이 이 버전에
+맡깁니다.

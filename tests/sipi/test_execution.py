@@ -521,6 +521,14 @@ def documents():
     base.append(NetworkBandDocument(line10_network, limits=line8_limits, schema='sipi.network-band/3'))
     base.append(LineLengthDesignDocument(dict(line10_network, document=dict(line10_network['document'], length_m=0.)),
                                          bounds=[0, 10], limits=line8_limits, schema='sipi.line-length-design/4'))
+    # transmission-line/11: per-face metals on the bottom-ground panel path, the
+    # method line and face panel line it runs.
+    smooth = dict(conductivity=58e6, relative_permeability=1., roughness=dict(kind='smooth'))
+    faces = dict(kind='surface-faces', ground_thickness=35e-6, reference=smooth,
+                 conductors={'signal': {face: smooth for face in ('bottom', 'top', 'left', 'right')}})
+    line11 = DefaultPanelTransmissionLineDocument(cross(), [1e9, 2e9], materials={}, conductor=faces,
+                                                  length=.1, schema='sipi.transmission-line/11')
+    base.extend((line11, line11.method_document(), line11.equivalent_document()))
     surface = dict(kind='surface', conductivity=58e6, ground_thickness=35e-6, relative_permeability=1.,
                    roughness=dict(kind='hammerstad', rms_m=0.))
     surface_line = TransmissionLineDocument(cross(), [1e9, 2e9], materials={}, conductor=surface, length=.1,
@@ -535,6 +543,10 @@ def documents():
         recovery=dict(support_fraction=.4), schema='sipi.method-transmission-line/3'))
     base.append(DefaultPanelTransmissionLineDocument(cross(), [1e9, 2e9], materials={}, conductor=surface,
         length=.1, current_method='volume-p1-recovered', schema='sipi.transmission-line/10'))
+    base.append(MethodTransmissionLineDocument(surface_line, current_method='volume-p1-recovered',
+        recovery=dict(support_fraction=.4), schema='sipi.method-transmission-line/4'))
+    base.append(DefaultPanelTransmissionLineDocument(cross(), [1e9, 2e9], materials={}, conductor=surface,
+        length=.1, current_method='volume-p1-recovered', schema='sipi.transmission-line/11'))
     from sipi.open_panel_line import OpenPanelTransmissionLineDocument
     from sipi.templates import unbacked_coplanar
     base.append(OpenPanelTransmissionLineDocument(TransmissionLineDocument(

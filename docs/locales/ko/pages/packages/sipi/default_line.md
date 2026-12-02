@@ -151,9 +151,10 @@ C·G·외부 L은 도체 전체 선로와 같은 유전체 메시에서 나옵�
 버전 10의 다른 입력은 버전 9와 똑같이 실행됩니다. `surface`·`surface-boundaries` 도체는
 같은 대응 문서를 주고, `volume-p1`·`volume-p1-recovered`도 그대로입니다. 아래 접지에 윗면·
 옆면이 열린 단면이나 열린 상자는 버전 10에서도 panel 방법의 `surface-faces`를 거절합니다.
-그 공유 panel 풀이는 도체 전체 전류만 돌려주기 때문입니다. 그곳에서는 `volume-p1`을 적거나,
-아래 접지라면 [형상 면별 panel 선로](shape_face_panel_line.md)를 쓰세요. 다른 방법으로
-바꾸지 않습니다.
+버전 10을 만들 때 그 공유 panel 풀이는 도체 전체 전류만 돌려주었기 때문입니다. 그곳에서는
+`volume-p1`을 적거나, 아래 접지라면 [형상 면별 panel 선로](shape_face_panel_line.md)를 쓰세요.
+다른 방법으로 바꾸지 않습니다. [버전 11](#버전-11-마이크로스트립의-면별-거칠기)이 아래 접지
+경우를 더하며, 저장된 버전 10 문서의 의미는 그대로입니다.
 
 시험이 확인하는 것(`tests/sipi/test_default_line_faces.py`, 0.5 mm 간격 평면 사이의
 0.2 mm × 17.5 µm 대칭 stripline, 1·10 GHz):
@@ -193,3 +194,61 @@ result.conductor.boundary_labels    # 신호 면들, 그다음 reference:bottom�
 컨테이너는 새 버전에서만 /10을 받습니다. `sipi.circuit/3`, `sipi.network-assembly/3`,
 `sipi.network-transforms/4`, `sipi.network-band/3`, `sipi.line-length-design/4`가 중첩 /10을
 그대로 실행하고, 이전 버전은 계속 거절합니다.
+
+## 버전 11: 마이크로스트립의 면별 거칠기
+
+`sipi.transmission-line/11`(같은 클래스, `schema='sipi.transmission-line/11'`)은 버전 10과 같은
+필드를 가집니다. 아래 접지면에 윗면·옆면이 열린 단면(단일·결합 마이크로스트립과 접지 coplanar
+선로)에서도 `surface-faces` 도체를 panel 방법으로 풀고, 그곳에서는 그것이 기본값입니다. 제어값은
+그 단면의 `default_panel_controls`입니다. 금속 기록은 버전 10과 같습니다. 기준면은 아래 평면과
+모든 접지 도체에 쓰는 금속 하나, 또는 `bottom` 평면 금속, `top: null`, `sides: null`, 접지
+도체마다 금속(전체 또는 면별)을 가진 `kind: "surfaces"`입니다.
+
+`method_document()`는 `sipi.method-transmission-line/4` 문서를 돌려주며, 이 문서는
+[마이크로스트립 면별 panel 선로](grounded_face_panel_line.md)
+(`sipi.grounded-face-panel-transmission-line/1`)를 실행합니다. 아래 접지 panel 풀이 한 번이 직선
+면마다의 전류 Gram을 주고, 그 도체 전체 결과는 버전 10이 쓰는 결과와 비트 단위로 같습니다.
+버전 11의 다른 입력은 버전 10과 똑같이 실행되고, 버전 8 ~ 10은 이 조합을 예전 메시지 그대로
+계속 거절하므로 이전 버전의 저장 문서는 전과 같이 읽고 실행됩니다. 열린 상자(접지 평면 없음)는
+여전히 panel 방법의 `surface-faces`를 거절합니다.
+
+```python
+from sipi import CrossSectionDocument
+from sipi.default_line import DefaultPanelTransmissionLineDocument
+from sipi.templates import microstrip
+
+smooth = dict(conductivity=58e6, relative_permeability=1., roughness=dict(kind='smooth'))
+rough = dict(smooth, roughness=dict(kind='hammerstad', rms_m=1e-6))
+strip = CrossSectionDocument(microstrip(width=.3e-3, substrate_height=.2e-3, eps_r=4, thickness=35e-6),
+                             mesh=dict(edge_size=5e-6, far_size=.2e-3, grade=.1))
+faces = DefaultPanelTransmissionLineDocument(strip, [1e9, 1e10], materials={}, length=.02,
+    conductor=dict(kind='surface-faces', ground_thickness=35e-6, reference=smooth,
+                   conductors={'signal': dict(bottom=rough, top=smooth, left=smooth, right=smooth)}),
+    schema='sipi.transmission-line/11')
+faces.to_dict()['current_method']                 # 'panel'
+faces.equivalent_document().to_dict()['schema']   # 'sipi.grounded-face-panel-transmission-line/1'
+result = faces.analyze()
+parts = result.conductor.factors.parts[:4, 0, 0]
+shares = parts/parts.sum()                        # 아랫면, 윗면, 왼쪽, 오른쪽
+```
+
+이 마이크로스트립(0.3 mm × 35 µm, 접지면 위 0.2 mm, 변당 64패널)에서 아랫면은 신호 면 전류
+Gram의 46.9 %, 윗면은 17.3 %, 옆면은 각각 17.9 %를 가집니다. 그래서 거친 아랫면은 같은 거칠기의
+윗면보다 R을 약 2.7배 더 올립니다. 예전 우회법(매끈한 전체 도체 풀이와 거친 풀이의 평균)은 모든
+면의 비중을 0.5로 둡니다.
+
+시험이 확인하는 것(`tests/sipi/test_default_line_faces.py`, 위 마이크로스트립과 0.2 mm 간격 결합
+쌍, 각각 폭 2 mm의 열린 상자, 1·10 GHz):
+
+- 모든 면에 같은 모델(smooth, Cannonball-Huray)을 주면 도체 전체 버전 10 선로와 같습니다. C·G는
+  비트 단위로 같고 R·L은 상대 1e-12, S는 1e-12 안입니다.
+- 윗면만 또는 아랫면만 거칠게 하면 R이 따로 적은 Hammerstad 식과 그 면의 몫의 곱만큼 늘어납니다
+  (1e-10). 쌍에서는 두 신호의 그 면 몫을 더한 만큼입니다.
+- 도체마다 네 면의 합은 전체 전류 Gram과 1e-12 안에서 같고, 아래 평면 몫은 전체 결과와 같으며,
+  이름 붙은 면은 그 면의 끝점을 가진 변이고, 쌍의 면은 거울 대칭입니다.
+- 면 값은 패널 수에 1차로 수렴하고, 독립 2차 체적 해
+  (`tests/sipi/test_crosscheck_skfem_microstrip_faces.py`, scikit-fem)와 128패널에서 모든 면 성분이
+  1.1e-2 안, 외삽 극한이 1.2e-3 안에서 맞습니다. 상류 연구의 더 정밀한 체적 기준과 비교하면 기본
+  변당 64패널에서 35 µm 옆면은 약 1.3 % 크고 넓은 면은 0.5 ~ 0.8 % 작습니다(128패널에서는 그
+  절반). 이 오차는 도체 전체에서 대부분 상쇄되어, 전체의 자기 항은 패널 수에 따라 약 10배 덜
+  움직입니다.
