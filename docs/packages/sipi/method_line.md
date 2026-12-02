@@ -132,3 +132,23 @@ refuse it in version 3 too, because their shared panel solves return
 whole-conductor currents only. `FACE_PANEL_SCHEMAS` lists the versions that
 admit it. [transmission-line/10](default_line.md#version-10-per-face-roughness-between-two-grounds)
 delegates to this version.
+
+## Version 4: per-face metals on a microstrip
+
+`sipi.method-transmission-line/4` admits what version 3 admits with the same
+meaning and the same equivalent documents. Its `panel` method also runs a
+`surface-faces` conductor under a bottom ground with open top and sides
+(microstrips, single or coupled, and grounded coplanar lines) as
+`sipi.grounded-face-panel-transmission-line/1`
+([microstrip face panel line](grounded_face_panel_line.md)) with the same panel
+controls. Each signal face, the bottom plane and each ground trace keep their own
+metal and roughness model, applied to that face's part of the current Gram of one
+bottom-ground panel solve; that solve's whole-conductor result is the one the
+whole-surface panel line uses, bit for bit. A single reference metal is used for
+the plane and every ground trace; `kind: "surfaces"` passes through unchanged.
+Version 3 keeps refusing this combination with its old message, and an open box
+(no ground plane) still refuses `surface-faces` with the panel method.
+`FACE_PANEL_BOUNDARIES` maps each such version to the boundaries
+(bottom, top, sides) where it admits them.
+[transmission-line/11](default_line.md#version-11-per-face-roughness-on-a-microstrip)
+delegates to this version.

@@ -743,7 +743,7 @@ ImpedanceDesignDocument(template, parameters, *, variable, bounds, target, quant
 CrossSectionDocument(section: 'CrossSection', *, mesh=None)
 ```
 
-클래스. 설명: [volume_line](volume_line.md).
+클래스. 설명: [default_line](default_line.md).
 
 ## `sipi.fem_shape_adaptive_document`
 

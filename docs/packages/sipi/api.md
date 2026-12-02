@@ -901,7 +901,7 @@ CrossSectionDocument(section: 'CrossSection', *, mesh=None)
 
 A validated input snapshot with all lengths in metres.
 
-Class. Units named: metres. See [volume_line](volume_line.md).
+Class. Units named: metres. See [default_line](default_line.md).
 
 ## `sipi.fem_shape_adaptive_document`
 

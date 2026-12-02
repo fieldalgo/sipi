@@ -5,7 +5,8 @@
 The field rules are not written by hand. For each schema name that
 ``sipi.execution.saved_schemas()`` registers, the generator loads the registry
 sample document (``tests/sipi/test_execution.documents()``, which the test
-suite already requires to cover every version) with the engine's own
+suite already requires to cover every version, plus the field-coverage samples
+of ``schema_samples()``) with the engine's own
 ``from_dict`` while recording the engine's field-set checks (``_keys``). The
 checks made on the whole document give its permitted top-level fields; a
 field is marked required only if the engine also refuses the sample without
@@ -49,7 +50,7 @@ def _samples():
         if str(extra) not in sys.path:
             sys.path.insert(0, str(extra))
     import test_execution
-    return test_execution.documents()
+    return test_execution.schema_samples()
 
 
 def _traced_key_checks():

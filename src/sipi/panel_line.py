@@ -65,6 +65,18 @@ class PanelTransmissionLineResult(TransmissionLineResult):
         object.__setattr__(self,'panel_settings',MappingProxyType(dict(self.panel_settings)))
 
 
+def _panel_options(section,panel):
+    """Checked bottom-ground panel controls; also used by the face panel line."""
+    _keys(panel,('panels_per_edge','ground_modes','interpolation_degree'),where='panel controls')
+    opts=dict(panel);opts['panels_per_edge']=_integer(opts['panels_per_edge'],1,256)
+    opts['ground_modes']=_integer(opts['ground_modes'],64,4096)
+    degree=_integer(opts['interpolation_degree'],10,16)
+    if degree not in (10,12,14,16):raise ValueError('interpolation_degree must be 10,12,14 or16')
+    if len(section.traces)>16 or sum(len(t.corners()) for t in section.traces)*opts['panels_per_edge']>2048:
+        raise ValueError('panel line exceeds shared conductor or panel count limit')
+    return opts
+
+
 class PanelTransmissionLineDocument:
     """Strict opt-in panel line with a canonical nested line.
 
@@ -100,14 +112,7 @@ class PanelTransmissionLineDocument:
         if (section.bottom,section.top,section.sides)!=('ground','open','open'):
             raise ValueError('panel line requires bottom ground and open top/sides')
         if any(t.thickness<=0 for t in section.traces):raise ValueError('panel line requires positive conductor thickness')
-        _keys(data['panel'],('panels_per_edge','ground_modes','interpolation_degree'),where='panel controls')
-        opts=dict(data['panel']);opts['panels_per_edge']=_integer(opts['panels_per_edge'],1,256)
-        opts['ground_modes']=_integer(opts['ground_modes'],64,4096)
-        degree=_integer(opts['interpolation_degree'],10,16)
-        if degree not in (10,12,14,16):raise ValueError('interpolation_degree must be 10,12,14 or16')
-        if len(section.traces)>16 or sum(len(t.corners()) for t in section.traces)*opts['panels_per_edge']>2048:
-            raise ValueError('panel line exceeds shared conductor or panel count limit')
-        return dict(schema=data['schema'],line=value,panel=opts)
+        return dict(schema=data['schema'],line=value,panel=_panel_options(section,data['panel']))
 
     @classmethod
     def from_dict(cls,data):
