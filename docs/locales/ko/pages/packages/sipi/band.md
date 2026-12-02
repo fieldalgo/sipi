@@ -95,3 +95,7 @@ python -m pytest -q tests/sipi/test_band.py tests/sipi/test_network_document.py 
 ## 버전 4: 저장된 결과(network-result)
 
 명시적 `sipi.network-band/4`는 `network-result` 네트워크도 읽는 `sipi.network-band/3`입니다. Touchstone 본문으로 된 저장 네트워크(`touchstone`: `text`, `ports`, `port_names`)와 그 출처(`provenance`: `node`, `definition_sha256`, `request_id`, 기록하며 형식만 확인)를 담습니다. `touchstone` 입력과 똑같이 읽으므로 같은 Touchstone 네트워크를 쓴 문서와 결과가 비트 단위로 같습니다. network-assembly/4·/5와 network-transforms/5도 중첩합니다. 버전 1–3은 `network-result requires circuit/4, network-assembly/5, network-transforms/5 or network-band/4`로 거절하므로 문서와 결과가 바뀌지 않습니다. [프로젝트 그래프](project_graph.md#결과-참조1단계)가 다른 노드의 현재 결과로 이 입력을 씁니다.
+
+## 버전 5: transmission-line/11
+
+명시적 `sipi.network-band/5`는 중첩 [`sipi.transmission-line/11`](default_line.md#버전-11-마이크로스트립의-면별-거칠기)도, 그것을 담은 `sipi.network-assembly/6`이나 `sipi.network-transforms/6`도 받는 `sipi.network-band/4`입니다. 면별 마이크로스트립 선로는 그대로 실행되며 선로 단독 결과와 비트 단위로 같습니다. 버전 1 ~ 4는 `nested transmission-line/11 requires circuit/5, network-assembly/6, network-transforms/6, network-band/5 or line-length-design/5`로 /11을 계속 거절하므로, 저장 문서와 결과가 바뀌지 않습니다. /11이 없는 버전 5 문서는 스키마 이름만 바뀐 버전 4 문서입니다.

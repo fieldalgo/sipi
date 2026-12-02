@@ -176,3 +176,7 @@ physics accuracy. Use the linked line, material, network and termination contrac
 for their analytical/reference-tool acceptance and geometry/frequency limits.
 No measurement agreement or browser/portable execution is established by these
 Python checks. [Executable example](../../../examples/sipi/circuit_document.py).
+
+## Version 5: transmission-line/11
+
+Explicit `sipi.circuit/5` is `sipi.circuit/4` that also admits a nested [`sipi.transmission-line/11`](default_line.md#version-11-per-face-roughness-on-a-microstrip), and a nested [`sipi.network-assembly/6`](network_assembly.md) or [`sipi.network-transforms/6`](network_document.md) that contains one. A per-face microstrip line runs unchanged, bit-identical to the line alone. Versions 1 to 4 keep refusing /11 with `nested transmission-line/11 requires circuit/5, network-assembly/6, network-transforms/6, network-band/5 or line-length-design/5`, so their saved documents and results do not change. A version-5 document without /11 is the version-4 document with only the schema name changed.

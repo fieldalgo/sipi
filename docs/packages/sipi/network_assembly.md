@@ -140,3 +140,7 @@ remain in force. There is no additional measured-board, time-domain, FEM mesh
 convergence or new-platform accuracy claim.
 
 [Transforms](network_document.md) · [Driven circuits](circuit_document.md)
+
+## Version 6: transmission-line/11
+
+Explicit `sipi.network-assembly/6` is `sipi.network-assembly/5` (vias and network-result included) that also admits a nested [`sipi.transmission-line/11`](default_line.md#version-11-per-face-roughness-on-a-microstrip) as a component. A per-face microstrip line runs unchanged, bit-identical to the line alone. Versions 1 to 5 keep refusing /11 with `nested transmission-line/11 requires circuit/5, network-assembly/6, network-transforms/6, network-band/5 or line-length-design/5`, so their saved documents and results do not change. A version-6 document without /11 is the version-5 document with only the schema name changed.

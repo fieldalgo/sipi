@@ -9,8 +9,8 @@ import json
 import numpy as np
 
 from ._validation import _json_loads
-from .circuit_document import (_ASSEMBLY5, _LINES, _LINES_V2, _RESULT, _VIAS, _json_copy,
-                               _network_input)
+from .circuit_document import (_ASSEMBLY5, _ASSEMBLY6, _LINE11, _LINES, _LINES_V2, _RESULT, _VIAS,
+                               _json_copy, _network_input)
 from .connection import _connection_layout, connect_networks, ideal_junction
 from .document import _keys, _unique_object
 from .network import LineNetwork, _references
@@ -18,13 +18,14 @@ from .network import LineNetwork, _references
 __all__ = ['NetworkAssemblyDocument', 'NetworkAssemblyResult']
 _KINDS = ('rlgc', 'touchstone', 'transmission-line', 'volume-line', 'lumped-network', 'via', 'network-result')
 _SCHEMAS = ('sipi.network-assembly/1', 'sipi.network-assembly/2', 'sipi.network-assembly/3',
-            'sipi.network-assembly/4', _ASSEMBLY5)
+            'sipi.network-assembly/4', _ASSEMBLY5, _ASSEMBLY6)
 
 
 def _admit(schema):
     return {'sipi.network-assembly/2': _LINES, 'sipi.network-assembly/3': _LINES_V2,
             'sipi.network-assembly/4': (*_LINES_V2, *_VIAS),
-            _ASSEMBLY5: (*_LINES_V2, *_VIAS, _RESULT)}.get(schema, ())
+            _ASSEMBLY5: (*_LINES_V2, *_VIAS, _RESULT),
+            _ASSEMBLY6: (*_LINES_V2, *_VIAS, _RESULT, _LINE11)}.get(schema, ())
 
 
 def _component(data, admit=()):
@@ -69,7 +70,9 @@ class NetworkAssemblyDocument:
     admits everything version 3 does plus via components (kind 'via' wrapping
     sipi.via/1 or sipi.differential-via/1); versions 1-3, and every other
     container, keep refusing them. A via frequency above its f_max is refused
-    while parsing, before any mesh, with the via's own reason.
+    while parsing, before any mesh, with the via's own reason. Version 5 also
+    admits network-result components. Version 6 admits everything version 5
+    does plus transmission-line/11 components; versions 1-5 refuse them.
     """
     def __init__(self, network, *, connections, schema='sipi.network-assembly/1'):
         self._assign(dict(schema=schema, network=network,

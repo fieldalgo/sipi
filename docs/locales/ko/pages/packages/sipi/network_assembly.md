@@ -126,3 +126,7 @@ channel = NetworkAssemblyDocument(line_near, schema='sipi.network-assembly/4', c
 주장하지 않습니다.
 
 [변환](network_document.md) · [구동 회로](circuit_document.md)
+
+## 버전 6: transmission-line/11
+
+명시적 `sipi.network-assembly/6`는 중첩 [`sipi.transmission-line/11`](default_line.md#버전-11-마이크로스트립의-면별-거칠기)도 구성 요소로 받는 `sipi.network-assembly/5`(비아와 network-result 포함)입니다. 면별 마이크로스트립 선로는 그대로 실행되며 선로 단독 결과와 비트 단위로 같습니다. 버전 1 ~ 5는 `nested transmission-line/11 requires circuit/5, network-assembly/6, network-transforms/6, network-band/5 or line-length-design/5`로 /11을 계속 거절하므로, 저장 문서와 결과가 바뀌지 않습니다. /11이 없는 버전 6 문서는 스키마 이름만 바뀐 버전 5 문서입니다.

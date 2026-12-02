@@ -19,8 +19,9 @@ and are resolved with the upstream node's current result: its network,
 exported as Touchstone 2.0 text exactly as ``LineNetwork.touchstone`` writes
 it, inside a ``network-result`` input that also records the upstream node,
 definition hash and request ID. Only the container versions that admit that
-kind (circuit/4, network-assembly/5, network-transforms/5, network-band/4)
-read it; a frequency grid or port set that the downstream reader does not
+kind (circuit/4, network-assembly/5, network-transforms/5, network-band/4
+and their successors circuit/5, network-assembly/6, network-transforms/6,
+network-band/5) read it; a frequency grid or port set that the downstream reader does not
 accept is refused with the reason, never interpolated or reordered.
 
 Everything here is a pure function of its inputs: no file I/O, no processes,
