@@ -21,7 +21,7 @@ from .touchstone import loads_touchstone
 
 __all__ = ['CircuitDocument', 'CircuitResult']
 
-_SCHEMAS = ('sipi.circuit/1', 'sipi.circuit/2', 'sipi.circuit/3', 'sipi.circuit/4')
+_SCHEMAS = ('sipi.circuit/1', 'sipi.circuit/2', 'sipi.circuit/3', 'sipi.circuit/4', 'sipi.circuit/5')
 # Nested schemas that only newer container versions admit. Older containers
 # keep refusing them, so a deployed reader never meets a document it rejects.
 _LINE8 = 'sipi.transmission-line/8'
@@ -65,6 +65,21 @@ _CONTAINERS_RESULT = 'circuit/4, network-assembly/5, network-transforms/5 or net
 # hold vias or results) and transformations.
 _NEWEST_NESTED = (_ASSEMBLY4, _ASSEMBLY5, _TRANSFORMS5)
 _ADMIT[_CIRCUIT4] = (*_GATED_V2, _RESULT, *_NEWEST_NESTED)
+# A fifth gate: transmission-line/11 (per-face metals on the bottom-ground panel
+# path) and the container versions that admit it, each the newest predecessor
+# plus that line (and the new assembly and transformation versions where those
+# nest). Every version number of this generation is set here.
+_LINE11 = 'sipi.transmission-line/11'
+_LINES_V3 = (*_LINES_V2, _LINE11)
+_CIRCUIT5 = 'sipi.circuit/5'
+_ASSEMBLY6 = 'sipi.network-assembly/6'
+_TRANSFORMS6 = 'sipi.network-transforms/6'
+_BAND5 = 'sipi.network-band/5'
+_LENGTH5 = 'sipi.line-length-design/5'
+_LINE11_GATED = (_LINE11, _ASSEMBLY6, _TRANSFORMS6)
+_CONTAINERS_LINE11 = ('circuit/5, network-assembly/6, network-transforms/6, network-band/5 '
+                      'or line-length-design/5')
+_ADMIT[_CIRCUIT5] = (*_ADMIT[_CIRCUIT4], *_LINE11_GATED)
 _SHA256 = re.compile(r'[0-9a-f]{64}')
 _NODE = re.compile(r'[A-Za-z0-9._:-]{1,128}')
 
@@ -79,6 +94,8 @@ def _gate(document, admit):
         raise ValueError(f'nested {schema[5:]} requires network-assembly/4')
     if schema in _RESULT_GATED and schema not in admit:
         raise ValueError(f'nested {schema[5:]} requires {_CONTAINERS_RESULT}')
+    if schema in _LINE11_GATED and schema not in admit:
+        raise ValueError(f'nested {schema[5:]} requires {_CONTAINERS_LINE11}')
 
 
 def _touchstone(data, where):
@@ -135,7 +152,7 @@ def _network_input(data, *, admit=()):
         _keys(data, ('kind', 'document'), where='line extraction network')
         _gate(data['document'], admit)
         if kind == 'transmission-line' and isinstance(data['document'], dict) \
-                and data['document'].get('schema') in _LINES_V2:
+                and data['document'].get('schema') in _LINES_V3:
             from .default_line import DefaultPanelTransmissionLineDocument
             doc = DefaultPanelTransmissionLineDocument.from_dict(data['document'])
         elif kind == 'transmission-line':
@@ -244,6 +261,9 @@ class CircuitDocument:
     transmission-line/8 or /9, network-assembly/2 or network-transforms/3;
     version 1 keeps refusing them. Version 3 also admits transmission-line/10,
     network-assembly/3 and network-transforms/4; versions 1 and 2 refuse them.
+    Version 4 also admits network-result inputs. Version 5 also admits
+    transmission-line/11, network-assembly/6 and network-transforms/6;
+    versions 1 to 4 refuse them.
     """
     def __init__(self, network, *, excitation, terminations, schema='sipi.circuit/1'):
         self._data = self._validate(dict(schema=schema, network=network,

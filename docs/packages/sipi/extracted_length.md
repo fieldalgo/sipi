@@ -95,3 +95,7 @@ python -m pytest -q tests/sipi/test_default_line_containers.py
 ## Version 4: transmission-line/10
 
 Explicit `sipi.line-length-design/4` is `sipi.line-length-design/3` that also admits a nested [`sipi.transmission-line/10`](default_line.md#version-10-per-face-roughness-between-two-grounds) as the zero-length source, extracted once. A per-face stripline line runs unchanged, bit-identical to the line alone. Versions 2 and 3 keep refusing /10 with `nested transmission-line/10 requires circuit/3, network-assembly/3, network-transforms/4, network-band/3 or line-length-design/4`, so their saved documents and results do not change. A version-4 document without /10 is the version-3 document with only the schema name changed.
+
+## Version 5: transmission-line/11
+
+Explicit `sipi.line-length-design/5` is `sipi.line-length-design/4` that also admits a nested [`sipi.transmission-line/11`](default_line.md#version-11-per-face-roughness-on-a-microstrip) as the zero-length source, extracted once and validated as `sipi.network-band/5`. A per-face microstrip line runs unchanged, bit-identical to the line alone. Versions 2 to 4 keep refusing /11 with `nested transmission-line/11 requires circuit/5, network-assembly/6, network-transforms/6, network-band/5 or line-length-design/5`, so their saved documents and results do not change. A version-5 document without /11 is the version-4 document with only the schema name changed.

@@ -163,3 +163,7 @@ DC 표면 입력은 메시 생성 전에 거부해야 합니다.
 형상·주파수 한계와 해석해/참조 도구 검증은 연결된 각 엔진 계약을 따릅니다.
 실측 일치·브라우저·portable 실행 검증을 뜻하지 않습니다.
 [실행 예제](../../../../../../examples/sipi/circuit_document.py).
+
+## 버전 5: transmission-line/11
+
+명시적 `sipi.circuit/5`는 중첩 [`sipi.transmission-line/11`](default_line.md#버전-11-마이크로스트립의-면별-거칠기)도, 그것을 담은 [`sipi.network-assembly/6`](network_assembly.md)이나 [`sipi.network-transforms/6`](network_document.md)도 받는 `sipi.circuit/4`입니다. 면별 마이크로스트립 선로는 그대로 실행되며 선로 단독 결과와 비트 단위로 같습니다. 버전 1 ~ 4는 `nested transmission-line/11 requires circuit/5, network-assembly/6, network-transforms/6, network-band/5 or line-length-design/5`로 /11을 계속 거절하므로, 저장 문서와 결과가 바뀌지 않습니다. /11이 없는 버전 5 문서는 스키마 이름만 바뀐 버전 4 문서입니다.
