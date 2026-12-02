@@ -47,6 +47,7 @@ R, L, G, C는 단위 길이 행렬입니다. 형상, 재료, 주파수 표본과
 ../packages/sipi/reference_surfaces
 ../packages/sipi/ground_faces
 ../packages/sipi/ground_face_line
+../packages/sipi/grounded_face_panel_line
 ../packages/sipi/two_ground_face_conductor
 ../packages/sipi/two_ground_face_panel_line
 ../packages/sipi/layered_panel_line

@@ -50,6 +50,7 @@
         "sipi.fem-shape-transmission-line/1",
         "sipi.forward-pair-design/1",
         "sipi.grid-plate-capacitance/1",
+        "sipi.grounded-face-panel-transmission-line/1",
         "sipi.impedance-design/1",
         "sipi.impedance-design/2",
         "sipi.impedance-design/3",
@@ -84,6 +85,7 @@
         "sipi.method-transmission-line/1",
         "sipi.method-transmission-line/2",
         "sipi.method-transmission-line/3",
+        "sipi.method-transmission-line/4",
         "sipi.mixed-circuit/1",
         "sipi.mixed-rlgc-startup/1",
         "sipi.multiconductor-boundary-startup/1",
@@ -182,6 +184,7 @@
         "sipi.thick-grid-strip-capacitance/1",
         "sipi.transmission-line/1",
         "sipi.transmission-line/10",
+        "sipi.transmission-line/11",
         "sipi.transmission-line/2",
         "sipi.transmission-line/3",
         "sipi.transmission-line/4",
@@ -894,6 +897,21 @@
       "if": {
         "properties": {
           "schema": {
+            "const": "sipi.grounded-face-panel-transmission-line/1"
+          }
+        },
+        "required": [
+          "schema"
+        ]
+      },
+      "then": {
+        "$ref": "grounded-face-panel-transmission-line/1.schema.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
             "const": "sipi.impedance-design/1"
           }
         },
@@ -1398,6 +1416,21 @@
       },
       "then": {
         "$ref": "method-transmission-line/3.schema.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
+            "const": "sipi.method-transmission-line/4"
+          }
+        },
+        "required": [
+          "schema"
+        ]
+      },
+      "then": {
+        "$ref": "method-transmission-line/4.schema.json"
       }
     },
     {
@@ -2868,6 +2901,21 @@
       },
       "then": {
         "$ref": "transmission-line/10.schema.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
+            "const": "sipi.transmission-line/11"
+          }
+        },
+        "required": [
+          "schema"
+        ]
+      },
+      "then": {
+        "$ref": "transmission-line/11.schema.json"
       }
     },
     {

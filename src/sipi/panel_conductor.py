@@ -42,15 +42,8 @@ def _panel_solver():
     return solver
 
 
-def panel_surface_current_factors(section, *, panels_per_edge=32, ground_modes=512,
-                                  interpolation_degree=10):
-    """Vacuum PEC current factors, with bottom and explicit ground traces at zero voltage.
-
-    Uniform longitudinal conductor currents are recovered from the vacuum dual.
-    Layer permittivities and local dielectric regions do not enter this current
-    solve. Match geometry before composing with independently extracted C/G.
-    No volume mesh or field-gradient surface recovery is performed here.
-    """
+def _grounded_section(section):
+    """A checked copy of a bottom-ground section with open top/sides and thick traces."""
     if not isinstance(section, CrossSection):
         raise TypeError('section must be a CrossSection')
     checked = CrossSection(section.layers, section.traces, section.width,
@@ -60,10 +53,32 @@ def panel_surface_current_factors(section, *, panels_per_edge=32, ground_modes=5
         raise ValueError('panel current factors require bottom ground and open top/sides')
     if any(t.thickness <= 0 for t in checked.traces):
         raise ValueError('panel current factors require positive conductor thickness')
+    return checked
+
+
+def panel_surface_current_factors(section, *, panels_per_edge=32, ground_modes=512,
+                                  interpolation_degree=10):
+    """Vacuum PEC current factors, with bottom and explicit ground traces at zero voltage.
+
+    Uniform longitudinal conductor currents are recovered from the vacuum dual.
+    Layer permittivities and local dielectric regions do not enter this current
+    solve. Match geometry before composing with independently extracted C/G.
+    No volume mesh or field-gradient surface recovery is performed here.
+    """
+    checked = _grounded_section(section)
     polygons = [t.corners()+np.array([checked.width/2, 0.]) for t in checked.traces]
     shared = _panel_solver()(polygons, box_size=(checked.width, checked.height),
                                       panels_per_edge=panels_per_edge, ground_modes=ground_modes,
                                       interpolation_degree=interpolation_degree)
+    return _reduce(checked, shared)
+
+
+def _reduce(checked, shared):
+    """Unit-current factors and checks from one finished grounded-rectangle solve.
+
+    ``shared`` is a ``solve_grounded_rectangle`` result for ``checked``; the
+    face-resolved path passes the bit-identical ``whole`` of the edges solve.
+    """
     signal = [i for i,t in enumerate(checked.traces) if not t.ground]
     grounded = [i for i,t in enumerate(checked.traces) if t.ground]
     names = tuple(checked.traces[i].name for i in signal)

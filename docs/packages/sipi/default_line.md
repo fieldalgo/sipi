@@ -198,10 +198,11 @@ Every other input of version 10 runs exactly what version 9 runs: `surface`
 and `surface-boundaries` conductors give the same equivalent document, and
 `volume-p1` and `volume-p1-recovered` are unchanged. A bottom ground with open
 top and sides, or an open box, still refuses `surface-faces` with the panel
-method in version 10, because those shared panel solves return whole-conductor
-currents only. Name `volume-p1` there, or use the
+method in version 10, because its shared panel solves returned whole-conductor
+currents only when version 10 was written. Name `volume-p1` there, or use the
 [shape face panel line](shape_face_panel_line.md) for a bottom ground. There is
-no fallback.
+no fallback. [Version 11](#version-11-per-face-roughness-on-a-microstrip) adds
+the bottom-ground case; saved version-10 documents keep their meaning.
 
 What the tests check (`tests/sipi/test_default_line_faces.py`, symmetric
 stripline 0.2 mm × 17.5 µm between planes 0.5 mm apart, 1 and 10 GHz):
@@ -247,3 +248,74 @@ Containers admit /10 in new versions only: `sipi.circuit/3`,
 `sipi.network-assembly/3`, `sipi.network-transforms/4`, `sipi.network-band/3`
 and `sipi.line-length-design/4` run a nested /10 unchanged. Their earlier
 versions keep refusing it.
+
+## Version 11: per-face roughness on a microstrip
+
+`sipi.transmission-line/11` (the same class, `schema='sipi.transmission-line/11'`)
+has the fields of version 10. Under a bottom ground with open top and sides
+(microstrips, single or coupled, and grounded coplanar lines) it also runs a
+`surface-faces` conductor with the panel method, and that is its default there,
+with the `default_panel_controls` of the section. The metal records are those of
+version 10; the reference is one metal for the bottom plane and every ground
+trace, or `kind: "surfaces"` with a `bottom` plane metal, `top: null`,
+`sides: null` and a metal (whole or per face) for each ground trace.
+
+`method_document()` returns a `sipi.method-transmission-line/4` document, which
+runs the [microstrip face panel line](grounded_face_panel_line.md)
+(`sipi.grounded-face-panel-transmission-line/1`). One bottom-ground panel solve
+gives the current Gram of each straight face; its whole-conductor result is the
+one version 10 uses, bit for bit. Every other input of version 11 runs exactly
+what version 10 runs, and versions 8 to 10 keep refusing this combination with
+their old messages, so a saved document of an earlier version is read and run
+as before. An open box (no ground plane) still refuses `surface-faces` with the
+panel method.
+
+```python
+from sipi import CrossSectionDocument
+from sipi.default_line import DefaultPanelTransmissionLineDocument
+from sipi.templates import microstrip
+
+smooth = dict(conductivity=58e6, relative_permeability=1., roughness=dict(kind='smooth'))
+rough = dict(smooth, roughness=dict(kind='hammerstad', rms_m=1e-6))
+strip = CrossSectionDocument(microstrip(width=.3e-3, substrate_height=.2e-3, eps_r=4, thickness=35e-6),
+                             mesh=dict(edge_size=5e-6, far_size=.2e-3, grade=.1))
+faces = DefaultPanelTransmissionLineDocument(strip, [1e9, 1e10], materials={}, length=.02,
+    conductor=dict(kind='surface-faces', ground_thickness=35e-6, reference=smooth,
+                   conductors={'signal': dict(bottom=rough, top=smooth, left=smooth, right=smooth)}),
+    schema='sipi.transmission-line/11')
+faces.to_dict()['current_method']                 # 'panel'
+faces.equivalent_document().to_dict()['schema']   # 'sipi.grounded-face-panel-transmission-line/1'
+result = faces.analyze()
+parts = result.conductor.factors.parts[:4, 0, 0]
+shares = parts/parts.sum()                        # bottom, top, left, right
+```
+
+For this microstrip (0.3 mm × 35 µm, 0.2 mm above the ground, 64 panels per
+edge) the bottom face carries 46.9 % of the signal-face current Gram, the top
+17.3 % and each side 17.9 %. A rough bottom face therefore raises R about 2.7
+times as much as the same roughness on the top face, while the old workaround
+(averaging a smooth and a rough whole-conductor solve) gives every face a share
+of 0.5.
+
+What the tests check (`tests/sipi/test_default_line_faces.py`, that microstrip
+and a coupled pair with a 0.2 mm gap, each in a 2 mm wide open box, 1 and
+10 GHz):
+
+- The same model on every face (smooth, Cannonball-Huray) reproduces the
+  whole-conductor version-10 line: C and G bit-identical, R and L within 1e-12
+  relative, S within 1e-12.
+- A rough top face only or bottom face only raises R by an independently
+  written Hammerstad law times that face's part (1e-10); for the pair the
+  increase is the face's part summed over both signals.
+- The faces of each conductor sum to its whole current Gram within 1e-12, the
+  bottom plane part equals the whole result's, each labelled face is the edge
+  with that face's end points, and the pair's faces are mirror symmetric.
+- Face values converge at first order in the panel count, and an independent
+  quadratic volume solution
+  (`tests/sipi/test_crosscheck_skfem_microstrip_faces.py`, scikit-fem) agrees
+  with every face entry within 1.1e-2 at 128 panels and with the extrapolated
+  limits within 1.2e-3. Against the upstream study's finer volume reference the
+  default 64 panels per edge leave the 35 µm side faces about 1.3 % high and
+  the wide faces 0.5 to 0.8 % low (half that at 128 panels); these errors
+  largely cancel in the whole conductor, whose self terms change about ten
+  times less with the panel count.

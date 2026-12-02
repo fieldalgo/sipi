@@ -25,7 +25,9 @@ a document the engine accepts is never refused by its schema (tested below).
 
 The files are generated, not written by hand. `tools/json_schemas.py` loads the
 registry sample of every version (the samples the test suite already requires
-for every registered version) with the engine's own `from_dict`, records the
+for every registered version, plus the field-coverage samples of
+`tests/sipi/test_execution.schema_samples()` where one sample cannot use every
+optional field of its version) with the engine's own `from_dict`, records the
 field checks it makes on the whole document, and then asks the engine: a field
 is required only if the engine refuses the sample without it, and unknown
 fields are refused only if the engine refuses one. For example,
