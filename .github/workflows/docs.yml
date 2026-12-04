@@ -1,0 +1,62 @@
+name: Documentation
+
+on:
+  pull_request:
+    paths:
+      - 'docs/**'
+      - 'tools/build_docs.py'
+      - 'tools/tests/test_docs_site.py'
+      - 'tools/doc_*.py'
+      - 'requirements-docs.txt'
+      - '.github/workflows/docs.yml'
+  push:
+    branches: [main, codex/sipi-documentation-site]
+    paths:
+      - 'docs/**'
+      - 'tools/build_docs.py'
+      - 'tools/tests/test_docs_site.py'
+      - 'tools/doc_*.py'
+      - 'requirements-docs.txt'
+      - '.github/workflows/docs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: documentation-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  queue: ${{ github.ref == 'refs/heads/main' && 'max' || 'single' }}
+
+jobs:
+  build:
+    name: English and Korean documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements-docs.txt
+      - name: Install documentation tools
+        run: python -m pip install -r requirements-docs.txt pytest
+      - name: Check source links, language pairs and terminology
+        run: |
+          python tools/doc_relative_links.py --check
+          python tools/doc_language_links.py --check
+          python tools/doc_terms.py --check
+      - name: Test site assembly
+        run: python -m pytest -q tools/tests/test_docs_site.py
+      - name: Build both languages with warnings as errors
+        run: python tools/build_docs.py
+      - name: Upload the static site
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sipi-documentation
+          path: _build/docs/html/
+          if-no-files-found: error
+          retention-days: 14
