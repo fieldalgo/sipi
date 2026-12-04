@@ -1,35 +1,42 @@
-# SIPI documentation
+# SIPI handbook
 
 [한국어](index.ko.md)
 
-Use SIPI to design PCB traces and to study voltage drop on power planes. Start with a question about your board, enter its dimensions and material properties, then compare the calculated result with your design target. Calculations run on your computer in the local Workbench or in Python.
+:::{container} sipi-lead
 
-## Choose a starting point
+**First calculation · Transmission-line impedance**
 
-**[Run your first calculation](getting-started.md).** Model a 0.35 mm copper trace over a ground plane. Find its characteristic impedance, widen the trace, and see how far it moves from 50 Ω. The example includes a cross-section drawing, units and a result you can check.
+Start with one trace over a ground plane. Keep the stackup fixed and widen the copper to see what happens to a line that starts near 50 Ω.
 
-| What are you working on? | Open this guide |
-| --- | --- |
-| Find the width of a 100 Ω differential pair, compare channel loss, read an eye diagram or check a DC supply rail | [Design exercises](guide.md) |
-| Decide whether a result is meaningful for your board | [Principles and interpreting results](interpretation.md) |
-| Run a colleague’s saved input or repeat a calculation across a stackup table | [Save, rerun and automate](reproduce.md) |
-| Look up a model, parameter, unit, command or file version | [Technical reference](reference.md) |
+[Follow the first calculation in your browser](getting-started.md)
+:::
+
+## What are you designing?
+
+:::{container} sipi-paths
+
+- [Find a trace width for a target impedance](trace-width.md)
+  A differential pair with a known stackup and gap
+- [Read the transmission loss of a channel](channel-loss.md)
+  A model line of known length or a measured Touchstone file
+- [Check the eye opening at the receiver](receiver-eye.md)
+  A digital link with a channel and symbol rate
+- [Find where a power rail exceeds its target](power-target.md)
+  A plane pair, decoupling capacitor and load impedance limit
+:::
+
+## While you work
+
+[Assess accuracy](interpretation.md) · [Save and rerun a design](reproduce.md) · [Look up models, units and APIs](reference.md) · [Install locally](local-install.md)
+
 
 ```{toctree}
 :hidden:
-:maxdepth: 2
+:maxdepth: 1
 
-Getting started <getting-started>
-Design exercises <guide>
-Interpreting results <interpretation>
+First calculation <getting-started>
+Analysis guides <guide>
+Read results <interpretation>
 Save and automate <reproduce>
 Technical reference <reference>
 ```
-
-## Read results with their model
-
-A cross-section returns properties per unit length. Predicting the loss of a particular trace also requires a length, frequencies and material losses. Comparing against a measurement adds port order and reference impedances. Follow the [channel exercises](guide.md#networks-channels-and-touchstone) when those are the quantities you need.
-
-## Develop and verify
-
-The examples describe the development source. [Installation](getting-started.md) explains which engine to use. [Architecture](architecture.md), [validation](development.md), [release readiness](release.md) and [building the docs](documentation.md) cover work on SIPI itself.

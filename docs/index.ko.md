@@ -1,35 +1,42 @@
-# SIPI 문서
+# SIPI 사용 안내서
 
 [English](index.md)
 
-SIPI로 PCB 배선의 임피던스와 손실, 전원 평면의 전압 강하를 계산할 수 있습니다. 보드의 치수와 재료값을 넣고 결과를 설계 목표와 비교해 보세요. 계산은 내 컴퓨터에 설치한 Workbench 또는 Python에서 실행합니다.
+:::{container} sipi-lead
 
-## 필요한 문서부터 시작하기
+**첫 계산 · 전송선 임피던스**
 
-**[첫 계산 해 보기](getting-started.ko.md).** 접지면 위에 폭 0.35 mm인 구리 배선을 놓습니다. 단면 그림을 보고 값을 입력한 뒤 특성 임피던스를 읽고, 선폭을 넓히면 50 Ω에서 어느 쪽으로 달라지는지 확인합니다.
+접지면 위의 배선 하나로 시작하세요. 기판은 그대로 두고 선폭만 넓혀, 50 Ω에 가깝던 배선의 임피던스가 어떻게 달라지는지 확인합니다.
 
-| 하고 싶은 일 | 읽을 문서 |
-| --- | --- |
-| 100 Ω 차동 쌍의 선폭 찾기, 채널 손실 비교, 아이 다이어그램 읽기, 전원 전압 강하 확인 | [설계 실습](guide.ko.md) |
-| 계산값을 내 보드의 설계 판단에 써도 되는지 확인 | [원리와 결과 해석](interpretation.ko.md) |
-| 동료가 저장한 입력을 다시 실행하거나 적층 표로 여러 설계 계산 | [저장·재실행·자동화](reproduce.ko.md) |
-| 모델, 입력값, 단위, 명령 또는 파일 버전 찾기 | [기술 레퍼런스](reference.ko.md) |
+[브라우저로 첫 계산 따라 하기](getting-started.ko.md)
+:::
+
+## 어떤 설계 문제를 풀고 있나요?
+
+:::{container} sipi-paths
+
+- [목표 임피던스에 맞는 선폭 찾기](trace-width.ko.md)
+  적층과 배선 간격이 정해진 차동 쌍
+- [채널의 전달 손실 읽기](channel-loss.ko.md)
+  배선 길이가 있는 선로 모델 또는 측정한 Touchstone 파일
+- [수신단 아이 열림 확인하기](receiver-eye.ko.md)
+  채널과 심볼률이 정해진 디지털 링크
+- [전원망의 목표 초과 구간 찾기](power-target.ko.md)
+  전원면, 디커플링 커패시터, 부하의 목표 임피던스
+:::
+
+## 작업 중 찾아보기
+
+[결과의 정확도 판단](interpretation.ko.md) · [설계 저장과 재실행](reproduce.ko.md) · [모델·단위·API 찾기](reference.ko.md) · [로컬 설치](local-install.ko.md)
+
 
 ```{toctree}
 :hidden:
-:maxdepth: 2
+:maxdepth: 1
 
-시작하기 <getting-started>
-설계 실습 <guide>
-원리와 결과 해석 <interpretation>
-저장·재실행·자동화 <reproduce>
+첫 계산 <getting-started>
+분석별 안내 <guide>
+결과 해석 <interpretation>
+저장과 자동화 <reproduce>
 기술 레퍼런스 <reference>
 ```
-
-## 모델의 조건과 함께 결과 읽기
-
-단면 계산으로는 단위 길이당 선로 특성을 구합니다. 특정 배선의 손실을 예측하려면 길이와 주파수, 재료의 손실 특성도 필요합니다. 측정값과 비교하려면 포트 순서와 기준 임피던스까지 일치시켜야 합니다. 이 과정은 [채널 설계 실습](guide.ko.md)에서 따라 할 수 있습니다.
-
-## 개발과 검증
-
-예제는 개발 소스 기준입니다. 사용할 엔진과 설치 방법은 [시작하기](getting-started.ko.md)를 보세요. SIPI 자체를 개발한다면 [제품 구조](architecture.ko.md), [검증](development.ko.md), [릴리스 준비 상태](release.ko.md), [문서 빌드](documentation.ko.md)에서 이어갈 수 있습니다.

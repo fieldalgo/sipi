@@ -26,3 +26,43 @@ html[data-theme="dark"] {
   .sipi-language-switcher a { padding: .2rem .3rem; }
   .bd-article h1 { font-size: 2rem; }
 }
+
+/* The handbook entry offers one first run, followed by four task links. */
+.sipi-lead {
+  background: var(--pst-color-surface);
+  border-inline-start: .25rem solid var(--pst-color-primary);
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border-radius: .35rem;
+  max-width: 46rem;
+}
+.sipi-lead p { max-width: 62ch; margin: 0 0 .7rem; }
+.sipi-lead p:first-child { font-size: 1.25rem; line-height: 1.4; }
+.sipi-lead p:last-child { margin-block: 1rem 0; }
+.sipi-lead p:last-child a {
+  display: inline-block;
+  padding: .5rem .9rem;
+  border-radius: .35rem;
+  background: var(--pst-color-primary);
+  color: var(--pst-color-background);
+  font-weight: 650;
+  text-decoration: none;
+}
+.sipi-lead p:last-child a:hover { text-decoration: underline; }
+.sipi-paths ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .3rem 1.75rem;
+  padding: 0;
+  list-style: none;
+}
+.sipi-paths li {
+  border-block-start: 1px solid var(--pst-color-border);
+  padding: .75rem 0;
+  line-height: 1.55;
+}
+.sipi-paths li p { margin: 0; }
+.sipi-paths li a { display: block; font-weight: 650; margin-bottom: .15rem; }
+@media (max-width: 640px) {
+  .sipi-paths ul { grid-template-columns: 1fr; }
+  .sipi-lead p:first-child { font-size: 1.1rem; }
+}

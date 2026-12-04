@@ -11,9 +11,11 @@ Calculate the impedance of a single PCB trace, then change just its width. By th
 end you will have a result you can explain and an input you can run again. Choose
 the workbench or Python route below; both describe the same lossless cross-section.
 
+To run the same cross-section without installing SIPI, follow [the browser exercise](../../../getting-started.md).
+
 ## Install
 
-Complete [the first-run installation](../../../getting-started.md#install-the-development-build)
+Complete [the first-run installation](../../../local-install.md#install-the-development-build)
 first. It creates an isolated Python environment, checks out both repositories,
 installs the matching engine commit from `dependencies.json`, and builds SIPI's
 local workbench. Keep that environment active. This tutorial uses the installed
