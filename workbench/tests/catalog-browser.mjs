@@ -81,8 +81,11 @@ try {
   // 1. Every registered template is offered and its starting values build a valid document.
   const engineCheck = await cdp.evaluate(`(async () => { const {BrowserTransport} = await import('./browser-transport.js'); const c = await import('./catalog.js');
     const browser = document.documentElement.dataset.runtime === 'browser';
-    const t = browser ? new BrowserTransport() : new (await import('./transport.js')).LocalTransport(); try { const cat = await t.run({action: 'catalog'}); const bad = [];
-      for (const e of cat.templates) { try { const r = await t.run(c.catalogRequest(c.newState(e), e, 'catalog-document')); if (r.schema !== 'sipi.template-section/2') bad.push([e.template, r.schema]); } catch (err) { bad.push([e.template, err.message]); } }
+    const t = browser ? new BrowserTransport() : new (await import('./transport.js')).LocalTransport(); try { const cat = await t.run({action: 'catalog'}); const bad = []; const {dimensionDrawing} = await import('./dimension-drawing.js'); const {describeSection} = await import('./section-library.js');
+      for (const e of cat.templates) { try {
+        const drawing = dimensionDrawing(describeSection(e.template), e.parameters);
+        for (const p of e.parameters) if (!drawing.guides.has(p.name)) bad.push([e.template, p.name]);
+        const r = await t.run(c.catalogRequest(c.newState(e), e, 'catalog-document')); if (r.schema !== 'sipi.template-section/2') bad.push([e.template, r.schema]); } catch (err) { bad.push([e.template, err.message]); } }
       return {count: cat.templates.length, forms: cat.templates.filter(e => e.form).length, bad}; } finally { if (browser) await t.close(); } })()`);
   assert.deepEqual(engineCheck.bad, [], 'starting values must build every registered template');
   assert.ok(engineCheck.count > engineCheck.forms, `catalog ${engineCheck.count} beyond the ${engineCheck.forms} guided forms`);
@@ -128,6 +131,11 @@ try {
   assert.equal(await q(width + ' input', el => el.value), '0.31');
   await click(width + ' [data-direction=Decrease]');
   assert.equal(await q(width + ' input', el => el.value), '0.3');
+  assert.equal(await q('#cat-dimension-symbol', el => el.textContent), 'W');
+  assert.equal(await q('#cat-dimension-value', el => el.textContent), '0.3 mm');
+  await cdp.evaluate(`document.querySelector('#cat-topology [data-dimension="gap"] text').dispatchEvent(new MouseEvent('click', {bubbles:true})); true`);
+  assert.equal(await cdp.evaluate('document.activeElement.id'), 'cat-param-gap');
+  assert.equal(await q('#cat-dimension-symbol', el => el.textContent), 'S');
   await click('#cat-calculate');
   await until(async () => /Impedance calculated/.test(await status()), 'catalog calculation');
   assert.match(await q('#cat-metrics', el => el.textContent), /Differential impedance.*Common impedance/);

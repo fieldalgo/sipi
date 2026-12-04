@@ -185,3 +185,30 @@
 #mesh-step,#mesh-width,#mesh-warning {margin:6px 0 0;font-size:14px}
 #mesh-warning {padding:8px 10px;background:#fff3d5;color:#653e0c;border-left:3px solid #aa6d14}
 @media(max-width:680px){#mesh-progress{bottom:10px;right:10px;width:calc(100% - 20px)}}
+
+/* One symbol connects the inspector, measurement line and definition. */
+#cat-dimension-guide {display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;padding:11px 16px;border-bottom:1px solid var(--edge);color:#25473e;background:#f4f8f5;font-size:14px}
+#cat-dimension-note {font-size:13px;line-height:1.5;color:var(--quiet)}
+#cat-dimension-symbol:not([hidden]) ~ #cat-dimension-note {flex-basis:100%}
+#cat-dimension-value {margin-left:auto;font-variant-numeric:tabular-nums}
+.dim-field-name {display:flex;align-items:center;gap:6px}
+.dim-badge {display:inline-flex;align-items:center;justify-content:center;min-width:26px;padding:2px 5px;border-radius:4px;background:#e8f0ef;color:#254d4b;font:600 12px/1.4 system-ui,sans-serif;white-space:nowrap}
+.dim-selected .dim-badge,#cat-dimension-symbol {background:#165f53;color:white}
+.dim-selected .number-control {outline:2px solid #277867;outline-offset:1px;border-radius:4px}
+.dim-input-help {display:none}
+.cat-sheet #cat-topology {width:100%}
+.cat-sheet #cat-topology svg {width:100%;height:auto;max-height:330px;display:block}
+.dim-mark {display:none;cursor:pointer}
+.dim-mark.dim-overview,.dim-mark.selected {display:inline}
+.dim-mark text {fill:#fff9e6;stroke:#203c40;stroke-width:3px;paint-order:stroke;font:600 15px system-ui,sans-serif}
+.dim-ext,.dim-rule {fill:none;stroke:#ffeac0;vector-effect:non-scaling-stroke}
+.dim-ext {stroke-dasharray:3 3;opacity:.65}
+.dim-rule {stroke-width:1.4;filter:drop-shadow(0 1px 1px #203c40)}
+.has-selection .dim-overview:not(.selected) {opacity:.37}
+.dim-mark.selected text {fill:#ffe17b;font-size:17px}
+.dim-mark.selected .dim-rule,.dim-mark.selected .dim-ext {stroke:#ffdc65;stroke-width:2.4;opacity:1}
+.dim-area {fill:none;stroke:#80551a;stroke-width:2;stroke-dasharray:6 3}
+.dim-active-material rect,.selected-coating .dim-coating rect {fill:#f8da90;stroke:#885614;stroke-width:2;stroke-dasharray:6 3}
+@media(max-width:1100px) {
+  .dim-selected .dim-input-help {display:block;color:#31594d;font-size:12px;line-height:1.45}
+}
