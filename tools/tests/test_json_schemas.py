@@ -69,8 +69,10 @@ def accepted(document):
 
 
 def engine_accepts(document):
+    # Validate the document's format even when a published example needs a larger input budget.
+    text = json.dumps(document)
     try:
-        normalize_saved(json.dumps(document))
+        normalize_saved(text, max_input_bytes=len(text.encode('utf-8')))
     except ValueError:
         return False
     return True

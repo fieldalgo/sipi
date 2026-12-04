@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Schema tests validate saved handbook examples with an input budget matching each serialized example.
+  스키마 시험에서 핸드북의 저장 예제마다 직렬화한 바이트 수에 맞춰 입력 한도를 설정합니다.
+
 - Browser notices include libf2c, the NumPy and SciPy component license texts and the hiwire source revision.
   브라우저 고지에 libf2c, NumPy·SciPy 구성 요소의 라이선스 전문과 hiwire 소스 위치를 추가했습니다.
 
