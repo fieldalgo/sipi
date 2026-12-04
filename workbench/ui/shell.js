@@ -227,7 +227,7 @@ $('design-new-catalog').addEventListener('click', async () => {
     ws = withState(ws, ws.active, currentState());
     await catalogView.ensure();
     const state = catalogView.newDesign();
-    ws = withDesign(ws, nextLabel(ws), state); dirty = true; await showDesign(state); persist();
+    ws = withDesign(ws, nextLabel(ws), state); dirty = true; await showDesign(state); catalogView.browse(); persist();
   } catch (error) { $('storage-note').textContent = error.message; }
   projectControls();
 });

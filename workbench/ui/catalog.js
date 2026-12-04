@@ -1,6 +1,7 @@
 // "Any cross-section" view of the impedance module: forms generated from the engine's
 // catalog of registered templates (adapter action `catalog`). Calculations and files use
 // the adapter's catalog-* actions; this file only builds requests and shows replies.
+import {mountSectionLibrary} from './section-library.js';
 import {refinementAdvice, adviceText, retryNote} from './search-advice.js';
 
 export const LENGTH_KINDS = new Set(['length', 'signed_length']);
@@ -139,10 +140,21 @@ export function drawSection(svg, section) {
 export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given = null}) {
   let catalog = given, entries = new Map(), state = null, latest = null, generation = 0, busy = false;
   root.innerHTML = `<section class="panel catalog" aria-labelledby="cat-heading">
-    <div class="panel-heading"><div><p class="eyebrow">ANY REGISTERED CROSS-SECTION</p><h2 id="cat-heading">Cross-section from the engine catalog</h2></div><span class="tag" id="cat-count"></span></div>
+    <div class="panel-heading"><div><h2 id="cat-heading">Cross-section library</h2></div><span class="tag" id="cat-count"></span></div>
     <p id="cat-status" class="status" role="status" aria-live="polite">Loading the template catalog from the engine…</p>
     <form id="cat-form" hidden>
-      <label class="structure-field">Cross-section<select id="cat-template"></select></label>
+      <select id="cat-template" aria-label="Cross-section" hidden></select>
+      <details class="section-library" open>
+        <summary><span class="xs-mini"></span><strong class="xs-current" data-i18n-skip></strong><span class="xs-browse">Browse structures</span></summary>
+        <div class="xs-layout">
+          <div class="xs-rail"><h3>Structure family</h3><div class="xs-families" role="group" aria-label="Structure family"></div></div>
+          <div class="xs-content"><h3 class="xs-family-title"></h3>
+            <div class="xs-signals" role="group" aria-label="Signal arrangement"></div>
+            <div class="xs-cards" role="group" aria-label="Cross-section variants"></div>
+            <div class="xs-legend"><span class="key-trace">Signal</span><span class="key-ground">Ground</span><span class="key-core">Dielectric</span><span class="key-mask">Coating</span><span>Schematic · not to scale</span></div>
+          </div>
+        </div>
+      </details>
       <p id="cat-summary" class="hint"></p><p id="cat-quantity" class="hint"></p>
       <div class="fields" id="cat-fields"></div>
       <p class="hint">Lengths in mm. “Automatic” leaves the engine's own default (for boxes, the version-2 rule recorded in the saved design). Starting values are examples, not a supplier stack-up.</p>
@@ -183,6 +195,9 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
         <details><summary>Receipt details</summary><pre id="cat-receipt-details"></pre></details></div></section>
   </section>`;
   const $ = id => root.querySelector('#' + id);
+  const library = mountSectionLibrary(root, id => {
+    const select = $('cat-template'); select.value = id; select.dispatchEvent(new Event('change'));
+  });
   const say = (text, tone = '') => { const s = $('cat-status'); s.textContent = text; s.classList.toggle('error', tone === 'error'); s.classList.toggle('busy', tone === 'busy'); s.classList.toggle('success', tone === 'success'); };
   const entry = () => entries.get(state.template);
   function setStale(on) { const r = $('cat-result'); r.classList.toggle('stale', on); r.querySelector('.stale-note').hidden = !on; $('cat-export').disabled = on; }
@@ -193,7 +208,7 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
       el.disabled = on || (el.id === 'cat-export' && $('cat-result').classList.contains('stale')) || (!validated && Boolean(el.closest('#cat-search-form, #cat-study-form')));
   }
   function renderFields() {
-    const e = entry(); $('cat-template').value = state.template; renderTools();
+    const e = entry(); $('cat-template').value = state.template; library.select(state.template, humanize(state.template)); renderTools();
     $('cat-summary').textContent = e.summary; $('cat-quantity').textContent = `Result: ${quantityLabel(e.quantity)}.`;
     $('cat-fields').replaceChildren(...e.parameters.map(p => {
       const label = document.createElement('label'); label.dataset.parameter = p.name;
@@ -302,6 +317,7 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
   const ensure = () => ready ??= (async () => {
     if (!catalog) catalog = await transport.run({action: 'catalog'});
     entries = new Map(catalog.templates.map(e => [e.template, e]));
+    library.populate(catalog.templates);
     $('cat-template').replaceChildren(...groupTemplates(catalog).map(([name, list]) => {
       const group = document.createElement('optgroup'); group.label = name;
       group.append(...list.map(e => Object.assign(document.createElement('option'), {value: e.template, textContent: humanize(e.template)})));
@@ -403,7 +419,7 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
     const name = r.input?.variable ?? 'width'; state.values[name] = displayValue(entry(), name, r.result.parameter); mark(name);
     renderFields(); edited(); say(`${humanize(name)} set from the computer's result. Calculate to produce a result here.`, 'success');
   });
-  return {ensure, state: () => structuredClone(state), load, entry: name => entries.get(name),
+  return {ensure, browse: () => library.open(), state: () => structuredClone(state), load, entry: name => entries.get(name),
     newDesign: () => newState(entries.get('coupled_microstrip') ?? catalog.templates[0]),
     documentRequest: s => catalogRequest(s, entries.get(s.template), 'catalog-document')};
 }
