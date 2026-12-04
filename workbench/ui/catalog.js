@@ -281,13 +281,14 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
   }
   $('cat-form').addEventListener('focusin', event => {
     const field = event.target.closest('[data-parameter]');
-    if (field) { drawingMode(false); selectDimension(field.dataset.parameter); }
+    if (field && event.target.matches('input')) { drawingMode(false); selectDimension(field.dataset.parameter); }
   });
   $('cat-topology').addEventListener('click', event => {
     const name = event.target.closest('[data-dimension]')?.dataset.dimension;
     if (!name || busy) return;
     const input = $('cat-param-' + name);
     if (input.closest('details')) input.closest('details').open = true;
+    selectDimension(name);
     (input.hidden ? input.closest('label').querySelector('input[type=checkbox]') : input).focus();
   });
   function renderFields() {
@@ -316,9 +317,9 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
         const auto = Object.assign(document.createElement('input'), {type: 'checkbox', checked: state.values[p.name] === null});
         const box = document.createElement('span'); box.className = 'cat-auto'; box.append(auto, document.createTextNode(' Automatic'));
         input.hidden = auto.checked; label.append(box);
-        auto.addEventListener('change', () => { mark(p.name); input.hidden = auto.checked; state.values[p.name] = auto.checked ? null : (input.value || starter({...p, nullable: false}, state.template)); input.value = state.values[p.name] ?? ''; edited(); });
+        auto.addEventListener('change', () => { mark(p.name); input.hidden = auto.checked; state.values[p.name] = auto.checked ? null : (input.value || starter({...p, nullable: false}, state.template)); input.value = state.values[p.name] ?? ''; edited(p.name); });
       }
-      input.addEventListener('input', () => { mark(p.name); state.values[p.name] = input.value; edited(); });
+      input.addEventListener('input', () => { mark(p.name); state.values[p.name] = input.value; edited(p.name); });
       if (guide) {
         const help = document.createElement('small');
         help.className = 'dim-input-help'; help.id = input.id + '-help';
@@ -346,7 +347,7 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
     $('cat-view-toggle').hidden = true;
   }
   $('cat-view-toggle').addEventListener('click', () => drawingMode($('cat-resolved').hidden));
-  function edited() { resetDrawing(); if (selectedDimension) selectDimension(selectedDimension); ++generation; if (latest) { setStale(true); latest = null; } hideTools(); say('Inputs changed. Calculate to update the result.'); onEdit(); }
+  function edited(name = selectedDimension) { resetDrawing(); if (name) selectDimension(name); ++generation; if (latest) { setStale(true); latest = null; } hideTools(); say('Inputs changed. Calculate to update the result.'); onEdit(); }
   // Search and study results describe the inputs they ran with; any edit removes them.
   let searchResult = null, studyResult = null, receiptResult = null;
   function hideTools() { searchResult = studyResult = null; $('cat-search-result').hidden = true; $('cat-study-result').hidden = true; }

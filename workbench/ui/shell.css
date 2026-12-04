@@ -204,7 +204,7 @@
 .dim-ext,.dim-rule {fill:none;stroke:#ffeac0;vector-effect:non-scaling-stroke}
 .dim-ext {stroke-dasharray:3 3;opacity:.65}
 .dim-rule {stroke-width:1.4;filter:drop-shadow(0 1px 1px #203c40)}
-.has-selection .dim-overview:not(.selected) {opacity:.37}
+.has-selection .dim-overview:not(.selected) {opacity:.60}
 .dim-mark.selected text {fill:#ffe17b;font-size:17px}
 .dim-mark.selected .dim-rule,.dim-mark.selected .dim-ext {stroke:#ffdc65;stroke-width:2.4;opacity:1}
 .dim-area {fill:none;stroke:#80551a;stroke-width:2;stroke-dasharray:6 3}
