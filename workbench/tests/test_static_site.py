@@ -43,7 +43,7 @@ def build(tmp_path, **kwargs):
 def test_layout_pins_csp_and_integrity(tmp_path):
     out, report = build(tmp_path)
     app, engine = out / 'app' / report['app_id'], out / 'engine' / report['engine_id']
-    assert report['engine_id'] == 'aaaaaaaaaaaa-py0.29.5'
+    assert report['engine_id'] == 'aaaaaaaaaaaa-py0.29.5-' + report['manifest_sha256'][:16]
     manifest_bytes = (tmp_path / 'staged/runtime-manifest.json').read_bytes()
     assert (engine / 'runtime-manifest.json').read_bytes() == manifest_bytes
     assert report['manifest_sha256'] == hashlib.sha256(manifest_bytes).hexdigest()
@@ -131,3 +131,20 @@ def test_source_archive_is_downloadable_from_catalog_and_matches_the_wheel(tmp_p
     manifest_path.write_text(json.dumps(manifest))
     with pytest.raises(SystemExit, match='match the staged Shapely wheel'):
         static_site.main(['--staged', str(root), '--output', str(tmp_path / 'other'), '--geos-source-kit', str(bundle)])
+
+def test_updated_notices_get_a_new_immutable_engine_path(tmp_path):
+    root = staged(tmp_path / 'input')
+    first, second = tmp_path / 'first', tmp_path / 'second'
+    static_site.main(['--staged', str(root), '--output', str(first)])
+    notice = b'Updated third-party attribution'
+    (root / 'notices.txt').write_bytes(notice)
+    manifest_path = root / 'runtime-manifest.json'
+    manifest = json.loads(manifest_path.read_text())
+    manifest['files']['notices.txt'].update(bytes=len(notice), sha256=hashlib.sha256(notice).hexdigest())
+    manifest_path.write_text(json.dumps(manifest))
+    static_site.main(['--staged', str(root), '--output', str(second)])
+    old = json.loads((first / 'build-report.json').read_text())
+    new = json.loads((second / 'build-report.json').read_text())
+    assert old['engine_id'] != new['engine_id']
+    assert (first / 'engine' / old['engine_id'] / 'notices.txt').read_bytes() == b'notices'
+    assert (second / 'engine' / new['engine_id'] / 'notices.txt').read_bytes() == notice

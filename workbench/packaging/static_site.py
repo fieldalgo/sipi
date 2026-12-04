@@ -89,7 +89,7 @@ def main(argv=None):
     commit = str(manifest.get('engine_commit') or '')
     if not re.fullmatch(r'[0-9a-z]{7,64}', commit) or not manifest.get('pyodide'):
         raise SystemExit('The staged manifest needs an engine commit and a Pyodide version.')
-    engine_id = f'{commit[:12]}-py{manifest["pyodide"]}'
+    engine_id = f'{commit[:12]}-py{manifest["pyodide"]}-{manifest_sha256[:16]}'
     listed = set(manifest['files'])
     kit = None
     if args.geos_source_kit:
