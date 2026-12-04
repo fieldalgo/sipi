@@ -14,6 +14,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 - The static browser entry opens the illustrated cross-section library and accepts a Korean or English link. Reopening it retains existing designs.
   정적 브라우저 사이트에서 단면 그림 목록으로 바로 들어갈 수 있습니다. 한국어와 영어 링크를 지원하고 기존 설계를 유지합니다.
 
+- The planar cross-section solver uses a canonical triangulation for automatic meshes on desktop and in the browser. Recomputing a saved design may change its last digits.
+  설치판과 브라우저의 단면 자동 메시가 같은 삼각분할 규칙을 사용합니다. 기존 설계를 다시 계산하면 결과의 끝자리가 달라질 수 있습니다.
+
 - Workbench: browse registered PCB cross-sections by family and signal arrangement. Select a schematic to edit its dimensions. Browsing preserves the current design.
   워크벤치에서 PCB 단면을 구조 계열과 신호선 배치별로 찾아보고 그림을 눌러 치수를 편집할 수 있습니다. 구조를 둘러보는 동안 현재 설계값은 유지됩니다.
 

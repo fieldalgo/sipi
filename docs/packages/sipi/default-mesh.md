@@ -11,6 +11,11 @@ The interior of a solid conductor is excluded from the electrostatic mesh;
 refining to thickness /100 everywhere near the trace was unnecessarily costly
 for the cases below. This change does not alter the solver or explicit options.
 
+The planar cross-section solver uses meshine's canonical triangulation order.
+It resolves cocircular diagonal choices before refinement. Use the same SIPI
+and meshine versions when comparing desktop and browser calculations.
+Recalculating a design with a different meshine version can change its result.
+
 ## Reproduction and criteria
 
 Run from the repository root with the development environment installed:
