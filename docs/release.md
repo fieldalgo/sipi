@@ -128,6 +128,13 @@ Facts for the review:
   58.44685690154027 Ω for the default conformal coated microstrip before and after
   replacement. This test used prebuilt modules.
 
+To attach the matching source and build files to a static site, pass
+`--geos-source-kit /path/to/geos-source.zip` to `workbench/packaging/static_site.py`.
+The archive's `source-info.json` identifies the original wheel by its
+`shapely_wheel_sha256`. The build puts a download link beside the notices in
+the calculator footer and records the archive path and checksum in `THIRD-PARTY.json`.
+The release review state comes from the original engine manifest.
+
 ### Where the engine uses Shapely
 
 - **galerkin and meshine** (openphysics `96aad05f`): no Shapely import and no

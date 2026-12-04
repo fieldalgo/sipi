@@ -124,6 +124,12 @@ openphysics `e7526cd`로 `workbench/packaging/browser.py`를 실행했습니다.
   단면 76종이 표시됐고 기본 등각 코팅 마이크로스트립은 교체 전후 모두
   58.44685690154027 Ω이었습니다. 이 시험에는 미리 빌드된 모듈을 사용했습니다.
 
+정적 사이트에 대응 소스와 빌드 자료를 포함하려면 `workbench/packaging/static_site.py`에
+`--geos-source-kit /path/to/geos-source.zip`을 전달합니다. 압축 파일 안의
+`source-info.json`에서 `shapely_wheel_sha256`이 원본 wheel을 식별합니다.
+계산기 하단의 고지 옆에 다운로드 링크가 생기며 `THIRD-PARTY.json`에는
+압축 파일의 경로와 해시가 기록됩니다. 배포 검토 상태는 원본 엔진 manifest를 따릅니다.
+
 ### 엔진의 Shapely 사용처
 
 - **galerkin과 meshine**(openphysics `96aad05f`): Shapely import도, Shapely 요구도

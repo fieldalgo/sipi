@@ -20,6 +20,7 @@ import argparse
 import base64
 import hashlib
 import json
+import zipfile
 from pathlib import Path
 import re
 import shutil
@@ -76,6 +77,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('--staged', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--geos-source-kit', type=Path, metavar='ZIP',
+                        help='Include a corresponding source archive for the staged Shapely wheel.')
     args = parser.parse_args(argv)
     staged, output = args.staged.resolve(), args.output.resolve()
     if output.exists() and any(output.iterdir()):
@@ -88,6 +91,20 @@ def main(argv=None):
         raise SystemExit('The staged manifest needs an engine commit and a Pyodide version.')
     engine_id = f'{commit[:12]}-py{manifest["pyodide"]}'
     listed = set(manifest['files'])
+    kit = None
+    if args.geos_source_kit:
+        with zipfile.ZipFile(args.geos_source_kit) as archive:
+            info = json.loads(archive.read('source-info.json'))
+        wheel_hash = manifest.get('packages', {}).get('shapely', {}).get('sha256')
+        if not wheel_hash or info.get('shapely_wheel_sha256') != wheel_hash:
+            raise SystemExit('The GEOS source archive must match the staged Shapely wheel.')
+        data = args.geos_source_kit.read_bytes()
+        checksum = sha256(data)
+        kit = {'path': f'sources/{checksum}/geos-source.zip', 'sha256': checksum, 'bytes': len(data)}
+        dest = output / kit['path']
+        dest.parent.mkdir(parents=True)
+        dest.write_bytes(data)
+
 
     # Engine: the manifest and exactly the files it lists, checked against it.
     engine_dir = output / 'engine' / engine_id
@@ -108,6 +125,13 @@ def main(argv=None):
         raise SystemExit('The staged workspace has no sipi.html or worker.js.')
     if 'notices.txt' in listed:
         sources['notices.txt'] = (staged / 'notices.txt').read_bytes()
+    links = []
+    if 'notices.txt' in listed:
+        links.append('<a href="./notices.txt">Third-party notices</a>')
+    if kit:
+        links.append(f'<a href="../../{kit["path"]}" download>GEOS source and build files</a>')
+    sources['sipi.html'] = sources['sipi.html'].replace(b'<!-- browser-distribution-links -->',
+                                                        ' '.join(links).encode())
     assets = {n: d for n, d in sources.items() if not n.endswith('.html')}
     integrity = {n: sri(d) for n, d in assets.items()}
     modules = [n for n in assets if n.endswith('.js') and n != 'worker.js']
@@ -154,6 +178,8 @@ def main(argv=None):
         'files': [dict(path=f'engine/{engine_id}/{n}', sha256=manifest['files'][n]['sha256'],
                        bytes=manifest['files'][n]['bytes'], source=manifest['files'][n].get('source'))
                   for n in sorted(listed)]}
+    if kit:
+        third_party['geos_source_kit'] = kit
     (output / 'THIRD-PARTY.json').write_text(json.dumps(third_party, indent=2), encoding='utf-8')
     report = dict(app_id=app_id, engine_id=engine_id, manifest_sha256=manifest_sha256,
                   engine_commit=commit, pyodide=manifest['pyodide'], csp=page_csp, worker_csp=WORKER_CSP,

@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 import sys
+import zipfile
 
 import pytest
 
@@ -106,3 +107,27 @@ def test_refusals(tmp_path):
     out = tmp_path / 'busy'; out.mkdir(); (out / 'old').write_text('x')
     with pytest.raises(SystemExit, match='new or empty'):
         static_site.main(['--staged', str(staged(tmp_path / 'busy-src')), '--output', str(out)])
+
+def test_source_archive_is_downloadable_from_catalog_and_matches_the_wheel(tmp_path):
+    page = PAGE.replace('</body>', '<!-- browser-distribution-links --></body>')
+    root = staged(tmp_path, page=page)
+    manifest_path = root / 'runtime-manifest.json'
+    manifest = json.loads(manifest_path.read_text())
+    manifest['packages']['shapely'] = {'sha256': 'a' * 64}
+    manifest_path.write_text(json.dumps(manifest))
+    bundle = tmp_path / 'sources.zip'
+    with zipfile.ZipFile(bundle, 'w') as archive:
+        archive.writestr('source-info.json', json.dumps({'shapely_wheel_sha256': 'a' * 64}))
+    out = tmp_path / 'site'
+    static_site.main(['--staged', str(root), '--output', str(out), '--geos-source-kit', str(bundle)])
+    third = json.loads((out / 'THIRD-PARTY.json').read_text())
+    kit = third['geos_source_kit']
+    catalog = next((out / 'app').glob('*/sipi.html')).read_text()
+    assert f'href="../../{kit["path"]}"' in catalog and 'Third-party notices</a>' in catalog
+    assert (out / kit['path']).read_bytes() == bundle.read_bytes()
+    assert hashlib.sha256(bundle.read_bytes()).hexdigest() == kit['sha256']
+    assert third['redistribution_review'] == manifest['redistribution_review']
+    manifest['packages']['shapely']['sha256'] = 'b' * 64
+    manifest_path.write_text(json.dumps(manifest))
+    with pytest.raises(SystemExit, match='match the staged Shapely wheel'):
+        static_site.main(['--staged', str(root), '--output', str(tmp_path / 'other'), '--geos-source-kit', str(bundle)])
