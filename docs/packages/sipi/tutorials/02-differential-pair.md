@@ -3,7 +3,14 @@
 [한국어](../../../locales/ko/pages/packages/sipi/tutorials/02-differential-pair.md)
 
 [Tutorials](README.md) · Previous: [1. First microstrip](01-first-microstrip.md) ·
-Next: [3. Materials and loss](03-materials-and-loss.md)
+Next: [3. Calculate material and metal loss](03-materials-and-loss.md)
+
+Choose a trace width for a 100 Ω differential pair with a fixed 0.2 mm gap,
+0.1 mm substrate and 35 µm copper. Starting at 0.15 mm width, you will read
+the two modal impedances, search between 0.12 and 0.20 mm, and accept a width
+only after a finer mesh also puts it within 1 Ω of the target. The example
+builds its own section; use the [accuracy checks](06-reading-accuracy.md) before
+applying the same search to a board design.
 
 ## Even, odd and differential impedance
 
@@ -46,9 +53,9 @@ assert abs(design.refined_impedance - 100.0) <= 1.0
 
 It finds a width near 0.155 mm. `max_evaluations` counts every field solve,
 including the refinement, and the search stops with `GoalSeekError` (keeping
-the completed history) rather than returning an unconfirmed width. The bounds
-must bracket the target: the impedance at one end must be above it and at the
-other below it.
+the completed history) rather than returning an unconfirmed width. If an endpoint already meets the tolerance, the solver can select it and check
+it on the refined mesh. Otherwise the endpoint impedances must lie on opposite
+sides of the target.
 
 Points to know:
 
@@ -57,5 +64,5 @@ Points to know:
   ([templates and design](../design.md#target-impedance)).
 - `ImpedanceDesignDocument` saves the same search as JSON, so it can be rerun
   and archived; tutorial 5 shows how saved inputs are run.
-- The tolerance applies to the computed value. The value itself has a mesh and
-  box error of a few tenths of a percent; tutorial 6 shows how to read it.
+- The tolerance applies to the computed value. Check sensitivity to mesh and outer-box size
+  separately for your own pair, as shown in [tutorial 6](06-reading-accuracy.md).

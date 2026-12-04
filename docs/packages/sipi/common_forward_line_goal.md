@@ -110,6 +110,6 @@ Six prior scalar/differential goal reports and full RLGC arrays preserve exact
 source/installed hashes. Existing numerical search, extraction and matrix
 formulas remain unchanged; explicit quantity selection adds common coordinate1.
 Saved goal/study versions1–2 still reject this new quantity. The selected line
-input is saveable, while the Python factory is not serialized. The registry
-remains93schemas/37templates. No measured/full-wave accuracy, continuous-band
-guarantee or app/platform update is added.
+input is saveable, while the Python factory is not serialized. To replay the search with named geometry and material inputs,
+use [saved goal /3](common_forward_goal_document.md). The numerical checks
+above apply to the stated model and frequency samples.

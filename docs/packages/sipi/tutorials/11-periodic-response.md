@@ -1,14 +1,24 @@
-# 11. Periodic time response
+# 11. Calculate a clock waveform and its delay
 
 [한국어](../../../locales/ko/pages/packages/sipi/tutorials/11-periodic-response.md)
 
-[Tutorials](README.md) · Previous: [10. Cascading a channel](10-cascading-a-channel.md) ·
-Next: [12. Channel to pulse](12-channel-pulse-response.md)
+<a id="periodic-time-response"></a>
+<a id="11-periodic-time-response"></a>
 
-`periodic_response` turns S-parameters into a time waveform for a periodic
-input, such as a clock. It is exact for a signal that repeats with the period
-you choose: the network is sampled at DC and at every harmonic of that period,
-and nothing is interpolated, extrapolated or windowed.
+[Tutorials](README.md) · Previous: [10. Connect channel parts](10-cascading-a-channel.md) ·
+Next: [12. Check the channel pulse](12-channel-pulse-response.md)
+
+Send a 100 MHz clock through a 0.3 m microstrip and calculate the received
+voltage, edge rounding and delay. The example builds the line's S-parameters
+and the clock samples, then checks the received crossing against the line's
+propagation delay; `response` also contains current and voltage at every port.
+
+`periodic_response` evaluates the repeating signal represented by those
+samples. It uses DC and every harmonic up to the chosen highest frequency,
+without interpolation, extrapolation or windowing. The result is exact for
+that sampled network and signal; the highest harmonic still limits the
+waveform detail. This clock workflow can be used independently of the eye
+analysis in the later tutorials.
 
 ## Sample the line at the harmonics
 

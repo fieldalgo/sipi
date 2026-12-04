@@ -2,6 +2,12 @@
 
 [한국어](../../locales/ko/pages/packages/sipi/conductor.md)
 
+For a new saved line with ordinary surface metals, start with the
+[default panel-current line](default_line.md). This page describes the underlying
+surface-loss model and its P1-current API; the worked example retains that path.
+Its validity limits apply before comparing numerical current methods. For DC
+or resolved currents inside the metal, see [conductor diffusion](conductor_diffusion.md).
+
 [Cross-sections](overview.md) · [Uniform-line networks](network.md)
 
 `sipi.conductor.surface_conductor_loss` extracts conductor R and high-frequency

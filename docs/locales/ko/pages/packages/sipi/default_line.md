@@ -2,6 +2,17 @@
 
 [English](../../../../../packages/sipi/default_line.md)
 
+단면, 재료, 도체 표면을 함께 저장하고 주파수별 R, L, G, C와 S를 계산할 때 쓰는 선로
+문서입니다. 일반적인 `surface`·`surface-boundaries` 입력은 패널 전류를 선택하고 그 선택을
+저장합니다. 입력을 만들기 전에 [모델 선택 안내](../../../../../choose-model.ko.md)에서
+형상, 유전체 자료, 표면 전류와 금속 내부 전류 확산의 차이를 확인하세요.
+
+면마다 거칠기가 다르면 면별 모델이 필요합니다. 버전 10은 옆 경계가 열린 두 접지 평면
+사이에서 이를 지원합니다. 다른 형상의 지원 경로와 조건은 아래에서 설명합니다. 패널
+계산이 실패해도 다른 방법으로 자동 전환하지 않습니다.
+
+## 저장 입력과 기본값
+
 `sipi.transmission-line/8`(`sipi.default_line`의 `DefaultPanelTransmissionLineDocument`)은
 [transmission-line/7](line_model.md)의 필드에 도체 전류 방법을 더한 문서입니다.
 `surface`와 `surface-boundaries` 도체는 기본으로 panel 방법을 씁니다. 정규화할 때
@@ -129,8 +140,10 @@ saved.to_dict()['recovery']   # {'support_fraction': 0.4}
 
 PCB 동박은 면마다 거칠기가 다른 경우가 많습니다. 처리된 동박 면, 프리프레그에 붙는 면,
 식각된 옆면, 기준면이 각각 다른 거칠기 모델을 필요로 할 수 있습니다. 버전 8·9는 panel
-경로에서 도체마다 금속 하나만 받으므로, 면마다 다른 선로는 매끈한 것과 거친 것으로 두 번
-풀어 평균해야 했습니다.
+경로에서 도체마다 금속 하나만 받으므로 그 경로로는 면마다 다른 표면 법칙을 표현할 수
+없습니다. 전체 면이 매끈한 결과와 거친 결과의 평균은 일반적으로 올바르지 않습니다.
+각 면의 기여는 임의의 1/2 비중이 아니라 전류 분포로 정해집니다. 아래의 지원되는 면별
+계산 경로를 사용하세요.
 
 `sipi.transmission-line/10`(같은 클래스, `schema='sipi.transmission-line/10'`)은 버전 9의
 필드를 가집니다. 옆면이 열린 두 접지 사이(stripline)에서는 `surface-faces` 도체도 panel

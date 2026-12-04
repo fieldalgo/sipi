@@ -1,8 +1,8 @@
 # sipi — signal and power integrity of PCB cross-sections
 
-[Documentation](https://github.com/fieldalgo/sipi/blob/main/docs/index.md)
+[English handbook](https://sipi.fieldalgo.com/docs/) · [한국어 사용 설명서](https://sipi.fieldalgo.com/docs/ko/)
 
-[Tutorials](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/tutorials/README.md) ([한국어](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/tutorials/README.md)): short, tested walk-throughs for engineers new to SIPI, from a first microstrip to channel loss, crosstalk and time responses.
+[Design exercises](https://sipi.fieldalgo.com/docs/guide.html) ([한국어](https://sipi.fieldalgo.com/docs/ko/guide.html)) cover trace impedance, channel loss, signal quality and DC voltage drop.
 
 [Build the searchable English/Korean documentation site](https://github.com/fieldalgo/sipi/blob/main/docs/documentation.md)
 ([한국어](https://github.com/fieldalgo/sipi/blob/main/docs/documentation.ko.md)).

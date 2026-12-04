@@ -1,14 +1,23 @@
-# 8. Touchstone files and reference impedance
+# 8. Exchange Touchstone files and change port references
 
 [한국어](../../../locales/ko/pages/packages/sipi/tutorials/08-touchstone.md)
 
-[Tutorials](README.md) · Previous: [7. Line S-parameters](07-line-s-parameters.md) ·
-Next: [9. Mixed mode and crosstalk](09-mixed-mode-and-crosstalk.md)
+<span id="touchstone-files-and-reference-impedance"></span><span id="8-touchstone-files-and-reference-impedance"></span>
+
+[Tutorials](README.md) · Previous: [7. Compute a line network](07-line-s-parameters.md) ·
+Next: [9. Check mode conversion and crosstalk](09-mixed-mode-and-crosstalk.md)
+
+Exchange a two-port line model with another network tool: create `line.s2p`,
+read it back and check the complex S-parameter difference. Then change the
+port reference from 50 Ω to 75 Ω and back to see why return loss depends on
+the reference. The example generates its own 100 mm line, so no measurement
+file is required. With your own file, establish its port order and frequency
+grid before comparing it to a model.
 
 ## Write a Touchstone file
 
-Every network can be written as Touchstone 2.0 text. SIPI never writes files on
-its own, so save the text yourself:
+`network.touchstone()` returns Touchstone 2.0 text without writing a file;
+save that returned text explicitly:
 
 ```python
 import numpy as np

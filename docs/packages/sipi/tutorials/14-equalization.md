@@ -1,14 +1,23 @@
-# 14. Opening the eye with FFE, CTLE and DFE
+# 14. Compare FFE, CTLE and DFE settings
 
 [한국어](../../../locales/ko/pages/packages/sipi/tutorials/14-equalization.md)
 
-[Tutorials](README.md) · Previous: [13. Bit and statistical eyes](13-bit-and-statistical-eyes.md) ·
-Next: [15. Crosstalk aggressors](15-crosstalk-aggressors.md)
+<a id="opening-the-eye-with-ffe-ctle-and-dfe"></a>
+<a id="14-opening-the-eye-with-ffe-ctle-and-dfe"></a>
+
+[Tutorials](README.md) · Previous: [13. Compare eye margins](13-bit-and-statistical-eyes.md) ·
+Next: [15. Compare NEXT and FEXT](15-crosstalk-aggressors.md)
 
 > **Experimental.** See [tutorial 12](12-channel-pulse-response.md).
 
-At 25 Gb/s the 0.2 m channel leaves only a 0.061 V eye at BER 1e-12. Three
-kinds of equalizer can open it:
+Compare five equalization choices for the same 25 Gb/s, 0.2 m channel while
+holding the signal swing, receiver noise and jitter fixed. The unequalized
+eye is 0.061 V high at BER 1e-12; the table below shows how FFE, CTLE and
+one or two DFE taps change both height and width. The code rebuilds the
+channel and pulse from [tutorial 12](12-channel-pulse-response.md).
+
+These are chosen settings to compare, not an automatic equalizer search.
+The three equalizer models act at different points:
 
 - **TX FFE** (feed-forward equalizer) subtracts a scaled, delayed copy of each
   bit at the transmitter: `tx_ffe(pulse, taps, main)`.
@@ -86,6 +95,6 @@ print("CTLE + 2-tap DFE: ", opening(ctle_pulse, dfe_taps=2))
 The CTLE does most of the work on this channel and the DFE adds a little
 more, with diminishing returns per tap. The settings are a reasonable start,
 not an optimum; SIPI does not adapt or optimize equalizer settings, so sweep
-them yourself and keep the ones you choose in a saved document (tutorial 16).
+them yourself and [save the chosen settings for another run](16-saved-eye-documents.md).
 The DFE here is ideal: it assumes correct decisions and has no error
 propagation.

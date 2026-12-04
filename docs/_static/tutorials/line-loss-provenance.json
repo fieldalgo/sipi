@@ -1,0 +1,21 @@
+{
+  "source": "docs/packages/sipi/tutorials/07-line-s-parameters.md",
+  "python_blocks_sha256": "e2f4a764678b1552888f54304d4810f17790cdae5bfff1201ef5f375ec41676a",
+  "sipi_source_revision": "84fd88434c321419083dab23c3c2a5434ee3e9e4",
+  "engine_source_revision": "0514fce834e87db5a5b63162217f66e8e9061626",
+  "packages": {
+    "sipi": "0.1.0",
+    "galerkin": "0.0.2",
+    "meshine": "0.0.2",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "matplotlib": "3.11.2"
+  },
+  "data": "line-loss.csv",
+  "units": {
+    "frequency_hz": "Hz",
+    "insertion_loss_db": "dB",
+    "return_loss_db": "dB"
+  },
+  "notes": "Generated from all three unchanged tutorial Python blocks, including their assertions. Lines connect calculated samples; no synthetic data."
+}

@@ -1,17 +1,25 @@
-# 15. Adding crosstalk aggressors
+# 15. Compare eye closure from NEXT and FEXT
 
 [한국어](../../../locales/ko/pages/packages/sipi/tutorials/15-crosstalk-aggressors.md)
 
-[Tutorials](README.md) · Previous: [14. Equalization](14-equalization.md) ·
-Next: [16. Saved eye documents](16-saved-eye-documents.md)
+<a id="adding-crosstalk-aggressors"></a>
+<a id="15-adding-crosstalk-aggressors"></a>
+
+[Tutorials](README.md) · Previous: [14. Compare equalizer settings](14-equalization.md) ·
+Next: [16. Save and rerun an eye calculation](16-saved-eye-documents.md)
 
 > **Experimental.** See [tutorial 12](12-channel-pulse-response.md).
 
-Crosstalk enters an eye as an aggressor: the pulse that a neighbouring line's
-bit produces at the victim's receiver, with that neighbour's own bit pattern.
-This tutorial treats the two traces of a coupled pair as a single-ended victim
-and aggressor, 0.2 m long at 10 Gb/s, and compares a microstrip with a
-stripline.
+Check how a neighbouring trace changes the receiver's eye before choosing a
+microstrip or stripline route. For each 0.2 m section at 10 Gb/s, compare the
+victim alone, with far-end crosstalk (FEXT), and with near-end crosstalk
+(NEXT). The result is a table of eye height and width for the three cases.
+
+Here the two traces carry separate single-ended signals. Crosstalk enters
+the eye as an aggressor: the pulse that the neighbour's bit produces at the
+victim's receiver, together with that neighbour's bit pattern. The code
+builds both sections and their pulses; [tutorial 13](13-bit-and-statistical-eyes.md)
+explains the statistical eye used for the comparison.
 
 ## Victim and aggressor pulses
 
@@ -58,8 +66,9 @@ def channel_pulses(section):
 ## Eyes with and without aggressors
 
 `Aggressor(pulse, bits, amplitude=)` adds the aggressor's pulse with its own
-repeating bits, aligned bit for bit with the victim. Shifted copies of the
-PRBS9 pattern stand in for unrelated data:
+repeating bits, aligned bit for bit with the victim. This example uses
+shifted copies of PRBS9 as different synchronous patterns. It compares FEXT
+and NEXT separately; these are not independent asynchronous data sources:
 
 ```python
 bits = prbs(9)

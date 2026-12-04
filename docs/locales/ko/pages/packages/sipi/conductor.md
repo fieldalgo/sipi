@@ -2,6 +2,11 @@
 
 [English](../../../../../packages/sipi/conductor.md)
 
+일반적인 표면 금속을 쓰는 새 저장 선로는 [기본 패널 전류 선로](default_line.md)에서
+시작하세요. 이 페이지는 그 바탕인 표면 손실 모델과 P1 전류 API를 설명하며 예제도 이 경로를
+유지합니다. 전류 계산 방법을 비교하기에 앞서 모델의 적용 조건을 확인해야 합니다.
+DC나 금속 내부 전류 분포가 필요하면 [도체 전류 확산](conductor_diffusion.md)을 보세요.
+
 [단면](overview.md) · [균일 전송선 네트워크](network.md)
 
 `sipi.conductor.surface_conductor_loss`는 유한 두께 단면의 **신호·접지** 표면에서

@@ -10,12 +10,31 @@
 유한 단자 임피던스·삽입 손실이 아닙니다. 두 값을 함께 얻으려면
 [쌍 공차](two_ground_pair_study.md)를 사용합니다.
 
-영문 예제는 장 계산 없이 준비합니다. `study.analyze(max_evaluations=3)` 또는
+아래 예제는 장 계산 없이 준비합니다. `study.analyze(max_evaluations=3)` 또는
 공통 저장 실행으로 계산합니다. 길이는 m, 주파수는 Hz입니다. 길이0·네트워크 기준50Ω
 선로를 만들며 선택한 특성 임피던스와 감쇠는 이 기준 임피던스에 의존하지 않습니다.
 study/3 또는 /4의 순서 있는 기하·재료 표본과 제약을 보존합니다. 표면별 금속과 패널
 설정은 고정입니다. 정규 표본은 한 변수일 때도 [[1.]] 상관 행렬을 명시합니다.
 누락·추가·중복·비유한 JSON 필드는 거부합니다.
+
+```python
+from sipi.study import ImpedanceStudyDocument
+from sipi.two_ground_line_study import TwoGroundLineQuantityStudyDocument
+source = ImpedanceStudyDocument('offset_stripline',
+    dict(width=.0006, plane_spacing=.002, trace_height=.0007, eps_r=4.,
+         thickness=.00005, tan_delta=.003, box_width=.008),
+    quantity='z0', frequency=2e9, materials={},
+    sampling=dict(kind='sweep', count=3, variables=[
+        dict(name='width', lower=.00055, upper=.00065)]),
+    mesh=dict(edge_size=5e-6, far_size=.0001, grade=.05))
+metal = dict(conductivity=58e6, relative_permeability=1., roughness=dict(kind='smooth'))
+study = TwoGroundLineQuantityStudyDocument(source, quantity='attenuation',
+    conductors=dict(signal=metal),
+    reference=dict(kind='surfaces', bottom=metal, top=metal, sides=None, conductors={}),
+    ground_thickness=35e-6, panels_per_edge=64, ground_modes=128, interpolation_degree=12)
+assert TwoGroundLineQuantityStudyDocument.loads(study.dumps()).dumps() == study.dumps()
+assert len(study.samples()) == 3
+```
 
 장 계산 전에 신호 개수·금속 법칙·표피 깊이·남은 코어 조건을 검사합니다. 명목 입력이
 유효해도 모든 표본의 유효성을 보장하지는 않습니다. 모든 표본 생성과 예산 검사는

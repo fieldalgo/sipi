@@ -8,7 +8,7 @@
 포함형 상·하한을 연결합니다. 한 표본에서 두 조건을 모두 만족해야 한 번의 성공입니다.
 같은 기하·재료에서 나온 두 결과의 주변 만족률을 곱하지 않습니다. 단위는 Ω입니다.
 
-영문 예제는 장 계산 없이 준비합니다. `assessment.analyze(max_evaluations=4)`는
+아래 예제는 장 계산 없이 준비합니다. `assessment.analyze(max_evaluations=4)`는
 표본 네 개를 순서대로 추출합니다. 공통 저장 실행도 같은 예산을 사용하고 모든 행을
 남깁니다. 네 표본은 계약 예시이며 생산 특성을 통계적으로 충분히 평가했다는 뜻이
 아닙니다. 입력 모델에서 독립·동일분포인 시드 지정 균등·정규 추출만 허용합니다.
@@ -16,6 +16,36 @@
 전에 거부합니다. 별도 금속 법칙과 패널 설정을 보존하며 다른 전류법으로 전환하지
 않습니다. 각 결과에는 적어도 하나의 한계가 필요하고 신뢰수준은 0과 1 사이,
 선택적 최소 만족 확률은 [0,1]입니다.
+
+```python
+from sipi.study import ImpedanceStudyDocument
+from sipi.two_ground_pair_study import TwoGroundForwardPairStudyDocument
+
+source = ImpedanceStudyDocument('coupled_stripline',
+    dict(width=.00038, gap=.00028, plane_spacing=.002, eps_r=4.,
+         thickness=.00005, tan_delta=.003, box_width=.008, trace_height=.000975),
+    quantity='z_diff_forward', frequency=2e9, materials={},
+    sampling=dict(kind='uniform', count=4, seed=17, variables=[
+        dict(name='width', lower=.00043, upper=.00044),
+        dict(name='gap', lower=.00028, upper=.00030)]),
+    mesh=dict(edge_size=5e-6, far_size=.0001, grade=.05))
+metal = dict(conductivity=58e6, relative_permeability=1., roughness=dict(kind='smooth'))
+study = TwoGroundForwardPairStudyDocument(source,
+    conductors=dict(positive=metal, negative=metal),
+    reference=dict(kind='surfaces', bottom=metal, top=metal, sides=None, conductors={}),
+    ground_thickness=35e-6, panels_per_edge=64, ground_modes=128,
+    interpolation_degree=12)
+assert TwoGroundForwardPairStudyDocument.loads(study.dumps()).dumps() == study.dumps()
+assert len(study.samples()) == 4
+
+from sipi.two_ground_pair_yield import TwoGroundForwardPairYieldDocument
+acceptance = dict(
+    differential_forward_impedance_real=dict(minimum=90., maximum=91.),
+    common_forward_impedance_real=dict(minimum=44.4, maximum=44.6))
+assessment = TwoGroundForwardPairYieldDocument(study, acceptance=acceptance,
+                                             confidence=.95, minimum_yield=.8)
+assert TwoGroundForwardPairYieldDocument.loads(assessment.dumps()).dumps() == assessment.dumps()
+```
 
 `assess_two_ground_pair_yield(study_result, acceptance=..., confidence=.95)`는
 추가 풀이 없이 기존 행을 평가합니다. 원래 계획된 표본·행 순서·변수 이름과

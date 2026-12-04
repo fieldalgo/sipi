@@ -29,8 +29,8 @@ requires both tables to list the same terms.
 | reference impedance | `기준 임피던스` | `참조 임피던스` | The port impedance to which S-parameters are referred. | [network](network.md) |
 | renormalize | `재정규화` | `재규격화` | Re-express S-parameters for other reference impedances. | [network](network.md) |
 | propagation constant | `전파 상수` | `전파상수` | γ = α + jβ of a line mode. | [line model](line_model.md) |
-| insertion loss | `삽입 손실` | `삽입손실` | −20 log10 |S21| in dB. | [network](network.md) |
-| return loss | `반사 손실` | `반사손실`, `리턴 로스` | −20 log10 |S11| in dB. | [network](network.md) |
+| insertion loss | `삽입 손실` | `삽입손실` | `−20 log10(abs(S21))` in dB. | [network](network.md) |
+| return loss | `반사 손실` | `반사손실`, `리턴 로스` | `−20 log10(abs(S11))` in dB. | [network](network.md) |
 | mixed mode | `혼합 모드` | `혼합모드` | Differential and common ports formed from pairs of single-ended ports. | [network](network.md) |
 | differential | `차동` | `디퍼렌셜` | The mode in which the two conductors of a pair carry opposite voltages. | [network](network.md) |
 | common mode | `공통 모드` | `공통모드` | The mode in which the two conductors of a pair carry the same voltage. | [network](network.md) |

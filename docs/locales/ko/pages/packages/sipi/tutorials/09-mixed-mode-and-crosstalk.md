@@ -1,9 +1,16 @@
-# 9. 혼합 모드 S 파라미터와 누화
+# 9. 혼합 모드 S 파라미터와 누화 확인하기
 
 [English](../../../../../../packages/sipi/tutorials/09-mixed-mode-and-crosstalk.md)
 
-[안내서](README.md) · 이전: [8. Touchstone 파일](08-touchstone.md) ·
-다음: [10. 채널 연결](10-cascading-a-channel.md)
+<span id="9-혼합-모드-s-파라미터와-누화"></span>
+
+[안내서](README.md) · 이전: [8. Touchstone 교환](08-touchstone.md) ·
+다음: [10. 채널 부품 연결](10-cascading-a-channel.md)
+
+같은 50 mm 결합 쌍을 차동 링크로 보고, 이어서 공격선과 피해선으로 봅니다. 1, 5, 10 GHz에서
+차동 삽입 손실과 모드 변환을 읽고, 네 포트를 모두 50 Ω으로 종단한 NEXT·FEXT를 계산합니다.
+혼합 모드 S 파라미터는 모드별 파를 나타내지만, 뒤의 누화 결과는 부하를 포함한 단자 전압비라는
+차이를 확인합니다.
 
 ## 4포트로 본 결합 선로
 

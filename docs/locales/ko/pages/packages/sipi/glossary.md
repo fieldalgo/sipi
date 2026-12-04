@@ -27,8 +27,8 @@ SIPI 문서의 용어와 한국어 표준 번역입니다. 한국어 문서는 �
 | reference impedance | `기준 임피던스` | `참조 임피던스` | S 파라미터가 기준으로 삼는 포트 임피던스. | [network](network.md) |
 | renormalize | `재정규화` | `재규격화` | S 파라미터를 다른 기준 임피던스로 다시 나타내는 것. | [network](network.md) |
 | propagation constant | `전파 상수` | `전파상수` | 선로 모드의 γ = α + jβ. | [line model](line_model.md) |
-| insertion loss | `삽입 손실` | `삽입손실` | −20 log10 |S21| (dB). | [network](network.md) |
-| return loss | `반사 손실` | `반사손실`, `리턴 로스` | −20 log10 |S11| (dB). | [network](network.md) |
+| insertion loss | `삽입 손실` | `삽입손실` | `−20 log10(abs(S21))` (dB). | [network](network.md) |
+| return loss | `반사 손실` | `반사손실`, `리턴 로스` | `−20 log10(abs(S11))` (dB). | [network](network.md) |
 | mixed mode | `혼합 모드` | `혼합모드` | 단일 종단 포트 쌍으로 만든 차동·공통 포트. | [network](network.md) |
 | differential | `차동` | `디퍼렌셜` | 쌍의 두 도체에 반대 전압이 걸리는 모드. | [network](network.md) |
 | common mode | `공통 모드` | `공통모드` | 쌍의 두 도체에 같은 전압이 걸리는 모드. | [network](network.md) |

@@ -6,7 +6,31 @@
 `sipi.two-ground-line-quantity-design/1`을 저장합니다. 중첩된
 [선로 물리량 공차](two_ground_line_study.md), 목표·절대 허용오차·최대 시도로
 [제한된 직접 역산](two_ground_line_goal.md)의 재현 가능한 factory를 만들며 콜백을
-직렬화하지 않습니다. 영문 예제는 준비·정규화만 하고 장 계산은 하지 않습니다.
+직렬화하지 않습니다. 아래 예제는 준비·정규화만 하고 장 계산은 하지 않습니다.
+
+```python
+from sipi.study import ImpedanceStudyDocument
+from sipi.two_ground_line_study import TwoGroundLineQuantityStudyDocument
+source = ImpedanceStudyDocument('offset_stripline',
+    dict(width=.0006, plane_spacing=.002, trace_height=.0007, eps_r=4.,
+         thickness=.00005, tan_delta=.003, box_width=.008),
+    quantity='z0', frequency=2e9, materials={},
+    sampling=dict(kind='sweep', count=2, variables=[
+        dict(name='width', lower=.00055, upper=.00065)]),
+    mesh=dict(edge_size=5e-6, far_size=.0001, grade=.05))
+metal = dict(conductivity=58e6, relative_permeability=1., roughness=dict(kind='smooth'))
+study = TwoGroundLineQuantityStudyDocument(source, quantity='impedance_real',
+    conductors=dict(signal=metal),
+    reference=dict(kind='surfaces', bottom=metal, top=dict(metal, conductivity=21e6), sides=None, conductors={}),
+    ground_thickness=35e-6, panels_per_edge=64, ground_modes=128, interpolation_degree=12)
+assert TwoGroundLineQuantityStudyDocument.loads(study.dumps()).dumps() == study.dumps()
+assert len(study.samples()) == 2
+
+from sipi.two_ground_line_goal_document import TwoGroundLineQuantityDesignDocument
+design = TwoGroundLineQuantityDesignDocument(study, target=58., tolerance=.05,
+                                            max_evaluations=40)
+assert TwoGroundLineQuantityDesignDocument.loads(design.dumps()).dumps() == design.dumps()
+```
 
 원본은 count2인 sweep과 양수·비퇴화 범위 변수 하나여야 합니다. count2는 양끝점을
 정의할 뿐 목표 탐색 전에 표본을 먼저 계산하지 않습니다. study/3 또는 /4의 기하·

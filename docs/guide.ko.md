@@ -1,92 +1,43 @@
-# 사용 가이드
+# 설계 실습
 
 [English](guide.md)
 
-아래에서 할 일을 고르고 연결된 튜토리얼이나 규약을 읽으세요. 처음 설치한다면
-[시작하기](getting-started.ko.md)를 먼저 따라 하세요. 여기서 다루는 대표 흐름
-이외의 세부 모델은 [참고 문서 목록](reference.ko.md)에 있습니다.
+내가 결정해야 할 설계 문제에서 시작하세요. [첫 계산](getting-started.ko.md)에서는 로컬 Workbench와 Python으로 같은 단면을 다룹니다. 아래 실습은 각 문제에 필요한 입력과 결과에서 읽을 값을 안내합니다.
 
 ## 단면과 임피던스
 
-[마이크로스트립](locales/ko/pages/packages/sipi/tutorials/01-first-microstrip.md)이나
-[차동 쌍](locales/ko/pages/packages/sipi/tutorials/02-differential-pair.md)부터 시작하세요.
-[단면 개요](locales/ko/pages/packages/sipi/overview.md)는 형상과 단위를,
-[템플릿과 설계](locales/ko/pages/packages/sipi/design.md)는 저장 입력과 범위가 정해진
-목표 탐색을 설명합니다. 사다리꼴 배선과 평면 코팅에는
-[제조 단면](locales/ko/pages/packages/sipi/manufacturing_sections.md)을,
-국소 형상을 직접 지정할 때는 [다각형 단면](locales/ko/pages/packages/sipi/polygon_sections.md)을
-참고하세요.
+**목표 임피던스를 얻으려면 배선 폭이 얼마여야 할까요?** 적층도에서 기준면의 위치, 유전체 높이, 구리 두께를 확인하세요. 선폭과 간격 중 무엇을 바꿀 수 있는지도 정합니다. 코팅·기준면 개구·비대칭 쌍처럼 형상이 다르면 [단면과 모델 선택](choose-model.ko.md)부터 보세요.
 
-[메시와 상자 민감도](locales/ko/pages/packages/sipi/tutorials/06-reading-accuracy.md)는
-따로 확인하세요. [선택적 정확도 추정](locales/ko/pages/packages/sipi/accuracy.md)은
-가정과 측정 범위를 명시하며, 모든 경우에 성립하는 오차 상한은 아닙니다.
+[100 Ω 차동 쌍의 선폭 찾기](locales/ko/pages/packages/sipi/tutorials/02-differential-pair.md)에서는 같은 폭의 배선 두 개를 놓고, 사이 간격을 고정한 채 폭을 바꿉니다. 찾은 값을 채택하기 전에 메시를 세분해도 허용 범위 안인지 확인합니다. 배선이 하나라면 [첫 마이크로스트립](locales/ko/pages/packages/sipi/tutorials/01-first-microstrip.md)에서 시작하세요.
 
-## 재료, 손실, 제조 편차
+### 재료, 손실, 제조 편차
 
-[재료 튜토리얼](locales/ko/pages/packages/sipi/tutorials/03-materials-and-loss.md)은
-유전체·도체 모델을 전송선 손실과 연결합니다.
-[분산 유전체](locales/ko/pages/packages/sipi/dielectrics.md),
-[Debye 피팅](locales/ko/pages/packages/sipi/dielectric_fit.md),
-[도체 표면 손실](locales/ko/pages/packages/sipi/conductor.md),
-[표면 거칠기](locales/ko/pages/packages/sipi/roughness.md)로 이어서 읽으세요.
-각 모델의 주파수, 표피 깊이, 형상 조건은 서로 다릅니다.
-
-제조 편차는 [공차와 수율 튜토리얼](locales/ko/pages/packages/sipi/tutorials/04-tolerance-and-yield.md)부터
-살펴보세요. [스터디](locales/ko/pages/packages/sipi/study.md)는 실패한 행과 상관된
-표본을 보존하고, [수율 계산](locales/ko/pages/packages/sipi/yield.md)은 신뢰구간의
-가정을 명시합니다.
+공칭 치수에서 목표를 만족해도 제조 후에는 결과가 달라집니다. [제조 공차를 바꾸는 실습](locales/ko/pages/packages/sipi/tutorials/04-tolerance-and-yield.md)에서 어느 표본이 규격 안에 들어오는지 확인하고, 계산에 실패한 표본도 결과에 남기세요. 관심 대상이 손실이라면 선로를 채널로 변환하기 전에 [유전체와 도체의 손실 모델](locales/ko/pages/packages/sipi/tutorials/03-materials-and-loss.md)을 고릅니다.
 
 ## 네트워크, 채널, Touchstone
 
-[전송선 S-매개변수](locales/ko/pages/packages/sipi/tutorials/07-line-s-parameters.md)를
-계산한 뒤 [Touchstone 데이터 교환](locales/ko/pages/packages/sipi/tutorials/08-touchstone.md)을
-따라 하세요. 혼합 모드와 잡음 선택은
-[Touchstone 2.0 규약](locales/ko/pages/packages/sipi/touchstone2.md)을, 포트 대응과
-주파수 정렬은 [네트워크 비교](locales/ko/pages/packages/sipi/network_comparison.md)를
-참고하세요.
+**관심 주파수에서 수신단에 신호가 얼마나 전달될까요?** 단면과 재료의 손실 특성을 알면 [선로를 2포트 네트워크로 계산](locales/ko/pages/packages/sipi/tutorials/07-line-s-parameters.md)해 설계 길이에서 전달과 반사를 읽습니다. 이미 측정한 S 파라미터가 있다면 [Touchstone 파일](locales/ko/pages/packages/sipi/tutorials/08-touchstone.md)부터 시작하세요. 두 곡선을 비교하기 전에 포트 순서, 기준 임피던스와 주파수 표본을 맞춥니다.
 
-차동 채널에는 [혼합 모드와 누화](locales/ko/pages/packages/sipi/tutorials/09-mixed-mode-and-crosstalk.md)를,
-소자 연결에는 [채널 조립](locales/ko/pages/packages/sipi/tutorials/10-cascading-a-channel.md)을,
-소스·부하 전압과 전류, NEXT/FEXT에는 [종단](locales/ko/pages/packages/sipi/termination.md)을
-사용하세요. [비아](locales/ko/pages/packages/sipi/via.md)와
-[차동 비아](locales/ko/pages/packages/sipi/via_pair.md) 모델은 각각 단면 가정과
-주파수 한계를 명시합니다.
+같은 포트 정의로 [차동 채널과 누화](locales/ko/pages/packages/sipi/tutorials/09-mixed-mode-and-crosstalk.md)를 계산하거나 [커패시터·선로·패드를 연결](locales/ko/pages/packages/sipi/tutorials/10-cascading-a-channel.md)할 수 있습니다. 반복 클록을 인가하려면 [주기 응답 실습](locales/ko/pages/packages/sipi/tutorials/11-periodic-response.md)으로 이어가세요.
 
 ## 시간 응답과 아이
 
-[주기 응답](locales/ko/pages/packages/sipi/tutorials/11-periodic-response.md)은 DC와
-고조파를 지정해 계산합니다. [무손실 기동](locales/ko/pages/packages/sipi/startup.md)과
-[유한 RLGC 회로](locales/ko/pages/packages/sipi/rlgc_startup.md)는 서로 다른 초기값
-모델입니다. 가진과 경계 조건에 맞는 모델을 고르세요.
+**수신기가 비트를 읽는 순간에 두 신호 레벨을 구분할 수 있을까요?** 아이 다이어그램은 여러 비트 구간의 파형을 겹친 그림입니다. [25 Gb/s 예제 파일](locales/ko/pages/packages/sipi/tutorials/16-saved-eye-documents.md)을 실행해 한 채널의 아이 높이(V)와 폭(UI)이 무엇을 나타내는지 확인하세요. 예제 입력에는 같은 분석을 다시 실행하는 데 필요한 조건이 들어 있습니다.
 
-표본화한 채널의 아이 분석은
-[펄스 응답](locales/ko/pages/packages/sipi/tutorials/12-channel-pulse-response.md)부터
-시작해 [비트·통계 아이](locales/ko/pages/packages/sipi/tutorials/13-bit-and-statistical-eyes.md),
-[등화](locales/ko/pages/packages/sipi/tutorials/14-equalization.md),
-[PAM4](locales/ko/pages/packages/sipi/tutorials/17-pam4.md)로 이어집니다.
-이 실험 단계 계산은 진단 결과와 가정을 제공합니다. 재현할 입력은
-[저장 아이 문서](locales/ko/pages/packages/sipi/eye_document.md)로 보존하세요.
+직접 채널을 구성하려면 [채널의 펄스 응답](locales/ko/pages/packages/sipi/tutorials/12-channel-pulse-response.md), [비트 아이와 통계 아이](locales/ko/pages/packages/sipi/tutorials/13-bit-and-statistical-eyes.md) 순서로 진행합니다. 이어서 [등화](locales/ko/pages/packages/sipi/tutorials/14-equalization.md), [인접 선로의 누화](locales/ko/pages/packages/sipi/tutorials/15-crosstalk-aggressors.md), [PAM4](locales/ko/pages/packages/sipi/tutorials/17-pam4.md), [유전체 분산](locales/ko/pages/packages/sipi/tutorials/18-materials-and-the-eye.md) 중 한 조건씩 바꿔 보세요. 아이를 계산하는 저수준 함수는 실험 단계입니다. 통계 아이의 개구는 채널 대역폭과 등화 가정, 잡음, 지터, 목표 비트 오류율에 따라 달라집니다.
 
 ## 전원 무결성
 
-[단면 개요의 DC 평면 부분](locales/ko/pages/packages/sipi/overview.md)은 `PowerPlane`,
-전압 강하, 단자 전류를 설명합니다.
-[평면 쌍 임피던스](locales/ko/pages/packages/sipi/plane_pair.md)와
-[전원 분배망 모델](locales/ko/pages/packages/sipi/pdn.md)은 하나의 평면 쌍을 다루는
-실험 기능입니다. 보드에 적용하기 전에 가진, 경계, 모델의 한계를 확인하세요.
+**각 부하에 실제로 몇 V가 걸릴까요?** [구리 평면의 DC 전압 강하 실습](power-plane-drop.ko.md)에서는 전원 전압을 1 V로 두고 두 부하에 전류를 공급합니다. 전압 분포를 보고 두 접촉부의 전압과 전원이 공급한 총전류를 확인하세요. 주파수별 전원 임피던스를 보려면 [전원·접지 평면 쌍](locales/ko/pages/packages/sipi/plane_pair.md)과 [디커플링 및 목표 임피던스](locales/ko/pages/packages/sipi/pdn.md)로 이어집니다. 이 실험 모델은 지정한 평면 쌍과 주파수 표본에서 응답을 계산합니다.
 
 ## 저장, 실행, 비교
 
-[저장 입력 튜토리얼](locales/ko/pages/packages/sipi/tutorials/05-saved-inputs-and-receipts.md)은
-버전이 있는 문서와 실행 영수증을 소개합니다.
-[명령줄](locales/ko/pages/packages/sipi/cli.md),
-[JSON 스키마](locales/ko/pages/packages/sipi/json_schemas.md),
-[실행 기록](locales/ko/pages/packages/sipi/execution_record.md),
-[프로젝트](locales/ko/pages/packages/sipi/project.md),
-[표 교환](locales/ko/pages/packages/sipi/table_exchange.md)으로 이어서 읽으세요.
-[로컬 작업 화면](locales/ko/pages/packages/sipi/local_ui.md)은 설치된 엔진을 그래픽
-화면에서 사용하게 해 줍니다. [웹 계산 비용](locales/ko/pages/packages/sipi/web_cost.md)은
-계산 예산과 브라우저의 한계를 설명합니다.
+동료에게 계산 조건을 전달하거나 두 설계안을 비교하려면 [입력을 저장하고 다시 실행](reproduce.ko.md)하세요. 개별 예제의 입력과 결과는 [실습 전체 목록](locales/ko/pages/packages/sipi/tutorials/README.md)에서 찾아볼 수 있습니다.
 
-정확한 이름과 단위는 [공개 API](locales/ko/pages/packages/sipi/api.md)와
-[영한 용어집](locales/ko/pages/packages/sipi/glossary.md)에서 확인하세요.
+```{toctree}
+:hidden:
+:maxdepth: 1
+
+packages/sipi/tutorials/README
+power-plane-drop
+```

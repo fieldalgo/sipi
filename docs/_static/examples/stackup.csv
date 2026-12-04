@@ -1,0 +1,9 @@
+#sipi-table,stackup/1
+[template]
+key,value,unit
+template,stripline
+box_rule,v2
+width,200,um
+plane_spacing,0.5,mm
+eps_r,3.7
+thickness,17.5,um

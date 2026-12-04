@@ -2,9 +2,8 @@
 
 [English](../../../../../packages/sipi/line_goal.md)
 
-[차동 순방향 목표](differential_line_goal.md)는 비대칭 두 신호의 유손실 입력 조건을 명시합니다.
-
-[목표 JSON 저장](line_goal_document.md)은 기존 geometry/material study 입력을 재사용합니다.
+비대칭 쌍 선로에서는 전류 조건에 따라 [차동 순방향 목표](differential_line_goal.md) 또는
+[공통 순방향 목표](common_forward_line_goal.md)를 고르세요.
 
 [선로 입력](line_model.md) · [전파](propagation.md)
 
@@ -52,9 +51,11 @@ factory는 기하 또는 재료 매개변수를 바꿀 수 있습니다. 단일 
 하나, 명시적 차동·공통 물리량은 정확히 두 신호를 요구합니다. 순서가 있는 신호 이름과
 양수 주파수 하나를 유지하고 `length_m=0`이어야 합니다. bounds는 양수이고 factory
 매개변수 단위를 따릅니다. 기하만으로 임의 모드나 모드 추적을 추정하지 않으며
-결합 성분을 투영해 없애지 않습니다. 기존 저장 `line-quantity-design/1`과
-`line-quantity-study/1`은 단일 신호 전용을 유지합니다. 차동 물리량은 이 Python
-factory API 또는 명시적 [저장 /2](differential_goal_document.md)를 사용하세요.
+결합 성분을 투영해 없애지 않습니다. 저장 목표의 기본 [설계 /1](line_goal_document.md)은 단일 신호 물리량을 받습니다.
+[설계 /2](differential_goal_document.md)부터 차동 순방향 임피던스를,
+[설계 /3](common_forward_goal_document.md)부터 공통 순방향 임피던스를 지정할 수 있습니다.
+[설계 /4](layered_goal.md)에서는 이 물리량에 고정 금속 도금층도 사용할 수 있습니다.
+쌍 선로의 목표는 해당 스키마를 명시하세요.
 
 양 endpoint가 모두 유효해야 합니다. 이미 허용오차 이내인 endpoint를 선택할 수
 있고 그 외에는 잔차 부호가 목표를 끼워야 합니다. 이분법은 연속성·단조성·해의
@@ -102,6 +103,3 @@ json.dumps(report, allow_nan=False)
 ```sh
 python -m pytest -q tests/sipi/test_line_goal.py tests/sipi/test_line_model.py tests/sipi/test_propagation.py tests/sipi/test_design_documents.py
 ```
-
-
-[공통 전류 순방향 목표](common_forward_line_goal.md)는 Id=0 입력·Re(Zcc)를 명시하며 저장 목표/공차 v1–2는 이 물리량을 수락하지 않습니다.

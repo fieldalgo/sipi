@@ -2,7 +2,7 @@
 
 [English](../../../../../packages/sipi/eye_document.md)
 
-`sipi.eye/1`은 NRZ 아이 해석 하나를 저장합니다: 네트워크, 단자 구동·관측·종단,
+`sipi.eye/1`은 NRZ 또는 PAM4 아이 해석 하나를 저장합니다: 네트워크, 단자 구동·관측·종단,
 송수신 등화, 시간 격자, 계산할 아이. `sipi validate`·`sipi run`([명령](cli.md)),
 `normalize_saved`/`execute_saved`, `SavedExecutionRequest`가 다른 저장 스키마와
 똑같이 받습니다. 문서는 [시간 영역 엔진](eye_engine.md)과
@@ -26,22 +26,22 @@
 | `link` | `drive`, `observe` | 포트 이름별 실수 기전력·전압 가중치 | `drive`, `observe` |
 | | `terminations_ohms` | 모든 포트, 유한 수동[ohm], 소스 임피던스이기도 함 | `terminations` |
 | | `aggressors` | `[{"name", "drive", "pattern", "offset_ui", "swing_v"}]`, offset은 정수 표본 | `Aggressor(pulse, bits, offset, swing_v/2)` |
-| | 공격자 `bit_rate_bps` | 선택, 쓸 때만 존재: 공격자 자체 비트율. 그러면 `offset_ui`(임의 실수, 희생 UI)부터 비동기로 흐르며, 희생과 같은 UI당 표본 수와 같은 창·앞 창 시간의 격자를 씁니다 | `AsyncAggressor` |
+| | 공격자 `bit_rate_bps` | 선택, 쓸 때만 존재: 공격자 자체 비트율. 그러면 `offset_ui`(임의 실수, 피해선의 UI)부터 비동기로 흐르며, 피해선과 같은 UI당 표본 수와 같은 창·앞 창 시간의 격자를 씁니다 | `AsyncAggressor` |
 | `tx` | `model` | `"builtin"` | |
 | | `rise` | `{"kind": "gaussian", "t20_80_s"}`[s] | `gaussian_limit(f, t20_80)` |
 | | `ffe` | `null` 또는 `{"taps": [...], "main"}`(탭 1..64) | `tx_ffe` |
 | | `edge_jitter` | 선택, 쓸 때만 존재: `{"rj_ui", "dj_ui", "sj_ui", "sj_frequency_hz", "seed"}` | `edge_jitter_waveform` |
 | `rx` | `ctle` | `null` 또는 `{"dc_gain_db", "fz_hz", "fp1_hz", "fp2_hz"}` | `ctle_spectrum` |
-| | `dfe` | `null` 또는 `{"taps": n, "phase": "main-cursor"}`, 가중치는 주 커서 위상의 post 커서 | `dfe_taps` |
+| | `dfe` | `null` 또는 `{"taps": n, "phase": "main-cursor"}`, 가중치는 주 커서 위상의 후행 커서 | `dfe_taps` |
 | `time_domain` | `window_ui`, `pre_ui` | 변환 주기와 t = 0 이전 부분[UI] | `TimeGrid` |
-| | `post_cursors` | 사용할 post 커서 0..1000 | `post_cursors` |
+| | `post_cursors` | 사용할 후행 커서 0..1000 | `post_cursors` |
 | | `dc` | 데이터에 0 Hz가 있으면 `"given"`, 없으면 `"extrapolate"`, 중첩 모델을 0 Hz에서 평가하려면 `"model"`([`dc` 고르기](#dc-고르기)) | `dc` |
 | | `band_taper` | 데이터 대역의 raised-cosine 비율 [0, 1) | `band_taper` |
 | | `causality`, `passivity` | `"report"`만, 보정 없음 | |
 | `analysis` | `bit_eye` | `null` 또는 `{"voltage_bins": 2..1024, "block_bits"}` | `bit_eye` |
 | | `statistical_eye` | `null` 또는 `{"target_ber", "noise_sigma_v", "rj_ui", "dj_ui", "sj_ui", "voltage_bins", "isi_oversample"}` | `statistical_eye` |
-| | `mask` | 선택, 쓸 때만 존재: `{"shape": {"kind": "hexagon", "width_ui", "height_v", "flat_ui"} 또는 {"kind": "polygon", "points": [[ui, v], ...]}, "centre_ui"}`, 요청한 모든 눈에 적용 | `EyeMask`, `mask_centre_ui` |
-| | `equalization_search` | 선택, 쓸 때만 존재: `{"ctle_dc_gain_db": [..] 또는 null, "ffe": [{"taps", "main"}, ...] 또는 null, "objective": "peak-distortion" 또는 "statistical"}`. 이득 목록은 `rx.ctle`, 통계 목적은 `statistical_eye`가 필요하고 후보는 최대 256개. 공격자는 후보마다 다시 등화되어(모든 레인이 CTLE·FFE 공유) 누화가 목적에 들어감. 최적 설정이 모든 눈의 CTLE 이득과 FFE를 대신함 | `search_equalization` |
+| | `mask` | 선택, 쓸 때만 존재: `{"shape": {"kind": "hexagon", "width_ui", "height_v", "flat_ui"} 또는 {"kind": "polygon", "points": [[ui, v], ...]}, "centre_ui"}`, 요청한 모든 아이에 적용 | `EyeMask`, `mask_centre_ui` |
+| | `equalization_search` | 선택, 쓸 때만 존재: `{"ctle_dc_gain_db": [..] 또는 null, "ffe": [{"taps", "main"}, ...] 또는 null, "objective": "peak-distortion" 또는 "statistical"}`. 이득 목록은 `rx.ctle`, 통계 목적은 `statistical_eye`가 필요하고 후보는 최대 256개. 공격자는 후보마다 다시 등화되어(모든 레인이 CTLE·FFE 공유) 누화가 목적에 들어감. 최적 설정이 모든 아이의 CTLE 이득과 FFE를 대신함 | `search_equalization` |
 | `budgets` | `max_waveform_samples` | 최대 2^25, `bits*samples_per_ui`와 `window_ui*samples_per_ui`가 들어가야 함 | |
 | | `max_seconds` | (0, 3600], 해석 시작부터 잼(추출 포함), 비트 블록·통계 위상 사이에서 확인 | `max_seconds` |
 
@@ -64,18 +64,18 @@
 위상) 옮겨 만들고 `edge_jitter_eye`를 보고합니다. 기호 k로 들어가는 에지는
 `rj_ui*z_k + dj_ui/2*s_k + sj_ui*sin(2 pi sj_frequency_hz k/bit_rate_bps)` UI만큼
 움직이며, `z_k`는 `numpy.random.default_rng(seed).standard_normal(n)`, 이어서 같은
-생성기의 `s_k = 2*rng.integers(0, 2, n) - 1`입니다. 같은 seed는 같은 눈을 줍니다. FFE는
-기호 준위에 적용하고 DFE 가중치는 다른 눈과 같습니다. 공격자에는 지터가 없습니다. 동기
-공격자는 같은 패턴 주기 격자에 정확히 중첩하며(희생 패턴 한 주기가 정상 상태가 되도록
-공격자 기호 수가 희생 기호 수를 나누어야 함), 자유 진행 공격자(`bit_rate_bps`)는 비트
-아이처럼 희생 표본 시각에서 계산합니다.
+생성기의 `s_k = 2*rng.integers(0, 2, n) - 1`입니다. 같은 seed는 같은 아이를 줍니다. FFE는
+기호 준위에 적용하고 DFE 가중치는 다른 아이와 같습니다. 공격자에는 지터가 없습니다. 동기
+공격자는 같은 패턴 주기 격자에 정확히 중첩하며(피해선 패턴 한 주기가 정상 상태가 되도록
+피해선의 기호 수가 공격자 기호 수의 배수여야 함), 자유 진행 공격자(`bit_rate_bps`)는 비트
+아이처럼 피해선 표본 시각에서 계산합니다.
 비용은 (기호 수) x (기호 수 x samples_per_ui / 2) 지수 함수이고 작업 전에 2^30으로
 제한합니다(PRBS7–PRBS11은 되고 PRBS15는 안 됨).
 
 이는 통계 아이의 `rj_ui`/`dj_ui`/`sj_ui`와 다릅니다. 그쪽은 수신 표본화 순간을 옮기므로
 파형의 모든 표본이 함께 움직이고 BER 지도를 위상 이동에 대해 평균합니다. 에지 지터는
 송신 천이를 하나씩 옮기므로 채널이 이를 걸러 내고, 효과가 패턴과 펄스 모양에 따라
-달라집니다. 지터가 없으면 `window_ui`가 패턴 길이와 같을 때 에지 지터 눈은 비트 아이와
+달라집니다. 지터가 없으면 `window_ui`가 패턴 길이와 같을 때 에지 지터 아이는 비트 아이와
 같습니다.
 
 ## 결과
@@ -99,7 +99,7 @@
   `ber[eye][phase][voltage]`(문턱별 Gray 부호 비트 오류율), `target_ber`에서의 최적
   위상·높이·폭을 담은 `eyes`, `levels_v`가 있습니다. NRZ 문서와 결과는 바뀌지 않습니다.
 - `analysis.equalization_search`가 있으면 `equalization_search`에 평가 순서대로 모든
-  후보(`ctle_dc_gain_db`, `ffe_taps`, `ffe_main`, `height_v`, `width_ui`)와 다른 눈이 쓴
+  후보(`ctle_dc_gain_db`, `ffe_taps`, `ffe_main`, `height_v`, `width_ui`)와 다른 아이가 쓴
   설정의 `best` 번호가 있습니다. 저장 입력은 원래 값을 유지합니다.
 - `analysis.mask`가 있으면 `bit_eye`·`statistical_eye`에 `mask`(NRZ) 또는
   `masks`(PAM4)가 더해집니다: `centre_phase_ui`, `centre_v`, `violations`(통계 아이는
@@ -241,10 +241,10 @@ Linux(4코어, Python 3.13, numpy 2.5.3, scipy 1.18.1)에서 결합 마이크로
 
 | 사례 | 네이티브 | 최대 | Pyodide | 배율 |
 |---|---|---|---|---|
-| NRZ 비트 아이, PRBS15, UI당 32 표본, post 커서 100, DFE 2 | 0.049 s | 11.8 MB | 0.079 s | 1.6 |
-| NRZ 통계, post 커서 300, 512칸, RJ/DJ | 0.076 s | 4.7 MB | 0.143 s | 1.9 |
+| NRZ 비트 아이, PRBS15, UI당 32 표본, 후행 커서 100, DFE 2 | 0.049 s | 11.8 MB | 0.079 s | 1.6 |
+| NRZ 통계, 후행 커서 300, 512칸, RJ/DJ | 0.076 s | 4.7 MB | 0.143 s | 1.9 |
 | PAM4 비트 아이, PRBS15(기호 32767) | 0.049 s | 11.7 MB | 0.087 s | 1.8 |
-| PAM4 통계, post 커서 100, 512칸 | 0.54 s | 11.0 MB | 0.79 s | 1.5 |
+| PAM4 통계, 후행 커서 100, 512칸 | 0.54 s | 11.0 MB | 0.79 s | 1.5 |
 | 정확 에지 지터, PRBS9(기호 511) | 0.10 s | 42.5 MB | 0.12 s | 1.2 |
 | 정확 에지 지터, PRBS11(기호 2047) | 1.84 s | 44.2 MB | 1.83 s | 1.0 |
 | 등화 탐색, 후보 64, 최악 목적 | 0.021 s | 0.45 MB | 0.046 s | 2.2 |
@@ -265,15 +265,15 @@ Linux(4코어, Python 3.13, numpy 2.5.3, scipy 1.18.1)에서 결합 마이크로
 
 | 조합 | 분류 | 상태 | 확인 또는 메시지 |
 |---|---|---|---|
-| 동기 공격자와 `tx.edge_jitter` | 가 | 지원, 공격자 기호 수가 희생 기호 수를 나눠야 함 | 지터 0이면 공격자 포함 비트 아이와 같음(1e-15 수준) |
+| 동기 공격자와 `tx.edge_jitter` | 가 | 지원, 피해선의 기호 수가 공격자 기호 수의 배수여야 함 | 지터 0이면 공격자 포함 비트 아이와 같음(1e-15 수준) |
 | 자유 진행 공격자와 `tx.edge_jitter` | 가 | 지원 | 지터 0이면 비트 아이와 같음; RJ가 있으면 닫힌 형태 계단·상자와 1.4e-4 V 이내(공격자 보간) |
 | 공격자와 `equalization_search` | 가 | 지원, 후보마다 공격자 재등화 | 각 후보가 그 설정을 적어 넣은 문서와 정확히 같음 |
 | 비볼록(단순 다각형) 마스크 | 가 | 지원, 짝홀 규칙 | 위반 수가 광선 투사와 같음, 여유 1e-12 |
-| 에지 지터와 기호 수가 희생을 나누지 않는 동기 공격자 | 나 | 거부 | 희생 한 주기에서 정상 상태가 없음; 공격자 패턴을 반복·단축하거나 `bit_rate_bps`를 주라 |
+| 에지 지터가 있고 피해선의 기호 수가 공격자 기호 수의 배수가 아닌 동기 공격자 | 나 | 거부 | 피해선 패턴 한 주기에서 정상 상태가 성립하지 않음; 공격자 패턴을 반복·단축하거나 `bit_rate_bps`를 지정 |
 | 공격자 송신 지터 | 나 | 모델링하지 않음(공격자는 지터 없음) | 레인별 지터 모델 필요 |
 | `rx.ctle` 없는 CTLE 이득 탐색 | 나 | 거부 | fz/fp1/fp2 필요 |
 | `statistical_eye` 없는 통계 목적 | 나 | 거부 | 잡음·지터·목표 BER 필요 |
-| 눈 없는 마스크 | 나 | 거부 | 판정 대상 없음 |
+| 아이 없는 마스크 | 나 | 거부 | 판정 대상 없음 |
 | 에지-주파수 항 2^30 초과 에지 지터(PRBS15) | 다 | 작업 전 거부 | 더 짧은 패턴 |
 | 자기 교차 마스크, 구멍 있는 마스크 | - | 거부 | 중심을 품는 단순 다각형 하나 |
 

@@ -1,17 +1,25 @@
-# 18. Material models and the eye
+# 18. Check how the material model changes the eye
 
 [한국어](../../../locales/ko/pages/packages/sipi/tutorials/18-materials-and-the-eye.md)
 
-[Tutorials](README.md) · Previous: [17. PAM4](17-pam4.md)
+<a id="material-models-and-the-eye"></a>
+<a id="18-material-models-and-the-eye"></a>
+
+[Tutorials](README.md) · Previous: [17. Compare NRZ and PAM4](17-pam4.md)
 
 > **Experimental.** See [tutorial 12](12-channel-pulse-response.md).
 
-A dielectric with the same loss tangent at every frequency is not causal
-([tutorial 3](03-materials-and-loss.md)). In the frequency domain that is easy
-to miss; in the time domain it shows up as response before the bit is sent.
-This tutorial solves the channel of tutorial 12 twice, with a constant
-tan δ = 0.02 and with a causal wideband model calibrated to the same εr and
-tan δ at 1 GHz, and compares the causality report and the equalized eye:
+If the pulse diagnostics report a precursor, check the material model before
+trusting the eye. Solve the channel from [tutorial 12](12-channel-pulse-response.md)
+twice: once with constant tan δ = 0.02, and once with a causal wideband model
+calibrated to the same εr and tan δ at 1 GHz. Compare their precursor area,
+warnings and equalized eye height and width.
+
+Holding both εr and a nonzero tan δ constant over frequency, as this model
+does, is not causal ([tutorial 3](03-materials-and-loss.md)). Its time
+response can precede the bit that caused it. The example holds the geometry and equalizer settings
+fixed; agreement of the material values at one frequency does not make the
+two wideband channels equivalent.
 
 ```python
 import numpy as np

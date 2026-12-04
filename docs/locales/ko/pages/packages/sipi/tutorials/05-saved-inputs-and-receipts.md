@@ -1,13 +1,19 @@
-# 5. 저장 입력, `sipi run`, 영수증
+# 5. 입력을 저장하고 `sipi run`으로 재실행하기
 
 [English](../../../../../../packages/sipi/tutorials/05-saved-inputs-and-receipts.md)
 
-[안내서](README.md) · 이전: [4. 공차와 수율](04-tolerance-and-yield.md) ·
-다음: [6. 정확도 읽기](06-reading-accuracy.md)
+<span id="5-저장-입력-sipi-run-영수증"></span>
 
-SIPI의 모든 계산은 버전이 붙은 JSON 문서로 적을 수 있습니다. 단면, 재료와 금속이 있는 선로,
-설계 목표, 연구, 회로 모두 그렇습니다. 저장 입력에는 기본값을 포함해 계산이 쓰는 모든 값이
-들어 있으므로, 동료나 이후 버전의 프로그램도 똑같은 계산을 실행할 수 있습니다.
+[안내서](README.md) · 이전: [4. 임피던스 수율 추정](04-tolerance-and-yield.md) ·
+다음: [6. 수치 설정 의존성 확인](06-reading-accuracy.md)
+
+선폭 0.35 mm 마이크로스트립을 `microstrip.json`으로 저장하고, 풀이 없이 검증한 뒤
+실행하여 `receipt.json`을 만듭니다. 결과와 요청 식별자를 읽고 같은 설치 빌드에서 계산을
+반복합니다. 아래 출력 파일 이름을 쓸 수 있도록 새 작업 폴더에서 시작하세요.
+
+버전이 붙은 저장 문서는 단면, 재료와 금속이 있는 선로, 설계 목표, 연구, 회로를 다룹니다.
+기본값을 포함한 확정 입력을 보존하므로 같은 설정으로 다시 실행할 수 있습니다. 이 페이지
+끝의 설명대로 정확한 소프트웨어 빌드도 입력과 함께 보관하세요.
 
 ## 입력 저장
 
@@ -29,13 +35,17 @@ print(saved["schema"], saved["box_rule"], saved["parameters"]["box_width"])
 
 ## 명령줄에서 실행
 
+다음 두 블록은 같은 명령을 실행하고 같은 출력 파일을 만듭니다. **둘 중 하나만** 실행하세요.
+셸 블록을 실행했다면 Python 대안은 건너뛰고 **영수증 읽기**로 이어갑니다.
+
 ```sh
 sipi validate microstrip.json --output canonical.json
 sipi run microstrip.json --output receipt.json
 ```
 
 `validate`는 풀지 않고 입력을 검사해 정규형을 씁니다. `run`은 풀어서 영수증을 씁니다.
-`python -m sipi`도 같은 명령입니다. 이 안내서가 시험되도록 아래 블록은 Python에서 실행합니다.
+`python -m sipi`도 같은 명령입니다. Python에서 따라 하고 있다면 위 셸 블록 대신 아래
+대안을 실행하세요. 문서 테스트도 이 블록으로 CLI를 실행합니다.
 
 ```python
 import subprocess
@@ -68,7 +78,7 @@ assert execution["status"] == "complete"
 
 ## 재현
 
-같은 입력을 다시 실행하면 요청 식별자와 결과가 같습니다.
+같은 설치 빌드에서 이 입력을 다시 실행하면 이 예제의 요청 식별자와 결과가 같습니다.
 
 ```python
 from sipi.execution_request import SavedExecutionRequest
