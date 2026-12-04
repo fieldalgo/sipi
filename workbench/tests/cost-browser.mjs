@@ -2,7 +2,9 @@
 //   node workbench/tests/cost-browser.mjs STAGED_DIR
 // Covers: the expected browser time shown while calculating; a heavy catalog template on
 // a phone saved for a computer with its expected time; the refined-check advice under a
-// failed width search in the guided form and the catalog, in English and Korean; the
+// failed width search on a fixed mesh in the guided form, in English and Korean; the
+// summary of a search on the automatic mesh in the guided form and the catalog, which
+// corrects a missed refined check on the refined mesh (English and Korean); the
 // fifteen-minute limit note in the status line while a search runs (English and Korean, then
 // stopped); 390 px.
 import {spawn, spawnSync} from 'node:child_process';
@@ -70,9 +72,36 @@ try {
   const catStatus = () => q('#cat-status', el => el.textContent);
   const idle = () => until(() => cdp.evaluate(`document.body.dataset.phase === 'idle'`), 'idle');
 
-  // 1. Desktop: the guided form's width search misses its refined check (tolerance 0.01 Ω).
-  //    The engine message stays as written; the advice reads the shift from its history.
+  // 1. Desktop: the guided form's width search on the automatic mesh (tolerance 0.01 Ω, a
+  //    new workspace): a missed refined check is corrected on the refined mesh, so the search
+  //    ends with a width whose refined impedance meets 0.01 Ω (measured natively: one refined
+  //    step). The summary names the basis the history shows (a 'root' row: corrected).
   await open();
+  await set('#tolerance', '0.01');
+  await click('#design');
+  await until(async () => !(await q('#width-result', el => el.hidden)) || !(await q('#failure-advice', el => el.hidden)) || !(await q('#failure', el => el.hidden)), 'automatic-mesh search', 600000);
+  assert.equal(await q('#failure', el => el.hidden), true, 'the automatic-mesh search completes: ' + await q('#design-status', el => el.textContent) + ' ' + await q('#failure-data', el => el.textContent));
+  const guidedDesign = JSON.parse(await q('#details', el => el.textContent)).design;
+  const corrected = guidedDesign.history.some(r => r.stage === 'root');
+  const accepted = [...guidedDesign.history].reverse().find(r => r.stage === (corrected ? 'root' : 'refinement'));
+  assert.ok(Math.abs(accepted.impedance - guidedDesign.target) <= 0.01, JSON.stringify(guidedDesign.history.slice(-3)));
+  assert.equal(guidedDesign.basis, corrected ? 'refined' : 'search');
+  const guidedSummary = await q('#refinement', el => el.textContent);
+  assert.match(guidedSummary, corrected ? /^Selected width \S+ mm\. Refined \S+ Ω, corrected on the refined mesh; search mesh \S+ Ω for reference\. The refined result meets the requested target tolerance\.$/ : /Both meet the requested target tolerance\.$/, guidedSummary);
+  await idle();
+
+  // 1b. The same design saved and opened again carries its mesh, and a fixed mesh keeps the
+  //     plain check (no refined-mesh correction): the search at 0.01 Ω misses its refined
+  //     check. The engine message stays as written; the advice reads the shift from its
+  //     history. (The workspace keeps the design across the reload.)
+  await open();
+  await click('#save');
+  await until(() => cdp.evaluate('window.downloads.length === 1'), 'design saved', 120000);
+  const sectionPath = join(files, 'pair-design.json');
+  await writeFile(sectionPath, await cdp.evaluate(`(async () => await (await fetch(window.downloads[0].href)).text())()`), 'utf8');
+  const fileInput = await cdp.call('Runtime.evaluate', {expression: 'document.querySelector("#file")'});
+  await cdp.call('DOM.setFileInputFiles', {objectId: fileInput.result.objectId, files: [sectionPath]});
+  await until(async () => /Design opened/.test(await cdp.evaluate('document.body.textContent')), 'design opened', 120000);
   await set('#tolerance', '0.01');
   await click('#design');
   await until(() => q('#failure-advice', el => !el.hidden), 'guided advice', 600000);
@@ -86,6 +115,13 @@ try {
   assert.match(await q('#design-status', el => el.textContent), /refined mesh misses target/);
   assert.equal(await q('#tolerance', el => el.value), '0.01', 'the tolerance setting is not changed');
   await idle();
+  // In Korean: the same numbers, in the Korean sentence of the same rule.
+  await cdp.evaluate(`document.getElementById('lang-toggle').click()`); await pause(300);
+  const guidedKo = await q('#failure-advice', el => el.textContent);
+  assert.ok(guidedKo.includes(`${guidedExpected.shift.toFixed(3)} Ω`) && guidedKo.includes(`${guidedExpected.needed.toFixed(2)} Ω`), guidedKo);
+  assert.match(guidedKo, /허용오차의 절반/, guidedKo);
+  assert.doesNotMatch(guidedKo, /Refinement shift/, guidedKo);
+  await cdp.evaluate(`document.getElementById('lang-toggle').click()`); await pause(300);
 
   // 2. A catalog calculation shows its expected browser time while it runs.
   await catalog();
@@ -96,29 +132,34 @@ try {
   const during = await cdp.evaluate('window.statusLog.filter(t => /^(Calculating|Loading)/.test(t))');
   assert.ok(during.some(t => /· expected about [\d.]+ s, up to [\d.]+ s$/.test(t)), during.join(' | '));
 
-  // 3. The catalog search misses its refined check: the summary keeps the engine message.
-  //    A search has fifteen minutes and its row's upper time (290 s) stays below, so the
-  //    status line has no limit note while it runs.
+  // 3. The catalog search at 0.01 Ω on the automatic mesh: a missed refined check is
+  //    corrected on the refined mesh (measured natively: one refined step). A search has
+  //    fifteen minutes and its row's upper time stays below, so the status line has no
+  //    limit note while it runs.
   await set('#cat-target', '100'); await set('#cat-lower', '0.1'); await set('#cat-upper', '0.6'); await set('#cat-tolerance', '0.01');
   await cdp.evaluate('window.statusLog.length = 0');
   await click('#cat-search-run');
-  await until(() => q('#cat-search-advice', el => !el.hidden), 'catalog advice', 600000);
+  await until(async () => !(await q('#cat-search-result', el => el.hidden)) && /Ω/.test(await q('#cat-search-summary', el => el.textContent)), 'catalog search', 600000);
   const searching = await cdp.evaluate('window.statusLog.filter(t => /^Calculating/.test(t))');
   assert.ok(searching.some(t => /· expected about [\d.]+ s, up to [\d.]+ s$/.test(t)) && !searching.some(t => /limit/.test(t)), searching.join(' | '));
-  assert.match(await q('#cat-search-summary', el => el.textContent), /^Not found: refined mesh misses target/);
-  const catalogExpected = expectedAdvice(JSON.parse(await q('#cat-search-history', el => el.textContent)), 100);
-  assert.equal(await q('#cat-search-advice', el => el.textContent), catalogExpected.text);
-  if (harness) assert.ok(Math.abs(catalogExpected.shift - 0.21) < 1e-9, 'harness history');
+  const catalogSummary = await q('#cat-search-summary', el => el.textContent);
+  assert.doesNotMatch(catalogSummary, /^Not found/, catalogSummary);
+  assert.equal(await q('#cat-search-advice', el => el.hidden), true, 'no advice after a search that completes');
+  const catalogHistory = JSON.parse(await q('#cat-search-history', el => el.textContent));
+  const catalogCorrected = catalogHistory.some(r => r.stage === 'root');
+  const catalogAccepted = [...catalogHistory].reverse().find(r => r.stage === (catalogCorrected ? 'root' : 'refinement'));
+  assert.ok(Math.abs(catalogAccepted.impedance - 100) <= 0.01, JSON.stringify(catalogHistory.slice(-3)));
+  assert.match(catalogSummary, catalogCorrected
+    ? /: refined \S+ Ω \(target 100 Ω\), corrected on the refined mesh; search mesh \S+ Ω for reference\. The refined result meets the requested tolerance\.$/
+    : /Both meet the requested tolerance\.$/, catalogSummary);
 
-  // 4. Korean: the advice and the engine message (as written, with a note) read in Korean.
+  // 4. Korean: the catalog summary reads in Korean with the same numbers.
   await cdp.evaluate(`document.getElementById('lang-toggle').click()`); await pause(300);
   assert.equal(await cdp.evaluate('document.documentElement.lang'), 'ko');
-  const korean = await q('#cat-search-advice', el => el.textContent);
-  assert.match(korean, /세분/, korean);
-  // The same numbers, in the Korean sentence of the same rule.
-  assert.ok(korean.includes(`${catalogExpected.shift.toFixed(3)} Ω`) && korean.includes(`${catalogExpected.residual.toFixed(3)} Ω`) && korean.includes(`${catalogExpected.needed.toFixed(2)} Ω`), korean);
-  assert.match(korean, /허용오차의 절반/, korean);
-  assert.doesNotMatch(korean, /Refinement shift/, korean);
+  const korean = await q('#cat-search-summary', el => el.textContent);
+  for (const number of catalogSummary.match(/\d+\.\d{4}/g)) assert.ok(korean.includes(number), korean);
+  assert.match(korean, catalogCorrected ? /세밀한 메시에서 보정한 값 .* 참고값입니다/ : /둘 다 요청한 허용 오차를 만족합니다/, korean);
+  assert.doesNotMatch(korean, /corrected on the refined mesh|Both meet/, korean);
   await cdp.evaluate(`document.getElementById('lang-toggle').click()`); await pause(300);
   await idle();
 
@@ -190,7 +231,7 @@ try {
 
   assert.deepEqual(remote, [], 'no requests leave the local origin');
   assert.deepEqual(errors, [], 'no uncaught exceptions');
-  console.log(JSON.stringify({staged, guided_advice: guided, running_note: runningEn, running_note_ko: runningKo, handoff_expected: expected, retry_handoff: retryKo, handoff: doc.schema, checks: 7}));
+  console.log(JSON.stringify({staged, guided_advice: guided, guided_summary: guidedSummary, catalog_summary: catalogSummary, running_note: runningEn, running_note_ko: runningKo, handoff_expected: expected, retry_handoff: retryKo, handoff: doc.schema, checks: 8}));
 } finally {
   for (const child of owned.reverse()) child.kill('SIGTERM');
   await pause(300); await rm(profile, {recursive: true, force: true}); await rm(files, {recursive: true, force: true});

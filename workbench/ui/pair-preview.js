@@ -11,7 +11,9 @@ const TEMPLATE_SECTION = ['sipi.template-section/1', 'sipi.template-section/2'];
 let newSchema = TEMPLATE_SECTION[0], editableSchema = TEMPLATE_SECTION[0], editHook = () => {};
 const supported = ['coupled_microstrip', 'coupled_stripline'];
 const fields = ['width', 'gap', 'height', 'thickness', 'eps_r', 'box_width', 'air_height'];
-let parameters = null, mesh = null, latest = null, latestLoss = null, baseline = null, busy = false, generation = 0, activeArea = 'analysis';
+// refinement: the refinement policy of the search that produced `mesh` (kept and sent with it;
+// an automatic-mesh search asks for the refined-mesh correction, a fixed mesh keeps the check).
+let parameters = null, mesh = null, refinement = null, latest = null, latestLoss = null, baseline = null, busy = false, generation = 0, activeArea = 'analysis';
 const changed = new Set();
 // Original illustrative inputs; these are not vendor grades or impedance guarantees.
 const presets = [
@@ -28,7 +30,7 @@ function presetState() {
 }
 function applyPreset(preset) {
   if (busy) return;
-  ++generation; parameters=null; mesh=null; changed.clear(); activePreset=preset.id; editableSchema=newSchema;
+  ++generation; parameters=null; mesh=null; refinement=null; changed.clear(); activePreset=preset.id; editableSchema=newSchema;
   $('template').value=preset.template;
   for (const id of fields) $(id).value=String(preset[id]);
   $('material-label').value='Example dielectric — not a supplier grade'; $('material-note').value='';
@@ -265,7 +267,7 @@ export function requestFromState(state, action) {
 }
 function formState() {
   return {template: $('template').value, fields: Object.fromEntries(fields.map(id => [id, $(id).value])),
-    parameters: parameters ? {...parameters} : null, mesh: mesh ? {...mesh} : null, changed: [...changed],
+    parameters: parameters ? {...parameters} : null, mesh: mesh ? {...mesh} : null, ...(mesh && refinement ? {refinement: {...refinement}} : {}), changed: [...changed],
     schema: editableSchema, preset: activePreset, material: {label: $('material-label').value, note: $('material-note').value}};
 }
 function loadState(state) {
@@ -276,6 +278,7 @@ function loadState(state) {
   $('template').value = state.template;
   for (const id of fields) $(id).value = state.fields[id] ?? '';
   parameters = state.parameters ? {...state.parameters} : null; mesh = state.mesh ? {...state.mesh} : null;
+  refinement = state.mesh && state.refinement ? {...state.refinement} : null;
   changed.clear(); for (const id of state.changed ?? []) changed.add(id);
   editableSchema = TEMPLATE_SECTION.includes(state.schema) ? state.schema : newSchema;
   activePreset = state.preset ?? null;
@@ -421,7 +424,7 @@ function acceptEditable(value) {
   if(allowed.some(k=>!Number.isFinite(p[k]))) throw new Error('This preview requires explicit dimensions and calculation boundaries.');
   activePreset=null; presetState();
   $('template').value=value.template;
-  parameters={...p}; mesh={...value.document.mesh}; changed.clear();
+  parameters={...p}; mesh={...value.document.mesh}; refinement=null; changed.clear();
   editableSchema=TEMPLATE_SECTION.includes(value.schema)?value.schema:TEMPLATE_SECTION[0];
   for(const id of fields) if(key(id) in p) $(id).value=String(p[key(id)]/(id==='eps_r'?1:1e-3));
   controls(); draw();
@@ -444,6 +447,7 @@ async function run(action, extra={}) {
       if(!$('goal').reportValidity()) throw new Error('Check target and width bounds.');
       request.design={target:Number($('target').value),bounds:[Number($('lower').value)*1e-3,Number($('upper').value)*1e-3],tolerance:Number($('tolerance').value)};
       if(request.design.bounds[0]>=request.design.bounds[1]) throw new Error('Minimum width must be below maximum width.');
+      if(request.mesh && refinement) request.design.refinement={...refinement};
     }
     lock(true); status((action==='design'?'Searching widths, then checking a separate refined mesh…':'Working…')+engineLoading(), false, activeArea, 'busy');
     const result=await transport.run(request);
@@ -453,17 +457,19 @@ async function run(action, extra={}) {
     else {
       if(![result.line?.z_diff,result.line?.z_common].every(Number.isFinite)) throw new Error('The engine did not return finite symmetric-mode impedances.');
       if(result.design) {
-        parameters={...request.parameters,width:result.design.width}; mesh={...result.document.mesh}; changed.clear();
+        parameters={...request.parameters,width:result.design.width}; mesh={...result.document.mesh}; refinement=result.design.refinement ? {...result.design.refinement} : null; changed.clear();
         $('width').value=String(parameters.width*1e3); activePreset=null; presetState(); draw(); editHook();
       }
       latest={request,result,material:{label:$('material-label').value,note:$('material-note').value}};
       $('z-diff').textContent=result.line.z_diff.toFixed(3); $('z-common').textContent=result.line.z_common.toFixed(3);
-      $('refinement').textContent=result.design ? `Selected width ${(result.design.width*1e3).toPrecision(7)} mm. Initial ${result.design.impedance.toFixed(5)} Ω; refined ${result.design.refined_impedance.toFixed(5)} Ω. Both meet the requested target tolerance.` : 'Single mesh result. Mesh and outer-boundary convergence have not been checked by this calculation.';
+      $('refinement').textContent=result.design ? (result.design.basis==='refined'
+        ? `Selected width ${(result.design.width*1e3).toPrecision(7)} mm. Refined ${result.design.refined_impedance.toFixed(5)} Ω, corrected on the refined mesh; search mesh ${result.design.impedance.toFixed(5)} Ω for reference. The refined result meets the requested target tolerance.`
+        : `Selected width ${(result.design.width*1e3).toPrecision(7)} mm. Initial ${result.design.impedance.toFixed(5)} Ω; refined ${result.design.refined_impedance.toFixed(5)} Ω. Both meet the requested target tolerance.`) : 'Single mesh result. Mesh and outer-boundary convergence have not been checked by this calculation.';
       $('details').textContent=JSON.stringify({engine:result.engine,mesh:result.document.mesh,line:result.line,design:result.design},null,2);
       $('width-result').hidden = !result.design;
       if (result.design) $('chosen-width').textContent = String(Number((result.design.width * 1e3).toPrecision(10)));
       $('result').hidden=false; setStale('result', false);
-      status((result.design ? 'Width found. Initial and refined target checks passed.' + (retryNote(result.design) ? ' ' + retryNote(result.design) : '') : 'Impedance calculated for the current dimensions.')+engineReleased(), false, activeArea, 'success');
+      status((result.design ? (result.design.basis==='refined' ? 'Width found on the refined mesh. The first refined check missed, so the width was corrected there.' : 'Width found. Initial and refined target checks passed.') + (retryNote(result.design) ? ' ' + retryNote(result.design) : '') : 'Impedance calculated for the current dimensions.')+engineReleased(), false, activeArea, 'success');
       if (result.design) status('Selected width applied. See the result in Find trace width.', false, 'analysis');
     }
   } catch(error) {
@@ -488,7 +494,7 @@ $('inputs').addEventListener('invalid',event=>{const details=event.target.closes
 $('inputs').addEventListener('submit',event=>{event.preventDefault();run('analyze');});
 $('goal').addEventListener('submit',event=>{event.preventDefault();run('design');});
 for(const id of [...fields,'target','lower','upper','tolerance','material-label','material-note']) $(id).addEventListener('input',()=>{++generation;changed.add(id);if(fields.includes(id)){activePreset=null;presetState();}invalidate();draw();status('Inputs changed. Calculate to update the result.', false, 'analysis');status('Inputs changed. Find width to update the search result.', false, 'design');editHook();});
-$('template').addEventListener('change',()=>{++generation;parameters=null;mesh=null;changed.clear();activePreset=null;editableSchema=newSchema;presetState();invalidate();$('height').value=$('template').value==='coupled_stripline'?'1':'0.2';controls();draw();status('Structure changed. Calculate to update the result.', false, 'analysis');editHook();});
+$('template').addEventListener('change',()=>{++generation;parameters=null;mesh=null;refinement=null;changed.clear();activePreset=null;editableSchema=newSchema;presetState();invalidate();$('height').value=$('template').value==='coupled_stripline'?'1':'0.2';controls();draw();status('Structure changed. Calculate to update the result.', false, 'analysis');editHook();});
 $('save').addEventListener('click',()=>run('template-document'));
 $('open').addEventListener('click',()=>$('file').click());
 $('file').addEventListener('change',async()=>{

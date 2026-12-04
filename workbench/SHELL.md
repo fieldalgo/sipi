@@ -133,8 +133,10 @@ validated.
 
 - **Find a value** searches the width (for unequal pairs, the chosen left or
   right width; for validated catalog templates only the widths listed there) between explicit bounds for a target impedance. It uses the
-  workbench's reviewed search for that template: the initial and a separately
-  refined result must both meet the tolerance, within the 32-evaluation and
+  workbench's reviewed search for that template: a separately refined result must
+  meet the tolerance (on the automatic mesh a missed first check is corrected on the
+  refined mesh, at most three refined steps; with a fixed mesh the initial result must
+  meet it as well; [COST.md](COST.md#width-search-defaults)), within the 32-evaluation and
   300,000-point limits and the fifteen-minute limit of a search. Bounds that do not bracket the target
   fail with the search history. **Use this value** writes the found value into
   the form; calculate again for a result.

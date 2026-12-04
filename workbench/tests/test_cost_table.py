@@ -49,10 +49,11 @@ def test_every_template_searches_to_half_the_tolerance_unless_the_request_names_
             continue
         request, _ = measure.requests(engine, row['template'], 'search')
         request = dict(request, design=dict(request['design'], tolerance=.2))
-        assert engine.design_inputs(request, engine.document(request))[-1] == dict(search_tolerance=.1), row['template']
+        # An automatic-mesh search also asks for the refined-mesh correction (REFINED_ROOT).
+        assert engine.design_inputs(request, engine.document(request))[-1] == dict(search_tolerance=.1, refinement=engine.REFINED_ROOT), row['template']
         for named in (.2, .05):
             explicit = dict(request, design=dict(request['design'], search_tolerance=named))
-            assert engine.design_inputs(explicit, engine.document(explicit))[-1] == dict(search_tolerance=named), row['template']
+            assert engine.design_inputs(explicit, engine.document(explicit))[-1] == dict(search_tolerance=named, refinement=engine.REFINED_ROOT), row['template']
         seen += 1
     assert seen >= 48
 

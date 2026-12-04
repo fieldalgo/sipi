@@ -96,7 +96,7 @@ def test_buried_coplanar_width_policy_and_original_error_preserved(name,explicit
  if not explicit:mesh['edge_size']/=2;mesh['far_size']/=4
  failure=ValueError('original target failure')
  def seek(factory,bounds,target,**kw):
-  assert kw==dict(tolerance=.5,quantity='z_diff' if name==NAMES[1] else 'z0',mesh=mesh,max_evaluations=32,return_line=True,search_tolerance=.25)
+  assert kw==dict(tolerance=.5,quantity='z_diff' if name==NAMES[1] else 'z0',mesh=mesh,max_evaluations=32,return_line=True,search_tolerance=.25,**({} if explicit else dict(refinement={'policy':'root','max_refined_evaluations':3})))
   section=factory(.0002);assert all(t.y==p['lower_height'] for t in section.traces);assert [x.eps_r for x in section.layers]==[3.8,4.5];raise failure
  monkeypatch.setattr(sipi,'seek_impedance',seek)
  with pytest.raises(ValueError) as caught:execute(dict(action='design',template=name,parameters=p,**({'mesh':COARSE} if explicit else {}),design=dict(bounds=[.05e-3,1.5e-3],target=100 if name==NAMES[1] else 50,tolerance=.5)))

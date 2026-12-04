@@ -667,16 +667,25 @@ def coarser_mesh(mesh):
     return dict(mesh, edge_size=mesh['edge_size'] * 2, far_size=mesh['far_size'] * 2)
 
 
+# REFINED_ROOT: a search on the automatic mesh whose refined check misses the tolerance
+# corrects the value on the refined mesh (seek_impedance refinement policy 'root', three
+# refined steps at most) instead of failing (user decision, 2026-12-04). A search whose
+# refined check passes is unchanged. The answer then meets the tolerance on the refined
+# mesh (basis 'refined'); its search-mesh impedance is reported but need not. Requests with
+# an explicit mesh (a reopened document) keep the policy they name, 'check' when none.
+REFINED_ROOT = {'policy': 'root', 'max_refined_evaluations': 3}
+
+
 def design_inputs(request, doc):
     settings = request.get('design', {})
-    if not isinstance(settings, dict) or not {'bounds', 'target'} <= settings.keys() or not settings.keys() <= {'bounds', 'target', 'variable', 'tolerance', 'search_tolerance'}:
+    if not isinstance(settings, dict) or not {'bounds', 'target'} <= settings.keys() or not settings.keys() <= {'bounds', 'target', 'variable', 'tolerance', 'search_tolerance', 'refinement'}:
         raise ValueError('A width target needs bounds, target and supported search options.')
     choices = search_variables(request['template'])
     # Any variable other than width is named explicitly (unequal pairs; broadside catalog pairs).
     asymmetric = choices != ['width']
     variable = 'width'
     if asymmetric:
-        if not isinstance(settings, dict) or not {'bounds', 'target', 'variable'} <= settings.keys() or not settings.keys() <= {'bounds', 'target', 'variable', 'tolerance', 'search_tolerance'}:
+        if not isinstance(settings, dict) or not {'bounds', 'target', 'variable'} <= settings.keys() or not settings.keys() <= {'bounds', 'target', 'variable', 'tolerance', 'search_tolerance', 'refinement'}:
             raise ValueError('An unequal pair target needs bounds, target and an explicit width variable.')
         variable = settings['variable']
         if variable not in choices:
@@ -724,6 +733,14 @@ def design_inputs(request, doc):
         if isinstance(value, bool) or not isinstance(value, Real) or not math.isfinite(value) or not 0 < value <= settings.get('tolerance', .1):
             raise ValueError('search_tolerance must be positive and no greater than tolerance')
         search_options['search_tolerance'] = value
+    if 'refinement' in settings:
+        # A reopened document keeps the refinement policy it was saved with.
+        from sipi.design import _refinement
+        policy, count = _refinement(settings['refinement'])
+        search_options['refinement'] = ({'policy': 'check'} if policy == 'check'
+                                         else {'policy': 'root', 'max_refined_evaluations': count})
+    elif request.get('mesh') is None:
+        search_options['refinement'] = dict(REFINED_ROOT)
     return settings, asymmetric, variable, params, factory, mesh, search_options
 
 
@@ -772,6 +789,9 @@ def saved_controls(request):
                     raise ValueError('The quick target searches width only; use Saved analysis.')
                 # Version 1 explicitly restores its original search threshold.
                 controls['search_tolerance'] = data.get('search_tolerance_ohm', data['tolerance_ohm'])
+                # Versions 5 and 6 restore their refinement policy; earlier versions check only.
+                if 'refinement' in data:
+                    controls['refinement'] = dict(data['refinement'])
             else:
                 sampling = data['sampling']; mode = {'sweep':'sweep','corners':'corners','uniform':'monte_carlo'}.get(sampling['kind'])
                 if mode is None:
@@ -1055,6 +1075,10 @@ def execute(request, *, record_provider=None):
             'impedance': result.impedance, 'refined_impedance': result.refined_impedance,
             'residual': result.residual, 'refined_residual': result.refined_residual,
             'mesh_change': result.mesh_change,
+            # 'refined' when the refined check missed and the value was corrected on the
+            # refined mesh; only the refined impedance then meets the tolerance.
+            'basis': result.basis or 'search',
+            **({'search_parameter': result.search_parameter} if result.basis == 'refined' else {}),
             'history': [vars(row) for row in result.history],
             # The search mesh actually used: passing it as the request mesh reproduces the search.
             'search_mesh': dict(mesh)}

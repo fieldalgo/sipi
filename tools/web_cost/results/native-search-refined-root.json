@@ -1,0 +1,55 @@
+{
+ "schema": "sipi.web-cost-measurement/1",
+ "environment": {
+  "python": "3.13.18",
+  "machine": "x86_64",
+  "processor": "x86_64",
+  "system": "Linux",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "sipi": "0.1.0",
+  "sipi_commit": "75dfa25a5a043fc2ab9d4d47cabcc62ea29c303f + REFINED_ROOT in workbench/desktop/engine.py (measured from the working tree before commit)",
+  "adapter": "workbench/desktop/engine.py",
+  "threads": 1,
+  "frequencies_hz": [
+   100000000.0,
+   158489319.2461111,
+   251188643.1509582,
+   398107170.5534969,
+   630957344.4801943,
+   1000000000.0,
+   1584893192.4611108,
+   2511886431.509582,
+   3981071705.5349693,
+   6309573444.801943,
+   10000000000.0
+  ],
+  "catalog_schema": "sipi.template-section/2",
+  "thick_conductors": false,
+  "search_tolerance_ohm": 0.5,
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz, 4-core container, --jobs 1, OMP/OpenBLAS one thread",
+  "openphysics": "0514fce8 (wheels)"
+ },
+ "records": [
+  {
+   "template": "coupled_layered_conformal_coated_unbacked_coplanar",
+   "operation": "search",
+   "status": "complete",
+   "wall_s": 91.444,
+   "cpu_s": 90.835,
+   "meshes": 11,
+   "mesh_points_max": 143268,
+   "peak_rss_mib": 426.6,
+   "baseline_rss_mib": 78.4,
+   "evaluations": 11,
+   "target_ohm": 118.11313982041622,
+   "search_mesh": {
+    "edge_size": 1.999999999999918e-06,
+    "far_size": 0.00021375,
+    "grade": 0.15,
+    "min_angle": 28.0
+   },
+   "mesh_retry": null
+  }
+ ]
+}

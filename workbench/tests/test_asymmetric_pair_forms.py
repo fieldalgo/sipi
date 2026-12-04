@@ -57,7 +57,7 @@ def test_selected_width_policy_preserves_other_dimensions_and_original_failure(n
  if not explicit:mesh['edge_size']/=2;mesh['far_size']/=4
  error=ValueError('original selected-width target refusal')
  def seek(factory,bounds,target,**kw):
-  assert kw==dict(tolerance=.5,quantity='z_diff_forward',mesh=mesh,max_evaluations=32,return_line=True,search_tolerance=.25)
+  assert kw==dict(tolerance=.5,quantity='z_diff_forward',mesh=mesh,max_evaluations=32,return_line=True,search_tolerance=.25,**({} if explicit else dict(refinement={'policy':'root','max_refined_evaluations':3})))
   actual=factory(.00035);expected=TEMPLATES[name](**{**p,variable:.00035});assert sipi.CrossSectionDocument(actual).dumps()==sipi.CrossSectionDocument(expected).dumps();raise error
  monkeypatch.setattr(sipi,'seek_impedance',seek)
  with pytest.raises(ValueError) as caught:execute(dict(action='design',template=name,parameters=p,**({'mesh':COARSE} if explicit else {}),design=dict(variable=variable,bounds=[.0001,.0012],target=100,tolerance=.5)))

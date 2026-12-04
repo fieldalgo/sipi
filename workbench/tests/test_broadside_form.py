@@ -85,7 +85,7 @@ def test_goal_policy_and_original_failure_are_preserved(explicit,monkeypatch):
  if not explicit:mesh['edge_size']/=4;mesh['far_size']/=4;mesh['grade']/=2
  failure=ValueError('original target failure')
  def seek(factory,bounds,target,**kw):
-  assert kw==dict(tolerance=.5,quantity='z_diff',mesh=mesh,max_evaluations=32,return_line=True,search_tolerance=.25)
+  assert kw==dict(tolerance=.5,quantity='z_diff',mesh=mesh,max_evaluations=32,return_line=True,search_tolerance=.25,**({} if explicit else dict(refinement={'policy':'root','max_refined_evaluations':3})))
   lo,hi=factory(.0002).traces;assert hi.x-lo.x==p['offset']
   raise failure
  monkeypatch.setattr(sipi,'seek_impedance',seek)

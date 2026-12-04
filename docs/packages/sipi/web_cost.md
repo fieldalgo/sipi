@@ -127,10 +127,17 @@ is a better predictor than the template.
   45–127 s on their coarser search mesh (largest mesh 213,988–280,894 points).
   The retry template completed without a retry (a check run of that case recorded
   `mesh_retry` null, 10 evaluations, 272,683 points). The one
-  failure is `coupled_layered_conformal_coated_unbacked_coplanar` (a validated
+  failure was `coupled_layered_conformal_coated_unbacked_coplanar` (a validated
   catalog template measured here for the first time): "refined mesh misses target"
-  after 58 s; it stays an error row. No search row's upper browser time reaches the
-  fifteen-minute limit (largest 653 s, the retry template).
+  after 58 s. Its search stopped +0.220 Ω above the target on the search mesh and the
+  refinement shift (+0.32 Ω) exceeded the remaining 0.25 Ω, a correct rejection of
+  that width. Since the refined-mesh
+  correction ([workbench/COST.md](../../../workbench/COST.md#width-search-defaults)) it
+  completes: measured again on 2026-12-04 (Xeon 2.10 GHz, one thread,
+  `results/native-search-refined-root.json`) in 91 s, 11 evaluations, 143,268 points,
+  one refined step from +0.539 Ω to +0.005 Ω, so all 71 searches now complete. No search
+  row's upper browser time reaches the fifteen-minute limit (largest 653 s, the retry
+  template).
 - **`cutout_reference_microstrip`** (batch branch) fails with the catalog's
   generic starting values: `cutout_width` 0.1 mm and `plane_width` 0.1 mm give a
   zero-length mesh edge, and its lossy line stops with "ground
@@ -158,7 +165,9 @@ python tools/web_cost/summarize.py --native native.json --pyodide pyodide.json \
 python tools/web_cost/summarize.py --native results/native-main.json \
   results/native-batch-1d0b647.json --pyodide results/pyodide.json \
   --replace-search results/native-search-web-defaults-part-a.json \
-  results/native-search-web-defaults-part-b.json --out results/cost-table.json
+  results/native-search-web-defaults-part-b.json \
+  results/native-search-refined-root.json --out results/cost-table.json
+# a later --replace-search file replaces an earlier one's record of the same template
 ```
 
 The browser time of the slow width search (`coupled_coated_unbacked_coplanar` at 100, 101
@@ -220,7 +229,7 @@ search shows why. "–": not offered.
 | `coupled_layered_coated_unbacked_coplanar` | 11.9 s · 58k · heavy | 29.5 s · 69k · heavy | 125 s · 10 ev · heavy |
 | `coupled_layered_conformal_coated_grounded_coplanar` | 40.8 s · 134k · heavy | 80.3 s · 162k · heavy | 61 s · 10 ev · heavy |
 | `coupled_layered_conformal_coated_microstrip` | 10.6 s · 44k · heavy | 23.7 s · 57k · heavy | 42 s · 10 ev · heavy |
-| `coupled_layered_conformal_coated_unbacked_coplanar` | 29.4 s · 132k · heavy | 64.4 s · 160k · heavy | 58 s · – ev · heavy · **refine miss** |
+| `coupled_layered_conformal_coated_unbacked_coplanar` | 29.4 s · 132k · heavy | 64.4 s · 160k · heavy | 91 s · 11 ev · heavy |
 | `coupled_layered_coplanar_stripline` | 1.9 s · 15k · moderate | 7.1 s · 17k · moderate | 34 s · 10 ev · heavy |
 | `coupled_layered_grounded_coplanar` | 3.1 s · 19k · moderate | 13.7 s · 26k · heavy | 124 s · 8 ev · heavy |
 | `coupled_layered_microstrip` | 1.3 s · 8k · moderate | 6.6 s · 14k · moderate | 55 s · 8 ev · heavy |

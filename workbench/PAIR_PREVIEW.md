@@ -18,8 +18,11 @@ transitions. The ordinary workbench remains available.
 
 Enter millimetres, relative permittivity and explicit box/air dimensions.
 Find width holds the edge-to-edge gap fixed and varies both widths together.
-The existing bounded search and separate mesh check must both meet the requested
-target tolerance; no search criteria or numerical tolerances are relaxed.
+The bounded search runs on the automatic mesh and its separately refined result must
+meet the requested target tolerance; when that check misses, the width is corrected on
+the refined mesh (at most three refined steps) and the search-mesh impedance is shown
+for reference only ([COST.md](COST.md#width-search-defaults)). No numerical tolerances
+are relaxed.
 Single calculations do not check mesh convergence. Target refinement does not
 establish outer-boundary convergence. Exported records retain the original
 request, exact selected geometry, matrices, mesh, search history and engine info.

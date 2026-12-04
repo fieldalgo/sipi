@@ -83,8 +83,9 @@ Rows the measurement could not complete still give their partial time.
 ## Width-search failures
 
 A width search finds the width on its search mesh and then checks it on a separately
-refined mesh; it fails when the refined impedance misses the target by more than the
-tolerance. The engine message is shown as written, and under it the app reads the
+refined mesh. A search on the automatic mesh corrects a missed check on the refined mesh
+([below](#width-search-defaults)); a search with a fixed mesh, or one whose correction
+fails, ends in an error. The engine message is shown as written, and under it the app reads the
 engine's own search history and states, in the interface language:
 
 > Refinement shift 0.210 Ω at 0.2670 mm (refined minus search mesh); search residual
@@ -136,6 +137,23 @@ same text and request identity).
   first mesh, its stage, width, evaluation count and the engine's message); the page then
   adds one line saying so. A design saved for a computer before searching (the phone
   hand-off) keeps the earlier mesh, and `sipi run` does not retry.
+- **A refined-mesh correction when the check misses** (user decision, 2026-12-04): a
+  search on the automatic mesh asks the engine for refinement policy `root` with at most
+  three refined steps. A search whose refined check passes is unchanged. When the check
+  misses, the engine steps the width on the refined mesh (secant steps from the search
+  slope) until the refined impedance is within the tolerance and then solves the search
+  mesh at that width for the record. The answer meets the tolerance on the refined mesh;
+  its search-mesh impedance is shown for reference only and need not. The reply carries
+  `design.basis = 'refined'`, `design.search_parameter` (the width the search found) and
+  the `root` and `root-search` rows in its history, and the page says that the value was
+  corrected on the refined mesh. A correction that leaves the bounds, has no usable slope
+  or does not reach the tolerance in three steps ends in the engine's error and the
+  advice above. A request with an explicit mesh keeps the policy it names, or the plain
+  check when it names none; after a search, the guided form keeps the result mesh together
+  with the policy that search used. A design saved from an automatic search is
+  `sipi.impedance-design/5` with its `refinement` and runs the same correction under
+  `sipi run`; a save with an explicit mesh and no policy stays `/4`. The tolerance, the
+  search tolerance, the meshes and the 300,000-point limit are unchanged.
 
 **Why 0.5 Ω.** The refined check passes for certain when the refinement shift is at
 most tolerance − search tolerance, which is tolerance / 2 with the rule above.
@@ -149,9 +167,30 @@ earlier 0.1 Ω) and 38 are within 0.25 Ω (half of 0.5 Ω). The five above 0.25 
 then states the tolerance their shift needs. In the full searches of the
 [web cost table](../docs/packages/sipi/web_cost.md), run with the earlier search rule, 25
 of the 26 searches that missed their refined check at 0.1 Ω succeeded at 0.5 Ω; measured
-again with the web defaults, 70 of the 71 offered searches complete. The
+again with the web defaults, 70 of the 71 offered searches complete, and the 71st with
+the refined-mesh correction. The
 shift grows toward narrow traces: at
 0.1 mm it is 0.035–0.734 Ω and 21 of 43 are within 0.25 Ω; at 0.6 mm 40 of 41 are.
+
+**Why the refined-mesh correction.** The one catalog search that still failed,
+`coupled_layered_conformal_coated_unbacked_coplanar` at its starting values, was a correct
+rejection: its search stopped +0.220 Ω above the target on the search mesh (inside the
+0.25 Ω search tolerance) and the refinement shift there was +0.32 Ω, so the refined result
+was +0.539 Ω off. Neither tighter bounds nor the coarser mesh of the point-limit retry make
+the check certain, and a tighter search tolerance costs every search more evaluations. The
+correction costs nothing when the check passes and, when it misses, adds one refined solve
+per step plus one search-mesh solve. Measured natively on the three templates of that
+family (layered, coupled and unequal pair), five cases each (catalog starting values, the
+validation input of `test_catalog_search.py`, a second stackup, and targets of the 0.12
+and 0.55 mm widths), with criteria fixed before the run: all 15 complete within 0.5 Ω on
+the refined mesh, with no point-limit error (largest mesh 232,185 points) and 39–121 s per
+search (three in parallel). Only the formerly failing case used the correction: one refined
+step from +0.539 to +0.005 Ω (91 s). Its search-mesh residual at the corrected width is
+−0.317 Ω, which is why the page shows that value for reference only. On a mesh a third of
+the refined one, two narrow cases (0.12 mm) that passed their check without a correction
+are 0.58 and 0.63 Ω off: at narrow widths the refined mesh itself is not converged, with or
+without the correction. Not measured: the correction in the browser, and other templates
+whose check misses.
 
 **Why the coarser search mesh.** For the first five templates above, the refined check
 of the earlier search mesh exceeded the 300,000-point limit at 0.1, 0.3 and 0.6 mm, so
@@ -202,7 +241,8 @@ have fifteen minutes. About five times slower, a search can still reach it. The 
 offered templates (the form templates and the validated catalog templates of
 [CATALOG_TOOLS.md](CATALOG_TOOLS.md)) were measured natively with the new defaults for the
 [web cost table](../docs/packages/sipi/web_cost.md): 70 complete in 9.5–155 s;
-`coupled_layered_conformal_coated_unbacked_coplanar` misses its refined check. Not
+`coupled_layered_conformal_coated_unbacked_coplanar` missed its refined check and, with
+the refined-mesh correction, completes in 91 s (one refined step). Not
 measured: other searches in the browser, and searches at other targets or starting values.
 
 ### Timing the search on other systems
@@ -258,8 +298,10 @@ not blocked by the app; the engine's own message is shown.
 * `ui/cost.js` holds the lookup and the mesh-point model; `ui/search-advice.js` the
   refined-check advice.
 * Tests: `node --test tests/cost.test.mjs`, `pytest tests/test_cost_table.py` and the
-  browser check `node workbench/tests/cost-browser.mjs STAGED_DIR` (guided and catalog
-  search advice in English and Korean, the expected time while calculating, a heavy
+  browser check `node workbench/tests/cost-browser.mjs STAGED_DIR` (the guided and catalog
+  searches at 0.01 Ω on the automatic mesh corrected on the refined mesh, with their
+  summaries in English and Korean; the search advice of a reopened design on its fixed
+  mesh in English and Korean; the expected time while calculating, a heavy
   catalog template saved for a computer on a 390 px phone, no limit note while a search
   well under fifteen minutes runs, the fifteen-minute note in the status line while the
   search that can run twice runs, in English and Korean, after which the search is stopped

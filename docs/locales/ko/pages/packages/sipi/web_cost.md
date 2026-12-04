@@ -101,7 +101,11 @@ WebAssembly 힙은 늘기만 합니다. 가장 무거운 손실 선로는 1.4 Gi
   한도에 닿던 다섯 템플릿은 더 성긴 찾기 메시로 45–127 s에 끝납니다(가장 큰 메시 213,988–280,894점).
   재시도 템플릿은 재시도 없이 끝났습니다(이 사례를 다시 돌린 확인 실행에서
   `mesh_retry` null, 평가 10회, 272,683점). 유일한 실패는 `coupled_layered_conformal_coated_unbacked_coplanar`
-  (여기서 처음 잰 검증된 카탈로그 템플릿)로, 58 s 뒤 "refined mesh misses target"입니다. 오류 행으로 둡니다.
+  (여기서 처음 잰 검증된 카탈로그 템플릿)였고, 58 s 뒤 "refined mesh misses target"이었습니다. 찾기 메시에서
+  목표보다 +0.220 Ω 위에 멈췄고 세분 차이(+0.32 Ω)가 남은 0.25 Ω보다 커서 생긴, 그 선폭에 대한
+  정상적인 거절입니다. 세분 메시 보정(`workbench/COST.ko.md`의 선폭 찾기 기본값)
+  이후에는 끝납니다. 2026-12-04에 다시 재면(Xeon 2.10 GHz, 1스레드, `results/native-search-refined-root.json`)
+  91 s, 평가 11회, 143,268점, 세분 단계 한 번으로 +0.539 Ω에서 +0.005 Ω가 되어, 이제 찾기 71건이 모두 끝납니다.
   어느 찾기 행도 상한 브라우저 시간이 15분 한도에 닿지 않습니다(가장 큰 값 653 s, 재시도
   템플릿).
 - **`cutout_reference_microstrip`**(배치 브랜치)은 카탈로그의 일반 시작값에서 실패합니다. `cutout_width`
@@ -167,7 +171,7 @@ WebAssembly 힙은 늘기만 합니다. 가장 무거운 손실 선로는 1.4 Gi
 | `coupled_layered_coated_unbacked_coplanar` | 11.9 s · 58k · heavy | 29.5 s · 69k · heavy | 125 s · 10 ev · heavy |
 | `coupled_layered_conformal_coated_grounded_coplanar` | 40.8 s · 134k · heavy | 80.3 s · 162k · heavy | 61 s · 10 ev · heavy |
 | `coupled_layered_conformal_coated_microstrip` | 10.6 s · 44k · heavy | 23.7 s · 57k · heavy | 42 s · 10 ev · heavy |
-| `coupled_layered_conformal_coated_unbacked_coplanar` | 29.4 s · 132k · heavy | 64.4 s · 160k · heavy | 58 s · – ev · heavy · **refine miss** |
+| `coupled_layered_conformal_coated_unbacked_coplanar` | 29.4 s · 132k · heavy | 64.4 s · 160k · heavy | 91 s · 11 ev · heavy |
 | `coupled_layered_coplanar_stripline` | 1.9 s · 15k · moderate | 7.1 s · 17k · moderate | 34 s · 10 ev · heavy |
 | `coupled_layered_grounded_coplanar` | 3.1 s · 19k · moderate | 13.7 s · 26k · heavy | 124 s · 8 ev · heavy |
 | `coupled_layered_microstrip` | 1.3 s · 8k · moderate | 6.6 s · 14k · moderate | 55 s · 8 ev · heavy |
