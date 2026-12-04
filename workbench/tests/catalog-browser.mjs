@@ -199,6 +199,43 @@ try {
   assert.equal(await q('label[data-parameter=left_width] input[type=number]', el => el.value), '0.32');
 
   assert.deepEqual(remote, [], 'no requests leave the local origin');
+  // Replay the mesh diagnostic without a second expensive search. Keep the raw text
+  // available in the history and never offer to apply a width that failed verification.
+  const pointLimit = await cdp.evaluate(`(async () => {
+    const {mountCatalog} = await import('./catalog.js');
+    const {translateTree} = await import('./i18n.js');
+    const root = document.createElement('div');
+    const entry = {template: 'coupled_microstrip', quantity: 'z_diff', search_variables: ['width'], study_variables: ['width'],
+      summary: '', parameters: [{name: 'width', kind: 'length', required: true}]};
+    const raw = 'mesh point limit during refinement: more than 300000 points; check sizes / min_angle. SIPI: far_size 0.0004167 m';
+    const transport = {async run(req) {
+      if (req.action === 'catalog-document') return {parameters: req.parameters};
+      throw Object.assign(new Error(raw), {history: [{parameter: 0.000459375, impedance: 99.817, stage: 'search'}]});
+    }};
+    await mountCatalog(root, {catalog: {templates: [entry]}, transport}).ensure();
+    const result = root.querySelector('#cat-search-result');
+    const settled = new Promise((resolve, reject) => {
+      const observer = new MutationObserver(() => {
+        if (result.hidden) return;
+        observer.disconnect();
+        clearTimeout(timer);
+        resolve();
+      });
+      const timer = setTimeout(() => {
+        observer.disconnect();
+        reject(new Error('Mesh failure summary did not appear'));
+      }, 5000);
+      observer.observe(result, {attributes: true, attributeFilter: ['hidden']});
+    });
+    root.querySelector('#cat-search-form').dispatchEvent(new Event('submit', {cancelable: true}));
+    await settled;
+    translateTree(root);
+    return {summary: root.querySelector('#cat-search-summary').textContent,
+      hiddenWidth: root.querySelector('#cat-search-apply').hidden, collapsed: !result.querySelector('details').open,
+      original: root.querySelector('#cat-search-history').textContent.startsWith(raw)};
+  })()`);
+  assert.deepEqual(pointLimit, {summary: '계산 격자가 300,000점 한도를 넘어 목표 임피던스에 맞는 선폭을 검증하지 못했습니다.',
+    hiddenWidth: true, collapsed: true, original: true});
   assert.deepEqual(errors, [], 'no uncaught exceptions');
   console.log(JSON.stringify({runtime: installed ? 'installed' : 'browser', templates: engineCheck.count, illustrated: illustrated.length, guided: engineCheck.forms}));
 } finally {

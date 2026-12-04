@@ -317,6 +317,8 @@ export const STRINGS = [
   ['Change', '변경'],
   ['Clear', '지우기'],
 
+  ['Engine details', '엔진 진단 원문'],
+  ['The search stopped. See Find a value for details.', '탐색이 중단되었습니다. 아래 ‘값 찾기’에서 원인을 확인하세요.'],
   // Module 1: any registered cross-section (catalog)
   ['Cross-section library', '단면 라이브러리'],
   ['Impedance calculator', '임피던스 계산기'],
@@ -1110,6 +1112,8 @@ export const PATTERNS = [
   [/^A receipt does not record the engine that ran it; this page uses SIPI (.+)\.$/, m => `영수증에는 그것을 실행한 엔진이 기록되지 않습니다. 이 페이지는 SIPI ${m[1]}을(를) 씁니다.`, 'A receipt does not record the engine that ran it; this page uses SIPI 0.1.'],
   [/^Status (\w+)\. Input (sipi\.[\w.-]+\/\d+)(.*)$/, m => `상태 ${m[1]}. 입력 ${m[2]}${m[3]}`, 'Status complete. Input sipi.design/1.'],
   [/^This engine has no template “(.+)”\.$/, m => `이 엔진에는 “${m[1]}” 템플릿이 없습니다.`, 'This engine has no template “x”.'],
+  [/^The mesh exceeded ([\d,]+) points\. No width was verified for this target\.$/, m => `계산 격자가 ${m[1]}점 한도를 넘어 목표 임피던스에 맞는 선폭을 검증하지 못했습니다.`, 'The mesh exceeded 300,000 points. No width was verified for this target.'],
+  [/^The mesh exceeded ([\d,]+) points\. No impedance result is available\.$/, m => `계산 격자가 ${m[1]}점 한도를 넘어 임피던스를 계산하지 못했습니다.`, 'The mesh exceeded 300,000 points. No impedance result is available.'],
   [/^The template catalog could not be loaded: ([\s\S]+)$/, m => `템플릿 목록을 불러오지 못했습니다. ${engineNote(m[1])}`, 'The template catalog could not be loaded: network'],
   [/^(Pairs|Single lines|Unequal pairs) · (.+)$/, (m, tr) => `${tr(m[1])} · ${tr(m[2])}`, 'Pairs · microstrip'],
   [/^At most (\d+) frequencies\.$/, m => `주파수는 ${m[1]}개까지입니다.`, 'At most 64 frequencies.'],

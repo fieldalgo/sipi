@@ -659,7 +659,9 @@ COARSER_SEARCH_MESH = frozenset((
 # refinement shift exceeds the 0.25 ohm search room below about 0.25 mm (0.10 mm +0.399,
 # 0.15 +0.307, 0.20 +0.268, 0.25 +0.250, 0.30 +0.224, 0.60 +0.169 ohm; a 140 ohm search that
 # passed on the finer mesh failed on the coarser one).
-COARSER_ON_POINT_LIMIT = frozenset(('coupled_coated_unbacked_coplanar',))
+# For the coupled layered grounded pair even its normal x2 search mesh can exceed
+# the refined point budget with finite copper. Retry relative to that first mesh.
+COARSER_ON_POINT_LIMIT = frozenset(('coupled_coated_unbacked_coplanar', 'coupled_layered_grounded_coplanar'))
 
 
 def coarser_mesh(mesh):
