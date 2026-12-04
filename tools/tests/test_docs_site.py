@@ -48,14 +48,14 @@ def test_staging_keeps_source_and_routes_overlays(document_repo):
     assert all(path.read_bytes() == value for path, value in original.items())
     assert not list(stage.rglob("*.ko.md"))
     assert not (stage / "ko/locales").exists()
-    en = (stage / "en/packages/sipi/api.md").read_text()
-    ko = (stage / "ko/packages/sipi/api.md").read_text()
+    en = (stage / "en/packages/sipi/api.md").read_text(encoding="utf-8")
+    ko = (stage / "ko/packages/sipi/api.md").read_text(encoding="utf-8")
     assert "https://github.com/fieldalgo/sipi/blob/" + "a" * 40 + "/src/sipi/example.py#L1" in en
     assert "[영문 설명](../../../packages/sipi/api.html)" in ko
     assert "[홈](../../index.md)" in ko
     assert '[example](not-a-real-link.md)' in ko
     assert "[한국어]" not in en and "[English]" not in ko
-    assert "아직 한국어로 번역되지 않아" in (stage / "ko/fallback.md").read_text()
+    assert "아직 한국어로 번역되지 않아" in (stage / "ko/fallback.md").read_text(encoding="utf-8")
 
 
 def test_missing_source_link_is_an_error(document_repo):
@@ -67,7 +67,7 @@ def test_missing_source_link_is_an_error(document_repo):
 
 def test_single_language_routes_translation_links_to_original_source(document_repo):
     builder.prepare_sources(document_repo, revision="a" * 40, languages=("ko",))
-    page = (document_repo / "_build/docs-source/ko/packages/sipi/api.md").read_text()
+    page = (document_repo / "_build/docs-source/ko/packages/sipi/api.md").read_text(encoding="utf-8")
     assert f"[영문 설명](https://github.com/fieldalgo/sipi/blob/{'a' * 40}/docs/packages/sipi/api.md)" in page
     assert "[홈](../../index.md)" in page
 
@@ -99,11 +99,11 @@ def test_bilingual_html_links_assets_and_clean_rebuild(document_repo, monkeypatc
     assert builder.main([]) == 0
     assert not (output / "removed-private-page.html").exists()
     assert (output / "build-info.json").is_file()
-    en = (output / "packages/sipi/api.html").read_text()
-    ko = (output / "ko/packages/sipi/api.html").read_text()
+    en = (output / "packages/sipi/api.html").read_text(encoding="utf-8")
+    ko = (output / "ko/packages/sipi/api.html").read_text(encoding="utf-8")
     assert 'href="../../ko/packages/sipi/api.html"' in en
     assert 'href="../../../packages/sipi/api.html"' in ko
-    assert "API 참조" in ko and "아직 한국어로 번역되지 않아" in (output / "ko/fallback.html").read_text()
+    assert "API 참조" in ko and "아직 한국어로 번역되지 않아" in (output / "ko/fallback.html").read_text(encoding="utf-8")
     assert not (output / "src").exists()
     for language in (output, output / "ko"):
         assert (language / "searchindex.js").is_file()
