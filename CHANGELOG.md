@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- The channel, eye and power workspaces show the model line, signaling levels and plane layout alongside the primary inputs. Secondary settings can be expanded as needed.
+  채널·아이·전원 공급 화면에서 선로, 송신 신호 레벨, 전원면과 포트 배치를 입력값 옆에서 확인할 수 있습니다. 세부 설정은 펼쳐서 편집합니다.
+
 - Open the resolved cross-section directly from the catalog drawing at startup or after changing dimensions.
   카탈로그를 열거나 치수를 바꾼 뒤 도면의 **계산 형상 보기**를 누르면 현재 입력값의 형상이 바로 표시됩니다.
 

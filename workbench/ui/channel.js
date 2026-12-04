@@ -118,8 +118,22 @@ export function mountChannel(root, {transport: session, crossSection, onNetworks
   // The view the user chose; shown whenever the current network supports it.
   let active = null, busy = false, generation = 0, wantedMode = 'single';
   root.innerHTML = `<div class="channel catalog-main">
-    <section class="panel" aria-labelledby="ch-heading"><div class="panel-heading"><div><p class="eyebrow">LOSS &amp; CHANNEL</p><h1 id="ch-heading">Networks and S-parameters</h1></div><span class="tag">ENGINE RESULTS</span></div>
-      <p id="ch-status" class="status" role="status" aria-live="polite">Add a model line from the current design or open a Touchstone file.</p><p id="ch-guidance" class="hint eye-guidance" hidden></p>
+    <h1 class="analysis-title" id="ch-heading">Loss &amp; channel</h1>
+    <div class="analysis-layout">
+      <section class="analysis-canvas" aria-labelledby="ch-figure-title">
+        <h2 id="ch-figure-title">Model line</h2>
+        <div class="analysis-grid"><svg class="analysis-art" viewBox="0 0 560 230" role="img" aria-labelledby="ch-figure-title">
+          <g class="art-wire" fill="none"><path d="M64 115 H143 L172 90 H390 L418 115 H496"/><path d="M64 130 H150 L179 105 H384 L412 130 H496"/></g>
+          <g class="art-terminal"><rect x="38" y="99" width="32" height="46" rx="5"/><rect x="490" y="99" width="32" height="46" rx="5"/></g>
+          <g class="art-dim"><path d="M70 160v14m0-7h420m0-7v14"/></g>
+          <g class="art-label"><text x="68" y="77">Near end</text><text x="493" y="77">Far end</text></g>
+          <text id="ch-length-mark" class="art-number" x="280" y="197"></text>
+        </svg></div>
+        <p id="ch-status" class="status" role="status" aria-live="polite">Add a model line from the current design or open a Touchstone file.</p>
+        <p id="ch-guidance" class="hint eye-guidance" hidden></p>
+        <div id="ch-list" class="ch-list" role="radiogroup" aria-label="Networks"></div>
+      </section>
+      <section class="analysis-inspector">
       <details open><summary>Model line from the current design</summary>
         <form id="ch-line-form"><div class="fields">
           <label>Start · GHz<input id="ch-start" type="number" value="0.1" min="0" step="any" required></label>
@@ -127,19 +141,18 @@ export function mountChannel(root, {transport: session, crossSection, onNetworks
           <label>Points<input id="ch-points" type="number" value="41" min="2" max="${MAX_LINE_FREQUENCIES}" step="1" required></label>
           <label>Length · mm<input id="ch-length" type="number" value="100" min="0" step="any" required></label>
           <label>Reference · Ω<input id="ch-zref" type="number" value="50" min="0" step="any" required></label>
-          <label>Conductivity · MS/m<input id="ch-sigma" type="number" value="58" min="0" step="any" required></label>
+          </div><details class="analysis-advanced"><summary>Conductor and frequency settings</summary><div class="fields"><label>Conductivity · MS/m<input id="ch-sigma" type="number" value="58" min="0" step="any" required></label>
           <label>Roughness<select id="ch-rough"><option value="smooth">Smooth</option><option value="hammerstad">Hammerstad · RMS</option></select></label>
           <label>RMS roughness · µm<input id="ch-rms" type="number" value="0.5" min="0" step="any"></label>
           <label>Ground thickness · mm<input id="ch-ground" type="number" value="0.035" min="0" step="any" required></label>
           <label>Frequencies from<select id="ch-match"><option value="">This grid</option></select></label></div>
           <p class="hint">The engine extracts R, L, G, C at each frequency with one surface metal for traces and ground, then forms the line S-parameters. Quasi-TEM cross-section model; check validity at the highest frequency.</p>
-          <button id="ch-line-run" class="primary" type="submit">Calculate line</button></form></details>
+          </details><button id="ch-line-run" class="primary" type="submit">Calculate line</button></form></details>
       <details><summary>Touchstone file</summary>
         <div class="fields"><label>Port names<input id="ch-names" type="text" placeholder="p1, p2, …" autocomplete="off"></label></div>
         <p class="hint">Name the ports in the file's own order; naming does not rewire a fixture. The engine reads Touchstone 1.x/2.0 single-ended S data without interpolation or renormalisation.</p>
         <button id="ch-ts-open" type="button">Open .sNp…</button><input id="ch-ts-file" type="file" accept=".s1p,.s2p,.s3p,.s4p,.s5p,.s6p,.s8p,.snp,text/plain" hidden></details>
-      <div id="ch-list" class="ch-list" role="radiogroup" aria-label="Networks"></div>
-    </section>
+    </section></div>
     <section class="panel" id="ch-view" hidden aria-labelledby="ch-view-heading"><div class="panel-heading"><h2 id="ch-view-heading">Network</h2><span class="tag" id="ch-basis"></span></div>
       <p id="ch-summary" class="hint"></p>
       <div class="fields">
@@ -163,7 +176,7 @@ export function mountChannel(root, {transport: session, crossSection, onNetworks
       <p class="hint">Networks are joined in order through explicit port pairs. Frequencies must match exactly and joined ports need identical references; nothing is interpolated or renormalised.</p>
       <ol id="ch-cascade-list"></ol>
       <div class="files"><button id="ch-cascade-run" class="primary" type="button">Calculate cascade</button><button id="ch-cascade-clear" type="button">Clear</button></div></section>
-    <div id="ch-compare-root"></div>
+    <details class="analysis-extra"><summary>Network comparison</summary><div id="ch-compare-root"></div></details>
   </div>`;
   const $ = id => root.querySelector('#' + id);
   const say = (text, tone = '') => { const s = $('ch-status'); s.textContent = text; s.classList.toggle('error', tone === 'error'); s.classList.toggle('busy', tone === 'busy'); s.classList.toggle('success', tone === 'success');
@@ -290,6 +303,12 @@ export function mountChannel(root, {transport: session, crossSection, onNetworks
     try { return await transport.run(request); }
     catch (error) { if (map && /equal-reference|port_map/.test(error.message)) { delete request.port_map; return transport.run(request); } throw error; }
   }
+  const showLength = () => {
+    const length = $('ch-length').value;
+    $('ch-length-mark').textContent = Number(length) > 0 ? length + ' mm' : '—';
+  };
+  $('ch-length').addEventListener('input', showLength);
+  showLength();
   $('ch-line-form').addEventListener('submit', event => {
     event.preventDefault();
     run('Extracting the line from the current design…', async current => {
