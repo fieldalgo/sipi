@@ -1,4 +1,4 @@
-# Analysis guides
+# User guide
 
 [한국어](guide.ko.md)
 
@@ -35,7 +35,6 @@ Choose the question that matches your design. Each guide opens the calculator an
 trace-width
 channel-loss
 receiver-eye
-power-target
-packages/sipi/tutorials/README
+reproduce
 power-plane-drop
 ```

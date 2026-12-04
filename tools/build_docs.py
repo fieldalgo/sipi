@@ -171,7 +171,7 @@ def copy_notices(output: Path):
     """Retain the installed documentation tools' exact license notices."""
     notices = output / "_static/notices"
     notices.mkdir(parents=True, exist_ok=True)
-    for name in ("sphinx", "myst-parser", "pydata-sphinx-theme"):
+    for name in ("sphinx", "myst-parser", "pydata-sphinx-theme", "sphinx-design"):
         installed = distribution(name)
         licenses = [path for path in installed.files or ()
                     if ".dist-info/licenses/" in str(path) and path.name.lower().startswith("license")]

@@ -1,6 +1,8 @@
-# 참고 문서
+# API 레퍼런스
 
 [English](reference.md)
+
+[공개 Python API](locales/ko/pages/packages/sipi/api.md)에서 함수와 인자를 찾고, [단위와 용어](locales/ko/pages/packages/sipi/glossary.md) 또는 [저장 형식](locales/ko/pages/packages/sipi/json_schemas.md)에서 입력과 결과의 의미를 확인하세요.
 
 [모델 선택 안내](choose-model.ko.md)는 적층과 주파수 조건에 맞는 계산 방법을 설명합니다. 특정 입력값이나 결과의 정의가 필요하면 아래에서 해당 주제를 선택하세요.
 
@@ -38,13 +40,5 @@ reference/design
 reference/networks
 reference/time
 reference/power
-reference/accuracy
 reference/workflows
-```
-
-```{toctree}
-:hidden:
-:maxdepth: 1
-
-documentation
 ```

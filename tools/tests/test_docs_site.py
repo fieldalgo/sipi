@@ -33,8 +33,9 @@ def document_repo(tmp_path):
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_text(text, encoding="utf-8")
     shutil.copy2(ROOT / "docs/conf.py", tmp_path / "docs/conf.py")
-    (tmp_path / "docs/_templates").mkdir()
-    shutil.copy2(ROOT / "docs/_templates/language-switcher.html", tmp_path / "docs/_templates/language-switcher.html")
+    shutil.copytree(ROOT / "docs/_templates", tmp_path / "docs/_templates")
+    for mark in (ROOT / "docs/_static").glob("fieldalgo-mark*.svg"):
+        shutil.copy2(mark, tmp_path / "docs/_static" / mark.name)
     return tmp_path
 
 
@@ -109,6 +110,7 @@ def test_bilingual_html_links_assets_and_clean_rebuild(document_repo, monkeypatc
         assert (language / "searchindex.js").is_file()
         assert (language / "_static/sipi.css").is_file()
         assert (language / "_static/notices/pydata-sphinx-theme-LICENSE").is_file()
+        assert (language / "_static/notices/sphinx-design-LICENSE").is_file()
     parsed = {}
     for page in output.rglob("*.html"):
         if "_static" in page.relative_to(output).parts:

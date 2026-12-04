@@ -13,7 +13,7 @@ copyright = f"{date.today().year}, FieldAlgo"
 release = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
 version = release
 language = "en"
-extensions = ["myst_parser"]
+extensions = ["myst_parser", "sphinx_design"]
 source_suffix = {".md": "markdown"}
 root_doc = "index"
 exclude_patterns = []
@@ -22,17 +22,19 @@ myst_heading_anchors = 6
 html_theme = "pydata_sphinx_theme"
 html_title = "SIPI documentation"
 html_short_title = "SIPI"
+html_favicon = str(DOCS / "_static/fieldalgo-mark.svg")
 html_static_path = [str(DOCS / "_static")]
 templates_path = [str(DOCS / "_templates")]
 html_css_files = ["sipi.css"]
 html_show_sourcelink = False
 html_copy_source = False
 html_theme_options = {
-    "logo": {"text": "SIPI"},
+    "logo": {"text": "SIPI", "link": "https://sipi.fieldalgo.com/"},
     "github_url": "https://github.com/fieldalgo/sipi",
     "show_prev_next": True,
     "navbar_align": "left",
-    "navbar_end": ["theme-switcher", "navbar-icon-links"],
+    "header_links_before_dropdown": 6,
+    "navbar_end": ["theme-switcher", "handbook-version.html", "navbar-icon-links", "company-link.html"],
     "navbar_persistent": ["search-button.html", "language-switcher.html"],
     "show_toc_level": 2,
     "navigation_depth": 3,

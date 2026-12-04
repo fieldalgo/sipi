@@ -1,44 +1,83 @@
-# SIPI handbook
+# SIPI documentation
 
 [한국어](index.ko.md)
 
-:::{container} sipi-lead
+**Version** {sub-ref}`release`
 
-**First calculation · Transmission-line impedance**
+**Useful links**　[Source repository](https://github.com/fieldalgo/sipi) | [Issue tracker](https://github.com/fieldalgo/sipi/issues) | [Contributing](../CONTRIBUTING.md) | [FieldAlgo](https://fieldalgo.com)
 
-Start with one trace over a ground plane. Keep the stackup fixed and widen the copper to see what happens to a line that starts near 50 Ω.
+SIPI analyzes signal and power integrity in PCBs and packages. Calculate impedance from a trace cross-section, follow the signal through a channel to the receiver eye, or compare power-rail impedance with a load target.
 
-[Follow the first calculation in your browser](getting-started.md)
+If you have a stackup and trace width, start with the [first impedance calculation](getting-started.md). To investigate supply ripple, try the [first power-rail calculation](power-target.md). The [learning paths](learn/index.md) explain the physical quantities behind these examples.
 
-![Cross-section from the calculator with signal width W highlighted above the dielectric and ground plane](figures/microstrip-browser.png)
+::::{grid} 1 2 2 3
+:gutter: 3
+
+:::{grid-item-card} Getting started
+:link: getting-started/index
+:link-type: doc
+
+Run your first cross-section or power-rail calculation in the browser.
 :::
 
-## What are you designing?
+:::{grid-item-card} Learn
+:link: learn/index
+:link-type: doc
 
-:::{container} sipi-paths
-
-- [Find a trace width for a target impedance](trace-width.md)
-  A differential pair with a known stackup and gap
-- [Read the transmission loss of a channel](channel-loss.md)
-  A model line of known length or a measured Touchstone file
-- [Check the eye opening at the receiver](receiver-eye.md)
-  A digital link with a channel and symbol rate
-- [Find where a power rail exceeds its target](power-target.md)
-  A plane pair, decoupling capacitor and load impedance limit
+Follow the fields and currents that carry signals and supply power.
 :::
 
-## While you work
+:::{grid-item-card} User guide
+:link: guide
+:link-type: doc
 
-[Assess accuracy](interpretation.md) · [Save and rerun a design](reproduce.md) · [Look up models, units and APIs](reference.md) · [Install locally](local-install.md)
+Size traces, inspect channels and eyes, and analyze a power rail.
+:::
 
+:::{grid-item-card} API reference
+:link: reference
+:link-type: doc
+
+Look up function arguments, units, model outputs and saved formats.
+:::
+
+:::{grid-item-card} Theory & validation
+:link: theory/index
+:link-type: doc
+
+Examine assumptions, numerical sensitivity and validation evidence.
+:::
+
+:::{grid-item-card} Developer guide
+:link: development/index
+:link-type: doc
+
+Set up a checkout, run the tests or contribute to the documentation.
+:::
+
+::::
+
+## Input and unit conventions
+
+| Quantity | Meaning in SIPI |
+| --- | --- |
+| Trace dimensions | The cross-section calculator takes mm. The Python geometry functions take m. A 35 µm copper thickness is 0.035 mm. |
+| Trace spacing | For an edge-coupled pair on the same layer, S is the distance between the facing conductor edges. |
+| Port order | S21 gives transmission from port 1 to port 2. Check the port order in the Touchstone file. |
+| Power-rail target | Divide the allowed voltage change by the load-current step. A 50 mV allowance and a 2 A step give 25 mΩ. |
+
+## Continue learning
+
+The [signal-path lessons](learn/signal-path.md) connect cross-section impedance to reflections and the receiver eye. The [power-delivery lessons](learn/power-path.md) turn a load’s voltage requirement into a frequency-dependent check and show how to read the impedance graph.
 
 ```{toctree}
 :hidden:
 :maxdepth: 1
 
-First calculation <getting-started>
-Analysis guides <guide>
-Read results <interpretation>
-Save and automate <reproduce>
-Technical reference <reference>
+Getting started <getting-started/index>
+Learn <learn/index>
+User guide <guide>
+API reference <reference>
+Theory & validation <theory/index>
+Developer guide <development/index>
 ```

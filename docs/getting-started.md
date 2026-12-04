@@ -30,11 +30,3 @@ Continue with [a target width for a differential pair](trace-width.md) or [check
 ## Install the development build
 
 [Local installation and Python](local-install.md) covers the platform commands and installation checks.
-
-
-```{toctree}
-:hidden:
-:maxdepth: 1
-
-local-install
-```

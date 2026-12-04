@@ -1,4 +1,4 @@
-# 분석별 안내
+# 사용자 가이드
 
 [English](guide.md)
 
@@ -43,7 +43,6 @@
 trace-width
 channel-loss
 receiver-eye
-power-target
-packages/sipi/tutorials/README
+reproduce
 power-plane-drop
 ```

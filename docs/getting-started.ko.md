@@ -30,11 +30,3 @@
 ## 개발 빌드 설치하기 (Install)
 
 [로컬 설치와 Python](local-install.ko.md)에 운영체제별 명령과 설치 확인 방법이 있습니다.
-
-
-```{toctree}
-:hidden:
-:maxdepth: 1
-
-local-install
-```
