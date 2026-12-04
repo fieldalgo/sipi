@@ -6,9 +6,12 @@ SIPI has three release paths that share one engine and one set of JSON documents
 the `sipi` distribution on PyPI (Python package and `sipi` command), the static
 browser bundle intended for `sipi.fieldalgo.com`, and the installation-free Windows
 x64 executable. None of them has been released. This page records what is ready,
-what remains, and the steps a maintainer follows. Nothing in this repository
-publishes a package, creates a tag or release, deploys a site or changes DNS on its
-own; every such step below is a manual maintainer action.
+what remains, and the steps a maintainer follows. Package publication, tag/release
+creation, calculation-app hosting and DNS changes below remain explicit maintainer
+actions. The separate [documentation publication workflow](documentation.md#publication-pages-and-the-product-website)
+can deploy GitHub Pages after a published release or a manual dispatch, once
+validation succeeds on that exact commit. It does not publish any of these three
+product distributions.
 
 ## Readiness
 
