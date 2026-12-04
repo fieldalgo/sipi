@@ -192,6 +192,7 @@ function projectControls() {
   if (!ws) return;
   const busy = session.state.phase !== 'idle';
   const current = activeDesign(ws), saved = savedDesignIds(ws);
+  $('project-current').textContent = ws.title;
   $('project-title').value = ws.title; $('project-title').readOnly = Boolean(ws.project_text);
   $('project-title').title = ws.project_text ? 'The title is fixed once the project file exists.' : '';
   const select = $('design-select');

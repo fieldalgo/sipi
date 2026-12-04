@@ -2,6 +2,8 @@
 
 [한국어](CATALOG_TOOLS.ko.md)
 
+Choose a structure family, signal arrangement and drawing in the library. The central schematic labels trace width **W** and the in-plane pair gap **S**. Enter dimensions in the inspector and select **Calculate impedance** to see the results under the drawing. **Optional dimensions** contains the automatic values. The **Project** menu holds project and design management.
+
 The catalog view offers **Find a value** and **Tolerance study** for the 48 templates
 with a guided form. This page records how the 24 registered templates without a form
 were checked for the same tools, and which ones pass. Passing templates are listed in

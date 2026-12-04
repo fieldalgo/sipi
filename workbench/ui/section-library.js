@@ -37,7 +37,7 @@ export function describeSection(id) {
   return {id, family, arrangement, variant};
 }
 
-export function sectionIllustration({id, family, arrangement}) {
+export function sectionIllustration({id, family, arrangement}, annotated = false) {
   if (family === 'other') return ''; // Unknown topology: keep selectable without an invented drawing.
   const strip = family.endsWith('stripline'), broadside = family === 'broadside_stripline';
   const unbacked = family === 'unbacked_coplanar', coplanar = family.includes('coplanar');
@@ -82,6 +82,14 @@ export function sectionIllustration({id, family, arrangement}) {
     if (broadside && (id.includes('tapered') || split))
       shapes.push(`<polygon class="xs-trace" points="${x},${y} ${x+w},${y} ${x+w-5},${y-6} ${x+5},${y-6}"/>`);
     else rect(x, y - 6, w, 6, kind);
+  }
+  if (annotated) {
+    const measure = (left, right, y, symbol) => {
+      shapes.push(`<g class="xs-dimension"><path d="M${left} ${y - 1.5}v4 M${left} ${y}H${right} M${right} ${y - 1.5}v4"/><text x="${(left + right) / 2}" y="${y - 2}">${symbol}</text></g>`);
+    };
+    const [left, y, width] = traces[0];
+    measure(left, left + width, y - 12, unequal ? 'W₁' : 'W');
+    if (paired && !broadside) measure(left + width, traces[1][0], y - 12, 'S');
   }
   return `<svg viewBox="0 0 160 78" aria-hidden="true" focusable="false">${shapes.join('')}</svg>`;
 }
@@ -153,8 +161,11 @@ export function mountSectionLibrary(root, choose) {
       const section = sections.find(s => s.id === id);
       if (!section) return;
       active = id;
-      panel.querySelector('.xs-current').textContent = label;
-      panel.querySelector('.xs-mini').innerHTML = sectionIllustration(section);
+      root.querySelector('.xs-current').textContent = label;
+      root.querySelector('#cat-arrangement').textContent = section.arrangement;
+      root.querySelector('#cat-variant').textContent = section.variant;
+      root.querySelector('#cat-topology').innerHTML = sectionIllustration(section, true);
+      root.querySelector('.key-mask').hidden = !id.includes('coated');
       showFamily(section.family, section.arrangement);
     },
     open() { panel.open = true; },

@@ -123,10 +123,18 @@ try {
   await cdp.call('Emulation.setDeviceMetricsOverride', {width: 1280, height: 900, deviceScaleFactor: 1, mobile: false});
 
   // 3. Calculate the default pair, then an unequal pair with regenerated fields.
+  const width = 'label[data-parameter=width]';
+  await click(width + ' [data-direction=Increase]');
+  assert.equal(await q(width + ' input', el => el.value), '0.31');
+  await click(width + ' [data-direction=Decrease]');
+  assert.equal(await q(width + ' input', el => el.value), '0.3');
   await click('#cat-calculate');
   await until(async () => /Impedance calculated/.test(await status()), 'catalog calculation');
   assert.match(await q('#cat-metrics', el => el.textContent), /Differential impedance.*Common impedance/);
-  assert.equal(await q('#cat-drawing', el => el.hidden), false);
+  await click('#cat-view-toggle');
+  assert.ok(await q('#cat-drawing', el => el.getBoundingClientRect().height > 0), 'resolved geometry is visible');
+  await click('#cat-view-toggle');
+  assert.ok(await q('#cat-topology svg', el => el.getBoundingClientRect().width > 0), 'annotated schematic is visible');
   await click('[data-family="microstrip"]'); await click('[data-arrangement="Equal-width pair"]');
   await cdp.evaluate(`document.querySelector('.xs-card[data-template="coupled_microstrip"]').focus()`);
   await cdp.call('Input.dispatchKeyEvent', {type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r'});

@@ -1,6 +1,7 @@
 // "Any cross-section" view of the impedance module: forms generated from the engine's
 // catalog of registered templates (adapter action `catalog`). Calculations and files use
 // the adapter's catalog-* actions; this file only builds requests and shows replies.
+import {attachNumberControl} from './number-control.js';
 import {mountSectionLibrary} from './section-library.js';
 import {refinementAdvice, adviceText, retryNote} from './search-advice.js';
 
@@ -139,33 +140,53 @@ export function drawSection(svg, section) {
 
 export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given = null}) {
   let catalog = given, entries = new Map(), state = null, latest = null, generation = 0, busy = false;
-  root.innerHTML = `<section class="panel catalog" aria-labelledby="cat-heading">
-    <div class="panel-heading"><div><h2 id="cat-heading">Cross-section library</h2></div><span class="tag" id="cat-count"></span></div>
-    <p id="cat-status" class="status" role="status" aria-live="polite">Loading the template catalog from the engine…</p>
-    <form id="cat-form" hidden>
-      <select id="cat-template" aria-label="Cross-section" hidden></select>
+  root.innerHTML = `<section class="catalog" aria-labelledby="cat-heading">
+    <header class="catalog-title"><h1 id="cat-heading">Impedance calculator</h1></header>
+    <div class="catalog-board">
       <details class="section-library" open>
-        <summary><span class="xs-mini"></span><strong class="xs-current" data-i18n-skip></strong><span class="xs-browse">Browse structures</span></summary>
+        <summary><strong>Cross-section library</strong><span id="cat-count" class="tag"></span></summary>
         <div class="xs-layout">
           <div class="xs-rail"><h3>Structure family</h3><div class="xs-families" role="group" aria-label="Structure family"></div></div>
           <div class="xs-content"><h3 class="xs-family-title"></h3>
             <div class="xs-signals" role="group" aria-label="Signal arrangement"></div>
             <div class="xs-cards" role="group" aria-label="Cross-section variants"></div>
-            <div class="xs-legend"><span class="key-trace">Signal</span><span class="key-ground">Ground</span><span class="key-core">Dielectric</span><span class="key-mask">Coating</span><span>Schematic · not to scale</span></div>
           </div>
         </div>
       </details>
-      <p id="cat-summary" class="hint"></p><p id="cat-quantity" class="hint"></p>
-      <div class="fields" id="cat-fields"></div>
-      <p class="hint">Lengths in mm. “Automatic” leaves the engine's own default (for boxes, the version-2 rule recorded in the saved design). Starting values are examples, not a supplier stack-up.</p>
-      <div class="files"><button id="cat-calculate" class="primary" type="submit">Calculate impedance</button><button id="cat-preview" type="button">Check geometry</button><button id="cat-save" type="button">Save design</button><button id="cat-open" type="button">Open design</button><input id="cat-file" type="file" accept=".json,application/json" hidden></div>
-    </form>
-    <svg id="cat-drawing" class="cat-drawing" role="img" aria-label="Cross-section schematic" hidden></svg>
-    <div id="cat-result" hidden><p class="stale-note" role="note" hidden>Out of date: this result does not match the current inputs. Calculate again to update it; it cannot be exported.</p>
-      <div class="metrics" id="cat-metrics"></div>
-      <p class="hint">Quasi-static, lossless line quantities of this cross-section; not a channel, loss or compliance result. Check mesh and box sensitivity separately.</p>
-      <button id="cat-export" data-current-only type="button">Export calculation record</button>
-      <details><summary>Calculation details &amp; resolved mesh</summary><pre id="cat-details"></pre></details></div>
+      <section class="cat-view" aria-labelledby="cat-structure">
+        <div class="cat-view-heading"><h2 id="cat-structure" class="xs-current"></h2><p class="cat-classification"><span id="cat-arrangement"></span><span id="cat-variant"></span></p></div>
+        <figure class="cat-figure">
+          <div class="cat-sheet">
+            <div id="cat-topology" aria-hidden="true"></div>
+            <div id="cat-resolved" hidden><svg id="cat-drawing" class="cat-drawing" role="img" aria-label="Cross-section schematic"></svg></div>
+          </div>
+          <figcaption><span>Schematic · not to scale</span><button id="cat-view-toggle" type="button" hidden>Show resolved geometry</button>
+            <div class="xs-legend"><span class="key-trace">Signal</span><span class="key-ground">Ground</span><span class="key-core">Dielectric</span><span class="key-mask" hidden>Coating</span></div>
+          </figcaption>
+        </figure>
+        <div class="cat-output"><h3>Impedance result</h3><p id="cat-quantity" class="hint"></p>
+          <div id="cat-result" hidden><p class="stale-note" role="note" hidden>Out of date: this result does not match the current inputs. Calculate again to update it; it cannot be exported.</p>
+            <div class="metrics" id="cat-metrics"></div>
+            <p class="hint">Quasi-static, lossless line quantities of this cross-section; not a channel, loss or compliance result. Check mesh and box sensitivity separately.</p>
+            <button id="cat-export" data-current-only type="button">Export calculation record</button>
+            <details><summary>Calculation details &amp; resolved mesh</summary><pre id="cat-details"></pre></details></div>
+        </div>
+      </section>
+      <section class="cat-inspector" aria-labelledby="cat-input-heading">
+        <h2 id="cat-input-heading">Geometry inputs</h2>
+        <form id="cat-form" hidden>
+          <select id="cat-template" aria-label="Cross-section" hidden></select>
+          <div class="fields" id="cat-fields"></div>
+          <details id="cat-optional"><summary>Optional dimensions</summary><div class="fields" id="cat-optional-fields"></div></details>
+          <div class="cat-actions"><button id="cat-calculate" class="primary" type="submit">Calculate impedance</button><button id="cat-preview" type="button">Check geometry</button></div>
+          <details class="cat-design-files"><summary>Design files</summary>
+            <div class="files"><button id="cat-save" type="button">Save design</button><button id="cat-open" type="button">Open design</button><input id="cat-file" type="file" accept=".json,application/json" hidden></div></details>
+          <details class="cat-input-notes"><summary>Input conventions</summary><p class="hint" id="cat-summary"></p>
+            <p class="hint">Lengths in mm. “Automatic” leaves the engine's own default (for boxes, the version-2 rule recorded in the saved design). Starting values are examples, not a supplier stack-up.</p></details>
+        </form>
+        <p id="cat-status" class="status" role="status" aria-live="polite">Loading the template catalog from the engine…</p>
+      </section>
+    </div>
     <p id="cat-tools-note" class="hint"></p>
     <section class="cat-tool" aria-labelledby="cat-search-heading"><h3 id="cat-search-heading">Find a value</h3>
       <form id="cat-search-form"><div class="fields">
@@ -210,12 +231,17 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
   function renderFields() {
     const e = entry(); $('cat-template').value = state.template; library.select(state.template, humanize(state.template)); renderTools();
     $('cat-summary').textContent = e.summary; $('cat-quantity').textContent = `Result: ${quantityLabel(e.quantity)}.`;
-    $('cat-fields').replaceChildren(...e.parameters.map(p => {
+    const fields = e.parameters.map(p => {
       const label = document.createElement('label'); label.dataset.parameter = p.name;
       const unit = LENGTH_KINDS.has(p.kind) ? ' · mm' : '';
       const input = Object.assign(document.createElement('input'), {type: 'number', step: 'any', required: p.required, name: p.name});
       input.value = state.values[p.name] ?? '';
-      label.append(document.createTextNode(humanize(p.name) + unit), input);
+      const caption = humanize(p.name) + unit;
+      input.id = 'cat-param-' + p.name;
+      input.setAttribute('aria-label', caption);
+      label.append(document.createTextNode(caption), input);
+      const increment = p.kind === 'loss_tangent' || p.name.includes('thickness') ? .001 : p.kind === 'relative_permittivity' ? .1 : .01;
+      attachNumberControl(input, increment);
       if (p.nullable) {
         const auto = Object.assign(document.createElement('input'), {type: 'checkbox', checked: state.values[p.name] === null});
         const box = document.createElement('span'); box.className = 'cat-auto'; box.append(auto, document.createTextNode(' Automatic'));
@@ -224,10 +250,25 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
       }
       input.addEventListener('input', () => { mark(p.name); state.values[p.name] = input.value; edited(); });
       return label;
-    }));
+    });
+    const optional = fields.filter((_, i) => e.parameters[i].nullable);
+    $('cat-fields').replaceChildren(...fields.filter((_, i) => !e.parameters[i].nullable));
+    $('cat-optional-fields').replaceChildren(...optional);
+    $('cat-optional').hidden = optional.length === 0;
+    $('cat-optional').open = e.parameters.some(p => p.nullable && state.values[p.name] !== null);
   }
   function mark(name) { if (state.si) state.changed = [...new Set([...(state.changed ?? []), name])]; }
-  function edited() { ++generation; if (latest) { setStale(true); latest = null; } hideTools(); say('Inputs changed. Calculate to update the result.'); onEdit(); }
+  function drawingMode(resolved) {
+    $('cat-topology').hidden = resolved;
+    $('cat-resolved').hidden = !resolved;
+    $('cat-view-toggle').textContent = resolved ? 'Show structure diagram' : 'Show resolved geometry';
+  }
+  function resetDrawing() {
+    drawingMode(false);
+    $('cat-view-toggle').hidden = true;
+  }
+  $('cat-view-toggle').addEventListener('click', () => drawingMode($('cat-resolved').hidden));
+  function edited() { resetDrawing(); ++generation; if (latest) { setStale(true); latest = null; } hideTools(); say('Inputs changed. Calculate to update the result.'); onEdit(); }
   // Search and study results describe the inputs they ran with; any edit removes them.
   let searchResult = null, studyResult = null, receiptResult = null;
   function hideTools() { searchResult = studyResult = null; $('cat-search-result').hidden = true; $('cat-study-result').hidden = true; }
@@ -253,7 +294,9 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
     return reply.parameters;
   }
   function show(reply, kind) {
-    drawSection($('cat-drawing'), reply.document); $('cat-drawing').hidden = false;
+    drawSection($('cat-drawing'), reply.document);
+    $('cat-view-toggle').hidden = false;
+    drawingMode(kind === 'preview' || !$('cat-resolved').hidden);
     if (kind !== 'analyze') return;
     const line = reply.line, e = entry(), rows = [];
     if (e.quantity === 'z_diff') rows.push(['Differential impedance', line.z_diff, 'Ω'], ['Common impedance', line.z_common, 'Ω']);
@@ -284,7 +327,7 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
     const url = URL.createObjectURL(new Blob([text], {type: 'application/json'}));
     const a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  $('cat-template').addEventListener('change', () => { state = newState(entries.get($('cat-template').value), state.schema === 'sipi.template-section/1' ? 'sipi.template-section/2' : state.schema); latest = null; $('cat-result').hidden = true; $('cat-drawing').hidden = true; renderFields(); edited(); });
+  $('cat-template').addEventListener('change', () => { state = newState(entries.get($('cat-template').value), state.schema === 'sipi.template-section/1' ? 'sipi.template-section/2' : state.schema); latest = null; $('cat-result').hidden = true; renderFields(); edited(); });
   $('cat-form').addEventListener('submit', event => { event.preventDefault(); call('catalog-analyze', (reply, request) => { show(reply, 'analyze'); latest = {request, reply}; say('Impedance calculated for the current inputs.', 'success'); }); });
   $('cat-preview').addEventListener('click', () => call('catalog-document', reply => { show(reply, 'preview'); say('Geometry checked by the engine; no field solve.', 'success'); }));
   $('cat-save').addEventListener('click', () => call('catalog-document', reply => { download('sipi-cross-section.json', reply.document_text); say(`Design saved as ${reply.schema}. It holds inputs and the resolved mesh, not a result.`, 'success'); }));
@@ -309,7 +352,7 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
   function apply(next) {
     if (!entries.has(next.template)) throw new Error(`This engine has no template “${next.template}”.`);
     ++generation; state = structuredClone(next); latest = null;
-    $('cat-result').hidden = true; setStale(false); $('cat-drawing').hidden = true; renderFields();
+    $('cat-result').hidden = true; setStale(false); resetDrawing(); renderFields();
     say('Design opened. Calculate to produce a result for it.');
   }
   // The catalog comes from the engine, so it is requested only when this view is first used.

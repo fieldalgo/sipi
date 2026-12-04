@@ -319,6 +319,13 @@ export const STRINGS = [
 
   // Module 1: any registered cross-section (catalog)
   ['Cross-section library', '단면 라이브러리'],
+  ['Impedance calculator', '임피던스 계산기'],
+  ['Show structure diagram', '구조 개략도 보기'],
+  ['Show resolved geometry', '계산 형상 보기'],
+  ['Optional dimensions', '선택 치수'],
+  ['Geometry inputs', '단면 치수 및 재료'],
+  ['Design files', '설계 파일'],
+  ['Input conventions', '입력 기준'],
   ['Browse structures', '구조 찾아보기'],
   ['Structure family', '구조 계열'],
   ['Signal arrangement', '신호선 배치'],
@@ -1083,6 +1090,7 @@ export const PATTERNS = [
     (m, tr) => `${tr(m[1]) ?? m[1]} 첫 찾기가 세분 확인에서 메시 점 한도에 걸려 더 성긴 찾기 메시로 다시 실행했습니다. 그래서 시간이 더 걸렸습니다.`,
     'Value found. Use it to update the design, then calculate. The first search stopped at the mesh point limit in its refined check, so it ran again on the coarser search mesh; this took longer.'],
   [/^(.*?) ?Engine memory released; the next calculation reloads the engine \(about 10 s\)\.$/, (m, tr) => `${m[1] ? tr(m[1]) + ' ' : ''}엔진 메모리를 해제했습니다. 다음 계산은 엔진을 다시 불러옵니다(약 10초).`, 'Impedance calculated for the current dimensions. Engine memory released; the next calculation reloads the engine (about 10 s).'],
+  [/^(Increase|Decrease) (.+) by ([\d.]+)$/, (m, tr) => `${tr(m[2])} ${m[3]} ${tr(m[1])}`, 'Increase Width · mm by 0.01'],
   [/^Selected width ([\d.e+-]+) mm\. Initial ([\d.e+-]+) Ω; refined ([\d.e+-]+) Ω\. Both meet the requested target tolerance\.$/,
     m => `선택된 선폭 ${m[1]} mm. 처음 ${m[2]} Ω, 세밀한 확인 ${m[3]} Ω. 둘 다 요청한 목표 허용 오차를 만족합니다.`, 'Selected width 0.1234567 mm. Initial 100.01234 Ω; refined 100.02345 Ω. Both meet the requested target tolerance.'],
   [/^Target ([\d.e+-]+) Ω is outside the boundary results \(([\d.e+-]+)–([\d.e+-]+) Ω\)\. No width was selected\.$/,
@@ -1195,8 +1203,24 @@ export function localizeError(message, lang = current) {
 const capital = s => s.charAt(0).toUpperCase() + s.slice(1);
 
 const KO = new Map(STRINGS);
+// Display names from the section catalog. Keep user-defined project and design names untouched.
+const sectionNames = new Map([
+  ['asymmetric', '비대칭'], ['coupled', '결합'], ['layered', '다층'], ['conformal coated', '컨포멀 코팅'],
+  ['coated', '코팅'], ['offset', '편심'], ['tapered', '사다리꼴'], ['split gap', '간극 분할'],
+  ['one sided', '한쪽 접지'], ['cutout reference', '참조면 개구'], ['dual', '이중'],
+  ['microstrip', '마이크로스트립'], ['stripline', '스트립라인'], ['broadside stripline', '브로드사이드 스트립라인'],
+  ['grounded coplanar', '접지형 코플래너'], ['unbacked coplanar', '비접지형 코플래너'], ['coplanar stripline', '코플래너 스트립라인'],
+]);
+function sectionNameKo(text) {
+  if (!/(?:microstrip|stripline|coplanar)$/i.test(text)) return null;
+  const parts = text.toLowerCase().match(/conformal coated|cutout reference|one sided|split gap|(?:broadside|coplanar) stripline|(?:grounded|unbacked) coplanar|[a-z]+/g);
+  if (!parts || parts.join(' ') !== text.toLowerCase() || !parts.every(part => sectionNames.has(part))) return null;
+  return parts.map(part => sectionNames.get(part)).join(' ');
+}
 function lookup(text) {
   if (KO.has(text)) return KO.get(text);
+  const sectionName = sectionNameKo(text);
+  if (sectionName) return sectionName;
   for (const [pattern, render] of PATTERNS) {
     const m = pattern.exec(text);
     const result = m && render(m, s => lookup(s) ?? s);
