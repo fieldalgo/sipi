@@ -282,6 +282,12 @@ export const DIAGNOSTIC_GUIDANCE = {
 };
 const freqText = hz => hz >= 1e9 ? `${g(hz / 1e9)} GHz` : hz >= 1e6 ? `${g(hz / 1e6)} MHz` : hz >= 1e3 ? `${g(hz / 1e3)} kHz` : `${g(hz)} Hz`;
 export const formatFrequency = hz => freqText(Number(Number(hz).toPrecision(4)));
+export function formatBand(low, high) {
+  const start = formatFrequency(low), end = formatFrequency(high);
+  if (low === high) return start;
+  if (start === end) return freqText(low) + ' – ' + freqText(high);
+  return start + ' – ' + end;
+}
 export const formatOhms = ohms => Math.abs(ohms) < 1 ? `${Number((ohms * 1e3).toPrecision(4))} mΩ` : `${Number(ohms.toPrecision(4))} Ω`;
 
 // Log-log line plot of |Z| with the target drawn over its band.
@@ -292,7 +298,7 @@ function svgNode(name, attrs, text) {
   return e;
 }
 const COLORS = ['#1f6feb', '#c2410c', '#15803d', '#7c3aed', '#be185d', '#0e7490'];
-export function logLogPlot(svg, frequency, series, target) {
+export function logLogPlot(svg, frequency, series, target, selectedBand = null) {
   const W = 760, H = 320, L = 70, R = 12, T = 12, B = 40;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.replaceChildren();
   const ys = series.flatMap(s => s.values).filter(v => v > 0 && Number.isFinite(v));
@@ -302,6 +308,13 @@ export function logLogPlot(svg, frequency, series, target) {
   const ly0 = Math.floor(Math.log10(Math.min(...ys))), ly1 = Math.max(Math.ceil(Math.log10(Math.max(...ys))), ly0 + 1);
   const X = f => L + (Math.log10(f) - lx0) / Math.max(lx1 - lx0, 1) * (W - L - R), Y = v => T + (ly1 - Math.log10(v)) / (ly1 - ly0) * (H - T - B);
   svg.append(svgNode('rect', {x: L, y: T, width: W - L - R, height: H - T - B, class: 'plot-frame'}));
+  if (selectedBand) {
+    const start = X(selectedBand.low_hz), end = X(selectedBand.high_hz);
+    // Keep a single violating sample visible without implying a frequency interval.
+    svg.append(start === end
+      ? svgNode('line', {x1: start, x2: start, y1: T, y2: H - B, class: 'pi-band-point'})
+      : svgNode('rect', {x: start, y: T, width: end - start, height: H - T - B, class: 'pi-band-range'}));
+  }
   for (let e = lx0; e <= lx1; e++) {
     svg.append(svgNode('line', {x1: X(10 ** e), x2: X(10 ** e), y1: T, y2: H - B, class: 'plot-grid'}));
     svg.append(svgNode('text', {x: X(10 ** e), y: H - B + 16, class: 'plot-tick', 'text-anchor': 'middle'}, freqText(10 ** e)));
@@ -314,7 +327,7 @@ export function logLogPlot(svg, frequency, series, target) {
   svg.append(svgNode('text', {x: 14, y: T + (H - T - B) / 2, class: 'plot-label', transform: `rotate(-90 14 ${T + (H - T - B) / 2})`, 'text-anchor': 'middle'}, '|Z|'));
   series.forEach((s, i) => {
     const points = frequency.map((f, k) => s.values[k] > 0 ? `${X(f)},${Y(s.values[k])}` : null).filter(Boolean);
-    svg.append(svgNode('polyline', {points: points.join(' '), fill: 'none', stroke: COLORS[i % COLORS.length], 'stroke-width': 2, 'data-load': s.name}));
+    svg.append(svgNode('polyline', {points: points.join(' '), fill: 'none', stroke: COLORS[i % COLORS.length], 'stroke-width': selectedBand?.port === s.name ? 3.5 : 2, 'data-load': s.name, opacity: !selectedBand || selectedBand.port === s.name ? 1 : 0.35}));
     svg.append(svgNode('text', {x: L + 8 + (i % 4) * 170, y: T + 16 + Math.floor(i / 4) * 16, fill: COLORS[i % COLORS.length], class: 'plot-legend'}, `|Z| at ${s.name}`));
   });
   if (target) {
@@ -392,6 +405,9 @@ export function mountPower(root, {transport, cancel, download}) {
         <div class="analysis-grid"><svg class="analysis-art" id="pi-plan" viewBox="0 0 560 230" role="img" aria-labelledby="pi-figure-title"></svg></div>
         <div class="analysis-ports" id="pi-legend"></div>
         <p id="pi-status" class="status" role="status" aria-live="polite">Describe the plane pair and its ports, then calculate.</p>
+        <section id="pi-bands" aria-labelledby="pi-bands-heading" hidden>
+          <h3 id="pi-bands-heading" role="status"></h3><div id="pi-band-buttons"></div>
+        </section>
       </section>
       <section class="analysis-inspector">
     <h3>Target impedance</h3>
@@ -443,12 +459,13 @@ export function mountPower(root, {transport, cancel, download}) {
     <div id="pi-result" class="panel" hidden>
       <p class="stale-note" id="pi-stale" hidden>Out of date: the inputs changed after this calculation. Calculate again; it cannot be exported.</p>
       <p id="pi-summary"></p>
-      <svg id="pi-plot" class="ch-plot" role="img" aria-label="Impedance seen by each load against the target"></svg>
+      <p id="pi-band-caption" hidden></p>
+      <svg id="pi-plot" class="ch-plot" tabindex="-1" role="img" aria-label="Impedance seen by each load against the target"></svg>
       <div class="table-scroll"><table class="pi-checks"><thead><tr><th scope="col">Load</th><th scope="col">Largest |Z|</th><th scope="col">At</th><th scope="col">Margin</th><th scope="col">Target met</th></tr></thead><tbody id="pi-check-rows"></tbody></table></div>
       <div class="table-scroll"><table class="pi-violations"><caption>Bands above the target</caption><thead><tr><th scope="col">Load</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Samples</th><th scope="col">Widest gap</th><th scope="col">Smallest |Z|</th><th scope="col">Dips</th></tr></thead><tbody id="pi-violation-rows"></tbody></table></div>
       <div id="pi-notes" class="eye-warnings"></div></div></section>`;
   const $ = id => root.querySelector('#' + id);
-  const say = (text, tone = '') => { const s = $('pi-status'); s.textContent = text; s.classList.toggle('error', tone === 'error'); s.classList.toggle('busy', tone === 'busy'); s.classList.toggle('success', tone === 'success'); };
+  const say = (text, tone = '') => { const s = $('pi-status'); s.textContent = text; s.hidden = !text; s.classList.toggle('error', tone === 'error'); s.classList.toggle('busy', tone === 'busy'); s.classList.toggle('success', tone === 'success'); };
   const IDS = {outline: 'pi-outline', holes: 'pi-holes', separation_um: 'pi-separation', dielectric: 'pi-dielectric', eps_r: 'pi-eps', tan_delta: 'pi-tand', reference_ghz: 'pi-ref-ghz',
     low_hz: 'pi-low', high_hz: 'pi-high', conductivity: 'pi-sigma', thickness_um: 'pi-thickness', surface: 'pi-surface',
     target: 'pi-target', voltage: 'pi-voltage', ripple_pct: 'pi-ripple', step_a: 'pi-step', target_mohm: 'pi-target-mohm', band_low: 'pi-band-low', band_high: 'pi-band-high',
@@ -536,8 +553,21 @@ export function mountPower(root, {transport, cancel, download}) {
     for (const el of root.querySelectorAll('.fields input, .fields select, .fields textarea')) el.disabled = busy;
     if (!busy) toggles(); else portToggles();
   }
+  function clearBands() {
+    $('pi-bands').hidden = true;
+    $('pi-band-buttons').replaceChildren();
+    $('pi-band-caption').hidden = true;
+    $('pi-plot').removeAttribute('aria-describedby');
+    if (result && $('pi-plot').querySelector('.pi-band-point, .pi-band-range')) {
+      drawImpedance(result);
+    }
+  }
   function stale() {
     if (!result) return;
+    if (!$('pi-bands').hidden) {
+      clearBands();
+      say('Inputs changed. Calculate again to check the target.');
+    }
     $('pi-result').classList.add('stale'); $('pi-stale').hidden = false; $('pi-export').disabled = true;
   }
   async function task(label, work) {
@@ -555,14 +585,46 @@ export function mountPower(root, {transport, cancel, download}) {
       return kind ? [original, Object.assign(document.createElement('p'), {className: 'eye-guidance', textContent: DIAGNOSTIC_GUIDANCE[kind]})] : [original];
     });
   }
-  function renderResult(r) {
+  function drawImpedance(r, band = null) {
+    const t = r.target;
+    logLogPlot($('pi-plot'), r.frequency_hz, loadMagnitudes(r), t ? {ohms: t.impedance_ohms, band: t.frequency_hz} : null, band);
+  }
+  function showBands(r, rows) {
+    const heading = $('pi-bands-heading'), list = $('pi-band-buttons');
+    $('pi-bands').hidden = !rows.length;
+    if (!rows.length) return;
+    const threshold = `Above the ${g(r.target.impedance_ohms * 1000)} mΩ target at the sampled frequencies`;
+    heading.textContent = threshold;
+    for (const band of rows) {
+      const label = band.port + ' · ' + formatBand(band.low_hz, band.high_hz);
+      const button = Object.assign(document.createElement('button'), {type: 'button'});
+      button.setAttribute('aria-controls', 'pi-plot');
+      button.setAttribute('aria-pressed', 'false');
+      const value = Object.assign(document.createElement('strong'), {textContent: label});
+      value.setAttribute('data-i18n-skip', '');
+      button.append(value, Object.assign(document.createElement('span'), {textContent: 'View on graph'}));
+      button.addEventListener('click', () => {
+        for (const item of list.children) item.setAttribute('aria-pressed', String(item === button));
+        drawImpedance(r, band);
+        const caption = $('pi-band-caption'), plot = $('pi-plot');
+        caption.replaceChildren(value.cloneNode(true), ' · ', Object.assign(document.createElement('span'), {textContent: threshold}));
+        caption.hidden = false;
+        plot.setAttribute('aria-describedby', 'pi-band-caption');
+        plot.focus({preventScroll: true});
+        plot.scrollIntoView({block: 'center', behavior: 'instant'});
+      });
+      list.append(button);
+    }
+  }
+  function renderResult(r, trusted = true) {
+    clearBands();
     result = r; $('pi-result').hidden = false; $('pi-result').classList.remove('stale'); $('pi-stale').hidden = true;
-    const t = r.target, loads = loadMagnitudes(r), refinement = r.refinement ?? {};
+    const t = r.target, refinement = r.refinement ?? {};
     $('pi-summary').textContent = [`${r.method} method`, `${r.port_names.length} ports`, `${r.frequency_hz.length} frequencies`,
       refinement.added !== undefined ? `${refinement.added} added${refinement.complete === false ? ' (refinement stopped at its limit)' : ''}` : null,
       r.modes?.count !== undefined ? `${r.modes.count} modes` : null, r.mesh?.nodes !== undefined ? `${r.mesh.nodes} mesh nodes` : null,
       t ? (t.passed ? 'target met at every sample' : 'target not met') : 'no target'].filter(Boolean).join(' · ');
-    logLogPlot($('pi-plot'), r.frequency_hz, loads, t ? {ohms: t.impedance_ohms, band: t.frequency_hz} : null);
+    drawImpedance(r);
     $('pi-check-rows').replaceChildren(...(t?.checks ?? []).map(c => {
       const tr = document.createElement('tr');
       for (const text of [c.port, formatOhms(c.maximum_ohms), formatFrequency(c.frequency_at_maximum_hz), formatOhms(c.margin_ohms), c.passed ? 'Yes' : 'No'])
@@ -570,6 +632,7 @@ export function mountPower(root, {transport, cancel, download}) {
       return tr;
     }));
     const rows = violationRows(t);
+    if (trusted) showBands(r, rows);
     $('pi-violation-rows').replaceChildren(...(rows.length ? rows.map(v => {
       const tr = document.createElement('tr');
       for (const text of [v.port, formatFrequency(v.low_hz), formatFrequency(v.high_hz), v.samples ?? '—', v.widest_gap === null ? '—' : `${(v.widest_gap * 100).toPrecision(3)} %`,
@@ -625,6 +688,7 @@ export function mountPower(root, {transport, cancel, download}) {
   for (const el of root.querySelectorAll('.fields input, .fields select, .fields textarea'))
     el.addEventListener(el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input', () => { readForm(); stale(); toggles(); help(); });
   $('pi-run').addEventListener('click', () => task('Calculating the plane-pair impedance in the engine…', async () => {
+    clearBands();
     const built = await documentText();
     const reply = await transport.run({action: 'pdn-run', text: built.document_text});
     const execution = reply.receipt.execution;
@@ -634,7 +698,7 @@ export function mountPower(root, {transport, cancel, download}) {
     }
     receiptText = reply.receipt_text; renderResult(execution.result);
     const t = execution.result.target;
-    say(t ? (t.passed ? 'Calculated: the target is met at every sample.' : 'Calculated: the target is not met; see the bands above it.') : 'Calculated.', 'success');
+    say(!t ? 'Calculated.' : t.passed ? 'Calculated: the target is met at every sample.' : '', 'success');
   }));
   $('pi-cancel').addEventListener('click', () => { cancel?.(); });
   $('pi-save').addEventListener('click', () => task('Preparing the PDN analysis file…', async () => {
@@ -651,11 +715,12 @@ export function mountPower(root, {transport, cancel, download}) {
       if (file.size > 12 * 1024 * 1024) throw new Error('PDN files must be at most 12 MiB.');
       const text = await file.text();
       const reply = await transport.run({action: 'pdn-open', text});
+      clearBands();
       load(reply.document, file.name);
       if (reply.kind === 'receipt') {
         if (reply.status !== 'complete') throw new Error(reply.error?.message ?? 'The receipt records a failed PDN analysis.');
         receiptText = reply.consistent ? text : '';
-        renderResult(reply.result);
+        renderResult(reply.result, reply.consistent);
         say(reply.consistent ? `Opened ${file.name}: a result checked against its own input, not run again.`
           : 'Warning: the receipt does not match its own input or identity; do not rely on it.', reply.consistent ? 'success' : 'error');
       } else {

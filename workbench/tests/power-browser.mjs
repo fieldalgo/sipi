@@ -76,7 +76,7 @@ try {
   // 2. Calculate: |Z| against the target, the tables and the engine's own words.
   await click('#pi-run');
   await settled();
-  assert.match(await status(), /^Calculated: the target is (not )?met/, await status());
+  assert.match(await q('#pi-bands-heading', el => el.textContent), /25 mΩ target/);
   assert.match(await q('#pi-summary', el => el.textContent), /^modal method · 3 ports · \d+ frequencies · .* · target (not met|met at every sample)$/);
   assert.equal(await cdp.evaluate(`document.querySelectorAll('#pi-plot polyline[data-load="ic"]').length`), 1);
   assert.equal(await cdp.evaluate(`document.querySelectorAll('#pi-plot .pi-target-line').length`), 1);
@@ -84,6 +84,12 @@ try {
   const bands = await cdp.evaluate(`[...document.querySelectorAll('#pi-violation-rows tr')].map(tr => [...tr.children].map(td => [td.textContent, td.hasAttribute('data-i18n-skip')]))`);
   assert.ok(bands.length >= 1 && bands[0].length === 7, JSON.stringify(bands));
   assert.deepEqual(bands[0][6], ['refined', true], 'the engine label of dips, as written');
+  const buttons = await cdp.evaluate(`[...document.querySelectorAll('#pi-band-buttons button strong')].map(e => e.textContent)`);
+  assert.deepEqual(buttons, bands.map(([port, low, high]) => port[0] + ' · ' + (low[0] === high[0] ? low[0] : low[0] + ' – ' + high[0])));
+  await click('#pi-band-buttons button:last-child');
+  assert.equal(await cdp.evaluate("document.activeElement.id"), 'pi-plot');
+  assert.ok(await q('#pi-plot', el => el.querySelector('.pi-band-range, .pi-band-point') !== null));
+  assert.equal(await cdp.evaluate('location.hash'), '#/power');
   const notes = await cdp.evaluate(`[...document.querySelectorAll('#pi-notes p')].map(p => [p.className, p.textContent, p.lang])`);
   const sample = notes.findIndex(([, text]) => /^Only the frequency samples are judged/.test(text));
   assert.ok(sample >= 0 && notes[sample][2] === 'en' && notes[sample + 1][0] === 'eye-guidance' && /^Only the samples are judged/.test(notes[sample + 1][1]), JSON.stringify(notes));
@@ -104,10 +110,14 @@ try {
   await until(async () => /^Warning: the receipt does not match/.test(await status()), 'edited receipt warned');
   assert.equal(await q('#pi-export', el => el.disabled), true, 'an inconsistent receipt cannot be exported');
 
+  assert.ok(await q('#pi-bands', el => el.hidden), 'no band actions for an inconsistent receipt');
+
   // 4. An edit marks the result out of date.
   await setFile('sipi-pdn-result.json', receipt.text);
   await until(async () => /^Opened sipi-pdn-result\.json: a result checked/.test(await status()), 'receipt reopened again');
+  assert.ok(await q('#pi-bands', el => !el.hidden), 'checked receipt restores band actions');
   await set('#pi-voltage', '1.2');
+  assert.ok(await q('#pi-bands', el => el.hidden), 'old bands hidden after editing');
   assert.equal(await q('#pi-stale', el => el.hidden), false);
   assert.equal(await q('#pi-export', el => el.disabled), true);
 
