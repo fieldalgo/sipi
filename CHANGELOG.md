@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- The handbook starts with a browser calculation and provides illustrated guides to trace sizing, channel loss, receiver eyes and power delivery.
+  사용 안내서의 첫 계산을 브라우저에서 따라 하고 선폭 설계, 채널 손실, 아이 열림, 전원망 분석을 작업별로 찾아볼 수 있습니다.
+
 - Documentation deployment: follow the Wavebit release/manual GitHub Pages model, requiring successful product and documentation validation on the selected main/release revision. The static product-site assembler can include the matching bilingual documentation at `/docs/`; Pages and the product website are separate deployments. Publishing Python packages remains disabled.
   문서 배포: Wavebit처럼 릴리스 게시 또는 수동 실행으로 GitHub Pages를 배포하며, 선택한 main/릴리스 리비전의 제품·문서 검증 성공을 요구합니다. 제품 정적 사이트 조립 시 같은 리비전의 영·한 문서를 `/docs/`에 포함할 수 있습니다. Pages와 제품 웹사이트는 별도로 배포합니다. Python 패키지 게시 비활성화는 유지합니다.
 

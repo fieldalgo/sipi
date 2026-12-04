@@ -4,7 +4,7 @@
 
 Use the local workbench to edit inputs, inspect a cross-section, and calculate
 with the Python engine installed on your computer. Complete the
-[first-run installation](../../getting-started.md#install-the-development-build)
+[first-run installation](../../local-install.md#install-the-development-build)
 first. The normal wheel build includes the host and UI assets; Python and its
 numerical dependencies are installed separately. This is the development build.
 See [release readiness](../../release.md) for distribution status.
