@@ -116,21 +116,24 @@ def main(argv=None):
     pages = {n: page(d.decode('utf-8'), integrity=integrity, manifest_sha256=manifest_sha256,
                      engine_base=engine_base, importmap=importmap, csp=page_csp).encode('utf-8')
              for n, d in sources.items() if n.endswith('.html')}
-    files = {**assets, **pages}
+    # Resolve from the entry script so this also works when mounted under /calculator/.
+    start = (b"const target = new URL('sipi.html', document.currentScript.src);\n"
+             b"const lang = new URLSearchParams(location.search).get('lang');\n"
+             b"if (['en', 'ko'].includes(lang)) target.searchParams.set('lang', lang);\n"
+             b"target.hash = location.hash || '#/impedance/catalog';\n"
+             b"location.replace(target.href);\n")
+    files = {**assets, **pages, 'start.js': start}
     app_id = sha256(json.dumps({n: sha256(d) for n, d in sorted(files.items())}, sort_keys=True).encode())[:16]
     app_dir = output / 'app' / app_id
     app_dir.mkdir(parents=True)
     for name, data in files.items():
         (app_dir / name).write_bytes(data)
-    # The entry only forwards to the versioned app, keeping the fragment route.
-    start = f"location.replace('app/{app_id}/sipi.html' + location.hash);\n".encode()
-    (app_dir / 'start.js').write_bytes(start)
     (output / 'index.html').write_text(
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         f'<meta http-equiv="Content-Security-Policy" content="{CSP}">'
         '<meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,"><title>SIPI · FieldAlgo</title>'
         f'<script src="app/{app_id}/start.js" integrity="{sri(start)}"></script></head>'
-        f'<body><p><a href="app/{app_id}/sipi.html">Open SIPI</a></p></body></html>\n', encoding='utf-8')
+        f'<body><p><a href="app/{app_id}/sipi.html#/impedance/catalog">Open SIPI</a></p></body></html>\n', encoding='utf-8')
 
     immutable = 'public, max-age=31536000, immutable'
     headers = {'note': 'Intended response headers; this build does not configure or contact a host.', 'paths': {

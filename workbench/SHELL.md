@@ -89,6 +89,10 @@ The project bar is locked while a calculation runs. Check with
 
 ## Any registered cross-section
 
+The versioned static browser site opens the illustrated library directly. Use
+`?lang=en` or `?lang=ko` on its entry URL to choose the language. Returning to
+the library reopens a catalog design in the current project and retains its edits.
+
 **Add any cross-section** in the project bar starts a design from the engine's
 catalog of every registered template (`sipi._template_registry`), not only the
 two guided pairs. A template added to the registry appears without workbench

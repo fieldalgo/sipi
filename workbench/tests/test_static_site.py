@@ -69,7 +69,7 @@ def test_entry_forwards_to_the_versioned_app_and_headers_mark_immutable_paths(tm
     out, report = build(tmp_path)
     entry = (out / 'index.html').read_text()
     start = (out / 'app' / report['app_id'] / 'start.js').read_bytes()
-    assert start == f"location.replace('app/{report['app_id']}/sipi.html' + location.hash);\n".encode()
+    assert f'app/{report["app_id"]}/sipi.html#/impedance/catalog' in entry
     assert 'sha384-' + base64.b64encode(hashlib.sha384(start).digest()).decode() in entry
     headers = json.loads((out / 'headers.json').read_text())['paths']
     assert headers['/index.html']['Cache-Control'] == 'no-cache'

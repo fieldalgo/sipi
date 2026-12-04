@@ -1303,8 +1303,15 @@ export function setLanguage(lang, {store = true} = {}) {
 }
 // Called once by the application shell.
 export function startLanguage() {
-  const lang = preferredLanguage(storedLanguage(), navigator.languages?.length ? navigator.languages : [navigator.language]);
-  setLanguage(lang, {store: false});
+  const url = new URL(location.href);
+  const requested = url.searchParams.get('lang');
+  const fromLink = LANGUAGES.includes(requested);
+  const lang = fromLink ? requested : preferredLanguage(storedLanguage(), navigator.languages?.length ? navigator.languages : [navigator.language]);
+  setLanguage(lang, {store: fromLink});
+  if (fromLink) {
+    url.searchParams.delete('lang');
+    history.replaceState(history.state, '', url);
+  }
   document.getElementById('lang-toggle')?.addEventListener('click', () => setLanguage(current === 'ko' ? 'en' : 'ko'));
   return lang;
 }
