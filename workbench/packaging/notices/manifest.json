@@ -17,7 +17,8 @@
       "file": "hiwire.txt",
       "source": "https://raw.githubusercontent.com/pyodide/hiwire/6a1e67280a15d929ebeceee54a6358c9c8d5f697/LICENSE",
       "scope": "browser",
-      "sha256": "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5"
+      "sha256": "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5",
+      "source_code": "https://github.com/pyodide/hiwire/tree/6a1e67280a15d929ebeceee54a6358c9c8d5f697"
     },
     {
       "name": "Emscripten",
@@ -183,6 +184,48 @@
       "source": "https://raw.githubusercontent.com/scipy/scipy/v1.14.1/LICENSES_bundled.txt",
       "note": "Not included in the Pyodide wheel; upstream list at the same release tag",
       "sha256": "2ef7ab02d0a5f17837658d11761ef9892c38276714bed3338ed145bd2cf9865b"
+    },
+    {
+      "name": "libf2c",
+      "version": "CLAPACK 3.2.1",
+      "license": "LicenseRef-libf2c-AT-T-Lucent-Bellcore",
+      "file": "libf2c-clapack-3.2.1.txt",
+      "source": "https://www.netlib.org/clapack/clapack.tgz",
+      "scope": "browser",
+      "archive_sha256": "6dc4c382164beec8aaed8fd2acc36ad24232c406eda6db462bd4c41d5e455fac",
+      "sha256": "44561c447e91203ddc747beeca5cc2794d95ee982c17c578670e4f0408bc3904",
+      "note": "The Pyodide libopenblas recipe statically links libf2c.a into the libopenblas.so shipped by SciPy.",
+      "archive_member": "CLAPACK-3.2.1/F2CLIBS/libf2c/Notice"
+    },
+    {
+      "name": "NumPy component license texts",
+      "version": "2.2.5",
+      "license": "BSD-3-Clause, MIT and Zlib",
+      "file": "numpy-2.2.5-component-notices.txt",
+      "source": "https://files.pythonhosted.org/packages/source/n/numpy/numpy-2.2.5.tar.gz",
+      "scope": "browser",
+      "archive_sha256": "a9c0d994680cd991b1cb772e8b297340085466a6fe964bc9d4e80f5e2f43c291",
+      "sha256": "a429b7c0948e5850932e1b80edeb0821d79689778c242b528c2629eb049de83c"
+    },
+    {
+      "name": "SciPy component license texts",
+      "version": "1.14.1",
+      "license": "BSD-2-Clause, BSD-3-Clause, MIT, BSL-1.0 and included permissions",
+      "file": "scipy-1.14.1-component-notices.txt",
+      "source": "https://files.pythonhosted.org/packages/62/11/4d44a1f274e002784e4dbdb81e0ea96d2de2d1045b2132d5af62cc31fd28/scipy-1.14.1.tar.gz",
+      "scope": "browser",
+      "archive_sha256": "5a275584e726026a5699459aa72f828a610821006228e841b94275c4a7c08417",
+      "sha256": "4e52477afbb4d08e0ea7c4de394cd2cbb81c27f97d00aa997047effea3288354"
+    },
+    {
+      "name": "GEOS Ryu",
+      "version": "vendored by GEOS 3.12.1",
+      "license": "Apache-2.0 OR BSL-1.0",
+      "file": "geos-3.12.1-ryu.txt",
+      "source": "https://github.com/libgeos/geos/releases/download/3.12.1/geos-3.12.1.tar.bz2",
+      "scope": "browser",
+      "archive_sha256": "d6ea7e492224b51193e8244fe3ec17c4d44d0777f3c32ca4fb171140549a0d03",
+      "sha256": "8642652aea5d6455d87a75ce8ff21f1513f2f4161aacd648b90a18d18e445907"
     }
   ]
 }

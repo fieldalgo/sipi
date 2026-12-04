@@ -96,6 +96,13 @@ openphysics `e7526cd`로 `workbench/packaging/browser.py`를 실행했습니다.
 | galerkin, meshine | 0.0.2 (openphysics `e7526cd`) | `wheels/galerkin-0.0.2-…whl` (337,695), `wheels/meshine-0.0.2-…whl` (50,748) | Apache-2.0, wheel에 LICENSE·NOTICE | `notices.txt`에 NOTICE | 1차, 공개 저장소 |
 | SIPI | 0.1.0 (sipi `bcff695`) | `wheels/sipi-0.1.0-…whl` (850,781)와 앱 파일 | Apache-2.0 | `notices.txt`에 NOTICE | 1차, 공개 저장소 |
 
+Pyodide의 OpenBLAS 레시피는 CLAPACK 3.2.1의 libf2c를 SciPy wheel의
+`libopenblas.so`에 정적으로 링크합니다. 브라우저 고지에는 고정한 CLAPACK 원본의
+AT&T·Lucent·Bellcore 이용 조건, NumPy·SciPy 목록이 가리키는 개별 라이선스
+전문과 GEOS가 포함한 Ryu의 저작권 표시가 있습니다. hiwire의 정확한 원본 소스
+위치도 제공합니다.
+[OpenBLAS 빌드 레시피](https://github.com/pyodide/pyodide-recipes/blob/fca76eb69471ea2eebdf50a217c7f2f2f80d5260/packages/libopenblas/meta.yaml).
+
 ### GEOS (LGPL-2.1)
 
 검토용 사실:

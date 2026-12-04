@@ -99,6 +99,13 @@ named in the table, not from package indexes.
 | galerkin, meshine | 0.0.2 (openphysics `e7526cd`) | `wheels/galerkin-0.0.2-…whl` (337,695), `wheels/meshine-0.0.2-…whl` (50,748) | Apache-2.0, LICENSE and NOTICE in the wheels | NOTICE in `notices.txt` | first party; public repository |
 | SIPI | 0.1.0 (sipi `bcff695`) | `wheels/sipi-0.1.0-…whl` (850,781) and the app files | Apache-2.0 | NOTICE in `notices.txt` | first party; public repository |
 
+The Pyodide OpenBLAS recipe statically links CLAPACK 3.2.1 libf2c into the
+SciPy wheel's `libopenblas.so`. The browser notices reproduce the original
+AT&T, Lucent and Bellcore terms from the pinned CLAPACK archive, the license
+texts referenced by the NumPy and SciPy component lists, and GEOS's Ryu
+attribution. The notices also give the exact hiwire source revision.
+[OpenBLAS build recipe](https://github.com/pyodide/pyodide-recipes/blob/fca76eb69471ea2eebdf50a217c7f2f2f80d5260/packages/libopenblas/meta.yaml).
+
 ### GEOS (LGPL-2.1)
 
 Facts for the review:
