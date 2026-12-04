@@ -35,7 +35,29 @@ function show() {
 const mb = bytes => (bytes / 1e6).toFixed(1);
 const short = commit => commit ? String(commit).slice(0, 7) : null;
 const STAGES = {manifest: 'reading the asset list', verify: 'verifying files', runtime: 'starting Python', packages: 'loading numerical packages', engine: 'loading the SIPI engine'};
+const meshActions = new Set(['analyze', 'catalog-analyze', 'design', 'study']);
+function renderMesh(state) {
+  const panel = $('mesh-progress');
+  panel.hidden = state.phase === 'idle' || !meshActions.has(state.action);
+  if (panel.hidden) return;
+  const mesh = state.mesh;
+  const search = mesh?.evaluation === 'search' || mesh?.evaluation === 'root-search';
+  const verify = mesh?.evaluation === 'refinement' || mesh?.evaluation === 'root';
+  const label = verify ? 'Verifying width' : search || state.action === 'design' ? 'Searching for width' : 'Calculating impedance';
+  if (panel.dataset.label !== label) {
+    $('mesh-phase').textContent = label;
+    panel.dataset.label = label;
+  }
+  $('mesh-points').textContent = mesh ? mesh.points.toLocaleString('en-US') : '—';
+  const width = $('mesh-width');
+  width.hidden = !((search || verify) && Number.isFinite(mesh?.parameter));
+  if (!width.hidden) width.textContent = `Trial width · ${Number((mesh.parameter * 1000).toPrecision(9))} mm`;
+  $('mesh-step').textContent = !mesh ? 'Preparing calculation…' : mesh.stage === 'field-solve' ? 'Solving the electric field…' : `Refining mesh · round ${mesh.iteration}`;
+  $('mesh-warning').hidden = !(state.peakPoints > 300000);
+}
+$('mesh-cancel').addEventListener('click', () => session.cancel());
 function render(state) {
+  renderMesh(state);
   clearInterval(ticker); ticker = null;
   const status = $('job-status');
   const elapsed = () => state.started ? Math.round((Date.now() - state.started) / 1000) : 0;
@@ -192,6 +214,7 @@ function projectControls() {
   if (!ws) return;
   const busy = session.state.phase !== 'idle';
   const current = activeDesign(ws), saved = savedDesignIds(ws);
+  $('project-current').textContent = ws.title;
   $('project-title').value = ws.title; $('project-title').readOnly = Boolean(ws.project_text);
   $('project-title').title = ws.project_text ? 'The title is fixed once the project file exists.' : '';
   const select = $('design-select');

@@ -659,7 +659,9 @@ COARSER_SEARCH_MESH = frozenset((
 # refinement shift exceeds the 0.25 ohm search room below about 0.25 mm (0.10 mm +0.399,
 # 0.15 +0.307, 0.20 +0.268, 0.25 +0.250, 0.30 +0.224, 0.60 +0.169 ohm; a 140 ohm search that
 # passed on the finer mesh failed on the coarser one).
-COARSER_ON_POINT_LIMIT = frozenset(('coupled_coated_unbacked_coplanar',))
+# For the coupled layered grounded pair even its normal x2 search mesh can exceed
+# the refined point budget with finite copper. Retry relative to that first mesh.
+COARSER_ON_POINT_LIMIT = frozenset(('coupled_coated_unbacked_coplanar', 'coupled_layered_grounded_coplanar'))
 
 
 def coarser_mesh(mesh):
@@ -1064,9 +1066,21 @@ def execute(request, *, record_provider=None):
     return out
 
 
+def execute_interactive(request, report, *, record_provider=None):
+    """Continue interactive impedance jobs on the original mesh and report their progress."""
+    if isinstance(request, dict) and request.get('action') in ('analyze', 'catalog-analyze', 'design', 'study'):
+        from sipi._mesh_progress import interactive_mesh
+        with interactive_mesh(report):
+            return execute(request, record_provider=record_provider)
+    return execute(request, record_provider=record_provider)
+
+
 def worker(request, connection):
     try:
-        connection.send({'status': 'complete', 'result': execute(request)})
+        def progress(event):
+            connection.send({'status': 'running', 'progress': event})
+        result = execute_interactive(request, progress)
+        connection.send({'status': 'complete', 'result': result})
     except Exception as exc:
         error = {'status': 'error', 'message': str(exc), 'type': type(exc).__name__}
         if isinstance(exc, sipi.GoalSeekError):

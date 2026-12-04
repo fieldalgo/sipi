@@ -100,7 +100,7 @@ changes. Use **Browse structures** to compare section drawings. Choose a structu
 family, then a signal arrangement, and select a drawing to edit that structure.
 Switching families or arrangements, or choosing the current drawing again, keeps
 your dimensions and results. The colors identify signals, grounds, dielectric
-layers and coatings. Drawings illustrate topology; **Check geometry** shows the
+layers and coatings. Drawings illustrate topology. **Show resolved geometry** shows the
 section built from your inputs. The view generates one field per template argument:
 lengths in mm (`offset` is signed), relative permittivities and loss tangents as
 plain numbers. Arguments whose engine default is `None` (boxes, air heights, top
@@ -114,8 +114,7 @@ build a valid section for every template; they are not a supplier stack-up.
   same document that **Save design** writes, so automatic boxes follow its
   version (v2 for new designs). Width searches and studies are offered only for
   the 48 templates with a guided form, with those forms' policies (below).
-- **Check geometry** builds the section without a field solve and draws a
-  schematic; the calculation box extends beyond it.
+- **Show resolved geometry** is available as soon as the template opens. Select it after an edit to view the updated geometry. **Show structure diagram** returns to the annotated view.
 - **Save design** and **Open design** use `sipi.template-section/2` (or keep
   `/1` for an opened version-1 file). Values not edited after opening are saved
   as the exact numbers in the file. Edits mark a result out of date.

@@ -97,7 +97,7 @@ function button(label, key, value) {
 export function mountSectionLibrary(root, choose) {
   const panel = root.querySelector('.section-library');
   const familyList = panel.querySelector('.xs-families'), signals = panel.querySelector('.xs-signals');
-  const cards = panel.querySelector('.xs-cards'), summary = panel.querySelector('summary');
+  const cards = panel.querySelector('.xs-cards');
   const familyTitle = panel.querySelector('.xs-family-title');
   let sections = [], active = '', family, arrangement;
 
@@ -134,8 +134,6 @@ export function mountSectionLibrary(root, choose) {
     const b = event.target.closest('button');
     if (!b) return;
     if (b.dataset.template !== active) choose(b.dataset.template);
-    panel.open = false;
-    summary.focus();
   });
   return {
     populate(entries) {
@@ -153,9 +151,15 @@ export function mountSectionLibrary(root, choose) {
       const section = sections.find(s => s.id === id);
       if (!section) return;
       active = id;
-      panel.querySelector('.xs-current').textContent = label;
-      panel.querySelector('.xs-mini').innerHTML = sectionIllustration(section);
-      showFamily(section.family, section.arrangement);
+      root.querySelector('.xs-current').textContent = label;
+      root.querySelector('#cat-arrangement').textContent = section.arrangement;
+      root.querySelector('#cat-variant').textContent = section.variant;
+      root.querySelector('.key-mask').hidden = !id.includes('coated');
+      if (family !== section.family || arrangement !== section.arrangement) {
+        showFamily(section.family, section.arrangement);
+      } else {
+        for (const card of cards.children) card.setAttribute('aria-pressed', String(card.dataset.template === id));
+      }
     },
     open() { panel.open = true; },
   };

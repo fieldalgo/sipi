@@ -1,3 +1,4 @@
+import {attachNumberControl} from './number-control.js';
 import {dcNoteKind, DC_GUIDANCE} from './dc.js';
 import {refinementAdvice, adviceText, retryNote} from './search-advice.js';
 import {LocalTransport} from './transport.js';
@@ -306,39 +307,14 @@ function numberControls() {
     const element = $(id), label = element.closest('label');
     const name=label.textContent.replace(/^(W|S|H|T|εr)(?=[A-Z])/,'').trim();
     element.setAttribute('aria-label', ['width','gap','height','thickness'].includes(id) ? `${name} · mm` : name);
-    const wrapper = document.createElement('span'); wrapper.className = 'number-control';
-    element.before(wrapper); wrapper.append(element);
-    const arrows = document.createElement('span'); arrows.className = 'number-arrows';
-    wrapper.append(arrows);
-    const nudge = direction => {
-      if (element.disabled || element.value === '' || !Number.isFinite(element.valueAsNumber)) return;
-      let value = Number((element.valueAsNumber + direction * increment).toPrecision(15));
-      if (element.min !== '') value = Math.max(Number(element.min), value);
-      if (element.max !== '') value = Math.min(Number(element.max), value);
-      if (value === element.valueAsNumber) return;
-      element.value = String(value);
-      element.dispatchEvent(new Event('input', {bubbles: true}));
-    };
-    for (const [direction, action, symbol] of [[1, 'Increase', '▲'], [-1, 'Decrease', '▼']]) {
-      const button = document.createElement('button'); button.type = 'button';
-      button.dataset.direction = action; button.dataset.increment = String(increment);
-      button.setAttribute('aria-controls', id); button.textContent = symbol;
-      // Pointer shortcut only: keyboard users nudge with ArrowUp/ArrowDown in the field.
-      button.tabIndex = -1;
-      button.addEventListener('click', () => {nudge(direction); element.focus({preventScroll: true});});
-      arrows.append(button);
-    }
-    element.addEventListener('keydown', event => {
-      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
-      event.preventDefault(); nudge(event.key === 'ArrowUp' ? 1 : -1);
-    });
+    attachNumberControl(element, increment);
   }
 }
 function controls() {
   const strip = $('template').value === 'coupled_stripline';
   $('height-label').textContent = strip ? 'Plane spacing' : 'Substrate height';
   $('height').setAttribute('aria-label', `${$('height-label').textContent} · mm`);
-  for (const button of document.querySelectorAll('.number-arrows button')) {
+  for (const button of document.querySelectorAll('.workspace .number-arrows button')) {
     const label = $(button.getAttribute('aria-controls')).getAttribute('aria-label');
     const description = `${button.dataset.direction} ${label} by ${button.dataset.increment}`;
     button.setAttribute('aria-label', description); button.title = description;

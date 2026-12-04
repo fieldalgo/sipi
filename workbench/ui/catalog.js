@@ -1,7 +1,9 @@
 // "Any cross-section" view of the impedance module: forms generated from the engine's
 // catalog of registered templates (adapter action `catalog`). Calculations and files use
 // the adapter's catalog-* actions; this file only builds requests and shows replies.
-import {mountSectionLibrary} from './section-library.js';
+import {attachNumberControl} from './number-control.js';
+import {dimensionDrawing, drawingSvg} from './dimension-drawing.js';
+import {describeSection, mountSectionLibrary} from './section-library.js';
 import {refinementAdvice, adviceText, retryNote} from './search-advice.js';
 
 export const LENGTH_KINDS = new Set(['length', 'signed_length']);
@@ -81,6 +83,15 @@ export function stateFromReply(reply, entry, label = '') {
 }
 export function quantityLabel(quantity) { return QUANTITY[quantity] ?? quantity; }
 
+// Keep the engineering diagnostic available without repeating it above the form.
+export function meshLimitSummary(message, isSearch = false) {
+  const limit = /^(?:mesh point limit during (?:search|root|refinement): )?more than (\d+) points; check sizes \/ min_angle/i.exec(message);
+  if (!limit) return null;
+  const count = Number(limit[1]).toLocaleString('en-US');
+  return isSearch ? `The mesh exceeded ${count} points. No width was verified for this target.`
+    : `The mesh exceeded ${count} points. No impedance result is available.`;
+}
+
 const toSI = (entry, name, value) => LENGTH_KINDS.has(entry.parameters.find(p => p.name === name)?.kind) ? value * 1e-3 : value;
 const fromSI = (entry, name, value) => LENGTH_KINDS.has(entry.parameters.find(p => p.name === name)?.kind) ? Number((value * 1e3).toPrecision(10)) : value;
 // Searches and studies use the engine's resolved parameters (explicit boxes), so the
@@ -139,33 +150,57 @@ export function drawSection(svg, section) {
 
 export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given = null}) {
   let catalog = given, entries = new Map(), state = null, latest = null, generation = 0, busy = false;
-  root.innerHTML = `<section class="panel catalog" aria-labelledby="cat-heading">
-    <div class="panel-heading"><div><h2 id="cat-heading">Cross-section library</h2></div><span class="tag" id="cat-count"></span></div>
-    <p id="cat-status" class="status" role="status" aria-live="polite">Loading the template catalog from the engine…</p>
-    <form id="cat-form" hidden>
-      <select id="cat-template" aria-label="Cross-section" hidden></select>
+  root.innerHTML = `<section class="catalog" aria-labelledby="cat-heading">
+    <header class="catalog-title"><h1 id="cat-heading">Impedance calculator</h1></header>
+    <div class="catalog-board">
       <details class="section-library" open>
-        <summary><span class="xs-mini"></span><strong class="xs-current" data-i18n-skip></strong><span class="xs-browse">Browse structures</span></summary>
+        <summary><strong>Cross-section library</strong><span id="cat-count" class="tag"></span></summary>
         <div class="xs-layout">
           <div class="xs-rail"><h3>Structure family</h3><div class="xs-families" role="group" aria-label="Structure family"></div></div>
           <div class="xs-content"><h3 class="xs-family-title"></h3>
             <div class="xs-signals" role="group" aria-label="Signal arrangement"></div>
             <div class="xs-cards" role="group" aria-label="Cross-section variants"></div>
-            <div class="xs-legend"><span class="key-trace">Signal</span><span class="key-ground">Ground</span><span class="key-core">Dielectric</span><span class="key-mask">Coating</span><span>Schematic · not to scale</span></div>
           </div>
         </div>
       </details>
-      <p id="cat-summary" class="hint"></p><p id="cat-quantity" class="hint"></p>
-      <div class="fields" id="cat-fields"></div>
-      <p class="hint">Lengths in mm. “Automatic” leaves the engine's own default (for boxes, the version-2 rule recorded in the saved design). Starting values are examples, not a supplier stack-up.</p>
-      <div class="files"><button id="cat-calculate" class="primary" type="submit">Calculate impedance</button><button id="cat-preview" type="button">Check geometry</button><button id="cat-save" type="button">Save design</button><button id="cat-open" type="button">Open design</button><input id="cat-file" type="file" accept=".json,application/json" hidden></div>
-    </form>
-    <svg id="cat-drawing" class="cat-drawing" role="img" aria-label="Cross-section schematic" hidden></svg>
-    <div id="cat-result" hidden><p class="stale-note" role="note" hidden>Out of date: this result does not match the current inputs. Calculate again to update it; it cannot be exported.</p>
-      <div class="metrics" id="cat-metrics"></div>
-      <p class="hint">Quasi-static, lossless line quantities of this cross-section; not a channel, loss or compliance result. Check mesh and box sensitivity separately.</p>
-      <button id="cat-export" data-current-only type="button">Export calculation record</button>
-      <details><summary>Calculation details &amp; resolved mesh</summary><pre id="cat-details"></pre></details></div>
+      <section class="cat-view" aria-labelledby="cat-structure">
+        <div class="cat-view-heading"><h2 id="cat-structure" class="xs-current"></h2><p class="cat-classification"><span id="cat-arrangement"></span><span id="cat-variant"></span></p></div>
+        <figure class="cat-figure">
+          <div class="cat-sheet">
+            <div id="cat-topology" role="img" aria-label="Cross-section dimensions" aria-describedby="cat-dimension-note"></div>
+            <div id="cat-resolved" hidden><svg id="cat-drawing" class="cat-drawing" role="img" aria-label="Cross-section schematic"></svg></div>
+          </div>
+          <figcaption><span>Schematic · not to scale</span><button id="cat-view-toggle" type="button" aria-controls="cat-topology cat-resolved" disabled>Show resolved geometry</button>
+            <div class="xs-legend"><span class="key-trace">Signal</span><span class="key-ground">Ground</span><span class="key-core">Dielectric</span><span class="key-mask" hidden>Coating</span></div>
+          </figcaption>
+          <div id="cat-dimension-guide"><span id="cat-dimension-symbol" class="dim-badge" hidden></span>
+            <span id="cat-dimension-caption"></span><strong id="cat-dimension-value"></strong>
+            <span id="cat-dimension-note">Select an input to locate it on the drawing.</span></div>
+        </figure>
+        <div class="cat-output"><h3>Impedance result</h3><p id="cat-quantity" class="hint"></p>
+          <div id="cat-result" hidden><p class="stale-note" role="note" hidden>Out of date: this result does not match the current inputs. Calculate again to update it; it cannot be exported.</p>
+            <div class="metrics" id="cat-metrics"></div>
+            <p class="hint">Quasi-static, lossless line quantities of this cross-section; not a channel, loss or compliance result. Check mesh and box sensitivity separately.</p>
+            <button id="cat-export" data-current-only type="button">Export calculation record</button>
+            <details><summary>Calculation details &amp; resolved mesh</summary><pre id="cat-details"></pre></details></div>
+        </div>
+      </section>
+      <section class="cat-inspector" aria-labelledby="cat-input-heading">
+        <h2 id="cat-input-heading">Geometry inputs</h2>
+        <form id="cat-form" hidden>
+          <select id="cat-template" aria-label="Cross-section" hidden></select>
+          <div class="fields" id="cat-fields"></div>
+          <details id="cat-optional"><summary>Optional dimensions</summary><div class="fields" id="cat-optional-fields"></div></details>
+          <div class="cat-actions"><button id="cat-calculate" class="primary" type="submit">Calculate impedance</button></div>
+          <details class="cat-design-files"><summary>Design files</summary>
+            <div class="files"><button id="cat-save" type="button">Save design</button><button id="cat-open" type="button">Open design</button><input id="cat-file" type="file" accept=".json,application/json" hidden></div></details>
+          <details class="cat-input-notes"><summary>Input conventions</summary><p class="hint" id="cat-summary"></p>
+            <p class="hint">Lengths in mm. “Automatic” leaves the engine's own default (for boxes, the version-2 rule recorded in the saved design). Starting values are examples, not a supplier stack-up.</p></details>
+        </form>
+        <p id="cat-status" class="status" role="status" aria-live="polite">Loading the template catalog from the engine…</p>
+        <details id="cat-error-details" hidden><summary>Engine details</summary><pre></pre></details>
+      </section>
+    </div>
     <p id="cat-tools-note" class="hint"></p>
     <section class="cat-tool" aria-labelledby="cat-search-heading"><h3 id="cat-search-heading">Find a value</h3>
       <form id="cat-search-form"><div class="fields">
@@ -198,7 +233,25 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
   const library = mountSectionLibrary(root, id => {
     const select = $('cat-template'); select.value = id; select.dispatchEvent(new Event('change'));
   });
-  const say = (text, tone = '') => { const s = $('cat-status'); s.textContent = text; s.classList.toggle('error', tone === 'error'); s.classList.toggle('busy', tone === 'busy'); s.classList.toggle('success', tone === 'success'); };
+  const say = (text, tone = '') => {
+    const status = $('cat-status');
+    status.textContent = text;
+    for (const name of ['error', 'busy', 'success']) status.classList.toggle(name, tone === name);
+    const details = $('cat-error-details');
+    details.hidden = true;
+    details.open = false;
+    details.querySelector('pre').textContent = '';
+  };
+  function reportError(error) {
+    if (error.name === 'AbortError') { say('Calculation cancelled.'); return; }
+    const summary = meshLimitSummary(error.message);
+    say(summary ?? error.message, 'error');
+    if (summary) {
+      const details = $('cat-error-details');
+      details.querySelector('pre').textContent = error.message;
+      details.hidden = false;
+    }
+  }
   const entry = () => entries.get(state.template);
   function setStale(on) { const r = $('cat-result'); r.classList.toggle('stale', on); r.querySelector('.stale-note').hidden = !on; $('cat-export').disabled = on; }
   function lock(on) {
@@ -207,27 +260,104 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
     for (const el of root.querySelectorAll('button, input, select'))
       el.disabled = on || (el.id === 'cat-export' && $('cat-result').classList.contains('stale')) || (!validated && Boolean(el.closest('#cat-search-form, #cat-study-form')));
   }
+  let drawing, selectedDimension = '';
+  function selectDimension(name) {
+    const guide = drawing?.guides.get(name);
+    selectedDimension = guide ? name : '';
+    const sheet = $('cat-topology');
+    sheet.classList.toggle('has-selection', Boolean(guide));
+    sheet.classList.toggle('selected-coating', guide?.mark.axis === 'coating');
+    for (const layer of sheet.querySelectorAll('[data-material]')) layer.classList.toggle('dim-active-material', layer.dataset.material === guide?.mark.layer);
+    for (const mark of sheet.querySelectorAll('[data-dimension]')) mark.classList.toggle('selected', mark.dataset.dimension === name);
+    for (const field of $('cat-form').querySelectorAll('[data-parameter]')) field.classList.toggle('dim-selected', field.dataset.parameter === name);
+    const badge = $('cat-dimension-symbol');
+    badge.hidden = !guide;
+    badge.textContent = guide?.symbol ?? '';
+    $('cat-dimension-caption').textContent = guide ? (guide.caption ?? humanize(name)) : '';
+    $('cat-dimension-note').textContent = guide?.description ?? 'Select an input to locate it on the drawing.';
+    const val = guide ? state.values[name] : '';
+    const unit = guide && LENGTH_KINDS.has(entry().parameters.find(p => p.name === name).kind) ? ' mm' : '';
+    $('cat-dimension-value').textContent = val === null ? 'Automatic' : val ? val + unit : '';
+  }
+  $('cat-form').addEventListener('focusin', event => {
+    const field = event.target.closest('[data-parameter]');
+    if (field && event.target.matches('input')) { drawingMode(false); selectDimension(field.dataset.parameter); }
+  });
+  $('cat-topology').addEventListener('click', event => {
+    const name = event.target.closest('[data-dimension]')?.dataset.dimension;
+    if (!name || busy) return;
+    const input = $('cat-param-' + name);
+    if (input.closest('details')) input.closest('details').open = true;
+    selectDimension(name);
+    (input.hidden ? input.closest('label').querySelector('input[type=checkbox]') : input).focus();
+  });
   function renderFields() {
     const e = entry(); $('cat-template').value = state.template; library.select(state.template, humanize(state.template)); renderTools();
     $('cat-summary').textContent = e.summary; $('cat-quantity').textContent = `Result: ${quantityLabel(e.quantity)}.`;
-    $('cat-fields').replaceChildren(...e.parameters.map(p => {
+    drawing = dimensionDrawing(describeSection(e.template), e.parameters);
+    $('cat-topology').innerHTML = drawingSvg(drawing);
+    const fields = e.parameters.map(p => {
       const label = document.createElement('label'); label.dataset.parameter = p.name;
       const unit = LENGTH_KINDS.has(p.kind) ? ' · mm' : '';
       const input = Object.assign(document.createElement('input'), {type: 'number', step: 'any', required: p.required, name: p.name});
       input.value = state.values[p.name] ?? '';
-      label.append(document.createTextNode(humanize(p.name) + unit), input);
+      const guide = drawing.guides.get(p.name);
+      const caption = (guide?.caption ?? humanize(p.name)) + unit;
+      input.id = 'cat-param-' + p.name;
+      input.setAttribute('aria-label', caption);
+      const row = document.createElement('span'); row.className = 'dim-field-name';
+      if (guide) {
+        const badge = document.createElement('span'); badge.className = 'dim-badge';
+        badge.setAttribute('aria-hidden', 'true'); badge.textContent = guide.symbol; row.append(badge);
+      }
+      row.append(document.createTextNode(caption)); label.append(row, input);
+      const increment = p.kind === 'loss_tangent' || p.name.includes('thickness') ? .001 : p.kind === 'relative_permittivity' ? .1 : .01;
+      attachNumberControl(input, increment);
       if (p.nullable) {
         const auto = Object.assign(document.createElement('input'), {type: 'checkbox', checked: state.values[p.name] === null});
         const box = document.createElement('span'); box.className = 'cat-auto'; box.append(auto, document.createTextNode(' Automatic'));
         input.hidden = auto.checked; label.append(box);
-        auto.addEventListener('change', () => { mark(p.name); input.hidden = auto.checked; state.values[p.name] = auto.checked ? null : (input.value || starter({...p, nullable: false}, state.template)); input.value = state.values[p.name] ?? ''; edited(); });
+        auto.addEventListener('change', () => { mark(p.name); input.hidden = auto.checked; state.values[p.name] = auto.checked ? null : (input.value || starter({...p, nullable: false}, state.template)); input.value = state.values[p.name] ?? ''; edited(p.name); });
       }
-      input.addEventListener('input', () => { mark(p.name); state.values[p.name] = input.value; edited(); });
+      input.addEventListener('input', () => { mark(p.name); state.values[p.name] = input.value; edited(p.name); });
+      if (guide) {
+        const help = document.createElement('small');
+        help.className = 'dim-input-help'; help.id = input.id + '-help';
+        help.textContent = guide.description; label.append(help);
+        input.setAttribute('aria-describedby', help.id);
+      }
       return label;
-    }));
+    });
+    const optional = fields.filter((_, i) => e.parameters[i].nullable);
+    $('cat-fields').replaceChildren(...fields.filter((_, i) => !e.parameters[i].nullable));
+    $('cat-optional-fields').replaceChildren(...optional);
+    selectDimension('');
+    $('cat-optional').hidden = optional.length === 0;
+    $('cat-optional').open = e.parameters.some(p => p.nullable && state.values[p.name] !== null);
   }
   function mark(name) { if (state.si) state.changed = [...new Set([...(state.changed ?? []), name])]; }
-  function edited() { ++generation; if (latest) { setStale(true); latest = null; } hideTools(); say('Inputs changed. Calculate to update the result.'); onEdit(); }
+  function drawingMode(resolved) {
+    $('cat-topology').hidden = resolved;
+    $('cat-resolved').hidden = !resolved;
+    $('cat-view-toggle').textContent = resolved ? 'Show structure diagram' : 'Show resolved geometry';
+  }
+  let geometryCurrent = false;
+  function resetDrawing() {
+    geometryCurrent = false;
+    drawingMode(false);
+  }
+  $('cat-view-toggle').addEventListener('click', () => {
+    const toResolved = $('cat-resolved').hidden;
+    if (toResolved && !geometryCurrent) {
+      call('catalog-document', reply => {
+        show(reply, 'preview');
+        say('Geometry checked by the engine; no field solve.', 'success');
+      });
+    } else {
+      drawingMode(toResolved);
+    }
+  });
+  function edited(name = selectedDimension) { resetDrawing(); if (name) selectDimension(name); ++generation; if (latest) { setStale(true); latest = null; } hideTools(); say('Inputs changed. Calculate to update the result.'); onEdit(); }
   // Search and study results describe the inputs they ran with; any edit removes them.
   let searchResult = null, studyResult = null, receiptResult = null;
   function hideTools() { searchResult = studyResult = null; $('cat-search-result').hidden = true; $('cat-study-result').hidden = true; }
@@ -253,7 +383,9 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
     return reply.parameters;
   }
   function show(reply, kind) {
-    drawSection($('cat-drawing'), reply.document); $('cat-drawing').hidden = false;
+    drawSection($('cat-drawing'), reply.document);
+    geometryCurrent = true;
+    drawingMode(kind === 'preview' || !$('cat-resolved').hidden);
     if (kind !== 'analyze') return;
     const line = reply.line, e = entry(), rows = [];
     if (e.quantity === 'z_diff') rows.push(['Differential impedance', line.z_diff, 'Ω'], ['Common impedance', line.z_common, 'Ω']);
@@ -277,16 +409,15 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
       const reply = await transport.run(request);
       if (version !== generation) return;
       done(reply, request);
-    } catch (error) { if (version === generation) say(error.message, 'error'); }
+    } catch (error) { if (version === generation) reportError(error); }
     finally { if (version === generation) lock(false); else busy = false; }
   }
   function download(name, text) {
     const url = URL.createObjectURL(new Blob([text], {type: 'application/json'}));
     const a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  $('cat-template').addEventListener('change', () => { state = newState(entries.get($('cat-template').value), state.schema === 'sipi.template-section/1' ? 'sipi.template-section/2' : state.schema); latest = null; $('cat-result').hidden = true; $('cat-drawing').hidden = true; renderFields(); edited(); });
+  $('cat-template').addEventListener('change', () => { state = newState(entries.get($('cat-template').value), state.schema === 'sipi.template-section/1' ? 'sipi.template-section/2' : state.schema); latest = null; $('cat-result').hidden = true; renderFields(); edited(); });
   $('cat-form').addEventListener('submit', event => { event.preventDefault(); call('catalog-analyze', (reply, request) => { show(reply, 'analyze'); latest = {request, reply}; say('Impedance calculated for the current inputs.', 'success'); }); });
-  $('cat-preview').addEventListener('click', () => call('catalog-document', reply => { show(reply, 'preview'); say('Geometry checked by the engine; no field solve.', 'success'); }));
   $('cat-save').addEventListener('click', () => call('catalog-document', reply => { download('sipi-cross-section.json', reply.document_text); say(`Design saved as ${reply.schema}. It holds inputs and the resolved mesh, not a result.`, 'success'); }));
   $('cat-export').addEventListener('click', () => { if (latest) download('sipi-cross-section-calculation.json', JSON.stringify(latest, null, 2)); });
   $('cat-open').addEventListener('click', () => $('cat-file').click());
@@ -309,7 +440,7 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
   function apply(next) {
     if (!entries.has(next.template)) throw new Error(`This engine has no template “${next.template}”.`);
     ++generation; state = structuredClone(next); latest = null;
-    $('cat-result').hidden = true; setStale(false); $('cat-drawing').hidden = true; renderFields();
+    $('cat-result').hidden = true; setStale(false); resetDrawing(); renderFields();
     say('Design opened. Calculate to produce a result for it.');
   }
   // The catalog comes from the engine, so it is requested only when this view is first used.
@@ -332,7 +463,11 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
     if (busy) return;
     const version = ++generation; let request;
     lock(true); say(kind === 'design' ? 'Searching, then checking a separate refined mesh…' : 'Running the study…', 'busy');
-    if (kind === 'design') $('cat-search-advice').hidden = true;
+    if (kind === 'design') {
+      searchResult = null;
+      $('cat-search-result').hidden = true;
+      $('cat-search-advice').hidden = true;
+    }
     try {
       request = build(await resolved());
       if (version !== generation) return;
@@ -342,8 +477,16 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
     } catch (error) {
       if (version !== generation) return;
       const history = Array.isArray(error.history) ? `\n${JSON.stringify(error.history, null, 2)}` : '';
-      say(error.message, 'error');
-      if (kind === 'design' && history) { $('cat-search-summary').textContent = `Not found: ${error.message}`; $('cat-search-history').textContent = history.trim(); $('cat-search-apply').hidden = true; $('cat-search-result').hidden = false; }
+      const summary = kind === 'design' && meshLimitSummary(error.message, true);
+      if (summary) say('The search stopped. See Find a value for details.', 'error');
+      else reportError(error);
+      if (kind === 'design' && (summary || history)) {
+        $('cat-search-summary').textContent = summary || `Not found: ${error.message}`;
+        $('cat-search-history').textContent = summary ? error.message + history : history.trim();
+        $('cat-search-history').parentElement.open = false;
+        $('cat-search-apply').hidden = true;
+        $('cat-search-result').hidden = false;
+      }
       // A failed refined check: the shift and the tolerance it needed, from the engine history.
       const advice = kind === 'design' ? refinementAdvice(error.history, request) : null;
       const variable = request?.design?.variable ?? 'width';

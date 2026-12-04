@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {dimensionDrawing} from '../ui/dimension-drawing.js';
 import {describeSection, sectionIllustration} from '../ui/section-library.js';
-import {humanize, family, groupTemplates, starter, newState, catalogRequest, stateFromReply, quantityLabel} from '../ui/catalog.js';
+import {humanize, family, groupTemplates, starter, newState, catalogRequest, stateFromReply, quantityLabel, meshLimitSummary} from '../ui/catalog.js';
 
 const entry = {template: 'coupled_microstrip', quantity: 'z_diff', summary: 'Two equal traces.', parameters: [
   {name: 'width', kind: 'length', required: true, default: null, nullable: false},
@@ -74,4 +75,33 @@ test('section drawings distinguish signal arrangement, reference planes, and coa
   assert.equal(shapes('coupled_conformal_coated_microstrip', 'mask'), 3);
   assert.equal(shapes('split_gap_broadside_stripline', 'trace'), 2);
   assert.equal(sectionIllustration(describeSection('future_topology')), '');
+});
+
+test('point-limit feedback keeps stage-specific width verification separate from calculation failures', () => {
+  const detail = 'more than 300000 points; check sizes / min_angle. SIPI: far_size 0.0004167 m';
+  const search = meshLimitSummary('mesh point limit during refinement: ' + detail, true);
+  assert.equal(search, 'The mesh exceeded 300,000 points. No width was verified for this target.');
+  assert.equal(meshLimitSummary(detail), 'The mesh exceeded 300,000 points. No impedance result is available.');
+  assert.equal(meshLimitSummary('target is not bracketed by the endpoint impedances', true), null);
+});
+
+test('dimensions use copper edges, layer interfaces and the correct gap orientation', () => {
+  function guides(id, names) {
+    return dimensionDrawing(describeSection(id), names.split(' ').map(name => ({name}))).guides;
+  }
+  const plane = guides('coupled_layered_grounded_coplanar', 'width gap ground_gap ground_width lower_height upper_height lower_eps_r upper_tan_delta');
+  assert.equal(plane.get('ground_gap').mark.a, plane.get('ground_width').mark.b);
+  assert.equal(plane.get('ground_gap').mark.b, plane.get('width').mark.a);
+  assert.equal(plane.get('gap').mark.a, plane.get('width').mark.b);
+  assert.equal(plane.get('upper_height').mark.b, plane.get('lower_height').mark.a);
+  assert.equal(plane.get('lower_eps_r').mark.layer, 'lower');
+  assert.equal(plane.get('upper_tan_delta').mark.layer, 'upper');
+  const stacked = guides('split_gap_broadside_stripline', 'lower_width upper_width upper_thickness gap gap_lower_height upper_eps_r lower_height');
+  assert.equal(stacked.get('gap').mark.axis, 'v');
+  assert.equal(stacked.get('gap').mark.a, stacked.get('upper_thickness').mark.b);
+  assert.equal(stacked.get('gap').mark.b, stacked.get('gap_lower_height').mark.b);
+  const single = guides('one_sided_grounded_coplanar', 'gap width ground_width');
+  assert.equal(single.get('gap').symbol, 'G');
+  assert.equal(single.get('gap').mark.a, single.get('width').mark.b);
+  assert.equal(single.get('gap').mark.b, single.get('ground_width').mark.a);
 });

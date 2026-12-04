@@ -16,7 +16,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'desktop'))
 import engine  # noqa: E402
 from engine import execute, document, design_inputs, COARSER_ON_POINT_LIMIT, COARSER_SEARCH_MESH  # noqa: E402
 
-PAIR = dict(width=.3e-3, gap=.2e-3, ground_gap=.2e-3, ground_width=1e-3, substrate_height=.2e-3, thickness=35e-6,
+PAIR = dict(lower_height=.2e-3, upper_height=.3e-3, lower_eps_r=4., upper_eps_r=4.,
+            width=.3e-3, gap=.2e-3, ground_gap=.2e-3, ground_width=1e-3, substrate_height=.2e-3, thickness=35e-6,
             eps_r=4., coating_height=.05e-3, coating_eps_r=3.5)
 
 
@@ -62,13 +63,14 @@ def automatic_mesh(req):
     return design_inputs(req, document(req))[-2]
 
 
-def test_the_two_policies_are_separate_sets():
-    assert COARSER_ON_POINT_LIMIT == {'coupled_coated_unbacked_coplanar'}
-    assert not COARSER_ON_POINT_LIMIT & COARSER_SEARCH_MESH and 'coated_microstrip' in COARSER_SEARCH_MESH
+def test_only_the_layered_grounded_pair_uses_both_policies():
+    assert COARSER_ON_POINT_LIMIT == {'coupled_coated_unbacked_coplanar', 'coupled_layered_grounded_coplanar'}
+    assert COARSER_ON_POINT_LIMIT & COARSER_SEARCH_MESH == {'coupled_layered_grounded_coplanar'}
 
 
-def test_a_refined_check_at_the_point_limit_runs_once_more_on_the_coarser_mesh(monkeypatch, lines):
-    req = request()
+@pytest.mark.parametrize('template', sorted(COARSER_ON_POINT_LIMIT))
+def test_a_refined_check_at_the_point_limit_runs_once_more_on_the_coarser_mesh(monkeypatch, lines, template):
+    req = request(template)
     fine = automatic_mesh(req)
     seek = Seek(point_limit('refinement'), 'ok')
     monkeypatch.setattr(sipi, 'seek_impedance', seek)
@@ -80,7 +82,7 @@ def test_a_refined_check_at_the_point_limit_runs_once_more_on_the_coarser_mesh(m
     assert retry['first_mesh'] == fine and retry['first_stage'] == 'refinement' and retry['first_parameter'] == 5.9e-4
     assert retry['first_evaluations'] == 7 and retry['first_error'].startswith('mesh point limit during refinement')
     # The mesh actually used, given back as the request mesh, reproduces the coarser search.
-    assert automatic_mesh(request(mesh=design['search_mesh'])) == coarse
+    assert automatic_mesh(request(template, mesh=design['search_mesh'])) == coarse
 
 
 def test_a_search_that_passes_keeps_the_finer_mesh_and_reports_no_retry(monkeypatch, lines):
@@ -105,8 +107,9 @@ def test_no_retry_for_any_other_failure(monkeypatch, lines, failure):
     assert caught.value is failure and len(seek.meshes) == 1
 
 
-def test_no_retry_with_an_explicit_mesh(monkeypatch, lines):
-    req = request()
+@pytest.mark.parametrize('template', sorted(COARSER_ON_POINT_LIMIT))
+def test_no_retry_with_an_explicit_mesh(monkeypatch, lines, template):
+    req = request(template)
     req['mesh'] = dict(automatic_mesh(req))
     failure = point_limit('refinement')
     seek = Seek(failure, 'ok')
@@ -114,6 +117,15 @@ def test_no_retry_with_an_explicit_mesh(monkeypatch, lines):
     with pytest.raises(sipi.GoalMeshSizeLimitError) as caught:
         execute(req)
     assert caught.value is failure and len(seek.meshes) == 1
+
+
+def test_second_point_limit_is_reported_without_accepting_the_search_candidate(monkeypatch, lines):
+    failure = point_limit('refinement')
+    seek = Seek(point_limit('refinement'), failure)
+    monkeypatch.setattr(sipi, 'seek_impedance', seek)
+    with pytest.raises(sipi.GoalMeshSizeLimitError) as caught:
+        execute(request('coupled_layered_grounded_coplanar'))
+    assert caught.value is failure and len(seek.meshes) == 2
 
 
 def test_no_retry_for_a_template_outside_the_fallback(monkeypatch, lines):

@@ -2,6 +2,12 @@
 
 [한국어](CATALOG_TOOLS.ko.md)
 
+The drawing and form use the same dimension symbols. Focus an input to see its measurement endpoints or material layer and its current value. Click a visible dimension on the schematic to focus its field. For a coplanar pair, S spans the signal edges and G spans the signal-to-ground clearance.
+
+Choose a structure family, signal arrangement and drawing in the library. The library stays open while you compare structures. Click its heading to collapse it. The central schematic labels trace width **W** and the in-plane pair gap **S**. Enter dimensions in the inspector and select **Calculate impedance** to see the results under the drawing. **Optional dimensions** contains the automatic values. The **Project** menu holds project and design management.
+
+During an interactive impedance calculation, width search or tolerance study, the progress panel shows the current mesh point count, the refinement round and the field solve. A width search identifies the search and verification stages. Above 300,000 points a warning appears and the current mesh continues, including the separate finer verification. You can cancel the job without applying a candidate width. Available memory, the job time limit and mesher convergence still bound a run. The library default for noninteractive meshing remains 300,000 points.
+
 The catalog view offers **Find a value** and **Tolerance study** for the 48 templates
 with a guided form. This page records how the 24 registered templates without a form
 were checked for the same tools, and which ones pass. Passing templates are listed in

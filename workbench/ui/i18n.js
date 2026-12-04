@@ -162,7 +162,6 @@ export const STRINGS = [
   ['None', '없음'],
   ['Calculate impedance', '임피던스 계산'],
   ['Cancel calculation', '계산 취소'],
-  ['Check geometry', '형상 확인'],
   ['Save design', '설계 저장'],
   ['Open design', '설계 열기'],
   ['Export calculation record', '계산 기록 내보내기'],
@@ -317,8 +316,64 @@ export const STRINGS = [
   ['Change', '변경'],
   ['Clear', '지우기'],
 
+  ['Signal width', '신호선 폭'],
+  ['Signal copper thickness', '신호선 구리 두께'],
+  ['Signal-to-signal gap', '신호선 사이 간격'],
+  ['Signal-to-ground gap', '신호선–접지 간격'],
+  ['Side ground width', '옆 접지 폭'],
+  ['Vertical trace gap', '위아래 신호선 간격'],
+  ['Cross-section dimensions', '단면 치수 도면'],
+  ['Select an input to locate it on the drawing.', '입력칸을 선택하면 도면에 측정 위치가 표시됩니다.'],
+  ['Relative permittivity of the highlighted dielectric.', '강조된 유전체층의 상대 유전율입니다.'],
+  ['Loss tangent of the highlighted dielectric.', '강조된 유전체층의 손실 탄젠트입니다.'],
+  ['Relative permittivity of the coating around the copper.', '강조된 구리 주변 코팅의 상대 유전율입니다.'],
+  ['Loss tangent of the coating around the copper.', '강조된 구리 주변 코팅의 손실 탄젠트입니다.'],
+  ['From the substrate surface to the flat top of the coating, including the copper.', '기판 표면에서 평탄 코팅 윗면까지의 높이입니다. 구리 두께를 포함합니다.'],
+  ['Coating thickness measured normal to the copper surface.', '구리 표면에 수직으로 잰 코팅 두께입니다.'],
+  ['Opening between the two inner reference-plane strips.', '내부 참조면의 구리 두 조각 사이에 난 개구의 폭입니다.'],
+  ['Width of one remaining inner reference-plane strip.', '개구 한쪽에 남아 있는 내부 참조면 구리의 폭입니다.'],
+  ['Copper thickness of the inner reference-plane strip.', '내부 참조면을 이루는 구리의 두께입니다.'],
+  ['Width across the bottom face of the indicated signal trace.', '표시된 신호선 아랫면의 양쪽 가장자리 사이 거리입니다.'],
+  ['Width across the top face of the indicated signal trace.', '표시된 신호선 윗면의 양쪽 가장자리 사이 거리입니다.'],
+  ['From the bottom face to the top face of the signal copper.', '신호선 구리의 아랫면에서 윗면까지의 두께입니다.'],
+  ['Clearance from the outer signal edge to the nearest side ground, at the bottom face.', '신호선의 바깥 가장자리에서 옆 접지의 안쪽 가장자리까지, 구리 아랫면을 기준으로 잰 간격입니다.'],
+  ['Width of one copper ground strip beside the signal.', '신호선 옆에 놓인 접지 도체 한 개의 폭입니다.'],
+  ['Thickness of the copper ground strip beside the signal.', '신호선 옆 접지 도체의 구리 두께입니다.'],
+  ['Vertical clearance between the facing copper surfaces.', '위아래 두 신호선에서 서로 마주 보는 구리 표면 사이의 수직 간격입니다.'],
+  ['Horizontal displacement of the upper trace centre relative to the lower trace centre.', '아래 신호선의 중심에서 위 신호선의 중심까지의 수평 변위입니다.'],
+  ['From the top of the lower trace to the interface inside the gap.', '아래 신호선 윗면에서 간극 내부의 유전체 경계까지의 높이입니다.'],
+  ['Clearance between the bottom edges of the two signal traces.', '두 신호선의 마주 보는 가장자리 사이 간격입니다. 구리 아랫면에서 잽니다.'],
+  ['Full thickness of the substrate below the signal.', '신호선 밑에 있는 기판의 전체 두께입니다.'],
+  ['Full distance between the two reference planes.', '위쪽 참조면과 아래쪽 참조면 사이의 전체 거리입니다.'],
+  ['From the bottom reference plane to the bottom face of the trace.', '아래 참조면에서 신호선 아랫면까지의 높이입니다.'],
+  ['Clearance from the bottom reference plane to the lower copper face.', '아래 참조면에서 아래 신호선 아랫면까지의 높이입니다.'],
+  ['Height of the lower dielectric layer.', '아래 유전체층의 아랫면에서 윗면까지의 높이입니다.'],
+  ['Clearance from the top reference plane to the upper copper face.', '위 참조면에서 위 신호선 윗면까지의 높이입니다.'],
+  ['Height of the upper dielectric layer.', '위 유전체층의 아랫면에서 윗면까지의 높이입니다.'],
+  ['From the trace bottom to the interface above the middle dielectric layer.', '신호선 아랫면에서 중간 유전체층의 위쪽 경계까지의 높이입니다.'],
+  ['Height of the air region up to the top calculation boundary.', '공기층의 기준면에서 위쪽 계산 경계까지의 높이입니다.'],
+  ['Distance from the substrate underside to the lower air boundary.', '기판 아랫면에서 아래쪽 공기층 계산 경계까지의 거리입니다.'],
+  ['Full width between the two side boundaries of the calculation domain.', '계산 영역의 왼쪽 경계에서 오른쪽 경계까지의 전체 폭입니다.'],
+  ['Calculation progress', '계산 진행 상황'],
+  ['The browser ran out of memory during calculation.', '계산 중 브라우저 메모리가 부족해 중단되었습니다.'],
+  ['Mesh points', '현재 격자점'],
+  ['Verifying width', '선폭 검산 중'],
+  ['Searching for width', '선폭 탐색 중'],
+  ['Calculating impedance', '임피던스 계산 중'],
+  ['Preparing calculation…', '계산 준비 중…'],
+  ['Solving the electric field…', '전기장 계산 중…'],
+  ['Large mesh: more than 300,000 points. Calculation continues and may take longer or use more memory.', '격자점이 30만 개를 넘었습니다. 계산을 계속합니다. 시간이 더 걸리고 메모리를 더 사용할 수 있습니다.'],
+  ['Engine details', '엔진 진단 원문'],
+  ['The search stopped. See Find a value for details.', '탐색이 중단되었습니다. 아래 ‘값 찾기’에서 원인을 확인하세요.'],
   // Module 1: any registered cross-section (catalog)
   ['Cross-section library', '단면 라이브러리'],
+  ['Impedance calculator', '임피던스 계산기'],
+  ['Show structure diagram', '구조 개략도 보기'],
+  ['Show resolved geometry', '계산 형상 보기'],
+  ['Optional dimensions', '선택 치수'],
+  ['Geometry inputs', '단면 치수 및 재료'],
+  ['Design files', '설계 파일'],
+  ['Input conventions', '입력 기준'],
   ['Browse structures', '구조 찾아보기'],
   ['Structure family', '구조 계열'],
   ['Signal arrangement', '신호선 배치'],
@@ -1083,6 +1138,7 @@ export const PATTERNS = [
     (m, tr) => `${tr(m[1]) ?? m[1]} 첫 찾기가 세분 확인에서 메시 점 한도에 걸려 더 성긴 찾기 메시로 다시 실행했습니다. 그래서 시간이 더 걸렸습니다.`,
     'Value found. Use it to update the design, then calculate. The first search stopped at the mesh point limit in its refined check, so it ran again on the coarser search mesh; this took longer.'],
   [/^(.*?) ?Engine memory released; the next calculation reloads the engine \(about 10 s\)\.$/, (m, tr) => `${m[1] ? tr(m[1]) + ' ' : ''}엔진 메모리를 해제했습니다. 다음 계산은 엔진을 다시 불러옵니다(약 10초).`, 'Impedance calculated for the current dimensions. Engine memory released; the next calculation reloads the engine (about 10 s).'],
+  [/^(Increase|Decrease) (.+) by ([\d.]+)$/, (m, tr) => `${tr(m[2])} ${m[3]} ${tr(m[1])}`, 'Increase Width · mm by 0.01'],
   [/^Selected width ([\d.e+-]+) mm\. Initial ([\d.e+-]+) Ω; refined ([\d.e+-]+) Ω\. Both meet the requested target tolerance\.$/,
     m => `선택된 선폭 ${m[1]} mm. 처음 ${m[2]} Ω, 세밀한 확인 ${m[3]} Ω. 둘 다 요청한 목표 허용 오차를 만족합니다.`, 'Selected width 0.1234567 mm. Initial 100.01234 Ω; refined 100.02345 Ω. Both meet the requested target tolerance.'],
   [/^Target ([\d.e+-]+) Ω is outside the boundary results \(([\d.e+-]+)–([\d.e+-]+) Ω\)\. No width was selected\.$/,
@@ -1102,6 +1158,10 @@ export const PATTERNS = [
   [/^A receipt does not record the engine that ran it; this page uses SIPI (.+)\.$/, m => `영수증에는 그것을 실행한 엔진이 기록되지 않습니다. 이 페이지는 SIPI ${m[1]}을(를) 씁니다.`, 'A receipt does not record the engine that ran it; this page uses SIPI 0.1.'],
   [/^Status (\w+)\. Input (sipi\.[\w.-]+\/\d+)(.*)$/, m => `상태 ${m[1]}. 입력 ${m[2]}${m[3]}`, 'Status complete. Input sipi.design/1.'],
   [/^This engine has no template “(.+)”\.$/, m => `이 엔진에는 “${m[1]}” 템플릿이 없습니다.`, 'This engine has no template “x”.'],
+  [/^Trial width · ([\d.e+-]+) mm$/, m => `계산 중인 선폭 · ${m[1]} mm`, 'Trial width · 0.459375 mm'],
+  [/^Refining mesh · round (\d+)$/, m => `격자 세분화 · ${m[1]}단계`, 'Refining mesh · round 12'],
+  [/^The mesh exceeded ([\d,]+) points\. No width was verified for this target\.$/, m => `계산 격자가 ${m[1]}점 한도를 넘어 목표 임피던스에 맞는 선폭을 검증하지 못했습니다.`, 'The mesh exceeded 300,000 points. No width was verified for this target.'],
+  [/^The mesh exceeded ([\d,]+) points\. No impedance result is available\.$/, m => `계산 격자가 ${m[1]}점 한도를 넘어 임피던스를 계산하지 못했습니다.`, 'The mesh exceeded 300,000 points. No impedance result is available.'],
   [/^The template catalog could not be loaded: ([\s\S]+)$/, m => `템플릿 목록을 불러오지 못했습니다. ${engineNote(m[1])}`, 'The template catalog could not be loaded: network'],
   [/^(Pairs|Single lines|Unequal pairs) · (.+)$/, (m, tr) => `${tr(m[1])} · ${tr(m[2])}`, 'Pairs · microstrip'],
   [/^At most (\d+) frequencies\.$/, m => `주파수는 ${m[1]}개까지입니다.`, 'At most 64 frequencies.'],
@@ -1195,8 +1255,24 @@ export function localizeError(message, lang = current) {
 const capital = s => s.charAt(0).toUpperCase() + s.slice(1);
 
 const KO = new Map(STRINGS);
+// Display names from the section catalog. Keep user-defined project and design names untouched.
+const sectionNames = new Map([
+  ['asymmetric', '비대칭'], ['coupled', '결합'], ['layered', '다층'], ['conformal coated', '컨포멀 코팅'],
+  ['coated', '코팅'], ['offset', '편심'], ['tapered', '사다리꼴'], ['split gap', '간극 분할'],
+  ['one sided', '한쪽 접지'], ['cutout reference', '참조면 개구'], ['dual', '이중'],
+  ['microstrip', '마이크로스트립'], ['stripline', '스트립라인'], ['broadside stripline', '브로드사이드 스트립라인'],
+  ['grounded coplanar', '접지형 코플래너'], ['unbacked coplanar', '비접지형 코플래너'], ['coplanar stripline', '코플래너 스트립라인'],
+]);
+function sectionNameKo(text) {
+  if (!/(?:microstrip|stripline|coplanar)$/i.test(text)) return null;
+  const parts = text.toLowerCase().match(/conformal coated|cutout reference|one sided|split gap|(?:broadside|coplanar) stripline|(?:grounded|unbacked) coplanar|[a-z]+/g);
+  if (!parts || parts.join(' ') !== text.toLowerCase() || !parts.every(part => sectionNames.has(part))) return null;
+  return parts.map(part => sectionNames.get(part)).join(' ');
+}
 function lookup(text) {
   if (KO.has(text)) return KO.get(text);
+  const sectionName = sectionNameKo(text);
+  if (sectionName) return sectionName;
   for (const [pattern, render] of PATTERNS) {
     const m = pattern.exec(text);
     const result = m && render(m, s => lookup(s) ?? s);

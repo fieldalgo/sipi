@@ -53,7 +53,7 @@ STATIC = {'/': 'index.html', '/app.js': 'app.js', '/model.js': 'model.js',
           '/pair-preview.css': 'pair-preview.css',
           '/pair-preview-page.js': 'pair-preview-page.js',
           '/sipi.html': 'sipi.html', '/shell.js': 'shell.js',
-          '/shell.css': 'shell.css', '/jobs.js': 'jobs.js', '/workspace.js': 'workspace.js', '/catalog.js': 'catalog.js', '/section-library.js': 'section-library.js', '/channel.js': 'channel.js', '/i18n.js': 'i18n.js', '/comparison.js': 'comparison.js', '/eye.js': 'eye.js', '/tdr.js': 'tdr.js', '/cost.js': 'cost.js', '/cost-table.js': 'cost-table.js', '/search-advice.js': 'search-advice.js', '/power.js': 'power.js', '/dc.js': 'dc.js',
+          '/shell.css': 'shell.css', '/jobs.js': 'jobs.js', '/workspace.js': 'workspace.js', '/catalog.js': 'catalog.js', '/section-library.js': 'section-library.js', '/dimension-drawing.js': 'dimension-drawing.js', '/number-control.js': 'number-control.js', '/channel.js': 'channel.js', '/i18n.js': 'i18n.js', '/comparison.js': 'comparison.js', '/eye.js': 'eye.js', '/tdr.js': 'tdr.js', '/cost.js': 'cost.js', '/cost-table.js': 'cost-table.js', '/search-advice.js': 'search-advice.js', '/power.js': 'power.js', '/dc.js': 'dc.js',
           '/saved.html': 'saved.html', '/saved.js': 'saved.js',
           '/saved-examples.js': 'saved-examples.js',
           '/material-results.js': 'material-results.js',
@@ -75,17 +75,22 @@ class Job:
 
     def read(self):
         with self.lock:
-            if self.process is not None:
-                if self.connection.poll():
-                    try:
-                        self.state = self.connection.recv()
-                    except EOFError:
-                        self.state = {'status': 'error', 'message': 'Calculation process stopped unexpectedly.'}
+            while self.process is not None and self.connection.poll():
+                try:
+                    message = self.connection.recv()
+                    if progress := message.get('progress'):
+                        prior_peak = self.state.get('progress', {}).get('peakPoints', 0)
+                        progress['peakPoints'] = max(prior_peak, progress['points'])
+                    self.state = message
+                except EOFError:
+                    self.state = {'status': 'error', 'message': 'Calculation process stopped unexpectedly.'}
+                if self.state['status'] != 'running':
                     self._stop()
-                elif time.monotonic() - self.started > self.limit:
+            if self.process is not None:
+                if time.monotonic() - self.started > self.limit:
                     self.state = {'status': 'error', 'message': limit_message(self.limit)}
                     self._stop()
-                elif not self.process.is_alive():
+                elif not self.process.is_alive() and not self.connection.poll():
                     self.state = {'status': 'error', 'message': 'Calculation process stopped unexpectedly.'}
                     self._stop()
             return dict(self.state)

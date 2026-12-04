@@ -81,8 +81,11 @@ try {
   // 1. Every registered template is offered and its starting values build a valid document.
   const engineCheck = await cdp.evaluate(`(async () => { const {BrowserTransport} = await import('./browser-transport.js'); const c = await import('./catalog.js');
     const browser = document.documentElement.dataset.runtime === 'browser';
-    const t = browser ? new BrowserTransport() : new (await import('./transport.js')).LocalTransport(); try { const cat = await t.run({action: 'catalog'}); const bad = [];
-      for (const e of cat.templates) { try { const r = await t.run(c.catalogRequest(c.newState(e), e, 'catalog-document')); if (r.schema !== 'sipi.template-section/2') bad.push([e.template, r.schema]); } catch (err) { bad.push([e.template, err.message]); } }
+    const t = browser ? new BrowserTransport() : new (await import('./transport.js')).LocalTransport(); try { const cat = await t.run({action: 'catalog'}); const bad = []; const {dimensionDrawing} = await import('./dimension-drawing.js'); const {describeSection} = await import('./section-library.js');
+      for (const e of cat.templates) { try {
+        const drawing = dimensionDrawing(describeSection(e.template), e.parameters);
+        for (const p of e.parameters) if (!drawing.guides.has(p.name)) bad.push([e.template, p.name]);
+        const r = await t.run(c.catalogRequest(c.newState(e), e, 'catalog-document')); if (r.schema !== 'sipi.template-section/2') bad.push([e.template, r.schema]); } catch (err) { bad.push([e.template, err.message]); } }
       return {count: cat.templates.length, forms: cat.templates.filter(e => e.form).length, bad}; } finally { if (browser) await t.close(); } })()`);
   assert.deepEqual(engineCheck.bad, [], 'starting values must build every registered template');
   assert.ok(engineCheck.count > engineCheck.forms, `catalog ${engineCheck.count} beyond the ${engineCheck.forms} guided forms`);
@@ -94,6 +97,25 @@ try {
   assert.equal(await cdp.evaluate(`document.querySelectorAll('main').length`), 1, 'one main landmark');
   assert.equal(await q('#cat-template', el => el.options.length), engineCheck.count);
   assert.deepEqual(await cdp.evaluate(`[...document.getElementById('design-select').options].map(o => o.textContent)`), ['Design 1', 'Design 2']);
+
+  // Opening geometry, including after an invalid edit, never requires an impedance solve.
+  const openGeometry = async () => {
+    assert.ok(await q('#cat-view-toggle', el => !el.hidden && !el.disabled));
+    await click('#cat-view-toggle');
+    await until(() => q('#cat-resolved', el => !el.hidden), 'current geometry is visible');
+    return q('#cat-drawing .cat-copper', el => el.getAttribute('points'));
+  };
+  const originalTrace = await openGeometry();
+  await field('width', '-1');
+  await click('#cat-view-toggle');
+  await until(() => q('#cat-status', el => el.classList.contains('error')), 'invalid geometry rejected');
+  assert.ok(await q('#cat-resolved', el => el.hidden), 'an invalid edit cannot show the earlier geometry');
+  await field('width', '0.51');
+  assert.notEqual(await openGeometry(), originalTrace, 'engine trace reflects the changed width');
+  assert.ok(await q('#cat-result', el => el.hidden), 'preview leaves impedance unsolved');
+  await field('width', '0.3');
+  assert.equal(await openGeometry(), originalTrace);
+  await click('#cat-view-toggle');
 
   // Explore the actual cards, including every family and signal arrangement.
   const illustrated = await cdp.evaluate(`(() => {
@@ -123,16 +145,51 @@ try {
   await cdp.call('Emulation.setDeviceMetricsOverride', {width: 1280, height: 900, deviceScaleFactor: 1, mobile: false});
 
   // 3. Calculate the default pair, then an unequal pair with regenerated fields.
+  const width = 'label[data-parameter=width]';
+  await click(width + ' [data-direction=Increase]');
+  assert.equal(await q(width + ' input', el => el.value), '0.31');
+  await click(width + ' [data-direction=Decrease]');
+  assert.equal(await q(width + ' input', el => el.value), '0.3');
+  assert.equal(await q('#cat-dimension-symbol', el => el.textContent), 'W');
+  assert.equal(await q('#cat-dimension-value', el => el.textContent), '0.3 mm');
+  await cdp.evaluate(`document.querySelector('#cat-topology [data-dimension="gap"] text').dispatchEvent(new MouseEvent('click', {bubbles:true})); true`);
+  assert.equal(await cdp.evaluate('document.activeElement.id'), 'cat-param-gap');
+  assert.equal(await q('#cat-dimension-symbol', el => el.textContent), 'S');
   await click('#cat-calculate');
   await until(async () => /Impedance calculated/.test(await status()), 'catalog calculation');
   assert.match(await q('#cat-metrics', el => el.textContent), /Differential impedance.*Common impedance/);
-  assert.equal(await q('#cat-drawing', el => el.hidden), false);
+  const bounds = () => cdp.evaluate(`['.cat-sheet', '.cat-output', '.cat-inspector', '#cat-view-toggle'].map(selector => {
+    const {left, top, width, height} = document.querySelector(selector).getBoundingClientRect();
+    return [left + scrollX, top + scrollY, width, height];
+  })`);
+  for (const viewportWidth of [1280, 1024, 390, 320]) {
+    await cdp.call('Emulation.setDeviceMetricsOverride', {width: viewportWidth, height: 900, deviceScaleFactor: 1, mobile: false});
+    const before = await bounds();
+    await click('#cat-view-toggle');
+    assert.ok(await q('#cat-drawing', el => el.getBoundingClientRect().height > 0));
+    assert.deepEqual(await bounds(), before, 'resolved geometry keeps the workspace in place at ' + viewportWidth);
+    await click('#cat-view-toggle');
+    assert.ok(await q('#cat-topology svg', el => el.getBoundingClientRect().width > 0));
+    assert.deepEqual(await bounds(), before, 'schematic restores the same workspace');
+  }
+  await cdp.call('Emulation.setDeviceMetricsOverride', {width: 1280, height: 900, deviceScaleFactor: 1, mobile: false});
   await click('[data-family="microstrip"]'); await click('[data-arrangement="Equal-width pair"]');
   await cdp.evaluate(`document.querySelector('.xs-card[data-template="coupled_microstrip"]').focus()`);
   await cdp.call('Input.dispatchKeyEvent', {type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r'});
   await cdp.call('Input.dispatchKeyEvent', {type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13});
-  assert.equal(await q('.section-library', el => el.open), false, 'Enter selects a card and returns to the form');
+  assert.equal(await q('.section-library', el => el.open), true, 'selecting a card leaves the library open');
   assert.equal(await q('#cat-result', el => el.hidden), false, 'choosing the same drawing preserves a result');
+  await choose('stripline', 'Single trace', 'stripline');
+  assert.equal(await q('.section-library', el => el.open), true);
+  const nextStrip = '.xs-card[data-template="offset_stripline"]';
+  await q(nextStrip, el => { el.focus(); return true; });
+  await cdp.call('Input.dispatchKeyEvent', {type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r'});
+  await cdp.call('Input.dispatchKeyEvent', {type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13});
+  assert.equal(await q('#cat-template', el => el.value), 'offset_stripline');
+  assert.ok(await q(nextStrip, el => el === document.activeElement && el.getAttribute('aria-pressed') === 'true'));
+  assert.equal(await q('.section-library', el => el.open), true);
+  await click('.section-library summary');
+  assert.equal(await q('.section-library', el => el.open), false, 'manual collapse still works');
   await choose('microstrip', 'Independent widths', 'asymmetric_coupled_layered_microstrip');
   const names = await cdp.evaluate(`[...document.querySelectorAll('label[data-parameter]')].map(l => l.dataset.parameter)`);
   assert.ok(['left_width', 'right_width', 'lower_height', 'upper_eps_r'].every(n => names.includes(n)), names.join());
@@ -147,8 +204,7 @@ try {
     {stale: true, note: true, exportDisabled: true});
 
   // 5. Geometry check (no solve), then save with an automatic box: version 2 with the resolved box.
-  await click('#cat-preview');
-  await until(async () => /Geometry checked/.test(await status()), 'geometry check');
+  await openGeometry();
   assert.equal(await q('label[data-parameter=box_width] input[type=checkbox]', el => el.checked), true, 'boxes start automatic');
   await click('#cat-save');
   const saved = await nextDownload();
@@ -180,6 +236,43 @@ try {
   assert.equal(await q('label[data-parameter=left_width] input[type=number]', el => el.value), '0.32');
 
   assert.deepEqual(remote, [], 'no requests leave the local origin');
+  // Replay the mesh diagnostic without a second expensive search. Keep the raw text
+  // available in the history and never offer to apply a width that failed verification.
+  const pointLimit = await cdp.evaluate(`(async () => {
+    const {mountCatalog} = await import('./catalog.js');
+    const {translateTree} = await import('./i18n.js');
+    const root = document.createElement('div');
+    const entry = {template: 'coupled_microstrip', quantity: 'z_diff', search_variables: ['width'], study_variables: ['width'],
+      summary: '', parameters: [{name: 'width', kind: 'length', required: true}]};
+    const raw = 'mesh point limit during refinement: more than 300000 points; check sizes / min_angle. SIPI: far_size 0.0004167 m';
+    const transport = {async run(req) {
+      if (req.action === 'catalog-document') return {parameters: req.parameters};
+      throw Object.assign(new Error(raw), {history: [{parameter: 0.000459375, impedance: 99.817, stage: 'search'}]});
+    }};
+    await mountCatalog(root, {catalog: {templates: [entry]}, transport}).ensure();
+    const result = root.querySelector('#cat-search-result');
+    const settled = new Promise((resolve, reject) => {
+      const observer = new MutationObserver(() => {
+        if (result.hidden) return;
+        observer.disconnect();
+        clearTimeout(timer);
+        resolve();
+      });
+      const timer = setTimeout(() => {
+        observer.disconnect();
+        reject(new Error('Mesh failure summary did not appear'));
+      }, 5000);
+      observer.observe(result, {attributes: true, attributeFilter: ['hidden']});
+    });
+    root.querySelector('#cat-search-form').dispatchEvent(new Event('submit', {cancelable: true}));
+    await settled;
+    translateTree(root);
+    return {summary: root.querySelector('#cat-search-summary').textContent,
+      hiddenWidth: root.querySelector('#cat-search-apply').hidden, collapsed: !result.querySelector('details').open,
+      original: root.querySelector('#cat-search-history').textContent.startsWith(raw)};
+  })()`);
+  assert.deepEqual(pointLimit, {summary: '계산 격자가 300,000점 한도를 넘어 목표 임피던스에 맞는 선폭을 검증하지 못했습니다.',
+    hiddenWidth: true, collapsed: true, original: true});
   assert.deepEqual(errors, [], 'no uncaught exceptions');
   console.log(JSON.stringify({runtime: installed ? 'installed' : 'browser', templates: engineCheck.count, illustrated: illustrated.length, guided: engineCheck.forms}));
 } finally {

@@ -5,22 +5,27 @@
 <header class="appbar shell-bar"><a class="brand" href="#/impedance"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 8h22M5 24h22M9 16h5m4 0h5"/></svg><strong>SIPI</strong><span>by FieldAlgo</span></a>
   <button id="engine-chip" class="engine-chip" type="button" aria-haspopup="dialog" aria-controls="engine-panel" aria-expanded="false">Engine</button>
   <button id="lang-toggle" class="lang-toggle" type="button" data-i18n-skip lang="ko" aria-label="한국어로 전환">한국어</button>
-  <span class="badge">DEVELOPMENT PREVIEW</span></header>
+</header>
+<div class="shell-navigation">
 <nav class="module-tabs" aria-label="Modules">
-  <a href="#/impedance" data-route="impedance"><b>1</b> Impedance &amp; stackup</a>
-  <a href="#/channel" data-route="channel"><b>2</b> Loss &amp; channel</a>
-  <a href="#/eye" data-route="eye"><b>3</b> Eye &amp; signal quality</a>
-  <a href="#/power" data-route="power"><b>4</b> Power delivery</a>
+  <a href="#/impedance" data-route="impedance">Impedance &amp; stackup</a>
+  <a href="#/channel" data-route="channel">Loss &amp; channel</a>
+  <a href="#/eye" data-route="eye">Eye &amp; signal quality</a>
+  <a href="#/power" data-route="power">Power delivery</a>
 </nav>
-<section id="project-bar" class="project-bar" aria-label="Project" hidden>
+<details id="project-bar" class="project-bar" hidden>
+  <summary><span>Project</span><strong id="project-current" data-i18n-skip></strong></summary>
+  <div class="project-editor">
   <label class="project-title">Project<input id="project-title" type="text" maxlength="512" autocomplete="off"></label>
   <label>Design<select id="design-select" data-i18n-skip></select></label>
   <label>Design name<input id="design-label" type="text" maxlength="512" autocomplete="off"></label>
   <div class="project-actions"><button id="design-copy" type="button">Copy as new design</button><button id="design-new-catalog" type="button">Add any cross-section</button><button id="design-delete" type="button">Delete design</button>
-    <button id="project-open" type="button">Open file…</button><button id="project-export" type="button" class="primary">Export project</button><button id="project-new" type="button">New project</button>
+    <button id="project-open" type="button">Open file…</button><button id="project-export" type="button">Export project</button><button id="project-new" type="button">New project</button>
     <input id="project-file" type="file" accept=".json,application/json" hidden></div>
   <p id="storage-note" class="hint" role="status" aria-live="polite"></p>
-</section>
+  </div>
+</details>
+</div>
 <section id="engine-panel" class="engine-panel" role="dialog" aria-label="Calculation engine" hidden>
   <h2>Calculation engine</h2>
   <dl id="engine-details"></dl>
@@ -39,5 +44,12 @@
   <section data-route="eye" class="placeholder" aria-labelledby="eye-heading" hidden><h1 id="eye-heading">Eye &amp; signal quality</h1><p>Not available yet. The formulation of this module is being specified.</p></section>
   <section data-route="power" class="placeholder" aria-labelledby="power-heading" hidden><h1 id="power-heading">Power delivery</h1><p>Not available yet. IR drop and PDN impedance are planned for this module.</p></section>
 </div>
+<section id="mesh-progress" aria-label="Calculation progress" hidden>
+  <div class="mesh-progress-head"><strong id="mesh-phase" aria-live="polite"></strong><button type="button" id="mesh-cancel">Cancel calculation</button></div>
+  <div class="mesh-count"><span>Mesh points</span> <strong id="mesh-points">—</strong></div>
+  <p id="mesh-width" hidden></p>
+  <p id="mesh-step"></p>
+  <p id="mesh-warning" role="status" hidden>Large mesh: more than 300,000 points. Calculation continues and may take longer or use more memory.</p>
+</section>
 <footer class="statusbar"><span id="job-status" role="status" aria-live="polite">Ready.</span><span id="engine-summary"></span><!-- browser-distribution-links --></footer>
 </body></html>

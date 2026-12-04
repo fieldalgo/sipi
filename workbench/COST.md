@@ -2,6 +2,8 @@
 
 [한국어](COST.ko.md)
 
+The timing tables below were measured with a fixed point budget. Interactive impedance jobs now show a warning above 300,000 points and continue at the requested mesh resolution.
+
 The web app tells you how long a calculation is expected to take in the browser before
 and while it runs, and saves the heaviest ones for a computer on phones and other
 constrained devices. The numbers come from the measured web cost table
