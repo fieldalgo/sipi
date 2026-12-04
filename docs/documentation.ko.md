@@ -73,6 +73,48 @@ python tools/build_docs.py
 서버로 열면 같은 영문·국문 경로를 확인할 수 있습니다. 빌드 도구 변경은
 `tools/tests/test_docs_site.py`로도 검사합니다.
 
+## 공개 방식: Pages와 제품 웹사이트
+
+SIPI는 Wavebit처럼 두 곳을 사용합니다. GitHub Pages는 GitHub Actions로
+배포하고, 제품 웹사이트에는 같은 영·한 빌드를 `/docs/`에 별도로 동봉합니다.
+커밋을 병합하는 것만으로 두 곳에 공개되지는 않습니다.
+
+관리자가 GitHub 릴리스를 게시하면 **Documentation deploy**가 실행됩니다.
+수동으로는 **Actions → Documentation deploy → Run workflow**에서 `main` 또는
+`v<pyproject 버전>`과 일치하는 주석 있는 릴리스 태그를 선택합니다. 선택한
+커밋은 `main`에 포함되어야 하고, 정확히 그 SHA의 **Validate**와
+**Documentation** 검사가 성공해야 합니다. PR 검사 결과는 인정하지 않습니다.
+검사가 없거나 아직 진행 중이면 업로드 전에 중단합니다. 해당 리비전에서
+빠진 검사를 실행하고 성공한 뒤 다시 배포하세요. 문서 밖 코드만 바뀐 경우도
+포함해 모든 main push에서 Documentation을 실행합니다.
+
+첫 배포 전에 저장소 관리자가 다음을 설정합니다.
+
+1. **Settings → Pages → Source: GitHub Actions**.
+2. `main`과 릴리스 태그(`v*`)를 허용하는 `github-pages` 배포 환경.
+   필요한 검토자 보호 설정은 유지합니다.
+
+공개 `fieldalgo/sipi` 저장소에서만 배포할 수 있습니다. 이 워크플로는 릴리스
+생성, Python 패키지 출시, DNS 변경, 계산 앱 공개를 하지 않습니다. 성공한
+Pages 배포가 반환하는 URL을 사용하세요. 설정 파일이 있다는 것만으로
+호스팅이 활성화됐거나 사이트가 공개됐다고 볼 수는 없습니다.
+
+독립 제품 웹사이트에는 준비한 앱과 같은 SIPI 리비전으로 문서를 빌드한 뒤
+정적 사이트를 조립할 때 포함합니다.
+
+```sh
+python tools/build_docs.py
+python workbench/packaging/static_site.py --staged .validation/web --docs _build/docs/html --output .validation/site
+```
+
+결과 사이트에서 영문은 `/docs/`, 국문은 `/docs/ko/`입니다. 제품의 공개 대상
+경로는 `https://sipi.fieldalgo.com/docs/`와 `https://sipi.fieldalgo.com/docs/ko/`입니다.
+이는 연결할 경로이며, 호스팅이나 DNS 설정을 마쳤다는 뜻은 아닙니다.
+Pages를 다시 빌드해도 이 사본은 갱신되지 않으므로 새 번들로 제품 사이트를
+다시 배포해야 합니다. 문서 자산, 검색 색인과 고지를 모두 보존하세요.
+번들 검증과 호스팅 헤더는 [정적 사이트 안내](../workbench/STATIC_SITE.ko.md)를
+따르며, 계산 앱의 기존 출시 검사는 별도로 유지합니다.
+
 ## 문서 빌드 소프트웨어
 
 다음은 SIPI 실행 의존성과 별개인 문서 빌드 도구입니다.

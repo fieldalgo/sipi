@@ -76,6 +76,49 @@ artifact. It does not deploy the site or publish a Python package. Downloading
 the artifact and serving its directory reproduces the same English and Korean
 routes. Changes to the build tooling also run `tools/tests/test_docs_site.py`.
 
+## Publication: Pages and the product website
+
+SIPI follows Wavebit's two destinations. GitHub Pages is deployed by GitHub
+Actions; the product website carries a separate copy of the same English/Korean
+build under `/docs/`. Merging a commit does not publish either destination.
+
+The **Documentation deploy** workflow runs when a maintainer publishes a GitHub
+release, or manually from **Actions → Documentation deploy → Run workflow**.
+Select `main` or an annotated release tag matching `v<pyproject version>`.
+The selected commit must be on `main` and have successful **Validate** and
+**Documentation** runs at that exact SHA. Pull-request results do not qualify.
+If a check is pending or absent, deployment fails before upload; run the missing
+validation on the selected revision and retry after it succeeds. Main pushes
+always run Documentation, including changes outside `docs/`.
+
+Before the first deployment, a repository administrator configures:
+
+1. **Settings → Pages → Source: GitHub Actions**.
+2. A `github-pages` deployment environment that permits `main` and release tags
+   (`v*`), with any required reviewer protection retained.
+
+Only the public `fieldalgo/sipi` repository is eligible. The workflow does not
+create releases, publish Python packages, change DNS or publish the calculation
+app. On success, use the URL returned by the Pages deployment. A configuration
+file alone is not evidence that the destination is enabled or live.
+
+For the independent product website, build the documentation from the same SIPI
+revision as the staged app, then include it when assembling the static site:
+
+```sh
+python tools/build_docs.py
+python workbench/packaging/static_site.py --staged .validation/web --docs _build/docs/html --output .validation/site
+```
+
+The resulting site serves English at `/docs/` and Korean at `/docs/ko/`. The
+intended public product routes are `https://sipi.fieldalgo.com/docs/` and
+`https://sipi.fieldalgo.com/docs/ko/`; these are target routes, not a statement
+that hosting or DNS is already configured. Rebuilding Pages does not refresh
+this copy: the product site must be deployed again with the new bundle. Preserve
+all documentation assets, search indexes and notices. See the
+[static-site guide](../workbench/STATIC_SITE.md) for bundle validation and hosting
+headers; the calculation app's existing release checks remain separate.
+
 ## Documentation software
 
 These are documentation build tools, separate from SIPI's runtime dependencies.

@@ -26,6 +26,7 @@ with `pip install 'setuptools>=77'`); an older one stops staging with that messa
 | `index.html` | forwards to the current app, keeping the `#/route` | `no-cache` |
 | `app/<app-id>/` | pages, scripts, styles, `worker.js`, notices | immutable |
 | `engine/<engine-id>/` | `runtime-manifest.json` and exactly the files it lists | immutable |
+| `docs/` (with `--docs`) | complete English and Korean documentation, search and local assets | `no-cache` |
 | `headers.json` | intended response headers per path | — |
 | `THIRD-PARTY.json` | bundled third-party files, sources, SHA-256, review state | — |
 | `build-report.json` | app and engine identities, manifest SHA-256, CSP, sizes | — |
@@ -36,6 +37,43 @@ keeps the engine reuses the same engine directory, so returning visitors do not
 download the engine again. To publish, merge a new build into the existing tree
 and replace only `index.html`; keep earlier `app/` and `engine/` directories
 while open pages may still use them.
+
+## Documentation under /docs/
+
+Build the reviewed SIPI documentation with `python tools/build_docs.py`, then
+pass the complete bilingual HTML directory to the static-site packager:
+
+```sh
+python workbench/packaging/static_site.py --staged .validation/web --docs _build/docs/html --output .validation/site-with-docs
+```
+
+The result serves English at `/docs/` and Korean at `/docs/ko/`. It copies the
+HTML, search indexes, local assets and license notices unchanged; `.buildinfo`,
+doctrees, raw source copies and hidden build files are excluded. Without
+`--docs`, the existing app-only output remains unchanged.
+
+The input must be a complete build from `tools/build_docs.py`: its
+`build-info.json` needs the full source commit, both languages and the page count.
+The documentation source commit must equal the staged manifest's SIPI
+`engine_commit`; a mismatch is refused before site files are written.
+The packager checks the language entries, search files, local assets, page count
+and every local HTML link and heading before writing the site. Symlinks and
+links outside the documentation tree are rejected. External source links remain
+at the revision recorded by the documentation build.
+
+`build-report.json` adds a `docs` record with the documentation source commit,
+receipt and file-tree hashes, page and file counts, and byte size. The engine
+commit remains a separate field. Stage the app and build the documentation from
+the same reviewed SIPI revision before publication. The app ID, engine ID,
+manifest pins, integrity
+attributes and runtime redistribution review are unchanged.
+
+Replace the entire deployed `docs/` directory when updating it, so removed
+pages do not remain available. Documentation paths revalidate (`no-cache`);
+the app and Worker Content-Security-Policy headers retain their existing path
+scope. This option prepares a deployable directory; it does not upload it or
+complete the browser runtime's redistribution review. GitHub Pages documentation
+publishing is a separate workflow; see [documentation](../docs/documentation.md).
 
 ## Integrity
 

@@ -8,16 +8,13 @@ on:
       - 'tools/tests/test_docs_site.py'
       - 'tools/doc_*.py'
       - 'requirements-docs.txt'
-      - '.github/workflows/docs.yml'
+      - '.github/workflows/docs*.yml'
+      - 'tools/check_docs_deploy.py'
+      - 'tools/tests/test_docs_deploy.py'
+  # Every main revision needs its own successful documentation run before
+  # release/manual publication, including revisions that only change code.
   push:
     branches: [main, codex/sipi-documentation-site]
-    paths:
-      - 'docs/**'
-      - 'tools/build_docs.py'
-      - 'tools/tests/test_docs_site.py'
-      - 'tools/doc_*.py'
-      - 'requirements-docs.txt'
-      - '.github/workflows/docs.yml'
   workflow_dispatch:
 
 permissions:
@@ -50,7 +47,7 @@ jobs:
           python tools/doc_language_links.py --check
           python tools/doc_terms.py --check
       - name: Test site assembly
-        run: python -m pytest -q tools/tests/test_docs_site.py
+        run: python -m pytest -q tools/tests/test_docs_site.py tools/tests/test_docs_deploy.py
       - name: Build both languages with warnings as errors
         run: python tools/build_docs.py
       - name: Upload the static site

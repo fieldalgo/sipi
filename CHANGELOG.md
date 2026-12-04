@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Documentation deployment: follow the Wavebit release/manual GitHub Pages model, requiring successful product and documentation validation on the selected main/release revision. The static product-site assembler can include the matching bilingual documentation at `/docs/`; Pages and the product website are separate deployments. Publishing Python packages remains disabled.
+  문서 배포: Wavebit처럼 릴리스 게시 또는 수동 실행으로 GitHub Pages를 배포하며, 선택한 main/릴리스 리비전의 제품·문서 검증 성공을 요구합니다. 제품 정적 사이트 조립 시 같은 리비전의 영·한 문서를 `/docs/`에 포함할 수 있습니다. Pages와 제품 웹사이트는 별도로 배포합니다. Python 패키지 게시 비활성화는 유지합니다.
+
 - Documentation: add a searchable English/Korean Sphinx site using the PyData theme, task-based navigation, the existing 18 tutorials and a complete reference catalog. A docs-only build preserves canonical page paths across languages and links repository sources to the build revision; CI uploads a static artifact without deploying it. The overview now distinguishes supported bounded time, via and plane-pair models from general full-wave capabilities. Numerical implementations and examples are unchanged.
   문서: PyData 테마를 사용하는 검색 가능한 영·한 Sphinx 사이트를 추가했습니다. 작업별 탐색, 기존 안내서 18편과 전체 참고 문서 목록을 제공합니다. 계산 엔진 설치 없이 빌드하며 두 언어의 문서 경로를 통일하고 저장소 소스는 빌드 리비전으로 연결합니다. CI는 정적 산출물만 올리고 배포하지 않습니다. 개요의 낡은 미구현 설명은 현재 시간응답·비아·평면 쌍 모델의 범위와 한계에 맞췄습니다. 수치 구현과 예제는 바꾸지 않았습니다.
 

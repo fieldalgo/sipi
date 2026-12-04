@@ -106,3 +106,114 @@ def test_refusals(tmp_path):
     out = tmp_path / 'busy'; out.mkdir(); (out / 'old').write_text('x')
     with pytest.raises(SystemExit, match='new or empty'):
         static_site.main(['--staged', str(staged(tmp_path / 'busy-src')), '--output', str(out)])
+
+
+def documentation(tmp_path):
+    root = tmp_path / 'documentation'
+    for prefix, language in (('', 'en'), ('ko/', 'ko')):
+        def html(title, body, parent=''):
+            return (f'<!doctype html><html lang="{language}"><head><title>{title}</title>'
+                    f'<link rel="stylesheet" href="{parent}_static/site.css">'
+                    f'<script src="{parent}_static/site.js"></script></head><body>{body}</body></html>')
+        other = '../index.html' if prefix else 'ko/index.html'
+        files = {
+            'index.html': html('SIPI', f'<a href="{other}">Language</a><a href="guide/topic.html#calculation">Guide</a>'),
+            'guide/topic.html': html('Guide', '<h1 id="calculation">Calculation</h1><a href="../index.html">Home</a>', '../'),
+            'search.html': html('Search', '<script src="searchindex.js"></script>'),
+            'searchindex.js': 'Search.setIndex({});',
+            '_static/site.css': 'body {}',
+            '_static/site.js': '// document asset',
+            '_static/notices/LICENSE': 'Test notice, preserve verbatim.',
+            '.buildinfo': 'cache with build paths',
+            '_sources/index.md.txt': 'raw source is not part of the published artifact',
+        }
+        for name, text in files.items():
+            path = root / prefix / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding='utf-8')
+    (root / 'build-info.json').write_text(json.dumps({
+        'source_revision': 'a' * 40, 'languages': ['en', 'ko'], 'pages_per_language': 2,
+        'korean_english_fallback': [],
+    }), encoding='utf-8')
+    return root
+
+
+def test_optional_documentation_preserves_app_engine_and_review_state(tmp_path):
+    plain, original = build(tmp_path / 'plain')
+    docs = documentation(tmp_path)
+    output = tmp_path / 'with-docs'
+    static_site.main(['--staged', str(tmp_path / 'plain/staged'), '--output', str(output), '--docs', str(docs)])
+    report = json.loads((output / 'build-report.json').read_text())
+    assert {key: value for key, value in report.items() if key != 'docs'} == original
+    assert (output / 'THIRD-PARTY.json').read_bytes() == (plain / 'THIRD-PARTY.json').read_bytes()
+    assert report['redistribution_review'] == 'incomplete; internal validation only'
+    for name in ('app', 'engine'):
+        for source in (plain / name).rglob('*'):
+            if source.is_file():
+                assert (output / source.relative_to(plain)).read_bytes() == source.read_bytes()
+    copied = [path for path in (output / 'docs').rglob('*') if path.is_file()]
+    assert len(copied) == report['docs']['files']
+    assert sum(path.stat().st_size for path in copied) == report['docs']['bytes']
+    assert report['docs']['source_revision'] == original['engine_commit']
+    assert report['docs']['pages_per_language'] == 2
+    assert report['docs']['tree_sha256'] == static_site.sha256(json.dumps({
+        path.relative_to(output / 'docs').as_posix(): static_site.sha256(path.read_bytes())
+        for path in copied
+    }, sort_keys=True).encode())
+    for path in copied:
+        relative = path.relative_to(output / 'docs')
+        assert not any(part.startswith('.') or part == '_sources' for part in relative.parts)
+        assert path.read_bytes() == (docs / relative).read_bytes()
+    headers = json.loads((output / 'headers.json').read_text())['paths']
+    assert headers['/docs/*'] == {'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff'}
+    assert {key: value for key, value in headers.items() if key != '/docs/*'} == json.loads((plain / 'headers.json').read_text())['paths']
+
+
+@pytest.mark.parametrize('bad_input, message', [
+    ('receipt', 'receipt needs'),
+    ('language', 'wrong HTML language'),
+    ('search', 'missing required file'),
+    ('asset', 'link target is missing'),
+    ('heading', 'heading target is missing'),
+    ('count', 'page count'),
+    ('escape', 'link leaves /docs/'),
+    ('revision', 'must match the staged SIPI engine commit'),
+])
+def test_documentation_refused_before_site_is_written(tmp_path, bad_input, message):
+    docs = documentation(tmp_path)
+    if bad_input == 'receipt':
+        (docs / 'build-info.json').write_text('{}')
+    elif bad_input == 'language':
+        page = docs / 'ko/index.html'
+        page.write_text(page.read_text().replace('lang="ko"', 'lang="en"'))
+    elif bad_input == 'search':
+        (docs / 'ko/searchindex.js').unlink()
+    elif bad_input == 'asset':
+        (docs / '_static/site.css').unlink()
+    elif bad_input == 'heading':
+        page = docs / 'guide/topic.html'
+        page.write_text(page.read_text().replace('id="calculation"', 'id="other"'))
+    elif bad_input == 'count':
+        (docs / 'extra.html').write_text('<html lang="en"><head></head><body></body></html>')
+    elif bad_input == 'escape':
+        page = docs / 'index.html'
+        page.write_text(page.read_text().replace('href="guide/topic.html#calculation"', 'href="/outside.html"'))
+    elif bad_input == 'revision':
+        receipt = docs / 'build-info.json'
+        receipt.write_text(receipt.read_text().replace('a' * 40, 'c' * 40))
+    output = tmp_path / 'site'
+    with pytest.raises(SystemExit, match=message):
+        static_site.main(['--staged', str(staged(tmp_path)), '--output', str(output), '--docs', str(docs)])
+    assert not output.exists()
+
+
+def test_documentation_symlinks_cannot_publish_external_files(tmp_path):
+    docs = documentation(tmp_path)
+    secret = tmp_path / 'private.txt'
+    secret.write_text('not part of the documentation build')
+    try:
+        (docs / 'unexpected.txt').symlink_to(secret)
+    except OSError:
+        pytest.skip('Symbolic links unavailable on this platform')
+    with pytest.raises(SystemExit, match='must not contain symlinks'):
+        static_site.documentation_input(docs)
