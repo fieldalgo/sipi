@@ -291,33 +291,49 @@ export const berColor = lg => BANDS.find(([edge]) => lg >= edge)?.[1] ?? null;
 export function mountEye(root, {transport, cancel, sources, plot, download}) {
   const field = (label, id, attrs = '') => `<label>${label}<input id="${id}" type="text" inputmode="decimal" autocomplete="off" ${attrs}></label>`;
   root.innerHTML = `<div class="channel catalog-main eye">
-    <section class="panel" aria-labelledby="eye-title"><div class="panel-heading"><div><p class="eyebrow">EYE &amp; SIGNAL QUALITY</p><h1 id="eye-title">NRZ and PAM4 eye analysis</h1></div><span class="tag">ENGINE RESULTS</span></div>
-      <p class="hint">The engine terminates the channel, forms the pulse response with the transmitter rise and equalization, then simulates the bit eye and the statistical eye (sipi.eye/1); PAM4 has a lower, middle and upper eye with Gray-coded levels. Causality and passivity are reported, never repaired. Check the warnings below every result.</p>
-      <p id="eye-status" class="status" role="status" aria-live="polite">Calculate a line, open a Touchstone file or build a cascade in Loss &amp; channel, then choose it here.</p>
+    <h1 class="analysis-title" id="eye-title">NRZ and PAM4 eye analysis</h1>
+    <div class="analysis-layout">
+      <section class="analysis-canvas" aria-labelledby="eye-figure-title">
+        <h2 id="eye-figure-title">Signaling levels</h2>
+        <div class="analysis-grid"><svg class="analysis-art" viewBox="0 0 560 230" role="img" aria-labelledby="eye-figure-title">
+          <path class="art-dim" d="M55 28v150h456"/>
+          <g id="eye-symbols" fill="none" class="art-wire"></g>
+          <text class="art-label" x="282" y="207">Symbol sequence · schematic</text>
+        </svg></div>
+        <div class="analysis-readouts"><div><span>Modulation</span><strong id="eye-scheme"></strong></div><div><span>Bit rate</span><strong id="eye-rate-mark"></strong></div></div>
+        <p id="eye-status" class="status" role="status" aria-live="polite">Calculate a line, open a Touchstone file or build a cascade in Loss &amp; channel, then choose it here.</p>
+        <a href="#/channel" id="eye-channel-link" class="analysis-link">Open Loss &amp; channel</a>
+      </section>
+      <section class="analysis-inspector">
       <h2>Channel &amp; link</h2>
-      <div class="fields"><label>Channel<select id="eye-source"></select></label><label>Low-frequency data<select id="eye-dc">${dcOptionsHtml()}</select></label></div><div id="eye-dc-info" class="hint"></div>
+      <div class="fields"><label class="full-field">Channel<select id="eye-source"></select></label></div><details class="analysis-advanced"><summary>Ports and low-frequency data</summary><div class="fields"><label>Low-frequency data<select id="eye-dc">${dcOptionsHtml()}</select></label></div><div id="eye-dc-info" class="hint"></div>
       <div class="table-scroll"><table class="eye-link"><thead><tr><th scope="col">Port</th><th scope="col">Drive · V/V</th><th scope="col">Observe weight</th><th scope="col">Termination · Ω</th></tr></thead><tbody id="eye-link"></tbody></table></div>
       <p class="hint">Drive weights scale the source EMF at each port; the observed voltage is the weighted sum of port voltages. Every port is terminated, also as the source impedance.</p>
-      <h2>Aggressors</h2><div id="eye-aggr-rows" class="cmp-rows"></div><button id="eye-aggr-add" type="button">Add aggressor</button>
+      </details>
+      <details class="analysis-advanced"><summary>Aggressors</summary><div id="eye-aggr-rows" class="cmp-rows"></div><button id="eye-aggr-add" type="button">Add aggressor</button>
       <p class="hint">Each aggressor drives its ports (“port=weight”, separated by commas) with its own pattern, swing and offset in victim UI. Without a bit rate it is synchronous and its offset must be a whole number of samples; with a bit rate it runs asynchronously. The engine refuses combinations it does not support yet and says why.</p>
+      </details>
       <h2>Signal</h2>
       <div class="fields">${field('Bit rate · Gb/s', 'eye-gbps')}<label>Modulation<select id="eye-modulation"><option value="nrz">NRZ</option><option value="pam4">PAM4</option></select></label>
+        ${field('Swing · V peak-to-peak', 'eye-swing')}</div>
+      <div class="files"><button id="eye-run" class="primary" type="button">Calculate eye</button><button id="eye-cancel" type="button" disabled>Cancel calculation</button></div>
+      <details class="analysis-advanced"><summary>Pattern and sampling</summary><div class="fields">
         ${field('PAM4 inner level', 'eye-inner')}${field('Samples per UI', 'eye-spu')}
         <label>Pattern<select id="eye-pattern"><option value="prbs">PRBS</option><option value="bits">Explicit bits</option></select></label>
         ${field('PRBS order', 'eye-prbs-order')}${field('Pattern length · bits', 'eye-prbs-bits', 'placeholder="one period"')}${field('Bits', 'eye-bits', 'placeholder="0110…"')}
-        ${field('Swing · V peak-to-peak', 'eye-swing')}</div>
-      <h2>Transmitter &amp; receiver</h2>
+        </div></details>
+      <details class="analysis-advanced"><summary>Transmitter &amp; receiver</summary>
       <div class="fields">${field('Rise time 20–80 % · ps', 'eye-rise')}
         <label><span><input id="eye-ffe" type="checkbox"> Transmit FFE</span></label>${field('FFE taps', 'eye-ffe-taps', 'placeholder="-0.1, 0.9"')}${field('FFE main tap index', 'eye-ffe-main')}
         <label><span><input id="eye-ctle" type="checkbox"> Receive CTLE</span></label>${field('CTLE DC gain · dB', 'eye-ctle-dc')}${field('CTLE zero · GHz', 'eye-ctle-fz')}${field('CTLE pole 1 · GHz', 'eye-ctle-fp1')}${field('CTLE pole 2 · GHz', 'eye-ctle-fp2')}
         <label><span><input id="eye-dfe" type="checkbox"> Receive DFE</span></label>${field('DFE taps', 'eye-dfe-taps')}</div>
-      <h2>Time grid, jitter &amp; analysis</h2>
+      </details><details class="analysis-advanced"><summary>Time grid, jitter &amp; analysis</summary>
       <div class="fields">${field('Window · UI', 'eye-window')}${field('Before the pulse · UI', 'eye-pre')}${field('Post-cursors used', 'eye-post')}${field('Band taper', 'eye-taper')}
         <label><span><input id="eye-bit" type="checkbox"> Bit eye</span></label>${field('Bit-eye voltage bins', 'eye-bit-bins')}${field('Block · bits', 'eye-bit-block')}
         <label><span><input id="eye-stat" type="checkbox"> Statistical eye</span></label>${field('Target BER', 'eye-ber')}${field('Noise σ · mV', 'eye-noise')}${field('RJ σ · UI', 'eye-rj')}${field('DJ · UI peak-to-peak', 'eye-dj')}${field('SJ · UI amplitude', 'eye-sj')}
         ${field('Statistical voltage bins', 'eye-stat-bins')}${field('ISI oversampling', 'eye-isi')}
         ${field('Waveform budget · samples', 'eye-max-samples')}${field('Time budget · s', 'eye-max-seconds')}</div>
-      <h2>Edge jitter, mask &amp; equalization search</h2>
+      </details><details class="analysis-advanced"><summary>Edge jitter, mask &amp; equalization search</summary>
       <div class="fields"><label><span><input id="eye-edge" type="checkbox"> Transmitted-edge jitter</span></label>${field('Edge RJ σ · UI', 'eye-edge-rj')}${field('Edge DJ · UI peak-to-peak', 'eye-edge-dj')}
         ${field('Edge SJ · UI amplitude', 'eye-edge-sj')}${field('Edge SJ frequency · MHz', 'eye-edge-sjf')}${field('Random seed', 'eye-edge-seed')}</div>
       <p class="hint">Edge jitter moves every transmitted edge exactly and adds an edge-jitter eye; the same seed gives the same eye. The statistical eye's RJ, DJ and SJ move the receiver's sampling instant instead.</p>
@@ -331,10 +347,10 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
         <label>Objective<select id="eye-search-objective"><option value="peak-distortion">Peak distortion</option><option value="statistical">Statistical eye</option></select></label></div>
       <p class="hint">The engine tries every CTLE gain with every FFE candidate (one per line as “taps | main tap”, for example “-0.1, 0.8, -0.1 | 1”), at most 256, and uses the best for the eyes. A gain list needs the CTLE on; the statistical objective needs the statistical eye. DFE taps and CTLE poles are not searched by the engine.</p>
       <p class="hint">The engine stops a run between bit blocks or statistical phases once the time budget is spent. On phones and small devices, eyes over 262144 waveform samples, statistical grids over 16384 cells or channels that solve fields are saved for a computer instead of running.</p>
-      <div class="files"><button id="eye-run" class="primary" type="button">Calculate eye</button><button id="eye-cancel" type="button" disabled>Cancel calculation</button>
-        <button id="eye-save" type="button">Save eye analysis</button><button id="eye-open" type="button">Open eye analysis or result…</button><button id="eye-export" type="button" disabled>Export result</button>
-        <input id="eye-file" type="file" accept=".json,application/json" hidden></div>
-    </section>
+      </details>
+      <details class="analysis-advanced"><summary>Analysis files</summary><div class="files"><button id="eye-save" type="button">Save eye analysis</button><button id="eye-open" type="button">Open eye analysis or result…</button><button id="eye-export" type="button" disabled>Export result</button>
+        <input id="eye-file" type="file" accept=".json,application/json" hidden></div></details>
+    </section></div>
     <section class="panel" id="eye-result" hidden aria-labelledby="eye-result-heading"><h2 id="eye-result-heading">Eye results</h2>
       <p class="stale-note" id="eye-stale" hidden>Out of date: the inputs changed after this calculation. Calculate again; it cannot be exported.</p>
       <div id="eye-warnings" class="eye-warnings" role="alert" hidden></div>
@@ -351,7 +367,9 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
       <p class="hint eye-legend" id="eye-legend"></p>
       <h3 id="eye-tub-heading">Bathtub curves</h3><svg id="eye-bathtub-t" class="ch-plot" role="img" aria-label="Timing bathtub"></svg><svg id="eye-bathtub-v" class="ch-plot" role="img" aria-label="Voltage bathtub"></svg>
       <p id="eye-bathtub-note" class="hint"></p>
-      <details><summary>Engine diagnostics</summary><div class="table-scroll"><table><tbody id="eye-diag"></tbody></table></div><ul id="eye-notes" class="hint"></ul></details>
+      <details><summary>Engine diagnostics</summary>
+      <p class="hint">The engine terminates the channel, forms the pulse response with the transmitter rise and equalization, then simulates the bit eye and the statistical eye (sipi.eye/1); PAM4 has a lower, middle and upper eye with Gray-coded levels. Causality and passivity are reported, never repaired. Check the warnings below every result.</p>
+<div class="table-scroll"><table><tbody id="eye-diag"></tbody></table></div><ul id="eye-notes" class="hint"></ul></details>
     </section></div>`;
   const $ = id => root.querySelector('#' + id);
   const say = (text, tone = '') => { const s = $('eye-status'); s.textContent = text; s.classList.toggle('error', tone === 'error'); s.classList.toggle('busy', tone === 'busy'); s.classList.toggle('success', tone === 'success'); };
@@ -382,6 +400,19 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
     return state;
   }
   function toggles() {
+    const pam4 = $('eye-modulation').value === 'pam4';
+    $('eye-scheme').textContent = pam4 ? 'PAM4' : 'NRZ';
+    const rate = $('eye-gbps').value;
+    $('eye-rate-mark').textContent = Number(rate) > 0 ? rate + ' Gb/s' : '—';
+    const symbols = pam4 ? [0, 1, 3, 2, 0, 3, 1, 2] : [0, 1, 1, 0, 1, 0, 0, 1];
+    const inner = Number($('eye-inner').value);
+    const ratio = inner > 0 && inner < 1 ? inner : 1 / 3;
+    const levels = pam4 ? [0, (1 - ratio) / 2, (1 + ratio) / 2, 1] : [0, 1];
+    const points = symbols.map((symbol, i) => {
+      const y = 153 - levels[symbol] * 110;
+      return (i ? 'L' : 'M') + (65 + i * 54) + ' ' + y + 'h44';
+    }).join(' ');
+    $('eye-symbols').replaceChildren(node('path', {d: points}));
     const off = (ids, on) => ids.forEach(id => { $(id).closest('label').classList.toggle('field-off', !on); $(id).disabled = busy || !on; });
     off(['eye-ffe-taps', 'eye-ffe-main'], $('eye-ffe').checked);
     off(['eye-ctle-dc', 'eye-ctle-fz', 'eye-ctle-fp1', 'eye-ctle-fp2'], $('eye-ctle').checked);
@@ -426,10 +457,14 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
   }
   function controls() {
     const ready = Boolean(chosen());
+    if (!ready && !$('eye-source').options.length) {
+      $('eye-source').append(Object.assign(document.createElement('option'), {value: '', textContent: 'Choose a channel in Loss & channel'}));
+    }
+    $('eye-channel-link').hidden = ready;
     for (const id of ['eye-run', 'eye-save']) $(id).disabled = busy || !ready;
     $('eye-open').disabled = busy; $('eye-cancel').disabled = !busy;
     $('eye-export').disabled = busy || !receiptText || $('eye-result').classList.contains('stale');
-    for (const el of root.querySelectorAll('section:first-child input, section:first-child select')) if (!['eye-file'].includes(el.id)) el.disabled = busy;
+    for (const el of root.querySelectorAll('.analysis-inspector input, .analysis-inspector select')) if (!['eye-file'].includes(el.id)) el.disabled = busy;
     if (!busy) toggles();
   }
   function stale() {
@@ -625,7 +660,7 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
     aggressors.push({name: `aggressor ${aggressors.length + 1}`, drive: victim, pattern: 'prbs', order: '9', length: '', bits: '', offset_ui: '0.5', swing_v: $('eye-swing').value, gbps: ''});
     stale(); renderAggressors();
   });
-  for (const el of root.querySelectorAll('section:first-child input:not([type=file]), section:first-child select'))
+  for (const el of root.querySelectorAll('.analysis-inspector input:not([type=file]), .analysis-inspector select'))
     if (el.id !== 'eye-source') el.addEventListener(el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input', () => { stale(); toggles(); });
   $('eye-run').addEventListener('click', () => task('Calculating the eye in the engine…', async () => {
     const built = await documentText();

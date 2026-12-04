@@ -324,12 +324,85 @@ export function logLogPlot(svg, frequency, series, target) {
   }
 }
 
+// Show the editable outline, holes and copper patches in their shared coordinate system.
+function drawPlaneLayout(svg, legend, state) {
+  svg.replaceChildren();
+  legend.replaceChildren();
+  try {
+    const outline = parseShape(state.outline, 'outline');
+    const holes = parseHoles(state.holes);
+    const ports = state.ports.map(portShape);
+    const bounds = shape => {
+      if (shape.circle) {
+        const {center: [x, y], radius_m: r} = shape.circle;
+        if (!(r > 0)) throw new Error('circle radius');
+        return [x - r, y - r, x + r, y + r];
+      }
+      const xs = shape.polygon.map(p => p[0]), ys = shape.polygon.map(p => p[1]);
+      return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    };
+    const [left, bottom, right, top] = bounds(outline);
+    if (!(right > left && top > bottom)) throw new Error('empty outline');
+    const scale = Math.min(454 / (right - left), 178 / (top - bottom));
+    const X = x => 280 + (x - (left + right) / 2) * scale;
+    const Y = y => 109 - (y - (bottom + top) / 2) * scale;
+    function patch(shape, className) {
+      if (shape.circle) {
+        const {center: [x, y], radius_m: r} = shape.circle;
+        if (!(r > 0)) throw new Error('circle radius');
+        return svgNode('circle', {cx: X(x), cy: Y(y), r: r * scale, class: className});
+      }
+      return svgNode('polygon', {points: shape.polygon.map(([x, y]) => X(x) + ',' + Y(y)).join(' '), class: className});
+    }
+    svg.append(patch(outline, 'plane-board'), ...holes.map(h => patch(h, 'plane-hole')));
+    const roles = {load: 'Load', decap: 'Capacitor', vrm: 'Regulator', open: 'Open'};
+    ports.forEach((shape, index) => {
+      const row = state.ports[index];
+      svg.append(patch(shape, 'plane-port role-' + row.role));
+      const [x0, y0, x1, y1] = bounds(shape);
+      const x = X((x0 + x1) / 2), y = Y((y0 + y1) / 2);
+      svg.append(svgNode('circle', {cx: x, cy: y, r: 5.5, class: 'port-ring role-' + row.role}));
+      if (ports.length <= 8) {
+        const name = String(row.name);
+        const label = svgNode('text', {x, y: y + (index % 2 ? 20 : -12), class: 'port-label'}, name.length > 16 ? name.slice(0, 15) + '…' : name);
+        label.setAttribute('data-i18n-skip', '');
+        svg.append(label);
+      }
+      const button = Object.assign(document.createElement('button'), {type: 'button', className: 'port-key role-' + row.role});
+      button.dataset.port = String(index);
+      const name = Object.assign(document.createElement('strong'), {textContent: row.name});
+      name.setAttribute('data-i18n-skip', '');
+      button.append(name, Object.assign(document.createElement('span'), {textContent: roles[row.role]}));
+      legend.append(button);
+    });
+    svg.append(svgNode('text', {x: 280, y: 222, class: 'art-label'}, g((right-left)*1000) + ' × ' + g((top-bottom)*1000) + ' mm'));
+  } catch {
+    svg.replaceChildren(svgNode('text', {x: 280, y: 116, class: 'art-label'}, 'Check the outline and port coordinates.'));
+    legend.replaceChildren();
+  }
+}
+
 export function mountPower(root, {transport, cancel, download}) {
   const field = (label, id, attrs = '') => `<label>${label}<input id="${id}" type="text" inputmode="decimal" autocomplete="off" ${attrs}></label>`;
-  root.innerHTML = `<section class="panel power" id="pi-panel" aria-labelledby="pi-heading"><h2 id="pi-heading">Power delivery network</h2>
-    <p class="hint">The engine gives the impedance a load sees on one power/ground plane pair with decoupling capacitors and a regulator connected, and judges it against a target impedance (sipi.pdn/1, experimental). Every number comes from the engine.</p>
-    <p id="pi-status" class="status" role="status" aria-live="polite">Describe the plane pair and its ports, then calculate.</p>
-    <h3>Plane pair</h3>
+  root.innerHTML = `<section class="power" id="pi-panel" aria-labelledby="pi-heading">
+    <h1 id="pi-heading" class="analysis-title">Power delivery network</h1>
+    <div class="analysis-layout">
+      <section class="analysis-canvas" aria-labelledby="pi-figure-title">
+        <h2 id="pi-figure-title">Plane and port layout</h2>
+        <div class="analysis-grid"><svg class="analysis-art" id="pi-plan" viewBox="0 0 560 230" role="img" aria-labelledby="pi-figure-title"></svg></div>
+        <div class="analysis-ports" id="pi-legend"></div>
+        <p id="pi-status" class="status" role="status" aria-live="polite">Describe the plane pair and its ports, then calculate.</p>
+      </section>
+      <section class="analysis-inspector">
+    <h3>Target impedance</h3>
+    <div class="fields">
+      <label>Target<select id="pi-target"><option value="ripple">From supply ripple</option><option value="impedance">Impedance</option><option value="none">None</option></select></label>
+      ${field('Supply · V', 'pi-voltage')}${field('Ripple · %', 'pi-ripple')}${field('Current step · A', 'pi-step')}${field('Target · mΩ', 'pi-target-mohm')}
+      </div><details class="analysis-advanced"><summary>Target frequency band</summary><div class="fields">
+      ${field('Band from · Hz (empty: whole sweep)', 'pi-band-low')}${field('Band to · Hz', 'pi-band-high')}</div>
+    </details><p class="hint" id="pi-target-help"></p>
+    <div class="files"><button id="pi-run" class="primary" type="button">Calculate PDN impedance</button><button id="pi-cancel" type="button" disabled>Cancel calculation</button></div>
+    <details id="pi-geometry" class="analysis-advanced"><summary>Plane outline and material</summary>
     <div class="fields">
       <label class="wide">Outline · mm (x, y per line, or circle x y r)<textarea id="pi-outline" rows="4" spellcheck="false"></textarea></label>
       <label class="wide">Holes · mm (one per line: circle x y r [segments], rect x0 y0 x1 y1 or polygon x1 y1 …)<textarea id="pi-holes" rows="2" spellcheck="false"></textarea></label>
@@ -338,19 +411,8 @@ export function mountPower(root, {transport, cancel, download}) {
       ${field('εr', 'pi-eps')}${field('tan δ', 'pi-tand')}${field('At · GHz', 'pi-ref-ghz')}${field('Model from · Hz', 'pi-low')}${field('Model to · Hz', 'pi-high')}
       ${field('Copper conductivity · S/m (empty: lossless)', 'pi-sigma')}${field('Copper thickness · µm', 'pi-thickness')}
       <label>Copper model<select id="pi-surface"><option value="finite">Finite thickness</option><option value="skin">Skin depth</option></select></label></div>
-    <h3>Ports</h3>
-    <p class="hint">A port is a patch where a device, capacitor or regulator connects between the planes: a load (its impedance is the result), a decoupling capacitor (C, ESR, ESL and mounting inductance in series), a regulator (R and L to an ideal source) or open.</p>
-    <div class="table-scroll"><table class="pi-ports"><thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Patch</th><th scope="col">x · mm</th><th scope="col">y · mm</th><th scope="col">Size · mm</th>
-      <th scope="col">C · µF</th><th scope="col">ESR · mΩ</th><th scope="col">ESL · nH</th><th scope="col">Mounting L · nH</th><th scope="col">R · mΩ</th><th scope="col">L · nH</th><th scope="col"><span class="visually-hidden">Remove</span></th></tr></thead>
-      <tbody id="pi-port-rows"></tbody></table></div>
-    <div class="files"><button id="pi-add-port" type="button">Add port</button></div>
-    <h3>Target impedance</h3>
-    <div class="fields">
-      <label>Target<select id="pi-target"><option value="ripple">From supply ripple</option><option value="impedance">Impedance</option><option value="none">None</option></select></label>
-      ${field('Supply · V', 'pi-voltage')}${field('Ripple · %', 'pi-ripple')}${field('Current step · A', 'pi-step')}${field('Target · mΩ', 'pi-target-mohm')}
-      ${field('Band from · Hz (empty: whole sweep)', 'pi-band-low')}${field('Band to · Hz', 'pi-band-high')}</div>
-    <p class="hint" id="pi-target-help"></p>
-    <h3>Frequencies and method</h3>
+</details>
+    <details class="analysis-advanced"><summary>Frequencies and method</summary>
     <div class="fields">
       <label>Grid<select id="pi-grid"><option value="log">Logarithmic</option><option value="kept">Saved list (kept as is)</option></select></label>
       ${field('Start · Hz', 'pi-start')}${field('Stop · Hz', 'pi-stop')}${field('Points', 'pi-points')}
@@ -358,7 +420,7 @@ export function mountPower(root, {transport, cancel, download}) {
       ${field('Added frequencies at most', 'pi-max-added')}${field('Peak tolerance', 'pi-refine-tol')}
       <label>Resonance seeds<select id="pi-seeds"><option value="on">On</option><option value="off">Off</option><option value="absent">Not set (off)</option></select></label>
       <label>Refine dips<select id="pi-minima"><option value="on">On</option><option value="off">Off</option><option value="absent">Not set (off)</option></select></label></div>
-    <details class="pi-advanced"><summary>Mesh, output and budgets</summary><div class="fields">
+    </details><details class="pi-advanced analysis-advanced"><summary>Mesh, output and budgets</summary><div class="fields">
       ${field('Port edge · mm (empty: default)', 'pi-edge')}${field('Largest edge · mm (empty: default)', 'pi-far')}${field('Grade', 'pi-grade')}
       ${field('Mode ratio', 'pi-mode-ratio')}${field('Cells per wavelength', 'pi-cells')}${field('Cavity lobes', 'pi-lobes')}
       <label>Result output<select id="pi-output"><option value="set">As chosen below</option><option value="absent">Not set (plane network, no details)</option></select></label>
@@ -368,10 +430,17 @@ export function mountPower(root, {transport, cancel, download}) {
       ${field('Reference · Ω', 'pi-reference')}</div>
       <p class="hint">The engine refuses a run before meshing when ports² × the most frequencies it may hold (given, band ends and added) exceeds 12,500,000, or 500,000 with the plane network in the result.</p></details>
     <p class="hint" id="pi-cost"></p>
-    <div class="files"><button id="pi-run" class="primary" type="button">Calculate PDN impedance</button><button id="pi-cancel" type="button" disabled>Cancel calculation</button>
-      <button id="pi-save" type="button">Save PDN analysis</button><button id="pi-open" type="button">Open PDN analysis or result…</button><button id="pi-export" type="button" disabled>Export result</button>
-      <input id="pi-file" type="file" accept=".json,application/json" hidden></div>
-    <div id="pi-result" hidden>
+    <details class="analysis-advanced"><summary>Analysis files</summary><div class="files"><button id="pi-save" type="button">Save PDN analysis</button><button id="pi-open" type="button">Open PDN analysis or result…</button><button id="pi-export" type="button" disabled>Export result</button>
+      <input id="pi-file" type="file" accept=".json,application/json" hidden></div></details>
+    </section></div>
+    <details class="analysis-extra" id="pi-ports-editor"><summary>Ports</summary>
+    <p class="hint">A port is a patch where a device, capacitor or regulator connects between the planes: a load (its impedance is the result), a decoupling capacitor (C, ESR, ESL and mounting inductance in series), a regulator (R and L to an ideal source) or open.</p>
+    <div class="table-scroll"><table class="pi-ports"><thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Patch</th><th scope="col">x · mm</th><th scope="col">y · mm</th><th scope="col">Size · mm</th>
+      <th scope="col">C · µF</th><th scope="col">ESR · mΩ</th><th scope="col">ESL · nH</th><th scope="col">Mounting L · nH</th><th scope="col">R · mΩ</th><th scope="col">L · nH</th><th scope="col"><span class="visually-hidden">Remove</span></th></tr></thead>
+      <tbody id="pi-port-rows"></tbody></table></div>
+    <div class="files"><button id="pi-add-port" type="button">Add port</button></div>
+</details>
+    <div id="pi-result" class="panel" hidden>
       <p class="stale-note" id="pi-stale" hidden>Out of date: the inputs changed after this calculation. Calculate again; it cannot be exported.</p>
       <p id="pi-summary"></p>
       <svg id="pi-plot" class="ch-plot" role="img" aria-label="Impedance seen by each load against the target"></svg>
@@ -451,6 +520,7 @@ export function mountPower(root, {transport, cancel, download}) {
   function help() {
     let doc = null;
     try { doc = pdnDocument(readForm()); } catch { /* shown on calculate */ }
+    drawPlaneLayout($('pi-plan'), $('pi-legend'), state);
     const ohms = doc ? targetOhms(doc.target) : null;
     $('pi-target-help').textContent = ohms === null ? 'Without a target the result shows |Z| only.'
       : `Target ${formatOhms(ohms)}${doc.target.kind === 'ripple' ? ' = supply × ripple / current step' : ''}${doc.target.frequency_hz ? `, judged from ${formatFrequency(doc.target.frequency_hz[0])} to ${formatFrequency(doc.target.frequency_hz[1])}` : ', judged over the whole sweep'}.`;
@@ -541,6 +611,12 @@ export function mountPower(root, {transport, cancel, download}) {
   $('pi-port-rows').addEventListener('click', event => {
     if (!event.target.classList.contains('pi-remove')) return;
     readPorts(); state.ports.splice(Number(event.target.closest('tr').dataset.index), 1); renderPorts(); stale(); help();
+  });
+  $('pi-legend').addEventListener('click', event => {
+    const button = event.target.closest('button[data-port]');
+    if (!button) return;
+    $('pi-ports-editor').open = true;
+    $('pi-port-rows').children[Number(button.dataset.port)]?.querySelector('.pi-name')?.focus();
   });
   $('pi-add-port').addEventListener('click', () => {
     readPorts(); state.ports.push({name: `c${state.ports.length + 1}`, shape: 'square', x: '30', y: '30', size: '2', role: 'decap', c_uf: '0.1', esr_mohm: '20', esl_nh: '0.4', mount_nh: '0.3'});

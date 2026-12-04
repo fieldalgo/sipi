@@ -108,7 +108,14 @@ function mountChannelModule() {
   const queue = serialTransport(session);
   const holder = document.createElement('div'), eyeHolder = document.createElement('div'), tdrHolder = Object.assign(document.createElement('div'), {className: 'channel catalog-main'});
   const section = document.querySelector('#routes > section[data-route="channel"]');
-  section.classList.remove('placeholder'); section.replaceChildren(holder, tdrHolder);
+  section.classList.remove('placeholder'); section.setAttribute('aria-labelledby', 'ch-heading');
+  const reflectometry = document.createElement('details');
+  reflectometry.className = 'analysis-extra';
+  reflectometry.append(Object.assign(document.createElement('summary'), {textContent: 'TDR and TDT'}));
+  const timeDomain = document.createElement('div');
+  reflectometry.append(timeDomain);
+  tdrHolder.append(reflectometry);
+  section.replaceChildren(holder, tdrHolder);
   const eyeSection = document.querySelector('#routes > section[data-route="eye"]');
   eyeSection.classList.remove('placeholder'); eyeSection.removeAttribute('aria-labelledby'); eyeSection.setAttribute('aria-label', 'Eye and signal quality'); eyeSection.replaceChildren(eyeHolder);
   let eye = null, tdr = null;
@@ -118,7 +125,7 @@ function mountChannelModule() {
     const a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   eye = mountEye(eyeHolder, {transport: queue, cancel: () => session.cancel(), sources: channel.sources, plot, download});
-  tdr = mountTdr(tdrHolder, {transport: queue, cancel: () => session.cancel(), sources: channel.sources, plot, download});
+  tdr = mountTdr(timeDomain, {transport: queue, cancel: () => session.cancel(), sources: channel.sources, plot, download});
   // Module 4: power delivery on one plane pair (sipi.pdn/1), on the same queue.
   const powerHolder = Object.assign(document.createElement('div'), {className: 'channel catalog-main'});
   const powerSection = document.querySelector('#routes > section[data-route="power"]');
