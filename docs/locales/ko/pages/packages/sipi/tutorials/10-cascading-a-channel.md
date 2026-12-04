@@ -1,13 +1,19 @@
-# 10. 집중 소자와 채널 연결하기
+# 10. 커패시터·선로·수신 패드 연결하기
 
 [English](../../../../../../packages/sipi/tutorials/10-cascading-a-channel.md)
 
-[안내서](README.md) · 이전: [9. 혼합 모드와 누화](09-mixed-mode-and-crosstalk.md) ·
-다음: [11. 주기 시간 응답](11-periodic-response.md)
+<a id="10-집중-소자와-채널-연결하기"></a>
 
-채널이 선로 하나인 경우는 드뭅니다. 네트워크 조립은 선로, 집중 RLC 가지, Touchstone 데이터,
-이상적인 분기점 같은 네트워크를 포트끼리 잇습니다. 저장 문서이므로 채널 전체를 다른 입력처럼
-저장하고 다시 실행할 수 있습니다.
+[안내서](README.md) · 이전: [9. 혼합 모드와 누화](09-mixed-mode-and-crosstalk.md) ·
+다음: [11. 클록 수신 파형 계산하기](11-periodic-response.md)
+
+[7편](07-line-s-parameters.md)의 0.1 m 선로에 AC 결합 커패시터와 수신 패드를 연결하고,
+전체 채널의 삽입 손실·반사 손실을 선로만 있을 때와 비교합니다. 아래에서 세 부품을 모두
+만듭니다. 결과는 포트 이름이 `input`, `output`인 2포트 채널이며 저장하고 다시 실행할 수
+있습니다.
+
+네트워크 조립은 네트워크를 포트끼리 잇습니다. Touchstone 데이터와 이상적인 분기점도
+같은 방식으로 연결할 수 있으므로, 저장한 선로를 더 큰 채널의 한 부품으로 쓸 수 있습니다.
 
 ## 부품
 
@@ -68,8 +74,9 @@ assert result.network.port_names == ("input", "output")
 10 GHz에서 선로만의 손실은 약 3.4 dB, 채널은 약 4.6 dB입니다. 커패시터의 인덕턴스와 패드
 정전용량이 부정합을 더하며, 반사 손실이 약 10 dB로 떨어지는 것에서 보입니다.
 
-이어지는 포트는 기준 임피던스가 같아야 합니다. 몰래 재정규화하거나 보간하지 않습니다. 저장
-텍스트 `channel.dumps()`는 [5편](05-saved-inputs-and-receipts.md)처럼 `sipi run`으로 실행됩니다.
+이어지는 포트는 기준 임피던스와 주파수 격자가 같아야 합니다. 조립 과정에서 재정규화하거나
+보간하지 않습니다. 저장 텍스트 `channel.dumps()`는
+[5편](05-saved-inputs-and-receipts.md)처럼 `sipi run`으로 실행됩니다.
 소스에서 부하까지 구동하려면 채널을 저장 회로(`sipi.circuit/2`)에 넣고, 포트를 종단하거나
 재정규화하려면 네트워크 변환을 쓰세요([네트워크 조립](../network_assembly.md),
 [집중 소자 네트워크](../lumped_network.md), [회로](../circuit_document.md)).

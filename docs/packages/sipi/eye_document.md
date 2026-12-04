@@ -2,7 +2,7 @@
 
 [한국어](../../locales/ko/pages/packages/sipi/eye_document.md)
 
-`sipi.eye/1` saves one NRZ eye analysis: a network, its terminal drive,
+`sipi.eye/1` saves one NRZ or PAM4 eye analysis: a network, its terminal drive,
 observation and terminations, transmitter and receiver equalization, the time
 grid and the eyes to compute. `sipi validate` and `sipi run`
 ([commands](cli.md)), `normalize_saved`/`execute_saved` and

@@ -2,21 +2,14 @@
 
 [English](../../../../../packages/sipi/line_model.md)
 
-[메시·외곽 평가](line_resolution.md)는 명시적으로 선택한 물리량의 유한 변화 일치 여부와 실패 계산을 보존합니다.
+저장 선로는 형상, 재료, 주파수와 도체 순서를 함께 보존하여 R, L, G, C와 S가 같은 단면을
+나타내게 합니다. 새로운 일반 표면 손실 계산은 [패널 전류를 기본으로 쓰는 선로](default_line.md)와
+[모델 선택 안내](../../../../../choose-model.ko.md)에서 시작하세요. 이 페이지는 기존
+`TransmissionLineDocument` 스키마와 재현 가능한 P1 전류 경로를 설명합니다.
+첫 예제도 이 경로를 사용합니다. C가 일치하는 것만으로 도체 손실의 정확도를 판단할 수는
+없으므로, 설계에 손실값을 쓰기 전에 [도체 전류 방법](#도체-전류-방법-고르기)을 고르세요.
 
-[유손실 목표 역산](line_goal.md)은 단일 선로 Re(Zc) 또는 감쇠량의 목표를 세분 검증합니다.
-
-[접지 면 저장 선로](ground_face_line.md)는 명시적인 line/6으로 면별 접지 법칙을 저장합니다.
-
-[저장 reference 표면 선로](reference_line.md)는 line/5로 같은 추출 구성을 확장합니다.
-
-[저장 신호 면별 선로](face_line.md)는 transmission-line/4의 엄격한 면 배정과 한 메시/C0를 사용합니다.
-
-버전 3 (`sipi.transmission-line/3`)은 [도체별 surface-boundaries 입력](boundary_conductor.md)을
-지원합니다. 신호별 금속/거칠기와 하나의 공통 기준 금속을 지정하고 메시·C0 풀이를
-공유합니다. 각 금속의 표피 깊이를 해당 기하에 검사하며 버전 1/2 및 기본 버전은 유지합니다.
-
-[형상 JSON](design.md) · [유전체](dielectrics.md) · [도체 손실](conductor.md) · [네트워크](network.md)
+## 저장 선로 계약과 예제
 
 `sipi.line_model.TransmissionLineDocument`는 형상·층별 재료·명시한 도체 모델·주파수·선로 길이·
 포트 기준값을 입력 스냅샷 하나로 묶습니다. `analyze()`는 메시를 **한 번** 만들고 같은 형상·
@@ -154,3 +147,22 @@ OPENPHYSICS_REQUIRE_CROSSCHECK=1 python -m pytest -q tests/sipi/test_line_model.
 [전체 전방파 행렬 진단](characteristic.md)은 기존 스칼라 모드 계약을 유지하며 비대칭 상호 RLGC를 지원합니다.
 
 버전 7은 경계·면별 재료에 [명시 평면 금속 도금층](layered_metal.md)을 추가합니다. 이전 버전과 기본 버전은 유지합니다.
+
+
+## 관련 참고 문서
+
+[메시·외곽 평가](line_resolution.md)는 명시적으로 선택한 물리량의 유한 변화 일치 여부와 실패 계산을 보존합니다.
+
+[유손실 목표 역산](line_goal.md)은 단일 선로 Re(Zc) 또는 감쇠량의 목표를 세분 검증합니다.
+
+[접지 면 저장 선로](ground_face_line.md)는 명시적인 line/6으로 면별 접지 법칙을 저장합니다.
+
+[저장 reference 표면 선로](reference_line.md)는 line/5로 같은 추출 구성을 확장합니다.
+
+[저장 신호 면별 선로](face_line.md)는 transmission-line/4의 엄격한 면 배정과 한 메시/C0를 사용합니다.
+
+버전 3 (`sipi.transmission-line/3`)은 [도체별 surface-boundaries 입력](boundary_conductor.md)을
+지원합니다. 신호별 금속/거칠기와 하나의 공통 기준 금속을 지정하고 메시·C0 풀이를
+공유합니다. 각 금속의 표피 깊이를 해당 기하에 검사하며 버전 1/2 및 기본 버전은 유지합니다.
+
+[형상 JSON](design.md) · [유전체](dielectrics.md) · [도체 손실](conductor.md) · [네트워크](network.md)

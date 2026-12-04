@@ -92,8 +92,8 @@ relative scaling agreement1e-10, epsilon error<=1.5%, and both residuals<=.05ohm
 This is a material identity using computed geometry, not measured geometry
 accuracy. The preceding API's qualified mesh/outer scope remains unchanged.
 
-Old93 canonical saved inputs remain exact in source and installed packages;
-strict input, fixed-height/tilted material preservation, old scalar/differential
-equivalence, shared budgets and original failures are also checked. This adds
-one explicit schema:94schemas/37templates. No new full-suite, measured/full-wave,
-app, Windows or deployment acceptance is implied.
+Compatibility checks covered 93 pre-existing canonical inputs in the source
+and installed packages when design /3 was added. They also cover strict input,
+preservation of fixed height and tilted material, earlier scalar and
+differential results, shared budgets and failure reporting. See the
+[JSON schema catalogue](json_schemas.md) for the current formats.

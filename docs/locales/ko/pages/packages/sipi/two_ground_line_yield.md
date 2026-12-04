@@ -9,10 +9,34 @@
 단위는 Ω 또는 Np/m입니다. 완료된 감쇠는 0을 허용하고 임피던스는 양수여야 합니다.
 두 값을 동시에 제한하려면 [공동 규격 평가](two_ground_pair_yield.md)를 사용합니다.
 
-영문 예제는 풀이 없이 입력을 준비합니다. `assessment.analyze(max_evaluations=4)`
+아래 예제는 풀이 없이 입력을 준비합니다. `assessment.analyze(max_evaluations=4)`
 또는 공통 저장 실행 API가 원래 순서대로 네 번 계산합니다. 네 표본은 사용 계약을
 보이는 예이며 생산 수율을 규명하기에 충분한 표본이 아닙니다. 별도 금속 법칙,
 기하·재료 표본, 전류 패널과 유전체 메시 설정은 원 입력을 보존합니다.
+
+```python
+from sipi.study import ImpedanceStudyDocument
+from sipi.two_ground_line_study import TwoGroundLineQuantityStudyDocument
+source = ImpedanceStudyDocument('offset_stripline',
+    dict(width=.0006, plane_spacing=.002, trace_height=.0007, eps_r=4.,
+         thickness=.00005, tan_delta=.003, box_width=.008),
+    quantity='z0', frequency=2e9, materials={},
+    sampling=dict(kind='uniform', count=4, seed=17, variables=[
+        dict(name='width', lower=.00055, upper=.00065)]),
+    mesh=dict(edge_size=5e-6, far_size=.0001, grade=.05))
+metal = dict(conductivity=58e6, relative_permeability=1., roughness=dict(kind='smooth'))
+study = TwoGroundLineQuantityStudyDocument(source, quantity='impedance_real',
+    conductors=dict(signal=metal),
+    reference=dict(kind='surfaces', bottom=metal, top=metal, sides=None, conductors={}),
+    ground_thickness=35e-6, panels_per_edge=64, ground_modes=128, interpolation_degree=12)
+assert TwoGroundLineQuantityStudyDocument.loads(study.dumps()).dumps() == study.dumps()
+assert len(study.samples()) == 4
+
+from sipi.two_ground_line_yield import TwoGroundLineQuantityYieldDocument
+assessment = TwoGroundLineQuantityYieldDocument(study, minimum=57., maximum=59.,
+                                                confidence=.95, minimum_yield=.8)
+assert TwoGroundLineQuantityYieldDocument.loads(assessment.dumps()).dumps() == assessment.dumps()
+```
 
 uniform/normal iid 표본만 허용하며 같은 행 안의 변수 상관은 허용합니다.
 sweep/corners는 거부합니다. 한 개 이상의 한계가 필요하고 신뢰수준은 (0,1),

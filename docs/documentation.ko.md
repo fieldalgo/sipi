@@ -99,21 +99,15 @@ SIPI는 Wavebit처럼 두 곳을 사용합니다. GitHub Pages는 GitHub Actions
 Pages 배포가 반환하는 URL을 사용하세요. 설정 파일이 있다는 것만으로
 호스팅이 활성화됐거나 사이트가 공개됐다고 볼 수는 없습니다.
 
-독립 제품 웹사이트에는 준비한 앱과 같은 SIPI 리비전으로 문서를 빌드한 뒤
-정적 사이트를 조립할 때 포함합니다.
+운영 제품 사이트는 [영어 사용 설명서](https://sipi.fieldalgo.com/docs/)와
+[한국어 사용 설명서](https://sipi.fieldalgo.com/docs/ko/)를 제공합니다. 제품 사이트 빌드는
+검토된 SIPI 커밋을 지정해 문서 빌드 기록을 확인하고, 두 언어의 페이지와 검색 색인을
+사이트의 `docs/`에 복사합니다. 대상 커밋을 바꾼 뒤 SIPI 사이트를 다시 빌드하고 배포하세요.
+[운영 빌드 기록](https://sipi.fieldalgo.com/docs/build-info.json)의 커밋을 확인하고 각 언어의
+실습 페이지를 열어 보세요. 계산 엔진은 별도 절차로 배포합니다.
 
-```sh
-python tools/build_docs.py
-python workbench/packaging/static_site.py --staged .validation/web --docs _build/docs/html --output .validation/site
-```
-
-결과 사이트에서 영문은 `/docs/`, 국문은 `/docs/ko/`입니다. 제품의 공개 대상
-경로는 `https://sipi.fieldalgo.com/docs/`와 `https://sipi.fieldalgo.com/docs/ko/`입니다.
-이는 연결할 경로이며, 호스팅이나 DNS 설정을 마쳤다는 뜻은 아닙니다.
-Pages를 다시 빌드해도 이 사본은 갱신되지 않으므로 새 번들로 제품 사이트를
-다시 배포해야 합니다. 문서 자산, 검색 색인과 고지를 모두 보존하세요.
-번들 검증과 호스팅 헤더는 [정적 사이트 안내](../workbench/STATIC_SITE.ko.md)를
-따르며, 계산 앱의 기존 출시 검사는 별도로 유지합니다.
+계산 앱 배포물에도 문서를 포함하려면 준비한 엔진과 같은 커밋에서 문서를 빌드하세요.
+[정적 사이트 안내](../workbench/STATIC_SITE.ko.md)에 `--docs` 옵션과 앱 검증 절차가 있습니다.
 
 ## 문서 빌드 소프트웨어
 
@@ -132,3 +126,15 @@ Pages를 다시 빌드해도 이 사본은 갱신되지 않으므로 새 번들�
 호스팅하거나 복사할 때 해당 자산에 포함된 라이선스 고지를 유지하세요.
 프로젝트의 의존성 정책은 [서드파티 소프트웨어](third-party.md), 공개 전 확인
 사항은 [출시 준비](release.ko.md)를 참고하세요.
+
+## 유지보수 자료
+
+```{toctree}
+:maxdepth: 1
+
+architecture
+development
+release
+migration-validation
+third-party
+```

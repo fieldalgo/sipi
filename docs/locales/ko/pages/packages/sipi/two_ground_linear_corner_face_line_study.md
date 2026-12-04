@@ -1,4 +1,4 @@
-# 코너 전류 선로의 제조 입력 표본
+# 선형 코너 전류 선로의 제조 입력 표본
 
 [English](../../../../../packages/sipi/two_ground_linear_corner_face_line_study.md)
 

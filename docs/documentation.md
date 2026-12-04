@@ -102,22 +102,18 @@ create releases, publish Python packages, change DNS or publish the calculation
 app. On success, use the URL returned by the Pages deployment. A configuration
 file alone is not evidence that the destination is enabled or live.
 
-For the independent product website, build the documentation from the same SIPI
-revision as the staged app, then include it when assembling the static site:
+The production product site serves the [English handbook](https://sipi.fieldalgo.com/docs/)
+and [Korean handbook](https://sipi.fieldalgo.com/docs/ko/). Its standalone website build
+pins a reviewed SIPI revision, reads the documentation build receipt and copies both
+languages and their search indexes into the site's `docs/` directory. After updating
+the pin, rebuild and deploy the SIPI site. Check the source revision in the
+[production build receipt](https://sipi.fieldalgo.com/docs/build-info.json) and open a
+tutorial under each language. Publishing documentation does not distribute the
+calculation engine.
 
-```sh
-python tools/build_docs.py
-python workbench/packaging/static_site.py --staged .validation/web --docs _build/docs/html --output .validation/site
-```
-
-The resulting site serves English at `/docs/` and Korean at `/docs/ko/`. The
-intended public product routes are `https://sipi.fieldalgo.com/docs/` and
-`https://sipi.fieldalgo.com/docs/ko/`; these are target routes, not a statement
-that hosting or DNS is already configured. Rebuilding Pages does not refresh
-this copy: the product site must be deployed again with the new bundle. Preserve
-all documentation assets, search indexes and notices. See the
-[static-site guide](../workbench/STATIC_SITE.md) for bundle validation and hosting
-headers; the calculation app's existing release checks remain separate.
+To bundle documentation with the calculation app as well, build the docs from the
+same revision as the staged engine. See the [static-site guide](../workbench/STATIC_SITE.md)
+for the `--docs` packaging option and app-specific checks.
 
 ## Documentation software
 
@@ -136,3 +132,15 @@ The theme and Sphinx copy their own frontend assets into the generated site.
 Retain the license notices shipped with those assets when hosting or copying
 the output. See [third-party software](third-party.md) for the wider project's
 dependency policy and [release readiness](release.md) for publication checks.
+
+## Maintainer guides
+
+```{toctree}
+:maxdepth: 1
+
+architecture
+development
+release
+migration-validation
+third-party
+```

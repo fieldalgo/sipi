@@ -8,11 +8,34 @@
 (Re(Zdd)/Re(Zcc), Ω)을 고릅니다. 쌍은 Ic=0/Id=0의 별도 여기에서 전체 특성 행렬을
 사용하며 독립 모드나 유한 단자 임피던스가 아닙니다.
 
-영문 예제는 factory를 정의·검증하며 탐색을 실행하지 않습니다. factory는 양수 주파수
+아래 예제는 factory를 정의·검증하며 탐색을 실행하지 않습니다. factory는 양수 주파수
 하나·길이0·단선1개 또는 순서 있는 신호2개의 명시적인 양면 접지 선로를 반환해야
 합니다. 양 끝점이 모두 계산되어야 합니다. 끝점이 원 절대 오차 이내이면 선택할 수
 있으며 그렇지 않으면 끝점 잔차의 부호가 달라야 합니다. 이분법은 연속성·단조성·
 유일성·전역 최적점을 증명하지 않습니다. 이 API는 factory를 저장하지 않습니다.
+
+```python
+from sipi import CrossSection, CrossSectionDocument, Layer, Trace
+from sipi.two_ground_panel_line import TwoGroundPanelTransmissionLineDocument
+from sipi.two_ground_line_goal import seek_two_ground_line_quantity
+
+def metal(conductivity):
+    return dict(conductivity=conductivity, relative_permeability=1., roughness=dict(kind='smooth'))
+
+def line(width):
+    section = CrossSection([Layer('dielectric', .002, 4., tan_delta=.003)],
+        [Trace('signal', 0., width, .0007, .00005)], .008, top='ground')
+    return TwoGroundPanelTransmissionLineDocument(
+        CrossSectionDocument(section, mesh=dict(edge_size=5e-6, far_size=.0001, grade=.05)),
+        [2e9], materials={}, conductors=dict(signal=metal(58e6)),
+        reference=dict(kind='surfaces', bottom=metal(58e6), top=metal(21e6), sides=None, conductors={}),
+        ground_thickness=35e-6, length=0., panels_per_edge=64,
+        ground_modes=128, interpolation_degree=12)
+
+assert line(.0006).to_dict()['length_m'] == 0.
+# result = seek_two_ground_line_quantity(line, [.00055, .00065], 58.,
+#     quantity='impedance_real', tolerance=.05, max_evaluations=40)
+```
 
 주파수·신호 순서·모든 전류 패널 제어값은 고정합니다. 각 탐색 장 계산 전에 세 세분
 입력을 모두 검사합니다. 5..10000 시도 중 세 번을 joint·volume-only·panel-only에

@@ -1,9 +1,19 @@
-# 4. Tolerance studies and yield
+# 4. Estimate impedance yield from manufacturing tolerances
 
 [한국어](../../../locales/ko/pages/packages/sipi/tutorials/04-tolerance-and-yield.md)
 
-[Tutorials](README.md) · Previous: [3. Materials and loss](03-materials-and-loss.md) ·
-Next: [5. Saved inputs and receipts](05-saved-inputs-and-receipts.md)
+<span id="tolerance-studies-and-yield"></span><span id="4-tolerance-studies-and-yield"></span>
+
+[Tutorials](README.md) · Previous: [3. Calculate material and metal loss](03-materials-and-loss.md) ·
+Next: [5. Save and rerun a calculation](05-saved-inputs-and-receipts.md)
+
+Check how a nominal 50 Ω trace responds to independent 10 µm standard
+deviations in etched width and substrate height. This small, seeded study
+produces eight impedance results and a confidence interval for the fraction
+inside 47.5–52.5 Ω. It shows why eight passing boards do not establish a high
+production yield. For your own design, first check the nominal mesh with
+[tutorial 6](06-reading-accuracy.md); this study deliberately uses a coarse
+mesh to keep the exercise short.
 
 ## Sample the manufacturing variation
 

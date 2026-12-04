@@ -30,7 +30,6 @@ UNPAIRED = frozenset({
     'CHANGELOG.md',  # each entry is bilingual
     'CONTRIBUTING.md',
     'README.md',
-    'docs/third-party.md',
     'workbench/PYTHON_NOTICES.md',
 })
 LINK = re.compile(r'\[(English|한국어)\]\(([^)\s]*)\)')

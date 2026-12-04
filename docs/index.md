@@ -2,64 +2,34 @@
 
 [한국어](index.ko.md)
 
-SIPI analyzes signal and power integrity in PCB interconnects. Start with a
-cross-section, extract transmission-line parameters, and use explicit material,
-conductor and termination models to study a channel. Python, saved JSON inputs
-and the local workbench share the calculation engine.
+Use SIPI to design PCB traces and to study voltage drop on power planes. Start with a question about your board, enter its dimensions and material properties, then compare the calculated result with your design target. Calculations run on your computer in the local Workbench or in Python.
 
 ## Choose a starting point
 
-| You want to… | Start here |
+**[Run your first calculation](getting-started.md).** Model a 0.35 mm copper trace over a ground plane. Find its characteristic impedance, widen the trace, and see how far it moves from 50 Ω. The example includes a cross-section drawing, units and a result you can check.
+
+| What are you working on? | Open this guide |
 | --- | --- |
-| Install SIPI and calculate a first line | [Getting started](getting-started.md) |
-| Follow a worked example | [18 tutorials](packages/sipi/tutorials/README.md): microstrip, differential pairs, loss, channels and eyes |
-| Find the steps for an engineering task | [User guide](guide.md) |
-| Look up an input, result or model contract | [Reference](reference.md), [public API](packages/sipi/api.md) and [JSON schemas](packages/sipi/json_schemas.md) |
-| Understand what an accuracy result means | [Reading accuracy](packages/sipi/tutorials/06-reading-accuracy.md) and [optional accuracy estimates](packages/sipi/accuracy.md) |
+| Find the width of a 100 Ω differential pair, compare channel loss, read an eye diagram or check a DC supply rail | [Design exercises](guide.md) |
+| Decide whether a result is meaningful for your board | [Principles and interpreting results](interpretation.md) |
+| Run a colleague’s saved input or repeat a calculation across a stackup table | [Save, rerun and automate](reproduce.md) |
+| Look up a model, parameter, unit, command or file version | [Technical reference](reference.md) |
 
 ```{toctree}
 :hidden:
 :maxdepth: 2
-:caption: Use SIPI
 
-getting-started
-guide
-reference
+Getting started <getting-started>
+Design exercises <guide>
+Interpreting results <interpretation>
+Save and automate <reproduce>
+Technical reference <reference>
 ```
 
 ## Read results with their model
 
-Lengths are in metres and results use SI units unless a page states otherwise.
-A quasi-static cross-section calculation is not a general three-dimensional
-full-wave interconnect model. Mesh refinement, outer boundaries and the
-assumptions of each material or conductor model affect the result. The
-[accuracy tutorial](packages/sipi/tutorials/06-reading-accuracy.md) explains
-which checks to make before using a number in a design.
-
-This documentation describes the development source. Install the matching
-engine dependencies described in the [first tutorial](packages/sipi/tutorials/01-first-microstrip.md);
-a package version alone does not identify an unreleased build. Experimental
-features, including the low-level eye and power-plane-pair APIs, state their
-limits on their reference pages. See [release readiness](release.md) for the
-status of package, browser and executable distribution.
+A cross-section returns properties per unit length. Predicting the loss of a particular trace also requires a length, frequencies and material losses. Comparing against a measurement adds port order and reference impedances. Follow the [channel exercises](guide.md#networks-channels-and-touchstone) when those are the quantities you need.
 
 ## Develop and verify
 
-[Build or contribute to these docs](documentation.md), read the
-[product architecture](architecture.md), or follow the
-[development and validation workflow](development.md). The
-[release checklist](release.md), [extraction validation record](migration-validation.md)
-and [third-party notices](third-party.md) explain distribution and provenance.
-
-```{toctree}
-:hidden:
-:maxdepth: 1
-:caption: Development
-
-documentation
-architecture
-development
-release
-migration-validation
-third-party
-```
+The examples describe the development source. [Installation](getting-started.md) explains which engine to use. [Architecture](architecture.md), [validation](development.md), [release readiness](release.md) and [building the docs](documentation.md) cover work on SIPI itself.

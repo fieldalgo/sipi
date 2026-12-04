@@ -1,6 +1,8 @@
 # Third-party software, data and references
 
-**English** | [한국어](https://github.com/fieldalgo/openphysics/blob/b8f7c0427b75362ed5e8298bc81682e7076abe4e/docs/locales/ko/pages/third-party.md)
+[한국어](third-party.ko.md)
+
+This inventory records the OpenPhysics source snapshot from which SIPI was extracted. For the components distributed with the SIPI documentation and local Workbench, see the [documentation notices](documentation.md#documentation-software) and [Workbench notices](../workbench/THIRD_PARTY.md).
 
 OpenPhysics code and documentation are Apache-2.0 ([LICENSE](https://github.com/fieldalgo/openphysics/blob/b8f7c0427b75362ed5e8298bc81682e7076abe4e/LICENSE),
 [NOTICE](https://github.com/fieldalgo/openphysics/blob/b8f7c0427b75362ed5e8298bc81682e7076abe4e/NOTICE)). This page lists every third-party component the

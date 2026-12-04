@@ -8,12 +8,34 @@
 Ic=0, Id=0의 별도 여기 조건에서 차동·공통 순방향 특성 임피던스 대각 성분의
 실수부를 얻습니다. 독립 전파 모드의 임피던스를 뜻하지 않습니다.
 
-영문 예제는 장 계산 없이 네 모서리 표본의 입력만 준비합니다.
+아래 예제는 장 계산 없이 네 모서리 표본의 입력만 준비합니다.
 `study.analyze(max_evaluations=4)` 또는 저장 실행 API로 계산합니다.
 길이는 m, 주파수는 Hz입니다. 신호 도체 각각과 위·아래 접지면의 금속 법칙은
 표본 사이에서 고정됩니다. 저장 JSON은 모든 패널 제어값을 요구하며 누락·중복·
 알 수 없는 필드와 비유한 수를 거부합니다. 명목 입력 검사는 모든 표본의 유효성을
 보장하지 않습니다. 평가 예산은 장 계산 전에 확인합니다.
+
+```python
+from sipi.study import ImpedanceStudyDocument
+from sipi.two_ground_pair_study import TwoGroundForwardPairStudyDocument
+
+source = ImpedanceStudyDocument('coupled_stripline',
+    dict(width=.00038, gap=.00028, plane_spacing=.002, eps_r=4.,
+         thickness=.00005, tan_delta=.003, box_width=.008, trace_height=.000975),
+    quantity='z_diff_forward', frequency=2e9, materials={},
+    sampling=dict(kind='corners', variables=[
+        dict(name='width', lower=.00043, upper=.00044),
+        dict(name='gap', lower=.00028, upper=.00030)]),
+    mesh=dict(edge_size=5e-6, far_size=.0001, grade=.05))
+metal = dict(conductivity=58e6, relative_permeability=1., roughness=dict(kind='smooth'))
+study = TwoGroundForwardPairStudyDocument(source,
+    conductors=dict(positive=metal, negative=metal),
+    reference=dict(kind='surfaces', bottom=metal, top=metal, sides=None, conductors={}),
+    ground_thickness=35e-6, panels_per_edge=64, ground_modes=128,
+    interpolation_degree=12)
+assert TwoGroundForwardPairStudyDocument.loads(study.dumps()).dumps() == study.dumps()
+assert len(study.samples()) == 4
+```
 
 기존 순서 보존 표본러의 모서리, 스윕, 시드 지정 균등·정규 표본과 재료 바인딩,
 상관 및 고정 기하 제약을 그대로 사용합니다. 실패한 표본도 잘라내거나 삭제·

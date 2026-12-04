@@ -5,7 +5,14 @@
 `StartupPortWavesDocument` stores **sipi.startup-port-waves/1** by default, combining a
 complete supported startup document with explicit real port references for
 [wave diagnostics](startup_waves.md). Its constructor takes a supported document
-object, `z_ref` and an optional explicit integer `version` from2 through9; it copies canonical inputs, not an already computed response.
+object, `z_ref` and an optional explicit integer `version` from 1 through 16.
+The default is 1; choose a version that supports the nested startup model.
+Versions 1–9 are described below; versions [10](startup_waves_document_v10.md),
+[11](startup_waves_document_v11.md), [12](startup_waves_document_v12.md),
+[13](startup_waves_document_v13.md), [14](startup_waves_document_v14.md),
+[15](startup_waves_document_v15.md) and [16](startup_waves_document_v16.md)
+cover the later multiconductor models. The document copies canonical inputs,
+not an already computed response.
 
 ```python
 import numpy as np

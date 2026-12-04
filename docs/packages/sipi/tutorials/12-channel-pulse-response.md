@@ -1,18 +1,29 @@
-# 12. From a channel to a pulse response
+# 12. Build a channel pulse and check its diagnostics
 
 [한국어](../../../locales/ko/pages/packages/sipi/tutorials/12-channel-pulse-response.md)
 
-[Tutorials](README.md) · Previous: [11. Periodic time response](11-periodic-response.md) ·
-Next: [13. Bit and statistical eyes](13-bit-and-statistical-eyes.md)
+<a id="from-a-channel-to-a-pulse-response"></a>
+<a id="12-from-a-channel-to-a-pulse-response"></a>
+
+[Tutorials](README.md) · Previous: [11. Calculate a clock waveform](11-periodic-response.md) ·
+Next: [13. Compare eye margins](13-bit-and-statistical-eyes.md)
 
 > **Experimental.** Tutorials 12 to 18 use the eye-analysis functions in
 > `sipi.eye_engine` and `sipi.eye_diagram`. They are not exported from `sipi`
 > and their names can still change; the saved [`sipi.eye/1`](../eye_document.md)
-> document (tutorial 16) is the supported way to keep an eye calculation.
+> document is the supported way to keep an eye calculation. For that workflow,
+> start with [save and rerun an eye calculation](16-saved-eye-documents.md).
 
-An eye starts from the channel's response to one bit. This tutorial builds a
-differential channel from a line model, terminates it, turns it into a pulse
-response and reads the diagnostics that say whether that pulse can be trusted.
+Before interpreting an eye, check the channel's response to one bit. Build a
+0.2 m differential line, apply its source and load terminations, and obtain a
+pulse in volts received per volt of source EMF. Then inspect passivity, mode
+conversion, precursor area and window tail to decide whether the frequency
+data and time grid are adequate.
+
+The code constructs its own channel, so no measured file is needed. Read
+[tutorial 9](09-mixed-mode-and-crosstalk.md) for differential port conventions;
+continue to [compare bit and statistical eyes](13-bit-and-statistical-eyes.md)
+once the pulse diagnostics are understood.
 
 ## The channel
 
@@ -131,7 +142,10 @@ assert any("window tail" in w for w in short_report.warnings)
 ```
 
 A 32-UI window (1.3 ns) cannot hold the line's 1.1 ns delay plus its slow
-tail, and the tail fraction rises to about 2e-6. Lengthen `window_ui` to at
-least the inverse of the data spacing (here 10 ns) when you see it. The
-other common warning, a precursor, appears with a non-causal material model;
-tutorial 18 shows it.
+tail, and the tail fraction rises to about 2e-6. When you see this warning,
+increase the window duration to at least the inverse of the frequency
+spacing: `1 / 100 MHz = 10 ns` here. `window_ui` counts unit intervals, so at
+40 ps per UI this means at least 250 UI; the 256-UI example spans 10.24 ns.
+Check the diagnostics again after extending the window. The other common
+warning, a precursor, can come from a non-causal material model; [tutorial
+18](18-materials-and-the-eye.md) compares that case with a causal model.

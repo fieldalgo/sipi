@@ -8,12 +8,35 @@
 특성 임피던스의 두 실수 대각값을 각각 Ic=0, Id=0 조건에서 목표로 삼습니다.
 서로 독립된 전파 모드의 임피던스로 바꾸지 않습니다.
 
-영문 예제는 장 계산 없이 입력을 생성·저장·다시 읽습니다. 예제 목표의 달성 가능성을
+아래 예제는 장 계산 없이 입력을 생성·저장·다시 읽습니다. 예제 목표의 달성 가능성을
 보장하지 않습니다. 길이는 m, 주파수는 Hz, 목표와 절대 허용치는 Ω입니다.
 study/3 또는 /4의 순서 있는 기하·재료 변수, 고정 피치와 전체 평면 간격 제약을
 보존합니다. 두 변수는 양수이며 서로 다른 상·하한을 갖는 corners 입력이어야 합니다.
 신호와 위·아래 접지면은 각각 고정된 전체 표면 금속 법칙을 선택합니다. 완전 도체로
 조용히 대체하지 않습니다.
+
+```python
+from sipi.study import ImpedanceStudyDocument
+from sipi.two_ground_pair_goal_document import TwoGroundForwardPairDesignDocument
+
+study = ImpedanceStudyDocument('coupled_stripline',
+    dict(width=.00038, gap=.00028, plane_spacing=.002, eps_r=4.,
+         thickness=.00005, tan_delta=.003, box_width=.008, trace_height=.000975),
+    quantity='z_diff_forward', frequency=2e9, materials={},
+    sampling=dict(kind='corners', variables=[
+        dict(name='width', lower=.00035, upper=.0005),
+        dict(name='gap', lower=.0002, upper=.0004)]),
+    mesh=dict(edge_size=5e-6, far_size=.0001, grade=.05))
+metal = dict(conductivity=58e6, relative_permeability=1., roughness=dict(kind='smooth'))
+q = ('differential_forward_impedance_real', 'common_forward_impedance_real')
+design = TwoGroundForwardPairDesignDocument(study,
+    conductors=dict(positive=metal, negative=metal),
+    reference=dict(kind='surfaces', bottom=metal, top=metal, sides=None, conductors={}),
+    ground_thickness=35e-6, targets=dict(zip(q, [90., 44.5])),
+    tolerances=dict(zip(q, [.1, .1])), initial=[.00038, .00028],
+    max_evaluations=64, panels_per_edge=128, ground_modes=128, interpolation_degree=12)
+assert TwoGroundForwardPairDesignDocument.loads(design.dumps()).dumps() == design.dumps()
+```
 
 기본 입력, 초기점(없으면 중점), 네 모서리와 각 volume-only/panel-only/joint 세분
 입력을 장 계산 전에 확인합니다. 저장 JSON의 누락·미지·중복·비유한 필드는

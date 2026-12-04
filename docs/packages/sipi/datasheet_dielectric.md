@@ -4,11 +4,13 @@
 
 A material datasheet usually gives Dk and Df at a few frequencies, for example 1 GHz
 and 10 GHz. The simplest input, a constant loss tangent (`Layer(..., tan_delta=...)`,
-template `tan_delta`, `ConstantDielectric(eps_r, tan_delta)`), is **not causal**: by
-Kramers-Kronig, a material that loses energy must have a permittivity that falls with
-frequency. At one frequency, or in a narrow band, the difference is small. In the time
-domain it is not: the response of a lossy line arrives before the signal could have
-reached the far end. For a 0.3 m line with Dk 4 and Df 0.02 and a 20 ps Gaussian
+template `tan_delta`, `ConstantDielectric(eps_r, tan_delta)`), with nonzero loss
+is **not a causal broadband material model**. The Kramers–Kronig relations link
+the real and imaginary parts of permittivity across frequency. The passive Debye
+relaxation models used here have decreasing real permittivity; causality alone
+does not require every lossy material to do so. A constant model can match one
+frequency, but using it across a band can produce a time response before the
+signal could have reached the far end. For a 0.3 m line with Dk 4 and Df 0.02 and a 20 ps Gaussian
 edge, the precursor area (the fraction of the impulse response at t < 0) is 2.9e-3 with
 a constant tangent. With the causal models below it is 4.9e-5 or less, against the eye
 study's 1e-4 warning level. The defaults do not change: `tan_delta` stays a constant
@@ -19,7 +21,7 @@ loss tangent. This page says what to use instead.
 | What you know | Recommended model |
 |---|---|
 | Dk and Df at one frequency | `causal_replacement(ConstantDielectric(dk, df), f)`: a `WidebandDielectric` with the same Dk and Df at `f` |
-| Dk and Df at two or more frequencies (datasheet) | `fit_datasheet_dielectric(f, dk, df)`: a causal Debye model through those points |
+| Dk and Df at two or more frequencies (datasheet) | `fit_datasheet_dielectric(f, dk, df)`: a causal Debye fit to those points; check `accepted` and the errors |
 | Dense measured permittivity | [`fit_debye`](dielectric_fit.md) at fixed poles (causal), or `TabulatedDielectric` for frequency-domain use only (not causal) |
 | A lossless dielectric | `ConstantDielectric(eps_r)`: causal with zero loss |
 | One frequency, frequency-domain results only | a constant `tan_delta` is adequate there |
