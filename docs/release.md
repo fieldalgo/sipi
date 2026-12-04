@@ -66,6 +66,20 @@ an account or a third party.
 | Code signing | External | Authenticode certificate (organization validation or extended validation), where the key lives (hardware token or signing service), the timestamp server, and SmartScreen reputation. |
 | Distribution | External | Where the executable is downloaded from (GitHub Releases or the website), the supported Windows versions, and the redistribution review of the bundled native files (OpenBLAS, the Microsoft C runtime and others listed in `inventory.json`). |
 
+## Reviewed browser build (2026-12-04)
+
+The public browser artifact uses SIPI `03997221`, shared packages `bf7b099e` and
+Pyodide 0.29.5. Its third-party review covers these exact engine files, notices
+and corresponding-source download. The calculator footer links to both.
+The review applies to this browser build. New staging directories start with a
+pending review. The Windows executable and PyPI installer have separate checklists.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Browser runtime manifest | `b6aca6545d11cfb8e5dfb0be26e8fd5e38592a1046fb4ffbb86f2520daa81d38` |
+| GEOS source archive | `59fc2f2585287e8cbd74f3e0ef4be7ab26193e7ef132999ba6204b6ce3b6b89f` |
+| Combined notices | `52c0959e20107865722145c037da2ba2dfb41ceb1a958d33759555865c34856a` |
+
 ## Redistribution review packet (browser bundle)
 
 This section collects facts for the redistribution review of the browser bundle.
