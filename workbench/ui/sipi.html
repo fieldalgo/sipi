@@ -44,5 +44,12 @@
   <section data-route="eye" class="placeholder" aria-labelledby="eye-heading" hidden><h1 id="eye-heading">Eye &amp; signal quality</h1><p>Not available yet. The formulation of this module is being specified.</p></section>
   <section data-route="power" class="placeholder" aria-labelledby="power-heading" hidden><h1 id="power-heading">Power delivery</h1><p>Not available yet. IR drop and PDN impedance are planned for this module.</p></section>
 </div>
+<section id="mesh-progress" aria-label="Calculation progress" hidden>
+  <div class="mesh-progress-head"><strong id="mesh-phase" aria-live="polite"></strong><button type="button" id="mesh-cancel">Cancel calculation</button></div>
+  <div class="mesh-count"><span>Mesh points</span> <strong id="mesh-points">—</strong></div>
+  <p id="mesh-width" hidden></p>
+  <p id="mesh-step"></p>
+  <p id="mesh-warning" role="status" hidden>Large mesh: more than 300,000 points. Calculation continues and may take longer or use more memory.</p>
+</section>
 <footer class="statusbar"><span id="job-status" role="status" aria-live="polite">Ready.</span><span id="engine-summary"></span><!-- browser-distribution-links --></footer>
 </body></html>

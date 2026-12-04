@@ -239,6 +239,7 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
     details.querySelector('pre').textContent = '';
   };
   function reportError(error) {
+    if (error.name === 'AbortError') { say('Calculation cancelled.'); return; }
     const summary = meshLimitSummary(error.message);
     say(summary ?? error.message, 'error');
     if (summary) {

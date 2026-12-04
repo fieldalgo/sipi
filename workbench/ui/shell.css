@@ -177,3 +177,11 @@
 .cat-inspector .number-control input[type=number] {border-radius:5px 0 0 5px}
 .cat-inspector .number-arrows {flex-basis:25px}
 .cat-inspector .number-arrows button {min-height:19px}
+
+#mesh-progress {position:fixed;z-index:8;right:18px;bottom:48px;width:min(400px,calc(100% - 36px));padding:14px 18px;background:white;color:#213b40;border:1px solid #b3c9c4;border-radius:8px;box-shadow:0 4px 18px #19363926}
+.mesh-progress-head,.mesh-count {display:flex;align-items:center;justify-content:space-between;gap:12px}
+#mesh-cancel {min-height:32px;padding:4px 9px;font-size:13px}
+.mesh-count {margin-top:10px;justify-content:flex-start}.mesh-count strong {font-variant-numeric:tabular-nums}
+#mesh-step,#mesh-width,#mesh-warning {margin:6px 0 0;font-size:14px}
+#mesh-warning {padding:8px 10px;background:#fff3d5;color:#653e0c;border-left:3px solid #aa6d14}
+@media(max-width:680px){#mesh-progress{bottom:10px;right:10px;width:calc(100% - 20px)}}

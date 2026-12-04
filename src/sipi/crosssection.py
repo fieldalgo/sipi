@@ -31,6 +31,7 @@ import numpy as np
 from galerkin import Mesh, from_mesher
 from meshine import Domain, generate, rectangle
 
+from . import _mesh_progress
 from ._mesh_input import close_coordinates, coincidence_message, explained, merge_distance, snap
 from .polygons import PolygonTrace, DielectricRegion, trace_shape, check_regions, polygon_domain
 from .quasistatic import LineParameters, line_parameters
@@ -532,7 +533,8 @@ class CrossSection:
         with explained(self._coincidence_hint,
                        lambda: self._point_limit_hint(settings, edge_size_given)):
             tm = generate(domain, "outer", min_angle=min_angle, size_fn=size_fn,
-                          candidate_order="canonical")
+                          candidate_order="canonical", **_mesh_progress.mesh_options())
+        _mesh_progress.notify('field-solve', len(tm.nodes))
         mesh = from_mesher(tm)
 
         names = mesh.region_names

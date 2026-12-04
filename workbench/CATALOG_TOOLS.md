@@ -4,7 +4,7 @@
 
 Choose a structure family, signal arrangement and drawing in the library. The library stays open while you compare structures. Click its heading to collapse it. The central schematic labels trace width **W** and the in-plane pair gap **S**. Enter dimensions in the inspector and select **Calculate impedance** to see the results under the drawing. **Optional dimensions** contains the automatic values. The **Project** menu holds project and design management.
 
-For a coupled layered grounded coplanar pair, a width search on an automatic mesh retries once if the separate refined check exceeds the point limit. On the retry, both the edge and far-field element sizes start at twice their first search values. The search and its separate refinement must both meet the original impedance tolerance. An explicitly saved mesh keeps its settings. If verification fails, the search history includes the engine diagnosis.
+During an interactive impedance calculation, width search or tolerance study, the progress panel shows the current mesh point count, the refinement round and the field solve. A width search identifies the search and verification stages. Above 300,000 points a warning appears and the current mesh continues, including the separate finer verification. You can cancel the job without applying a candidate width. Available memory, the job time limit and mesher convergence still bound a run. The library default for noninteractive meshing remains 300,000 points.
 
 The catalog view offers **Find a value** and **Tolerance study** for the 48 templates
 with a guided form. This page records how the 24 registered templates without a form

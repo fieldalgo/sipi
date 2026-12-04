@@ -59,6 +59,28 @@ def finish(server):
     pytest.fail('Calculation did not finish within 60 seconds')
 
 
+def test_interactive_job_reports_the_requested_mesh_and_releases_its_policy(monkeypatch):
+    import engine
+    from sipi import _mesh_progress
+
+    def evaluate(request, **kwargs):
+        settings = _mesh_progress.mesh_options()
+        assert settings['max_points'] is None
+        with _mesh_progress.mesh_evaluation('refinement', 0.00046):
+            settings['on_progress'](21, 300001)
+            _mesh_progress.notify('field-solve', 300001)
+        raise ValueError('calculation interrupted')
+
+    events = []
+    monkeypatch.setattr(engine, 'execute', evaluate)
+    with pytest.raises(ValueError, match='interrupted'):
+        engine.execute_interactive({'action': 'design'}, events.append)
+    assert [(e['stage'], e['iteration']) for e in events] == [('meshing', 21), ('field-solve', None)]
+    assert all(e['evaluation'] == 'refinement' and e['parameter'] == .00046
+               and e['points'] == 300001 for e in events)
+    assert _mesh_progress.mesh_options() == {}
+
+
 def test_local_assets_and_api_authorization(server):
     assert call(server, 'GET', '/', authenticated=False)[0] == 200
     for path in ('/api/job', '/api/cancel', '/api/shutdown'):

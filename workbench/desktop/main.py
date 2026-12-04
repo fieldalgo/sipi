@@ -75,17 +75,22 @@ class Job:
 
     def read(self):
         with self.lock:
-            if self.process is not None:
-                if self.connection.poll():
-                    try:
-                        self.state = self.connection.recv()
-                    except EOFError:
-                        self.state = {'status': 'error', 'message': 'Calculation process stopped unexpectedly.'}
+            while self.process is not None and self.connection.poll():
+                try:
+                    message = self.connection.recv()
+                    if progress := message.get('progress'):
+                        prior_peak = self.state.get('progress', {}).get('peakPoints', 0)
+                        progress['peakPoints'] = max(prior_peak, progress['points'])
+                    self.state = message
+                except EOFError:
+                    self.state = {'status': 'error', 'message': 'Calculation process stopped unexpectedly.'}
+                if self.state['status'] != 'running':
                     self._stop()
-                elif time.monotonic() - self.started > self.limit:
+            if self.process is not None:
+                if time.monotonic() - self.started > self.limit:
                     self.state = {'status': 'error', 'message': limit_message(self.limit)}
                     self._stop()
-                elif not self.process.is_alive():
+                elif not self.process.is_alive() and not self.connection.poll():
                     self.state = {'status': 'error', 'message': 'Calculation process stopped unexpectedly.'}
                     self._stop()
             return dict(self.state)

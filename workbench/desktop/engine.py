@@ -1066,9 +1066,21 @@ def execute(request, *, record_provider=None):
     return out
 
 
+def execute_interactive(request, report, *, record_provider=None):
+    """Continue interactive impedance jobs on the original mesh and report their progress."""
+    if isinstance(request, dict) and request.get('action') in ('analyze', 'catalog-analyze', 'design', 'study'):
+        from sipi._mesh_progress import interactive_mesh
+        with interactive_mesh(report):
+            return execute(request, record_provider=record_provider)
+    return execute(request, record_provider=record_provider)
+
+
 def worker(request, connection):
     try:
-        connection.send({'status': 'complete', 'result': execute(request)})
+        def progress(event):
+            connection.send({'status': 'running', 'progress': event})
+        result = execute_interactive(request, progress)
+        connection.send({'status': 'complete', 'result': result})
     except Exception as exc:
         error = {'status': 'error', 'message': str(exc), 'type': type(exc).__name__}
         if isinstance(exc, sipi.GoalSeekError):
