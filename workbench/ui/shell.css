@@ -108,12 +108,12 @@
 .cat-view-heading h2 {font-size:clamp(20px,1.65vw,26px); letter-spacing:-.035em; line-height:1.18; overflow-wrap:anywhere}
 .cat-view-heading p {color:var(--quiet); line-height:1.5; font-size:14px; margin:8px 0 0}
 .cat-figure {margin:0}
-.cat-sheet {display:grid; place-items:center; min-height:210px; background-color:#193338; background-image:linear-gradient(#accfc014 1px,transparent 1px),linear-gradient(90deg,#accfc014 1px,transparent 1px); background-size:20px 20px; padding:12px 16px; color:#c3dad2}
-.cat-sheet #cat-topology {width:min(94%,680px)}
-.cat-sheet #cat-topology svg {display:block; width:100%; height:clamp(190px,17vw,280px); overflow:visible}
-#cat-resolved {width:100%; min-width:0}
-#cat-view-toggle {min-height:30px; padding:4px 8px; color:#235c4f; font-size:12px}
-.cat-sheet .cat-drawing {margin:0; height:clamp(190px,17vw,280px); width:100%; background:transparent; border:0}
+.cat-sheet {display:grid; container-type:inline-size; place-items:center; min-height:210px; background-color:#193338; background-image:linear-gradient(#accfc014 1px,transparent 1px),linear-gradient(90deg,#accfc014 1px,transparent 1px); background-size:20px 20px; padding:12px 16px; color:#c3dad2}
+.cat-sheet :is(#cat-topology,#cat-resolved) {width:100%; min-width:0}
+.cat-sheet :is(#cat-topology,#cat-resolved) svg {display:block; width:100%; height:clamp(150px,50cqw,330px); margin:0}
+.cat-sheet #cat-topology svg {overflow:visible}
+#cat-view-toggle {min-width:min(100%,11rem); min-height:30px; padding:4px 8px; color:#235c4f; font-size:12px}
+.cat-sheet .cat-drawing {background:transparent; border:0}
 .cat-sheet .cat-label {fill:#e2ede8}
 .cat-sheet .cat-air {fill:#243f44}
 .cat-sheet .cat-dielectric {fill:#557767}
@@ -153,7 +153,6 @@
 @media(max-width:1100px) {
   .catalog-board {grid-template-columns:minmax(204px,27%) minmax(0,1fr); grid-template-areas:"picker view" "picker inputs"}
   .catalog-board:has(.section-library:not([open])) {grid-template-columns:minmax(0,1fr) minmax(278px,38%)}
-  .cat-sheet #cat-topology svg,.cat-sheet .cat-drawing {height:190px}
 }
 @media(max-width:720px) {
   .catalog-title {padding:17px 0 12px}
@@ -163,7 +162,6 @@
   .xs-cards {grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}
   .section-library[open] .xs-layout {max-height:280px; overflow:auto}
   .cat-sheet {min-height:168px}
-  .cat-sheet #cat-topology svg,.cat-sheet .cat-drawing {height:150px}
   .catalog .status {overflow-wrap:anywhere}
   .statusbar {position:static; align-items:flex-start; padding:12px 16px}
 }
@@ -196,8 +194,6 @@
 .dim-selected .dim-badge,#cat-dimension-symbol {background:#165f53;color:white}
 .dim-selected .number-control {outline:2px solid #277867;outline-offset:1px;border-radius:4px}
 .dim-input-help {display:none}
-.cat-sheet #cat-topology {width:100%}
-.cat-sheet #cat-topology svg {width:100%;height:auto;max-height:330px;display:block}
 .dim-mark {display:none;cursor:pointer}
 .dim-mark.dim-overview,.dim-mark.selected {display:inline}
 .dim-mark text {fill:#fff9e6;stroke:#203c40;stroke-width:3px;paint-order:stroke;font:600 15px system-ui,sans-serif}

@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Switching between the annotated schematic and the resolved cross-section keeps the drawing, inputs and results in place.
+  치수 개략도와 계산 형상을 전환해도 도면 영역, 입력칸과 결과의 위치가 유지됩니다.
+
 - Catalog inputs share dimension symbols with the cross-section. Focusing a field highlights its measurement or material, and clicking a dimension opens the matching input.
   카탈로그에서 입력칸을 선택하면 같은 기호의 치수선이나 해당 재료층이 단면도에 강조됩니다. 도면의 치수 기호를 클릭하면 해당 입력칸으로 이동합니다.
 

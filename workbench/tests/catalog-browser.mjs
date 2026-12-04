@@ -139,10 +139,21 @@ try {
   await click('#cat-calculate');
   await until(async () => /Impedance calculated/.test(await status()), 'catalog calculation');
   assert.match(await q('#cat-metrics', el => el.textContent), /Differential impedance.*Common impedance/);
-  await click('#cat-view-toggle');
-  assert.ok(await q('#cat-drawing', el => el.getBoundingClientRect().height > 0), 'resolved geometry is visible');
-  await click('#cat-view-toggle');
-  assert.ok(await q('#cat-topology svg', el => el.getBoundingClientRect().width > 0), 'annotated schematic is visible');
+  const bounds = () => cdp.evaluate(`['.cat-sheet', '.cat-output', '.cat-inspector', '#cat-view-toggle'].map(selector => {
+    const {left, top, width, height} = document.querySelector(selector).getBoundingClientRect();
+    return [left + scrollX, top + scrollY, width, height];
+  })`);
+  for (const viewportWidth of [1280, 1024, 390, 320]) {
+    await cdp.call('Emulation.setDeviceMetricsOverride', {width: viewportWidth, height: 900, deviceScaleFactor: 1, mobile: false});
+    const before = await bounds();
+    await click('#cat-view-toggle');
+    assert.ok(await q('#cat-drawing', el => el.getBoundingClientRect().height > 0));
+    assert.deepEqual(await bounds(), before, 'resolved geometry keeps the workspace in place at ' + viewportWidth);
+    await click('#cat-view-toggle');
+    assert.ok(await q('#cat-topology svg', el => el.getBoundingClientRect().width > 0));
+    assert.deepEqual(await bounds(), before, 'schematic restores the same workspace');
+  }
+  await cdp.call('Emulation.setDeviceMetricsOverride', {width: 1280, height: 900, deviceScaleFactor: 1, mobile: false});
   await click('[data-family="microstrip"]'); await click('[data-arrangement="Equal-width pair"]');
   await cdp.evaluate(`document.querySelector('.xs-card[data-template="coupled_microstrip"]').focus()`);
   await cdp.call('Input.dispatchKeyEvent', {type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r'});
