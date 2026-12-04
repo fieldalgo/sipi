@@ -1,5 +1,6 @@
 // Real-browser check of the "any cross-section" catalog view on a staged browser workspace.
 //   node workbench/tests/catalog-browser.mjs STAGED_DIR
+//   SIPI_PYTHON=/path/to/installed/python node workbench/tests/catalog-browser.mjs --installed
 // Covers: the catalog lists every registered template; every template's starting values
 // build a valid editable document; generated fields per template; calculate with the
 // right impedance label; geometry check; out-of-date marking; save as version 2 and
@@ -13,7 +14,8 @@ import assert from 'node:assert/strict';
 
 import {chromiumEnv} from './chromium-env.mjs';
 import {connect, pageEvents} from './cdp.mjs';
-const staged = resolve(process.argv[2] || '.validation/sipi-web');
+const installed = process.argv[2] === '--installed';
+const staged = installed ? null : resolve(process.argv[2] || '.validation/sipi-web');
 const profile = await mkdtemp(join(tmpdir(), 'sipi-catalog-'));
 const files = await mkdtemp(join(tmpdir(), 'sipi-catalog-files-'));
 const owned = [], errors = [], remote = [];
@@ -24,9 +26,12 @@ async function until(fn, label, timeout = 180000) {
   throw new Error('Timed out: ' + label);
 }
 try {
-  const server = spawn(process.env.SIPI_PYTHON || 'python', ['-u', '-m', 'http.server', '0', '--bind', '127.0.0.1', '--directory', staged], {stdio: ['ignore', 'pipe', 'pipe']});
+  const args = installed ? ['-u', '-m', 'sipi', 'gui', '--no-browser'] : ['-u', '-m', 'http.server', '0', '--bind', '127.0.0.1', '--directory', staged];
+  const server = spawn(process.env.SIPI_PYTHON || 'python', args, {cwd: profile, stdio: ['ignore', 'pipe', 'pipe']});
   owned.push(server); let log = ''; server.stdout.on('data', d => log += d); server.stderr.on('data', d => log += d);
-  const origin = await until(() => log.match(/http:\/\/127\.0\.0\.1:\d+\//)?.[0], 'server launch');
+  const urlPattern = installed ? /http:\/\/127\.0\.0\.1:\d+\/#token=[\w-]+/ : /http:\/\/127\.0\.0\.1:\d+\//;
+  const launch = new URL(await until(() => log.match(urlPattern)?.[0], 'server launch'));
+  launch.pathname = '/sipi.html';
   const chrome = process.env.CHROME || spawnSync('which', ['chromium', 'google-chrome', 'chromium-browser'], {encoding: 'utf8'}).stdout?.trim().split('\n')[0];
   assert.ok(chrome, 'Chrome/Chromium is required (set CHROME)');
   owned.push(spawn(chrome, ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], {stdio: 'ignore', env: chromiumEnv()}));
@@ -35,15 +40,36 @@ try {
   const cdp = await connect(target.webSocketDebuggerUrl, {onEvent: pageEvents({errors, remote, acceptDialogs: true})});
   await cdp.call('Runtime.enable'); await cdp.call('Page.enable'); await cdp.call('Network.enable'); await cdp.call('DOM.enable');
   await cdp.call('Emulation.setDeviceMetricsOverride', {width: 1280, height: 900, deviceScaleFactor: 1, mobile: false});
-  await cdp.call('Page.navigate', {url: origin + 'sipi.html'});
+  await cdp.call('Page.navigate', {url: launch.href});
   await until(() => cdp.evaluate(`document.getElementById('project-bar')?.hidden === false`), 'workspace ready');
-  await cdp.evaluate(`(() => { window.downloads = []; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.downloads.push({name: this.download, href: this.href}); else click.call(this); }; return true; })()`);
+  // Capture the exact Blob passed to the download anchor. The installed server's
+  // connect-src policy deliberately excludes fetching a blob: URL.
+  await cdp.evaluate(`(() => {
+    const blobs = new Map(), create = URL.createObjectURL.bind(URL), click = HTMLAnchorElement.prototype.click;
+    window.downloads = [];
+    URL.createObjectURL = blob => { const url = create(blob); blobs.set(url, blob); return url; };
+    HTMLAnchorElement.prototype.click = function () {
+      if (!this.download) return click.call(this);
+      window.downloads.push(blobs.get(this.href).text());
+      blobs.delete(this.href);
+    };
+  })()`);
   const q = (selector, read) => cdp.query(selector, read);
   const click = selector => cdp.callFunction(function (selector) { return document.querySelector(selector).click() || true; }, selector);
   const status = () => q('#cat-status', el => el.textContent);
   const field = (name, value) => cdp.callFunction(function (name, value) { const i = document.querySelector(`label[data-parameter=${name}] input[type=number]`); i.value = value; i.dispatchEvent(new Event('input', {bubbles: true})); return true; }, name, value);
-  const choose = template => cdp.callFunction(function (template) { const s = document.getElementById('cat-template'); s.value = template; s.dispatchEvent(new Event('change')); return true; }, template);
-  const lastDownload = () => cdp.evaluate(`(async () => { const d = window.downloads.at(-1); return {name: d.name, text: await (await fetch(d.href)).text()}; })()`);
+  const choose = async (family, arrangement, template) => {
+    if (!await q('.section-library', el => el.open)) await click('.section-library summary');
+    await click(`[data-family="${family}"]`);
+    await click(`[data-arrangement="${arrangement}"]`);
+    await click(`.xs-card[data-template="${template}"]`);
+  };
+  let readDownloads = 0;
+  const nextDownload = async () => {
+    const index = readDownloads++;
+    await until(() => cdp.callFunction(function (i) { return window.downloads.length > i; }, index), 'saved JSON');
+    return JSON.parse(await cdp.callFunction(function (i) { return window.downloads[i]; }, index));
+  };
   const setFile = async (selector, name, text) => {
     const path = join(files, name); await writeFile(path, text);
     const {root} = await cdp.call('DOM.getDocument', {depth: 0});
@@ -54,9 +80,10 @@ try {
 
   // 1. Every registered template is offered and its starting values build a valid document.
   const engineCheck = await cdp.evaluate(`(async () => { const {BrowserTransport} = await import('./browser-transport.js'); const c = await import('./catalog.js');
-    const t = new BrowserTransport(); try { const cat = await t.run({action: 'catalog'}); const bad = [];
+    const browser = document.documentElement.dataset.runtime === 'browser';
+    const t = browser ? new BrowserTransport() : new (await import('./transport.js')).LocalTransport(); try { const cat = await t.run({action: 'catalog'}); const bad = [];
       for (const e of cat.templates) { try { const r = await t.run(c.catalogRequest(c.newState(e), e, 'catalog-document')); if (r.schema !== 'sipi.template-section/2') bad.push([e.template, r.schema]); } catch (err) { bad.push([e.template, err.message]); } }
-      return {count: cat.templates.length, forms: cat.templates.filter(e => e.form).length, bad}; } finally { await t.close(); } })()`);
+      return {count: cat.templates.length, forms: cat.templates.filter(e => e.form).length, bad}; } finally { if (browser) await t.close(); } })()`);
   assert.deepEqual(engineCheck.bad, [], 'starting values must build every registered template');
   assert.ok(engineCheck.count > engineCheck.forms, `catalog ${engineCheck.count} beyond the ${engineCheck.forms} guided forms`);
 
@@ -68,12 +95,45 @@ try {
   assert.equal(await q('#cat-template', el => el.options.length), engineCheck.count);
   assert.deepEqual(await cdp.evaluate(`[...document.getElementById('design-select').options].map(o => o.textContent)`), ['Design 1', 'Design 2']);
 
+  // Explore the actual cards, including every family and signal arrangement.
+  const illustrated = await cdp.evaluate(`(() => {
+    const found = [];
+    for (const family of document.querySelectorAll('.xs-families button')) {
+      family.click();
+      for (const arrangement of document.querySelectorAll('.xs-signals button')) {
+        arrangement.click();
+        for (const card of document.querySelectorAll('.xs-card')) {
+          if (!card.querySelector('svg .xs-trace')) throw Error(card.dataset.template);
+          found.push(card.dataset.template);
+        }
+      }
+    }
+    return found;
+  })()`);
+  assert.equal(illustrated.length, engineCheck.count);
+  assert.equal(new Set(illustrated).size, engineCheck.count);
+  assert.equal(await q('#cat-template', el => el.value), 'coupled_microstrip', 'browsing never changes the design');
+
+  await cdp.call('Emulation.setDeviceMetricsOverride', {width: 390, height: 844, deviceScaleFactor: 1, mobile: false});
+  await click('#lang-toggle');
+  await until(() => q('.xs-rail h3', el => el.textContent === '구조 계열'), 'translated family filters');
+  assert.ok(await q('.section-library', el => el.scrollWidth <= el.clientWidth), 'library fits a narrow viewport');
+  assert.ok(await q('.xs-cards', el => el.scrollWidth <= el.clientWidth), 'cards fit a narrow viewport');
+  await click('#lang-toggle');
+  await cdp.call('Emulation.setDeviceMetricsOverride', {width: 1280, height: 900, deviceScaleFactor: 1, mobile: false});
+
   // 3. Calculate the default pair, then an unequal pair with regenerated fields.
   await click('#cat-calculate');
   await until(async () => /Impedance calculated/.test(await status()), 'catalog calculation');
   assert.match(await q('#cat-metrics', el => el.textContent), /Differential impedance.*Common impedance/);
   assert.equal(await q('#cat-drawing', el => el.hidden), false);
-  await choose('asymmetric_coupled_layered_microstrip');
+  await click('[data-family="microstrip"]'); await click('[data-arrangement="Equal-width pair"]');
+  await cdp.evaluate(`document.querySelector('.xs-card[data-template="coupled_microstrip"]').focus()`);
+  await cdp.call('Input.dispatchKeyEvent', {type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r'});
+  await cdp.call('Input.dispatchKeyEvent', {type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13});
+  assert.equal(await q('.section-library', el => el.open), false, 'Enter selects a card and returns to the form');
+  assert.equal(await q('#cat-result', el => el.hidden), false, 'choosing the same drawing preserves a result');
+  await choose('microstrip', 'Independent widths', 'asymmetric_coupled_layered_microstrip');
   const names = await cdp.evaluate(`[...document.querySelectorAll('label[data-parameter]')].map(l => l.dataset.parameter)`);
   assert.ok(['left_width', 'right_width', 'lower_height', 'upper_eps_r'].every(n => names.includes(n)), names.join());
   assert.equal(await q('#cat-result', el => el.hidden), true, 'a new template starts without a result');
@@ -91,27 +151,24 @@ try {
   await until(async () => /Geometry checked/.test(await status()), 'geometry check');
   assert.equal(await q('label[data-parameter=box_width] input[type=checkbox]', el => el.checked), true, 'boxes start automatic');
   await click('#cat-save');
-  await until(() => cdp.evaluate('window.downloads.length === 1'), 'design saved');
-  const saved = JSON.parse((await lastDownload()).text);
+  const saved = await nextDownload();
   assert.equal(saved.schema, 'sipi.template-section/2'); assert.equal(saved.box_rule, 'v2');
   assert.equal(saved.template, 'asymmetric_coupled_layered_microstrip');
   assert.ok(saved.parameters.box_width > 0, 'automatic box resolved into the saved parameters');
   assert.equal(saved.parameters.left_width, 0.32 * 1e-3);
 
   // 6. Reopen it in the catalog view: exact values and version kept.
-  await choose('microstrip');
+  await choose('microstrip', 'Single trace', 'microstrip');
   await setFile('#cat-file', 'unequal.json', JSON.stringify(saved));
   await until(async () => /Opened unequal\.json/.test(await status()), 'design reopened');
   assert.equal(await q('#cat-template', el => el.value), 'asymmetric_coupled_layered_microstrip');
   assert.equal(await q('label[data-parameter=left_width] input[type=number]', el => el.value), '0.32');
   await click('#cat-save');
-  await until(() => cdp.evaluate('window.downloads.length === 2'), 'saved again');
-  assert.deepEqual(JSON.parse((await lastDownload()).text).parameters, saved.parameters, 'unedited values saved exactly');
+  assert.deepEqual((await nextDownload()).parameters, saved.parameters, 'unedited values saved exactly');
 
   // 7. A project with a guided pair and a catalog design, exported and reopened.
   await click('#project-export');
-  await until(() => cdp.evaluate('window.downloads.length === 3'), 'project export');
-  const project = JSON.parse((await lastDownload()).text);
+  const project = await nextDownload();
   assert.deepEqual(project.designs.map(d => JSON.parse(d.source_text).template), ['coupled_microstrip', 'asymmetric_coupled_layered_microstrip']);
   await cdp.evaluate(`(() => { const s = document.getElementById('design-select'); s.value = s.options[0].value; s.dispatchEvent(new Event('change')); return true; })()`);
   await until(() => q('#catalog-view', el => el.hidden), 'guided view for a pair design');
@@ -124,7 +181,7 @@ try {
 
   assert.deepEqual(remote, [], 'no requests leave the local origin');
   assert.deepEqual(errors, [], 'no uncaught exceptions');
-  console.log(JSON.stringify({staged, templates: engineCheck.count, guided: engineCheck.forms, checks: 7}));
+  console.log(JSON.stringify({runtime: installed ? 'installed' : 'browser', templates: engineCheck.count, illustrated: illustrated.length, guided: engineCheck.forms}));
 } finally {
   for (const child of owned.reverse()) child.kill('SIGTERM');
   await pause(300); await rm(profile, {recursive: true, force: true}); await rm(files, {recursive: true, force: true});

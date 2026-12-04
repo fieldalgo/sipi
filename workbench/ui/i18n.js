@@ -106,6 +106,7 @@ export const STRINGS = [
   ['Local engineering preview ·', '로컬 엔지니어링 미리보기 ·'],
   ['Full workbench', '전체 워크벤치'],
   ['Third-party notices', '제3자 고지'],
+  ['GEOS source and build files', 'GEOS 소스 및 빌드 파일'],
   ['PCB TRANSMISSION LINES', 'PCB 전송선'],
   ['Differential pair', '차동 쌍'],
   ['Differential microstrip', '차동 마이크로스트립'],
@@ -317,6 +318,34 @@ export const STRINGS = [
   ['Clear', '지우기'],
 
   // Module 1: any registered cross-section (catalog)
+  ['Cross-section library', '단면 라이브러리'],
+  ['Browse structures', '구조 찾아보기'],
+  ['Structure family', '구조 계열'],
+  ['Signal arrangement', '신호선 배치'],
+  ['Cross-section variants', '단면 유형'],
+  ['Microstrip', '마이크로스트립'],
+  ['Stripline', '스트립라인'],
+  ['Grounded coplanar', '접지형 코플래너'],
+  ['Unbacked coplanar', '비접지형 코플래너'],
+  ['Coplanar stripline', '코플래너 스트립라인'],
+  ['Broadside stripline', '브로드사이드 스트립라인'],
+  ['Other structures', '기타 구조'],
+  ['Single trace', '단선'],
+  ['Equal-width pair', '등폭 쌍선'],
+  ['Independent widths', '독립 선폭 쌍선'],
+  ['Uniform dielectric', '균일 유전체'],
+  ['Two dielectric layers', '유전체 2층'],
+  ['Three dielectric layers', '유전체 3층'],
+  ['Flat coating', '평탄 코팅'],
+  ['Conformal coating', '컨포멀 코팅'],
+  ['Two layers + flat coating', '유전체 2층 · 평탄 코팅'],
+  ['Two layers + conformal coating', '유전체 2층 · 컨포멀 코팅'],
+  ['Offset trace', '편심 신호선'],
+  ['Single side ground', '한쪽 측면 접지'],
+  ['Reference cutout', '참조면 개구'],
+  ['Tapered conductors', '사다리꼴 도체'],
+  ['Split gap dielectric', '쌍선 사이 유전체 2층'],
+  ['Coating', '코팅'],
   ['ANY REGISTERED CROSS-SECTION', '등록된 모든 단면'],
   ['Cross-section from the engine catalog', '엔진 목록의 단면'],
   ['Loading the template catalog from the engine…', '엔진에서 템플릿 목록을 불러오는 중…'],
@@ -1275,8 +1304,15 @@ export function setLanguage(lang, {store = true} = {}) {
 }
 // Called once by the application shell.
 export function startLanguage() {
-  const lang = preferredLanguage(storedLanguage(), navigator.languages?.length ? navigator.languages : [navigator.language]);
-  setLanguage(lang, {store: false});
+  const url = new URL(location.href);
+  const requested = url.searchParams.get('lang');
+  const fromLink = LANGUAGES.includes(requested);
+  const lang = fromLink ? requested : preferredLanguage(storedLanguage(), navigator.languages?.length ? navigator.languages : [navigator.language]);
+  setLanguage(lang, {store: fromLink});
+  if (fromLink) {
+    url.searchParams.delete('lang');
+    history.replaceState(history.state, '', url);
+  }
   document.getElementById('lang-toggle')?.addEventListener('click', () => setLanguage(current === 'ko' ? 'en' : 'ko'));
   return lang;
 }

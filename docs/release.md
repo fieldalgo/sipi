@@ -69,6 +69,20 @@ an account or a third party.
 | Code signing | External | Authenticode certificate (organization validation or extended validation), where the key lives (hardware token or signing service), the timestamp server, and SmartScreen reputation. |
 | Distribution | External | Where the executable is downloaded from (GitHub Releases or the website), the supported Windows versions, and the redistribution review of the bundled native files (OpenBLAS, the Microsoft C runtime and others listed in `inventory.json`). |
 
+## Reviewed browser build (2026-12-04)
+
+The public browser artifact uses SIPI `03997221`, shared packages `bf7b099e` and
+Pyodide 0.29.5. Its third-party review covers these exact engine files, notices
+and corresponding-source download. The calculator footer links to both.
+The review applies to this browser build. New staging directories start with a
+pending review. The Windows executable and PyPI installer have separate checklists.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Browser runtime manifest | `b6aca6545d11cfb8e5dfb0be26e8fd5e38592a1046fb4ffbb86f2520daa81d38` |
+| GEOS source archive | `59fc2f2585287e8cbd74f3e0ef4be7ab26193e7ef132999ba6204b6ce3b6b89f` |
+| Combined notices | `52c0959e20107865722145c037da2ba2dfb41ceb1a958d33759555865c34856a` |
+
 ## Redistribution review packet (browser bundle)
 
 This section collects facts for the redistribution review of the browser bundle.
@@ -102,6 +116,13 @@ named in the table, not from package indexes.
 | galerkin, meshine | 0.0.2 (openphysics `e7526cd`) | `wheels/galerkin-0.0.2-…whl` (337,695), `wheels/meshine-0.0.2-…whl` (50,748) | Apache-2.0, LICENSE and NOTICE in the wheels | NOTICE in `notices.txt` | first party; public repository |
 | SIPI | 0.1.0 (sipi `bcff695`) | `wheels/sipi-0.1.0-…whl` (850,781) and the app files | Apache-2.0 | NOTICE in `notices.txt` | first party; public repository |
 
+The Pyodide OpenBLAS recipe statically links CLAPACK 3.2.1 libf2c into the
+SciPy wheel's `libopenblas.so`. The browser notices reproduce the original
+AT&T, Lucent and Bellcore terms from the pinned CLAPACK archive, the license
+texts referenced by the NumPy and SciPy component lists, and GEOS's Ryu
+attribution. The notices also give the exact hiwire source revision.
+[OpenBLAS build recipe](https://github.com/pyodide/pyodide-recipes/blob/fca76eb69471ea2eebdf50a217c7f2f2f80d5260/packages/libopenblas/meta.yaml).
+
 ### GEOS (LGPL-2.1)
 
 Facts for the review:
@@ -120,10 +141,23 @@ Facts for the review:
   A visitor therefore cannot swap `libgeos.so` on the hosted site. All files are
   plain static files, so anyone can run a copy with a rebuilt GEOS by changing
   the files and the manifest hashes and hosting it themselves.
-- **Source.** GEOS 3.12.1 is published by the GEOS project as a release archive;
-  the WebAssembly build comes from Pyodide's build recipe for Shapely/GEOS for the
-  0.29.5 distribution. The exact recipe revision, flags and any patches have not
-  been identified yet.
+- **Source and build.** Pyodide 0.29.5 pins recipe release `0.29-20260507`.
+  The GEOS 3.12.1 and Shapely 2.0.7 source archives match the recipe hashes.
+  GEOS builds position-independent shared libraries. Shapely bundles them with
+  `vendor-sharedlib: true`. Neither package recipe declares a source patch.
+  [Pyodide version pin](https://github.com/pyodide/pyodide/blob/05804b32e55628ad2269655f3c5a097fb4a966ee/Makefile.envs#L18), [GEOS recipe](https://github.com/pyodide/pyodide-recipes/blob/fca76eb69471ea2eebdf50a217c7f2f2f80d5260/packages/libgeos/meta.yaml), [Shapely recipe](https://github.com/pyodide/pyodide-recipes/blob/fca76eb69471ea2eebdf50a217c7f2f2f80d5260/packages/shapely/meta.yaml).
+- **Local replacement test.** A separate site used the official standalone GEOS
+  modules relocated inside a repacked Shapely wheel with updated library search
+  paths and integrity hashes. Chrome listed all 76 templates and calculated
+  58.44685690154027 Ω for the default conformal coated microstrip before and after
+  replacement. This test used prebuilt modules.
+
+To attach the matching source and build files to a static site, pass
+`--geos-source-kit /path/to/geos-source.zip` to `workbench/packaging/static_site.py`.
+The archive's `source-info.json` identifies the original wheel by its
+`shapely_wheel_sha256`. The build puts a download link beside the notices in
+the calculator footer and records the archive path and checksum in `THIRD-PARTY.json`.
+The release review state comes from the original engine manifest.
 
 ### Where the engine uses Shapely
 
@@ -153,7 +187,7 @@ Facts for the review:
 
 | Option | What changes | Effect on users | Rough cost and risk |
 | --- | --- | --- | --- |
-| Keep Shapely with GEOS as shipped | Nothing in code; decide what the LGPL terms require (for example publishing the GEOS source and Pyodide recipe next to the bundle, notices, documented replacement by self-hosting) | All forms available | Small engineering cost: identifying the exact recipe and archiving sources. The answer depends on the maintainers'/counsel's reading of LGPL-2.1 for a dynamically loaded, hash-pinned WebAssembly module |
+| Keep Shapely with GEOS as shipped | Nothing in code; decide what the LGPL terms require (for example publishing the GEOS source and Pyodide recipe next to the bundle, notices, documented replacement by self-hosting) | All forms available | The pinned sources and recipes are known. Public distribution depends on the maintainers'/counsel's reading of LGPL-2.1 for a dynamically loaded, hash-pinned WebAssembly module |
 | (a1) Browser bundle without Shapely | Make the Shapely imports in `polygons.py` and `aperture_section.py` lazy; the browser stages no Shapely; forms and saved documents that need it are refused in the browser with a clear message; a test keeps the browser set free of Shapely | Browser loses the nine normal-film forms, polygon and aperture documents, surface masks and metal cores; the Python package and Windows executable keep them | A few days including tests. Calculations that do run are the same code, so results do not change |
 | (a2) Replace Shapely with first-party polygon code | Implement union, difference and intersection with holes and multipart results, validity and area, segment/polygon distance and mitred offsets | All forms available without GEOS | Several weeks plus re-validation. Different vertex order or coordinates change meshes, so recorded values, saved results and native/browser parity need rechecking without loosening tolerances; keeping Shapely natively would mean two implementations |
 | (c) Serve GEOS as separate files | Split `shapely.libs/libgeos*.so` out of the Shapely wheel (or obtain a Shapely build that uses the lock's `libgeos` package) and serve them as their own hash-checked files | All forms available | Moderate. Changes the current rule that upstream artifacts are served unmodified; a Shapely build linked to the separate `libgeos` package is not in this Pyodide lock. GEOS is already a separate dynamic module, so this changes the packaging, not the linking |

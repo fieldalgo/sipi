@@ -105,6 +105,7 @@ function mountChannelModule() {
 }
 async function mountImpedance() {
   const section = document.querySelector('#routes > section[data-route="impedance"]');
+  const status = $('module-status');
   try {
     const response = await fetch('./pair-preview.html');
     if (!response.ok) throw new Error('The cross-section workspace could not be loaded.');
@@ -114,13 +115,15 @@ async function mountImpedance() {
     pairMain = document.adoptNode(main);
     // One main landmark per page: the catalog view is a region inside the module, not a second <main>.
     catalogRoot = Object.assign(document.createElement('div'), {id: 'catalog-view', className: 'catalog-main', hidden: true});
-    section.replaceChildren(pairMain, catalogRoot);
+    if (location.hash === '#/impedance/catalog') pairMain.hidden = true;
+    section.replaceChildren(status, pairMain, catalogRoot);
     module = mountPairPreview({transport: session, staleResults: true, newDesignSchema: 'sipi.template-section/2', onEdit: edited});
     catalogView = mountCatalog(catalogRoot, {transport: session, onEdit: edited});
     mountChannelModule();
     await startWorkspace();
+    status.remove();
   } catch (error) {
-    $('module-status').textContent = error.message; $('module-status').classList.add('error');
+    status.textContent = error.message; status.classList.add('error');
   }
 }
 $('engine-chip').addEventListener('click', () => {
@@ -163,8 +166,18 @@ async function startWorkspace() {
   firstState = module.state();
   store = await openStore();
   try { ws = await store.load(); } catch { ws = null; }
+  if (location.hash === '#/impedance/catalog') {
+    // Keep saved designs and reuse their catalog editor on repeat visits.
+    await catalogView.ensure();
+    if (!ws) ws = emptyWorkspace(catalogView.newDesign());
+    const current = activeDesign(ws);
+    const target = current.state.kind === 'catalog' ? current : ws.designs.find(d => d.state.kind === 'catalog');
+    if (target) ws.active = target.id;
+    else ws = withDesign(ws, nextLabel(ws), catalogView.newDesign());
+  }
   if (ws) { try { await showDesign(activeDesign(ws).state); } catch (error) { $('storage-note').textContent = error.message; } ws.active = activeDesign(ws).id; dirty = !ws.exported || ws.modified > ws.exported; }
   else { ws = emptyWorkspace(firstState); ws.active = ws.designs[0].id; }
+  if (location.hash === '#/impedance/catalog') { catalogView.browse(); persist(); }
   $('project-bar').hidden = false; projectControls();
 }
 function persist() {
@@ -227,7 +240,7 @@ $('design-new-catalog').addEventListener('click', async () => {
     ws = withState(ws, ws.active, currentState());
     await catalogView.ensure();
     const state = catalogView.newDesign();
-    ws = withDesign(ws, nextLabel(ws), state); dirty = true; await showDesign(state); persist();
+    ws = withDesign(ws, nextLabel(ws), state); dirty = true; await showDesign(state); catalogView.browse(); persist();
   } catch (error) { $('storage-note').textContent = error.message; }
   projectControls();
 });

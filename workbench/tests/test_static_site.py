@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 import sys
+import zipfile
 
 import pytest
 
@@ -42,7 +43,7 @@ def build(tmp_path, **kwargs):
 def test_layout_pins_csp_and_integrity(tmp_path):
     out, report = build(tmp_path)
     app, engine = out / 'app' / report['app_id'], out / 'engine' / report['engine_id']
-    assert report['engine_id'] == 'aaaaaaaaaaaa-py0.29.5'
+    assert report['engine_id'] == 'aaaaaaaaaaaa-py0.29.5-' + report['manifest_sha256'][:16]
     manifest_bytes = (tmp_path / 'staged/runtime-manifest.json').read_bytes()
     assert (engine / 'runtime-manifest.json').read_bytes() == manifest_bytes
     assert report['manifest_sha256'] == hashlib.sha256(manifest_bytes).hexdigest()
@@ -69,7 +70,7 @@ def test_entry_forwards_to_the_versioned_app_and_headers_mark_immutable_paths(tm
     out, report = build(tmp_path)
     entry = (out / 'index.html').read_text(encoding='utf-8')
     start = (out / 'app' / report['app_id'] / 'start.js').read_bytes()
-    assert start == f"location.replace('app/{report['app_id']}/sipi.html' + location.hash);\n".encode()
+    assert f'app/{report["app_id"]}/sipi.html#/impedance/catalog' in entry
     assert 'sha384-' + base64.b64encode(hashlib.sha384(start).digest()).decode() in entry
     headers = json.loads((out / 'headers.json').read_text())['paths']
     assert headers['/index.html']['Cache-Control'] == 'no-cache'
@@ -106,6 +107,47 @@ def test_refusals(tmp_path):
     out = tmp_path / 'busy'; out.mkdir(); (out / 'old').write_text('x')
     with pytest.raises(SystemExit, match='new or empty'):
         static_site.main(['--staged', str(staged(tmp_path / 'busy-src')), '--output', str(out)])
+
+def test_source_archive_is_downloadable_from_catalog_and_matches_the_wheel(tmp_path):
+    page = PAGE.replace('</body>', '<!-- browser-distribution-links --></body>')
+    root = staged(tmp_path, page=page)
+    manifest_path = root / 'runtime-manifest.json'
+    manifest = json.loads(manifest_path.read_text())
+    manifest['packages']['shapely'] = {'sha256': 'a' * 64}
+    manifest_path.write_text(json.dumps(manifest))
+    bundle = tmp_path / 'sources.zip'
+    with zipfile.ZipFile(bundle, 'w') as archive:
+        archive.writestr('source-info.json', json.dumps({'shapely_wheel_sha256': 'a' * 64}))
+    out = tmp_path / 'site'
+    static_site.main(['--staged', str(root), '--output', str(out), '--geos-source-kit', str(bundle)])
+    third = json.loads((out / 'THIRD-PARTY.json').read_text())
+    kit = third['geos_source_kit']
+    catalog = next((out / 'app').glob('*/sipi.html')).read_text()
+    assert f'href="../../{kit["path"]}"' in catalog and 'Third-party notices</a>' in catalog
+    assert (out / kit['path']).read_bytes() == bundle.read_bytes()
+    assert hashlib.sha256(bundle.read_bytes()).hexdigest() == kit['sha256']
+    assert third['redistribution_review'] == manifest['redistribution_review']
+    manifest['packages']['shapely']['sha256'] = 'b' * 64
+    manifest_path.write_text(json.dumps(manifest))
+    with pytest.raises(SystemExit, match='match the staged Shapely wheel'):
+        static_site.main(['--staged', str(root), '--output', str(tmp_path / 'other'), '--geos-source-kit', str(bundle)])
+
+def test_updated_notices_get_a_new_immutable_engine_path(tmp_path):
+    root = staged(tmp_path / 'input')
+    first, second = tmp_path / 'first', tmp_path / 'second'
+    static_site.main(['--staged', str(root), '--output', str(first)])
+    notice = b'Updated third-party attribution'
+    (root / 'notices.txt').write_bytes(notice)
+    manifest_path = root / 'runtime-manifest.json'
+    manifest = json.loads(manifest_path.read_text())
+    manifest['files']['notices.txt'].update(bytes=len(notice), sha256=hashlib.sha256(notice).hexdigest())
+    manifest_path.write_text(json.dumps(manifest))
+    static_site.main(['--staged', str(root), '--output', str(second)])
+    old = json.loads((first / 'build-report.json').read_text())
+    new = json.loads((second / 'build-report.json').read_text())
+    assert old['engine_id'] != new['engine_id']
+    assert (first / 'engine' / old['engine_id'] / 'notices.txt').read_bytes() == b'notices'
+    assert (second / 'engine' / new['engine_id'] / 'notices.txt').read_bytes() == notice
 
 
 def documentation(tmp_path):

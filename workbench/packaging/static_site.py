@@ -22,6 +22,7 @@ import base64
 import hashlib
 from html.parser import HTMLParser
 import json
+import zipfile
 from pathlib import Path
 import posixpath
 import re
@@ -181,6 +182,9 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('--staged', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--geos-source-kit', type=Path, metavar='ZIP',
+                        help='Include a corresponding source archive for the staged Shapely wheel.')
+
     parser.add_argument('--docs', type=Path, help='Optional complete bilingual output from tools/build_docs.py, copied to /docs/')
     args = parser.parse_args(argv)
     staged, output = args.staged.resolve(), args.output.resolve()
@@ -193,10 +197,25 @@ def main(argv=None):
     commit = str(manifest.get('engine_commit') or '')
     if not re.fullmatch(r'[0-9a-z]{7,64}', commit) or not manifest.get('pyodide'):
         raise SystemExit('The staged manifest needs an engine commit and a Pyodide version.')
+    engine_id = f'{commit[:12]}-py{manifest["pyodide"]}-{manifest_sha256[:16]}'
+
     if docs_report is not None and docs_report['source_revision'] != commit:
         raise SystemExit('Documentation source revision must match the staged SIPI engine commit.')
-    engine_id = f'{commit[:12]}-py{manifest["pyodide"]}'
     listed = set(manifest['files'])
+    kit = None
+    if args.geos_source_kit:
+        with zipfile.ZipFile(args.geos_source_kit) as archive:
+            info = json.loads(archive.read('source-info.json'))
+        wheel_hash = manifest.get('packages', {}).get('shapely', {}).get('sha256')
+        if not wheel_hash or info.get('shapely_wheel_sha256') != wheel_hash:
+            raise SystemExit('The GEOS source archive must match the staged Shapely wheel.')
+        data = args.geos_source_kit.read_bytes()
+        checksum = sha256(data)
+        kit = {'path': f'sources/{checksum}/geos-source.zip', 'sha256': checksum, 'bytes': len(data)}
+        dest = output / kit['path']
+        dest.parent.mkdir(parents=True)
+        dest.write_bytes(data)
+
 
     # Engine: the manifest and exactly the files it lists, checked against it.
     engine_dir = output / 'engine' / engine_id
@@ -217,6 +236,13 @@ def main(argv=None):
         raise SystemExit('The staged workspace has no sipi.html or worker.js.')
     if 'notices.txt' in listed:
         sources['notices.txt'] = (staged / 'notices.txt').read_bytes()
+    links = []
+    if 'notices.txt' in listed:
+        links.append('<a href="./notices.txt">Third-party notices</a>')
+    if kit:
+        links.append(f'<a href="../../{kit["path"]}" download>GEOS source and build files</a>')
+    sources['sipi.html'] = sources['sipi.html'].replace(b'<!-- browser-distribution-links -->',
+                                                        ' '.join(links).encode())
     assets = {n: d for n, d in sources.items() if not n.endswith('.html')}
     integrity = {n: sri(d) for n, d in assets.items()}
     modules = [n for n in assets if n.endswith('.js') and n != 'worker.js']
@@ -225,21 +251,24 @@ def main(argv=None):
     pages = {n: page(d.decode('utf-8'), integrity=integrity, manifest_sha256=manifest_sha256,
                      engine_base=engine_base, importmap=importmap, csp=page_csp).encode('utf-8')
              for n, d in sources.items() if n.endswith('.html')}
-    files = {**assets, **pages}
+    # Resolve from the entry script so this also works when mounted under /calculator/.
+    start = (b"const target = new URL('sipi.html', document.currentScript.src);\n"
+             b"const lang = new URLSearchParams(location.search).get('lang');\n"
+             b"if (['en', 'ko'].includes(lang)) target.searchParams.set('lang', lang);\n"
+             b"target.hash = location.hash || '#/impedance/catalog';\n"
+             b"location.replace(target.href);\n")
+    files = {**assets, **pages, 'start.js': start}
     app_id = sha256(json.dumps({n: sha256(d) for n, d in sorted(files.items())}, sort_keys=True).encode())[:16]
     app_dir = output / 'app' / app_id
     app_dir.mkdir(parents=True)
     for name, data in files.items():
         (app_dir / name).write_bytes(data)
-    # The entry only forwards to the versioned app, keeping the fragment route.
-    start = f"location.replace('app/{app_id}/sipi.html' + location.hash);\n".encode()
-    (app_dir / 'start.js').write_bytes(start)
     (output / 'index.html').write_text(
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         f'<meta http-equiv="Content-Security-Policy" content="{CSP}">'
         '<meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,"><title>SIPI · FieldAlgo</title>'
         f'<script src="app/{app_id}/start.js" integrity="{sri(start)}"></script></head>'
-        f'<body><p><a href="app/{app_id}/sipi.html">Open SIPI</a></p></body></html>\n', encoding='utf-8')
+        f'<body><p><a href="app/{app_id}/sipi.html#/impedance/catalog">Open SIPI</a></p></body></html>\n', encoding='utf-8')
 
     immutable = 'public, max-age=31536000, immutable'
     headers = {'note': 'Intended response headers; this build does not configure or contact a host.', 'paths': {
@@ -266,6 +295,8 @@ def main(argv=None):
         'files': [dict(path=f'engine/{engine_id}/{n}', sha256=manifest['files'][n]['sha256'],
                        bytes=manifest['files'][n]['bytes'], source=manifest['files'][n].get('source'))
                   for n in sorted(listed)]}
+    if kit:
+        third_party['geos_source_kit'] = kit
     (output / 'THIRD-PARTY.json').write_text(json.dumps(third_party, indent=2), encoding='utf-8')
     report = dict(app_id=app_id, engine_id=engine_id, manifest_sha256=manifest_sha256,
                   engine_commit=commit, pyodide=manifest['pyodide'], csp=page_csp, worker_csp=WORKER_CSP,

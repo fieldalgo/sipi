@@ -5,6 +5,24 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Schema tests validate saved handbook examples with an input budget matching each serialized example.
+  스키마 시험에서 핸드북의 저장 예제마다 직렬화한 바이트 수에 맞춰 입력 한도를 설정합니다.
+
+- Browser notices include libf2c, the NumPy and SciPy component license texts and the hiwire source revision.
+  브라우저 고지에 libf2c, NumPy·SciPy 구성 요소의 라이선스 전문과 hiwire 소스 위치를 추가했습니다.
+
+- The static calculator links to third-party notices and can offer a matching GEOS source archive from its footer.
+  정적 계산기 하단에서 제3자 고지를 열고 해당 버전의 GEOS 소스 자료를 받을 수 있습니다.
+
+- The static browser entry opens the illustrated cross-section library and accepts a Korean or English link. Reopening it retains existing designs.
+  정적 브라우저 사이트에서 단면 그림 목록으로 바로 들어갈 수 있습니다. 한국어와 영어 링크를 지원하고 기존 설계를 유지합니다.
+
+- The planar cross-section solver uses a canonical triangulation for automatic meshes on desktop and in the browser. Recomputing a saved design may change its last digits.
+  설치판과 브라우저의 단면 자동 메시가 같은 삼각분할 규칙을 사용합니다. 기존 설계를 다시 계산하면 결과의 끝자리가 달라질 수 있습니다.
+
+- Workbench: browse registered PCB cross-sections by family and signal arrangement. Select a schematic to edit its dimensions. Browsing preserves the current design.
+  워크벤치에서 PCB 단면을 구조 계열과 신호선 배치별로 찾아보고 그림을 눌러 치수를 편집할 수 있습니다. 구조를 둘러보는 동안 현재 설계값은 유지됩니다.
+
 - Documentation deployment: follow the Wavebit release/manual GitHub Pages model, requiring successful product and documentation validation on the selected main/release revision. The static product-site assembler can include the matching bilingual documentation at `/docs/`; Pages and the product website are separate deployments. Publishing Python packages remains disabled.
   문서 배포: Wavebit처럼 릴리스 게시 또는 수동 실행으로 GitHub Pages를 배포하며, 선택한 main/릴리스 리비전의 제품·문서 검증 성공을 요구합니다. 제품 정적 사이트 조립 시 같은 리비전의 영·한 문서를 `/docs/`에 포함할 수 있습니다. Pages와 제품 웹사이트는 별도로 배포합니다. Python 패키지 게시 비활성화는 유지합니다.
 

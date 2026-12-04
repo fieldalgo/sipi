@@ -66,6 +66,19 @@ Pages를 배포할 수 있습니다. 위의 세 제품 배포판을 출시하는
 | 코드 서명 | 외부 | Authenticode 인증서(조직 검증 또는 확장 검증), 키 보관 위치(하드웨어 토큰 또는 서명 서비스), 타임스탬프 서버, SmartScreen 평판. |
 | 배포 | 외부 | 내려받는 곳(GitHub Releases 또는 웹사이트), 지원 Windows 버전, 동봉 네이티브 파일(OpenBLAS, Microsoft C 런타임 등 `inventory.json` 목록)의 재배포 검토. |
 
+## 검토를 마친 브라우저 빌드 (2026-12-04)
+
+공개용 브라우저 파일은 SIPI `03997221`, 공통 패키지 `bf7b099e`, Pyodide 0.29.5를 사용합니다.
+제3자 라이선스 검토는 아래 해시에 해당하는 엔진 파일, 고지 및 대응 소스에 적용됩니다.
+계산기 하단에서 고지와 소스를 받을 수 있습니다. 새로 스테이징한 파일은 검토 대기
+상태로 시작합니다. Windows 실행 파일과 PyPI 설치판은 별도 검토 대상입니다.
+
+| 파일 | SHA-256 |
+| --- | --- |
+| 브라우저 런타임 manifest | `b6aca6545d11cfb8e5dfb0be26e8fd5e38592a1046fb4ffbb86f2520daa81d38` |
+| GEOS 대응 소스 ZIP | `59fc2f2585287e8cbd74f3e0ef4be7ab26193e7ef132999ba6204b6ce3b6b89f` |
+| 통합 고지 | `52c0959e20107865722145c037da2ba2dfb41ceb1a958d33759555865c34856a` |
+
 ## 재배포 검토 자료 (브라우저 번들)
 
 이 절은 브라우저 번들의 재배포 검토를 위한 사실을 모읍니다. 법률 자문이 아니며 법률
@@ -98,6 +111,13 @@ openphysics `e7526cd`로 `workbench/packaging/browser.py`를 실행했습니다.
 | galerkin, meshine | 0.0.2 (openphysics `e7526cd`) | `wheels/galerkin-0.0.2-…whl` (337,695), `wheels/meshine-0.0.2-…whl` (50,748) | Apache-2.0, wheel에 LICENSE·NOTICE | `notices.txt`에 NOTICE | 1차, 공개 저장소 |
 | SIPI | 0.1.0 (sipi `bcff695`) | `wheels/sipi-0.1.0-…whl` (850,781)와 앱 파일 | Apache-2.0 | `notices.txt`에 NOTICE | 1차, 공개 저장소 |
 
+Pyodide의 OpenBLAS 레시피는 CLAPACK 3.2.1의 libf2c를 SciPy wheel의
+`libopenblas.so`에 정적으로 링크합니다. 브라우저 고지에는 고정한 CLAPACK 원본의
+AT&T·Lucent·Bellcore 이용 조건, NumPy·SciPy 목록이 가리키는 개별 라이선스
+전문과 GEOS가 포함한 Ryu의 저작권 표시가 있습니다. hiwire의 정확한 원본 소스
+위치도 제공합니다.
+[OpenBLAS 빌드 레시피](https://github.com/pyodide/pyodide-recipes/blob/fca76eb69471ea2eebdf50a217c7f2f2f80d5260/packages/libopenblas/meta.yaml).
+
 ### GEOS (LGPL-2.1)
 
 검토용 사실:
@@ -116,9 +136,21 @@ openphysics `e7526cd`로 `workbench/packaging/browser.py`를 실행했습니다.
   사이트에서 `libgeos.so`를 바꿀 수 없습니다. 모든 파일이 평범한 정적 파일이므로,
   누구나 파일과 manifest 해시를 바꿔 직접 호스팅하면 다시 빌드한 GEOS로 실행할 수
   있습니다.
-- **소스.** GEOS 3.12.1은 GEOS 프로젝트가 릴리스 아카이브로 공개합니다. WebAssembly
-  빌드는 0.29.5 배포판용 Pyodide의 Shapely/GEOS 빌드 레시피에서 나옵니다. 정확한 레시피
-  리비전, 플래그, 패치는 아직 확인하지 못했습니다.
+- **소스와 빌드.** Pyodide 0.29.5는 레시피 버전을 `0.29-20260507`로 고정합니다.
+  GEOS 3.12.1과 Shapely 2.0.7의 소스 파일은 레시피에 기록된 해시와 일치합니다.
+  GEOS는 위치 독립적인 공유 라이브러리로 빌드되고 Shapely는 `vendor-sharedlib: true`로
+  이를 포함합니다. 두 패키지의 레시피에는 소스 패치가 없습니다.
+  [Pyodide 버전 지정](https://github.com/pyodide/pyodide/blob/05804b32e55628ad2269655f3c5a097fb4a966ee/Makefile.envs#L18), [GEOS 레시피](https://github.com/pyodide/pyodide-recipes/blob/fca76eb69471ea2eebdf50a217c7f2f2f80d5260/packages/libgeos/meta.yaml), [Shapely 레시피](https://github.com/pyodide/pyodide-recipes/blob/fca76eb69471ea2eebdf50a217c7f2f2f80d5260/packages/shapely/meta.yaml).
+- **로컬 교체 시험.** 별도 사이트에서 공식 배포된 GEOS 모듈 두 개를 Shapely wheel
+  안의 새 위치에 넣고 라이브러리 검색 경로와 무결성 해시를 갱신했습니다. Chrome에서
+  단면 76종이 표시됐고 기본 등각 코팅 마이크로스트립은 교체 전후 모두
+  58.44685690154027 Ω이었습니다. 이 시험에는 미리 빌드된 모듈을 사용했습니다.
+
+정적 사이트에 대응 소스와 빌드 자료를 포함하려면 `workbench/packaging/static_site.py`에
+`--geos-source-kit /path/to/geos-source.zip`을 전달합니다. 압축 파일 안의
+`source-info.json`에서 `shapely_wheel_sha256`이 원본 wheel을 식별합니다.
+계산기 하단의 고지 옆에 다운로드 링크가 생기며 `THIRD-PARTY.json`에는
+압축 파일의 경로와 해시가 기록됩니다. 배포 검토 상태는 원본 엔진 manifest를 따릅니다.
 
 ### 엔진의 Shapely 사용처
 
@@ -146,7 +178,7 @@ openphysics `e7526cd`로 `workbench/packaging/browser.py`를 실행했습니다.
 
 | 선택지 | 바뀌는 것 | 사용자 영향 | 대략의 비용과 위험 |
 | --- | --- | --- | --- |
-| 현재대로 Shapely+GEOS 유지 | 코드 변경 없음. LGPL 조건이 요구하는 것을 정함(예: 번들 옆에 GEOS 소스와 Pyodide 레시피 공개, 고지, 직접 호스팅을 통한 교체 방법 문서화) | 모든 양식 사용 가능 | 정확한 레시피 확인과 소스 보관 정도의 작은 작업. 동적으로 불러오고 해시로 고정한 WebAssembly 모듈에 LGPL-2.1을 어떻게 적용할지는 유지보수자·법무 판단에 달림 |
+| 현재대로 Shapely+GEOS 유지 | 코드 변경 없음. LGPL 조건이 요구하는 것을 정함(예: 번들 옆에 GEOS 소스와 Pyodide 레시피 공개, 고지, 직접 호스팅을 통한 교체 방법 문서화) | 모든 양식 사용 가능 | 빌드 레시피와 대응 소스를 확인함. 동적으로 불러오고 해시로 고정한 WebAssembly 모듈에 LGPL-2.1을 어떻게 적용할지는 유지보수자·법무 판단에 달림 |
 | (a1) Shapely 없는 브라우저 번들 | `polygons.py`·`aperture_section.py`의 Shapely import를 지연 import로 바꿈. 브라우저 스테이징에서 Shapely 제외. Shapely가 필요한 양식·저장 문서는 브라우저에서 분명한 메시지로 거절. 브라우저 집합에 Shapely가 들어오지 않게 하는 시험 추가 | 브라우저에서 normal-film 양식 9개, 다각형·개구 문서, surface mask, 금속 코어를 쓸 수 없음. 파이썬 패키지와 Windows 실행 파일에서는 그대로 | 시험 포함 며칠. 실행되는 계산은 같은 코드라 결과가 바뀌지 않음 |
 | (a2) Shapely를 자체 다각형 코드로 대체 | 구멍·다중 조각을 포함한 합집합·차집합·교집합, 유효성·면적, 선분/다각형 거리, 마이터 오프셋 구현 | GEOS 없이 모든 양식 사용 가능 | 몇 주와 재검증. 꼭짓점 순서·좌표가 달라지면 메시가 바뀌므로 기록값, 저장 결과, 네이티브/브라우저 일치를 허용오차를 풀지 않고 다시 확인해야 함. 네이티브에서 Shapely를 유지하면 구현이 둘이 됨 |
 | (c) GEOS를 별도 파일로 제공 | Shapely wheel에서 `shapely.libs/libgeos*.so`를 떼어 내거나(또는 lock의 `libgeos` 패키지를 쓰는 Shapely 빌드를 구해) 해시 검사를 받는 별도 파일로 제공 | 모든 양식 사용 가능 | 중간. 상류 산출물을 수정 없이 제공한다는 현재 규칙이 바뀜. 별도 `libgeos` 패키지에 링크한 Shapely 빌드는 이 Pyodide lock에 없음. GEOS는 이미 별도 동적 모듈이므로 링크 방식이 아니라 포장이 바뀌는 것 |

@@ -89,10 +89,19 @@ The project bar is locked while a calculation runs. Check with
 
 ## Any registered cross-section
 
+The versioned static browser site opens the illustrated library directly. Use
+`?lang=en` or `?lang=ko` on its entry URL to choose the language. Returning to
+the library reopens a catalog design in the current project and retains its edits.
+
 **Add any cross-section** in the project bar starts a design from the engine's
 catalog of every registered template (`sipi._template_registry`), not only the
 two guided pairs. A template added to the registry appears without workbench
-changes. The view generates one field per template argument from the catalog:
+changes. Use **Browse structures** to compare section drawings. Choose a structure
+family, then a signal arrangement, and select a drawing to edit that structure.
+Switching families or arrangements, or choosing the current drawing again, keeps
+your dimensions and results. The colors identify signals, grounds, dielectric
+layers and coatings. Drawings illustrate topology; **Check geometry** shows the
+section built from your inputs. The view generates one field per template argument:
 lengths in mm (`offset` is signed), relative permittivities and loss tangents as
 plain numbers. Arguments whose engine default is `None` (boxes, air heights, top
 widths, trace heights) start as **Automatic**. Starting values are examples that
