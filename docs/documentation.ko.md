@@ -119,6 +119,7 @@ Pages 배포가 반환하는 URL을 사용하세요. 설정 파일이 있다는 
 | [Sphinx](https://www.sphinx-doc.org/) | BSD-2-Clause | HTML 생성, 검색, 코드 구문 강조 연동 |
 | [MyST parser](https://myst-parser.readthedocs.io/) | MIT | Markdown과 수식 처리 |
 | [PyData Sphinx theme](https://pydata-sphinx-theme.readthedocs.io/) | BSD-3-Clause | 목차, 검색 화면, 밝은·어두운 테마 |
+| [Sphinx Design](https://sphinx-design.readthedocs.io/) | MIT | 문서 첫 화면의 탐색 카드 |
 | [Bootstrap 5.3.3](_static/notices/Bootstrap-5.3.3-LICENSE.txt) | MIT | 수정하지 않은 테마 스크립트와 스타일 |
 | [Font Awesome Free 7.3.1](_static/notices/Font-Awesome-7.3.1-LICENSE.txt) | CC BY 4.0(아이콘), SIL OFL 1.1(글꼴), MIT(코드) | 수정하지 않은 테마 아이콘과 글꼴, © 2026 Fonticons, Inc. |
 
@@ -129,12 +130,4 @@ Pages 배포가 반환하는 URL을 사용하세요. 설정 파일이 있다는 
 
 ## 유지보수 자료
 
-```{toctree}
-:maxdepth: 1
-
-architecture
-development
-release
-migration-validation
-third-party
-```
+[개발자 가이드](development/index.ko.md)에서 제품 구조, 검증, 외부 구성 요소와 릴리스 검사를 확인하세요.

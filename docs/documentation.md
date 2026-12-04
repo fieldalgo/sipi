@@ -125,6 +125,7 @@ Exact versions are in `requirements-docs.txt`.
 | [Sphinx](https://www.sphinx-doc.org/) | BSD-2-Clause | HTML generation, search and syntax highlighting integration |
 | [MyST parser](https://myst-parser.readthedocs.io/) | MIT | Markdown and mathematical notation |
 | [PyData Sphinx theme](https://pydata-sphinx-theme.readthedocs.io/) | BSD-3-Clause | Navigation, search interface and light/dark appearance |
+| [Sphinx Design](https://sphinx-design.readthedocs.io/) | MIT | Section navigation cards on the documentation home |
 | [Bootstrap 5.3.3](_static/notices/Bootstrap-5.3.3-LICENSE.txt) | MIT | Unmodified theme scripts and styles |
 | [Font Awesome Free 7.3.1](_static/notices/Font-Awesome-7.3.1-LICENSE.txt) | CC BY 4.0 (icons), SIL OFL 1.1 (fonts), MIT (code) | Unmodified theme icons and fonts, © 2026 Fonticons, Inc. |
 
@@ -135,12 +136,4 @@ dependency policy and [release readiness](release.md) for publication checks.
 
 ## Maintainer guides
 
-```{toctree}
-:maxdepth: 1
-
-architecture
-development
-release
-migration-validation
-third-party
-```
+[Developer guide](development/index.md) covers architecture, validation, third-party software and release checks.

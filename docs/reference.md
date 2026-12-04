@@ -1,6 +1,8 @@
-# Reference
+# API reference
 
 [한국어](reference.ko.md)
+
+Look up signatures and parameters in the [public Python API](packages/sipi/api.md). Use the [glossary](packages/sipi/glossary.md) for quantities and units, and the [saved schemas](packages/sipi/json_schemas.md) for file formats.
 
 [Choosing a model](choose-model.md) explains which calculation fits a stackup and frequency range. For a particular input or result, select its topic below.
 
@@ -38,13 +40,5 @@ reference/design
 reference/networks
 reference/time
 reference/power
-reference/accuracy
 reference/workflows
-```
-
-```{toctree}
-:hidden:
-:maxdepth: 1
-
-documentation
 ```
