@@ -240,6 +240,36 @@
    "catalog_schema": "sipi.template-section/2",
    "thick_conductors": false,
    "search_tolerance_ohm": 0.5
+  },
+  {
+   "python": "3.13.18",
+   "machine": "x86_64",
+   "processor": "x86_64",
+   "system": "Linux",
+   "numpy": "2.5.3",
+   "scipy": "1.18.1",
+   "sipi": "0.1.0",
+   "sipi_commit": "75dfa25a5a043fc2ab9d4d47cabcc62ea29c303f + REFINED_ROOT in workbench/desktop/engine.py (measured from the working tree before commit)",
+   "adapter": "workbench/desktop/engine.py",
+   "threads": 1,
+   "frequencies_hz": [
+    100000000.0,
+    158489319.2461111,
+    251188643.1509582,
+    398107170.5534969,
+    630957344.4801943,
+    1000000000.0,
+    1584893192.4611108,
+    2511886431.509582,
+    3981071705.5349693,
+    6309573444.801943,
+    10000000000.0
+   ],
+   "catalog_schema": "sipi.template-section/2",
+   "thick_conductors": false,
+   "search_tolerance_ohm": 0.5,
+   "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz, 4-core container, --jobs 1, OMP/OpenBLAS one thread",
+   "openphysics": "0514fce8 (wheels)"
   }
  ],
  "rows": [
@@ -2200,16 +2230,16 @@
   {
    "template": "coupled_layered_conformal_coated_unbacked_coplanar",
    "operation": "search",
-   "status": "error",
-   "wall_s": 57.941,
-   "cpu_s": 57.362,
-   "mesh_points_max": 143265,
-   "meshes": 9,
-   "peak_rss_mib": 426.0,
-   "error": "GoalSeekError: refined mesh misses target; tighten mesh settings and rerun",
-   "engine": "df8a3d1e5a8e3373fdaf18b14c75d35d6c3af017 (main; measured from 6805359, same src)",
-   "browser_s_estimate": 104.9,
-   "browser_s_upper": 243.9,
+   "status": "complete",
+   "wall_s": 91.444,
+   "cpu_s": 90.835,
+   "mesh_points_max": 143268,
+   "meshes": 11,
+   "peak_rss_mib": 426.6,
+   "evaluations": 11,
+   "engine": "75dfa25a5a043fc2ab9d4d47cabcc62ea29c303f + REFINED_ROOT in workbench/desktop/engine.py (measured from the working tree before commit)",
+   "browser_s_estimate": 165.5,
+   "browser_s_upper": 385.0,
    "tier": "heavy"
   },
   {

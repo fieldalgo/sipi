@@ -18,7 +18,7 @@ let projectText = null, activeDesign = null, baseline = null;
 const changedFields = new Set();
 // Display changes never become physical edits to target or study bounds.
 const studySI = {};
-let savedSearchTolerance = null, networkOriginal = null;
+let savedSearchTolerance = null, savedRefinement = null, networkOriginal = null;
 const networkChanged = new Set();
 const networkKeys = ['start_hz','stop_hz','points','length','z_ref','resistance'];
 const networkFactors = [1e6,1e6,1,1e-3,1,1];
@@ -265,6 +265,8 @@ function request(action) {
     input.design = {target: Number($('target').value), bounds: [lengthSI.lower, lengthSI.upper], tolerance: Number($('tolerance').value)};
     if (isAsymmetric(template)) input.design.variable = $('target_variable').value;
     if (savedSearchTolerance !== null) input.design.search_tolerance = savedSearchTolerance;
+    // A reopened design keeps the refinement policy it was saved with (versions 5 and 6).
+    if (savedRefinement !== null) input.design.refinement = {...savedRefinement};
   }
   return input;
 }
@@ -474,10 +476,10 @@ function geometryFields() {
   $('asymmetric-geometry-note').textContent = isStripline(template) ? 'Each copper midpoint is halfway between the planes. Unequal thicknesses have different bottom heights. The total bottom-width span is centred; the gap is between bottom edges.' : 'Both copper bottom faces are at the substrate surface. Widths, thicknesses and top profiles are independent. The total bottom-width span is centred; the gap is between bottom edges.';
   $('target-variable-field').hidden = !asymmetric;
   $('target_variable').disabled = busy || !!imported || !asymmetric;
-  $('target-description').textContent = asymmetric ? 'Choose the left or right bottom width. The other width, both thicknesses, any top widths and the gap stay fixed. Target the real lossless forward Vdiff/Idiff with Icommon=0 at launch; this is not an independent differential eigenmode. Both meshes must meet the requested tolerance.' : 'Search varies the bottom width; a tapered profile keeps its top width fixed. Both the initial and finer mesh must meet the target. Failed checks include evaluation history.';
+  $('target-description').textContent = asymmetric ? 'Choose the left or right bottom width. The other width, both thicknesses, any top widths and the gap stay fixed. Target the real lossless forward Vdiff/Idiff with Icommon=0 at launch; this is not an independent differential eigenmode. The finer mesh must meet the target; on the automatic mesh a missed first check is corrected on the finer mesh, with a fixed mesh both meshes must meet it.' : 'Search varies the bottom width; a tapered profile keeps its top width fixed. The finer mesh must meet the target; on the automatic mesh a missed first check is corrected on the finer mesh, with a fixed mesh both meshes must meet it. Failed checks include evaluation history.';
   if (asymmetric && isLayeredInterface(template)) $('asymmetric-geometry-note').textContent='All copper bottom faces meet the lower/upper dielectric interface. Thicknesses and widths are independent; the upper layer includes copper.';
   if (template==='asymmetric_coupled_coplanar_stripline') $('asymmetric-geometry-note').textContent='All copper bottom faces use the specified height. Widths, signal thicknesses and rectangular ground thickness are independent.';
-  if (isLayeredBroadside(template)) $('target-description').textContent='Vary both rectangular signal widths together; keep clearances, gap, offset, thickness and three materials fixed. Target real lossless Vdiff/Idiff with Icommon=0; both meshes must pass.';
+  if (isLayeredBroadside(template)) $('target-description').textContent='Vary both rectangular signal widths together; keep clearances, gap, offset, thickness and three materials fixed. Target real lossless Vdiff/Idiff with Icommon=0. The finer mesh must meet the target; on the automatic mesh a missed first check is corrected on the finer mesh, with a fixed mesh both meshes must meet it.';
   const layered = isLayeredInterface(template) || isLayeredBroadside(template) || isLayeredSurface(template);
   $('uniform-height-field').hidden = layered;
   $('uniform-dielectric-fields').hidden = layered;
@@ -556,9 +558,13 @@ function render(result) {
     lengthSI[variable] = value;
     changedFields.add(variable);
     savedMesh = {...result.document.mesh};
+    // The next search keeps this mesh and the refinement policy it ran with.
+    savedRefinement = d.refinement ? {...d.refinement} : null;
     $(variable).value = String(Number((value / scales[unit]).toPrecision(10)));
     const label = variable === 'width' ? 'Width' : variable === 'left_width' ? 'Left width' : 'Right width';
-    $('refinement').textContent = `${label} ${format(value / scales[unit], 6)} ${unit} · initial ${format(d.impedance, 5)} Ω · refined ${format(d.refined_impedance, 5)} Ω · mesh change ${format(d.mesh_change, 5)} Ω. Both meet the requested target tolerance.`;
+    $('refinement').textContent = d.basis === 'refined'
+      ? `${label} ${format(value / scales[unit], 6)} ${unit} · refined ${format(d.refined_impedance, 5)} Ω, corrected on the refined mesh · search mesh ${format(d.impedance, 5)} Ω for reference · mesh change ${format(d.mesh_change, 5)} Ω. The refined result meets the requested target tolerance.`
+      : `${label} ${format(value / scales[unit], 6)} ${unit} · initial ${format(d.impedance, 5)} Ω · refined ${format(d.refined_impedance, 5)} Ω · mesh change ${format(d.mesh_change, 5)} Ω. Both meet the requested target tolerance.`;
     history(d.history);
   }
   resolvedMesh = {...result.document.mesh}; resolvedDomain = result.document; meshControls(); domainControls();
@@ -720,7 +726,7 @@ async function run(action) {
 }
 
 function chooseTemplate(name) {
-    savedSearchTolerance = null; networkOriginal = null; networkChanged.clear();
+    savedSearchTolerance = null; savedRefinement = null; networkOriginal = null; networkChanged.clear();
     template = name; imported = null; geometryDetail = false;
     resolvedMesh = null; resolvedDomain = null;
     originalParameters = null; savedMesh = null; changedFields.clear(); editableSchema = TEMPLATE_SECTION[0];
@@ -854,7 +860,7 @@ $('mesh-refine').addEventListener('click', () => {
 });
 $('mesh-auto').addEventListener('click', () => {
   if (busy || closed || imported) return;
-  savedMesh = null; clearResult();
+  savedMesh = null; savedRefinement = null; clearResult();
   status('Automatic mesh restored. Width targets use their finer initial mesh; saved designs resolve and retain actual settings.');
 });
 $('network-calculate').addEventListener('click', () => run('network'));
@@ -893,7 +899,7 @@ $('file').addEventListener('change', async () => {
       restoreEditable(restored);
       if (analysisKind === 'design') {
         const d=restored.design; $('target').value=String(d.target); $('tolerance').value=String(d.tolerance);
-        savedSearchTolerance=d.search_tolerance;
+        savedSearchTolerance=d.search_tolerance; savedRefinement=d.refinement ? {...d.refinement} : null;
         if (d.variable) $('target_variable').value=d.variable;
         for (const [i,id] of ['lower','upper'].entries()) {lengthSI[id]=d.bounds[i]; $(id).value=String(d.bounds[i]/scales[unit]);}
       } else if (analysisKind === 'study') {
@@ -925,7 +931,7 @@ $('file').addEventListener('change', async () => {
       checkDrawing(restored.document);
     }
     imported = text; geometryDetail = false;
-    originalParameters = null; savedMesh = null; changedFields.clear();
+    originalParameters = null; savedMesh = null; savedRefinement = null; changedFields.clear();
     clearResult(); preview();
     $('import-note').hidden = false;
     $('inputs').hidden = true;

@@ -341,7 +341,10 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
     tool('design', parameters => searchRequest(entry(), parameters, state.mesh, settings), (reply, request) => {
       const d = reply.design, name = d.variable ?? 'width', value = d.parameter ?? d.width;
       searchResult = {request, reply, name, value};
-      $('cat-search-summary').textContent = `${humanize(name)} ${displayValue(entry(), name, value)}${LENGTH_KINDS.has(entry().parameters.find(p => p.name === name)?.kind) ? ' mm' : ''}: initial ${d.impedance.toFixed(4)} Ω, refined ${d.refined_impedance.toFixed(4)} Ω (target ${d.target} Ω). Both meet the requested tolerance.`;
+      const shown = `${humanize(name)} ${displayValue(entry(), name, value)}${LENGTH_KINDS.has(entry().parameters.find(p => p.name === name)?.kind) ? ' mm' : ''}`;
+      $('cat-search-summary').textContent = d.basis === 'refined'
+        ? `${shown}: refined ${d.refined_impedance.toFixed(4)} Ω (target ${d.target} Ω), corrected on the refined mesh; search mesh ${d.impedance.toFixed(4)} Ω for reference. The refined result meets the requested tolerance.`
+        : `${shown}: initial ${d.impedance.toFixed(4)} Ω, refined ${d.refined_impedance.toFixed(4)} Ω (target ${d.target} Ω). Both meet the requested tolerance.`;
       $('cat-search-history').textContent = JSON.stringify(d.history, null, 2); $('cat-search-apply').hidden = false; $('cat-search-result').hidden = false;
       say('Value found. Use it to update the design, then calculate.' + (retryNote(d) ? ' ' + retryNote(d) : ''), 'success');
     });

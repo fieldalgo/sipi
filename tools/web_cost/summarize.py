@@ -4,7 +4,7 @@
 
     python tools/web_cost/summarize.py --native native-main.json native-batch.json \
         --pyodide pyodide.json --out tools/web_cost/results/cost-table.json \
-        [--replace-search native-search.json]
+        [--replace-search native-search.json [later.json ...]]
 
 The browser time of every case is estimated as the native single-core time times
 the Pyodide/native ratio measured on the representative cases (median and the
@@ -100,9 +100,16 @@ def main(argv=None):
         newer, more = load(args.replace_search)
         offset = len(environments)
         environments += more
-        replaced = {r['template'] for r in newer}
-        if len(replaced) != len(newer) or {r['operation'] for r in newer} != {'search'}:
-            raise SystemExit('--replace-search takes search records, one per template')
+        if {r['operation'] for r in newer} != {'search'}:
+            raise SystemExit('--replace-search takes search records')
+        # One record per template in each file; a later file replaces an earlier one's record
+        # (a template measured again after a rule change, e.g. the refined-mesh correction).
+        latest = {}
+        for r in newer:
+            if (r['template'], r['source']) in {(t, l['source']) for t, l in latest.items()}:
+                raise SystemExit('--replace-search takes one search record per template in each file')
+            latest[r['template']] = r
+        newer, replaced = list(latest.values()), set(latest)
         native = [r for r in native if not (r['operation'] == 'search' and r['template'] in replaced)]
         native += [dict(r, source=r['source'] + offset) for r in newer]
     rows = []

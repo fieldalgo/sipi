@@ -39,7 +39,10 @@ test('table rows are read by (template, operation)', () => {
   assert.equal(e.source, 'table');
   assert.equal(e.estimated, false);
   assert.equal(e.seconds, row.seconds);
-  assert.equal(estimate({template: 'coupled_layered_conformal_coated_unbacked_coplanar', operation: 'search'}).failed, true, 'a row measured with an error');
+  // No search row ends in an error since the refined-mesh correction (2026-12-04); the cutout
+  // template's catalog starting values still fail to build.
+  assert.equal(estimate({template: 'cutout_reference_microstrip', operation: 'analyze'}).failed, true, 'a row measured with an error');
+  assert.equal(estimate({template: 'coupled_layered_conformal_coated_unbacked_coplanar', operation: 'search'}).failed, false, 'measured again with the correction');
 });
 
 test('the mesh-point model: browser = 1.81 x native, heap = 145 MiB + per-point slope', () => {
