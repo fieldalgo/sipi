@@ -9,6 +9,8 @@
 Start with one trace over a ground plane. Keep the stackup fixed and widen the copper to see what happens to a line that starts near 50 Ω.
 
 [Follow the first calculation in your browser](getting-started.md)
+
+![Cross-section from the calculator with signal width W highlighted above the dielectric and ground plane](figures/microstrip-browser.png)
 :::
 
 ## What are you designing?
