@@ -5,8 +5,8 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
-- The impedance calculator presents its illustrated library, cross-section and geometry inputs together. It shows results beside the edited design and uses field-specific decimal increments.
-  임피던스 계산기에서 단면 라이브러리, 도면, 치수를 함께 보고 결과를 확인할 수 있습니다. 입력 화살표는 치수에 맞는 소수 단위로 움직입니다.
+- The impedance calculator presents its illustrated library, cross-section and geometry inputs together. It keeps the library open when switching structures, shows results beside the edited design and uses field-specific decimal increments.
+  임피던스 계산기에서 단면 라이브러리, 도면, 치수를 함께 보고 결과를 확인할 수 있습니다. 단면을 바꿔도 라이브러리가 열려 있습니다. 입력 화살표는 치수에 맞는 소수 단위로 움직입니다.
 
 - Schema tests validate saved handbook examples with an input budget matching each serialized example.
   스키마 시험에서 핸드북의 저장 예제마다 직렬화한 바이트 수에 맞춰 입력 한도를 설정합니다.
