@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Open the resolved cross-section directly from the catalog drawing at startup or after changing dimensions.
+  카탈로그를 열거나 치수를 바꾼 뒤 도면의 **계산 형상 보기**를 누르면 현재 입력값의 형상이 바로 표시됩니다.
+
 - Switching between the annotated schematic and the resolved cross-section keeps the drawing, inputs and results in place.
   치수 개략도와 계산 형상을 전환해도 도면 영역, 입력칸과 결과의 위치가 유지됩니다.
 

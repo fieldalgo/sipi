@@ -47,10 +47,7 @@ PCB의 신호 트레이스 하나를 계산한 뒤 폭만 바꿉니다. 실습�
 2. **Add any cross-section**을 누르고 **Cross-section**에서 **microstrip**을 고릅니다.
    표의 네 값을 입력하세요. **Tan δ**는 `0`, **Box width**, **Air height**,
    **Top width**를 포함한 선택 항목은 **Automatic**으로 둡니다.
-3. **Check geometry**를 누르고 폼 위에 **Geometry checked by the engine; no field
-   solve**가 표시되는지 확인하세요. 현재 로컬 빌드에서는 검사 성공 뒤에도 카탈로그
-   미리보기가 숨겨진 채 남을 수 있습니다. 입력 치수는 위의 치수 그림과 비교하세요.
-   성공 상태는 형상 검증을 뜻하며 임피던스를 계산한 것은 아닙니다.
+3. 도면 아래의 **계산 형상 보기**를 누르고 단면을 위의 치수 그림과 비교하세요.
 4. **Calculate impedance**를 누릅니다. 특성 임피던스는 약 **50.66 Ω**입니다.
    **Calculation details & resolved mesh**를 펼쳐 결과를 확인하세요.
 5. **Save design**을 누르고 내려받은 JSON을 `microstrip-035.json`으로 보관합니다.

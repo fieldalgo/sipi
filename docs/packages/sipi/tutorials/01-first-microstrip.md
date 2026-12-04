@@ -49,10 +49,7 @@ In particular, 35 µm is `0.035` mm in the workbench, not `35`.
 2. Click **Add any cross-section**, then choose **microstrip** in **Cross-section**.
    Enter the four values in the table. Leave **Tan δ** at `0` and the optional
    fields, including **Box width**, **Air height**, and **Top width**, at **Automatic**.
-3. Click **Check geometry** and look for **Geometry checked by the engine; no field
-   solve** above the form. In this local build, the catalog preview can remain hidden
-   after a successful check. Compare your dimensions with the labeled diagram above;
-   the success status confirms geometry validation, not an impedance calculation.
+3. Click **Show resolved geometry** beneath the drawing and compare the section with the labeled diagram above.
 4. Click **Calculate impedance**. The characteristic impedance should be about
    **50.66 Ω**. Expand **Calculation details & resolved mesh** to inspect the result.
 5. Click **Save design** and keep the downloaded JSON as `microstrip-035.json`.

@@ -98,6 +98,25 @@ try {
   assert.equal(await q('#cat-template', el => el.options.length), engineCheck.count);
   assert.deepEqual(await cdp.evaluate(`[...document.getElementById('design-select').options].map(o => o.textContent)`), ['Design 1', 'Design 2']);
 
+  // Opening geometry, including after an invalid edit, never requires an impedance solve.
+  const openGeometry = async () => {
+    assert.ok(await q('#cat-view-toggle', el => !el.hidden && !el.disabled));
+    await click('#cat-view-toggle');
+    await until(() => q('#cat-resolved', el => !el.hidden), 'current geometry is visible');
+    return q('#cat-drawing .cat-copper', el => el.getAttribute('points'));
+  };
+  const originalTrace = await openGeometry();
+  await field('width', '-1');
+  await click('#cat-view-toggle');
+  await until(() => q('#cat-status', el => el.classList.contains('error')), 'invalid geometry rejected');
+  assert.ok(await q('#cat-resolved', el => el.hidden), 'an invalid edit cannot show the earlier geometry');
+  await field('width', '0.51');
+  assert.notEqual(await openGeometry(), originalTrace, 'engine trace reflects the changed width');
+  assert.ok(await q('#cat-result', el => el.hidden), 'preview leaves impedance unsolved');
+  await field('width', '0.3');
+  assert.equal(await openGeometry(), originalTrace);
+  await click('#cat-view-toggle');
+
   // Explore the actual cards, including every family and signal arrangement.
   const illustrated = await cdp.evaluate(`(() => {
     const found = [];
@@ -185,8 +204,7 @@ try {
     {stale: true, note: true, exportDisabled: true});
 
   // 5. Geometry check (no solve), then save with an automatic box: version 2 with the resolved box.
-  await click('#cat-preview');
-  await until(async () => /Geometry checked/.test(await status()), 'geometry check');
+  await openGeometry();
   assert.equal(await q('label[data-parameter=box_width] input[type=checkbox]', el => el.checked), true, 'boxes start automatic');
   await click('#cat-save');
   const saved = await nextDownload();
