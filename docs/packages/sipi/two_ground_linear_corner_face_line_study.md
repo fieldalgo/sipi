@@ -1,6 +1,8 @@
-# Corner-current line manufacturing samples
+# Linear corner-current line manufacturing samples
 
 [한국어](../../locales/ko/pages/packages/sipi/two_ground_linear_corner_face_line_study.md)
+
+<span id="corner-current-line-manufacturing-samples"></span>
 
 `TwoGroundLinearCornerFaceLineQuantityStudyDocument` in
 `sipi.two_ground_linear_corner_face_line_study` stores the separate

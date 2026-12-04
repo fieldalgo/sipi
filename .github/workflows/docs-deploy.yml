@@ -1,0 +1,68 @@
+# Match the Wavebit publication model: release/manual Pages deployment, with
+# a separate copy of the bilingual build in the product website's /docs/.
+# Publishing a GitHub release is explicit; branch and tag pushes do not deploy.
+name: Documentation deploy
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: documentation-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Check and build documentation
+    if: github.repository == 'fieldalgo/sipi' && github.event.repository.visibility == 'public'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements-docs.txt
+      - name: Require validated main or a validated release tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.sha }}
+          DEPLOY_REF: ${{ github.ref }}
+        run: python tools/check_docs_deploy.py --repository "$REPOSITORY" --sha "$COMMIT_SHA" --ref "$DEPLOY_REF"
+      - name: Install documentation tools
+        run: python -m pip install -r requirements-docs.txt
+      - name: Build the checked revision in both languages
+        run: python tools/build_docs.py
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _build/docs/html
+
+  deploy:
+    name: Publish documentation to GitHub Pages
+    needs: build
+    if: github.repository == 'fieldalgo/sipi' && github.event.repository.visibility == 'public'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v6
+      - id: deployment
+        uses: actions/deploy-pages@v5

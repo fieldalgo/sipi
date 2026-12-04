@@ -1,9 +1,18 @@
-# 9. Mixed-mode S-parameters and crosstalk
+# 9. Check differential transmission and loaded crosstalk
 
 [한국어](../../../locales/ko/pages/packages/sipi/tutorials/09-mixed-mode-and-crosstalk.md)
 
-[Tutorials](README.md) · Previous: [8. Touchstone files](08-touchstone.md) ·
-Next: [10. Cascading a channel](10-cascading-a-channel.md)
+<span id="mixed-mode-s-parameters-and-crosstalk"></span><span id="9-mixed-mode-s-parameters-and-crosstalk"></span>
+
+[Tutorials](README.md) · Previous: [8. Exchange Touchstone](08-touchstone.md) ·
+Next: [10. Connect channel parts](10-cascading-a-channel.md)
+
+Inspect the same 50 mm coupled pair in two ways: as a differential link, then
+as an aggressor beside a victim line. At 1, 5 and 10 GHz you will read
+differential insertion loss and mode conversion, then calculate NEXT and
+FEXT with all four ports terminated in 50 Ω. The distinction matters:
+mixed-mode S-parameters describe modal waves, while the crosstalk result
+below is a loaded terminal-voltage ratio.
 
 ## A coupled line as a four-port
 

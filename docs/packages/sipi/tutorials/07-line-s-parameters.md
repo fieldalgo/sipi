@@ -1,12 +1,18 @@
-# 7. S-parameters and RLGC of a line
+# 7. Compute line S-parameters and reuse RLGC for another length
 
 [한국어](../../../locales/ko/pages/packages/sipi/tutorials/07-line-s-parameters.md)
 
-[Tutorials](README.md) · Previous: [6. Reading accuracy](06-reading-accuracy.md) ·
-Next: [8. Touchstone files](08-touchstone.md)
+<span id="s-parameters-and-rlgc-of-a-line"></span><span id="7-s-parameters-and-rlgc-of-a-line"></span>
 
-Tutorials 7 to 11 build a channel from the line model of
-[tutorial 3](03-materials-and-loss.md). This one reads the line's network.
+[Tutorials](README.md) · Previous: [6. Check numerical sensitivity](06-reading-accuracy.md) ·
+Next: [8. Exchange Touchstone](08-touchstone.md)
+
+Turn a 100 mm microstrip into a two-port channel over 0.5–10 GHz. You will
+read insertion and return loss, then reuse the extracted per-metre RLGC to
+predict a 300 mm line without another field solve. The code includes its
+geometry, smooth-copper model and causal dielectric; [tutorial 3](03-materials-and-loss.md)
+explains those material choices. The resulting network can be
+[exported as Touchstone](08-touchstone.md) or connected to other parts.
 
 ## Solve a line over a band
 
@@ -50,6 +56,15 @@ assert insertion_db[-1] > insertion_db[0]
 The 0.1 m line loses about 0.3 dB at 0.5 GHz and 3.4 dB at 10 GHz. Return loss
 stays above about 33 dB: the line is close to 50 Ω, and the ripple is the
 small mismatch reflected at the two ends.
+
+![Calculated insertion loss rises with frequency; return loss varies but stays above 33 dB.](../../../figures/line-loss.svg)
+
+Each marker is one of the 20 frequencies computed by this page's code; the
+lines only join those samples. The left panel shows increasing attenuation.
+On the right, a larger return-loss value means less reflection, so its peaks
+are better matching, not greater dissipation. Download the
+[calculated samples](../../../_static/tutorials/line-loss.csv) and
+[generation record](../../../_static/tutorials/line-loss-provenance.json).
 
 ## Reuse RLGC for another length
 

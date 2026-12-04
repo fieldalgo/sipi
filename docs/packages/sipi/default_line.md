@@ -2,6 +2,19 @@
 
 [한국어](../../locales/ko/pages/packages/sipi/default_line.md)
 
+Use this saved line when you want frequency-dependent R, L, G, C and S from a
+cross-section, its materials and conductor surfaces. For ordinary `surface` or
+`surface-boundaries` inputs, it selects panel currents and records that choice.
+The [model chooser](../../choose-model.md) explains geometry, dielectric data and
+the surface-current versus metal-volume decision before you build the input.
+
+Different roughness on different faces needs an explicit face model: version 10
+supports it between two ground planes with open sides. Other geometries have
+their own supported paths and limits below. A failed panel calculation does not
+silently change methods.
+
+## Saved input and defaults
+
 `sipi.transmission-line/8` (`DefaultPanelTransmissionLineDocument` in
 `sipi.default_line`) has the fields of [transmission-line/7](line_model.md)
 plus the conductor-current method. `surface` and `surface-boundaries`
@@ -157,8 +170,10 @@ saved.to_dict()['recovery']   # {'support_fraction': 0.4}
 PCB copper is often rough differently on each face: the treated side of a foil,
 the side bonded to prepreg, etched sidewalls and the reference planes can each
 need their own roughness model. Versions 8 and 9 take one metal per conductor
-on the panel path, so a line whose faces differ had to be solved twice (smooth
-and rough) and the two results averaged.
+on the panel path. They cannot represent different face laws through that
+path. Averaging all-smooth and all-rough results is generally incorrect:
+each face contributes according to its current distribution, not an assumed
+one-half weight. Use the supported face-resolved path below.
 
 `sipi.transmission-line/10` (the same class, `schema='sipi.transmission-line/10'`)
 has the fields of version 9. Between two grounds with open sides (striplines)

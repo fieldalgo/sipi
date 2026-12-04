@@ -8,10 +8,43 @@
 `sipi.two-ground-resolution/1` JSON으로 저장합니다. 계산이 완료되어도 기준을
 넘으면 미수락이며, 유한한 두 결과의 일치는 절대 정확도나 오차 보증이 아닙니다.
 
-영문 예제는 풀이 없이 2층 편심 단선과 명시 입력 여섯 개를 준비합니다.
+아래 예제는 풀이 없이 2층 편심 단선과 명시 입력 여섯 개를 준비합니다.
 `request.analyze(max_evaluations=6)`가 base, volume, panel, joint와 두 outer를
 계산합니다. 직접 API도 같은 제어 인자를 사용합니다. max_solves는 내부 선형계
 수가 아닌 전체 선로 계산 시도 수입니다. 모든 계획과 host 예산을 먼저 검증합니다.
+
+```python
+from sipi import CrossSection, CrossSectionDocument, Layer, Trace
+from sipi.line_resolution import ResolutionTolerance
+from sipi.two_ground_panel_line import TwoGroundPanelTransmissionLineDocument
+from sipi.two_ground_resolution_document import TwoGroundResolutionDocument
+metal = dict(conductivity=58e6, relative_permeability=1., roughness=dict(kind='smooth'))
+section = CrossSection([
+    Layer('lower', .001, 3., tan_delta=.002),
+    Layer('upper', .001, 5., tan_delta=.004)],
+    [Trace('signal', 0., .0007, .0006, .00005)], .008, top='ground')
+line = TwoGroundPanelTransmissionLineDocument(
+    CrossSectionDocument(section, mesh=dict(edge_size=5e-6, far_size=.0001, grade=.05)),
+    [2e9, 5e9], materials={}, conductors=dict(signal=metal),
+    reference=dict(kind='surfaces', bottom=metal, top=dict(metal, conductivity=21e6),
+                   sides=None, conductors={}),
+    ground_thickness=35e-6, length=.02, panels_per_edge=64, ground_modes=128,
+    interpolation_degree=12)
+finer = dict(panels_per_edge=128, ground_modes=256, interpolation_degree=12)
+outer = []
+for width, modes in ((.016, 512), (.032, 1024)):
+    raw = line.to_dict()
+    raw['cross_section']['box']['width'] = width
+    for key in ('edge_size', 'far_size', 'grade'):
+        raw['cross_section']['mesh'][key] *= .5
+    raw['panel'] = dict(finer, ground_modes=modes)
+    outer.append(TwoGroundPanelTransmissionLineDocument.from_dict(raw))
+request = TwoGroundResolutionDocument(line, refined_panel_options=finer,
+    outer_documents=outer, refinement_factor=.5, max_solves=6,
+    tolerances={key: ResolutionTolerance(.01, 0.) for key in
+                ('R', 'L_internal', 'L_external', 'C', 'G', 'C0')})
+assert TwoGroundResolutionDocument.loads(request.dumps()).dumps() == request.dumps()
+```
 
 volume은 edge_size/far_size/grade만 지정 비율로 줄입니다. 패널 세 제어값을
 모두 지정해야 하며 감소할 수 없고 적어도 하나는 증가해야 합니다. outer는

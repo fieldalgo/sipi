@@ -1,15 +1,21 @@
-# 5. Saved inputs, `sipi run` and receipts
+# 5. Save and rerun a calculation with `sipi run`
 
 [한국어](../../../locales/ko/pages/packages/sipi/tutorials/05-saved-inputs-and-receipts.md)
 
-[Tutorials](README.md) · Previous: [4. Tolerance and yield](04-tolerance-and-yield.md) ·
-Next: [6. Reading accuracy](06-reading-accuracy.md)
+<span id="saved-inputs-sipi-run-and-receipts"></span><span id="5-saved-inputs-sipi-run-and-receipts"></span>
 
-Every calculation in SIPI can be written as a versioned JSON document: a
-cross-section, a line with materials and metal, a design goal, a study, a
-circuit. A saved input contains every value the calculation uses, including
-defaults, so a colleague or a later version of the program can run exactly the
-same thing.
+[Tutorials](README.md) · Previous: [4. Estimate impedance yield](04-tolerance-and-yield.md) ·
+Next: [6. Check numerical sensitivity](06-reading-accuracy.md)
+
+Save a 0.35 mm microstrip as `microstrip.json`, validate it without solving,
+then run it to create `receipt.json`. You will inspect the result and request
+identity, and repeat the calculation with the same installed build. Use a
+fresh working directory so the output names below are available.
+
+Versioned saved documents cover sections, lines with materials and metal,
+design goals, studies and circuits. They preserve resolved inputs, including
+defaults, so another run can use the same settings. Preserve the exact
+software build alongside them as explained at the end of this page.
 
 ## Save an input
 
@@ -31,14 +37,19 @@ print(saved["schema"], saved["box_rule"], saved["parameters"]["box_width"])
 
 ## Run it from the command line
 
+Choose **one** of the next two blocks: they perform the same commands and
+write the same output files. If you run the shell block, skip the Python
+alternative and continue at **Read the receipt**.
+
 ```sh
 sipi validate microstrip.json --output canonical.json
 sipi run microstrip.json --output receipt.json
 ```
 
 `validate` checks the input and writes its canonical form without solving.
-`run` solves it and writes a receipt. `python -m sipi` is the same command;
-this block runs it from Python so that the tutorial is tested:
+`run` solves it and writes a receipt. `python -m sipi` is the same command.
+If you are following along in Python, use this alternative instead of the
+shell block above; it also lets the documentation tests exercise the CLI:
 
 ```python
 import subprocess
@@ -73,8 +84,8 @@ list of [inputs that can be run](../execution.md).
 
 ## Reproduce it
 
-Running the same input again gives the same request identity and the same
-result:
+With the same installed build, running this input again gives the same
+request identity and result in this example:
 
 ```python
 from sipi.execution_request import SavedExecutionRequest

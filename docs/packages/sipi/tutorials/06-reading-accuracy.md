@@ -1,15 +1,19 @@
-# 6. Reading the accuracy of a result
+# 6. Check mesh and boundary sensitivity before accepting impedance
 
 [한국어](../../../locales/ko/pages/packages/sipi/tutorials/06-reading-accuracy.md)
 
-[Tutorials](README.md) · Previous: [5. Saved inputs and receipts](05-saved-inputs-and-receipts.md) ·
-Next: [7. Line S-parameters](07-line-s-parameters.md)
+<span id="reading-the-accuracy-of-a-result"></span><span id="6-reading-the-accuracy-of-a-result"></span>
 
-A field solver's answer differs from the true value for three reasons that you
-can check: the mesh, the size of the box around the section, and the model of
-the materials and metal. SIPI does not hide any of them behind an automatic
-setting. This tutorial measures the first two on the microstrip of tutorial 1
-and summarises what the published independent comparisons found.
+[Tutorials](README.md) · Previous: [5. Save and rerun a calculation](05-saved-inputs-and-receipts.md) ·
+Next: [7. Compute a line network](07-line-s-parameters.md)
+
+Before accepting an impedance target or a tolerance study, check how much the
+answer changes with the numerical setup. Use the 0.35 mm microstrip from
+[tutorial 1](01-first-microstrip.md) to compare the default mesh, a finer mesh,
+and different outer boundaries. You will distinguish those sensitivities from
+the errors measured against independent reference solutions. Material and
+metal models introduce a separate uncertainty that mesh refinement cannot
+remove.
 
 ## Mesh
 
@@ -37,8 +41,11 @@ The default is about 0.13 % below the refined answer. That difference is a
 independent finite-element solution and Cohn's exact stripline formulas) the
 default Z0 was **always low**: by about 0.1–0.53 % for zero-thickness
 conductors and by 0.12–0.24 % for 35 µm traces. In the first of those
-comparisons the error was about 1.4–1.8 times the default/refined difference. Read the difference as a lower estimate of the
-error, and expect the true value to lie above both numbers.
+comparisons the error was about 1.4–1.8 times the default/refined difference.
+For those tested sections the difference underestimated the error and the
+reference value lay above both answers. The sign and ratio are observations
+from those comparisons, not guaranteed bounds for a new geometry; use an
+independent reference or a convergence study when that distinction matters.
 
 The `corner_size` option refines only at the trace corners, where the error
 comes from. `corner_size = edge_size / 4` roughly halved the error for about
@@ -96,9 +103,12 @@ checked by the solver. Typical limits:
 ## A checklist
 
 1. Compare the default mesh with all sizes halved, or with `corner_size`.
-   Expect the true Z0 to be above both, by up to about twice their difference.
-2. Compare open and grounded walls, or double the box. With v2 boxes the
-   difference is usually about 0.1 %.
+   In the comparisons above, the reference Z0 was above both and the error
+   was about 1.4–1.8 times their difference. Check convergence for your own
+   geometry instead of treating that observed ratio as an error bound.
+2. Compare open and grounded walls, or double the box. The open/grounded
+   difference is about 0.1 % for this microstrip with the v2 box; measure it
+   for the section you intend to use.
 3. Write the mesh, box and material model you used into a saved input
    (tutorial 5), so that the check can be repeated.
 

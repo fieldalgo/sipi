@@ -1,9 +1,19 @@
-# 3. Stackup materials and loss
+# 3. Calculate line loss from stackup materials
 
 [한국어](../../../locales/ko/pages/packages/sipi/tutorials/03-materials-and-loss.md)
 
-[Tutorials](README.md) · Previous: [2. Differential pair](02-differential-pair.md) ·
-Next: [4. Tolerance and yield](04-tolerance-and-yield.md)
+<span id="stackup-materials-and-loss"></span><span id="3-stackup-materials-and-loss"></span>
+
+[Tutorials](README.md) · Previous: [2. Find a 100 Ω pair width](02-differential-pair.md) ·
+Next: [4. Estimate impedance yield](04-tolerance-and-yield.md)
+
+Calculate the loss of a 100 mm trace over a two-layer stackup at 0.1, 1, 5
+and 10 GHz. The inputs are each laminate's permittivity and loss tangent at
+1 GHz, a 0.3 mm trace width and 35 µm smooth copper. You will separate the
+approximate conductor and dielectric attenuation in dB/m, then read the
+actual 100 mm network's insertion loss in dB. No measured material file is
+needed for this example; a single-frequency data-sheet fit remains a model
+assumption.
 
 ## Choose a dielectric model
 

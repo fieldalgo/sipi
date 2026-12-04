@@ -1,14 +1,22 @@
-# 8. Touchstone 파일과 기준 임피던스
+# 8. Touchstone 파일 교환하고 기준 임피던스 바꾸기
 
 [English](../../../../../../packages/sipi/tutorials/08-touchstone.md)
 
-[안내서](README.md) · 이전: [7. 선로 S 파라미터](07-line-s-parameters.md) ·
-다음: [9. 혼합 모드와 누화](09-mixed-mode-and-crosstalk.md)
+<span id="8-touchstone-파일과-기준-임피던스"></span>
+
+[안내서](README.md) · 이전: [7. 선로 네트워크 계산](07-line-s-parameters.md) ·
+다음: [9. 모드 변환·누화 확인](09-mixed-mode-and-crosstalk.md)
+
+2포트 선로 모델을 다른 네트워크 도구와 주고받습니다. `line.s2p`를 만들고 다시 읽어 복소
+S 파라미터 차이를 확인한 뒤, 포트 기준을 50 Ω에서 75 Ω으로 바꿨다가 되돌립니다. 기준에
+따라 반사 손실이 달라지는 이유를 볼 수 있습니다. 예제는 100 mm 선로를 직접 생성하므로
+측정 파일이 필요하지 않습니다. 자신의 파일을 모델과 비교할 때는 포트 순서와 주파수 격자를
+먼저 확인하세요.
 
 ## Touchstone 파일 쓰기
 
-모든 네트워크는 Touchstone 2.0 텍스트로 쓸 수 있습니다. SIPI는 스스로 파일을 쓰지 않으므로
-텍스트를 직접 저장합니다.
+`network.touchstone()`은 파일을 쓰지 않고 Touchstone 2.0 텍스트를 반환합니다. 반환된
+텍스트를 명시적으로 저장합니다.
 
 ```python
 import numpy as np

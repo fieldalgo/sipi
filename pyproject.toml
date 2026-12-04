@@ -34,7 +34,7 @@ dependencies = [
 Homepage = "https://github.com/fieldalgo/sipi"
 Repository = "https://github.com/fieldalgo/sipi"
 Issues = "https://github.com/fieldalgo/sipi/issues"
-Documentation = "https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/overview.md"
+Documentation = "https://sipi.fieldalgo.com/docs/"
 Changelog = "https://github.com/fieldalgo/sipi/blob/main/CHANGELOG.md"
 
 [project.scripts]

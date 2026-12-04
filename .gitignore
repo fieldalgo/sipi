@@ -6,3 +6,5 @@ build/
 dist/
 .validation/
 *.pyc
+_build/
+.venv-docs/

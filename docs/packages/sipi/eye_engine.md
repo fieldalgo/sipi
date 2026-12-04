@@ -3,11 +3,14 @@
 [한국어](../../locales/ko/pages/packages/sipi/eye_engine.md) · [TDR/TDT built on this engine](tdr.md)
 
 `sipi.eye_engine` turns a sampled network into pulse responses on a uniform
-time grid, the first stage of eye analysis. It is **experimental**: names can
-change before a saved eye document schema is fixed, and the module is not
-exported from the `sipi` namespace. There is no bit eye, statistical eye,
-equalization or jitter yet, and causality and passivity are reported, not
-repaired.
+time grid, the first stage of eye analysis. Its Python API remains
+**experimental** and is not exported from the `sipi` namespace. Use the
+supported [saved `sipi.eye/1` document](eye_document.md) to save and run a
+calculation; [tutorial 16](tutorials/16-saved-eye-documents.md) includes a
+downloadable input and a plot of its results. [Bit and statistical eyes,
+equalization and jitter](eye_diagram.md) build on these pulse responses.
+This engine reports causality and passivity diagnostics without repairing
+the supplied network.
 
 ## Terminated transfer function
 

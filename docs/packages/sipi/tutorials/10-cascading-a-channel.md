@@ -1,14 +1,22 @@
-# 10. Cascading a channel with lumped parts
+# 10. Connect a capacitor, line and receiver pad
 
 [한국어](../../../locales/ko/pages/packages/sipi/tutorials/10-cascading-a-channel.md)
 
-[Tutorials](README.md) · Previous: [9. Mixed mode and crosstalk](09-mixed-mode-and-crosstalk.md) ·
-Next: [11. Periodic time response](11-periodic-response.md)
+<a id="cascading-a-channel-with-lumped-parts"></a>
+<a id="10-cascading-a-channel-with-lumped-parts"></a>
 
-A channel is rarely one line. A network assembly joins networks port by port:
-lines, lumped RLC branches, Touchstone data and ideal junctions. It is a saved
-document, so the whole channel can be stored and run again like any other
-input.
+[Tutorials](README.md) · Previous: [9. Mixed mode and crosstalk](09-mixed-mode-and-crosstalk.md) ·
+Next: [11. Calculate a clock waveform](11-periodic-response.md)
+
+Add an AC-coupling capacitor and a receiver pad to the 0.1 m line from
+[tutorial 7](07-line-s-parameters.md), then compare the complete channel's
+insertion and return loss with the line alone. The example builds all three
+parts below; the result is a two-port channel named `input` and `output` that
+you can save and run again.
+
+A network assembly joins networks port by port. The same approach also
+accepts Touchstone data and ideal junctions, so a saved line can become one
+part of a larger channel.
 
 ## The parts
 
@@ -71,8 +79,8 @@ Version 2 of the assembly (`sipi.network-assembly/2`) is the one that accepts a
 the channel about 4.6 dB: the capacitor's inductance and the pad capacitance
 add mismatch, visible in the return loss falling to about 10 dB.
 
-Connected ports must have the same reference impedance; nothing is
-renormalized or interpolated behind your back. The saved text
+Connected ports must have the same reference impedance and frequency grid;
+the assembly does not renormalize or interpolate them. The saved text
 `channel.dumps()` runs with `sipi run` as in [tutorial 5](05-saved-inputs-and-receipts.md).
 To drive the channel from sources into loads, put it in a saved circuit
 (`sipi.circuit/2`); to terminate or renormalize ports, use a network

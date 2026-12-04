@@ -4,10 +4,12 @@
 
 재료 데이터시트는 보통 몇 주파수(예: 1 GHz, 10 GHz)의 Dk와 Df만 줍니다. 가장 간단한
 입력인 상수 손실 탄젠트(`Layer(..., tan_delta=...)`, 템플릿의 `tan_delta`,
-`ConstantDielectric(eps_r, tan_delta)`)는 **인과적이지 않습니다**. Kramers-Kronig 관계에
-따르면 에너지를 잃는 재료의 유전율은 주파수가 높아질수록 낮아져야 합니다. 한 주파수나 좁은
-대역에서는 차이가 작습니다. 시간 영역에서는 다릅니다. 손실 선로의 응답이 신호가 끝단에 닿기도
-전에 나타납니다. Dk 4, Df 0.02인 0.3 m 선로에 20 ps 가우스 에지를 주면, 상수 탄젠트의
+`ConstantDielectric(eps_r, tan_delta)`)에 0이 아닌 손실을 주면 **인과적인 광대역 재료 모델이
+되지 않습니다**. Kramers–Kronig 관계는 주파수에 따른 유전율의 실수부와 허수부를 연결합니다.
+여기서 쓰는 수동 Debye 완화 모델의 실수 유전율은 주파수가 높아질수록 낮아지지만, 인과성이
+모든 손실 재료에 같은 단조 감소를 요구하는 것은 아닙니다. 상수 모델로 한 주파수의 값을
+맞출 수는 있어도, 이를 넓은 대역에 적용하면 신호가 선로 끝에 도달하기 전의 응답이 생길 수
+있습니다. Dk 4, Df 0.02인 0.3 m 선로에 20 ps 가우스 에지를 주면, 상수 탄젠트의
 선행 면적(임펄스 응답 중 t < 0 부분의 비율)은 2.9e-3입니다. 아래 인과 모델에서는 4.9e-5 이하로,
 eye 연구의 경고 기준 1e-4보다 작습니다. 기본값은 바뀌지 않습니다. `tan_delta`는 그대로 상수
 손실 탄젠트입니다. 이 문서는 대신 무엇을 쓰면 되는지 안내합니다.
@@ -17,7 +19,7 @@ eye 연구의 경고 기준 1e-4보다 작습니다. 기본값은 바뀌지 않�
 | 아는 것 | 권장 모델 |
 |---|---|
 | 한 주파수의 Dk와 Df | `causal_replacement(ConstantDielectric(dk, df), f)`: `f`에서 같은 Dk·Df를 갖는 `WidebandDielectric` |
-| 두 주파수 이상의 Dk와 Df(데이터시트) | `fit_datasheet_dielectric(f, dk, df)`: 그 점들을 지나는 인과 Debye 모델 |
+| 두 주파수 이상의 Dk와 Df(데이터시트) | `fit_datasheet_dielectric(f, dk, df)`: 그 점들에 피팅한 인과 Debye 모델. `accepted`와 오차 확인 |
 | 촘촘한 측정 유전율 | 고정 pole [`fit_debye`](dielectric_fit.md)(인과), 또는 주파수 영역 전용 `TabulatedDielectric`(인과 아님) |
 | 손실 없는 유전체 | `ConstantDielectric(eps_r)`: 손실 0이면 인과 |
 | 한 주파수의 주파수 영역 결과만 | 그 경우에는 상수 `tan_delta`로 충분 |

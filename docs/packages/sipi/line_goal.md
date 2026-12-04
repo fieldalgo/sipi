@@ -2,9 +2,8 @@
 
 [한국어](../../locales/ko/pages/packages/sipi/line_goal.md)
 
-[Differential forward goals](differential_line_goal.md) define the lossy launch for asymmetric pairs.
-
-[Saved goal JSON](line_goal_document.md) reuses existing geometry/material study inputs.
+For an asymmetric pair, choose the forward launch appropriate to the current:
+[differential](differential_line_goal.md) or [common](common_forward_line_goal.md).
 
 [Saved line inputs](line_model.md) · [Propagation](propagation.md)
 
@@ -54,9 +53,11 @@ exactly one signal; both explicit paired quantities require exactly two.
 Ordered signal names, one positive frequency and `length_m=0` stay fixed.
 Bounds are positive in the factory parameter's units. No arbitrary modal target
 or tracking is inferred from geometry. The API does not project away coupling.
-The existing saved `line-quantity-design/1` and `line-quantity-study/1` schemas
-remain scalar-only; use this Python factory API or explicit
-[saved /2](differential_goal_document.md) for the differential quantity. Common-current goals currently use the Python factory API.
+For saved goals, the default [design /1](line_goal_document.md) accepts scalar
+quantities. [Design /2](differential_goal_document.md) adds differential
+forward impedance, [design /3](common_forward_goal_document.md) adds common
+forward impedance, and [design /4](layered_goal.md) accepts those quantities
+with fixed metal coatings. Select the schema explicitly for a paired goal.
 
 Both endpoints must be valid. An endpoint within tolerance can be selected;
 otherwise residual signs must bracket zero. Bisection does not prove continuity,
@@ -110,6 +111,3 @@ measured manufacturing accuracy, application or Windows acceptance.
 ```sh
 python -m pytest -q tests/sipi/test_line_goal.py tests/sipi/test_line_model.py tests/sipi/test_propagation.py tests/sipi/test_design_documents.py
 ```
-
-
-[Common-current forward goals](common_forward_line_goal.md) use explicit Id=0 launch and Re(Zcc); saved goal/study versions1–2 do not admit this quantity.

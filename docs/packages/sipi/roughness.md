@@ -2,6 +2,16 @@
 
 [한국어](../../locales/ko/pages/packages/sipi/roughness.md)
 
+Choose the law from the surface data you actually have. Explicit sphere radii
+and full-sphere area ratios use `CausalHuray`; a ten-point Rz input uses the
+[Cannonball mapping](cannonball.md) and its stated packing assumptions. An RMS
+height is a different measurement and is not silently converted into either.
+For broadband time response, use a causal surface law together with a causal
+dielectric model. The [model chooser](../../choose-model.md) connects these
+choices to the line calculation.
+
+## Surface data and supported laws
+
 The [explicit ten-point Rz mapping](cannonball.md) provides a separate Cannonball
 input that delegates to the same causal law with documented packing assumptions.
 

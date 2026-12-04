@@ -1,15 +1,26 @@
-# 13. Bit and statistical eyes
+# 13. Compare bit and statistical eye margins
 
 [한국어](../../../locales/ko/pages/packages/sipi/tutorials/13-bit-and-statistical-eyes.md)
 
-[Tutorials](README.md) · Previous: [12. Channel to pulse](12-channel-pulse-response.md) ·
-Next: [14. Equalization](14-equalization.md)
+<a id="bit-and-statistical-eyes"></a>
+<a id="13-bit-and-statistical-eyes"></a>
+
+[Tutorials](README.md) · Previous: [12. Check the channel pulse](12-channel-pulse-response.md) ·
+Next: [14. Compare equalizer settings](14-equalization.md)
 
 > **Experimental.** The eye functions are in `sipi.eye_diagram` and are not
 > exported from `sipi`; see [tutorial 12](12-channel-pulse-response.md).
 
-The channel and pulse of tutorial 12, repeated so that this page runs on its
-own:
+Use the same channel to answer three different questions: how much opening a
+repeating PRBS9 pattern leaves, how much the worst bit sequence leaves, and
+how much remains at a target BER after adding receiver noise and jitter.
+You will obtain eye height, width and a BER map over sampling phase and
+decision threshold.
+
+The channel and pulse from [tutorial 12](12-channel-pulse-response.md) are
+repeated below so this page runs on its own. That tutorial explains the
+frequency grid and pulse diagnostics; [tutorial 16](16-saved-eye-documents.md)
+shows how to retain the inputs and results as a saved calculation.
 
 ```python
 import numpy as np
@@ -96,9 +107,11 @@ print(f"BER at 0 V, best phase: {best[np.argmin(abs(stat.voltage))]:.1e}")
 | 1e-12 | 0.061 V | 0.375 UI |
 
 A lower target BER needs more margin, so the eye shrinks. `stat.ber` is the
-full map (32 phases × 256 thresholds here); plotting its contours at 1e-6,
-1e-9 and 1e-12 gives the usual bathtub-shaped eye. Widths come in steps of
-1/16 UI because the grid has 16 samples per UI.
+full map (32 phases × 256 thresholds here). Contours at 1e-6, 1e-9 and 1e-12
+show the statistical eye opening in phase and voltage. A horizontal bathtub
+curve is a different view: BER versus phase at a fixed decision threshold;
+a vertical bathtub curve shows BER versus threshold at a fixed phase.
+Widths here come in steps of 1/16 UI because the grid has 16 samples per UI.
 
 Noise sigma and jitter are inputs you choose for your receiver; the eye says
 nothing about them by itself. The full contract, including PAM4 maps and

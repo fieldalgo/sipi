@@ -10,6 +10,7 @@ Input is the output of browser.py. The site is:
     headers.json                    intended response headers per path (for the host)
     THIRD-PARTY.json                bundled third-party files, sources, hashes, review state
     build-report.json               identities, sizes, CSP and integrity counts
+    docs/                           optional bilingual Sphinx HTML, with --docs
 
 Pages pin the manifest SHA-256 and the engine directory, carry a Content-Security-Policy
 meta tag and Subresource Integrity for their scripts and styles (an import map adds module
@@ -19,11 +20,14 @@ is copied unchanged: this script never marks third-party files as approved.
 import argparse
 import base64
 import hashlib
+from html.parser import HTMLParser
 import json
 import zipfile
 from pathlib import Path
+import posixpath
 import re
 import shutil
+from urllib.parse import unquote, urlsplit
 
 APP_SUFFIXES = {'.html', '.js', '.css'}
 # Chromium-verified minimum for the Pyodide Worker (see WEB_BASELINE.md). blob: in
@@ -33,6 +37,107 @@ CSP = ("default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'sel
        "object-src 'none'; base-uri 'none'; form-action 'none'")
 # The Worker runs the checked runtime scripts from blob: URLs (no second request).
 WORKER_CSP = "default-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval'; connect-src 'self'"
+DOC_CACHES = {'.buildinfo', '.doctrees', '_sources', '__pycache__'}
+
+
+class DocumentationLinks(HTMLParser):
+    """Inspect generated document links without changing the rendered HTML."""
+    def __init__(self):
+        super().__init__()
+        self.language = None
+        self.urls = []
+        self.ids = set()
+
+    def handle_starttag(self, tag, attrs):
+        values = dict(attrs)
+        if tag == 'html':
+            self.language = values.get('lang')
+        if values.get('id'):
+            self.ids.add(values['id'])
+        if tag == 'a' and values.get('name'):
+            self.ids.add(values['name'])
+        for attribute in ('href', 'src'):
+            if values.get(attribute):
+                self.urls.append(values[attribute])
+
+
+def documentation_input(root):
+    """Validate and snapshot a complete build before writing any site files.
+
+    The documentation stays separate from the app's immutable assets and CSP.
+    Its build receipt is provenance, not approval of the browser runtime.
+    """
+    if not root.is_dir():
+        raise SystemExit('Documentation input must be a built HTML directory.')
+    try:
+        receipt = json.loads((root / 'build-info.json').read_bytes())
+    except (OSError, ValueError) as error:
+        raise SystemExit('Documentation needs build-info.json from tools/build_docs.py.') from error
+    if (not isinstance(receipt, dict) or receipt.get('languages') != ['en', 'ko']
+            or not re.fullmatch(r'(?:[0-9a-f]{40}|[0-9a-f]{64})', str(receipt.get('source_revision', '')))
+            or type(receipt.get('pages_per_language')) is not int or receipt['pages_per_language'] <= 0):
+        raise SystemExit('Documentation receipt needs a full source revision, both en/ko languages and a positive page count.')
+    files = {}
+    for path in sorted(root.rglob('*')):
+        relative = path.relative_to(root)
+        if path.is_symlink():
+            raise SystemExit('Documentation must not contain symlinks: ' + relative.as_posix())
+        if any(part in DOC_CACHES or part.startswith('.') for part in relative.parts):
+            continue
+        if path.is_file():
+            files[relative.as_posix()] = path.read_bytes()
+    for prefix, language in (('', 'en'), ('ko/', 'ko')):
+        for filename in ('index.html', 'search.html', 'searchindex.js'):
+            if prefix + filename not in files:
+                raise SystemExit('Documentation is missing required file: ' + prefix + filename)
+        if not any(name.startswith(prefix + '_static/') for name in files):
+            raise SystemExit('Documentation is missing local assets: ' + prefix + '_static/')
+    pages = {}
+    for name, data in files.items():
+        if not name.endswith('.html') or '_static' in Path(name).parts:
+            continue  # A theme may ship unrendered HTML macros among its static files.
+        page = DocumentationLinks()
+        page.feed(data.decode('utf-8'))
+        pages[name] = page
+    for prefix, language in (('', 'en'), ('ko/', 'ko')):
+        if pages[prefix + 'index.html'].language != language:
+            raise SystemExit('Documentation entry has the wrong HTML language: ' + prefix + 'index.html')
+        content_pages = [name for name in pages if name.startswith('ko/') == (language == 'ko')
+                         and name.removeprefix(prefix) not in ('search.html', 'genindex.html')]
+        if len(content_pages) != receipt['pages_per_language']:
+            raise SystemExit('Documentation page count does not match build-info.json: ' + language)
+    for name, page in pages.items():
+        for url in page.urls:
+            parts = urlsplit(url)
+            if parts.scheme or parts.netloc:
+                continue
+            target = unquote(parts.path)
+            if target.startswith('/'):
+                if target == '/docs':
+                    target = 'index.html'
+                elif target.startswith('/docs/'):
+                    target = target.removeprefix('/docs/')
+                else:
+                    raise SystemExit(f'Documentation link leaves /docs/: {name}: {url}')
+            elif target:
+                target = posixpath.join(posixpath.dirname(name), target)
+            else:
+                target = name
+            if target.endswith('/') or not target:
+                target += 'index.html'
+            target = posixpath.normpath(target)
+            if target not in files:
+                raise SystemExit(f'Documentation link target is missing: {name}: {url}')
+            if parts.fragment and target in pages and unquote(parts.fragment) not in pages[target].ids:
+                raise SystemExit(f'Documentation heading target is missing: {name}: {url}')
+    file_hashes = {name: sha256(data) for name, data in sorted(files.items())}
+    summary = dict(path='docs/', source_revision=receipt['source_revision'],
+                   build_info_sha256=sha256(files['build-info.json']),
+                   tree_sha256=sha256(json.dumps(file_hashes, sort_keys=True).encode()),
+                   pages_per_language=receipt['pages_per_language'], files=len(files),
+                   bytes=sum(len(data) for data in files.values()),
+                   languages=receipt['languages'])
+    return files, summary
 
 
 def sha256(data):
@@ -79,10 +184,13 @@ def main(argv=None):
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--geos-source-kit', type=Path, metavar='ZIP',
                         help='Include a corresponding source archive for the staged Shapely wheel.')
+
+    parser.add_argument('--docs', type=Path, help='Optional complete bilingual output from tools/build_docs.py, copied to /docs/')
     args = parser.parse_args(argv)
     staged, output = args.staged.resolve(), args.output.resolve()
     if output.exists() and any(output.iterdir()):
         raise SystemExit('Use a new or empty output directory; merge versions when deploying.')
+    docs_files, docs_report = documentation_input(args.docs.resolve()) if args.docs else ({}, None)
     manifest_bytes = (staged / 'runtime-manifest.json').read_bytes()
     manifest = json.loads(manifest_bytes)
     manifest_sha256 = sha256(manifest_bytes)
@@ -90,6 +198,9 @@ def main(argv=None):
     if not re.fullmatch(r'[0-9a-z]{7,64}', commit) or not manifest.get('pyodide'):
         raise SystemExit('The staged manifest needs an engine commit and a Pyodide version.')
     engine_id = f'{commit[:12]}-py{manifest["pyodide"]}-{manifest_sha256[:16]}'
+
+    if docs_report is not None and docs_report['source_revision'] != commit:
+        raise SystemExit('Documentation source revision must match the staged SIPI engine commit.')
     listed = set(manifest['files'])
     kit = None
     if args.geos_source_kit:
@@ -168,6 +279,12 @@ def main(argv=None):
                                      'Content-Type': 'text/javascript'},
         f'/engine/{engine_id}/*': {'Cache-Control': immutable, 'X-Content-Type-Options': 'nosniff'},
         f'/engine/{engine_id}/runtime/*.wasm': {'Content-Type': 'application/wasm'}}}
+    if docs_report is not None:
+        headers['paths']['/docs/*'] = {'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff'}
+        for name, data in docs_files.items():
+            target = output / 'docs' / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
     (output / 'headers.json').write_text(json.dumps(headers, indent=2), encoding='utf-8')
     third_party = {
         'redistribution_review': manifest.get('redistribution_review', 'not recorded'),
@@ -187,6 +304,8 @@ def main(argv=None):
                   app_bytes=sum(len(d) for d in files.values()),
                   engine_bytes=sum(manifest['files'][n]['bytes'] for n in listed) + len(manifest_bytes),
                   redistribution_review=third_party['redistribution_review'])
+    if docs_report is not None:
+        report['docs'] = docs_report
     (output / 'build-report.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
     print(json.dumps(report))
 

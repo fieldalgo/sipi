@@ -2,18 +2,16 @@
 
 [한국어](../../locales/ko/pages/packages/sipi/line_model.md)
 
-[Mesh and outer-domain assessment](line_resolution.md) reports finite agreement for explicitly selected quantities and retains failed evaluations.
+A saved line keeps geometry, materials, frequencies and conductor ordering
+together so its R, L, G, C and S describe the same section. For a new ordinary
+surface-loss calculation, start with [panel currents by default](default_line.md)
+and the [model chooser](../../choose-model.md). This page documents the original
+`TransmissionLineDocument` schemas and their reproducible P1-current path.
+The first example below uses that path; matching C alone does not establish
+conductor-loss accuracy. [Choose the current method](#choosing-the-conductor-current-method)
+before using its loss values in a design.
 
-[Lossy scalar goals](line_goal.md) target Re(Zc) or attenuation with a separate refinement check.
-
-[Saved ground-face lines](ground_face_line.md) use explicit line/6 for per-face ground laws.
-
-[Saved reference-surface lines](reference_line.md) extend the shared extraction with line/5.
-
-[Saved signal-face lines](face_line.md) use transmission-line/4 with strict face assignments and one shared mesh/C0.
-
-[Geometry JSON](design.md) · [Dielectrics](dielectrics.md) ·
-[Conductor loss](conductor.md) · [Networks](network.md)
+## Saved line contract and example
 
 `sipi.line_model.TransmissionLineDocument` combines geometry, layer materials,
 an explicit conductor model, frequencies, line length and port reference in one
@@ -183,3 +181,19 @@ OPENPHYSICS_REQUIRE_CROSSCHECK=1 python -m pytest -q tests/sipi/test_line_model.
 [Full-matrix forward-wave diagnostics](characteristic.md) support asymmetric reciprocal RLGC without changing the scalar-mode contract.
 
 Version 7 adds [explicit planar metal coatings](layered_metal.md) to boundary/face materials; earlier versions and the default remain unchanged.
+
+
+## Related reference pages
+
+[Mesh and outer-domain assessment](line_resolution.md) reports finite agreement for explicitly selected quantities and retains failed evaluations.
+
+[Lossy scalar goals](line_goal.md) target Re(Zc) or attenuation with a separate refinement check.
+
+[Saved ground-face lines](ground_face_line.md) use explicit line/6 for per-face ground laws.
+
+[Saved reference-surface lines](reference_line.md) extend the shared extraction with line/5.
+
+[Saved signal-face lines](face_line.md) use transmission-line/4 with strict face assignments and one shared mesh/C0.
+
+[Geometry JSON](design.md) · [Dielectrics](dielectrics.md) ·
+[Conductor loss](conductor.md) · [Networks](network.md)

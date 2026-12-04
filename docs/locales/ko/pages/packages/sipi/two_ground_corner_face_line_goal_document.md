@@ -1,4 +1,4 @@
-# 면별 금속 단일 변수 설계 저장 입력
+# 코너 전류·면별 금속 단일 변수 설계 저장 입력
 
 [English](../../../../../packages/sipi/two_ground_corner_face_line_goal_document.md)
 

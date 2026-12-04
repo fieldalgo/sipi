@@ -4,7 +4,13 @@
 
 `StartupPortWavesDocument`는 기본 **sipi.startup-port-waves/1**으로 완전한 시작 응답 문서와
 [파형 진단](startup_waves.md)의 명시적 실수 기준 임피던스를 함께 저장합니다. 생성자는
-지원 문서 객체·`z_ref`와 선택적인 명시적 정수 버전2~9를 받고, 이미 계산한 응답이 아닌 정규화된 입력을 복사합니다.
+지원 문서 객체·`z_ref`와 선택적인 정수 버전 1–16을 받습니다. 기본값은 1이며,
+중첩한 시작 응답 모델을 지원하는 버전을 명시해서 고르세요. 버전 1–9는 아래에서,
+그 뒤에 추가된 다신호 모델은 버전 [10](startup_waves_document_v10.md),
+[11](startup_waves_document_v11.md), [12](startup_waves_document_v12.md),
+[13](startup_waves_document_v13.md), [14](startup_waves_document_v14.md),
+[15](startup_waves_document_v15.md), [16](startup_waves_document_v16.md)에서 설명합니다.
+이미 계산한 응답이 아닌 정규화된 입력을 복사합니다.
 
 ```python
 import numpy as np
