@@ -1,0 +1,5 @@
+# Documentation tools only; no SIPI solver installation is required.
+# Reviewed wheel licenses: BSD-2-Clause, MIT, BSD-3-Clause respectively.
+Sphinx==9.1.1
+myst-parser==5.2.0
+pydata-sphinx-theme==0.24.0

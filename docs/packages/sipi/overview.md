@@ -316,18 +316,36 @@ format 0.3 (one component with `length_unit` `"m"` and `depth` null), with its
 materials (`relative_permittivity`, `loss_tangent`), conductors and box flags
 alongside. It is a plain dictionary and adds no dependency. See [the adapters](https://github.com/fieldalgo/openphysics/blob/11705b9e68b32091eb40b13b438b7be3584c8550/docs/packages/simcase/geometry_reader.md#adapters-from-sipi-and-meshine).
 
-## Not implemented
+## Model scope and remaining limits
 
-- Measured material fitting and geometric/full-wave dispersion.
-- Time-domain responses. [Uniform-line S and Touchstone export](network.md) accept explicit RLGC.
-- Full 3D interconnect transitions and power-delivery networks beyond DC planes: vias, several layers,
-  coupling between plane pairs. The experimental [plane-pair impedance](plane_pair.md) and
-  [power distribution network](pdn.md) modules cover one plane pair with decoupling
-  capacitors, a regulator and a target impedance.
-- Layout import (Gerber, ODB++, IPC-2581), curved or holed conductors and a Studio view.
-  [Simple polygons, local masks and JSON v3](polygon_sections.md) and
-  [centred trapezoids and planar coatings](manufacturing_sections.md) are supported.
-- Magnetic substrates: `L` assumes `mu = mu0` everywhere.
+- Quasi-static cross-section extraction does not model geometric/full-wave
+  dispersion. [Scalar Debye fitting](dielectric_fit.md) and
+  [tensor Debye fitting](tensor_dielectric_fit.md) fit supplied permittivity
+  samples with fixed poles (and fixed tensor directions); they do not infer
+  those choices or establish the validity of measured material data.
+- Time responses have separate contracts: [periodic networks](periodic.md),
+  [lossless scalar startup](startup.md), [finite RLGC circuits](rlgc_startup.md)
+  and experimental [sampled-channel eyes](eye_diagram.md) and [TDR/TDT](tdr.md).
+  Their excitation, boundary and discretization assumptions must be checked
+  separately; they do not provide a general Maxwell transient solver.
+- [Signal vias](via.md) and [differential via pairs](via_pair.md) have
+  quasi-static models with explicit upper frequencies. The
+  [bounded 3D TEM-port primitive](ports3d.md) is not a general multimode
+  full-wave interconnect-transition model.
+- The experimental [plane-pair impedance](plane_pair.md) and
+  [power distribution network](pdn.md) modules cover one plane pair with
+  decoupling capacitors, a regulator and a target impedance. Coupling between
+  multiple plane pairs is outside those models.
+- Layout import (Gerber, ODB++, IPC-2581) is not implemented. The cross-section
+  geometry supports [simple polygons and local masks](polygon_sections.md) and
+  [centred trapezoids and planar coatings](manufacturing_sections.md), not
+  arbitrary curved or holed polygons. The [local workbench](local_ui.md)
+  provides a development UI for the installed engine.
+- The electrostatic `L = mu0 eps0 inv(C0)` extraction assumes `mu = mu0`.
+  The separate current-diffusion solver accepts
+  [spatial positive real permeability](spatial_permeability.md) for linear,
+  isotropic, nondispersive magnetic materials; it does not model hysteresis,
+  saturation or complex/tensor permeability.
 
 [Frequency-dependent dielectric models and extraction](dielectrics.md).
 

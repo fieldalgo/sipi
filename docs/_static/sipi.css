@@ -1,0 +1,28 @@
+/* Copyright 2026 Yongha Kim (FieldAlgo). SPDX-License-Identifier: Apache-2.0 */
+html {
+  --pst-font-family-base: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --pst-font-family-heading: var(--pst-font-family-base);
+}
+html[data-theme="light"] {
+  --pst-color-primary: #126f76;
+  --pst-color-link: #126f76;
+  --pst-color-link-hover: #084e54;
+}
+html[data-theme="dark"] {
+  --pst-color-primary: #72d3d5;
+  --pst-color-link: #72d3d5;
+  --pst-color-link-hover: #b3eff0;
+}
+.bd-article { line-height: 1.75; }
+.bd-article h1 { font-weight: 650; letter-spacing: -.025em; }
+.bd-article h2 { margin-top: 2.1rem; }
+.bd-article table { font-size: .92rem; }
+.sipi-language-switcher { display: flex; gap: .3rem; align-items: center; white-space: nowrap; }
+.sipi-language-switcher a { padding: .25rem .45rem; border-radius: .3rem; font-size: .85rem; text-decoration: none; }
+.sipi-language-switcher a[aria-current="page"] { background: var(--pst-color-surface); font-weight: 700; }
+.sipi-language-switcher a:focus-visible { outline: 2px solid var(--pst-color-primary); outline-offset: 2px; }
+@media (max-width: 575px) {
+  .sipi-language-switcher { gap: 0; }
+  .sipi-language-switcher a { padding: .2rem .3rem; }
+  .bd-article h1 { font-size: 2rem; }
+}

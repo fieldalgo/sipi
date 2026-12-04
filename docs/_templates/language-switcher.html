@@ -1,0 +1,5 @@
+<nav class="sipi-language-switcher" aria-label="{{ '문서 언어' if language == 'ko' else 'Documentation language' }}">
+  {% for link in sipi_language_links %}
+  <a href="{{ link.href }}" lang="{{ link.code }}" hreflang="{{ link.code }}"{% if link.active %} aria-current="page"{% endif %}>{{ link.label }}</a>
+  {% endfor %}
+</nav>

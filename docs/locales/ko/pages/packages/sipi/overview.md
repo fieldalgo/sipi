@@ -266,13 +266,32 @@ CPU 강하는 13.2 mV, 판 손실은 0.17 W입니다.
 `loss_tangent`)·도체·상자 플래그를 함께 돌려줍니다. 결과는 단순한 사전이며 의존성을 더하지 않습니다.
 [어댑터](https://github.com/fieldalgo/openphysics/blob/11705b9e68b32091eb40b13b438b7be3584c8550/docs/locales/ko/pages/packages/simcase/geometry_reader.md#sipi와-meshine-어댑터)를 참고하세요.
 
-## 구현하지 않은 것
+## 모델 범위와 남은 한계
 
-- 실측 재료 추정과 형상/전파 분산.
-- 시간 영역 응답. [균일 전송선 S·Touchstone 출력](network.md)은 명시한 RLGC를 받습니다.
-- 완전한 3D 전이 모델과 DC 전원면을 넘는 전원 분배망: 비아, 여러 층, 평면 쌍 사이의 결합. 실험 기능인 [평면 쌍 임피던스](plane_pair.md)와 [전원 분배망](pdn.md)은 디커플링 커패시터, 레귤레이터, 목표 임피던스를 갖춘 평면 쌍 하나를 다룹니다.
-- 레이아웃 가져오기(Gerber, ODB++, IPC-2581), 곡선/구멍을 가진 도체와 Studio 화면. [단순 다각형·국소 마스크·JSONv3](polygon_sections.md)와 [사다리꼴·평탄 코팅](manufacturing_sections.md)은 지원합니다.
-- 자성 기판: `L`은 모든 곳에서 `mu = mu0`를 가정합니다.
+- 준정적 단면 추출은 형상에 의한 분산이나 전파 분산을 모델링하지 않습니다.
+  [스칼라 Debye 피팅](dielectric_fit.md)과 [텐서 Debye 피팅](tensor_dielectric_fit.md)은
+  지정한 극점(텐서는 방향도 고정)을 사용해 입력 유전율 표본을 피팅합니다.
+  극점·방향을 추정하거나 실측 재료 자료의 타당성을 보장하지 않습니다.
+- 시간 응답에는 서로 다른 규약이 있습니다. [주기 네트워크](periodic.md),
+  [무손실 스칼라 기동](startup.md), [유한 RLGC 회로](rlgc_startup.md),
+  실험 기능인 [표본화 채널 아이](eye_diagram.md)와 [TDR/TDT](tdr.md)를
+  구분하세요. 가진·경계·이산화 가정을 각각 확인해야 하며, 일반적인 Maxwell
+  과도 응답 해석기를 제공하는 것은 아닙니다.
+- [신호 비아](via.md)와 [차동 비아 쌍](via_pair.md)은 상한 주파수가 명시된
+  준정적 모델입니다. [유한 영역의 3D TEM 포트 기능](ports3d.md)은 일반적인
+  다중 모드 전파 연결 구조 전이 모델이 아닙니다.
+- 실험 기능인 [평면 쌍 임피던스](plane_pair.md)와 [전원 분배망](pdn.md)은
+  디커플링 커패시터, 레귤레이터, 목표 임피던스를 갖춘 평면 쌍 하나를 다룹니다.
+  여러 평면 쌍 사이의 결합은 이 모델의 범위 밖입니다.
+- 레이아웃 가져오기(Gerber, ODB++, IPC-2581)는 구현하지 않았습니다. 단면 형상은
+  [단순 다각형·국소 마스크](polygon_sections.md)와
+  [중심 사다리꼴·평면 코팅](manufacturing_sections.md)을 지원하며, 임의의 곡선이나
+  구멍이 있는 다각형은 지원하지 않습니다. [로컬 작업 화면](local_ui.md)은 설치된
+  엔진을 위한 개발 UI를 제공합니다.
+- 정전계의 `L = mu0 eps0 inv(C0)` 추출은 `mu = mu0`를 가정합니다. 별도의 전류
+  확산 해석기는 선형·등방성·비분산 자성 재료의
+  [공간별 양의 실수 투자율](spatial_permeability.md)을 받습니다. 히스테리시스,
+  포화, 복소수·텐서 투자율은 모델링하지 않습니다.
 
 [주파수 의존 유전체 모델·추출](dielectrics.md).
 

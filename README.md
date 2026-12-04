@@ -1,8 +1,11 @@
 # sipi — signal and power integrity of PCB cross-sections
 
-[Documentation](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/overview.md)
+[Documentation](https://github.com/fieldalgo/sipi/blob/main/docs/index.md)
 
-[Tutorials](docs/packages/sipi/tutorials/README.md) ([한국어](docs/locales/ko/pages/packages/sipi/tutorials/README.md)): short, tested walk-throughs for engineers new to SIPI, from a first microstrip to channel loss, crosstalk and time responses.
+[Tutorials](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/tutorials/README.md) ([한국어](https://github.com/fieldalgo/sipi/blob/main/docs/locales/ko/pages/packages/sipi/tutorials/README.md)): short, tested walk-throughs for engineers new to SIPI, from a first microstrip to channel loss, crosstalk and time responses.
+
+[Build the searchable English/Korean documentation site](https://github.com/fieldalgo/sipi/blob/main/docs/documentation.md)
+([한국어](https://github.com/fieldalgo/sipi/blob/main/docs/documentation.ko.md)).
 
 [Suite documentation](https://github.com/fieldalgo/openphysics/blob/main/docs/README.md)
 
@@ -58,8 +61,15 @@ extracts signal/return R and internal L with explicit validity checks.
 
 [Periodic network response](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/periodic.md) applies explicit
 DC and uniform harmonics to real power waves, with voltage/current output.
-Not implemented: general startup transients, distributed AC power-plane impedance,
-physical three-dimensional via transitions, crosshatched returns and layout import.
+[Lossless scalar startup](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/startup.md)
+and [finite RLGC circuits](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/rlgc_startup.md)
+provide time responses under explicit initial and boundary conditions.
+Experimental [AC plane-pair impedance](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/plane_pair.md)
+and [power distribution networks](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/pdn.md)
+cover one plane pair. [Via models](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/via.md)
+are quasi-static and record an upper frequency. These models do not supply a
+general Maxwell transient solver, arbitrary full-wave interconnect transitions
+or coupling between multiple plane pairs. Layout import is not implemented.
 
 Licensed under Apache-2.0; see [LICENSE](https://github.com/fieldalgo/sipi/blob/main/LICENSE) and [NOTICE](https://github.com/fieldalgo/sipi/blob/main/NOTICE).
 

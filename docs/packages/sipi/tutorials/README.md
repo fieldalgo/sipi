@@ -8,7 +8,7 @@ written; every Python block is run by the documentation test suite. Each one
 links to the reference page that has the full contract, so read those when you
 need more than the walk-through.
 
-### First steps
+## First steps
 
 | # | Tutorial | You will learn | Run time |
 |---|---|---|---|
@@ -19,7 +19,7 @@ need more than the walk-through.
 | 5 | [Saved inputs, `sipi run` and receipts](05-saved-inputs-and-receipts.md) | Saving a calculation as JSON, running it from the command line, reproducing it | seconds |
 | 6 | [Reading the accuracy of a result](06-reading-accuracy.md) | Mesh error, box truncation, the v1/v2 default boxes and what the published comparisons found | about 6 s |
 
-### Loss and channels
+## Loss and channels
 
 Tutorials 7 to 11 build on the line model of tutorial 3.
 
@@ -31,7 +31,7 @@ Tutorials 7 to 11 build on the line model of tutorial 3.
 | 10 | [Cascading a channel with lumped parts](10-cascading-a-channel.md) | A saved network assembly of a capacitor, a line and a pad | seconds |
 | 11 | [Periodic time response](11-periodic-response.md) | A clock waveform through the line from S-parameters sampled at harmonics | seconds |
 
-### Eyes and signal quality (experimental)
+## Eyes and signal quality (experimental)
 
 Tutorials 12 to 18 use the experimental eye-analysis functions; the saved
 `sipi.eye/1` document of tutorial 16 is the supported way to keep a result.
