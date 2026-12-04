@@ -34,6 +34,17 @@ test('a new document follows the engine example with the recommended switches', 
   assert.equal(doc.reference_ohms, 50);
 });
 
+test('removing the target disables dip refinement and preserves the preference for the next target', () => {
+  const state = defaultPowerState();
+  state.target = 'none';
+  const doc = pdnDocument(state);
+  assert.equal(doc.target, null);
+  assert.equal(doc.refinement.minima, false);
+  assert.deepEqual(pdnDocument(stateFromDocument(doc)), doc);
+  state.target = 'impedance';
+  assert.equal(pdnDocument(state).refinement.minima, true);
+});
+
 test('an opened document is written back unchanged, optional fields included or absent', () => {
   const doc = pdnDocument(defaultPowerState());
   assert.equal(json(pdnDocument(stateFromDocument(doc))), json(doc));
