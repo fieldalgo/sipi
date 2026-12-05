@@ -110,9 +110,21 @@ ID in `PYTEST_CURRENT_TEST`; Windows limits an environment-variable value to
 
 ## Continuous validation
 
-The validation workflow runs source and installed-artifact regression in separate
-Linux, macOS and Windows jobs, with twenty-four partitions per suite. Each job retains
-a six-hour limit. Each platform has its own table,
+The full validation runs once a day on `main` (17:41 UTC, only when `main` moved since the
+last successful daily run) and on manual runs: source and installed-artifact regression in
+separate Linux, macOS and Windows jobs, with twenty-four partitions per suite (144 jobs, about
+67 runner hours). Ready pull requests and pushes run a smaller set (user decisions,
+2026-12-05): the Linux installed suite in full (wheel build, every test and the documentation
+examples, twenty-four partitions) and one quick installed check each on macOS and Windows,
+which runs from the installed wheels only the units recorded at most 5 s on that platform
+(`tools/check_installed.py --quick-seconds 5`, through `tools/pytest_shard.py
+--sipi-quick-seconds`; about 590 of 1009 units, about 6 minutes of recorded time). The
+coverage job then requires every Linux installed partition. A failure that only the full macOS
+or Windows suites show is therefore found by the next daily run, up to a day after merging,
+and fixed on `main`; run the full matrix on a branch with
+`gh workflow run validate.yml --ref <branch>` before merging a platform-sensitive change (paths,
+clocks, encodings, binaries, installation). Each
+job retains a six-hour limit. Each platform has its own table,
 `tools/shards/durations-<linux|darwin|win32>.json` (seconds per unit from the JUnit XML
 of complete CI runs on that platform), because the same tests take different times on
 each runner. A unit is a whole test module, keeping module fixtures together, except

@@ -4,6 +4,10 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main, codex/independent-repository]
+  # The full matrix on main once a day (user decision, 2026-12-05), only when main changed
+  # since the last successful daily run (job changed); 17:41 UTC is 02:41 in Korea.
+  schedule:
+    - cron: '41 17 * * *'
   workflow_dispatch:
     inputs:
       resolution_studies:
@@ -17,15 +21,53 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
   queue: ${{ github.ref == 'refs/heads/main' && 'max' || 'single' }}
 jobs:
-  tests:
-    name: ${{ matrix.os }} / ${{ matrix.suite }} / part ${{ matrix.shard }}
-    timeout-minutes: 360
+  changed:
+    # Gates the daily run: it tests main only when main moved since the last successful
+    # scheduled run. Every other event runs (a draft pull request runs nothing).
+    name: Changed since the last daily run
     if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - id: check
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          import json, os, subprocess
+          run = 'true'
+          if os.environ['GITHUB_EVENT_NAME'] == 'schedule':
+              last = json.loads(subprocess.run(
+                  ['gh', 'api', f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/workflows/validate.yml/runs?event=schedule&status=success&per_page=1"],
+                  check=True, capture_output=True, text=True).stdout)['workflow_runs']
+              if last and last[0]['head_sha'] == os.environ['GITHUB_SHA']:
+                  run = 'false'
+                  print('main has not changed since the last successful daily run', last[0]['html_url'])
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              f.write(f'run={run}\n')
+  tests:
+    name: ${{ matrix.os }} / ${{ matrix.suite }}${{ matrix.suite != 'quick' && format(' / part {0}', matrix.shard) || '' }}
+    timeout-minutes: 360
+    needs: changed
+    if: ${{ needs.changed.outputs.run == 'true' }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-15, windows-latest]
-        suite: [source, installed]
+        # Pull requests and pushes run the Linux installed suite in full (wheel build, every
+        # test, the documentation examples) and a quick installed check on macOS and Windows;
+        # the daily scheduled run and manual runs keep every platform and both suites (user
+        # decisions, 2026-12-05: 144 jobs, about 67 runner hours, per pull request and per push
+        # was more than early development needs). The quick check runs, from the installed
+        # wheels, the units recorded at most 5 s on that platform (tools/pytest_shard.py
+        # --sipi-quick-seconds; about 590 of 1009 units, about 6 min of recorded time on macOS
+        # and Windows).
+        os: ${{ fromJSON(contains(fromJSON('["pull_request", "push"]'), github.event_name) && '["ubuntu-latest"]' || '["ubuntu-latest", "macos-15", "windows-latest"]') }}
+        suite: ${{ fromJSON(contains(fromJSON('["pull_request", "push"]'), github.event_name) && '["installed"]' || '["source", "installed"]') }}
+        include: ${{ fromJSON(contains(fromJSON('["pull_request", "push"]'), github.event_name) && '[{"os":"macos-15","suite":"quick","shard":0},{"os":"windows-latest","suite":"quick","shard":0}]' || '[]') }}
         # Twenty-four parts balanced by each platform's recorded times in
         # tools/shards/durations-<linux|darwin|win32>.json (tools/pytest_shard.py): at most 30, 34
         # and 38 min of recorded test time per part on Linux, macOS and Windows (tables from runs
@@ -86,6 +128,9 @@ jobs:
       - name: Installed regression and geometry contract
         if: ${{ matrix.suite == 'installed' }}
         run: python tools/check_installed.py --wheels .validation/wheels --shard-count=24 --shard-index=${{ matrix.shard }}
+      - name: Quick installed check
+        if: ${{ matrix.suite == 'quick' }}
+        run: python tools/check_installed.py --wheels .validation/wheels --quick-seconds 5
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:
@@ -166,8 +211,8 @@ jobs:
           path: .validation/*.xml
   coverage:
     name: Complete partition coverage
-    needs: tests
-    if: ${{ always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
+    needs: [changed, tests]
+    if: ${{ always() && needs.changed.outputs.run == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -183,15 +228,21 @@ jobs:
         shell: python
         env:
           VALIDATION_RESULT: ${{ needs.tests.result }}
+          FULL_MATRIX: ${{ !contains(fromJSON('["pull_request", "push"]'), github.event_name) }}
         run: |
           import json, os, pathlib, subprocess, sys
           root = pathlib.Path('.validation/partitions')
           tables = {'ubuntu-latest': 'linux', 'macos-15': 'darwin', 'windows-latest': 'win32'}
-          for platform, table in tables.items():
+          # Pull requests and pushes run only the Linux installed partitions (and the quick
+          # checks, which are not partitions); the daily and manual runs need every platform and suite.
+          full = os.environ['FULL_MATRIX'] == 'true'
+          suites = ('source', 'installed') if full else ('installed',)
+          for platform, table in (tables.items() if full else [('ubuntu-latest', 'linux')]):
               collections = {}
-              for suite in ('source', 'installed'):
+              for suite in suites:
                   paths = [root / f'validation-{platform}-{suite}-{i}' / f'{suite}-shard.json' for i in range(24)]
                   subprocess.run([sys.executable, 'tools/check_shards.py', '--durations-table', table, *map(str, paths)], check=True)
                   collections[suite] = json.loads(paths[0].read_text(encoding='utf-8'))['all_nodeids']
-              assert collections['source'] == [node for node in collections['installed'] if node.startswith('tests/sipi/')], platform
+              if full:
+                  assert collections['source'] == [node for node in collections['installed'] if node.startswith('tests/sipi/')], platform
           assert os.environ['VALIDATION_RESULT'] == 'success', 'validation matrix did not succeed'
