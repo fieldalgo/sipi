@@ -110,8 +110,9 @@ ID in `PYTEST_CURRENT_TEST`; Windows limits an environment-variable value to
 
 ## Continuous validation
 
-The full validation runs once a day on `main` (17:41 UTC, only when `main` moved since the
-last successful daily run) and on manual runs: source and installed-artifact regression in
+The full validation runs on manual runs, among them a daily one on `main` (17:41 UTC;
+`validate-daily.yml` dispatches it only when `main` moved since the last successful
+dispatched run): source and installed-artifact regression in
 separate Linux, macOS and Windows jobs, with twenty-four partitions per suite (144 jobs, about
 67 runner hours). Ready pull requests and pushes run a smaller set (user decisions,
 2026-12-05): the Linux installed suite in full (wheel build, every test and the documentation
