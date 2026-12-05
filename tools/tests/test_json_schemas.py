@@ -124,7 +124,14 @@ def test_every_saved_sample_and_fixture_is_accepted(samples):
         if relative.startswith('schemas/'):
             continue
         for document in nested_documents(json.loads((ROOT / relative).read_text(encoding='utf-8')), names):
-            assert engine_accepts(document), relative
+            if relative == 'docs/_static/examples/saved-eye.json':
+                # Tutorial 16 opens this Touchstone example with a 1 MiB input budget.
+                text = json.dumps(document)
+                with pytest.raises(ValueError, match='exceeds max_input_bytes'):
+                    normalize_saved(text)
+                normalize_saved(text, max_input_bytes=1_048_576)
+            else:
+                assert engine_accepts(document), relative
             corpus.append(document)
             fixtures += 1
     assert fixtures >= 90 and len(corpus) >= len(samples)
