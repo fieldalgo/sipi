@@ -44,7 +44,7 @@ python -c "from sipi import microstrip; print('SIPI import OK')"
 
 첫 설치 명령은 `meshine`(메시 생성), `galerkin`(유한요소), 관련 의존성을 설치합니다.
 다음 명령은 작업 화면 자산을 포함한 SIPI를 빌드하고 설치합니다. `pip check`에는
-**No broken requirements found**가 표시되어야 합니다. 현재 개발 버전은 0.1.0입니다.
+**No broken requirements found**가 표시되어야 합니다. 이 개발 체크아웃의 계획 버전은 **0.0.2**입니다.
 버전 문자열만으로 빌드를 구분할 수 없으므로 결과를 공유할 때는
 `git -C sipi rev-parse HEAD`도 기록하세요. 저장소 복제와 첫 패키지 설치에는 인터넷
 연결이 필요합니다. 예제를 실행하는 동안 이 환경을 활성화해 두세요.

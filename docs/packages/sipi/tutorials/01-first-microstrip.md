@@ -105,7 +105,7 @@ Wider trace: Z0 = 41.11 ohm, eps_eff = 3.250, delay = 6.013 ns/m
 Change in Z0 = -9.55 ohm
 ```
 
-The reference run used SIPI 0.1.0 and the OpenPhysics engine commit
+The reference run used the SIPI 0.1.0 development build and the OpenPhysics engine commit
 `0514fce834e87db5a5b63162217f66e8e9061626`, with the default v2 box and mesh.
 Small last-digit differences may occur across environments. These rounded
 checkpoints verify the exercise; they are not manufacturing tolerances.

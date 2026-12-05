@@ -103,7 +103,7 @@ Wider trace: Z0 = 41.11 ohm, eps_eff = 3.250, delay = 6.013 ns/m
 Change in Z0 = -9.55 ohm
 ```
 
-기준 실행은 SIPI 0.1.0과 OpenPhysics 엔진 커밋
+기준 실행은 SIPI 0.1.0 개발 빌드와 OpenPhysics 엔진 커밋
 `0514fce834e87db5a5b63162217f66e8e9061626`, 기본 v2 상자와 메시를 사용했습니다.
 환경에 따라 끝자리에는 작은 차이가 있을 수 있습니다. 이 반올림된 값은 실습 확인용이며
 제조 공차가 아닙니다.

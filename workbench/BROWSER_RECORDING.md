@@ -18,7 +18,7 @@ proof of the source server's identity. A matching manifest is a host declaration
 
 The reviewed runtime remains unmodified Pyodide 0.29.5/Python 3.13.2, ABI
 2025_0/wasm32/emscripten_4_0_9, NumPy 2.2.5, SciPy 1.14.1, Shapely 2.0.7 and
-array-api-compat 1.16.0. SIPI 0.1.0 and galerkin/meshine 0.0.2 source wheels are
+array-api-compat 1.16.0. SIPI 0.0.2 and galerkin/meshine 0.0.2 source wheels are
 identified by their hashes and full engine/shared commits; development version
 strings alone are insufficient. Existing licenses, notices and redistribution
 review limitations remain in force. No browser engine is bundled into the native app.
