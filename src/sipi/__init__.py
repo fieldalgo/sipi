@@ -130,7 +130,7 @@ from .periodic_mixed import PeriodicMixedResponse, periodic_mixed_response
 from .network_document import NetworkTransformDocument, NetworkTransformResult
 from .assembly_document import NetworkAssemblyDocument, NetworkAssemblyResult
 
-__version__ = "0.1.0"
+__version__ = "0.0.2"
 from .multiconductor_startup import MulticonductorRLGCLadderResponse, multiconductor_rlgc_ladder_response
 
 from .multiconductor_startup_document import MulticonductorRLGCLadderDocument

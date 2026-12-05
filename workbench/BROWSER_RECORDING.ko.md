@@ -14,7 +14,7 @@ Worker는 [native 기록](RECORDING.ko.md)과 같은 `saved-record` 요청 및 �
 
 검토 runtime은 수정하지 않은 Pyodide 0.29.5/Python 3.13.2, ABI
 2025_0/wasm32/emscripten_4_0_9, NumPy 2.2.5, SciPy 1.14.1, Shapely 2.0.7,
-array-api-compat 1.16.0이다. SIPI 0.1.0과 galerkin/meshine 0.0.2 원본 wheel은
+array-api-compat 1.16.0이다. SIPI 0.0.2와 galerkin/meshine 0.0.2 원본 wheel은
 해시와 전체 engine/shared commit으로 식별한다. 개발 버전명만으로는 부족하다.
 기존 라이선스·고지·재배포 검토 범위를 유지하며 native 앱에 브라우저 엔진을 넣지 않는다.
 
