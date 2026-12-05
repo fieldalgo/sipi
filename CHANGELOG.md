@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Fixed: the JSON Schemas of `sipi.transmission-line/8`, `/9` and `/10` refused a surface-conductor line left to its default panel current, which the engine accepts: they lacked `panel` and required `current_method`. They now permit `panel` and leave `current_method` optional, as the engine does; the engine is unchanged. The generator reads `tests/sipi/test_execution.schema_samples()`, the registry samples plus field-coverage samples (here the default panel line of versions 8 to 10), and `tools/tests/test_json_schemas.py` checks that line as written and as normalized.
+  수정: `sipi.transmission-line/8`, `/9`, `/10`의 JSON Schema가 엔진이 받아들이는, 기본 panel 전류를 쓰는 표면 도체 선로를 거절했습니다(`panel`이 없고 `current_method`를 필수로 둠). 이제 엔진처럼 `panel`을 허용하고 `current_method`를 선택으로 둡니다. 엔진은 바뀌지 않습니다. 생성기는 레지스트리 표본에 필드 범위 표본(여기서는 버전 8 ~ 10의 기본 panel 선로)을 더한 `tests/sipi/test_execution.schema_samples()`를 읽고, `tools/tests/test_json_schemas.py`가 그 선로를 쓴 그대로와 정규화한 형태 모두로 검사합니다.
+
 - Set the SIPI package version to `0.0.2` for the next release. The handbook displays this version from the package metadata.
   SIPI의 다음 릴리스 버전을 `0.0.2`로 정했습니다. 문서는 패키지 메타데이터에서 이 버전을 읽어 표시합니다.
 

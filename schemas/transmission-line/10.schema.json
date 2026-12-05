@@ -11,6 +11,7 @@
     "frequency_hz": {},
     "length_m": {},
     "materials": {},
+    "panel": {},
     "recovery": {},
     "reference_ohms": {},
     "schema": {
@@ -20,7 +21,6 @@
   "required": [
     "conductor",
     "cross_section",
-    "current_method",
     "frequency_hz",
     "length_m",
     "materials",

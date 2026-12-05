@@ -822,6 +822,11 @@ def schema_samples():
         DefaultPanelTransmissionLineDocument(cross(), [1e9, 2e9], materials={}, conductor=surface, length=.1,
                                              current_method='volume-p1-recovered', schema='sipi.transmission-line/11'),
     ]
+    # Versions 8 to 10 with their default panel current (`panel`); documents() holds
+    # their perfect and volume-current samples.
+    extra.extend(DefaultPanelTransmissionLineDocument(cross(), [1e9, 2e9], materials={}, conductor=surface,
+                                                      length=.1, schema=f'sipi.transmission-line/{version}')
+                 for version in (8, 9, 10))
     return documents() + extra
 
 
