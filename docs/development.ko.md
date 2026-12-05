@@ -91,8 +91,17 @@ SIPI는 공유 경계 패널 해법을 공개 모듈 `galerkin.panel_electrostat
 
 ## 지속 검증
 
-검증 워크플로는 Linux·macOS·Windows에서 소스 회귀와 설치 산출물 회귀를
-별도 작업으로 실행하며 각 시험 집합을 스물네 묶음으로 나눕니다. 각 작업의 제한은
+전체 검증은 `main`에서 하루 한 번(17:41 UTC, 마지막으로 성공한 하루 실행 뒤 `main`이 바뀐 경우만)과
+수동 실행에서 돕니다: Linux·macOS·Windows에서 소스 회귀와 설치 산출물 회귀를 별도 작업으로
+실행하며 각 시험 집합을 스물네 묶음으로 나눕니다(작업 144개, 러너 약 67시간). Ready 풀 요청과
+push는 더 작은 집합을 돌립니다(사용자 결정, 2026-12-05): Linux 설치 시험 집합 전체(휠 빌드,
+모든 시험, 문서 예제, 스물네 묶음)와 macOS·Windows의 빠른 설치 검사 하나씩입니다. 빠른 검사는
+설치한 휠로 그 플랫폼에서 기록 시간이 5초 이하인 단위만 돌립니다(`tools/check_installed.py
+--quick-seconds 5`, `tools/pytest_shard.py --sipi-quick-seconds`를 거침; 1009개 단위 중 약
+590개, 기록 시간 약 6분). 이때 범위 확인 작업은 Linux 설치 묶음 전체만 요구합니다. 따라서
+macOS·Windows 전체 집합에서만 드러나는 실패는 병합 뒤 다음 하루 실행(최대 하루 뒤)에서 발견해
+`main`에서 고칩니다. 플랫폼에 민감한 변경(경로, 시계, 인코딩, 바이너리, 설치)은 병합 전에
+`gh workflow run validate.yml --ref <브랜치>`로 전체 행렬을 돌립니다. 각 작업의 제한은
 6시간입니다. 같은 시험도 러너마다 시간이 달라 플랫폼마다 표
 `tools/shards/durations-<linux|darwin|win32>.json`(그 플랫폼에서 완전한 CI 실행의 JUnit
 XML로 모은 단위별 초)을 따로 둡니다. 단위는 모듈 전체여서 모듈 fixture가 같은 묶음에
