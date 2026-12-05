@@ -179,6 +179,23 @@ def test_listed_looser_cases_are_engine_only(case, samples):
     assert accepted(variant)
 
 
+@pytest.mark.parametrize('version', (8, 9, 10))
+def test_default_panel_line_of_versions_8_to_10_is_accepted(version, samples):
+    """A surface line left to its default panel current, as written and as normalized.
+
+    Versions 8 to 10 default a surface conductor to the panel current: the
+    engine accepts the document without `current_method` and writes `panel`
+    into its canonical form. Both forms must pass the schema (regression: the
+    schemas once lacked `panel` and required `current_method`).
+    """
+    sample = next(s for s in samples if s['schema'] == 'sipi.transmission-line/10'
+                  and s.get('current_method') == 'volume-p1-recovered')
+    written = {k: v for k, v in sample.items() if k not in ('current_method', 'recovery')}
+    written['schema'] = f'sipi.transmission-line/{version}'
+    canonical = json.loads(normalize_saved(json.dumps(written)))
+    assert canonical['current_method'] == 'panel' and 'panel' in canonical
+    assert accepted(written) and accepted(canonical)
+
 def test_check_mode_reports_a_stale_file(tmp_path, monkeypatch):
     files = generator.build()
     out = tmp_path / 'schemas'
