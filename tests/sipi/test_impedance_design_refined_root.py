@@ -114,9 +114,16 @@ def test_root_policy_in_saved_execution():
 def test_root_refusals_name_the_reason():
     factory = lambda w: stripline(**dict(P, width=w))
     common = dict(quantity='z0', tolerance=.02, mesh=MESH, max_evaluations=20)
-    with pytest.raises(GoalSeekError, match='within 1 refined evaluations'):
-        seek_impedance(factory, (.3e-3, .7e-3), 50., refinement=dict(policy='root', max_refined_evaluations=1),
+    # Put the coarse root at the first bisection point. The first correction then
+    # uses a slope across half the interval, away from the local refined slope.
+    bounds = (.3e-3, .7e-3)
+    midpoint = bounds[0] + (bounds[1] - bounds[0]) / 2
+    target = factory(midpoint).analyze(**MESH).z0
+    with pytest.raises(GoalSeekError, match='within 1 refined evaluations') as exhausted:
+        seek_impedance(factory, bounds, target, refinement=dict(policy='root', max_refined_evaluations=1),
                        **common)
+    assert [row.stage for row in exhausted.value.history][-2:] == ['refinement', 'root']
+    assert abs(exhausted.value.history[-1].impedance - target) > common['tolerance']
     with pytest.raises(GoalSeekError, match='left the search bounds'):
         seek_impedance(factory, (.3e-3, .49e-3), 50.3, refinement=dict(policy='root'),
                        **dict(common, tolerance=.1))

@@ -5,6 +5,18 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Browser-engine regression checks cover trace-corner currents and single-step width-search exhaustion with canonical mesh ordering.
+  브라우저 엔진의 메시 정렬 순서에서 도체 모서리 전류와 선폭 탐색의 보정 횟수 소진을 검증합니다.
+
+- The browser calculator uses the SIPI transmission-line logo and tab icon.
+  브라우저 계산기에 SIPI 전송선 단면 로고와 탭 아이콘을 적용했습니다.
+
+- PDN results show the target in mΩ and each load’s sampled frequency ranges above it. Selecting a range focuses and highlights it on the impedance graph.
+  전원망 결과에서 목표값(mΩ)과 부하별 초과 주파수 구간을 바로 확인하고, 구간을 선택하면 임피던스 그래프에서 해당 부분을 볼 수 있습니다.
+
+- Switching off the PDN impedance target also switches off target-dependent dip refinement for that calculation.
+  전원망에서 목표 임피던스를 해제하면 해당 계산에서 목표값을 사용하는 추가 주파수 검사도 해제됩니다.
+
 - The channel, eye and power workspaces show the model line, signaling levels and plane layout alongside the primary inputs. Secondary settings can be expanded as needed.
   채널·아이·전원 공급 화면에서 선로, 송신 신호 레벨, 전원면과 포트 배치를 입력값 옆에서 확인할 수 있습니다. 세부 설정은 펼쳐서 편집합니다.
 

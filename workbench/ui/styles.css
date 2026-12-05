@@ -2,9 +2,7 @@
 *{box-sizing:border-box}
 body{margin:0}
 .topbar{height:68px;background:#132d3b;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 44px}
-.brand{font-size:20px;letter-spacing:-.6px}
-.brand span{color:#65808e;margin:0 18px}
-.brand strong{font-weight:500;letter-spacing:1px}
+.brand{display:flex;align-items:center;gap:12px}.brand img{height:32px;width:auto}.brand span{color:#b9ccd3;font-size:14px}
 .top-actions{display:flex;align-items:center;gap:26px}
 .local{font-size:12px;color:#c0d0d6}
 .local i{display:inline-block;width:7px;height:7px;background:#8bd6b6;border-radius:50%;margin-right:7px}
@@ -120,7 +118,7 @@ h1{font-size:25px}
 .metrics .main-metric strong{font-size:27px}
 main{padding:26px 16px}
 .drawing,.results,.target{padding:20px}
-.brand{font-size:18px}
+.brand img{height:28px}.brand span{display:none}
 }
 
 footer a{color:inherit;text-underline-offset:3px}

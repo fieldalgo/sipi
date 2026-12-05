@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {PDN_SCHEMA, defaultPowerState, pdnDocument, stateFromDocument, parseShape, parseHoles, shapeText, logGrid, reconcile,
-  workValues, pdnCost, targetOhms, violationRows, loadMagnitudes, diagnosticKind, DIAGNOSTIC_GUIDANCE, formatOhms, formatFrequency,
+  workValues, pdnCost, targetOhms, violationRows, loadMagnitudes, diagnosticKind, DIAGNOSTIC_GUIDANCE, formatOhms, formatFrequency, formatBand,
   MAX_WORK_VALUES, MAX_NETWORK_VALUES} from '../ui/power.js';
 import {costClass, handoffRequest, EngineSession, HandoffRequired} from '../ui/jobs.js';
 import {translate} from '../ui/i18n.js';
@@ -32,6 +32,17 @@ test('a new document follows the engine example with the recommended switches', 
   assert.deepEqual(doc.output, {plane_network: false, violation_details: true});
   assert.deepEqual(doc.budgets, {max_nodes: 30000, max_modes: 400, max_ports: 100, max_frequencies: 5000});
   assert.equal(doc.reference_ohms, 50);
+});
+
+test('removing the target disables dip refinement and preserves the preference for the next target', () => {
+  const state = defaultPowerState();
+  state.target = 'none';
+  const doc = pdnDocument(state);
+  assert.equal(doc.target, null);
+  assert.equal(doc.refinement.minima, false);
+  assert.deepEqual(pdnDocument(stateFromDocument(doc)), doc);
+  state.target = 'impedance';
+  assert.equal(pdnDocument(state).refinement.minima, true);
 });
 
 test('an opened document is written back unchanged, optional fields included or absent', () => {
@@ -172,4 +183,10 @@ test('Korean for composed power messages', () => {
     ['2.1 wavelengths across at the highest frequency; 3 ports × up to 1201 frequencies = 10,809 values.', /가로 2.1파장/],
     ['Mounting L of port 2', /^포트 2의 실장 L$/],
   ]) assert.match(translate(english) ?? '', korean, english);
+});
+
+test('violation range labels preserve single samples and distinguish close endpoints', () => {
+  assert.equal(formatBand(1e5, 2e6), '100 kHz – 2 MHz');
+  assert.equal(formatBand(1e5, 1e5), '100 kHz');
+  assert.equal(formatBand(1e6, 1e6 + 5), '1 MHz – 1.000005 MHz');
 });

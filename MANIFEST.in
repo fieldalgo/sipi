@@ -8,4 +8,4 @@ include workbench/desktop/main.py workbench/desktop/engine.py workbench/desktop/
 include workbench/desktop/recording.py
 include workbench/desktop/browser_recording.py
 include workbench/desktop/frozen_recording.py
-recursive-include workbench/ui *.html *.js *.css
+recursive-include workbench/ui *.html *.js *.css *.svg

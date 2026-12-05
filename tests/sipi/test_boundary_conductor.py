@@ -19,6 +19,9 @@ from sipi._template_registry import _pinned_v1
 coupled_microstrip, microstrip = map(_pinned_v1, (coupled_microstrip, microstrip))
 
 F = np.array([1e9, 4e9, 10e9])
+# Resolve the current peaks at trace corners on both meshes.
+COARSE = dict(edge_size=5e-6, corner_size=1.25e-6, far_size=.2e-3, grade=.1)
+FINE = {key: value / 2 for key, value in COARSE.items()}
 
 
 def combine(factors, metals):
@@ -86,10 +89,9 @@ def coupled():
               names[1]: SurfaceMetal(35e6, roughness_rms=.5e-6)}
     reference = SurfaceMetal(45e6, roughness=CannonballHuray(2e-6))
     common = dict(conductors=metals, reference=reference, ground_thickness=35e-6)
-    coarse = surface_conductor_loss_by_boundary(base, F, **common, edge_size=5e-6, far_size=.2e-3, grade=.1)
-    fine = surface_conductor_loss_by_boundary(base, F, **common, edge_size=2.5e-6, far_size=.1e-3, grade=.05)
-    wider = surface_conductor_loss_by_boundary(section(base.width*2), F, **common,
-        edge_size=2.5e-6, far_size=.1e-3, grade=.05)
+    coarse = surface_conductor_loss_by_boundary(base, F, **common, **COARSE)
+    fine = surface_conductor_loss_by_boundary(base, F, **common, **FINE)
+    wider = surface_conductor_loss_by_boundary(section(base.width*2), F, **common, **FINE)
     return base, coarse, fine, wider
 
 
@@ -102,7 +104,7 @@ def test_asymmetric_metals_keep_psd_mutual_loss_and_mesh_outer_convergence(coupl
     for matrix in (fine.R, fine.L_internal):
         np.testing.assert_allclose(matrix, matrix.swapaxes(1, 2), rtol=0, atol=1e-10)
         assert np.linalg.eigvalsh(matrix).min() >= -1e-10
-    dielectric = section.analyze(edge_size=2.5e-6, far_size=.1e-3, grade=.05)
+    dielectric = section.analyze(**FINE)
     net = fine.network(C=dielectric.C, G=np.zeros((2, 2)), length=.03)
     assert np.linalg.svd(net.s, compute_uv=False).max() <= 1+1e-10
     np.testing.assert_allclose(net.s, net.s.swapaxes(1, 2), rtol=0, atol=1e-10)

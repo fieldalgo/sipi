@@ -10,6 +10,8 @@ model](../docs/packages/sipi/plane_pair.md)). The engine module is
 **experimental**: its names, defaults and schema may change. Every number comes
 from the engine.
 
+When a load exceeds its target, the layout shows the target in mΩ and the first and last violating frequency samples for each band. Select a band to focus the impedance graph, highlight the interval and emphasize that load. A single violating sample appears as one frequency.
+
 ## Inputs
 
 | Group | Fields |

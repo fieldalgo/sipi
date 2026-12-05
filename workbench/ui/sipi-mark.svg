@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>SIPI</title>
+  <style>@media (prefers-color-scheme: dark) { .ground { fill: #91d4b8 } .signal { fill: #f1a76b } }</style>
+  <path class="ground" fill="#176c60" d="M3 4h26v4H3zM3 24h26v4H3z"/>
+  <path class="signal" fill="#b56631" d="M6 14h8v4H6zM18 14h8v4h-8z"/>
+</svg>
