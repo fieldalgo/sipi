@@ -22,14 +22,20 @@ myst_heading_anchors = 6
 html_theme = "pydata_sphinx_theme"
 html_title = "SIPI documentation"
 html_short_title = "SIPI"
-html_favicon = str(DOCS / "_static/fieldalgo-mark.svg")
+BRAND = ROOT / "workbench/ui"
+html_favicon = str(BRAND / "sipi-mark.svg")
 html_static_path = [str(DOCS / "_static")]
 templates_path = [str(DOCS / "_templates")]
 html_css_files = ["sipi.css"]
 html_show_sourcelink = False
 html_copy_source = False
 html_theme_options = {
-    "logo": {"text": "SIPI", "link": "https://sipi.fieldalgo.com/"},
+    "logo": {
+        "image_light": str(BRAND / "sipi-logo.svg"),
+        "image_dark": str(BRAND / "sipi-logo-dark.svg"),
+        "alt_text": "SIPI",
+        "link": "https://sipi.fieldalgo.com/",
+    },
     "github_url": "https://github.com/fieldalgo/sipi",
     "show_prev_next": True,
     "navbar_align": "left",
