@@ -27,7 +27,7 @@ def bundle(tmp_path, monkeypatch):
     build = dict(engine_commit='1'*40, workbench_commit='2'*40, shared_commit='3'*40,
         source_wheels=[dict(name=name, version=version, wheel=f'{name}-{version}-py3-none-any.whl',
                            sha256=str(i)*64, files_checked=10) for i, (name, version) in enumerate(
-                               [('sipi', '0.1.0'), ('galerkin', '0.0.2'), ('meshine', '0.0.2')], 1)])
+                               [('sipi', '0.0.2'), ('galerkin', '0.0.2'), ('meshine', '0.0.2')], 1)])
     (root/'ui/build-info.json').write_text(json.dumps(build))
     marker = SimpleNamespace(major=2, minor=8, micro=10, standalone=True, onefile=True)
     monkeypatch.setattr(candidate, '__compiled__', marker, raising=False)

@@ -17,7 +17,7 @@ _RUNTIME = ('pyodide.js', 'pyodide.asm.js', 'pyodide.asm.wasm', 'python_stdlib.z
             'pyodide-lock.json', 'LICENSE-PYODIDE.txt', 'LICENSE-PYTHON.txt')
 _PURE = {'sipi', 'galerkin', 'meshine', 'array-api-compat'}
 _NUMERICAL = {'numpy', 'scipy', 'shapely'}
-_VERSIONS = dict(sipi='0.1.0', galerkin='0.0.2', meshine='0.0.2',
+_VERSIONS = dict(sipi='0.0.2', galerkin='0.0.2', meshine='0.0.2',
                  numpy='2.2.5', scipy='1.14.1', shapely='2.0.7', **{'array-api-compat': '1.16.0'})
 _PATH = re.compile(r'(?:runtime|wheels)/[A-Za-z0-9_+.-]+|[a-z_]+\.py|notices\.txt')
 

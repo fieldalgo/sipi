@@ -4,9 +4,9 @@
 
 SIPI has three release paths that share one engine and one set of JSON documents:
 the `sipi` distribution on PyPI (Python package and `sipi` command), the static
-browser bundle intended for `sipi.fieldalgo.com`, and the installation-free Windows
-x64 executable. None of them has been released. This page records what is ready,
-what remains, and the steps a maintainer follows. Package publication, tag/release
+browser bundle at `sipi.fieldalgo.com`, and the installation-free Windows
+x64 executable. **0.0.2 is the next planned SIPI product version.** This page records the readiness evidence,
+remaining work, and steps a maintainer follows. Package publication, tag/release
 creation, calculation-app hosting and DNS changes below remain explicit maintainer
 actions. The separate [documentation publication workflow](documentation.md#publication-pages-and-the-product-website)
 can deploy GitHub Pages after a published release or a manual dispatch, once
@@ -15,8 +15,9 @@ product distributions.
 
 ## Readiness
 
-Status as of the branch that added this page (main `8f08849`, engine pin openphysics
-`96aad05f`). **Done**: in place and checked. **Fixable now**: can be changed in this
+The technical build inventory was recorded on the branch that added this page
+(main `8f08849`, engine pin openphysics `96aad05f`); current hosting is linked below.
+**Done**: in place and checked. **Fixable now**: can be changed in this
 repository without publishing anything. **External**: needs a maintainer decision,
 an account or a third party.
 
@@ -39,21 +40,21 @@ an account or a third party.
 | Engine requirement | External | The wheel still says `galerkin>=0.0.2,<0.2` and `meshine>=0.0.2,<0.2`, matching development wheels built from the pinned commit. A release needs published engine versions; see [Engine requirement](#engine-requirement). |
 | Published-engine regression | External | After the engine is published, the full regression must pass against the published wheels on Linux, macOS and Windows. |
 | Publishing | External | PyPI trusted publisher for `fieldalgo/sipi` and `release.yml`, a `pypi` GitHub environment with required reviewers, a reviewed commit pin of the publishing action, and the maintainer account with two-factor authentication. |
-| Versions and authorship | External | First version number (currently `0.1.0`) and the author/maintainer shown on PyPI (`pyproject.toml` says Yongha Kim; the reserved placeholder says FieldAlgo). What happens to the 0.0.1 placeholder (keep or yank). |
+| Authorship and placeholder | External | The author/maintainer shown on PyPI (`pyproject.toml` says Yongha Kim; the reserved placeholder says FieldAlgo), and what happens to the 0.0.1 placeholder (keep or yank). |
 
 ### Static browser bundle
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Staging | Done | `workbench/packaging/browser.py` stages the UI, Pyodide 0.29.5 (archive SHA-256), numpy/scipy/shapely from the Pyodide lock (lock SHA-256 each), and pure galerkin/meshine/sipi wheels built from clean checkouts at the exact pins. A run at the current `engine-ref.txt` gave 36 files, 34.3 MB; the largest file is the 16.4 MB SciPy wheel. |
+| Staging | Done | `workbench/packaging/browser.py` stages the UI, Pyodide 0.29.5 (archive SHA-256), numpy/scipy/shapely from the Pyodide lock (lock SHA-256 each), and pure galerkin/meshine/sipi wheels built from clean checkouts at the exact pins. The historical bundle recorded below contained 36 files, 34.3 MB; its largest file was the 16.4 MB SciPy wheel. |
 | Download integrity | Done | Every download is now hash-pinned: the Pyodide and CPython license texts and the array-api-compat wheel were previously taken unpinned (the last from the live PyPI index). |
 | Runtime integrity | Done | The Worker checks the size and SHA-256 of every file in `runtime-manifest.json` before loading it. |
 | Notices | Done | Upstream notices from every wheel plus reviewed supplemental notices (`workbench/packaging/notices/manifest.json`, hash-checked). |
-| Engine reference | Fixable now | `workbench/packaging/engine-ref.txt` pins sipi `bcff695`, older than main. For a release it must name the release commit, whose `dependencies.json` then selects the engine. |
+| Engine reference | Fixable now | The default SIPI packaging commit is recorded in [engine-ref.txt](../workbench/packaging/engine-ref.txt). For a release it must name the release commit, whose `dependencies.json` selects the engine. |
 | Manifest trust | Fixable now | The manifest is trusted as served from the same origin. Pinning its SHA-256 in the page, or serving it immutable next to versioned assets, would let the page detect a changed manifest. |
 | CI build | Fixable now | No workflow stages the browser bundle; the node/Chromium browser checks in `workbench/README.md` run locally. |
 | Release status | External | The manifest says `local validation candidate` and `redistribution_review: incomplete`. Completing the redistribution review of the Pyodide runtime (MPL-2.0) and the native libraries in its packages, including GEOS (LGPL-2.1), is a maintainer/legal decision; the facts and options are in the [redistribution review packet](#redistribution-review-packet-browser-bundle). |
-| Hosting | External | Static host, TLS and DNS for `sipi.fieldalgo.com`; `application/wasm` for `.wasm`; a per-file limit of at least 16.4 MB; cache rules (versioned paths immutable, `index.html` and the manifest revalidated); a Content-Security-Policy that allows the Worker and WebAssembly compilation; whether any analytics run. |
+| Hosting | Available | Open the [hosted calculator](https://sipi.fieldalgo.com/calculator/?lang=en#/impedance/catalog). The [build report](https://sipi.fieldalgo.com/calculator/build-report.json) identifies the deployed app, engine commit and Pyodide runtime. |
 
 ### Windows single executable
 
@@ -62,10 +63,10 @@ an account or a third party.
 | Build | Done | `workbench/packaging/windows.py`: Nuitka onefile with CPython 3.13.17, Visual Studio 2022, build tools pinned in `requirements-windows.txt`, first-party wheels audited byte for byte before freezing, inventory and compilation report kept. |
 | Smoke | Done | `workbench/packaging/smoke.py` measures startup, a calculation, oversized-request rejection, exit and cleanup of the actual executable. |
 | CI | Done | `workbench-candidate.yml` builds and smokes on `windows-2022` and uploads reports only (no executable). It now also has a manual dispatch, so main can be checked. |
-| Version resource | Done | The file and product version come from the frozen sipi wheel (`0.1.0` becomes `0.1.0.0`) instead of a fixed string. |
+| Version resource | Done | The file and product version come from the frozen sipi wheel instead of a fixed string: a `0.0.2` wheel gives `0.0.2.0`. |
 | Notices | Done | CPython, Nuitka's zstd, runtime wheel notices and supplemental notices go into `ui/notices.txt` inside the executable. |
 | Reproducibility | Fixable now | Two builds have not been compared. Record the executable hash of the build that is signed; byte-reproducible executables are not claimed. |
-| Engine reference | Fixable now | Same `engine-ref.txt` as the browser bundle. |
+| Engine reference | Fixable now | Same [engine-ref.txt](../workbench/packaging/engine-ref.txt) as the browser bundle. |
 | Code signing | External | Authenticode certificate (organization validation or extended validation), where the key lives (hardware token or signing service), the timestamp server, and SmartScreen reputation. |
 | Distribution | External | Where the executable is downloaded from (GitHub Releases or the website), the supported Windows versions, and the redistribution review of the bundled native files (OpenBLAS, the Microsoft C runtime and others listed in `inventory.json`). |
 
@@ -83,6 +84,8 @@ copies the path, SHA-256, size and source of these same files from
 `runtime-manifest.json`; third-party files are hash-pinned, so a static site from
 the same pins carries the same bytes. License texts were read from the files
 named in the table, not from package indexes.
+
+The component versions, filenames and hashes below describe that historical bundle.
 
 ### Components
 
@@ -207,6 +210,8 @@ every license, copying and notice file inside a staged wheel reaches `notices.tx
 During development `dependencies.json` names the openphysics commit the CI builds
 galerkin and meshine from, and `published_release_compatibility` is the string
 `"not yet verified"`. A release instead depends on published engine versions:
+
+The `0.1.0` engine versions below are examples; use the versions actually published and tested.
 
 1. galerkin and meshine are published from a commit that contains everything the
    pinned commit provides (normally the pinned commit itself).

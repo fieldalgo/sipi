@@ -4,8 +4,9 @@
 
 SIPI의 출시 경로는 세 가지이며 같은 엔진과 같은 JSON 문서를 씁니다: PyPI의 `sipi`
 배포판(파이썬 패키지와 `sipi` 명령), `sipi.fieldalgo.com`용 정적 브라우저 번들,
-설치 없는 Windows x64 실행 파일입니다. 아직 어느 것도 출시되지 않았습니다. 이 문서는
-준비된 것, 남은 것, 유지보수자가 따를 절차를 적습니다. 아래의 패키지 게시,
+설치 없는 Windows x64 실행 파일입니다. **다음 SIPI 제품 출시 버전은 0.0.2로 정했습니다.**
+이 문서는 준비 상태의 근거, 남은 작업과
+유지보수자가 따를 절차를 적습니다. 아래의 패키지 게시,
 태그·릴리스 생성, 계산 앱 호스팅과 DNS 변경은 유지보수자가 직접 진행합니다.
 별도의 [문서 공개 워크플로](documentation.ko.md#공개-방식-pages와-제품-웹사이트)는
 릴리스 게시 또는 수동 실행 시 정확히 같은 커밋의 검증이 성공했으면 GitHub
@@ -13,7 +14,8 @@ Pages를 배포할 수 있습니다. 위의 세 제품 배포판을 출시하는
 
 ## 준비 상태
 
-이 문서를 추가한 브랜치 기준(main `8f08849`, 엔진 고정점 openphysics `96aad05f`).
+기술 빌드 목록은 이 문서를 추가한 브랜치(main `8f08849`, 엔진 고정점 openphysics
+`96aad05f`)에서 기록했습니다. 현재 호스팅 주소는 아래 표에 있습니다.
 **됨**: 갖춰져 있고 확인함. **지금 고칠 수 있음**: 아무것도 게시하지 않고 이 저장소에서
 바꿀 수 있음. **외부**: 유지보수자 결정, 계정 또는 제3자가 필요함.
 
@@ -36,21 +38,21 @@ Pages를 배포할 수 있습니다. 위의 세 제품 배포판을 출시하는
 | 엔진 요구 | 외부 | wheel은 아직 `galerkin>=0.0.2,<0.2`, `meshine>=0.0.2,<0.2`로, 고정 커밋으로 만든 개발 wheel에 맞춰져 있습니다. 출시에는 게시된 엔진 버전이 필요합니다. [엔진 요구](#엔진-요구) 참고. |
 | 게시 엔진 회귀 | 외부 | 엔진 게시 후 Linux·macOS·Windows에서 게시 wheel로 전체 회귀가 통과해야 합니다. |
 | 게시 | 외부 | `fieldalgo/sipi`·`release.yml`용 PyPI trusted publisher, 필수 검토자가 있는 GitHub `pypi` 환경, 검토한 게시 액션의 커밋 고정, 2단계 인증을 켠 유지보수자 계정. |
-| 버전·저자 | 외부 | 첫 버전 번호(현재 `0.1.0`), PyPI에 표시할 저자·유지보수자(`pyproject.toml`은 Yongha Kim, 확보용 자리표시는 FieldAlgo), 0.0.1 자리표시 처리(유지 또는 yank). |
+| 저자와 자리표시 | 외부 | PyPI에 표시할 저자·유지보수자(`pyproject.toml`은 Yongha Kim, 확보용 자리표시는 FieldAlgo), 0.0.1 자리표시 처리(유지 또는 yank). |
 
 ### 정적 브라우저 번들
 
 | 항목 | 상태 | 내용 |
 | --- | --- | --- |
-| 스테이징 | 됨 | `workbench/packaging/browser.py`가 UI, Pyodide 0.29.5(아카이브 SHA-256), Pyodide lock의 numpy/scipy/shapely(각 lock SHA-256), 정확한 고정점의 깨끗한 체크아웃으로 만든 순수 galerkin/meshine/sipi wheel을 모읍니다. 현재 `engine-ref.txt`로 실행하면 파일 36개, 34.3 MB이고 가장 큰 파일은 16.4 MB SciPy wheel입니다. |
+| 스테이징 | 됨 | `workbench/packaging/browser.py`가 UI, Pyodide 0.29.5(아카이브 SHA-256), Pyodide lock의 numpy/scipy/shapely(각 lock SHA-256), 정확한 고정점의 깨끗한 체크아웃으로 만든 순수 galerkin/meshine/sipi wheel을 모읍니다. 아래에 기록한 과거 번들은 파일 36개, 34.3 MB였고 가장 큰 파일은 16.4 MB SciPy wheel이었습니다. |
 | 다운로드 무결성 | 됨 | 모든 다운로드를 해시로 고정했습니다. Pyodide·CPython 라이선스 문서와 array-api-compat wheel은 전에는 고정 없이(마지막은 실시간 PyPI 색인에서) 받았습니다. |
 | 실행 시 무결성 | 됨 | Worker가 `runtime-manifest.json`의 모든 파일을 불러오기 전에 크기와 SHA-256을 확인합니다. |
 | 고지 | 됨 | 모든 wheel의 상류 고지와 검토한 보충 고지(`workbench/packaging/notices/manifest.json`, 해시 확인). |
-| 엔진 참조 | 지금 고칠 수 있음 | `workbench/packaging/engine-ref.txt`가 main보다 오래된 sipi `bcff695`를 가리킵니다. 출시 때는 출시 커밋을 가리켜야 하고, 그 커밋의 `dependencies.json`이 엔진을 정합니다. |
+| 엔진 참조 | 지금 고칠 수 있음 | 기본 SIPI 패키징 커밋은 [engine-ref.txt](../workbench/packaging/engine-ref.txt)에 기록되어 있습니다. 출시 때는 출시 커밋을 가리켜야 하고, 그 커밋의 `dependencies.json`이 엔진을 정합니다. |
 | manifest 신뢰 | 지금 고칠 수 있음 | manifest는 같은 출처에서 왔다는 것만으로 믿습니다. 페이지에 SHA-256을 고정하거나 버전 경로의 불변 파일로 두면 바뀐 manifest를 알아챌 수 있습니다. |
 | CI 빌드 | 지금 고칠 수 있음 | 브라우저 번들을 만드는 워크플로가 없습니다. `workbench/README.md`의 node/Chromium 브라우저 검사는 로컬에서 돌립니다. |
 | 출시 상태 | 외부 | manifest가 `local validation candidate`, `redistribution_review: incomplete`입니다. Pyodide 런타임(MPL-2.0)과 그 패키지의 네이티브 라이브러리(GEOS LGPL-2.1 포함) 재배포 검토 완료는 유지보수자·법무 결정입니다. 사실과 선택지는 [재배포 검토 자료](#재배포-검토-자료-브라우저-번들)에 있습니다. |
-| 호스팅 | 외부 | `sipi.fieldalgo.com`의 정적 호스트, TLS, DNS. `.wasm`에 `application/wasm`, 파일당 16.4 MB 이상 허용, 캐시 규칙(버전 경로는 불변, `index.html`과 manifest는 재검증), Worker와 WebAssembly 컴파일을 허용하는 Content-Security-Policy, 분석 도구 사용 여부. |
+| 호스팅 | 사용 가능 | [웹 계산기](https://sipi.fieldalgo.com/calculator/?lang=ko#/impedance/catalog)를 열 수 있습니다. [빌드 보고서](https://sipi.fieldalgo.com/calculator/build-report.json)에 배포된 앱, 엔진 커밋과 Pyodide 런타임이 기록되어 있습니다. |
 
 ### Windows 단일 실행 파일
 
@@ -59,10 +61,10 @@ Pages를 배포할 수 있습니다. 위의 세 제품 배포판을 출시하는
 | 빌드 | 됨 | `workbench/packaging/windows.py`: CPython 3.13.17, Visual Studio 2022, `requirements-windows.txt`로 고정한 빌드 도구의 Nuitka onefile. 동결 전에 1차 wheel을 바이트 단위로 감사하고 inventory와 컴파일 보고서를 남깁니다. |
 | 스모크 | 됨 | `workbench/packaging/smoke.py`가 실제 실행 파일의 시작, 계산, 과대 요청 거절, 종료, 정리를 잽니다. |
 | CI | 됨 | `workbench-candidate.yml`이 `windows-2022`에서 빌드·스모크하고 보고서만 올립니다(실행 파일 없음). 이제 수동 실행도 있어 main을 확인할 수 있습니다. |
-| 버전 리소스 | 됨 | 파일·제품 버전을 고정 문자열 대신 동결하는 sipi wheel에서 가져옵니다(`0.1.0` → `0.1.0.0`). |
+| 버전 리소스 | 됨 | 파일·제품 버전을 고정 문자열 대신 동결하는 sipi wheel에서 가져옵니다. `0.0.2` wheel은 `0.0.2.0`이 됩니다. |
 | 고지 | 됨 | CPython, Nuitka의 zstd, 런타임 wheel 고지와 보충 고지가 실행 파일 안 `ui/notices.txt`에 들어갑니다. |
 | 재현성 | 지금 고칠 수 있음 | 두 빌드를 비교한 적이 없습니다. 서명한 빌드의 실행 파일 해시를 기록하며, 바이트 재현성은 주장하지 않습니다. |
-| 엔진 참조 | 지금 고칠 수 있음 | 브라우저 번들과 같은 `engine-ref.txt`. |
+| 엔진 참조 | 지금 고칠 수 있음 | 브라우저 번들과 같은 [engine-ref.txt](../workbench/packaging/engine-ref.txt)를 사용합니다. |
 | 코드 서명 | 외부 | Authenticode 인증서(조직 검증 또는 확장 검증), 키 보관 위치(하드웨어 토큰 또는 서명 서비스), 타임스탬프 서버, SmartScreen 평판. |
 | 배포 | 외부 | 내려받는 곳(GitHub Releases 또는 웹사이트), 지원 Windows 버전, 동봉 네이티브 파일(OpenBLAS, Microsoft C 런타임 등 `inventory.json` 목록)의 재배포 검토. |
 
@@ -79,6 +81,8 @@ openphysics `e7526cd`로 `workbench/packaging/browser.py`를 실행했습니다.
 크기·출처를 `runtime-manifest.json`에서 그대로 옮깁니다. 제3자 파일은 해시로 고정되어
 있으므로 같은 고정점의 정적 사이트도 같은 바이트를 담습니다. 라이선스 문서는 패키지
 색인이 아니라 표에 적은 파일에서 읽었습니다.
+
+아래 구성요소 버전, 파일 이름과 해시는 당시 번들을 식별합니다.
 
 ### 구성요소
 
@@ -196,6 +200,8 @@ license·copying·notice 파일이 `notices.txt`에 들어가는지를 확인합
 개발 중에는 `dependencies.json`이 CI가 galerkin·meshine을 빌드할 openphysics 커밋을
 가리키고 `published_release_compatibility`는 문자열 `"not yet verified"`입니다. 출시는
 게시된 엔진 버전에 의존합니다:
+
+아래 엔진 버전 `0.1.0`은 예시이며 실제로 게시하고 시험한 버전으로 바꾸어 사용하세요.
 
 1. galerkin과 meshine을 고정 커밋이 주는 것을 모두 담은 커밋(보통 고정 커밋 그 자체)에서
    게시합니다.

@@ -79,7 +79,7 @@ def verify_recording(result, bundle, build, execution):
     inner = next(row for row in actual if row['path'] == manifest['executable'])
     assert record.artifacts['verification'] == 'host-declared'
     assert record.artifacts['items'] == [
-        dict(component='sipi', version='0.1.0', kind='executable', sha256=inner['sha256']),
+        dict(component='sipi', version='0.0.2', kind='executable', sha256=inner['sha256']),
         dict(component='sipi-frozen-runtime', version='1', kind='runtime',
              sha256=hashlib.sha256(result['runtime_manifest_text'].encode('utf-8')).hexdigest())]
     return dict(independently_checked_files=len(actual), unpacked_executable=manifest['executable'])

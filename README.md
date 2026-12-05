@@ -13,9 +13,9 @@
 the development wheel opens the existing workbench with `sipi` or `sipi gui`.
 [Saved-input commands](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/cli.md) provide `sipi validate` and
 `sipi run` without a GUI, using the same versioned inputs and execution receipts.
-[Stackup and result tables](docs/packages/sipi/table_exchange.md) ([한국어](docs/locales/ko/pages/packages/sipi/table_exchange.md))
+[Stackup and result tables](https://sipi.fieldalgo.com/docs/packages/sipi/table_exchange.html) ([한국어](https://sipi.fieldalgo.com/docs/ko/packages/sipi/table_exchange.html))
 convert CSV stackups to those inputs and receipts to CSV result tables with `sipi table`.
-These are development-wheel capabilities, not a published release announcement.
+These are development-wheel capabilities. The next planned SIPI product version is **0.0.2**.
 
 Per-unit-length parameters of printed-circuit-board transmission lines from
 their cross-section: layered/local dielectrics, rectangular, tapered or polygonal traces, quasi-static
@@ -97,9 +97,9 @@ reuse one conforming geometry, with finite material extent and explicit outer bo
 
 [Touchstone input and explicit network comparison](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/touchstone.md)
 read supported single-ended S samples without guessing port correspondence or extrapolating.
-[Touchstone 2.0, mixed-mode and noise files](docs/packages/sipi/touchstone2.md) ([한국어](docs/locales/ko/pages/packages/sipi/touchstone2.md))
+[Touchstone 2.0, mixed-mode and noise files](https://sipi.fieldalgo.com/docs/packages/sipi/touchstone2.html) ([한국어](https://sipi.fieldalgo.com/docs/ko/packages/sipi/touchstone2.html))
 are read and written with explicit mixed-mode and noise choices.
-[Saved measured-versus-model comparison](docs/packages/sipi/network_comparison.md) ([한국어](docs/locales/ko/pages/packages/sipi/network_comparison.md))
+[Saved measured-versus-model comparison](https://sipi.fieldalgo.com/docs/packages/sipi/network_comparison.html) ([한국어](https://sipi.fieldalgo.com/docs/ko/packages/sipi/network_comparison.html))
 records port pairs, references, delay removal, frequency alignment, quantities and limits as `sipi.network-comparison/1`.
 
 [Terminated V/I and frequency crosstalk](https://github.com/fieldalgo/sipi/blob/main/docs/packages/sipi/termination.md) use explicit passive source/load impedances and named victim ports.

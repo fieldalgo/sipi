@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Set the SIPI package version to `0.0.2` for the next release. The handbook displays this version from the package metadata.
+  SIPI의 다음 릴리스 버전을 `0.0.2`로 정했습니다. 문서는 패키지 메타데이터에서 이 버전을 읽어 표시합니다.
+
 - Schema tests now check the saved eye tutorial's input at the default limit and at its documented 1 MiB limit.
   저장된 아이 다이어그램 예제를 기본 입력 한도와 안내서에 명시한 1 MiB 한도에서 각각 검사합니다.
 

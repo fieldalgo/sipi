@@ -14,7 +14,7 @@ from sipi import LumpedNetworkDocument
 from sipi.execution_request import SavedExecutionRequest
 from sipi.execution_record import SavedExecutionRecord
 
-VERSIONS = {'sipi':'0.1.0', 'galerkin':'0.0.2', 'meshine':'0.0.2', 'array-api-compat':'1.16.0',
+VERSIONS = {'sipi':'0.0.2', 'galerkin':'0.0.2', 'meshine':'0.0.2', 'array-api-compat':'1.16.0',
             'numpy':'2.2.5', 'scipy':'1.14.1', 'shapely':'2.0.7'}
 
 
