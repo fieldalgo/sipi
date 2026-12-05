@@ -22,8 +22,8 @@ framework, web font, CDN script or browser engine is bundled.
 | ordered-set | Build-only | 4.1.0, MIT; wheel lacks license text, confirmed in identical-version sdist `MIT-LICENSE`, Elia Robyn Lake 2012–2022 |
 | zstandard | Build compression | 0.25.0, BSD-3-Clause; Windows cp312 wheel license checked |
 | pefile | Build-only DLL inspection | 2024.8.26, MIT; used with Nuitka's `force-dependencies-pefile` option to avoid an unreviewed dependency-scanner download |
-| setuptools, wheel | Build-only | 80.9.0 / 0.45.1, MIT; engine build infrastructure |
-| pytest | Unshipped verification | 8.4.2, MIT |
+| setuptools, wheel | Build-only | 84.1.0 / 0.46.2, MIT; engine build infrastructure |
+| pytest | Unshipped verification | 9.0.3, MIT |
 | MSVC | Installed compiler and runtime components | Visual Studio 2022 on Windows runner; record actual compiler and copied runtime DLLs in compilation report. Redistribution terms require review for delivered DLLs |
 
 Nuitka 2.8.10 sdist SHA-256:

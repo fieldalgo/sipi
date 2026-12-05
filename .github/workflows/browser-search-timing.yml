@@ -53,7 +53,7 @@ jobs:
           path: .validation/shared
           persist-credentials: false
       - name: Install the wheel build backend
-        run: python -m pip install setuptools==84.0.0
+        run: python -m pip install setuptools==84.1.0
       # Development staging of the dispatched commit (not engine-ref.txt); the manifest says so.
       - name: Stage the browser app
         run: python workbench/packaging/browser.py --engine . --shared .validation/shared --output .validation/sipi-web --allow-engine-ref ${{ github.sha }}
