@@ -1,0 +1,33 @@
+name: Validate daily
+
+# The full Validate matrix (3 platforms x source/installed x 24 parts) on main once a day
+# (user decision, 2026-12-05); pull requests and pushes run a reduced set (validate.yml).
+# This workflow checks out nothing: it dispatches validate.yml on main, and only when main
+# moved since the last successful dispatched Validate run on main. 17:41 UTC is 02:41 in Korea.
+on:
+  schedule:
+    - cron: '41 17 * * *'
+
+permissions: {}
+
+jobs:
+  dispatch:
+    name: Dispatch the full validation when main changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          import json, os, subprocess
+          repo, head = os.environ['GITHUB_REPOSITORY'], os.environ['GITHUB_SHA']
+          api = lambda *args: subprocess.run(['gh', 'api', *args], check=True, capture_output=True, text=True).stdout
+          runs = json.loads(api(f'repos/{repo}/actions/workflows/validate.yml/runs?event=workflow_dispatch&branch=main&status=success&per_page=1'))['workflow_runs']
+          if runs and runs[0]['head_sha'] == head:
+              print('main has not changed since the last successful full validation:', runs[0]['html_url'])
+          else:
+              api('-X', 'POST', f'repos/{repo}/actions/workflows/validate.yml/dispatches', '-f', 'ref=main')
+              print('dispatched the full validation for', head)

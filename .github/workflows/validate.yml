@@ -4,10 +4,9 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main, codex/independent-repository]
-  # The full matrix on main once a day (user decision, 2026-12-05), only when main changed
-  # since the last successful daily run (job changed); 17:41 UTC is 02:41 in Korea.
-  schedule:
-    - cron: '41 17 * * *'
+  # The full matrix on main once a day (user decision, 2026-12-05) comes from
+  # validate-daily.yml, which dispatches this workflow on main when main moved since the last
+  # successful dispatched run; no schedule trigger here, so no scheduled run checks out code.
   workflow_dispatch:
     inputs:
       resolution_studies:
@@ -21,45 +20,16 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
   queue: ${{ github.ref == 'refs/heads/main' && 'max' || 'single' }}
 jobs:
-  changed:
-    # Gates the daily run: it tests main only when main moved since the last successful
-    # scheduled run. Every other event runs (a draft pull request runs nothing).
-    name: Changed since the last daily run
-    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      actions: read
-    outputs:
-      run: ${{ steps.check.outputs.run }}
-    steps:
-      - id: check
-        shell: python
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          import json, os, subprocess
-          run = 'true'
-          if os.environ['GITHUB_EVENT_NAME'] == 'schedule':
-              last = json.loads(subprocess.run(
-                  ['gh', 'api', f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/workflows/validate.yml/runs?event=schedule&status=success&per_page=1"],
-                  check=True, capture_output=True, text=True).stdout)['workflow_runs']
-              if last and last[0]['head_sha'] == os.environ['GITHUB_SHA']:
-                  run = 'false'
-                  print('main has not changed since the last successful daily run', last[0]['html_url'])
-          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
-              f.write(f'run={run}\n')
   tests:
     name: ${{ matrix.os }} / ${{ matrix.suite }}${{ matrix.suite != 'quick' && format(' / part {0}', matrix.shard) || '' }}
     timeout-minutes: 360
-    needs: changed
-    if: ${{ needs.changed.outputs.run == 'true' }}
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     strategy:
       fail-fast: false
       matrix:
         # Pull requests and pushes run the Linux installed suite in full (wheel build, every
         # test, the documentation examples) and a quick installed check on macOS and Windows;
-        # the daily scheduled run and manual runs keep every platform and both suites (user
+        # manual runs, among them the daily run of validate-daily.yml, keep every platform and both suites (user
         # decisions, 2026-12-05: 144 jobs, about 67 runner hours, per pull request and per push
         # was more than early development needs). The quick check runs, from the installed
         # wheels, the units recorded at most 5 s on that platform (tools/pytest_shard.py
@@ -211,8 +181,8 @@ jobs:
           path: .validation/*.xml
   coverage:
     name: Complete partition coverage
-    needs: [changed, tests]
-    if: ${{ always() && needs.changed.outputs.run == 'true' }}
+    needs: tests
+    if: ${{ always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -234,7 +204,7 @@ jobs:
           root = pathlib.Path('.validation/partitions')
           tables = {'ubuntu-latest': 'linux', 'macos-15': 'darwin', 'windows-latest': 'win32'}
           # Pull requests and pushes run only the Linux installed partitions (and the quick
-          # checks, which are not partitions); the daily and manual runs need every platform and suite.
+          # checks, which are not partitions); manual runs (and the daily one) need every platform and suite.
           full = os.environ['FULL_MATRIX'] == 'true'
           suites = ('source', 'installed') if full else ('installed',)
           for platform, table in (tables.items() if full else [('ubuntu-latest', 'linux')]):
