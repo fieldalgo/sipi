@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- The workbench and documentation now use the SIPI transmission-line logo and tab icon.
+  계산기와 문서에 SIPI 전송선 단면 로고와 탭 아이콘을 적용했습니다.
+
 - Build and test tools: the Windows workbench pins move to setuptools 84.1.0, wheel 0.46.2 and pytest 9.0.3 (from 80.9.0, 0.45.1 and 8.4.2), and the workflows that install `setuptools==84.0.0` (validation, release, mesh diagnostics, numerical platform, browser search timing) install 84.1.0. These close the published advisories GHSA-8rrh-rw8j-w5fx (wheel), GHSA-6w46-j5rx-g56g (pytest), GHSA-h35f-9h28-mq5c and GHSA-xmj3-9gf7-h52w (setuptools); none of the three is shipped in the package or the executable, and all three stay MIT. No product code changes.
   빌드·시험 도구: Windows workbench 고정 버전을 setuptools 84.1.0, wheel 0.46.2, pytest 9.0.3으로 올리고(이전 80.9.0, 0.45.1, 8.4.2), `setuptools==84.0.0`을 설치하던 워크플로(검증, 출시, 메시 진단, 수치 플랫폼, 브라우저 찾기 시간)는 84.1.0을 설치합니다. 공개된 보안 권고 GHSA-8rrh-rw8j-w5fx(wheel), GHSA-6w46-j5rx-g56g(pytest), GHSA-h35f-9h28-mq5c·GHSA-xmj3-9gf7-h52w(setuptools)를 닫습니다. 셋 다 패키지나 실행파일에 들어가지 않고, 라이선스는 그대로 MIT입니다. 제품 코드는 바뀌지 않습니다.
 

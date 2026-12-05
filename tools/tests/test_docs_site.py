@@ -36,6 +36,10 @@ def document_repo(tmp_path):
     shutil.copytree(ROOT / "docs/_templates", tmp_path / "docs/_templates")
     for mark in (ROOT / "docs/_static").glob("fieldalgo-mark*.svg"):
         shutil.copy2(mark, tmp_path / "docs/_static" / mark.name)
+    brand = tmp_path / "workbench/ui"
+    brand.mkdir(parents=True)
+    for image in (ROOT / "workbench/ui").glob("sipi-*.svg"):
+        shutil.copy2(image, brand / image.name)
     return tmp_path
 
 
@@ -109,6 +113,10 @@ def test_bilingual_html_links_assets_and_clean_rebuild(document_repo, monkeypatc
     for language in (output, output / "ko"):
         assert (language / "searchindex.js").is_file()
         assert (language / "_static/sipi.css").is_file()
+        home = (language / "index.html").read_text(encoding="utf-8")
+        for name in ("sipi-logo.svg", "sipi-logo-dark.svg", "sipi-mark.svg"):
+            assert "_static/" + name in home
+            assert (language / "_static" / name).read_bytes() == (ROOT / "workbench/ui" / name).read_bytes()
         assert (language / "_static/notices/pydata-sphinx-theme-LICENSE").is_file()
         assert (language / "_static/notices/sphinx-design-LICENSE").is_file()
     parsed = {}

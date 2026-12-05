@@ -35,7 +35,7 @@ html[data-theme="dark"] {
   padding: 0 1.5rem;
   margin-inline: auto;
 }
-.bd-header .navbar-brand { font-size: 1.45rem; font-weight: 650; }
+.bd-header .navbar-brand img { height: 2rem; width: auto; }
 .bd-header .nav-item > .nav-link { font-size: 15px; font-weight: 500; white-space: nowrap; }
 .sipi-language-switcher a, .sipi-version { color: var(--pst-color-text-muted); text-decoration: none; }
 .sipi-language-switcher a { display: inline-block; padding: .3rem .5rem; font-size: .82rem; font-weight: 600; }
