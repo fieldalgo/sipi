@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Schema tests now check the saved eye tutorial's input at the default limit and at its documented 1 MiB limit.
+  저장된 아이 다이어그램 예제를 기본 입력 한도와 안내서에 명시한 1 MiB 한도에서 각각 검사합니다.
+
 - The bilingual handbook has six sections for getting started, learning, user workflows, API reference, validation and development. The signal and power courses lead into the illustrated browser exercises.
   한·영 문서를 시작하기, 배우기, 사용자 가이드, API 레퍼런스, 이론과 검증, 개발자 가이드로 구성했습니다. 신호·전원 교재에서 그림이 있는 브라우저 실습으로 이어집니다.
 
