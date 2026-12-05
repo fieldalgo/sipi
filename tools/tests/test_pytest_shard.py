@@ -193,3 +193,38 @@ def test_collection_error_and_empty_shard_are_not_success(suite):
     (suite / '0.json').unlink()
     results = [shard(suite, i) for i in range(3)]
     assert sorted(result.returncode for result in results) == [0, 4, 4]
+
+
+def quick_table(root, seconds, split=()):
+    path = root / 'tools/shards/durations-linux.json'
+    data = json.loads(path.read_text(encoding='utf-8'))
+    data.update(seconds=seconds, split=list(split))
+    path.write_text(json.dumps(data), encoding='utf-8')
+
+
+def test_quick_subset_keeps_only_units_recorded_at_most_the_limit(suite):
+    # Modules 0-2 are recorded fast, 3 slow, the others are missing from the table; module 4 is
+    # split, so its cases are units of their own.
+    quick_table(suite, {'tests/test_module_0.py': 0.5, 'tests/test_module_1.py': 2.0,
+                        'tests/test_module_2.py': 2.5, 'tests/test_module_3.py': 40.0,
+                        'tests/test_module_4.py::test_case[zero]': 1.0,
+                        'tests/test_module_4.py::test_case[one]': 9.0},
+                split=['tests/test_module_4.py'])
+    result = run(suite, 'tests', '-p', 'tools.pytest_shard', '--sipi-shard-durations=linux',
+                 '--sipi-quick-seconds=2.5', '--junitxml=quick.xml')
+    assert result.returncode == 0, result.stdout + result.stderr
+    ran = sorted(f"{c.get('classname')}::{c.get('name')}" for c in ET.parse(suite / 'quick.xml').iter('testcase'))
+    assert ran == sorted([f'tests.test_module_{m}::test_case[{v}]' for m in (0, 1, 2) for v in ('zero', 'one', 'two')]
+                         + ['tests.test_module_4::test_case[zero]'])
+
+
+@pytest.mark.parametrize('args, message', [
+    (['--sipi-quick-seconds=5', '--sipi-shard-count=3', '--sipi-shard-index=0', '--sipi-shard-report=r.json'],
+     'not a partition'),
+    (['--sipi-quick-seconds=0'], 'must be positive'),
+    (['--sipi-quick-seconds=0.1'], 'quick subset is empty'),
+])
+def test_quick_subset_refuses_partitions_bad_limits_and_empty_selections(suite, args, message):
+    quick_table(suite, {'tests/test_module_0.py': 0.5})
+    result = run(suite, 'tests', '-p', 'tools.pytest_shard', '--sipi-shard-durations=linux', *args)
+    assert result.returncode != 0 and message in result.stdout + result.stderr, result.stdout + result.stderr

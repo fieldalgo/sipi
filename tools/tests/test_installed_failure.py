@@ -106,3 +106,39 @@ def test_invalid_installed_partition_options_do_not_launch(tmp_path, options):
     result = subprocess.run([sys.executable, str(Path(__file__).resolve().parents[1] / 'check_installed.py'),
                              '--wheels', str(tmp_path), *options], capture_output=True, text=True)
     assert result.returncode == 2 and 'provide 0 <= shard-index' in result.stderr
+
+
+def test_quick_runner_passes_the_quick_subset_outside_the_checkout(tmp_path, monkeypatch):
+    root = tmp_path / 'candidate'
+    (root / 'tools').mkdir(parents=True)
+    for name in ('tests', 'integration', 'docs/packages', 'examples/sipi'):
+        (root / name).mkdir(parents=True)
+    (root / 'README.md').write_text('# Readme\n')
+    (root / 'pyproject.toml').write_text('[tool.pytest.ini_options]\n')
+    tools = Path(__file__).resolve().parents[1]
+    for name in ('check_installed.py', 'verify_install.py', 'pytest_shard.py'):
+        shutil.copy2(tools / name, root / 'tools' / name)
+    shutil.copytree(tools / 'shards', root / 'tools/shards')
+    monkeypatch.setattr(sys, 'argv', ['check_installed.py', '--wheels', str(tmp_path), '--quick-seconds', '5'])
+    calls = []
+    def observe(command, *, cwd, env, **kwargs):
+        calls.append(command)
+        if len(calls) == 1:
+            return subprocess.CompletedProcess(command, 0, stdout='[]')
+        assert (cwd / 'tools/pytest_shard.py').read_bytes() == (tools / 'pytest_shard.py').read_bytes()
+        assert (cwd / 'tools/shards/durations-win32.json').is_file()
+        assert '-p' in command and 'tools.pytest_shard' in command and '--sipi-quick-seconds=5.0' in command
+        assert not any(part.startswith('--sipi-shard-') for part in command)
+        raise subprocess.CalledProcessError(1, command)
+    monkeypatch.setattr(subprocess, 'run', observe)
+    with pytest.raises(subprocess.CalledProcessError):
+        runpy.run_path(str(root / 'tools/check_installed.py'), run_name='__main__')
+    report = json.loads((root / '.validation/installed.json').read_text())
+    assert report['quick_seconds'] == 5.0 and 'partition' not in report and report['phase'] == 'regression'
+
+
+@pytest.mark.parametrize('options', [['--quick-seconds=0'], ['--quick-seconds=5', '--shard-index=0', '--shard-count=3']])
+def test_invalid_quick_options_do_not_launch(tmp_path, options):
+    result = subprocess.run([sys.executable, str(Path(__file__).resolve().parents[1] / 'check_installed.py'),
+                             '--wheels', str(tmp_path), *options], capture_output=True, text=True)
+    assert result.returncode == 2 and 'quick-seconds must be positive' in result.stderr
