@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- The browser calculator uses the SIPI transmission-line logo and tab icon.
+  브라우저 계산기에 SIPI 전송선 단면 로고와 탭 아이콘을 적용했습니다.
+
 - PDN results show the target in mΩ and each load’s sampled frequency ranges above it. Selecting a range focuses and highlights it on the impedance graph.
   전원망 결과에서 목표값(mΩ)과 부하별 초과 주파수 구간을 바로 확인하고, 구간을 선택하면 임피던스 그래프에서 해당 부분을 볼 수 있습니다.
 

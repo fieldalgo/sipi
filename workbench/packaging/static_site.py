@@ -29,7 +29,7 @@ import re
 import shutil
 from urllib.parse import unquote, urlsplit
 
-APP_SUFFIXES = {'.html', '.js', '.css'}
+APP_SUFFIXES = {'.html', '.js', '.css', '.svg'}
 # Chromium-verified minimum for the Pyodide Worker (see WEB_BASELINE.md). blob: in
 # connect-src lets the page read files it created itself (downloads); no remote origin.
 CSP = ("default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; "
@@ -173,7 +173,6 @@ def page(html, *, integrity, manifest_sha256, engine_base, importmap, csp):
             f'<meta http-equiv="Content-Security-Policy" content="{csp}">'
             f'<meta name="sipi-runtime-manifest" content="{manifest_sha256}">'
             f'<meta name="sipi-engine-base" content="{engine_base}">'
-            '<link rel="icon" href="data:,">'
             f'<script type="importmap">{importmap}</script>')
     return html.replace('<head>', head, 1)
 
@@ -263,10 +262,11 @@ def main(argv=None):
     app_dir.mkdir(parents=True)
     for name, data in files.items():
         (app_dir / name).write_bytes(data)
+    favicon = f'app/{app_id}/sipi-mark.svg' if 'sipi-mark.svg' in assets else 'data:,'
     (output / 'index.html').write_text(
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         f'<meta http-equiv="Content-Security-Policy" content="{CSP}">'
-        '<meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,"><title>SIPI · FieldAlgo</title>'
+        f'<meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="{favicon}"><title>SIPI · FieldAlgo</title>'
         f'<script src="app/{app_id}/start.js" integrity="{sri(start)}"></script></head>'
         f'<body><p><a href="app/{app_id}/sipi.html#/impedance/catalog">Open SIPI</a></p></body></html>\n', encoding='utf-8')
 

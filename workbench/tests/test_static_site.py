@@ -79,6 +79,21 @@ def test_entry_forwards_to_the_versioned_app_and_headers_mark_immutable_paths(tm
     assert "blob:" in headers[f'/app/{report["app_id"]}/worker.js']['Content-Security-Policy']
 
 
+def test_product_logo_is_served_from_the_versioned_app(tmp_path):
+    ui = Path(static_site.__file__).resolve().parents[1] / 'ui'
+    root = staged(tmp_path, page=(ui / 'sipi.html').read_text().replace('./pair-preview.css', './shell.css'))
+    for name in ('sipi-logo-dark.svg', 'sipi-mark.svg'):
+        (root / name).write_bytes((ui / name).read_bytes())
+    out = tmp_path / 'site'
+    static_site.main(['--staged', str(root), '--output', str(out)])
+    app = Path('app') / json.loads((out / 'build-report.json').read_text())['app_id']
+    page = (out / app / 'sipi.html').read_text()
+    assert f'href="{app.as_posix()}/sipi-mark.svg"' in (out / 'index.html').read_text()
+    for name in ('sipi-logo-dark.svg', 'sipi-mark.svg'):
+        assert f'"./{name}"' in page
+        assert (out / app / name).read_bytes() == (ui / name).read_bytes()
+
+
 def test_review_state_is_copied_never_approved(tmp_path):
     out, report = build(tmp_path)
     third = json.loads((out / 'THIRD-PARTY.json').read_text())
