@@ -18,11 +18,16 @@ def main():
     parser.add_argument('--wheels', required=True, type=Path, help='the exact wheels installed for this run')
     parser.add_argument('--shard-index', type=int, default=None)
     parser.add_argument('--shard-count', type=int, default=None)
+    parser.add_argument('--quick-seconds', type=float, default=None,
+                        help='run only the units recorded at most this many seconds on this platform '
+                             '(the quick platform check of pull requests; not a partition)')
     args = parser.parse_args()
     if (args.shard_index is not None or args.shard_count is not None) and not (
             args.shard_index is not None and args.shard_count is not None
             and 0 <= args.shard_index < args.shard_count <= 64):
         parser.error('provide 0 <= shard-index < shard-count <= 64')
+    if args.quick_seconds is not None and (args.shard_index is not None or not args.quick_seconds > 0):
+        parser.error('quick-seconds must be positive and is not combined with a partition')
     root = Path(__file__).resolve().parents[1]
     report = root / '.validation'
     report.mkdir(exist_ok=True)
@@ -56,10 +61,14 @@ def main():
             shutil.copy2(root / 'README.md', outside / 'README.md')
             shutil.copy2(root / 'pyproject.toml', outside / 'pyproject.toml')
             partition_args = []
-            if args.shard_index is not None:
+            if args.shard_index is not None or args.quick_seconds is not None:
                 (outside / 'tools').mkdir()
                 shutil.copy2(root / 'tools' / 'pytest_shard.py', outside / 'tools' / 'pytest_shard.py')
                 shutil.copytree(root / 'tools' / 'shards', outside / 'tools' / 'shards')
+            if args.quick_seconds is not None:
+                outcome['quick_seconds'] = args.quick_seconds
+                partition_args = ['-p', 'tools.pytest_shard', '--sipi-quick-seconds=' + repr(args.quick_seconds)]
+            if args.shard_index is not None:
                 outcome['partition'] = dict(index=args.shard_index, count=args.shard_count)
                 partition_args = ['-p', 'tools.pytest_shard',
                                   '--sipi-shard-index=' + str(args.shard_index),

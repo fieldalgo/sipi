@@ -14,6 +14,11 @@ ID). The assignment depends only on the table, the partition count and the node 
 collection order or hash seed, so every partition and ``tools/check_shards.py`` compute the
 same plan; the manifest names the table it used.
 
+``--sipi-quick-seconds S`` is not a partition: it keeps only the units whose recorded time in
+the running platform's table is at most ``S`` seconds (units missing from the table are left
+out), a quick subset for the platform check of pull requests. It cannot be combined with the
+partition options and gives no coverage evidence.
+
 Rebuild a table from the source and installed JUnit XML of all partitions of complete runs on
 one platform, from the repository root (one ``--update`` per complete suite run; a unit's time
 is the mean over the runs that have it)::
@@ -140,12 +145,24 @@ def pytest_addoption(parser):
     group.addoption('--sipi-shard-report', type=Path, default=None)
     group.addoption('--sipi-shard-durations', choices=TABLES, default=None,
                     help='durations table (default: the running platform)')
+    group.addoption('--sipi-quick-seconds', type=float, default=None,
+                    help='keep only units recorded at most this many seconds (not a partition)')
 
 
 def pytest_configure(config):
     index = config.getoption('--sipi-shard-index')
     count = config.getoption('--sipi-shard-count')
     report = config.getoption('--sipi-shard-report')
+    quick = config.getoption('--sipi-quick-seconds')
+    if quick is not None:
+        if index is not None or count is not None or report is not None:
+            raise pytest.UsageError('sipi-quick-seconds selects a quick subset, not a partition; '
+                                    'do not combine it with the shard options')
+        if not quick > 0:
+            raise pytest.UsageError('sipi-quick-seconds must be positive')
+        table = config.getoption('--sipi-shard-durations') or platform_table()
+        config.pluginmanager.register(QuickRun(quick, table), 'sipi-quick-run')
+        return
     if index is None and count is None and report is None:
         return
     if index is None or count is None or report is None or not 0 <= index < count <= 64:
@@ -156,6 +173,26 @@ def pytest_configure(config):
         raise pytest.UsageError('partition collection must not use -k, -m or --deselect')
     table = config.getoption('--sipi-shard-durations') or platform_table()
     config.pluginmanager.register(PartitionRun(index, count, report, config, table), 'sipi-partition-run')
+
+
+class QuickRun:
+    """Keep the units recorded at most ``limit`` seconds in ``table``; deselect the rest."""
+
+    def __init__(self, limit, table):
+        self.limit = limit
+        self.seconds, self.split = load_table(table_path(table))
+
+    def keep(self, nodeid):
+        unit = unit_of(nodeid, self.split)
+        return unit in self.seconds and self.seconds[unit] <= self.limit
+
+    @(pytest.hookimpl(trylast=True) if pytest else (lambda hook: hook))
+    def pytest_collection_modifyitems(self, session, config, items):
+        selected = [item for item in items if self.keep(item.nodeid)]
+        if not selected:
+            raise pytest.UsageError('the quick subset is empty')
+        config.hook.pytest_deselected(items=[item for item in items if not self.keep(item.nodeid)])
+        items[:] = selected
 
 
 class PartitionRun:
