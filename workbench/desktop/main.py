@@ -48,6 +48,7 @@ def limit_seconds(request):
 def limit_message(seconds):
     return f"Calculation exceeded the {'fifteen' if seconds == LONG_LIMIT_SECONDS else 'five'}-minute limit."
 STATIC = {'/': 'index.html', '/app.js': 'app.js', '/model.js': 'model.js',
+          '/sipi-logo-dark.svg': 'sipi-logo-dark.svg', '/sipi-mark.svg': 'sipi-mark.svg',
           '/pair-preview.html': 'pair-preview.html',
           '/pair-preview.js': 'pair-preview.js',
           '/pair-preview.css': 'pair-preview.css',
