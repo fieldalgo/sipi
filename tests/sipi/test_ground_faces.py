@@ -211,10 +211,11 @@ def test_ground_face_resistance_mesh_and_outer_convergence():
     def section(width):
         base = boxed_pair(width)
         return CrossSection(base.layers, base.traces, width, top='ground', sides='open')
-    # The 5 -> 2.5 um edge meshes changed R by 6.78%, failing the 5% gate.
-    # Keep the physical case and gate; refine every mesh control once more.
-    refined = {key: value/2 for key, value in FINE.items()}
-    coarse = solve(section(6e-3), **FINE)
+    # Refine the metal edges to 1 um with enough grading to fit the doubled box.
+    # Halve edge, far-field size and growth rate together in the convergence check.
+    initial = dict(edge_size=2e-6, far_size=.1e-3, grade=.08)
+    refined = {key: value/2 for key, value in initial.items()}
+    coarse = solve(section(6e-3), **initial)
     fine = solve(section(6e-3), **refined)
     outer = solve(section(12e-3), **refined)
     changes = [float(np.max(abs(v.R-fine.R))/np.max(abs(fine.R))) for v in (coarse, outer)]

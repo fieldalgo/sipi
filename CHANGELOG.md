@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Browser-engine regression checks cover trace-corner currents and single-step width-search exhaustion with canonical mesh ordering.
+  브라우저 엔진의 메시 정렬 순서에서 도체 모서리 전류와 선폭 탐색의 보정 횟수 소진을 검증합니다.
+
 - The browser calculator uses the SIPI transmission-line logo and tab icon.
   브라우저 계산기에 SIPI 전송선 단면 로고와 탭 아이콘을 적용했습니다.
 

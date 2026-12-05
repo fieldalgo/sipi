@@ -73,7 +73,7 @@ def test_corner_and_face_targets_are_independent(monkeypatch):
         size = kw['size_fn']
         np.testing.assert_allclose(size([-.0003,0],[.0008,.0008]),
                                    [2.5e-6,3*OPTIONS['edge_size']], rtol=1e-14, atol=0)
-        assert kw['candidate_order'] == 'stable'
+        assert kw['candidate_order'] == 'canonical'
         raise Observed
     monkeypatch.setattr(api, 'generate', observe)
     with pytest.raises(Observed):

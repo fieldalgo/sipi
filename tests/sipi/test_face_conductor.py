@@ -17,8 +17,9 @@ from crosscheck import require_tool, Stopwatch, make_record, observable, emit
 
 F = np.array([1e9, 4e9])
 SMOOTH = SurfaceMetal(58e6)
-COARSE = dict(edge_size=5e-6, far_size=.2e-3, grade=.1)
-FINE = dict(edge_size=2.5e-6, far_size=.1e-3, grade=.05)
+# Surface currents concentrate at the corners of the tapered traces.
+COARSE = dict(edge_size=5e-6, corner_size=1.25e-6, far_size=.2e-3, grade=.1)
+FINE = {key: value / 2 for key, value in COARSE.items()}
 
 
 def section(**changes):
