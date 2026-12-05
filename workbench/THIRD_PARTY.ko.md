@@ -57,8 +57,8 @@ CDN 스크립트·브라우저 엔진을 포함하지 않습니다.
 | ordered-set | 빌드 전용 | 4.1.0, MIT; wheel에 전문 없음, 동일 버전 sdist MIT-LICENSE 확인, Elia Robyn Lake 2012–2022 |
 | zstandard | 빌드 압축 | 0.25.0, BSD-3-Clause; Windows cp312 wheel 고지 확인 |
 | pefile | DLL 검사·빌드 전용 | 2024.8.26, MIT; force-dependencies-pefile로 미검토 scanner 다운로드 회피 |
-| setuptools, wheel | 빌드 전용 | 80.9.0 / 0.45.1, MIT |
-| pytest | 배포하지 않는 검증 | 8.4.2, MIT |
+| setuptools, wheel | 빌드 전용 | 84.1.0 / 0.46.2, MIT |
+| pytest | 배포하지 않는 검증 | 9.0.3, MIT |
 | MSVC | 설치된 compiler·runtime 구성 | Windows runner Visual Studio 2022; 실제 compiler·복사 DLL을 보고서에 기록. 배포 DLL의 재배포 조건 검토 필요 |
 
 Nuitka 2.8.10 sdist SHA-256:
