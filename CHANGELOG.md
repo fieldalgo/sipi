@@ -5,6 +5,8 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Geometry export: `sipi.geometry_v1` identifiers end at their last character (`\Z`, as the simcase reader since OpenPhysics `d3e78c26`). A layer, region or trace name with a final newline, which the dollar anchor accepted as an ID, now gets a position ID (`layer0`, ...) and keeps its name as the display name.
+  형상 내보내기: `sipi.geometry_v1` 식별자는 마지막 글자에서 끝납니다(`\Z`, OpenPhysics `d3e78c26` 이후 simcase 판독기와 같음). 끝에 줄바꿈이 있는 층·영역·트레이스 이름은 예전 `$` 앵커에서 ID로 통과했지만, 이제 위치 ID(`layer0` 등)를 받고 이름은 표시 이름으로 남습니다.
 - The workbench and documentation now use the SIPI transmission-line logo and tab icon.
   계산기와 문서에 SIPI 전송선 단면 로고와 탭 아이콘을 적용했습니다.
 
