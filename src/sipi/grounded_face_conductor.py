@@ -141,6 +141,11 @@ def grounded_face_current_factors(section, *, panels_per_edge=32, ground_modes=5
     shared = _solver()(polygons, box_size=(checked.width, checked.height),
                        panels_per_edge=panels_per_edge, ground_modes=ground_modes,
                        interpolation_degree=interpolation_degree)
+    return _face_factors(checked, polygons, shared)
+
+
+def _face_factors(checked, polygons, shared):
+    """Face factors of a finished bottom-ground edges result (constant or corner panels)."""
     # The original reduction and checks on the whole result; no second solve.
     base = _reduce(checked, shared.whole)
     signal = [i for i, t in enumerate(checked.traces) if not t.ground]

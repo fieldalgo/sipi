@@ -51,6 +51,7 @@ perform a complete VNA calibration. Total bounded 3D capacitance belongs in the
 ../packages/sipi/ground_faces
 ../packages/sipi/ground_face_line
 ../packages/sipi/grounded_face_panel_line
+../packages/sipi/grounded_corner_face_panel_line
 ../packages/sipi/two_ground_face_conductor
 ../packages/sipi/two_ground_face_panel_line
 ../packages/sipi/layered_panel_line
