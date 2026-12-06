@@ -2627,7 +2627,7 @@ layered_unbacked_coplanar(*, width, gap, ground_width, lower_height, upper_heigh
 microstrip(*, width, substrate_height, eps_r, thickness=0.0, tan_delta=0.0, air_height=None, box_width=None, top_width=None)
 ```
 
-함수. 설명: [design](design.md).
+함수. 설명: [default_line](default_line.md).
 
 ### `one_sided_grounded_coplanar`
 
