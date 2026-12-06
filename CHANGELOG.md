@@ -5,8 +5,8 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
-- Documentation updates after a pull request merges into main or a final PyPI package is uploaded.
-  main에 PR이 병합되거나 PyPI 정식 패키지를 업로드하면 문서를 갱신합니다.
+- Stable documentation updates after a final PyPI upload. Development documentation can be refreshed manually.
+  PyPI 정식 패키지가 업로드되면 안정판 문서를 갱신합니다. 개발판 문서는 수동으로 갱신할 수 있습니다.
 
 - Geometry export: `sipi.geometry_v1` identifiers end at their last character (`\Z`, as the simcase reader since OpenPhysics `d3e78c26`). A layer, region or trace name with a final newline, which the dollar anchor accepted as an ID, now gets a position ID (`layer0`, ...) and keeps its name as the display name.
   형상 내보내기: `sipi.geometry_v1` 식별자는 마지막 글자에서 끝납니다(`\Z`, OpenPhysics `d3e78c26` 이후 simcase 판독기와 같음). 끝에 줄바꿈이 있는 층·영역·트레이스 이름은 예전 `$` 앵커에서 ID로 통과했지만, 이제 위치 ID(`layer0` 등)를 받고 이름은 표시 이름으로 남습니다.
