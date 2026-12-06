@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- `sipi.grounded-corner-face-panel-transmission-line/1` no longer refuses traces closer to the side walls or the top of the box than their own extent (for example a coupled pair in the 2 mm template box, grounded coplanar lines in their default boxes): the pinned engine solves them with wall-scaled boxes (fieldalgo/openphysics#625). That engine path failed one pre-registered criterion by a small margin (the 64 → 128 change of four small ground-face entries reached 1.1e-3 against 1e-3; all entries were within the volume reference uncertainty). Documents it already admitted give the same results bit for bit; a cluster needing more than 256 wall boxes is refused by the engine during analysis.
+  `sipi.grounded-corner-face-panel-transmission-line/1`이 옆 벽이나 상자 위쪽에 자기 크기보다 가까운 트레이스(예: 2 mm 템플릿 상자의 결합 쌍, 기본 상자의 접지 coplanar 선로)를 더는 거절하지 않습니다. 고정한 엔진이 벽 비례 상자로 풉니다(fieldalgo/openphysics#625). 그 엔진 경로는 사전 등록 기준 하나를 근소하게 통과하지 못했습니다(작은 접지 면 성분 네 개의 64 → 128 변화가 1e-3 기준에 대해 1.1e-3, 모든 성분은 체적 기준 불확도 안). 이미 받던 문서는 결과가 비트 단위로 같고, 벽 상자가 256개보다 많이 필요한 묶음은 해석 중에 엔진이 거절합니다.
+
 - Stable documentation updates after a final PyPI upload. Development documentation can be refreshed manually.
   PyPI 정식 패키지가 업로드되면 안정판 문서를 갱신합니다. 개발판 문서는 수동으로 갱신할 수 있습니다.
 

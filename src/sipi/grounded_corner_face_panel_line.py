@@ -53,10 +53,12 @@ class GroundedCornerFacePanelTransmissionLineDocument(GroundedFacePanelTransmiss
     The fields are those of ``sipi.grounded-face-panel-transmission-line/1``;
     ``panel`` holds panels_per_edge (even, 16..256 with extrapolation, 16..512
     without), ground_modes (even, 64..4096), interpolation_degree (24) and
-    extrapolate (default true). The traces must be at least their own extent
-    from the side walls and the top of the box, and the finest level within
-    4096 panels; both are checked at normalization, without a field solve. A
-    current-stage refusal raises ``PanelCurrentError``; there is no fallback.
+    extrapolate (default true). The finest level must stay within 4096
+    panels, checked at normalization without a field solve. Traces closer to
+    the side walls or the top than their own extent are resolved by the
+    engine's wall-scaled boxes; a cluster needing more than 256 of them is
+    refused in analyze(). A current-stage refusal raises
+    ``PanelCurrentError``; there is no fallback.
     """
     def __init__(self, cross_section, frequency, *, materials, conductors, reference,
                  ground_thickness, length, z_ref=50., panels_per_edge=64, ground_modes=512,

@@ -38,10 +38,12 @@ The fields, metals and section rules are those of
 - `interpolation_degree`: fixed at 24.
 - `extrapolate`: true or false; the default is true.
 
-All traces must be at least their own extent away from the side walls and the top
-of the box. The finest solve must also stay within 4096 panels, so, for example, the
-2 mm template box is too narrow for a coupled pair. Normalization checks both,
-without a field solve.
+The finest solve must stay within 4096 panels; normalization checks this without
+a field solve. Traces closer to the side walls or the top of the box than their own
+extent (for example a coupled pair in the 2 mm template box) are resolved by the
+engine's wall-scaled boxes, which follow the walls' images near the cluster. A
+cluster that would need more than 256 such boxes (a trace almost touching a wall)
+is refused by the engine during analysis.
 
 **How it is computed.** Analysis calls
 `galerkin.panel_electrostatics.solve_grounded_corner_rectangle_edges` once.

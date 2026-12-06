@@ -36,9 +36,10 @@ result = GroundedCornerFacePanelTransmissionLineDocument.loads(doc.dumps()).anal
 - `interpolation_degree`: 24로 고정.
 - `extrapolate`: 참 또는 거짓. 기본값은 참.
 
-모든 트레이스는 옆 벽과 상자 위쪽에서 자기 크기 이상 떨어져 있어야 합니다. 가장 세밀한 풀이도
-4096패널 이내여야 하므로, 예를 들어 2 mm 템플릿 상자는 결합 쌍에 너무 좁습니다. 정규화가 이 둘을
-장 풀이 없이 검사합니다.
+가장 세밀한 풀이는 4096패널 이내여야 하며, 정규화가 이를 장 풀이 없이 검사합니다. 옆 벽이나
+상자 위쪽에 자기 크기보다 가까운 트레이스(예: 2 mm 템플릿 상자의 결합 쌍)는 엔진의 벽 비례 상자가
+처리합니다. 이 상자는 클러스터 가까이에서 벽의 영상을 따라갑니다. 이런 상자가 256개보다 많이
+필요한 클러스터(벽에 거의 닿은 트레이스)는 해석 중에 엔진이 거절합니다.
 
 **계산 방식.** 해석은 `galerkin.panel_electrostatics.solve_grounded_corner_rectangle_edges`를
 한 번 부릅니다. 도체의 각 변 양 끝에는 코너 멱 밀도를, 그 사이에는 상수 패널을 둡니다. 기본값인
