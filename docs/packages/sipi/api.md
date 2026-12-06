@@ -3219,7 +3219,7 @@ microstrip(*, width, substrate_height, eps_r, thickness=0.0, tan_delta=0.0, air_
 
 One surface trace above a grounded substrate; open top and side walls.
 
-Function. Units named: metres, dimensionless. See [design](design.md).
+Function. Units named: metres, dimensionless. See [default_line](default_line.md).
 
 ### `one_sided_grounded_coplanar`
 
