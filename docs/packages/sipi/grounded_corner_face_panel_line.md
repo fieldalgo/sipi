@@ -43,7 +43,8 @@ a field solve. Traces closer to the side walls or the top of the box than their 
 extent (for example a coupled pair in the 2 mm template box) are resolved by the
 engine's wall-scaled boxes, which follow the walls' images near the cluster. A
 cluster that would need more than 256 such boxes (a trace almost touching a wall)
-is refused by the engine during analysis.
+is refused by the engine during analysis. [transmission-line/12](default_line.md#version-12-corner-power-face-panels-on-a-microstrip)
+runs this document by default for per-face metals on a microstrip.
 
 **How it is computed.** Analysis calls
 `galerkin.panel_electrostatics.solve_grounded_corner_rectangle_edges` once.

@@ -152,3 +152,17 @@ Version 3 keeps refusing this combination with its old message, and an open box
 (bottom, top, sides) where it admits them.
 [transmission-line/11](default_line.md#version-11-per-face-roughness-on-a-microstrip)
 delegates to this version.
+
+## Version 5: corner-power face panels on a microstrip
+
+`sipi.method-transmission-line/5` admits what version 4 admits with the same
+meaning and the same equivalent documents, except one combination: a
+`surface-faces` conductor with the `panel` method under a bottom ground with open
+top and sides runs as `sipi.grounded-corner-face-panel-transmission-line/1`
+([microstrip corner face panel line](grounded_corner_face_panel_line.md)) with the
+same metals. Its panel controls are `panels_per_edge`, `ground_modes`,
+`interpolation_degree` and `extrapolate`, all required. A corner refusal is
+reported, never replaced by the constant panels of version 4, which keeps running
+them. `CORNER_FACE_SCHEMAS` lists the versions that do this.
+[transmission-line/12](default_line.md#version-12-corner-power-face-panels-on-a-microstrip)
+delegates to this version.

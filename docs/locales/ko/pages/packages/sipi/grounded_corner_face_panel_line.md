@@ -40,6 +40,8 @@ result = GroundedCornerFacePanelTransmissionLineDocument.loads(doc.dumps()).anal
 상자 위쪽에 자기 크기보다 가까운 트레이스(예: 2 mm 템플릿 상자의 결합 쌍)는 엔진의 벽 비례 상자가
 처리합니다. 이 상자는 클러스터 가까이에서 벽의 영상을 따라갑니다. 이런 상자가 256개보다 많이
 필요한 클러스터(벽에 거의 닿은 트레이스)는 해석 중에 엔진이 거절합니다.
+[transmission-line/12](default_line.md#버전-12-마이크로스트립의-코너-멱-면-패널)는 마이크로스트립의 면별 금속에
+이 문서를 기본으로 실행합니다.
 
 **계산 방식.** 해석은 `galerkin.panel_electrostatics.solve_grounded_corner_rectangle_edges`를
 한 번 부릅니다. 도체의 각 변 양 끝에는 코너 멱 밀도를, 그 사이에는 상수 패널을 둡니다. 기본값인

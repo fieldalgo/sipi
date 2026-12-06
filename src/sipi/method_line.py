@@ -19,12 +19,20 @@ refusing that combination.
 open top and sides (microstrip, single or coupled) through
 ``sipi.grounded-face-panel-transmission-line/1``. Version 3 keeps refusing that
 combination; every other input of version 4 runs what version 3 runs.
+``sipi.method-transmission-line/5`` admits what version 4 admits; under a
+bottom ground with open top and sides its ``panel`` method runs
+``surface-faces`` conductors on corner-power panels through
+``sipi.grounded-corner-face-panel-transmission-line/1``, whose controls add
+``extrapolate``. Version 4 keeps the constant panels there; every other input
+of version 5 runs what version 4 runs.
 """
 import dataclasses
 import json
 
 from ._validation import _json_loads
 from .document import _keys, _unique_object
+from .grounded_corner_conductor import _CONTROLS as _CORNER_KEYS
+from .grounded_corner_face_panel_line import GroundedCornerFacePanelTransmissionLineDocument
 from .grounded_face_panel_line import GroundedFacePanelTransmissionLineDocument
 from .line_model import TransmissionLineDocument
 from .open_panel_line import OpenPanelTransmissionLineDocument
@@ -35,7 +43,7 @@ from .two_ground_panel_line import TwoGroundPanelTransmissionLineDocument
 
 
 __all__ = ['MethodTransmissionLineDocument', 'CURRENT_METHODS', 'METHODS_BY_SCHEMA', 'RECOVERED_METHOD',
-           'FACE_PANEL_SCHEMAS', 'FACE_PANEL_BOUNDARIES']
+           'FACE_PANEL_SCHEMAS', 'FACE_PANEL_BOUNDARIES', 'CORNER_FACE_SCHEMAS']
 
 _SCHEMA = 'sipi.method-transmission-line/1'
 CURRENT_METHODS = ('panel', 'volume-p1')  # the values of version 1, unchanged
@@ -43,14 +51,18 @@ RECOVERED_METHOD = 'volume-p1-recovered'
 METHODS_BY_SCHEMA = {_SCHEMA: CURRENT_METHODS,
                      'sipi.method-transmission-line/2': CURRENT_METHODS+(RECOVERED_METHOD,),
                      'sipi.method-transmission-line/3': CURRENT_METHODS+(RECOVERED_METHOD,),
-                     'sipi.method-transmission-line/4': CURRENT_METHODS+(RECOVERED_METHOD,)}
+                     'sipi.method-transmission-line/4': CURRENT_METHODS+(RECOVERED_METHOD,),
+                     'sipi.method-transmission-line/5': CURRENT_METHODS+(RECOVERED_METHOD,)}
 _TWO_GROUND = ('ground', 'ground', 'open')
 _GROUNDED = ('ground', 'open', 'open')
 # Versions whose panel method also admits surface-faces (per-face metal)
 # conductors, and the boundaries (bottom, top, sides) where each admits them.
 FACE_PANEL_BOUNDARIES = {'sipi.method-transmission-line/3': (_TWO_GROUND,),
-                         'sipi.method-transmission-line/4': (_TWO_GROUND, _GROUNDED)}
+                         'sipi.method-transmission-line/4': (_TWO_GROUND, _GROUNDED),
+                         'sipi.method-transmission-line/5': (_TWO_GROUND, _GROUNDED)}
 FACE_PANEL_SCHEMAS = tuple(FACE_PANEL_BOUNDARIES)
+# Versions whose bottom-ground surface-faces panel method uses corner-power panels.
+CORNER_FACE_SCHEMAS = ('sipi.method-transmission-line/5',)
 _FACES_ONLY_TWO_GROUND = ('the panel current method supports surface-faces (per-face metal) only between '
                           'two grounds with open sides; the bottom-ground and open-box panel solves '
                           'return whole-conductor currents only')
@@ -144,6 +156,31 @@ def _grounded_faces(line, section, panel):
         reference_ohms=line['reference_ohms'], panel=panel))
 
 
+def _grounded_corner_faces(line, section, panel):
+    """The bottom-ground corner face panel line with the same per-face metals.
+
+    The metals pass on exactly as in ``_grounded_faces``; only the current
+    solve (corner-power panels, extrapolated by default) and its controls differ.
+    """
+    conductor = line['conductor']
+    reference = conductor['reference']
+    if not (isinstance(reference, dict) and reference.get('kind') == 'surfaces'):
+        reference = dict(kind='surfaces', bottom=reference, top=None, sides=None,
+                         conductors={t.name: reference for t in section.traces if t.ground})
+    return GroundedCornerFacePanelTransmissionLineDocument.from_dict(dict(
+        schema='sipi.grounded-corner-face-panel-transmission-line/1', cross_section=line['cross_section'],
+        frequency_hz=line['frequency_hz'], materials=line['materials'], conductors=conductor['conductors'],
+        reference=reference, ground_thickness_m=conductor['ground_thickness'], length_m=line['length_m'],
+        reference_ohms=line['reference_ohms'], panel=panel))
+
+
+def _corner_faces(schema, line):
+    """Whether this method-line version runs the line on bottom-ground corner face panels."""
+    section = line.cross_section.section
+    return (schema in CORNER_FACE_SCHEMAS and line.to_dict()['conductor']['kind'] == 'surface-faces'
+            and (section.bottom, section.top, section.sides) == _GROUNDED)
+
+
 def _equivalent(data):
     """The existing document that performs the selected calculation."""
     line = TransmissionLineDocument.from_dict(data['line'])
@@ -159,6 +196,8 @@ def _equivalent(data):
         if boundaries not in FACE_PANEL_BOUNDARIES[data['schema']]:
             raise ValueError(_FACES_ONLY_TWO_GROUND if data['schema'] == 'sipi.method-transmission-line/3'
                              else _FACES_NOT_OPEN)
+        if boundaries == _GROUNDED and data['schema'] in CORNER_FACE_SCHEMAS:
+            return _grounded_corner_faces(value, section, data['panel'])
         if boundaries == _GROUNDED:
             return _grounded_faces(value, section, data['panel'])
         return _two_ground_faces(value, section, data['panel'])
@@ -218,6 +257,16 @@ class MethodTransmissionLineDocument:
     to the plane and every ground trace. Open boxes still refuse
     ``surface-faces`` with the panel method. Every other combination runs the
     same document as version 3.
+
+    Version 5 (``schema='sipi.method-transmission-line/5'``) admits what
+    version 4 admits; a ``surface-faces`` conductor under a bottom ground with
+    open top and sides runs as
+    ``sipi.grounded-corner-face-panel-transmission-line/1`` instead: the same
+    metals on corner-power face currents, two-level extrapolated by default.
+    Its panel controls are panels_per_edge, ground_modes, interpolation_degree
+    and extrapolate. A corner refusal is reported, never replaced by the
+    constant panels of version 4. Every other combination runs the same
+    document as version 4.
     """
     def __init__(self, line, *, current_method, panel=None, recovery=None, schema=_SCHEMA):
         if not isinstance(line, TransmissionLineDocument):
@@ -254,8 +303,10 @@ class MethodTransmissionLineDocument:
         if method == 'panel':
             if not isinstance(data['panel'], dict):
                 raise ValueError('panel controls must be an object')
-            section = TransmissionLineDocument.from_dict(data['line']).cross_section.section
-            _keys(data['panel'], _OPEN_PANEL_KEYS if (section.bottom, section.top, section.sides) == _OPEN
+            nested = TransmissionLineDocument.from_dict(data['line'])
+            section = nested.cross_section.section
+            _keys(data['panel'], _CORNER_KEYS if _corner_faces(schema, nested)
+                  else _OPEN_PANEL_KEYS if (section.bottom, section.top, section.sides) == _OPEN
                   else _PANEL_KEYS, where='panel controls')
             out['panel'] = dict(data['panel'])
             out['panel'] = _equivalent(out).to_dict()['panel']

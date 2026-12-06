@@ -10,8 +10,9 @@ import numpy as np
 
 from ._validation import _json_loads
 from .circuit_document import (_ASSEMBLY2, _ASSEMBLY3, _LINES, _LINES_V2, _complex_value, _json_copy,
-                               _network_input, _ASSEMBLY4, _ASSEMBLY5, _ASSEMBLY6, _LINE11, _RESULT,
-                               _TRANSFORMS5, _TRANSFORMS6)
+                               _network_input, _ASSEMBLY4, _ASSEMBLY5, _ASSEMBLY6, _ASSEMBLY7, _LINE11, _LINE12,
+                               _RESULT,
+                               _TRANSFORMS5, _TRANSFORMS6, _TRANSFORMS7)
 from .connection import _connection_layout, cascade_networks, deembed_network
 from .document import _keys, _unique_object
 from .network import LineNetwork, _references
@@ -22,9 +23,9 @@ _BASE_KINDS = ('rlgc', 'touchstone', 'transmission-line', 'volume-line', 'networ
                'network-result')
 _FIXTURE_KINDS = ('rlgc', 'touchstone', 'transmission-line', 'volume-line', 'lumped-network', 'network-result')
 _SCHEMAS = ('sipi.network-transforms/1', 'sipi.network-transforms/2', 'sipi.network-transforms/3',
-            'sipi.network-transforms/4', _TRANSFORMS5, _TRANSFORMS6)
+            'sipi.network-transforms/4', _TRANSFORMS5, _TRANSFORMS6, _TRANSFORMS7)
 _FIXTURE_SCHEMAS = ('sipi.network-transforms/2', 'sipi.network-transforms/3', 'sipi.network-transforms/4',
-                    _TRANSFORMS5, _TRANSFORMS6)
+                    _TRANSFORMS5, _TRANSFORMS6, _TRANSFORMS7)
 
 
 def _admit(schema):
@@ -32,7 +33,9 @@ def _admit(schema):
             'sipi.network-transforms/4': (*_LINES_V2, _ASSEMBLY2, _ASSEMBLY3),
             _TRANSFORMS5: (*_LINES_V2, _ASSEMBLY2, _ASSEMBLY3, _ASSEMBLY4, _ASSEMBLY5, _RESULT),
             _TRANSFORMS6: (*_LINES_V2, _ASSEMBLY2, _ASSEMBLY3, _ASSEMBLY4, _ASSEMBLY5, _RESULT,
-                           _LINE11, _ASSEMBLY6)}.get(schema, ())
+                           _LINE11, _ASSEMBLY6),
+            _TRANSFORMS7: (*_LINES_V2, _ASSEMBLY2, _ASSEMBLY3, _ASSEMBLY4, _ASSEMBLY5, _RESULT,
+                           _LINE11, _ASSEMBLY6, _LINE12, _ASSEMBLY7)}.get(schema, ())
 
 
 def _source(value, admit=()):
@@ -156,7 +159,8 @@ class NetworkTransformDocument:
     v1 to v3 refuse them. Explicit v5 also admits network-result inputs and
     network-assembly/4 and /5 sources. Explicit v6 also admits
     transmission-line/11 inputs and a network-assembly/6 source; v1 to v5
-    refuse them.
+    refuse them. Explicit v7 also admits transmission-line/12 inputs and a
+    network-assembly/7 source; v1 to v6 refuse them.
     """
     def __init__(self, network, *, operations, schema='sipi.network-transforms/1'):
         self._assign(dict(schema=schema, network=network,

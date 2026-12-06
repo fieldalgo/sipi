@@ -540,6 +540,22 @@ def documents():
     base.append(NetworkBandDocument(line11_network, limits=line11_limits, schema='sipi.network-band/5'))
     base.append(LineLengthDesignDocument(dict(line11_network, document=dict(line11_network['document'], length_m=0.)),
                                          bounds=[0, 10], limits=line11_limits, schema='sipi.line-length-design/5'))
+    # transmission-line/12: corner-power face panels by default under a bottom
+    # ground, its method line (the corner face panel line it runs is sampled
+    # below), and the containers that admit it.
+    line12 = DefaultPanelTransmissionLineDocument(cross(), [1e9, 2e9], materials={}, conductor=faces,
+                                                  length=.1, schema='sipi.transmission-line/12')
+    base.extend((line12, line12.method_document()))
+    line12_network = dict(kind='transmission-line', document=line12.to_dict())
+    base.append(CircuitDocument(line12_network, excitation=dict(kind='sources', voltages={'near:signal': 1}),
+                                terminations={}, schema='sipi.circuit/6'))
+    base.append(NetworkAssemblyDocument(line12_network, connections=[dict(network=line12_network,
+        ports=[['far:signal', 'near:signal']])], schema='sipi.network-assembly/7'))
+    base.append(NetworkTransformDocument(line12_network, operations=[dict(kind='renormalize', reference_ohms=75)],
+        schema='sipi.network-transforms/7'))
+    base.append(NetworkBandDocument(line12_network, limits=line11_limits, schema='sipi.network-band/6'))
+    base.append(LineLengthDesignDocument(dict(line12_network, document=dict(line12_network['document'], length_m=0.)),
+                                         bounds=[0, 10], limits=line11_limits, schema='sipi.line-length-design/6'))
     surface = dict(kind='surface', conductivity=58e6, ground_thickness=35e-6, relative_permeability=1.,
                    roughness=dict(kind='hammerstad', rms_m=0.))
     surface_line = TransmissionLineDocument(cross(), [1e9, 2e9], materials={}, conductor=surface, length=.1,
@@ -823,6 +839,11 @@ def schema_samples():
                                        recovery=dict(support_fraction=.4), schema='sipi.method-transmission-line/4'),
         DefaultPanelTransmissionLineDocument(cross(), [1e9, 2e9], materials={}, conductor=surface, length=.1,
                                              current_method='volume-p1-recovered', schema='sipi.transmission-line/11'),
+        # Version 12 and method-line 5, likewise.
+        MethodTransmissionLineDocument(surface_line, current_method='volume-p1-recovered',
+                                       recovery=dict(support_fraction=.4), schema='sipi.method-transmission-line/5'),
+        DefaultPanelTransmissionLineDocument(cross(), [1e9, 2e9], materials={}, conductor=surface, length=.1,
+                                             current_method='volume-p1-recovered', schema='sipi.transmission-line/12'),
     ]
     # Versions 8 to 10 with their default panel current (`panel`); documents() holds
     # their perfect and volume-current samples.
