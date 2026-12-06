@@ -98,3 +98,12 @@ jobs:
         run: |
           echo "Pin pypa/gh-action-pypi-publish by a reviewed commit and upload .validation/dist here."
           exit 1
+
+  notify-docs:
+    needs: publish
+    permissions: {}
+    uses: ./.github/workflows/notify-docs.yml
+    with:
+      version_tag: ${{ inputs.tag }}
+    secrets:
+      FIELDALGO_DOCS_DISPATCH_TOKEN: ${{ secrets.FIELDALGO_DOCS_DISPATCH_TOKEN }}
