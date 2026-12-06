@@ -3,8 +3,8 @@
 """sipi.grounded-corner-face-panel-transmission-line/1: microstrip face metals on corner-power panels.
 
 The document has the fields of sipi.grounded-face-panel-transmission-line/1 with the corner
-controls (``extrapolate`` added). Normalization admits the controls, the wall clearance and the
-panel budget without a field solve. The face currents are galerkin's
+controls (``extrapolate`` added). Normalization admits the controls and the panel budget without
+a field solve; traces near the side walls or the top are left to the engine's wall-scaled boxes. The face currents are galerkin's
 ``solve_grounded_corner_rectangle_edges`` edges, labelled as Trace faces and reduced exactly as on
 the constant-panel path; the independent volume comparison is in
 test_crosscheck_skfem_microstrip_faces.py.
@@ -101,16 +101,14 @@ def test_saved_panel_controls_are_exact(monkeypatch):
         ConstantDocument.from_dict(constant)
 
 
-def test_wall_clearance_and_panel_budget_are_refused_before_any_solve(monkeypatch):
+def test_panel_budget_is_refused_before_any_solve_and_wall_clearance_is_not(monkeypatch):
     monkeypatch.setattr(current, '_solver', forbidden)
     narrow = coupled_microstrip(width=.3e-3, gap=.2e-3, substrate_height=.2e-3, eps_r=4., thickness=35e-6,
                                 air_height=1e-3, box_width=2e-3)        # pair extent 0.8 mm, 0.6 mm to the sides
-    with pytest.raises(ValueError, match='at least their own extent'):
-        document(section=narrow)
+    document(section=narrow)                  # the engine resolves it with wall-scaled boxes in analyze()
     low = microstrip(width=.3e-3, substrate_height=.2e-3, eps_r=4., thickness=35e-6, air_height=.05e-3,
                      box_width=6e-3)                                      # 0.15 mm to the top
-    with pytest.raises(ValueError, match='at least their own extent'):
-        document(section=low)
+    document(section=low)
     wide = grounded_coplanar(width=.3e-3, gap=.2e-3, ground_width=.5e-3, substrate_height=.2e-3, eps_r=4.,
                              thickness=35e-6, air_height=5.8e-3, box_width=12e-3)
     document(section=wide, panels_per_edge=128)                           # 3*4*(256-6) = 3000 panels

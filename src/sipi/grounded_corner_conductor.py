@@ -38,8 +38,11 @@ def _options(section, panels_per_edge, ground_modes, interpolation_degree, extra
     """Field-free admission of the section and controls, with the engine's limits.
 
     Returns the checked section, its polygons in box coordinates and the
-    normalized controls. The clearance and panel-budget rules repeat the
-    engine's so that a saved document is refused before any field work.
+    normalized controls. The panel-budget rule repeats the engine's so that a
+    saved document is refused before any field work. Traces closer to the side
+    walls or the top than their own extent are resolved by the engine's
+    wall-scaled boxes; a cluster needing more than 256 of them is refused by
+    the engine in the field solve.
     """
     checked = _section(section)
     if not isinstance(extrapolate, (bool, np.bool_)):
@@ -56,11 +59,6 @@ def _options(section, panels_per_edge, ground_modes, interpolation_degree, extra
     finest = 2*count if extrapolate else count
     if sum(len(p) for p in polygons)*(finest-6) > 4096:
         raise ValueError('corner panel count exceeds the shared limit of 4096')
-    points = np.concatenate(polygons)
-    lower, upper = points.min(axis=0), points.max(axis=0)
-    if min(lower[0], checked.width-upper[0], checked.height-upper[1]) < np.max(upper-lower):
-        raise ValueError('corner currents require the traces at least their own extent '
-                         'from the side walls and the top of the box')
     return checked, polygons, dict(panels_per_edge=count, ground_modes=modes,
                                    interpolation_degree=degree, extrapolate=extrapolate)
 
