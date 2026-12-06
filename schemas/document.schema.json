@@ -51,6 +51,7 @@
         "sipi.fem-shape-transmission-line/1",
         "sipi.forward-pair-design/1",
         "sipi.grid-plate-capacitance/1",
+        "sipi.grounded-corner-face-panel-transmission-line/1",
         "sipi.grounded-face-panel-transmission-line/1",
         "sipi.impedance-design/1",
         "sipi.impedance-design/2",
@@ -911,6 +912,21 @@
       },
       "then": {
         "$ref": "grid-plate-capacitance/1.schema.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
+            "const": "sipi.grounded-corner-face-panel-transmission-line/1"
+          }
+        },
+        "required": [
+          "schema"
+        ]
+      },
+      "then": {
+        "$ref": "grounded-corner-face-panel-transmission-line/1.schema.json"
       }
     },
     {

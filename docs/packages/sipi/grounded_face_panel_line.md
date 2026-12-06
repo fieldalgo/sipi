@@ -85,7 +85,8 @@ What the tests check (`tests/sipi/test_default_line_faces.py`,
   extrapolated limits within 1.2e-3.
 
 Limits: the face split inherits the first-order panel convergence of each face
-(128 panels per edge is a precision option); the bottom plane is not split; the
+(128 panels per edge is a precision option; the
+[corner-power face line](grounded_corner_face_panel_line.md) converges faster); the bottom plane is not split; the
 surface laws are local perturbative laws (no finite-metal diffusion or coating
 corners); a successful run is not a convergence certificate for the dielectric
 mesh or the outer box.

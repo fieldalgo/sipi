@@ -1,0 +1,123 @@
+# Copyright 2026 Yongha Kim (FieldAlgo)
+# SPDX-License-Identifier: Apache-2.0
+"""Saved bottom-ground (microstrip) lines with per-face metals on corner-power panels.
+
+``sipi.grounded-corner-face-panel-transmission-line/1`` is
+``sipi.grounded-face-panel-transmission-line/1`` with the conductor currents
+of ``galerkin.panel_electrostatics.solve_grounded_corner_rectangle_edges``:
+corner-power densities at both ends of every edge and, by default, the
+two-level extrapolation 2*value(2n) - value(n). Inputs, metals, the dielectric
+path (C and G from the saved volume mesh and the panel vacuum C0) and the
+saved result fields are those of the constant-panel document; the separate
+schema never reinterprets a saved constant-panel input.
+"""
+from dataclasses import dataclass
+
+from .dielectric import dielectric_from_dict, dielectric_to_dict, _material_samples, _dispersive_from_mesh
+from .document import CrossSectionDocument, _keys
+from .face_conductor import _face_samples
+from .grounded_corner_conductor import _CONTROLS, _options, grounded_corner_conductor_loss_by_face
+from .grounded_face_conductor import _expand
+from .grounded_face_panel_line import (GroundedFacePanelTransmissionLineDocument,
+                                       GroundedFacePanelTransmissionLineResult, grounded_face_current_record)
+from .network import _frequencies, _scalar, rlgc_network
+from .panel_line import PanelCurrentError
+from .shape_face_panel_line import _metals
+
+__all__ = ['GroundedCornerFacePanelTransmissionLineDocument', 'GroundedCornerFacePanelTransmissionLineResult',
+           'grounded_corner_face_current_record']
+_SCHEMA = 'sipi.grounded-corner-face-panel-transmission-line/1'
+_FIELDS = ('schema', 'cross_section', 'frequency_hz', 'materials', 'conductors', 'reference',
+           'ground_thickness_m', 'length_m', 'reference_ohms', 'panel')
+
+
+def grounded_corner_face_current_record(factors, settings):
+    """The constant-panel face record with the corner kinds and the corner settings."""
+    record = grounded_face_current_record(factors, settings)
+    record['kind'] = 'grounded-corner-power-face-panels'
+    record['whole_current']['kind'] = 'grounded-corner-power-panels'
+    return record
+
+
+@dataclass(frozen=True)
+class GroundedCornerFacePanelTransmissionLineResult(GroundedFacePanelTransmissionLineResult):
+    """Matched RLGC with the corner-power face currents and the whole currents they split."""
+
+    def current_record(self):
+        return grounded_corner_face_current_record(self.current_factors, self.panel_settings)
+
+
+class GroundedCornerFacePanelTransmissionLineDocument(GroundedFacePanelTransmissionLineDocument):
+    """Explicit SI input: bottom ground, open top and sides, per-face surface laws, corner panels.
+
+    The fields are those of ``sipi.grounded-face-panel-transmission-line/1``;
+    ``panel`` holds panels_per_edge (even, 16..256 with extrapolation, 16..512
+    without), ground_modes (even, 64..4096), interpolation_degree (24) and
+    extrapolate (default true). The traces must be at least their own extent
+    from the side walls and the top of the box, and the finest level within
+    4096 panels; both are checked at normalization, without a field solve. A
+    current-stage refusal raises ``PanelCurrentError``; there is no fallback.
+    """
+    def __init__(self, cross_section, frequency, *, materials, conductors, reference,
+                 ground_thickness, length, z_ref=50., panels_per_edge=64, ground_modes=512,
+                 interpolation_degree=24, extrapolate=True):
+        if not isinstance(cross_section, CrossSectionDocument):
+            raise TypeError('cross_section must be a CrossSectionDocument')
+        if not isinstance(materials, dict):
+            raise ValueError('materials must be an object')
+        self._data = self._validate(dict(schema=_SCHEMA, cross_section=cross_section.to_dict(),
+            frequency_hz=_frequencies(frequency).tolist(),
+            materials={name: dielectric_to_dict(value) for name, value in materials.items()},
+            conductors=conductors, reference=reference, ground_thickness_m=ground_thickness,
+            length_m=length, reference_ohms=z_ref, panel=dict(panels_per_edge=panels_per_edge,
+                ground_modes=ground_modes, interpolation_degree=interpolation_degree,
+                extrapolate=extrapolate)))
+
+    @staticmethod
+    def _validate(data):
+        _keys(data, _FIELDS, where='bottom-ground corner face panel line')
+        if data['schema'] != _SCHEMA:
+            raise ValueError('unsupported grounded-corner-face-panel-transmission-line schema')
+        cross = CrossSectionDocument.from_dict(data['cross_section'])
+        section = cross.section
+        if (section.bottom, section.top, section.sides) != ('ground', 'open', 'open'):
+            raise ValueError('bottom-ground corner face panel line requires bottom ground and open top/sides')
+        if not isinstance(data['materials'], dict):
+            raise ValueError('materials must be an object')
+        materials = {name: dielectric_from_dict(value) for name, value in data['materials'].items()}
+        f, _ = _material_samples(section, data['frequency_hz'], materials)
+        conductors, reference, records, ref_record = _metals(data)
+        thickness = _scalar('ground_thickness_m', data['ground_thickness_m'])
+        if not isinstance(data['panel'], dict):
+            raise ValueError('panel controls must be an object')
+        _keys(data['panel'], _CONTROLS, where='panel controls')
+        checked, _, panel = _options(section, **data['panel'])
+        _face_samples(checked, f, conductors, _expand(reference), thickness)
+        return dict(schema=_SCHEMA, cross_section=cross.to_dict(), frequency_hz=f.tolist(),
+            materials={name: dielectric_to_dict(value) for name, value in materials.items()},
+            conductors=records, reference=ref_record, ground_thickness_m=thickness,
+            length_m=_scalar('length_m', data['length_m'], zero=True),
+            reference_ohms=_scalar('reference_ohms', data['reference_ohms']), panel=panel)
+
+    def analyze(self):
+        data = self.to_dict()
+        doc = self.cross_section
+        section = doc.section
+        materials = {name: dielectric_from_dict(value) for name, value in data['materials'].items()}
+        f, samples = _material_samples(section, data['frequency_hz'], materials)
+        conductors, reference, _, _ = _metals(data)
+        try:
+            loss = grounded_corner_conductor_loss_by_face(section, f, conductors=conductors, reference=reference,
+                ground_thickness=data['ground_thickness_m'], **data['panel'])
+        except ValueError as exc:
+            raise PanelCurrentError(exc, input_json=self.dumps(), method='panel',
+                                    ground_modes=data['panel']['ground_modes']) from exc
+        factors = loss.factors
+        meshed = section.mesh(**doc.mesh_options)
+        if tuple(meshed.signals) != factors.names:
+            raise ValueError('dielectric mesh changed panel signal order')
+        dielectric = _dispersive_from_mesh(meshed, f, samples, c0=factors.C0)
+        network = rlgc_network(f, R=loss.R, L=dielectric.L+loss.L_internal, G=dielectric.G, C=dielectric.C,
+                               length=data['length_m'], z_ref=data['reference_ohms'], names=dielectric.names)
+        return GroundedCornerFacePanelTransmissionLineResult(dielectric, loss, network, self.dumps(),
+                                                             doc.mesh_options, factors, data['panel'])

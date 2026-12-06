@@ -40,6 +40,7 @@ from .two_ground_panel_line import TwoGroundPanelTransmissionLineDocument, TwoGr
 from .two_ground_conductor import TwoGroundConductorLoss
 from .two_ground_face_panel_line import TwoGroundFacePanelTransmissionLineDocument
 from .grounded_face_panel_line import GroundedFacePanelTransmissionLineDocument
+from .grounded_corner_face_panel_line import GroundedCornerFacePanelTransmissionLineDocument
 from .two_ground_corner_face_panel_line import TwoGroundCornerFacePanelTransmissionLineDocument
 from .two_ground_linear_corner_face_panel_line import TwoGroundLinearCornerFacePanelTransmissionLineDocument
 from .two_ground_harmonic_guard_corner_face_panel_line import TwoGroundHarmonicGuardCornerFacePanelTransmissionLineDocument
@@ -230,6 +231,7 @@ _REGISTRY = {
     'sipi.two-ground-panel-transmission-line/1': TwoGroundPanelTransmissionLineDocument,
     'sipi.two-ground-face-panel-transmission-line/1': TwoGroundFacePanelTransmissionLineDocument,
     'sipi.grounded-face-panel-transmission-line/1': GroundedFacePanelTransmissionLineDocument,
+    'sipi.grounded-corner-face-panel-transmission-line/1': GroundedCornerFacePanelTransmissionLineDocument,
     'sipi.two-ground-corner-face-panel-transmission-line/1': TwoGroundCornerFacePanelTransmissionLineDocument,
     'sipi.two-ground-linear-corner-face-panel-transmission-line/1': TwoGroundLinearCornerFacePanelTransmissionLineDocument,
     'sipi.two-ground-harmonic-guard-corner-face-panel-transmission-line/1': TwoGroundHarmonicGuardCornerFacePanelTransmissionLineDocument,

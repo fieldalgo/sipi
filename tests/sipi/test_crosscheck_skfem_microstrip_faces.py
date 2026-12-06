@@ -19,11 +19,14 @@ sequences point to (panels first order from 64 to 128, volume levels second orde
 lines per octave) within 2e-3 and closer than the panels' own last change. Section: strips
 0.3 mm x 35 um, 0.2 mm above the bottom ground, box 6 mm x 3 mm; the pair has a 0.2 mm gap.
 """
+from functools import lru_cache
+
 import numpy as np
 import pytest
 from crosscheck import Stopwatch, emit, make_record, observable, require_tool
 
 from sipi.constants import epsilon_0
+from sipi.grounded_corner_conductor import grounded_corner_face_current_factors
 from sipi.grounded_face_conductor import grounded_face_current_factors
 from sipi.templates import coupled_microstrip, microstrip
 
@@ -155,20 +158,33 @@ def _volume_faces(sk, rectangles, box, per_octave):
     return out, capacitance, charge
 
 
-@pytest.mark.parametrize('name', list(SECTIONS))
-def test_sipi_face_labels_and_values_against_independent_quadratic_volume(name):
+@lru_cache(maxsize=4)
+def _constant(name, count):
+    return grounded_face_current_factors(SECTIONS[name](), panels_per_edge=count, ground_modes=512,
+                                         interpolation_degree=14)
+
+
+@lru_cache(maxsize=2)
+def _volume(name):
+    """Volume levels 1 and 2 lines per octave of one section (shared by the two tests)."""
     sk = require_tool('scikit-fem')
     section = SECTIONS[name]()
-    n = len(section.traces)
     rectangles = [(t.x0 + section.width / 2, t.x1 + section.width / 2, t.y, t.y1) for t in section.traces]
+    return tuple(_volume_faces(sk, rectangles, (section.width, section.height), level) for level in (1, 2))
+
+
+@pytest.mark.parametrize('name', list(SECTIONS))
+def test_sipi_face_labels_and_values_against_independent_quadratic_volume(name):
+    require_tool('scikit-fem')
+    section = SECTIONS[name]()
+    n = len(section.traces)
     box = (section.width, section.height)
     assert box == pytest.approx((6e-3, 3e-3), rel=1e-12)
     clock = Stopwatch()
     with clock('openphysics'):
-        coarse, fine = (grounded_face_current_factors(section, panels_per_edge=count, ground_modes=512,
-                                                      interpolation_degree=14) for count in (64, 128))
+        coarse, fine = (_constant(name, count) for count in (64, 128))
     with clock('reference'):
-        (v1, _, _), (v2, capacitance, charge) = (_volume_faces(sk, rectangles, box, level) for level in (1, 2))
+        (v1, _, _), (v2, capacitance, charge) = _volume(name)
     # SIPI parts: four faces per signal in bottom/top/left/right order, then the bottom plane.
     g64, g128 = (f.parts[:4 * n].reshape(n, 4, n, n) for f in (coarse, fine))
     assert fine.labels[:4 * n] == tuple(f'signal:{t.name}:{face}' for t in section.traces for face in FACES)
@@ -208,3 +224,54 @@ def test_sipi_face_labels_and_values_against_independent_quadratic_volume(name):
         + [observable(f'{label} face Gram, extrapolated limits', '1/m', 'relative difference', value, 2e-3)
            for label, value in zip(labels, limits.ravel())],
         stopwatch=clock, analytical_acceptance='tests/sipi/test_default_line_faces.py'))
+
+
+@pytest.mark.parametrize('name', list(SECTIONS))
+def test_sipi_corner_faces_at_the_default_against_the_volume_limit(name):
+    """The corner-power faces (default: 64 and 128 subdivisions, extrapolated) against the volume limit.
+
+    Gate 2e-3, the bound of the constant panels' extrapolated limits above; measured 6.9e-4
+    (microstrip) and 1.3e-3 (pair) on 2026-12-06 (Linux, Python 3.13.18, NumPy 2.5.3, scikit-fem
+    12.0.2, openphysics 64c576a2). The two-level volume limit
+    carries its own error; the engine's comparison with the three-level study references is in
+    tests/galerkin/test_laplace_grounded_corner_field.py of fieldalgo/openphysics.
+    """
+    require_tool('scikit-fem')
+    section = SECTIONS[name]()
+    n = len(section.traces)
+    clock = Stopwatch()
+    with clock('openphysics'):
+        corner = grounded_corner_face_current_factors(section)
+        constant = _constant(name, 128)
+    with clock('reference'):
+        (v1, _, _), (v2, capacitance, _) = _volume(name)
+    assert corner.labels == constant.labels and corner.reference_labels == constant.reference_labels
+    upper = np.triu_indices(n)
+    entries = lambda g: g[:, :, upper[0], upper[1]]   # noqa: E731 - (conductor, face, unique (i, j))
+    volume_limit = entries(v2 + (v2 - v1) / 3)
+    g = corner.parts[:4 * n].reshape(n, 4, n, n)
+    limits = np.abs(entries(g) - volume_limit) / np.abs(volume_limit)
+    plain = np.abs(entries(constant.parts[:4 * n].reshape(n, 4, n, n)) - volume_limit) / np.abs(volume_limit)
+    capacitance_difference = float(np.max(abs(corner.C0 / epsilon_0 - capacitance)) / np.max(abs(capacitance)))
+    assert capacitance_difference <= 1e-4                   # measured 2.4e-5, 2.0e-5
+    assert np.max(limits) <= 2e-3
+    # closer at the default than the constant panels at 128 per edge (side faces about 6e-3 there)
+    assert np.max(limits) < np.max(plain) / 2
+    for c in range(n):
+        assert np.argmax(g[c, :, c, c]) == 0
+    labels = [f'{c} {face} ({i}, {j})' for c in range(n) for face in FACES for i, j in zip(*upper)]
+    emit(make_record(
+        case=f'sipi-microstrip-corner-faces-{name}', physics='2D homogeneous Laplace boundary',
+        api='sipi.grounded_corner_conductor.grounded_corner_face_current_factors',
+        discretization='galerkin corner-power boundary panels, 64 and 128 subdivisions per edge, two-level '
+                       'extrapolation, edges labelled as Trace faces',
+        tool='scikit-fem', tool_discretization='ElementTriP2 on a tensor grid graded to the corners, 1 and 2 lines '
+                                               'per octave, corner-series tail fit of the squared normal derivative',
+        matched=['same rectangles, grounded bottom and far open walls; homogeneous permittivity divided out',
+                 'unit integrated current per signal conductor; faces identified by coordinates on each side'],
+        not_matched=['boundary panels vs quadratic volume elements',
+                     'volume limit assumes second order in the lines per octave, as measured upstream'],
+        observables=[observable('capacitance / permittivity', '1', 'relative difference', capacitance_difference, 1e-4)]
+        + [observable(f'{label} face Gram at the corner default against the volume limit', '1/m',
+                      'relative difference', value, 2e-3) for label, value in zip(labels, limits.ravel())],
+        stopwatch=clock, analytical_acceptance='tests/sipi/test_grounded_corner_face_panel_line.py'))
