@@ -143,6 +143,18 @@ def test_a_zero_thickness_trace_is_a_segment_and_a_name_clash_is_renamed():
     parse(document(out))
 
 
+@pytest.mark.parametrize("display_name", ["my core", "core\n"])
+def test_a_name_that_cannot_be_an_id_gets_a_position_id(display_name):
+    # A final newline matched the old dollar anchor; the reader's IDs end at the last character.
+    cs = CrossSection([Layer(display_name, 0.2e-3, 4.3), Layer("air", 1e-3)],
+                      [Trace("sig", 0.0, 0.3e-3, 0.2e-3, thickness=35e-6)], 4e-3)
+    out = sipi_v1.to_geometry_v1(cs)
+    features = out["geometry"]["components"]["section"]["features"]
+    assert [(f["name"], f.get("id")) for f in features] == [(display_name, "layer0"), ("air", None), ("sig", None)]
+    model = parse(document(out))
+    assert [f.name for f in model.components["section"].features] == [display_name, "air", "sig"]
+
+
 def test_derived_coordinates_are_written_exactly():
     # 0.1e-3 + 0.2e-3 is not 0.3e-3 in doubles; the layer interface must be exact.
     cs = CrossSection([Layer("a", 0.1e-3, 4.3), Layer("b", 0.2e-3, 2.0), Layer("air", 1e-3)],
