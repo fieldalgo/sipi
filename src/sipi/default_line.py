@@ -28,6 +28,14 @@ conductors with the panel method under a bottom ground with open top and sides
 (microstrip, single or coupled), where panel is then their default too, through
 ``sipi.grounded-face-panel-transmission-line/1``. Version 10 keeps refusing that
 combination; every other input of version 11 runs exactly what version 10 runs.
+
+``sipi.transmission-line/12`` holds the same fields as version 11 and delegates
+to ``sipi.method-transmission-line/5``. Under a bottom ground with open top and
+sides its panel default for ``surface-faces`` conductors runs corner-power face
+panels, two-level extrapolated
+(``sipi.grounded-corner-face-panel-transmission-line/1``), with the controls of
+``default_corner_face_controls``. Version 11 keeps the constant panels there;
+every other input of version 12 runs exactly what version 11 runs.
 """
 import dataclasses
 import math
@@ -37,20 +45,23 @@ from ._validation import _json_loads
 from .document import _keys, _unique_object
 from .line_model import TransmissionLineDocument
 from .method_line import (MethodTransmissionLineDocument, METHODS_BY_SCHEMA, RECOVERED_METHOD,
-                          FACE_PANEL_BOUNDARIES)
+                          FACE_PANEL_BOUNDARIES, CORNER_FACE_SCHEMAS)
 
 __all__ = ['DefaultPanelTransmissionLineDocument', 'DEFAULT_PANEL_CONTROLS', 'DEFAULT_RECOVERY_CONTROLS',
-           'default_panel_controls']
+           'default_panel_controls', 'DEFAULT_CORNER_FACE_CONTROLS', 'default_corner_face_controls']
 
 _SCHEMA = 'sipi.transmission-line/8'
 # Each line version and the method-line version its calculation delegates to.
 _METHOD_SCHEMA = {_SCHEMA: 'sipi.method-transmission-line/1',
                   'sipi.transmission-line/9': 'sipi.method-transmission-line/2',
                   'sipi.transmission-line/10': 'sipi.method-transmission-line/3',
-                  'sipi.transmission-line/11': 'sipi.method-transmission-line/4'}
+                  'sipi.transmission-line/11': 'sipi.method-transmission-line/4',
+                  'sipi.transmission-line/12': 'sipi.method-transmission-line/5'}
 # Where each per-face version admits surface-faces with the panel method, in words.
 _FACE_WHERE = {'sipi.method-transmission-line/3': 'between two grounds with open sides',
                'sipi.method-transmission-line/4': ('between two grounds with open sides or under a bottom '
+                                                   'ground with open top and sides'),
+               'sipi.method-transmission-line/5': ('between two grounds with open sides or under a bottom '
                                                    'ground with open top and sides')}
 _LINE_KEYS = ('schema', 'cross_section', 'frequency_hz', 'materials', 'conductor', 'length_m', 'reference_ohms')
 _DEFAULT_KINDS = ('surface', 'surface-boundaries')
@@ -95,6 +106,22 @@ def default_panel_controls(section):
             low, high = _GROUND_MODES_RANGE
             controls['ground_modes'] = min(high, max(low, 2 ** math.ceil(math.log2(needed))))
     return controls
+
+
+# Corner-power face controls written by transmission-line/12 for surface-faces
+# under a bottom ground with open top and sides: 64 and 128 cubic subdivisions
+# per edge, extrapolated as 2*value(128) - value(64), at the engine's fixed
+# interpolation degree. ground_modes follows default_panel_controls.
+DEFAULT_CORNER_FACE_CONTROLS = dict(panels_per_edge=64, interpolation_degree=24, extrapolate=True)
+
+
+def default_corner_face_controls(section):
+    """Corner face controls written for a bottom-ground section when a /12 document omits them.
+
+    ``DEFAULT_CORNER_FACE_CONTROLS`` with the ``ground_modes`` that
+    ``default_panel_controls`` chooses for the same section.
+    """
+    return dict(DEFAULT_CORNER_FACE_CONTROLS, ground_modes=default_panel_controls(section)['ground_modes'])
 
 
 # Recovered-current controls written when transmission-line/9 names the method
@@ -150,6 +177,15 @@ class DefaultPanelTransmissionLineDocument:
     also, under a bottom ground with open top and sides, ``surface-faces``
     conductors with the panel method (also their default there, with the
     ``default_panel_controls`` of that section). Open boxes still refuse them.
+
+    ``schema='sipi.transmission-line/12'`` admits what version 11 admits; under
+    a bottom ground with open top and sides a ``surface-faces`` conductor with
+    the panel method runs on corner-power face panels, and its omitted controls
+    are ``default_corner_face_controls(section)`` (panels_per_edge 64,
+    ground_modes as above, interpolation_degree 24, extrapolate true). What
+    the corner solve refuses is refused (at normalization for clearance and
+    panel budget, in analyze() for the field checks), never run on the
+    constant panels of version 11.
     """
     def __init__(self, cross_section, frequency, *, materials, conductor, length, z_ref=50.0,
                  current_method=None, panel=None, recovery=None, schema=_SCHEMA):
@@ -218,7 +254,13 @@ class DefaultPanelTransmissionLineDocument:
         if boundaries not in DEFAULT_PANEL_CONTROLS:
             raise ValueError('panel current method requires a bottom ground with open top and sides, '
                              'two grounds with open sides, or open bottom, top and sides; ' + _VOLUME)
-        panel = data['panel'] if 'panel' in data else default_panel_controls(section)
+        if 'panel' in data:
+            panel = data['panel']
+        elif (_METHOD_SCHEMA[schema] in CORNER_FACE_SCHEMAS and kind == 'surface-faces'
+              and boundaries == ('ground', 'open', 'open')):
+            panel = default_corner_face_controls(section)
+        else:
+            panel = default_panel_controls(section)
         try:
             normalized = _method(line, method, panel, schema).to_dict()['panel']
         except ValueError as error:
@@ -254,7 +296,7 @@ class DefaultPanelTransmissionLineDocument:
         return _line7(self.to_dict())
 
     def method_document(self):
-        """The method-line document (/1, /2, /3, /4 for line/8, /9, /10, /11) with the same content."""
+        """The method-line document (/1-/5 for line/8-/12) with the same content."""
         data = self.to_dict()
         return _method(_line7(data), data['current_method'], data.get('panel'), data['schema'],
                        data.get('recovery'))

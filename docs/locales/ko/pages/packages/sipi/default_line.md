@@ -269,3 +269,48 @@ Gram의 46.9 %, 윗면은 17.3 %, 옆면은 각각 17.9 %를 가집니다. 그�
 컨테이너는 새 버전에서만 /11을 받습니다. `sipi.circuit/5`, `sipi.network-assembly/6`,
 `sipi.network-transforms/6`, `sipi.network-band/5`, `sipi.line-length-design/5`가 중첩 /11을
 그대로 실행하고, 이전 버전은 계속 거절합니다.
+
+## 버전 12: 마이크로스트립의 코너 멱 면 패널
+
+`sipi.transmission-line/12`(같은 클래스, `schema='sipi.transmission-line/12'`)는 버전 11의
+필드를 가지며 `sipi.method-transmission-line/5`에 맡깁니다. 아래 접지면에 윗면·옆면이 열린
+단면에서 panel 방법의 `surface-faces` 도체는 버전 11의 1차 상수 패널 대신 코너 멱 면 패널
+([`sipi.grounded-corner-face-panel-transmission-line/1`](grounded_corner_face_panel_line.md))로
+풉니다. 생략한 제어값은 `default_corner_face_controls(section)`입니다. `panels_per_edge` 64,
+`default_panel_controls`의 `ground_modes`, `interpolation_degree` 24, `extrapolate` 참이므로
+해석마다 64와 128구간으로 풀고 2·값(128) − 값(64)을 돌려줍니다. 명시하는 제어값은 이 네
+가지여야 하며, 버전 11의 상수 패널 제어값은 거절합니다. 버전 12의 다른 입력은 버전 11과
+똑같이 실행되고, 버전 11은 상수 패널을 그대로 쓰므로 그 저장 문서와 결과는 바뀌지 않습니다.
+상수 패널이 필요하면 버전 11(또는 상수 패널 면 선로 문서)을 쓰세요.
+
+코너 풀이가 거절하는 입력은 거절하며 상수 패널로 대신 실행하지 않습니다. 정규화에서 4096패널
+예산을, `analyze()`에서 닫힌 검사(양의 준정부호가 아닌 외삽)와 벽 상자가 256개보다 많이 필요할
+만큼 벽에 붙은 묶음을 거절합니다. 옆 벽이나 위쪽에 자기 크기보다 가까운 트레이스(2 mm 상자의
+결합 쌍, 기본 상자의 접지 coplanar 선로)는 엔진의 벽 비례 상자로 풉니다. 이 경로는 사전 등록
+기준 하나를 근소하게 통과하지 못했습니다(작은 접지 면 성분 네 개의 64 → 128 변화가 1e-3
+기준에 대해 1.1e-3, 모든 성분은 체적 기준 불확도 안).
+[엔진 문서](https://github.com/fieldalgo/openphysics/blob/main/docs/locales/ko/pages/packages/galerkin/panel_electrostatics.md#벽-가까운-아래-접지-코너-패널)에 적혀 있습니다.
+
+시험 입력(매끈한 면에 Cannonball-Huray 윗면, 1·10 GHz, Linux x86_64 컨테이너)에서 버전 11과
+비교한 측정값:
+
+| 단면 | 버전 11 시간 | 버전 12 시간 | R; L; C 최대 변화 |
+|---|---|---|---|
+| 마이크로스트립 0.3 mm × 35 µm, 2 mm 상자 | 0.8초 | 6.6초 | 2.1e-4; 1.0e-5; 0 |
+| 결합 쌍, 간격 0.2 mm, 2 mm 상자(벽 상자) | 1.9초 | 19.7초 | 2.9e-4; 1.2e-5; 0 |
+| 접지 coplanar, 기본 상자(벽 상자) | 4.1초 | 25.3초 | 3.3e-4; 1.3e-5; 0 |
+
+C와 G는 두 버전 모두 같은 저장 유전체 메시에서 오므로 바뀌지 않습니다. 면 전류는 상수 패널의
+1차 오차만큼 바뀌고(64구간에서 옆면 약 1 %), 그 대부분이 R에서 상쇄되어 R의 최대 변화는
+3.3e-4입니다. 기본값의 시간은 버전 11의 6 ~ 10배입니다.
+
+시험이 확인하는 것(`tests/sipi/test_default_line_corner_faces.py`): 기본 제어값이 저장 문서에
+적히고 장 풀이 없이 정규화됩니다. 대응 문서는 같은 금속의 코너 면 선로입니다. 같은 입력에서
+버전 11과 method-line 4는 여전히 상수 패널 문서를 줍니다. 다른 입력은 버전 11과 같이
+실행됩니다. 상수 패널 제어값과 지원하지 않는 보간 차수는 거절하고, 패널 예산을 넘는 단면은
+다른 방법으로 바꾸지 않고 거절합니다. 실행 기록에는 코너 종류가 적히고 코너 면 선로를 직접
+실행한 결과와 같습니다. 버전 12는 상수 패널 오차 안에서 버전 11과 맞습니다(C·L 1e-3, R 2e-2).
+
+컨테이너는 새 버전에서만 /12를 받습니다. `sipi.circuit/6`, `sipi.network-assembly/7`,
+`sipi.network-transforms/7`, `sipi.network-band/6`, `sipi.line-length-design/6`이 중첩 /12를
+그대로 실행하고, 이전 버전은 계속 거절합니다.

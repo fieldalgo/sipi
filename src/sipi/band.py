@@ -8,7 +8,8 @@ import json
 import numpy as np
 
 from ._validation import _json_loads
-from .circuit_document import (_BAND4, _BAND5, _GATED, _GATED_V2, _LINE11_GATED, _NEWEST_NESTED, _RESULT,
+from .circuit_document import (_BAND4, _BAND5, _BAND6, _GATED, _GATED_V2, _LINE11_GATED, _LINE12_GATED,
+                               _NEWEST_NESTED, _RESULT,
                                _json_copy, _network_input)
 from .document import _keys, _unique_object
 from .network import LineNetwork, _real, _references
@@ -139,13 +140,14 @@ def assess_band(network, limits):
     return BandAssessment(network, tuple(checks))
 
 
-_SCHEMAS = ('sipi.network-band/1', 'sipi.network-band/2', 'sipi.network-band/3', _BAND4, _BAND5)
+_SCHEMAS = ('sipi.network-band/1', 'sipi.network-band/2', 'sipi.network-band/3', _BAND4, _BAND5, _BAND6)
 
 
 def _admit(schema):
     return {'sipi.network-band/2': _GATED, 'sipi.network-band/3': _GATED_V2,
             _BAND4: (*_GATED_V2, _RESULT, *_NEWEST_NESTED),
-            _BAND5: (*_GATED_V2, _RESULT, *_NEWEST_NESTED, *_LINE11_GATED)}.get(schema, ())
+            _BAND5: (*_GATED_V2, _RESULT, *_NEWEST_NESTED, *_LINE11_GATED),
+            _BAND6: (*_GATED_V2, _RESULT, *_NEWEST_NESTED, *_LINE11_GATED, *_LINE12_GATED)}.get(schema, ())
 
 
 def _metadata(data, admit=()):
@@ -166,7 +168,8 @@ class NetworkBandDocument:
     network-assembly/3 and network-transforms/4; versions 1 and 2 refuse them.
     Version 4 also admits network-result inputs. Version 5 also admits
     transmission-line/11, network-assembly/6 and network-transforms/6;
-    versions 1 to 4 refuse them.
+    versions 1 to 4 refuse them. Version 6 also admits transmission-line/12,
+    network-assembly/7 and network-transforms/7; versions 1 to 5 refuse them.
     """
     def __init__(self, network, *, limits, basis='single-ended', schema='sipi.network-band/1'):
         self._assign(dict(schema=schema, network=network, limits=limits, basis=basis))

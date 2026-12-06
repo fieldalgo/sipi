@@ -324,3 +324,59 @@ Containers admit /11 in new versions only: `sipi.circuit/5`,
 `sipi.network-assembly/6`, `sipi.network-transforms/6`, `sipi.network-band/5`
 and `sipi.line-length-design/5` run a nested /11 unchanged. Their earlier
 versions keep refusing it.
+
+## Version 12: corner-power face panels on a microstrip
+
+`sipi.transmission-line/12` (the same class, `schema='sipi.transmission-line/12'`)
+has the fields of version 11 and delegates to `sipi.method-transmission-line/5`.
+Under a bottom ground with open top and sides a `surface-faces` conductor with the
+panel method runs on corner-power face panels
+([`sipi.grounded-corner-face-panel-transmission-line/1`](grounded_corner_face_panel_line.md))
+instead of the first-order constant panels of version 11. Omitted controls are
+`default_corner_face_controls(section)`: `panels_per_edge` 64, the `ground_modes` of
+`default_panel_controls`, `interpolation_degree` 24 and `extrapolate` true, so each
+analysis solves at 64 and 128 subdivisions and returns 2·value(128) − value(64).
+Explicit controls must be those four; the constant-panel controls of version 11 are
+refused. Every other input of version 12 runs exactly what version 11 runs, and
+version 11 keeps the constant panels, so its saved documents and results do not
+change. Use version 11 (or the constant-panel face line document) where the
+constant panels are wanted.
+
+What the corner solve refuses is refused, never run on the constant panels: the
+4096-panel budget at normalization, and in `analyze()` its closed checks (an
+extrapolation that is not positive semidefinite) and a cluster so close to a wall that
+it would need more than 256 wall boxes. Traces closer to the side walls or the top than
+their own extent (a coupled pair in a 2 mm box, grounded coplanar lines in their
+default boxes) are solved with the engine's wall-scaled boxes; that path failed one of
+its pre-registered criteria by a small margin (the 64 → 128 change of four small
+ground-face entries reached 1.1e-3 against 1e-3, while all entries stayed within the
+volume reference uncertainty), as the [engine documentation](https://github.com/fieldalgo/openphysics/blob/main/docs/packages/galerkin/panel_electrostatics.md#grounded-corner-panels-near-the-walls) states.
+
+Measured against version 11 on the inputs of the tests (smooth faces
+with a Cannonball-Huray top face, 1 and 10 GHz, Linux x86_64 container):
+
+| Section | Version 11 time | Version 12 time | Largest change of R; L; C |
+|---|---|---|---|
+| microstrip 0.3 mm × 35 µm, 2 mm box | 0.8 s | 6.6 s | 2.1e-4; 1.0e-5; 0 |
+| coupled pair, 0.2 mm gap, 2 mm box (wall boxes) | 1.9 s | 19.7 s | 2.9e-4; 1.2e-5; 0 |
+| grounded coplanar, default box (wall boxes) | 4.1 s | 25.3 s | 3.3e-4; 1.3e-5; 0 |
+
+C and G come from the same saved dielectric mesh in both versions, so they do not
+change. The face currents change by the constant panels' first-order error (side
+faces about 1 % at 64 subdivisions); much of it cancels in R, whose largest change is
+3.3e-4. The default costs 6 to 10 times the version-11 time.
+
+What the tests check (`tests/sipi/test_default_line_corner_faces.py`): the default
+controls are written out and normalize without a field solve; the equivalent
+document is the corner face line with the same metals; version 11 and method-line 4
+still give the constant-panel document for the same input; every other input runs
+what version 11 runs; constant-panel controls and an unsupported interpolation degree
+are refused, and a section over the panel budget is refused rather than rewritten;
+execution records the corner kinds and equals the corner face line run directly;
+version 12 agrees with version 11 within the constant-panel error (C and L 1e-3,
+R 2e-2).
+
+Containers admit /12 in new versions only: `sipi.circuit/6`,
+`sipi.network-assembly/7`, `sipi.network-transforms/7`, `sipi.network-band/6`
+and `sipi.line-length-design/6` run a nested /12 unchanged. Their earlier
+versions keep refusing it.
