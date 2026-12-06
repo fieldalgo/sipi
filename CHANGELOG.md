@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Documentation updates after a pull request merges into main or a final PyPI package is uploaded.
+  main에 PR이 병합되거나 PyPI 정식 패키지를 업로드하면 문서를 갱신합니다.
+
 - Geometry export: `sipi.geometry_v1` identifiers end at their last character (`\Z`, as the simcase reader since OpenPhysics `d3e78c26`). A layer, region or trace name with a final newline, which the dollar anchor accepted as an ID, now gets a position ID (`layer0`, ...) and keeps its name as the display name.
   형상 내보내기: `sipi.geometry_v1` 식별자는 마지막 글자에서 끝납니다(`\Z`, OpenPhysics `d3e78c26` 이후 simcase 판독기와 같음). 끝에 줄바꿈이 있는 층·영역·트레이스 이름은 예전 `$` 앵커에서 ID로 통과했지만, 이제 위치 ID(`layer0` 등)를 받고 이름은 표시 이름으로 남습니다.
 - New saved document `sipi.grounded-corner-face-panel-transmission-line/1` (`GroundedCornerFacePanelTransmissionLineDocument`): microstrip per-face surface metals on galerkin's corner-power panels (`solve_grounded_corner_rectangle_edges`, two-level extrapolation by default) instead of constant panels, whose side-face values carry a first-order error (about 7e-3 at 64 panels per edge). The engine's comparison with stored volume references put every face entry of a microstrip and a coupled pair within the reference uncertainty (largest error 5.8e-4); the SIPI cross-check finds the faces within 1.3e-3 of a quadratic volume limit. The current solve takes about 8 s (strip) and 15 s (pair); traces must be at least their own extent from the side walls and the top of the box. Existing documents and version 11 lines are unchanged. Needs openphysics 64c576a2 or later (fieldalgo/openphysics#616), the new pin. [Corner-power face lines](docs/packages/sipi/grounded_corner_face_panel_line.md).
