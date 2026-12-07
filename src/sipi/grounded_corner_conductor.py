@@ -5,8 +5,11 @@
 One ``galerkin.panel_electrostatics.solve_grounded_corner_rectangle_edges``
 call supplies the whole-conductor and straight-edge currents. Each edge has a
 corner-power density at both ends and constant panels between them; by default
-the engine solves at n and 2n cubic subdivisions per edge and returns the
-two-level extrapolation 2*value(2n) - value(n). Faces, the bottom plane and
+these functions ask the engine for its two-level extrapolation
+2*value(2n) - value(n) from n and 2n cubic subdivisions per edge
+(``extrapolation_stages=2``, which saved documents of ``sipi.transmission-line/12``
+and ``sipi.grounded-corner-face-panel-transmission-line/1`` rely on); 3 asks for
+(value(n/2) - 18*value(n) + 32*value(2n)) / 15. Faces, the bottom plane and
 ground traces are reduced exactly as in ``grounded_face_conductor``; the
 constant-panel path and its saved documents are unchanged.
 """
@@ -29,9 +32,18 @@ def _solver():
     except (ImportError, AttributeError) as exc:
         raise RuntimeError('Bottom-ground corner currents require the pinned galerkin development '
                            'wheel providing solve_grounded_corner_rectangle_edges') from exc
-    if not set(_CONTROLS) <= set(signature(solver).parameters):
+    if not {*_CONTROLS, 'extrapolation_stages'} <= set(signature(solver).parameters):
         raise RuntimeError('Bottom-ground corner currents require explicit shared resolution controls')
     return solver
+
+
+def _stages(extrapolation_stages, extrapolate, panels_per_edge):
+    """The engine's extrapolation level count, checked before any field work."""
+    if isinstance(extrapolation_stages, (bool, np.bool_)) or extrapolation_stages not in (2, 3):
+        raise ValueError('extrapolation_stages must be 2 or 3')
+    if extrapolate and extrapolation_stages == 3 and (panels_per_edge < 32 or panels_per_edge % 4):
+        raise ValueError('three extrapolation stages need panels_per_edge a multiple of 4 in 32..256')
+    return int(extrapolation_stages)
 
 
 def _options(section, panels_per_edge, ground_modes, interpolation_degree, extrapolate):
@@ -64,7 +76,7 @@ def _options(section, panels_per_edge, ground_modes, interpolation_degree, extra
 
 
 def grounded_corner_face_current_factors(section, *, panels_per_edge=64, ground_modes=512,
-                                         interpolation_degree=24, extrapolate=True):
+                                         interpolation_degree=24, extrapolate=True, extrapolation_stages=2):
     """Four straight-face current factors per Trace from the bottom-ground corner solve.
 
     The record is ``GroundedFaceCurrentFactors``: four faces per signal, the
@@ -72,17 +84,20 @@ def grounded_corner_face_current_factors(section, *, panels_per_edge=64, ground_
     whole-conductor factors of the same (extrapolated) result, and the faces
     sum back to it at relative 1e-10. Dielectric metadata does not enter this
     vacuum solve. A missing shared capability raises RuntimeError without
-    fallback.
+    fallback. ``extrapolation_stages`` is the engine's level count (module
+    docstring); it is not one of the saved panel controls.
     """
     checked, polygons, options = _options(section, panels_per_edge, ground_modes,
                                           interpolation_degree, extrapolate)
-    shared = _solver()(polygons, box_size=(checked.width, checked.height), **options)
+    stages = _stages(extrapolation_stages, options['extrapolate'], options['panels_per_edge'])
+    shared = _solver()(polygons, box_size=(checked.width, checked.height), **options,
+                       extrapolation_stages=stages)
     return _face_factors(checked, polygons, shared)
 
 
 def grounded_corner_conductor_loss_by_face(section, frequency, *, conductors, reference, ground_thickness,
                                            panels_per_edge=64, ground_modes=512, interpolation_degree=24,
-                                           extrapolate=True):
+                                           extrapolate=True, extrapolation_stages=2):
     """``grounded_conductor_loss_by_face`` with the corner-power face currents.
 
     Metals, frequency, skin-depth, coating and roughness admission run before
@@ -93,7 +108,8 @@ def grounded_corner_conductor_loss_by_face(section, frequency, *, conductors, re
     traces, _, f, metals, depth, correction, zs, surfaces = _face_samples(
         checked, frequency, conductors, _expand(reference), ground_thickness)
     factors = grounded_corner_face_current_factors(checked, panels_per_edge=panels_per_edge,
-        ground_modes=ground_modes, interpolation_degree=interpolation_degree, extrapolate=extrapolate)
+        ground_modes=ground_modes, interpolation_degree=interpolation_degree, extrapolate=extrapolate,
+        extrapolation_stages=extrapolation_stages)
     if factors.names != tuple(t.name for t in traces) or factors.reference_labels != tuple(s[0] for s in surfaces):
         raise ValueError('bottom-ground corner extraction changed face order')
     resistance = np.einsum('fb,bij->fij', zs.real, factors.parts)
