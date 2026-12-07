@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Web workbench: a project title typed while the engine is busy (loading, or a calculation in the catalog or another module) is no longer replaced by the stored title when the engine status changes; it is stored when the field is left, as the design name already was.
+  웹 계산기: 엔진이 바쁠 때(불러오는 중이거나 카탈로그·다른 모듈에서 계산하는 중) 입력한 프로젝트 제목이 엔진 상태가 바뀔 때 저장된 제목으로 덮어써지지 않습니다. 설계 이름처럼 칸을 벗어날 때 저장됩니다.
+
 - Containers admit `sipi.transmission-line/12` in new versions only: `sipi.circuit/6`, `sipi.network-assembly/7`, `sipi.network-transforms/7`, `sipi.network-band/6` and `sipi.line-length-design/6` are their newest predecessors plus a nested /12 (and network-assembly/7 and network-transforms/7 where those nest). Earlier versions refuse it with `nested transmission-line/12 requires circuit/6, network-assembly/7, network-transforms/7, network-band/6 or line-length-design/6`, so their saved documents and results do not change; a wrapped corner-face microstrip gives the standalone network, RLGC and terminal response bit for bit. JSON Schemas for the five new versions are generated.
   컨테이너는 새 버전에서만 `sipi.transmission-line/12`를 받습니다. `sipi.circuit/6`, `sipi.network-assembly/7`, `sipi.network-transforms/7`, `sipi.network-band/6`, `sipi.line-length-design/6`은 가장 새 이전 버전에 중첩 /12(중첩되는 곳에서는 network-assembly/7·network-transforms/7)를 더한 것입니다. 이전 버전은 `nested transmission-line/12 requires circuit/6, network-assembly/7, network-transforms/7, network-band/6 or line-length-design/6`로 계속 거절하므로 저장 문서와 결과가 바뀌지 않으며, 감싼 코너 면 마이크로스트립은 선로 단독의 네트워크·RLGC·단자 응답과 비트 단위로 같습니다. 새 버전 다섯 개의 JSON Schema를 생성했습니다.
 
