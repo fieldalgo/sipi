@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Web workbench, measured-versus-model comparison: an input changed while a comparison runs leaves the arriving result marked out of date (and not exportable) instead of showing a result of the earlier inputs as current.
+  웹 계산기 측정 대 모델 비교: 비교가 도는 동안 입력을 바꾸면 도착한 결과가 옛 입력의 결과를 현재 것처럼 보여 주지 않고 최신 아님(내보낼 수 없음)으로 표시됩니다.
+
 - Web workbench: a project title typed while the engine is busy (loading, or a calculation in the catalog or another module) is no longer replaced by the stored title when the engine status changes; it is stored when the field is left, as the design name already was.
   웹 계산기: 엔진이 바쁠 때(불러오는 중이거나 카탈로그·다른 모듈에서 계산하는 중) 입력한 프로젝트 제목이 엔진 상태가 바뀔 때 저장된 제목으로 덮어써지지 않습니다. 설계 이름처럼 칸을 벗어날 때 저장됩니다.
 
