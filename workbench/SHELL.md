@@ -60,7 +60,9 @@ browser (IndexedDB), so they survive a reload. **Copy as new design** duplicates
 the current inputs; the list switches between designs, each with its own inputs
 and material label; **Design name** renames; **Delete design** removes a design
 that is not yet in a project file, after a confirmation. Results are not stored;
-calculate again after switching or reloading.
+calculate again after switching or reloading. A project title or design name being
+typed is kept while the engine status changes, and is stored when the field is
+left.
 
 - **Export project** writes `sipi-project.json`, an engine `sipi.project/1`
   file, through the engine's project actions: it creates the project the first

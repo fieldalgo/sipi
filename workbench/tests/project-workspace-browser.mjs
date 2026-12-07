@@ -2,7 +2,8 @@
 //   node workbench/tests/project-workspace-browser.mjs STAGED_DIR
 // Covers browser storage across reloads, design copy/switch/rename/delete, export as an
 // engine project, reopening it, adding version-1 and version-2 designs with their versions
-// kept, refusal of other files, and controls locked during a calculation.
+// kept, refusal of other files, controls locked during a calculation, and a project
+// title typed while the engine is busy kept and stored.
 import {spawn, spawnSync} from 'node:child_process';
 import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -128,10 +129,26 @@ try {
   await until(() => cdp.evaluate(`document.getElementById('project-export').disabled && document.getElementById('design-select').disabled`), 'locked while calculating', 20000);
   await until(() => cdp.evaluate(`!document.getElementById('result').hidden && !document.getElementById('project-export').disabled`), 'unlocked after the result');
 
+  // 8. A project title typed while the engine is busy (here: loading on request, which
+  // leaves the project title editable) is kept when the status change redraws the project
+  // bar, and is stored when the field is left.
+  await click('project-new'); await pause(600); await open();
+  assert.equal(await cdp.evaluate(`document.getElementById('engine-load').hidden`), false, 'engine not loaded yet');
+  await click('engine-load');
+  await until(() => cdp.evaluate(`document.body.dataset.phase === 'loading'`), 'engine loading', 20000);
+  await cdp.evaluate(`(() => { const e = document.getElementById('project-title'); e.focus(); e.select(); return true; })()`);
+  assert.equal(await cdp.evaluate(`document.activeElement.id`), 'project-title', 'title editable while the engine loads');
+  await cdp.call('Input.insertText', {text: 'Typed while busy'});
+  await until(() => cdp.evaluate(`document.body.dataset.phase === 'idle' && document.getElementById('engine-load').hidden`), 'engine loaded');
+  assert.equal(await value('project-title'), 'Typed while busy', 'title typed while the engine was busy was replaced');
+  await cdp.evaluate(`document.getElementById('project-title').blur() || true`);
+  await pause(600); await open();
+  assert.equal(await value('project-title'), 'Typed while busy', 'typed title stored after leaving the field');
+
   assert.ok(cdp.dialogs.length >= 2, 'delete and new project asked for confirmation');
   assert.deepEqual(remote, [], 'no requests leave the local origin');
   assert.deepEqual(errors, [], 'no uncaught exceptions');
-  console.log(JSON.stringify({staged, designs: second.designs.length, dialogs: cdp.dialogs.length, checks: 7}));
+  console.log(JSON.stringify({staged, designs: second.designs.length, dialogs: cdp.dialogs.length, checks: 8}));
 } finally {
   for (const child of owned.reverse()) child.kill('SIGTERM');
   await pause(300); await rm(profile, {recursive: true, force: true}); await rm(files, {recursive: true, force: true});
