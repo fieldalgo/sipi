@@ -454,12 +454,20 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
     $('eye-dc-info').replaceChildren(...lines);
   }
   async function task(label, work) {
-    if (busy) return; busy = true; controls(); say(label, 'busy');
+    if (busy) return;
+    // Disabling the focused control would drop keyboard focus to the page: it moves to Cancel while
+    // the task runs and returns afterwards, unless the user has moved it elsewhere.
+    const from = root.contains(document.activeElement) ? document.activeElement : null;
+    busy = true; controls(); say(label, 'busy');
+    if (from) $('eye-cancel').focus({preventScroll: true});
     try { await work(); }
     catch (error) {
       if (error.name === 'AbortError') say('Calculation cancelled. No result retained.', 'error');
       else say(error.message, 'error');
-    } finally { busy = false; controls(); }
+    } finally { busy = false; controls();
+      const now = document.activeElement;
+      if (from?.isConnected && !from.disabled && (!now || now === document.body || now === $('eye-cancel'))) from.focus({preventScroll: true});
+    }
   }
   const mv = v => v === null || v === undefined ? '—' : (v * 1e3).toPrecision(4);
   const ui = v => v === null || v === undefined ? '—' : Number(v).toPrecision(4);

@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Web workbench, keyboard focus: in the loss & channel, eye, TDR and power panels a task started from the keyboard no longer drops focus to the page start when its controls lock. Eye, TDR and power move focus to Cancel while the task runs, and every panel returns it to the starting control afterwards, as the cross-section form already did.
+  웹 계산기 키보드 포커스: 손실·채널, 눈, TDR, 전원 패널에서 키보드로 시작한 작업이 컨트롤을 잠글 때 포커스가 페이지 처음으로 빠지지 않습니다. 눈·TDR·전원은 작업 중 포커스를 Cancel로 옮기고, 모든 패널이 작업 뒤 시작한 컨트롤로 되돌립니다(단면 양식과 같음).
+
 - Web workbench, measured-versus-model comparison: an input changed while a comparison runs leaves the arriving result marked out of date (and not exportable) instead of showing a result of the earlier inputs as current.
   웹 계산기 측정 대 모델 비교: 비교가 도는 동안 입력을 바꾸면 도착한 결과가 옛 입력의 결과를 현재 것처럼 보여 주지 않고 최신 아님(내보낼 수 없음)으로 표시됩니다.
 
