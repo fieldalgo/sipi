@@ -353,18 +353,23 @@ ground-face entries reached 1.1e-3 against 1e-3, while all entries stayed within
 volume reference uncertainty), as the [engine documentation](https://github.com/fieldalgo/openphysics/blob/main/docs/packages/galerkin/panel_electrostatics.md#grounded-corner-panels-near-the-walls) states.
 
 Measured against version 11 on the inputs of the tests (smooth faces
-with a Cannonball-Huray top face, 1 and 10 GHz, Linux x86_64 container):
+with a Cannonball-Huray top face, 1 and 10 GHz), median of three analyses on one Linux
+x86_64 container (4 CPUs, Python 3.12, NumPy 2.5.4), with the pinned engine and, for
+comparison, the engine pinned before (`94636547`):
 
-| Section | Version 11 time | Version 12 time | Largest change of R; L; C |
-|---|---|---|---|
-| microstrip 0.3 mm × 35 µm, 2 mm box | 0.8 s | 6.6 s | 2.1e-4; 1.0e-5; 0 |
-| coupled pair, 0.2 mm gap, 2 mm box (wall boxes) | 1.9 s | 19.7 s | 2.9e-4; 1.2e-5; 0 |
-| grounded coplanar, default box (wall boxes) | 4.1 s | 25.3 s | 3.3e-4; 1.3e-5; 0 |
+| Section | Version 11 time | Version 12 time | Version 12, earlier engine | Largest change of R; L; C |
+|---|---|---|---|---|
+| microstrip 0.3 mm × 35 µm, 2 mm box | 0.6 s | 4.8 s | 7.3 s | 2.1e-4; 1.0e-5; 0 |
+| coupled pair, 0.2 mm gap, 2 mm box (2 wall boxes) | 1.5 s | 10.5 s | 19.3 s | 2.9e-4; 1.2e-5; 0 |
+| grounded coplanar, 0.5 mm grounds, v1 default box (3 wall boxes) | 2.6 s | 21.4 s | 35.8 s | 3.3e-4; 1.3e-5; 0 |
 
 C and G come from the same saved dielectric mesh in both versions, so they do not
 change. The face currents change by the constant panels' first-order error (side
 faces about 1 % at 64 subdivisions); much of it cancels in R, whose largest change is
-3.3e-4. The default costs 6 to 10 times the version-11 time.
+3.3e-4. The default costs 7 to 8 times the version-11 time. The pinned engine's
+corner solve gives bit-identical results to the earlier one (R, L and C of these
+analyses are unchanged to the last digit) in 0.55 to 0.65 of its time; its goal of
+0.5 was not met ([engine documentation](https://github.com/fieldalgo/openphysics/blob/main/docs/packages/galerkin/panel_electrostatics.md#grounded-corner-solve-time)).
 
 What the tests check (`tests/sipi/test_default_line_corner_faces.py`): the default
 controls are written out and normalize without a field solve; the equivalent
