@@ -5,7 +5,8 @@
 // floor; a comparison built from the opened files with a limit, a group-delay quantity
 // and a band; port-delay removal; out-of-date marking; export of the receipt; saving and
 // reopening the comparison and its receipt; an engine refusal shown in its own words;
-// the result panel in Korean; no remote request. Time budget: about 1 min.
+// the result panel in Korean; a result arriving after an input was typed during the run
+// stays out of date; no remote request. Time budget: about 1 min.
 import {spawn, spawnSync} from 'node:child_process';
 import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -167,9 +168,28 @@ try {
   await click('#lang-toggle'); await pause(200);
   assert.match(await status('cmp-heading'), /^Measured vs model$/);
 
+  // 8. An input typed while a comparison runs leaves the arriving result out of date.
+  // A model line from the current design holds the shared engine queue, so the comparison
+  // waits behind it and the typing lands while the comparison is still running.
+  await set('#ch-points', '11', 'input');
+  await click('#ch-line-run');
+  await until(() => q('#ch-status', el => el.classList.contains('busy')), 'line running', 20000);
+  await click('#cmp-run');
+  await until(() => q('#cmp-status', el => el.classList.contains('busy')), 'comparison running', 20000);
+  await cdp.evaluate(`(() => { const e = document.getElementById('cmp-notes'); e.focus(); e.setSelectionRange(e.value.length, e.value.length); return true; })()`);
+  assert.equal(await cdp.evaluate(`document.activeElement.id`), 'cmp-notes', 'notes editable while the comparison runs');
+  await cdp.call('Input.insertText', {text: ' typed during the run'});
+  assert.equal(await q('#cmp-status', el => el.classList.contains('busy')), true, 'the text was typed before the comparison finished');
+  await settled('cmp-status', /Compared/, 'comparison after typing');
+  assert.match(await q('#cmp-notes', el => el.value), /typed during the run$/);
+  assert.equal(await q('#cmp-result', el => el.classList.contains('stale')), true, 'a result of the earlier inputs is marked out of date');
+  assert.equal(await q('#cmp-stale', el => el.hidden), false);
+  assert.equal(await q('#cmp-export', el => el.disabled), true, 'an out-of-date result cannot be exported');
+  await settled('ch-status', /Line calculated/, 'line after the comparison');
+
   assert.deepEqual(remote, [], 'no requests leave the local origin');
   assert.deepEqual(errors, [], 'no uncaught exceptions');
-  console.log(JSON.stringify({staged, checks: 7}));
+  console.log(JSON.stringify({staged, checks: 8}));
 } finally {
   for (const child of owned.reverse()) child.kill('SIGTERM');
   await pause(300); await rm(profile, {recursive: true, force: true}); await rm(files, {recursive: true, force: true});
