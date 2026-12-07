@@ -179,7 +179,9 @@ function projectControls() {
   if (!ws) return;
   const busy = session.state.phase !== 'idle';
   const current = activeDesign(ws), saved = savedDesignIds(ws);
-  $('project-title').value = ws.title; $('project-title').readOnly = Boolean(ws.project_text);
+  // Engine status changes redraw this bar; a field being typed in keeps its text until it is left.
+  if (document.activeElement !== $('project-title')) $('project-title').value = ws.title;
+  $('project-title').readOnly = Boolean(ws.project_text);
   $('project-title').title = ws.project_text ? 'The title is fixed once the project file exists.' : '';
   const select = $('design-select');
   select.replaceChildren(...ws.designs.map(d => { const o = document.createElement('option'); o.value = d.id; o.textContent = d.label; return o; }));
