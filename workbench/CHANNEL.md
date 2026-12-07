@@ -62,7 +62,8 @@ returned arrays.
   differences of the numerical libraries, largest measured 1.4e-11), so the files differ in
   those digits. **Open comparison or result…** reopens either; a receipt is checked
   against its own input, not run again, and an edited one is reported. A result
-  goes out of date when any input changes.
+  goes out of date when any input changes, including an input changed while the
+  comparison runs: its result arrives already out of date.
 
 The comparison does not fit, de-embed fixtures, estimate measurement uncertainty
 or judge passivity; see the engine's comparison document. A comparison of more

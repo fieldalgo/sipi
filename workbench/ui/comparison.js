@@ -138,7 +138,10 @@ export function mountComparison(root, {transport, measuredOptions, modelOptions,
     select.replaceChildren(...list.map(o => Object.assign(document.createElement('option'), {value: o.id, textContent: o.label})));
     if (list.some(o => o.id === keep)) select.value = keep;
   }
+  // Counts input edits, so a result computed from earlier inputs can be recognised when it arrives.
+  let edits = 0, documentEdits = 0;
   function stale() {
+    edits++;
     if (!result) return;
     $('cmp-result').classList.add('stale'); $('cmp-stale').hidden = false; $('cmp-export').disabled = true;
   }
@@ -233,6 +236,7 @@ export function mountComparison(root, {transport, measuredOptions, modelOptions,
   }
   async function documentText() {
     const m = chosen('measured'); if (m) await digest(m);
+    documentEdits = edits; // the inputs this document is built from
     return transport.run({action: 'comparison-document', document: comparisonDocument(state())});
   }
   function renderResult(record, {consistent = true, label = ''} = {}) {
@@ -297,12 +301,14 @@ export function mountComparison(root, {transport, measuredOptions, modelOptions,
   $('cmp-add-band').addEventListener('click', () => { bands.push({name: `Band ${bands.length + 1}`, from_ghz: '0', to_ghz: '1'}); renderBands(); stale(); });
   $('cmp-plot-q').addEventListener('change', drawResult);
   $('cmp-run').addEventListener('click', () => task('Comparing in the engine…', async () => {
-    const built = await documentText();
+    const built = await documentText(), asked = documentEdits;
     const reply = await transport.run({action: 'comparison-run', text: built.document_text});
     const execution = reply.receipt.execution;
     if (execution.status !== 'complete') { result = null; receiptText = ''; $('cmp-result').hidden = true; throw new Error(execution.error?.message ?? 'The comparison did not complete.'); }
     receiptText = reply.receipt_text;
     renderResult(execution.result);
+    // Inputs edited while the engine ran: the result is of the earlier inputs, so it stays out of date.
+    if (edits !== asked) stale();
     say(`Compared ${execution.result.quantities.length} quantities at ${execution.result.frequency_hz.length} frequencies.`, 'success');
   }));
   $('cmp-save').addEventListener('click', () => task('Preparing the comparison file…', async () => {
