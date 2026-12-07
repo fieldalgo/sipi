@@ -171,3 +171,7 @@ DC 표면 입력은 메시 생성 전에 거부해야 합니다.
 ## 버전 6: transmission-line/12
 
 명시적 `sipi.circuit/6`은 중첩 [`sipi.transmission-line/12`](default_line.md#버전-12-마이크로스트립의-코너-멱-면-패널)도, 그것을 담은 [`sipi.network-assembly/7`](network_assembly.md)이나 [`sipi.network-transforms/7`](network_document.md)도 받는 `sipi.circuit/5`입니다. 코너 멱 패널의 면별 금속 마이크로스트립 선로는 그대로 실행되며 선로 단독 결과와 비트 단위로 같습니다. 버전 1 ~ 5는 `nested transmission-line/12 requires circuit/6, network-assembly/7, network-transforms/7, network-band/6 or line-length-design/6`로 /12를 계속 거절하므로, 저장 문서와 결과가 바뀌지 않습니다. /12가 없는 버전 6 문서는 스키마 이름만 바뀐 버전 5 문서입니다.
+
+## 버전 7: transmission-line/13
+
+명시적 `sipi.circuit/7`은 중첩 [`sipi.transmission-line/13`](default_line.md#버전-13-마이크로스트립의-세-단계-외삽)도, 그것을 담은 [`sipi.network-assembly/8`](network_assembly.md)이나 [`sipi.network-transforms/8`](network_document.md)도 받는 `sipi.circuit/6`입니다. 세 단계 코너 멱 패널의 면별 금속 마이크로스트립 선로는 그대로 실행되며 선로 단독 결과와 비트 단위로 같습니다. 버전 1 ~ 6은 `nested transmission-line/13 requires circuit/7, network-assembly/8, network-transforms/8, network-band/7 or line-length-design/7`로 /13을 계속 거절하므로, 저장 문서와 결과가 바뀌지 않습니다. /13이 없는 버전 7 문서는 스키마 이름만 바뀐 버전 6 문서입니다.

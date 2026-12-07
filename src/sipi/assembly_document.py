@@ -9,8 +9,8 @@ import json
 import numpy as np
 
 from ._validation import _json_loads
-from .circuit_document import (_ASSEMBLY5, _ASSEMBLY6, _ASSEMBLY7, _LINE11, _LINE12, _LINES, _LINES_V2, _RESULT,
-                               _VIAS,
+from .circuit_document import (_ASSEMBLY5, _ASSEMBLY6, _ASSEMBLY7, _ASSEMBLY8, _LINE11, _LINE12, _LINE13, _LINES,
+                               _LINES_V2, _RESULT, _VIAS,
                                _json_copy, _network_input)
 from .connection import _connection_layout, connect_networks, ideal_junction
 from .document import _keys, _unique_object
@@ -19,7 +19,7 @@ from .network import LineNetwork, _references
 __all__ = ['NetworkAssemblyDocument', 'NetworkAssemblyResult']
 _KINDS = ('rlgc', 'touchstone', 'transmission-line', 'volume-line', 'lumped-network', 'via', 'network-result')
 _SCHEMAS = ('sipi.network-assembly/1', 'sipi.network-assembly/2', 'sipi.network-assembly/3',
-            'sipi.network-assembly/4', _ASSEMBLY5, _ASSEMBLY6, _ASSEMBLY7)
+            'sipi.network-assembly/4', _ASSEMBLY5, _ASSEMBLY6, _ASSEMBLY7, _ASSEMBLY8)
 
 
 def _admit(schema):
@@ -27,7 +27,8 @@ def _admit(schema):
             'sipi.network-assembly/4': (*_LINES_V2, *_VIAS),
             _ASSEMBLY5: (*_LINES_V2, *_VIAS, _RESULT),
             _ASSEMBLY6: (*_LINES_V2, *_VIAS, _RESULT, _LINE11),
-            _ASSEMBLY7: (*_LINES_V2, *_VIAS, _RESULT, _LINE11, _LINE12)}.get(schema, ())
+            _ASSEMBLY7: (*_LINES_V2, *_VIAS, _RESULT, _LINE11, _LINE12),
+            _ASSEMBLY8: (*_LINES_V2, *_VIAS, _RESULT, _LINE11, _LINE12, _LINE13)}.get(schema, ())
 
 
 def _component(data, admit=()):
@@ -76,7 +77,8 @@ class NetworkAssemblyDocument:
     admits network-result components. Version 6 admits everything version 5
     does plus transmission-line/11 components; versions 1-5 refuse them.
     Version 7 admits everything version 6 does plus transmission-line/12
-    components; versions 1-6 refuse them.
+    components; versions 1-6 refuse them. Version 8 admits everything version
+    7 does plus transmission-line/13 components; versions 1-7 refuse them.
     """
     def __init__(self, network, *, connections, schema='sipi.network-assembly/1'):
         self._assign(dict(schema=schema, network=network,

@@ -385,3 +385,41 @@ Containers admit /12 in new versions only: `sipi.circuit/6`,
 `sipi.network-assembly/7`, `sipi.network-transforms/7`, `sipi.network-band/6`
 and `sipi.line-length-design/6` run a nested /12 unchanged. Their earlier
 versions keep refusing it.
+
+## Version 13: three extrapolation levels on a microstrip
+
+`sipi.transmission-line/13` (the same class, `schema='sipi.transmission-line/13'`)
+has the fields and defaults of version 12 and delegates to
+`sipi.method-transmission-line/6`. The one difference is the corner-power face
+combination: it runs
+[`sipi.grounded-corner-face-panel-transmission-line/2`](grounded_corner_face_panel_line.md#version-2-three-extrapolation-levels),
+which asks the engine for (value(32) − 18·value(64) + 32·value(128)) / 15 at the default
+64 subdivisions instead of 2·value(128) − value(64). That removes the term behind the
+near-wall criterion version 12's engine path failed (on the bottom faces of ground
+strips next to a signal); with it every pre-registered criterion of the engine's
+near-wall evaluation passes ([engine documentation](https://github.com/fieldalgo/openphysics/blob/main/docs/packages/galerkin/panel_electrostatics.md#grounded-corner-panels-near-the-walls)). With `extrapolate` true,
+`panels_per_edge` must be a multiple of 4 in 32..256. Every other input of version 13
+runs exactly what version 12 runs, and version 12 keeps two levels, so its saved
+documents and results do not change.
+
+Against version 12 on the timing inputs above (criteria fixed before measuring:
+R within 1e-3 and L within 1e-4 per frequency of that matrix's largest entry, C and G
+identical), median of three analyses, each in its own process, on one Linux x86_64
+container (4 CPUs, Python 3.13, NumPy 2.5.3):
+
+| Section | Version 12 time | Version 13 time | Largest change of R; L; C and G |
+|---|---|---|---|
+| microstrip 0.3 mm × 35 µm, 2 mm box | 5.1 s | 5.4 s | 1.8e-5; 2.5e-7; identical |
+| coupled pair, 0.2 mm gap, 2 mm box (2 wall boxes) | 12.8 s | 14.6 s | 1.8e-5; 2.6e-7; identical |
+| grounded coplanar, 0.5 mm grounds, v1 default box (3 wall boxes) | 24.8 s | 25.9 s | 1.8e-5; 2.0e-7; identical |
+
+The extra level (32 subdivisions) reuses the engine's cached smooth kernels, so the
+default costs 2 to 15 % more than version 12. `tests/sipi/test_default_line_corner_faces.py`
+checks the defaults, the equivalent document, that every other input runs as version 12,
+the refused subdivisions, the execution record and the R and L bounds on the microstrip
+and the coupled pair.
+
+Containers admit /13 in new versions only: `sipi.circuit/7`,
+`sipi.network-assembly/8`, `sipi.network-transforms/8`, `sipi.network-band/7`
+and `sipi.line-length-design/7` run a nested /13 unchanged. Their earlier
+versions keep refusing it.

@@ -22,7 +22,7 @@ from .touchstone import loads_touchstone
 __all__ = ['CircuitDocument', 'CircuitResult']
 
 _SCHEMAS = ('sipi.circuit/1', 'sipi.circuit/2', 'sipi.circuit/3', 'sipi.circuit/4', 'sipi.circuit/5',
-            'sipi.circuit/6')
+            'sipi.circuit/6', 'sipi.circuit/7')
 # Nested schemas that only newer container versions admit. Older containers
 # keep refusing them, so a deployed reader never meets a document it rejects.
 _LINE8 = 'sipi.transmission-line/8'
@@ -96,6 +96,19 @@ _LINE12_GATED = (_LINE12, _ASSEMBLY7, _TRANSFORMS7)
 _CONTAINERS_LINE12 = ('circuit/6, network-assembly/7, network-transforms/7, network-band/6 '
                       'or line-length-design/6')
 _ADMIT[_CIRCUIT6] = (*_ADMIT[_CIRCUIT5], *_LINE12_GATED)
+# A seventh gate: transmission-line/13 (three-level extrapolated corner-power
+# face panels) and the container versions that admit it, built as the sixth.
+_LINE13 = 'sipi.transmission-line/13'
+_LINES_V5 = (*_LINES_V4, _LINE13)
+_CIRCUIT7 = 'sipi.circuit/7'
+_ASSEMBLY8 = 'sipi.network-assembly/8'
+_TRANSFORMS8 = 'sipi.network-transforms/8'
+_BAND7 = 'sipi.network-band/7'
+_LENGTH7 = 'sipi.line-length-design/7'
+_LINE13_GATED = (_LINE13, _ASSEMBLY8, _TRANSFORMS8)
+_CONTAINERS_LINE13 = ('circuit/7, network-assembly/8, network-transforms/8, network-band/7 '
+                      'or line-length-design/7')
+_ADMIT[_CIRCUIT7] = (*_ADMIT[_CIRCUIT6], *_LINE13_GATED)
 _SHA256 = re.compile(r'[0-9a-f]{64}')
 _NODE = re.compile(r'[A-Za-z0-9._:-]{1,128}')
 
@@ -114,6 +127,8 @@ def _gate(document, admit):
         raise ValueError(f'nested {schema[5:]} requires {_CONTAINERS_LINE11}')
     if schema in _LINE12_GATED and schema not in admit:
         raise ValueError(f'nested {schema[5:]} requires {_CONTAINERS_LINE12}')
+    if schema in _LINE13_GATED and schema not in admit:
+        raise ValueError(f'nested {schema[5:]} requires {_CONTAINERS_LINE13}')
 
 
 def _touchstone(data, where):
@@ -170,7 +185,7 @@ def _network_input(data, *, admit=()):
         _keys(data, ('kind', 'document'), where='line extraction network')
         _gate(data['document'], admit)
         if kind == 'transmission-line' and isinstance(data['document'], dict) \
-                and data['document'].get('schema') in _LINES_V4:
+                and data['document'].get('schema') in _LINES_V5:
             from .default_line import DefaultPanelTransmissionLineDocument
             doc = DefaultPanelTransmissionLineDocument.from_dict(data['document'])
         elif kind == 'transmission-line':
@@ -283,6 +298,8 @@ class CircuitDocument:
     transmission-line/11, network-assembly/6 and network-transforms/6;
     versions 1 to 4 refuse them. Version 6 also admits transmission-line/12,
     network-assembly/7 and network-transforms/7; versions 1 to 5 refuse them.
+    Version 7 also admits transmission-line/13, network-assembly/8 and
+    network-transforms/8; versions 1 to 6 refuse them.
     """
     def __init__(self, network, *, excitation, terminations, schema='sipi.circuit/1'):
         self._data = self._validate(dict(schema=schema, network=network,

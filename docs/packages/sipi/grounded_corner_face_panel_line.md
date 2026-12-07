@@ -91,3 +91,18 @@ What the tests check (`tests/sipi/test_grounded_corner_face_panel_line.py`,
 - The surface laws are local perturbative laws.
 - A successful run does not certify convergence of the dielectric mesh or of the
   outer box.
+
+## Version 2: three extrapolation levels
+
+`sipi.grounded-corner-face-panel-transmission-line/2` has the fields, controls and
+defaults of version 1 and asks the engine for its three-level extrapolation,
+(value(n/2) − 18·value(n) + 32·value(2n)) / 15, instead of 2·value(2n) − value(n). It
+cancels a term of the level error that falls like 1/n⁴ and is still large at 64
+subdivisions on the bottom face of a ground strip next to a signal; with it the
+engine's near-wall evaluation passes all its pre-registered criteria
+([engine documentation](https://github.com/fieldalgo/openphysics/blob/main/docs/packages/galerkin/panel_electrostatics.md#grounded-corner-panels-near-the-walls)).
+With `extrapolate` true, `panels_per_edge` must be a multiple of 4 in 32..256, checked
+at normalization. The execution record's `current_solver.settings` adds
+`extrapolation_stages: 3`. Version 1 keeps two levels: its saved documents and results
+do not change (SIPI passes `extrapolation_stages=2` to the engine for it).
+[transmission-line/13](default_line.md#version-13-three-extrapolation-levels-on-a-microstrip) runs this version by default.

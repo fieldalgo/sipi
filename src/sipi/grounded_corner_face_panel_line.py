@@ -10,13 +10,19 @@ two-level extrapolation 2*value(2n) - value(n). Inputs, metals, the dielectric
 path (C and G from the saved volume mesh and the panel vacuum C0) and the
 saved result fields are those of the constant-panel document; the separate
 schema never reinterprets a saved constant-panel input.
+
+``sipi.grounded-corner-face-panel-transmission-line/2`` has the same fields and
+asks the engine for its three-level extrapolation
+(value(n/2) - 18*value(n) + 32*value(2n)) / 15 instead (``extrapolation_stages=3``;
+with extrapolation, panels_per_edge is a multiple of 4 in 32..256). Its current
+record's settings add ``extrapolation_stages``. Version 1 keeps two levels.
 """
 from dataclasses import dataclass
 
 from .dielectric import dielectric_from_dict, dielectric_to_dict, _material_samples, _dispersive_from_mesh
 from .document import CrossSectionDocument, _keys
 from .face_conductor import _face_samples
-from .grounded_corner_conductor import _CONTROLS, _options, grounded_corner_conductor_loss_by_face
+from .grounded_corner_conductor import _CONTROLS, _options, _stages, grounded_corner_conductor_loss_by_face
 from .grounded_face_conductor import _expand
 from .grounded_face_panel_line import (GroundedFacePanelTransmissionLineDocument,
                                        GroundedFacePanelTransmissionLineResult, grounded_face_current_record)
@@ -27,6 +33,8 @@ from .shape_face_panel_line import _metals
 __all__ = ['GroundedCornerFacePanelTransmissionLineDocument', 'GroundedCornerFacePanelTransmissionLineResult',
            'grounded_corner_face_current_record']
 _SCHEMA = 'sipi.grounded-corner-face-panel-transmission-line/1'
+# Each version and the engine's extrapolation level count it asks for.
+_STAGES = {_SCHEMA: 2, 'sipi.grounded-corner-face-panel-transmission-line/2': 3}
 _FIELDS = ('schema', 'cross_section', 'frequency_hz', 'materials', 'conductors', 'reference',
            'ground_thickness_m', 'length_m', 'reference_ohms', 'panel')
 
@@ -59,15 +67,19 @@ class GroundedCornerFacePanelTransmissionLineDocument(GroundedFacePanelTransmiss
     engine's wall-scaled boxes; a cluster needing more than 256 of them is
     refused in analyze(). A current-stage refusal raises
     ``PanelCurrentError``; there is no fallback.
+
+    ``schema='sipi.grounded-corner-face-panel-transmission-line/2'`` asks for
+    three extrapolation levels; with extrapolation its panels_per_edge must be a
+    multiple of 4 in 32..256, checked at normalization.
     """
     def __init__(self, cross_section, frequency, *, materials, conductors, reference,
                  ground_thickness, length, z_ref=50., panels_per_edge=64, ground_modes=512,
-                 interpolation_degree=24, extrapolate=True):
+                 interpolation_degree=24, extrapolate=True, schema=_SCHEMA):
         if not isinstance(cross_section, CrossSectionDocument):
             raise TypeError('cross_section must be a CrossSectionDocument')
         if not isinstance(materials, dict):
             raise ValueError('materials must be an object')
-        self._data = self._validate(dict(schema=_SCHEMA, cross_section=cross_section.to_dict(),
+        self._data = self._validate(dict(schema=schema, cross_section=cross_section.to_dict(),
             frequency_hz=_frequencies(frequency).tolist(),
             materials={name: dielectric_to_dict(value) for name, value in materials.items()},
             conductors=conductors, reference=reference, ground_thickness_m=ground_thickness,
@@ -78,7 +90,7 @@ class GroundedCornerFacePanelTransmissionLineDocument(GroundedFacePanelTransmiss
     @staticmethod
     def _validate(data):
         _keys(data, _FIELDS, where='bottom-ground corner face panel line')
-        if data['schema'] != _SCHEMA:
+        if data.get('schema') not in _STAGES:
             raise ValueError('unsupported grounded-corner-face-panel-transmission-line schema')
         cross = CrossSectionDocument.from_dict(data['cross_section'])
         section = cross.section
@@ -94,8 +106,9 @@ class GroundedCornerFacePanelTransmissionLineDocument(GroundedFacePanelTransmiss
             raise ValueError('panel controls must be an object')
         _keys(data['panel'], _CONTROLS, where='panel controls')
         checked, _, panel = _options(section, **data['panel'])
+        _stages(_STAGES[data['schema']], panel['extrapolate'], panel['panels_per_edge'])
         _face_samples(checked, f, conductors, _expand(reference), thickness)
-        return dict(schema=_SCHEMA, cross_section=cross.to_dict(), frequency_hz=f.tolist(),
+        return dict(schema=data['schema'], cross_section=cross.to_dict(), frequency_hz=f.tolist(),
             materials={name: dielectric_to_dict(value) for name, value in materials.items()},
             conductors=records, reference=ref_record, ground_thickness_m=thickness,
             length_m=_scalar('length_m', data['length_m'], zero=True),
@@ -108,9 +121,10 @@ class GroundedCornerFacePanelTransmissionLineDocument(GroundedFacePanelTransmiss
         materials = {name: dielectric_from_dict(value) for name, value in data['materials'].items()}
         f, samples = _material_samples(section, data['frequency_hz'], materials)
         conductors, reference, _, _ = _metals(data)
+        stages = _STAGES[data['schema']]
         try:
             loss = grounded_corner_conductor_loss_by_face(section, f, conductors=conductors, reference=reference,
-                ground_thickness=data['ground_thickness_m'], **data['panel'])
+                ground_thickness=data['ground_thickness_m'], **data['panel'], extrapolation_stages=stages)
         except ValueError as exc:
             raise PanelCurrentError(exc, input_json=self.dumps(), method='panel',
                                     ground_modes=data['panel']['ground_modes']) from exc
@@ -121,5 +135,6 @@ class GroundedCornerFacePanelTransmissionLineDocument(GroundedFacePanelTransmiss
         dielectric = _dispersive_from_mesh(meshed, f, samples, c0=factors.C0)
         network = rlgc_network(f, R=loss.R, L=dielectric.L+loss.L_internal, G=dielectric.G, C=dielectric.C,
                                length=data['length_m'], z_ref=data['reference_ohms'], names=dielectric.names)
+        settings = data['panel'] if stages == 2 else dict(data['panel'], extrapolation_stages=stages)
         return GroundedCornerFacePanelTransmissionLineResult(dielectric, loss, network, self.dumps(),
-                                                             doc.mesh_options, factors, data['panel'])
+                                                             doc.mesh_options, factors, settings)

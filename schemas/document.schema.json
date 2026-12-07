@@ -21,6 +21,7 @@
         "sipi.circuit/4",
         "sipi.circuit/5",
         "sipi.circuit/6",
+        "sipi.circuit/7",
         "sipi.circular-aperture/1",
         "sipi.conductivity-profile/1",
         "sipi.corner-cross-section/1",
@@ -53,6 +54,7 @@
         "sipi.forward-pair-design/1",
         "sipi.grid-plate-capacitance/1",
         "sipi.grounded-corner-face-panel-transmission-line/1",
+        "sipi.grounded-corner-face-panel-transmission-line/2",
         "sipi.grounded-face-panel-transmission-line/1",
         "sipi.impedance-design/1",
         "sipi.impedance-design/2",
@@ -72,6 +74,7 @@
         "sipi.line-length-design/4",
         "sipi.line-length-design/5",
         "sipi.line-length-design/6",
+        "sipi.line-length-design/7",
         "sipi.line-quantity-design/1",
         "sipi.line-quantity-design/2",
         "sipi.line-quantity-design/3",
@@ -92,6 +95,7 @@
         "sipi.method-transmission-line/3",
         "sipi.method-transmission-line/4",
         "sipi.method-transmission-line/5",
+        "sipi.method-transmission-line/6",
         "sipi.mixed-circuit/1",
         "sipi.mixed-rlgc-startup/1",
         "sipi.multiconductor-boundary-startup/1",
@@ -108,12 +112,14 @@
         "sipi.network-assembly/5",
         "sipi.network-assembly/6",
         "sipi.network-assembly/7",
+        "sipi.network-assembly/8",
         "sipi.network-band/1",
         "sipi.network-band/2",
         "sipi.network-band/3",
         "sipi.network-band/4",
         "sipi.network-band/5",
         "sipi.network-band/6",
+        "sipi.network-band/7",
         "sipi.network-comparison/1",
         "sipi.network-transforms/1",
         "sipi.network-transforms/2",
@@ -122,6 +128,7 @@
         "sipi.network-transforms/5",
         "sipi.network-transforms/6",
         "sipi.network-transforms/7",
+        "sipi.network-transforms/8",
         "sipi.norton-circuit/1",
         "sipi.norton-rlgc-startup/1",
         "sipi.open-panel-transmission-line/1",
@@ -198,6 +205,7 @@
         "sipi.transmission-line/10",
         "sipi.transmission-line/11",
         "sipi.transmission-line/12",
+        "sipi.transmission-line/13",
         "sipi.transmission-line/2",
         "sipi.transmission-line/3",
         "sipi.transmission-line/4",
@@ -469,6 +477,21 @@
       },
       "then": {
         "$ref": "circuit/6.schema.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
+            "const": "sipi.circuit/7"
+          }
+        },
+        "required": [
+          "schema"
+        ]
+      },
+      "then": {
+        "$ref": "circuit/7.schema.json"
       }
     },
     {
@@ -955,6 +978,21 @@
       "if": {
         "properties": {
           "schema": {
+            "const": "sipi.grounded-corner-face-panel-transmission-line/2"
+          }
+        },
+        "required": [
+          "schema"
+        ]
+      },
+      "then": {
+        "$ref": "grounded-corner-face-panel-transmission-line/2.schema.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
             "const": "sipi.grounded-face-panel-transmission-line/1"
           }
         },
@@ -1234,6 +1272,21 @@
       },
       "then": {
         "$ref": "line-length-design/6.schema.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
+            "const": "sipi.line-length-design/7"
+          }
+        },
+        "required": [
+          "schema"
+        ]
+      },
+      "then": {
+        "$ref": "line-length-design/7.schema.json"
       }
     },
     {
@@ -1540,6 +1593,21 @@
       "if": {
         "properties": {
           "schema": {
+            "const": "sipi.method-transmission-line/6"
+          }
+        },
+        "required": [
+          "schema"
+        ]
+      },
+      "then": {
+        "$ref": "method-transmission-line/6.schema.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
             "const": "sipi.mixed-circuit/1"
           }
         },
@@ -1780,6 +1848,21 @@
       "if": {
         "properties": {
           "schema": {
+            "const": "sipi.network-assembly/8"
+          }
+        },
+        "required": [
+          "schema"
+        ]
+      },
+      "then": {
+        "$ref": "network-assembly/8.schema.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
             "const": "sipi.network-band/1"
           }
         },
@@ -1864,6 +1947,21 @@
       },
       "then": {
         "$ref": "network-band/6.schema.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
+            "const": "sipi.network-band/7"
+          }
+        },
+        "required": [
+          "schema"
+        ]
+      },
+      "then": {
+        "$ref": "network-band/7.schema.json"
       }
     },
     {
@@ -1984,6 +2082,21 @@
       },
       "then": {
         "$ref": "network-transforms/7.schema.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
+            "const": "sipi.network-transforms/8"
+          }
+        },
+        "required": [
+          "schema"
+        ]
+      },
+      "then": {
+        "$ref": "network-transforms/8.schema.json"
       }
     },
     {
@@ -3124,6 +3237,21 @@
       },
       "then": {
         "$ref": "transmission-line/12.schema.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
+            "const": "sipi.transmission-line/13"
+          }
+        },
+        "required": [
+          "schema"
+        ]
+      },
+      "then": {
+        "$ref": "transmission-line/13.schema.json"
       }
     },
     {
