@@ -9,7 +9,7 @@ docstring 원문은 [영문 페이지](../../../../../packages/sipi/api.md)에 �
 고치지 마세요. 개별 설명에서 별도 단위를 명시하지 않으면 길이는 미터이며
 모든 물리량은 SI 단위를 사용합니다.
 
-모듈 126개, 이름 336개.
+모듈 127개, 이름 340개.
 
 ## `sipi`
 
@@ -20,6 +20,14 @@ __version__: str
 ```
 
 상수.
+
+### `BOLTZMANN_EV_PER_K`
+
+```text
+BOLTZMANN_EV_PER_K = 8.617333262145179e-05
+```
+
+상수. 설명: [electromigration](electromigration.md).
 
 ### `COPPER_CONDUCTIVITY`
 
@@ -744,6 +752,32 @@ CrossSectionDocument(section: 'CrossSection', *, mesh=None)
 ```
 
 클래스. 설명: [default_line](default_line.md).
+
+## `sipi.electromigration`
+
+### `electromigration_indicator`
+
+```text
+electromigration_indicator(result, *, temperature, current_exponent, activation_energy, reference_current_density, reference_temperature) -> 'ElectromigrationIndicator'
+```
+
+함수. 설명: [electromigration](electromigration.md).
+
+### `ElectromigrationIndicator`
+
+```text
+ElectromigrationIndicator(relative_lifetime: 'np.ndarray', relative_stress: 'np.ndarray', current_magnitude: 'np.ndarray', temperature: 'np.ndarray', worst: 'dict | None') -> None
+```
+
+클래스.
+
+### `relative_lifetime`
+
+```text
+relative_lifetime(current_density, temperature, *, current_exponent, activation_energy, reference_current_density, reference_temperature, triangles=None) -> 'np.ndarray'
+```
+
+함수. 설명: [electromigration](electromigration.md).
 
 ## `sipi.fem_shape_adaptive_document`
 
@@ -1685,7 +1719,7 @@ edge(p0, p1) -> '_Edge'
 IRDropResult(mesh: 'Mesh', potential: 'np.ndarray', current_density: 'np.ndarray', sheet_current: 'np.ndarray', power_loss: 'float', terminals: 'dict', thickness: 'float') -> None
 ```
 
-클래스.
+클래스. 설명: [electromigration](electromigration.md).
 
 ### `PowerPlane`
 

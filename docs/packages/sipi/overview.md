@@ -284,6 +284,9 @@ prints this plane. The CPU drop is 13.2 mV and the plane loss 0.17 W.
   - `grade`: growth per unit distance from terminals; default 0.2.
   - The peak current density sits at contact edges and depends on the mesh
     there; refine before relying on it.
+- **Electromigration.** [`electromigration_indicator`](electromigration.md) turns the result and a
+  temperature into Black's law as a ratio to a reference state per element, with the worst element: a
+  comparison indicator, not a lifetime.
   - Above meshine's 300,000-point limit the message names the terminal that
     sets the default `edge_size`; outline and hole vertices closer than the
     merge distance are named in the refusal and are not moved.

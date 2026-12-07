@@ -117,6 +117,8 @@ from .design import DesignEvaluation, ImpedanceDesign, GoalSeekError, GoalMeshSi
 from .design_document import ImpedanceDesignDocument
 from .plane import (COPPER_CONDUCTIVITY, IRDropResult, PowerPlane, Sink, Source, circle, edge,
                     rectangle_outline)
+from .electromigration import (BOLTZMANN_EV_PER_K, ElectromigrationIndicator, electromigration_indicator,
+                               relative_lifetime)
 from .quasistatic import LineParameters, capacitance_matrix, line_parameters
 
 from .network import LineNetwork, rlgc_network, quasistatic_network
@@ -234,7 +236,8 @@ __all__ = ['split_gap_broadside_stripline', 'tapered_layered_broadside_stripline
            "DesignEvaluation", "ImpedanceDesign", "GoalSeekError", "GoalMeshSizeLimitError", "seek_impedance",
            "ImpedanceDesignDocument",
            "PowerPlane", "Source", "Sink", "IRDropResult", "circle", "edge", "rectangle_outline",
-           "COPPER_CONDUCTIVITY", "__version__"]
+           "COPPER_CONDUCTIVITY", "ElectromigrationIndicator", "electromigration_indicator", "relative_lifetime",
+           "BOLTZMANN_EV_PER_K", "__version__"]
 
 from .volume_grid_pair import (VolumeGridPairCell, VolumeGridPairCapacitance,
                                volume_grid_pair_cell, extract_volume_grid_pair_capacitance)

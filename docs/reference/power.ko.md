@@ -16,6 +16,7 @@ DC 구리 평면의 전압 강하는 [DC 평면 전압 강하 안내](../power-p
 ```{toctree}
 :maxdepth: 1
 
+../packages/sipi/electromigration
 ../packages/sipi/pdn
 ../packages/sipi/plane_pair
 ../packages/sipi/via

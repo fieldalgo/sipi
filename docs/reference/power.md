@@ -18,6 +18,7 @@ with any comparison or design study.
 ```{toctree}
 :maxdepth: 1
 
+../packages/sipi/electromigration
 ../packages/sipi/pdn
 ../packages/sipi/plane_pair
 ../packages/sipi/via
