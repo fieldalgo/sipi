@@ -20,8 +20,8 @@ exported as Touchstone 2.0 text exactly as ``LineNetwork.touchstone`` writes
 it, inside a ``network-result`` input that also records the upstream node,
 definition hash and request ID. Only the container versions that admit that
 kind (circuit/4, network-assembly/5, network-transforms/5, network-band/4
-and their successors circuit/5-6, network-assembly/6-7, network-transforms/6-7,
-network-band/5-6) read it; a frequency grid or port set that the downstream reader does not
+and their successors circuit/5-7, network-assembly/6-8, network-transforms/6-8,
+network-band/5-7) read it; a frequency grid or port set that the downstream reader does not
 accept is refused with the reason, never interpolated or reordered.
 
 Everything here is a pure function of its inputs: no file I/O, no processes,

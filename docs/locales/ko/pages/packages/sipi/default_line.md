@@ -317,3 +317,34 @@ C와 G는 두 버전 모두 같은 저장 유전체 메시에서 오므로 바�
 컨테이너는 새 버전에서만 /12를 받습니다. `sipi.circuit/6`, `sipi.network-assembly/7`,
 `sipi.network-transforms/7`, `sipi.network-band/6`, `sipi.line-length-design/6`이 중첩 /12를
 그대로 실행하고, 이전 버전은 계속 거절합니다.
+
+## 버전 13: 마이크로스트립의 세 단계 외삽
+
+`sipi.transmission-line/13`(같은 클래스, `schema='sipi.transmission-line/13'`)은 버전 12의 필드와
+기본값을 그대로 쓰고 `sipi.method-transmission-line/6`에 맡깁니다. 다른 점은 코너 멱 면 조합
+하나입니다. 이 조합은
+[`sipi.grounded-corner-face-panel-transmission-line/2`](grounded_corner_face_panel_line.md#버전-2-세-단계-외삽)로
+실행하며, 기본 64구간에서 엔진에 2·값(128) − 값(64) 대신
+(값(32) − 18·값(64) + 32·값(128)) / 15를 요청합니다. 이로써 버전 12의 엔진 경로가 통과하지 못한
+벽 가까운 기준(신호 옆 접지 스트립 아랫면)의 원인 항이 없어지고, 엔진의 벽 가까운 평가가 사전
+등록한 기준을 모두 통과합니다([엔진 문서](https://github.com/fieldalgo/openphysics/blob/main/docs/packages/galerkin/panel_electrostatics.md#grounded-corner-panels-near-the-walls)). `extrapolate`가 참이면 `panels_per_edge`는
+32..256의 4의 배수여야 합니다. 버전 13의 다른 입력은 모두 버전 12와 똑같이 실행되고, 버전 12는 두
+단계를 유지하므로 저장 문서와 결과가 바뀌지 않습니다.
+
+위의 시간 측정 입력에서 버전 12와 비교했습니다(측정 전에 정한 기준: 주파수마다 그 행렬의 최대
+성분 대비 R 1e-3, L 1e-4 이내, C와 G는 같음). Linux x86_64 컨테이너(4 CPU, Python 3.13, NumPy 2.5.3)
+한 대에서 해석마다 별도 프로세스로 세 번 잰 중앙값입니다.
+
+| 단면 | 버전 12 시간 | 버전 13 시간 | R; L; C와 G의 최대 변화 |
+|---|---|---|---|
+| microstrip 0.3 mm × 35 µm, 2 mm 상자 | 5.1초 | 5.4초 | 1.8e-5; 2.5e-7; 같음 |
+| 결합 쌍, 간격 0.2 mm, 2 mm 상자(벽 상자 2개) | 12.8초 | 14.6초 | 1.8e-5; 2.6e-7; 같음 |
+| 접지 coplanar, 접지 0.5 mm, v1 기본 상자(벽 상자 3개) | 24.8초 | 25.9초 | 1.8e-5; 2.0e-7; 같음 |
+
+추가 단계(32구간)는 엔진에 캐시된 평활 커널을 다시 쓰므로 기본값은 버전 12보다 2 ~ 15 % 더
+걸립니다. `tests/sipi/test_default_line_corner_faces.py`가 기본값, 대응 문서, 다른 입력은 버전 12와
+같이 실행됨, 거절하는 구간 수, 실행 기록, 마이크로스트립과 결합 쌍의 R·L 기준을 확인합니다.
+
+컨테이너는 새 버전에서만 /13을 받습니다. `sipi.circuit/7`, `sipi.network-assembly/8`,
+`sipi.network-transforms/8`, `sipi.network-band/7`, `sipi.line-length-design/7`은 중첩 /13을 그대로
+실행합니다. 이전 버전은 계속 거절합니다.

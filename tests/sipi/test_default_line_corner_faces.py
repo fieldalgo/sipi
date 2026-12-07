@@ -167,3 +167,81 @@ def test_corner_and_constant_face_lines_agree_to_the_constant_panel_error(kind):
     for key, rtol in (('C_f_per_m', 1e-3), ('L_h_per_m', 1e-3), ('R_ohm_per_m', 2e-2)):
         a, b = (np.asarray(r[key]) for r in (corner, constant))
         assert np.max(np.abs(a - b)) <= rtol*np.max(np.abs(b)), key
+
+
+THIRTEEN = 'sipi.transmission-line/13'
+
+
+@pytest.mark.parametrize('kind', ['single', 'pair'])
+def test_version_13_runs_the_same_defaults_on_three_extrapolation_levels(kind):
+    assert {THIRTEEN, 'sipi.method-transmission-line/6',
+            'sipi.grounded-corner-face-panel-transmission-line/2'} <= set(saved_schemas())
+    doc = line(kind, faces(kind, top=ROUGH), THIRTEEN)
+    data = doc.to_dict()
+    assert data['current_method'] == 'panel' and data['panel'] == default_corner_face_controls(MICRO[kind]())
+    text = doc.dumps()
+    assert Line.loads(text).dumps() == text and normalize_saved(text) == text
+    method = doc.method_document().to_dict()
+    assert method['schema'] == 'sipi.method-transmission-line/6'
+    equivalent = doc.equivalent_document().to_dict()
+    assert equivalent['schema'] == 'sipi.grounded-corner-face-panel-transmission-line/2'
+    twelve = line(kind, faces(kind, top=ROUGH)).equivalent_document().to_dict()
+    assert equivalent == dict(twelve, schema=equivalent['schema'])
+    assert Method.from_dict(method).equivalent_document().dumps() == doc.equivalent_document().dumps()
+
+
+def test_version_13_runs_everything_else_exactly_as_version_12():
+    strip = stripline(width=.2e-3, plane_spacing=.5e-3, eps_r=4, thickness=17.5e-6)
+    strip_faces = dict(kind='surface-faces', ground_thickness=35e-6, reference=metal(),
+                       conductors={'signal': {face: metal(ROUGH if face == 'top' else SMOOTH) for face in FACES}})
+    cases = [('single', whole('single', ROUGH), None, {}), ('pair', whole('pair', HURAY), None, {}),
+             ('single', faces('single', top=ROUGH), None, dict(current_method='volume-p1')),
+             ('single', strip_faces, strip, {}),
+             ('single', dict(whole('single', ROUGH), conductors={'signal': metal(ROUGH)}), strip, {})]
+    for kind, conductor, section, extra in cases:
+        twelve = line(kind, conductor, TWELVE, section, **extra)
+        thirteen = line(kind, conductor, THIRTEEN, section, **extra)
+        assert thirteen.equivalent_document().dumps() == twelve.equivalent_document().dumps()
+        assert {k: v for k, v in thirteen.to_dict().items() if k != 'schema'} == \
+            {k: v for k, v in twelve.to_dict().items() if k != 'schema'}
+        assert thirteen.method_document().to_dict()['schema'] == 'sipi.method-transmission-line/6'
+
+
+def test_version_13_refuses_subdivisions_three_levels_cannot_use():
+    conductor = faces('single', top=ROUGH)
+    for count in (16, 34):
+        with pytest.raises(ValueError, match='multiple of 4 in 32..256'):
+            line('single', conductor, THIRTEEN, panel=dict(DEFAULT_CORNER_FACE_CONTROLS, panels_per_edge=count,
+                                                           ground_modes=512))
+        # Version 12 keeps admitting them (two levels).
+        line('single', conductor, panel=dict(DEFAULT_CORNER_FACE_CONTROLS, panels_per_edge=count, ground_modes=512))
+
+
+@pytest.mark.parametrize('kind', ['single', 'pair'])
+def test_execution_records_three_levels_and_equals_the_corner_face_line_2(kind):
+    doc = line(kind, faces(kind, top=HURAY), THIRTEEN)
+    out = analyzed(kind, THIRTEEN)
+    assert out['status'] == 'complete' and out['input'] == json.loads(doc.dumps())
+    result = out['result']
+    assert result['current_method'] == dict(
+        method='panel', equivalent_schema='sipi.grounded-corner-face-panel-transmission-line/2')
+    assert result['current_solver']['settings'] == dict(default_corner_face_controls(MICRO[kind]()),
+                                                        extrapolation_stages=3)
+    direct = execute_saved(doc.equivalent_document().dumps())['result']
+    assert {k: v for k, v in result.items() if k != 'current_method'} == direct
+
+
+@pytest.mark.parametrize('kind', ['single', 'pair'])
+def test_three_and_two_extrapolation_levels_agree_to_the_preregistered_bounds(kind):
+    """Criteria fixed before measuring (HQ sipi-transmission-line-13-three-stage, S4).
+
+    Against version 12, per frequency relative to that matrix's largest entry:
+    R within 1e-3, L within 1e-4; C and G are the same dielectric-mesh values.
+    """
+    three, two = (analyzed(kind, schema)['result'] for schema in (THIRTEEN, TWELVE))
+    for key in ('C_f_per_m', 'G_s_per_m'):
+        assert three[key] == two[key], key
+    for key, rtol in (('R_ohm_per_m', 1e-3), ('L_h_per_m', 1e-4)):
+        a, b = (np.asarray(r[key]) for r in (three, two))
+        scale = np.max(np.abs(b), axis=tuple(range(1, b.ndim)), keepdims=True)
+        assert np.max(np.abs(a - b) / scale) <= rtol, key

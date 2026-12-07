@@ -166,3 +166,14 @@ reported, never replaced by the constant panels of version 4, which keeps runnin
 them. `CORNER_FACE_SCHEMAS` lists the versions that do this.
 [transmission-line/12](default_line.md#version-12-corner-power-face-panels-on-a-microstrip)
 delegates to this version.
+
+## Version 6: three extrapolation levels on a microstrip
+
+`sipi.method-transmission-line/6` admits what version 5 admits with the same
+meaning and the same equivalent documents, except that the corner-power face
+combination (a `surface-faces` conductor with the `panel` method under a bottom
+ground with open top and sides) runs as
+`sipi.grounded-corner-face-panel-transmission-line/2`: the engine's three-level
+extrapolation in place of two. With `extrapolate` true, `panels_per_edge` must be a
+multiple of 4 in 32..256. Version 5 keeps two levels.
+[transmission-line/13](default_line.md#version-13-three-extrapolation-levels-on-a-microstrip) delegates to this version.
