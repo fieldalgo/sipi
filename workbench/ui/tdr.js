@@ -197,10 +197,18 @@ export function mountTdr(root, {transport, cancel, sources, plot, download}) {
     $('tdr-result').classList.add('stale'); $('tdr-stale').hidden = false; $('tdr-export').disabled = true;
   }
   async function task(label, work) {
-    if (busy) return; busy = true; controls(); say(label, 'busy');
+    if (busy) return;
+    // Disabling the focused control would drop keyboard focus to the page: it moves to Cancel while
+    // the task runs and returns afterwards, unless the user has moved it elsewhere.
+    const from = root.contains(document.activeElement) ? document.activeElement : null;
+    busy = true; controls(); say(label, 'busy');
+    if (from) $('tdr-cancel').focus({preventScroll: true});
     try { await work(); }
     catch (error) { say(error.name === 'AbortError' ? 'Calculation cancelled. No result retained.' : error.message, 'error'); }
-    finally { busy = false; controls(); }
+    finally { busy = false; controls();
+      const now = document.activeElement;
+      if (from?.isConnected && !from.disabled && (!now || now === document.body || now === $('tdr-cancel'))) from.focus({preventScroll: true});
+    }
   }
   // Automatic low-frequency handling: the engine's rule for this network, shown with its reason.
   async function documentText() {

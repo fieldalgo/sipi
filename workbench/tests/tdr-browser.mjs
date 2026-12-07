@@ -5,7 +5,8 @@
 // line impedance; the distance axis; a short window flagged and the engine's wrap note with
 // guidance; TDT; the engine's refusal of mixed-mode on two ports in its own words; out-of-date
 // marking; export, save and reopen of the document and receipt; layer peeling; the phone
-// hand-off and 390 px; Korean; no remote request. Time budget: about 1 min.
+// hand-off and 390 px; Korean; keyboard focus on Cancel during a run and back on the run button;
+// no remote request. Time budget: about 1 min.
 import {spawn, spawnSync} from 'node:child_process';
 import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -144,6 +145,16 @@ try {
   await until(() => q('#tdr-status', el => el.classList.contains('error')), 'edited receipt');
   assert.match(await text('tdr-status'), /does not match its own input/);
 
+  // 7b. Keyboard focus: Enter on the run button moves focus to Cancel while the task runs and back
+  // to the run button afterwards (real key presses through CDP; focus asserted before the key).
+  await cdp.evaluate(`document.getElementById('tdr-run').focus() || true`);
+  assert.equal(await cdp.evaluate(`document.activeElement.id`), 'tdr-run', 'run button has focus');
+  for (const type of ['keyDown', 'keyUp']) await cdp.call('Input.dispatchKeyEvent', {type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13, ...(type === 'keyDown' ? {text: '\r'} : {})});
+  await until(() => cdp.evaluate(`document.getElementById('tdr-run').disabled`), 'tdr started by keyboard', 20000);
+  assert.equal(await cdp.evaluate(`document.activeElement?.id || document.activeElement?.tagName`), 'tdr-cancel', 'focus on Cancel while the task runs');
+  await settled(/TDR calculated/, 'tdr by keyboard');
+  assert.equal(await cdp.evaluate(`document.activeElement?.id || document.activeElement?.tagName`), 'tdr-run', 'focus back on the run button afterwards');
+
   // 8. Korean: interface translated; engine notes in their own words with Korean guidance.
   await click('#tdr-run'); await settled(/TDR calculated/, 'before korean');
   const notes = await cdp.evaluate(`[...document.querySelectorAll('#tdr-notes p:not(.eye-guidance)')].map(p => p.textContent)`);
@@ -202,7 +213,7 @@ try {
 
   assert.deepEqual(remote, [], 'no requests leave the local origin');
   assert.deepEqual(errors, [], 'no uncaught exceptions');
-  console.log(JSON.stringify({staged, checks: 9}));
+  console.log(JSON.stringify({staged, checks: 10}));
 } finally {
   for (const child of owned.reverse()) child.kill('SIGTERM');
   await pause(300); await rm(profile, {recursive: true, force: true}); await rm(files, {recursive: true, force: true});

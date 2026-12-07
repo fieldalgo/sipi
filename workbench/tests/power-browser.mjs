@@ -3,7 +3,8 @@
 // Covers: a new document with the recommended switches; calculate (|Z| against the target,
 // the check and violation tables with the engine's dips labels, engine notes in their own
 // words with a guidance line); export and reopen of the receipt, an edited receipt warned;
-// out-of-date marking; Korean; a heavy document saved for a computer on a 390 px phone.
+// out-of-date marking; keyboard focus on Cancel during a run and back on the run button;
+// Korean; a heavy document saved for a computer on a 390 px phone.
 import {spawn, spawnSync} from 'node:child_process';
 import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -111,6 +112,16 @@ try {
   assert.equal(await q('#pi-stale', el => el.hidden), false);
   assert.equal(await q('#pi-export', el => el.disabled), true);
 
+  // 4b. Keyboard focus: Enter on the run button moves focus to Cancel while the task runs and back
+  // to the run button afterwards (real key presses through CDP; focus asserted before the key).
+  await cdp.evaluate(`document.getElementById('pi-run').focus() || true`);
+  assert.equal(await cdp.evaluate(`document.activeElement.id`), 'pi-run', 'run button has focus');
+  for (const type of ['keyDown', 'keyUp']) await cdp.call('Input.dispatchKeyEvent', {type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13, ...(type === 'keyDown' ? {text: '\r'} : {})});
+  await until(() => cdp.evaluate(`document.getElementById('pi-run').disabled`), 'power calculation started by keyboard', 20000);
+  assert.equal(await cdp.evaluate(`document.activeElement?.id || document.activeElement?.tagName`), 'pi-cancel', 'focus on Cancel while the task runs');
+  await settled();
+  assert.equal(await cdp.evaluate(`document.activeElement?.id || document.activeElement?.tagName`), 'pi-run', 'focus back on the run button afterwards');
+
   // 5. Korean: interface in Korean, engine notes as written with Korean guidance.
   await cdp.evaluate(`document.getElementById('lang-toggle').click()`); await pause(300);
   assert.equal(await q('#pi-heading', el => el.textContent), '전원 분배망(PDN)');
@@ -140,7 +151,7 @@ try {
 
   assert.deepEqual(remote, [], 'no requests leave the local origin');
   assert.deepEqual(errors, [], 'no uncaught exceptions');
-  console.log(JSON.stringify({staged, bands: bands.length, receipt: receipt.name, handoff: handoff.name, checks: 6}));
+  console.log(JSON.stringify({staged, bands: bands.length, receipt: receipt.name, handoff: handoff.name, checks: 7}));
 } finally {
   for (const child of owned.reverse()) child.kill('SIGTERM');
   await pause(300); await rm(profile, {recursive: true, force: true}); await rm(files, {recursive: true, force: true});

@@ -181,7 +181,19 @@ export function mountChannel(root, {transport: session, crossSection, onNetworks
     const kind = tone === 'error' ? dcNoteKind(text) : null;
     $('ch-guidance').hidden = kind !== 'wide-line'; $('ch-guidance').textContent = kind === 'wide-line' ? DC_GUIDANCE['wide-line'] : ''; };
   const cascade = []; // {network, pairs: [[current, new]]}
-  function lock(on) { busy = on; for (const el of root.querySelectorAll('button, input, select')) if (!el.closest('#ch-compare-root')) el.disabled = on; if (!on) refreshControls(); }
+  // Disabling the focused control drops keyboard focus to the page; afterwards it returns to the
+  // control that started the task, unless the user has moved focus elsewhere meanwhile.
+  let returnFocus = null;
+  function lock(on) {
+    if (on) { const active = document.activeElement; returnFocus = active && root.contains(active) ? active : null; }
+    busy = on; for (const el of root.querySelectorAll('button, input, select')) if (!el.closest('#ch-compare-root')) el.disabled = on;
+    if (!on) {
+      refreshControls();
+      const current = document.activeElement;
+      if (returnFocus?.isConnected && !returnFocus.disabled && (!current || current === document.body)) returnFocus.focus({preventScroll: true});
+      returnFocus = null;
+    }
+  }
   function download(name, text) {
     const url = URL.createObjectURL(new Blob([text], {type: 'text/plain'}));
     const a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);

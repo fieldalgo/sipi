@@ -471,10 +471,18 @@ export function mountPower(root, {transport, cancel, download}) {
     $('pi-result').classList.add('stale'); $('pi-stale').hidden = false; $('pi-export').disabled = true;
   }
   async function task(label, work) {
-    if (busy) return; busy = true; controls(); say(label, 'busy');
+    if (busy) return;
+    // Disabling the focused control would drop keyboard focus to the page: it moves to Cancel while
+    // the task runs and returns afterwards, unless the user has moved it elsewhere.
+    const from = root.contains(document.activeElement) ? document.activeElement : null;
+    busy = true; controls(); say(label, 'busy');
+    if (from) $('pi-cancel').focus({preventScroll: true});
     try { await work(); }
     catch (error) { say(error.name === 'AbortError' ? 'Calculation cancelled. No result retained.' : error.message, 'error'); }
-    finally { busy = false; controls(); }
+    finally { busy = false; controls();
+      const now = document.activeElement;
+      if (from?.isConnected && !from.disabled && (!now || now === document.body || now === $('pi-cancel'))) from.focus({preventScroll: true});
+    }
   }
   const documentText = () => transport.run({action: 'pdn-document', document: pdnDocument(readForm())});
   // An engine text in its own words, then a guidance line in the interface language.
