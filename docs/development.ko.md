@@ -319,9 +319,19 @@ macOS 도체 사례의 수렴을 해결하는 변경은 아닙니다. 각 소비
 불변식을 다룹니다. 이 산술 수정은 새로운 물리 모델, 임의 단면 정확도 또는
 추가 플랫폼을 수락하는 근거가 아닙니다.
 
+## 저장 문서의 두 단계 코너 외삽
+
+OpenPhysics `12c97b47`부터 엔진의 아래 접지 코너 풀이는 기본으로 세 단계 외삽
+((값(n/2) − 18·값(n) + 32·값(2n)) / 15)을 한다. 두 단계 조합 2·값(2n) − 값(n)은
+`extrapolation_stages=2`로 비트 단위 그대로 남아 있다. `sipi.transmission-line/12`와
+`sipi.grounded-corner-face-panel-transmission-line/1`은 두 단계로 측정했으므로 SIPI는 두 단계를
+명시해 요청한다. `extrapolation_stages`는 `grounded_corner_face_current_factors`와
+`grounded_corner_conductor_loss_by_face`의 인자(기본값 2)이며 저장되는 패널 제어가 아니고, 두 문서의
+결과는 바이트 단위로 바뀌지 않는다. 이 인자가 없는 엔진은 SIPI가 거부한다.
+
 ## 고정한 의존 패키지의 아래 접지 코너 풀이 시간
 
-고정한 공유 리비전(OpenPhysics `45aaaaf9`)은 버전 12 기본값 뒤의 아래 접지 코너 풀이를 이전
+공유 리비전 OpenPhysics `45aaaaf9`(그리고 두 단계 경로가 같은 코드인 고정 리비전 `12c97b47`)는 버전 12 기본값 뒤의 아래 접지 코너 풀이를 이전
 시간의 0.55 ~ 0.65배에 비트 단위로 같은 결과로 계산한다. 외삽의 두 단계가 평활 상 커널을 다시 쓰고,
 상수 반공간 구적의 두 차수가 한 번에 계산되며, 잔차 합은 `math.fsum`에 Python float를 넘긴다.
 SIPI의 결과, 문서, 기준값, 참조는 바뀌지 않으며, [기본 선로](packages/sipi/default_line.md) 표의 버전 12

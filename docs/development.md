@@ -377,9 +377,22 @@ in both source orders, with 60/80-digit reference integration and geometric
 invariants. This arithmetic correction does not qualify new physical models,
 arbitrary section accuracy or additional platforms.
 
+## Two-level corner extrapolation for saved documents
+
+From OpenPhysics `12c97b47` the engine's grounded corner solve extrapolates over
+three levels by default ((value(n/2) − 18·value(n) + 32·value(2n)) / 15); its
+two-level combination 2·value(2n) − value(n) stays available, bit for bit, as
+`extrapolation_stages=2`. `sipi.transmission-line/12` and
+`sipi.grounded-corner-face-panel-transmission-line/1` were measured with two
+levels, so SIPI asks for two explicitly: `extrapolation_stages` is an argument of
+`grounded_corner_face_current_factors` and `grounded_corner_conductor_loss_by_face`
+(default 2), not a saved panel control, and the documents' results are unchanged
+byte for byte. A SIPI build refuses an engine without the argument.
+
 ## Grounded corner solve time in the pinned dependency
 
-The pinned shared revision (OpenPhysics `45aaaaf9`) runs the bottom-ground corner
+The shared revision OpenPhysics `45aaaaf9` (and the pinned `12c97b47`, whose two-level
+path is the same code) runs the bottom-ground corner
 solve behind version 12's default in 0.55 to 0.65 of its earlier time with
 bit-identical results: the two extrapolation levels reuse the smooth image kernels,
 the constant half-space quadrature orders share one pass, and residual sums pass
