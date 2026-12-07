@@ -41,6 +41,9 @@ documented in [PAIR_PREVIEW.md](PAIR_PREVIEW.md).
 - After an edit, a result stays visible but is marked **Out of date**, struck
   through and dimmed, and cannot be exported or kept as comparison A until it is
   calculated again. The standalone `pair-preview.html` still hides it.
+- Keyboard focus is kept across a task: in the eye, TDR and power panels focus moves to
+  **Cancel** while a task runs, as in the cross-section form; in every panel it returns to
+  the control that started the task when it ends, unless you have moved it elsewhere.
 
 ## Width searches on phones
 

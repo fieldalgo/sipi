@@ -6,7 +6,7 @@
 // and bathtubs; out-of-date marking; export, save and reopen of the document and receipt;
 // the engine time budget; cancelling a running calculation; the phone hand-off and no
 // overflow at 390 px; the result in Korean; masks, equalization search and edge jitter;
-// no remote request. Time budget: about 2 min.
+// keyboard focus on Cancel during a run and back on the run button; no remote request. Time budget: about 2 min.
 import {spawn, spawnSync} from 'node:child_process';
 import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -221,6 +221,16 @@ try {
   await set('#eye-spu', '16'); await set('#eye-prbs-order', '7');
   await click('#eye-run'); await settled(/Eye calculated/, 'after cancel', 180000);
 
+  // 6b. Keyboard focus: Enter on the run button moves focus to Cancel while the task runs and back
+  // to the run button afterwards (real key presses through CDP; focus asserted before the key).
+  await cdp.evaluate(`document.getElementById('eye-run').focus() || true`);
+  assert.equal(await cdp.evaluate(`document.activeElement.id`), 'eye-run', 'run button has focus');
+  for (const type of ['keyDown', 'keyUp']) await cdp.call('Input.dispatchKeyEvent', {type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13, ...(type === 'keyDown' ? {text: '\r'} : {})});
+  await until(() => cdp.evaluate(`document.getElementById('eye-run').disabled`), 'eye started by keyboard', 20000);
+  assert.equal(await cdp.evaluate(`document.activeElement?.id || document.activeElement?.tagName`), 'eye-cancel', 'focus on Cancel while the task runs');
+  await settled(/Eye calculated/, 'eye by keyboard', 180000);
+  assert.equal(await cdp.evaluate(`document.activeElement?.id || document.activeElement?.tagName`), 'eye-run', 'focus back on the run button afterwards');
+
   // 7. The result in Korean: interface text translated; numbers and engine warnings unchanged.
   const englishMetrics = await cdp.evaluate(`[...document.querySelectorAll('#eye-metrics td')].map(c => c.textContent)`);
   const warnings = await cdp.evaluate(`[...document.querySelectorAll('#eye-warnings p:not(.eye-guidance)')].map(p => p.textContent)`);
@@ -255,7 +265,7 @@ try {
 
   assert.deepEqual(remote, [], 'no requests leave the local origin');
   assert.deepEqual(errors, [], 'no uncaught exceptions');
-  console.log(JSON.stringify({staged, checks: 10}));
+  console.log(JSON.stringify({staged, checks: 11}));
 } finally {
   for (const child of owned.reverse()) child.kill('SIGTERM');
   await pause(300); await rm(profile, {recursive: true, force: true}); await rm(files, {recursive: true, force: true});

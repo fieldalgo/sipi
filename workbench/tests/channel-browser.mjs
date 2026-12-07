@@ -7,7 +7,7 @@
 // a file without an .sNp name; suggested export names of Touchstone files (two Korean
 // names with the same data stay different, ASCII names and the network's extension are
 // kept, separators/control characters are replaced, a name without letters gets one);
-// no remote request.
+// keyboard focus returned to the control that started a task; no remote request.
 import {spawn, spawnSync} from 'node:child_process';
 import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -159,9 +159,31 @@ try {
   // Backslashes and control characters cannot be in a Windows file name.
   if (process.platform !== 'win32') assert.equal((await openAndExport('a\\b\u0001c.s2p', s2p)).name, 'a_b_c.s2p');
 
+  // 10. Keyboard focus survives the lock: the control that started a task has focus again
+  // when the task ends (real key presses through CDP, focus asserted before each).
+  const press = async (key, code, keyCode, text) => {
+    await cdp.call('Input.dispatchKeyEvent', {type: 'keyDown', key, code, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode, ...(text ? {text} : {})});
+    await cdp.call('Input.dispatchKeyEvent', {type: 'keyUp', key, code, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode});
+  };
+  const focusOn = async id => {
+    await cdp.callFunction(function (id) { document.getElementById(id).focus(); return true; }, id);
+    assert.equal(await cdp.evaluate(`document.activeElement.id`), id, id + ' has focus');
+  };
+  const updates = () => cdp.evaluate(`Number(document.querySelector('[data-view-updates]')?.dataset.viewUpdates ?? 0)`);
+  const seen = await updates();
+  await focusOn('ch-renorm');
+  await press(' ', 'Space', 32, ' ');
+  await until(async () => await updates() > seen, 'reference view update by keyboard', 60000);
+  assert.equal(await q('#ch-renorm', el => el.checked), true, 'the key toggled the checkbox');
+  assert.equal(await cdp.evaluate(`document.activeElement?.id || document.activeElement?.tagName`), 'ch-renorm', 'focus returns to the checkbox after the view update');
+  await focusOn('ch-line-run');
+  await press('Enter', 'Enter', 13, '\r');
+  await settled(/Line calculated/, 'line by keyboard');
+  assert.equal(await cdp.evaluate(`document.activeElement?.id || document.activeElement?.tagName`), 'ch-line-run', 'focus returns to Calculate line after the calculation');
+
   assert.deepEqual(remote, [], 'no requests leave the local origin');
   assert.deepEqual(errors, [], 'no uncaught exceptions');
-  console.log(JSON.stringify({staged, checks: 9}));
+  console.log(JSON.stringify({staged, checks: 10}));
 } finally {
   for (const child of owned.reverse()) child.kill('SIGTERM');
   await pause(300); await rm(profile, {recursive: true, force: true}); await rm(files, {recursive: true, force: true});
