@@ -377,6 +377,16 @@ in both source orders, with 60/80-digit reference integration and geometric
 invariants. This arithmetic correction does not qualify new physical models,
 arbitrary section accuracy or additional platforms.
 
+## Grounded corner solve time in the pinned dependency
+
+The pinned shared revision (OpenPhysics `45aaaaf9`) runs the bottom-ground corner
+solve behind version 12's default in 0.55 to 0.65 of its earlier time with
+bit-identical results: the two extrapolation levels reuse the smooth image kernels,
+the constant half-space quadrature orders share one pass, and residual sums pass
+Python floats to `math.fsum`. No SIPI result, document, threshold or reference
+changes; the version-12 times in the [default line](packages/sipi/default_line.md)
+table are re-measured with it.
+
 ## Wall-scaled panel boxes in the pinned dependency
 
 The pinned shared revision no longer refuses a panel conductor cluster nearer
