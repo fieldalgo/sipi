@@ -1,0 +1,180 @@
+{
+  "tool": "tools/web_cost/browser_search_timing.mjs",
+  "started": "2026-12-07T16:08:51.095Z",
+  "request": {
+    "template": "coupled_coated_unbacked_coplanar",
+    "variable": "width",
+    "targets_ohm": [
+      100,
+      101,
+      140
+    ],
+    "lower_mm": 0.1,
+    "upper_mm": 0.6,
+    "tolerance_ohm": 0.5,
+    "path": "catalog view, page Worker; fresh page and engine load per target; catalog starting values"
+  },
+  "environment": {
+    "os": {
+      "platform": "linux",
+      "release": "6.18.44-fc-v1300",
+      "arch": "x64",
+      "runner_os": null,
+      "runner_arch": null,
+      "image": null
+    },
+    "cpu": {
+      "model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+      "count": 4,
+      "available_parallelism": 4
+    },
+    "memory_bytes": 16868765696,
+    "node": "v22.23.5",
+    "browser": {
+      "path": "/usr/bin/google-chrome",
+      "product": "Chrome/158.0.8127.88",
+      "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "protocol": "1.3"
+    },
+    "sipi_commit": "7fa304247e43fec4a08b759134593ad522776e3f",
+    "staged": {
+      "engine_commit": "7fa304247e43fec4a08b759134593ad522776e3f",
+      "shared_commit": "94636547137101e9a65d5243193e9eb1a68deb0d",
+      "status": "development staging: engine commit differs from engine-ref.txt",
+      "pyodide": "0.29.5",
+      "engine_ref": {
+        "pinned": "b91ef33ddd635d5d46b63654f349e1cc7a04ab10",
+        "staged": "7fa304247e43fec4a08b759134593ad522776e3f"
+      }
+    },
+    "hardware_concurrency": 4
+  },
+  "cases": [
+    {
+      "target_ohm": 100,
+      "outcome": "finished",
+      "message": "Value found. Use it to update the design, then calculate. The first search stopped at the mesh point limit in its refined check, so it ran again on the coarser search mesh; this took longer.",
+      "engine_load_s": 9.849,
+      "elapsed_s": 145.34,
+      "page_reported_s": 145.2,
+      "mesh_retry": true,
+      "width_mm": 0.6,
+      "history_width_mm": 0.6,
+      "initial_ohm": 100.0767,
+      "refined_ohm": 100.2454,
+      "heap_mb_after_load": 130.3,
+      "heap_mb_after_search": 1332.9,
+      "engine_loaded_before": false,
+      "engine_reloaded_during_search": false,
+      "starting_values": {
+        "width": "0.3",
+        "gap": "0.2",
+        "ground_gap": "0.2",
+        "ground_width": "1",
+        "substrate_height": "0.2",
+        "eps_r": "4",
+        "coating_height": "0.05",
+        "coating_eps_r": "3.5",
+        "thickness": "0",
+        "tan_delta": "0",
+        "coating_tan_delta": "0",
+        "air_height": "",
+        "lower_air_height": "",
+        "box_width": "",
+        "top_width": ""
+      },
+      "engine": {
+        "sipi": "0.0.2",
+        "engine_commit": "7fa304247e43fec4a08b759134593ad522776e3f",
+        "pyodide": "0.29.5"
+      },
+      "summary": "Width 0.6 mm: initial 100.0767 Ω, refined 100.2454 Ω (target 100 Ω). Both meet the requested tolerance.",
+      "history_rows": 3
+    },
+    {
+      "target_ohm": 101,
+      "outcome": "finished",
+      "message": "Value found. Use it to update the design, then calculate. The first search stopped at the mesh point limit in its refined check, so it ran again on the coarser search mesh; this took longer.",
+      "engine_load_s": 9.859,
+      "elapsed_s": 316.268,
+      "page_reported_s": 316,
+      "mesh_retry": true,
+      "width_mm": 0.5765625,
+      "history_width_mm": 0.5765625000000001,
+      "initial_ohm": 100.979,
+      "refined_ohm": 101.1504,
+      "heap_mb_after_load": 130.3,
+      "heap_mb_after_search": 1330.9,
+      "engine_loaded_before": false,
+      "engine_reloaded_during_search": false,
+      "starting_values": {
+        "width": "0.3",
+        "gap": "0.2",
+        "ground_gap": "0.2",
+        "ground_width": "1",
+        "substrate_height": "0.2",
+        "eps_r": "4",
+        "coating_height": "0.05",
+        "coating_eps_r": "3.5",
+        "thickness": "0",
+        "tan_delta": "0",
+        "coating_tan_delta": "0",
+        "air_height": "",
+        "lower_air_height": "",
+        "box_width": "",
+        "top_width": ""
+      },
+      "engine": {
+        "sipi": "0.0.2",
+        "engine_commit": "7fa304247e43fec4a08b759134593ad522776e3f",
+        "pyodide": "0.29.5"
+      },
+      "summary": "Width 0.5765625 mm: initial 100.9790 Ω, refined 101.1504 Ω (target 101 Ω). Both meet the requested tolerance.",
+      "history_rows": 9
+    },
+    {
+      "target_ohm": 140,
+      "outcome": "finished",
+      "message": "Value found. Use it to update the design, then calculate.",
+      "engine_load_s": 9.855,
+      "elapsed_s": 284.339,
+      "page_reported_s": 284.1,
+      "mesh_retry": false,
+      "width_mm": 0.156640625,
+      "history_width_mm": 0.15664062499999998,
+      "initial_ohm": 139.9165,
+      "refined_ohm": 140.145,
+      "heap_mb_after_load": 130.3,
+      "heap_mb_after_search": 1850,
+      "engine_loaded_before": false,
+      "engine_reloaded_during_search": false,
+      "starting_values": {
+        "width": "0.3",
+        "gap": "0.2",
+        "ground_gap": "0.2",
+        "ground_width": "1",
+        "substrate_height": "0.2",
+        "eps_r": "4",
+        "coating_height": "0.05",
+        "coating_eps_r": "3.5",
+        "thickness": "0",
+        "tan_delta": "0",
+        "coating_tan_delta": "0",
+        "air_height": "",
+        "lower_air_height": "",
+        "box_width": "",
+        "top_width": ""
+      },
+      "engine": {
+        "sipi": "0.0.2",
+        "engine_commit": "7fa304247e43fec4a08b759134593ad522776e3f",
+        "pyodide": "0.29.5"
+      },
+      "summary": "Width 0.156640625 mm: initial 139.9165 Ω, refined 140.1450 Ω (target 140 Ω). Both meet the requested tolerance.",
+      "history_rows": 11
+    }
+  ],
+  "finished": "2026-12-07T16:21:48.774Z",
+  "page_errors": [],
+  "remote_requests": []
+}

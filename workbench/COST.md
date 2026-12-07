@@ -232,7 +232,7 @@ mesh take 245–273 s (130–157 Ω); see [CATALOG_TOOLS.md](CATALOG_TOOLS.md#th
 In the browser (the page's Worker in headless Chromium on Linux, engine pin openphysics
 0514fce8, the engine already loaded, one run each) the same form searches took 128 s at
 100 Ω (with a retry), 256 s at 101 Ω (with a retry) and 251 s at 140 Ω (no retry), up to
-85 % of the earlier five-minute limit; loading the engine first adds about 8 s. With the
+85 % of the earlier five-minute limit; loading the engine first adds about 8 s. Measured again on 2026-12-07 with `tools/web_cost/browser_search_timing.mjs` (development staging of SIPI `7fa3042`, openphysics `94636547`, Pyodide 0.29.5, headless Chrome for Testing 158.0.8127.88 on Linux x86_64, Xeon 2.10 GHz with 4 vCPUs, a fresh page per target, one run each; `tools/web_cost/results/browser-search-timing-linux-7fa3042.json`): 145 s at 100 Ω (with a retry), 316 s at 101 Ω (with a retry) and 284 s at 140 Ω (no retry), all completed within the requested tolerance and at most 35 % of the fifteen-minute limit; loading the engine took 9.9 s before each search. The two measurements differ in engine commit and machine, so the difference is not attributed to either. With the
 browser's processes held to half a core (a CPU quota, about 2.2 times slower; Chromium's own
 CPU throttling does not reach the Worker) the 101 and 140 Ω searches stopped at that limit
 and the 100 Ω search finished in 294 s on one of two runs; with the limit raised in a test
