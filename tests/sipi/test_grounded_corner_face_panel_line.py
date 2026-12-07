@@ -229,3 +229,35 @@ def test_the_engine_must_offer_extrapolation_stages(monkeypatch):
     monkeypatch.setattr(panels, 'solve_grounded_corner_rectangle_edges', old_engine)
     with pytest.raises(RuntimeError, match='explicit shared resolution controls'):
         current.grounded_corner_face_current_factors(SECTIONS['single']())
+
+
+SCHEMA2 = 'sipi.grounded-corner-face-panel-transmission-line/2'
+
+
+def test_version_2_is_version_1_with_three_extrapolation_levels(monkeypatch):
+    monkeypatch.setattr(current, '_solver', forbidden)
+    one, two = document('single'), document('single', schema=SCHEMA2)
+    a, b = one.to_dict(), two.to_dict()
+    assert b == dict(a, schema=SCHEMA2)
+    text = two.dumps()
+    assert Document.loads(text).dumps() == text and normalize_saved(text) == text
+    for count in (16, 34, 258):
+        with pytest.raises(ValueError, match='panels_per_edge|multiple of 4 in 32..256'):
+            document('single', schema=SCHEMA2, panels_per_edge=count)
+    # Without extrapolation the level count does not restrict the subdivisions.
+    document('single', schema=SCHEMA2, panels_per_edge=18, extrapolate=False)
+    with pytest.raises(ValueError, match='unsupported grounded-corner-face-panel-transmission-line schema'):
+        Document.from_dict(dict(a, schema='sipi.grounded-corner-face-panel-transmission-line/3'))
+
+
+def test_version_2_asks_the_engine_for_three_levels(monkeypatch):
+    seen = []
+
+    def recording(polygons, **kwargs):
+        seen.append(kwargs)
+        raise _Recorded
+    monkeypatch.setattr(current, '_solver', lambda: recording)
+    for doc in (document('single', schema=SCHEMA2), document('single')):
+        with pytest.raises(_Recorded):
+            doc.analyze()
+    assert [k['extrapolation_stages'] for k in seen] == [3, 2]

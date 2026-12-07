@@ -81,3 +81,14 @@ result = GroundedCornerFacePanelTransmissionLineDocument.loads(doc.dumps()).anal
 - 코너 지수는 균질한 바깥 매질을 가정합니다.
 - 표면 법칙은 국소 섭동 법칙입니다.
 - 실행에 성공했다고 유전체 메시나 바깥 상자의 수렴이 입증되지는 않습니다.
+
+## 버전 2: 세 단계 외삽
+
+`sipi.grounded-corner-face-panel-transmission-line/2`는 버전 1의 필드, 제어값, 기본값을 그대로 쓰고,
+엔진에 2·값(2n) − 값(n) 대신 세 단계 외삽 (값(n/2) − 18·값(n) + 32·값(2n)) / 15를 요청합니다. 신호
+옆 접지 스트립의 아랫면에서 64구간에도 아직 큰, 1/n⁴처럼 줄어드는 단계 오차 항을 없애며, 이로써
+엔진의 벽 가까운 평가가 사전 등록한 기준을 모두 통과합니다([엔진 문서](https://github.com/fieldalgo/openphysics/blob/main/docs/packages/galerkin/panel_electrostatics.md#grounded-corner-panels-near-the-walls)).
+`extrapolate`가 참이면 `panels_per_edge`는 32..256의 4의 배수여야 하며 정규화 단계에서 확인합니다.
+실행 기록의 `current_solver.settings`에 `extrapolation_stages: 3`이 더해집니다. 버전 1은 두 단계를
+유지하므로 저장 문서와 결과가 바뀌지 않습니다(SIPI가 엔진에 `extrapolation_stages=2`를 넘깁니다).
+[transmission-line/13](default_line.md#버전-13-마이크로스트립의-세-단계-외삽)이 이 버전을 기본으로 실행합니다.

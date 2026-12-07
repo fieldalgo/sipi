@@ -142,3 +142,11 @@ Gram 중 그 면의 몫에 적용됩니다. 그 풀이의 도체 전체 결과�
 계속 상수 패널로 실행합니다. `CORNER_FACE_SCHEMAS`에 이렇게 하는 버전이 있습니다.
 [transmission-line/12](default_line.md#버전-12-마이크로스트립의-코너-멱-면-패널)가 이 버전에
 맡깁니다.
+
+## 버전 6: 마이크로스트립의 세 단계 외삽
+
+`sipi.method-transmission-line/6`은 버전 5가 받는 것을 같은 의미와 같은 대응 문서로 받되, 코너 멱
+면 조합(아래 접지면에 윗면·옆면이 열린 단면에서 `panel` 방법의 `surface-faces` 도체)은
+`sipi.grounded-corner-face-panel-transmission-line/2`로 실행합니다. 엔진의 두 단계 외삽 대신 세 단계
+외삽을 씁니다. `extrapolate`가 참이면 `panels_per_edge`는 32..256의 4의 배수여야 합니다. 버전 5는
+두 단계를 유지합니다. [transmission-line/13](default_line.md#버전-13-마이크로스트립의-세-단계-외삽)이 이 버전에 맡깁니다.

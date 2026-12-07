@@ -36,6 +36,13 @@ panels, two-level extrapolated
 (``sipi.grounded-corner-face-panel-transmission-line/1``), with the controls of
 ``default_corner_face_controls``. Version 11 keeps the constant panels there;
 every other input of version 12 runs exactly what version 11 runs.
+
+``sipi.transmission-line/13`` holds the same fields as version 12 and delegates
+to ``sipi.method-transmission-line/6``: that combination runs three-level
+extrapolated corner-power face panels
+(``sipi.grounded-corner-face-panel-transmission-line/2``) with the same default
+controls. Version 12 keeps two levels; every other input of version 13 runs
+exactly what version 12 runs.
 """
 import dataclasses
 import math
@@ -56,12 +63,15 @@ _METHOD_SCHEMA = {_SCHEMA: 'sipi.method-transmission-line/1',
                   'sipi.transmission-line/9': 'sipi.method-transmission-line/2',
                   'sipi.transmission-line/10': 'sipi.method-transmission-line/3',
                   'sipi.transmission-line/11': 'sipi.method-transmission-line/4',
-                  'sipi.transmission-line/12': 'sipi.method-transmission-line/5'}
+                  'sipi.transmission-line/12': 'sipi.method-transmission-line/5',
+                  'sipi.transmission-line/13': 'sipi.method-transmission-line/6'}
 # Where each per-face version admits surface-faces with the panel method, in words.
 _FACE_WHERE = {'sipi.method-transmission-line/3': 'between two grounds with open sides',
                'sipi.method-transmission-line/4': ('between two grounds with open sides or under a bottom '
                                                    'ground with open top and sides'),
                'sipi.method-transmission-line/5': ('between two grounds with open sides or under a bottom '
+                                                   'ground with open top and sides'),
+               'sipi.method-transmission-line/6': ('between two grounds with open sides or under a bottom '
                                                    'ground with open top and sides')}
 _LINE_KEYS = ('schema', 'cross_section', 'frequency_hz', 'materials', 'conductor', 'length_m', 'reference_ohms')
 _DEFAULT_KINDS = ('surface', 'surface-boundaries')
@@ -186,6 +196,12 @@ class DefaultPanelTransmissionLineDocument:
     the corner solve refuses is refused (at normalization for clearance and
     panel budget, in analyze() for the field checks), never run on the
     constant panels of version 11.
+
+    ``schema='sipi.transmission-line/13'`` admits what version 12 admits and
+    runs that combination with three extrapolation levels
+    (``sipi.grounded-corner-face-panel-transmission-line/2``; with extrapolation,
+    panels_per_edge is a multiple of 4 in 32..256). Its omitted controls are
+    the same ``default_corner_face_controls(section)``.
     """
     def __init__(self, cross_section, frequency, *, materials, conductor, length, z_ref=50.0,
                  current_method=None, panel=None, recovery=None, schema=_SCHEMA):
@@ -296,7 +312,7 @@ class DefaultPanelTransmissionLineDocument:
         return _line7(self.to_dict())
 
     def method_document(self):
-        """The method-line document (/1-/5 for line/8-/12) with the same content."""
+        """The method-line document (/1-/6 for line/8-/13) with the same content."""
         data = self.to_dict()
         return _method(_line7(data), data['current_method'], data.get('panel'), data['schema'],
                        data.get('recovery'))
