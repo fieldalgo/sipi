@@ -34,6 +34,7 @@ CLI 실행이나 Workbench 화면까지 제공되는 것은 아닙니다. 아래
 ../packages/sipi/graph_project
 ../packages/sipi/project
 ../packages/sipi/project_bundle
+../packages/sipi/project_cli
 ../packages/sipi/project_graph
 ../packages/sipi/project_io
 ../packages/sipi/table_exchange

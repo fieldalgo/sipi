@@ -1,6 +1,6 @@
 # 첨부를 나눠 담는 프로젝트 묶음(실험, 3단계)
 
-[English](../../../../../packages/sipi/project_bundle.md) · [노드와 설계로 된 프로젝트](graph_project.md) · [로컬 파일](project_io.md) · [실행 결과 기록](execution_record.md)
+[English](../../../../../packages/sipi/project_bundle.md) · [노드와 설계로 된 프로젝트](graph_project.md) · [프로젝트 명령](project_cli.md) · [로컬 파일](project_io.md) · [실행 결과 기록](execution_record.md)
 
 [노드와 설계로 된 프로젝트](graph_project.md)는 큰 측정 회로망을 그것을 쓴 모든 기록에
 되풀이해 담습니다. 원문, 요청과 실행의 정규 입력, 결과에 한 번씩 들어갑니다.
