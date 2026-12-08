@@ -34,6 +34,7 @@ available as a Workbench screen. The pages below state those contracts.
 
 ../packages/sipi/graph_project
 ../packages/sipi/project
+../packages/sipi/project_bundle
 ../packages/sipi/project_graph
 ../packages/sipi/project_io
 ../packages/sipi/table_exchange
