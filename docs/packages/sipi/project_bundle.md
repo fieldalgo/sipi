@@ -1,6 +1,6 @@
 # Project bundles with attachments (experimental, stage 3)
 
-[한국어](../../locales/ko/pages/packages/sipi/project_bundle.md) · [Projects of nodes and designs](graph_project.md) · [Local files](project_io.md) · [Execution records](execution_record.md)
+[한국어](../../locales/ko/pages/packages/sipi/project_bundle.md) · [Projects of nodes and designs](graph_project.md) · [Project commands](project_cli.md) · [Local files](project_io.md) · [Execution records](execution_record.md)
 
 A [project of nodes and designs](graph_project.md) repeats a large measured
 network in every record that used it: the original text, the canonical input

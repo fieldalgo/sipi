@@ -80,3 +80,7 @@ stdout 쓰기·flush 실패 시 종료 전에 실패한 파일 디스크립터�
 바꾸며 출력·종료 코드 규칙은 같습니다. [적층·결과 표](table_exchange.md)를 보십시오.
 `sipi table ipc2581`은 IPC-2581 파일에서 적층 표 초안을 쓰고, 모든 표 명령은 선택 extra
 `sipi[xlsx]`가 있으면 `.xlsx`도 다룹니다.
+
+`sipi project`는 연결된 문서와 설계의 [프로젝트 묶음](project_bundle.md)을 편집하고, 계획하고,
+실행하며, 자기 JSON 출력과 종료 코드가 있습니다. [프로젝트 명령](project_cli.md)(실험)을
+보십시오.

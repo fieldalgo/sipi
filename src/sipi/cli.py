@@ -76,7 +76,7 @@ def _write_output(path, text):
 
 def _parser():
     from . import __version__
-    parser = argparse.ArgumentParser(prog='sipi', description='Open the local SIPI UI, or validate/run saved calculation inputs.')
+    parser = argparse.ArgumentParser(prog='sipi', description='Open the local SIPI UI, validate/run saved calculation inputs, or work with project bundles.')
     parser.add_argument('--version', action='version', version='%(prog)s ' + __version__)
     subcommands = parser.add_subparsers(dest='command')
     gui = subcommands.add_parser('gui', help='Open the installed local UI (the default without a subcommand).')
@@ -91,6 +91,8 @@ def _parser():
         if name == 'run':
             command.add_argument('--max-evaluations', type=int, default=128)
             command.add_argument('--diagnostic', action='append', default=[], choices=['characteristic', 'modes', 'accuracy'])
+    from .project_cli import add_parser as add_project_parser
+    add_project_parser(subcommands)
     table = subcommands.add_parser('table', help='Exchange stackup inputs and result tables as CSV or .xlsx.')
     actions = table.add_subparsers(dest='table_command', required=True)
     for name, help_text, source in [
@@ -183,6 +185,9 @@ def main(argv=None):
     try:
         if args.command in (None, 'gui'):
             return _launch_gui(args)
+        if args.command == 'project':
+            from .project_cli import main as project_main
+            return project_main(args)
         if args.output != '-' and os.path.lexists(args.output):
             print('sipi: output already exists; choose a new path.', file=sys.stderr)
             return 3

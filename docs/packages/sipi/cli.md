@@ -87,3 +87,7 @@ inputs and receipts to CSV result tables, with the same output and exit-code
 rules; see [stackup and result tables](table_exchange.md). `sipi table ipc2581` writes a
 stackup table draft from an IPC-2581 file, and every table command also handles `.xlsx`
 with the optional extra `sipi[xlsx]`.
+
+`sipi project` edits, plans and runs [project bundles](project_bundle.md) of
+connected documents and designs, with its own JSON output and exit codes; see
+[project commands](project_cli.md) (experimental).
