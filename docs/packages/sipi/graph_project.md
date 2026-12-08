@@ -264,10 +264,13 @@ runs only its consumer (3.3 s against 6.0 s for both nodes).
 
 ## Remaining limits
 
-- No command-line interface, workbench or file layer yet; the application
-  owns atomic writes, backups and recovery, as for version 1.
+- No command-line interface or workbench yet. The
+  [project bundle](project_bundle.md) (stage 3) saves and reads a project as a
+  directory with atomic, cooperative writes; backups and recovery remain the
+  application's.
 - Large measured networks are stored inside records several times over (see
-  above). Keeping them as separate attachments is not part of this stage.
+  above). A [project bundle](project_bundle.md) stores each such value once on
+  disk; in memory the project still has its full size (64 MiB at most).
 - Overrides replace existing nodes; a design cannot add or remove nodes.
 - A consumer's record that arrives after its upstream changed is history only.
 - No concurrent editing or merging. Checksums detect changes, not authorship;
