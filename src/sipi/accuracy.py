@@ -20,7 +20,8 @@ import numpy as np
 
 from .document import CrossSectionDocument
 
-__all__ = ['estimate_accuracy', 'ASSUMED_ORDER', 'SAFETY_FACTOR', 'BOX_TRUNCATION_BOUNDS']
+__all__ = ['estimate_accuracy', 'ASSUMED_ORDER', 'SAFETY_FACTORS', 'SAFETY_FACTOR', 'QUANTITY_KINDS',
+           'BOX_TRUNCATION_BOUNDS']
 
 #: Convergence order assumed for the Richardson estimate when the mesh is
 #: refined by 2. With p = 1 the estimated error of the base result is twice the
@@ -30,16 +31,28 @@ __all__ = ['estimate_accuracy', 'ASSUMED_ORDER', 'SAFETY_FACTOR', 'BOX_TRUNCATIO
 #: conservative choice, not a measured order.
 ASSUMED_ORDER = 1.0
 
-#: Factor applied to the order-p estimate. The order check in
+#: Factor applied to the order-p estimate, by quantity kind. The order check in
 #: tools/accuracy_order (twelve template sections, levels 0-3, criteria fixed
 #: before the run) found Z0, Zdiff and Zcommon covered by the order-1 estimate
 #: with estimate/actual 1.25-1.48 (observed order 1.25-1.95), but eps_eff
 #: quantities converge irregularly (observed order 0.11-2.09) and five of
 #: eleven, in four of eight families, were under-estimated, by up to 2.10
 #: times (zero-thickness microstrip eps_eff, 0.020 % actual against 0.009 %).
-#: Its registered rule
-#: sets one factor of 1.25 times the worst ratio, rounded up to 0.05.
-SAFETY_FACTOR = 2.65
+#: Its registered rule set one factor of 1.25 times the worst ratio, rounded up
+#: to 0.05: 2.65, kept for the permittivity kind. On the same rule the impedance
+#: kind gets 1.05 (worst 0.80); two later studies on 13 template sections each
+#: that the first did not use covered every impedance quantity with it, at
+#: estimate/actual 1.31-1.56 and, registered before its run, 1.26-1.56 (2.65
+#: gave 3.2-3.9).
+SAFETY_FACTORS = {'impedance': 1.05, 'permittivity': 2.65}
+
+#: The permittivity factor, which was the single factor for every quantity
+#: before the impedance kind got its own; kept for code that imports it.
+SAFETY_FACTOR = SAFETY_FACTORS['permittivity']
+
+#: Kind of each reported quantity.
+QUANTITY_KINDS = {'z0': 'impedance', 'z_diff': 'impedance', 'z_common': 'impedance',
+                  'eps_eff': 'permittivity', 'eps_eff_odd': 'permittivity', 'eps_eff_even': 'permittivity'}
 
 # Open-wall truncation recorded by the template box study (2026-11-28): the
 # largest relative error, in percent, against an extrapolated unbounded box over
@@ -154,7 +167,8 @@ def estimate_accuracy(document, *, assumed_order=ASSUMED_ORDER):
     equals the document's ``analyze()`` result) and once more with edge_size,
     far_size and grade halved. For each quantity: ``difference_relative`` is
     (refined - base) / base, ``estimated_error_relative`` is
-    |difference| * 2**p / (2**p - 1) * SAFETY_FACTOR with the assumed order p, and
+    |difference| * 2**p / (2**p - 1) * safety_factor with the assumed order p and
+    the factor of the quantity's kind (SAFETY_FACTORS), and
     ``extrapolated`` is refined + (refined - base) / (2**p - 1). Matrices report
     the largest entry change relative to the largest entry. Box truncation is a
     recorded one-sided bound for default template boxes, or says why it is not
@@ -184,18 +198,22 @@ def _estimate(document, settings, base_meshed, base, assumed_order=ASSUMED_ORDER
     q0, q1 = _quantities(base), _quantities(refined)
     for key, value in q0.items():
         change = (q1[key] - value) / value
+        kind = QUANTITY_KINDS[key]
+        safety = SAFETY_FACTORS[kind]
         quantities[key] = dict(value=value, refined=q1[key], difference_relative=change,
-                               estimated_error_relative=abs(change) * factor / (factor - 1) * SAFETY_FACTOR,
+                               kind=kind, safety_factor=safety,
+                               estimated_error_relative=abs(change) * factor / (factor - 1) * safety,
                                extrapolated=q1[key] + (q1[key] - value) / (factor - 1))
     return dict(
         status='complete',
         discretization=dict(
             method='one refinement: edge_size, far_size and grade halved together',
             assumed_order=float(assumed_order),
-            safety_factor=SAFETY_FACTOR,
-            note=('estimated_error_relative is the order-p estimate times safety_factor; in the '
-                  'order check Z0-type estimates were 3.3-3.9 times the actual error and eps_eff '
-                  'converged irregularly; the default mesh was low in Z0 in every case'),
+            safety_factors=dict(SAFETY_FACTORS),
+            note=('estimated_error_relative is the order-p estimate times the safety_factor of the '
+                  "quantity's kind; in the order checks impedance estimates were 1.3-1.6 times the "
+                  'actual error, while eps_eff converged irregularly and its estimates were looser; '
+                  'the default mesh was low in Z0 in every case'),
             mesh=dict(base=settings, refined=refined_settings,
                       base_nodes=int(base_meshed.mesh.num_nodes),
                       refined_nodes=int(refined_meshed.mesh.num_nodes)),

@@ -39,16 +39,19 @@ pair) it gives:
 | Field | Meaning |
 |---|---|
 | `value`, `refined` | base and refined result; `value` equals the result field |
+| `kind`, `safety_factor` | `impedance` (`z0`, `z_diff`, `z_common`) or `permittivity` (the `eps_eff` quantities), and that kind's factor |
 | `difference_relative` | (refined − base) / base |
 | `estimated_error_relative` | \|difference\| · 2^p / (2^p − 1) · `safety_factor`, with assumed order p |
 | `extrapolated` | refined + (refined − base) / (2^p − 1) |
 
-`assumed_order` is 1 and `safety_factor` is 2.65, so the estimate is 5.3 times
-the refinement change. Order 1 was chosen on Cohn's zero-thickness striplines,
-where the default mesh's actual error was 1.47–1.67 times the change (an
-independent comparison found 1.4–1.8) and Z0 was low. The factor comes from an
-order check on twelve template sections with criteria fixed before the run
-(`tools/accuracy_order`):
+`assumed_order` is 1; `safety_factor` is 1.05 for impedance quantities and
+2.65 for permittivity quantities (`safety_factors` lists both), so the
+estimate is 2.1 or 5.3 times the refinement change. Order 1 was chosen on
+Cohn's zero-thickness striplines, where the default mesh's actual error was
+1.47–1.67 times the change (an independent comparison found 1.4–1.8) and Z0
+was low. The factors come from order checks on template sections with
+criteria fixed before each run (`tools/accuracy_order`). The first, on twelve
+sections:
 
 | Quantities | Observed order | Order-1 estimate / actual error | Covered by order 1 |
 |---|---:|---:|---:|
@@ -57,10 +60,20 @@ order check on twelve template sections with criteria fixed before the run
 
 The five misses were in four of eight families (microstrip, coupled microstrip,
 grounded and coupled grounded coplanar), worst a zero-thickness microstrip
-`eps_eff` (0.020 % actual against 0.009 % estimated). The registered rule then
-sets one factor, 1.25 times the worst under-estimate (2.10), rounded up to
-0.05. With it Z0-type estimates are 3.3–3.9 times the actual error on those
-sections. The actual error is against levels 2–3 extrapolated with their
+`eps_eff` (0.020 % actual against 0.009 % estimated). Its registered rule set
+1.25 times the worst under-estimate, rounded up to 0.05: 2.65 for
+permittivity quantities, and 1.05 for impedance quantities (worst 0.80). Two
+further studies, each on 13 template sections the earlier ones did not use
+(dielectric constants 2.2–10.2 in the second), checked the impedance factor:
+
+| Study | Impedance quantities covered with 1.05 | Estimate / actual (1.05) | With 2.65 |
+|---|---:|---:|---:|
+| 2 | 20 of 20 | 1.31–1.56 | 3.31–3.93 |
+| 3 (registered before its run) | 20 of 20 | 1.26–1.56 | 3.18–3.93 |
+
+Permittivity estimates with 2.65 covered every judged quantity in both and
+were 2.3–25 times the actual error (above 4 times on some coated and layered
+sections). The actual error is against levels 2–3 extrapolated with their
 observed order; Z0 was low in every case. These are observations on the
 listed sections, not a bound. `matrices` gives the largest relative change of
 C and L, and `mesh` gives both settings and node counts.

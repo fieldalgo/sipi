@@ -9,12 +9,13 @@ from scipy.constants import epsilon_0, mu_0
 from scipy.special import ellipk, ellipkm1
 
 from sipi import CrossSection, CrossSectionDocument, Layer, Trace, cli, crosssection
-from sipi.accuracy import BOX_TRUNCATION_BOUNDS, SAFETY_FACTOR, estimate_accuracy
+from sipi.accuracy import BOX_TRUNCATION_BOUNDS, SAFETY_FACTOR, SAFETY_FACTORS, estimate_accuracy
 from sipi.execution import execute_saved
 from sipi.template_document import TemplateSectionDocument
 
 ETA0 = np.sqrt(mu_0/epsilon_0)
 MS = dict(width=.3e-3, substrate_height=.2e-3, eps_r=4., thickness=35e-6)
+CMS = dict(width=.3e-3, gap=.2e-3, substrate_height=.2e-3, eps_r=4.)
 
 
 def k_ratio(k):
@@ -139,10 +140,19 @@ def test_cli_run_with_accuracy(tmp_path, capsys):
     assert receipt['request']['controls']['diagnostics'] == ['accuracy']
 
 
-def test_estimate_applies_the_order_check_safety_factor():
-    # tools/accuracy_order: one global factor 2.65 from the registered rule.
-    report = estimate_accuracy(TemplateSectionDocument('microstrip', MS))['discretization']
-    assert SAFETY_FACTOR == 2.65 and report['safety_factor'] == SAFETY_FACTOR
-    for q in report['quantities'].values():
-        assert q['estimated_error_relative'] == pytest.approx(abs(q['difference_relative']) * 2 * 2.65, rel=1e-12)
-        assert q['extrapolated'] == pytest.approx(2 * q['refined'] - q['value'], rel=1e-12)
+def test_estimate_applies_the_order_check_safety_factor_per_kind():
+    # tools/accuracy_order: impedance 1.05 (Study 3, registered before its run), permittivity 2.65.
+    assert SAFETY_FACTORS == {'impedance': 1.05, 'permittivity': 2.65}
+    assert SAFETY_FACTOR == SAFETY_FACTORS['permittivity']
+    for doc, keys in ((TemplateSectionDocument('microstrip', MS), {'z0', 'eps_eff'}),
+                      (TemplateSectionDocument('coupled_microstrip', CMS),
+                       {'z_diff', 'z_common', 'eps_eff_odd', 'eps_eff_even'})):
+        report = estimate_accuracy(doc)['discretization']
+        assert report['safety_factors'] == SAFETY_FACTORS and 'safety_factor' not in report
+        assert set(report['quantities']) == keys
+        for key, q in report['quantities'].items():
+            kind = 'permittivity' if key.startswith('eps_eff') else 'impedance'
+            assert q['kind'] == kind and q['safety_factor'] == SAFETY_FACTORS[kind]
+            assert q['estimated_error_relative'] == pytest.approx(
+                abs(q['difference_relative']) * 2 * SAFETY_FACTORS[kind], rel=1e-12)
+            assert q['extrapolated'] == pytest.approx(2 * q['refined'] - q['value'], rel=1e-12)
