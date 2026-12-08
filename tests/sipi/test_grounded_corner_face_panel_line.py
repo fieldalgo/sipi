@@ -125,7 +125,7 @@ def _engine(section, **panel):
 def test_single_strip_faces_are_the_engine_edges_relabelled():
     section = SECTIONS['single']()
     factors = current.grounded_corner_face_current_factors(section, panels_per_edge=16)
-    edges = _engine(section, panels_per_edge=16)
+    edges = _engine(section, panels_per_edge=16, extrapolation_stages=2)   # what SIPI asks the engine for
     # Trace.corners() runs counter-clockwise from the bottom-left corner: edges bottom, right, top, left.
     np.testing.assert_array_equal(factors.parts[:4], edges.edge_current_gram[[0, 2, 3, 1]])
     np.testing.assert_array_equal(factors.parts[4], edges.whole.current_gram[1])
@@ -183,3 +183,49 @@ def test_against_the_constant_panel_document_at_128(kind, executed):
     # by about 0.6 % at 128, so the totals differ by a fraction of that (measured 8.9e-4, 1.3e-3).
     assert np.max(abs(r_corner - r_constant) / abs(r_constant)) <= 5e-3
     assert np.max(abs(r_corner - r_constant) / abs(r_constant)) > 1e-6
+
+
+class _Recorded(Exception):
+    pass
+
+
+def test_saved_documents_ask_the_engine_for_two_extrapolation_stages(monkeypatch):
+    # sipi.transmission-line/12 and this schema were measured with the engine's two-level
+    # extrapolation; the engine's default became three levels (openphysics#633), so the stage
+    # count is passed explicitly and is not a saved panel control.
+    seen = []
+
+    def recording(polygons, **kwargs):
+        seen.append(kwargs)
+        raise _Recorded
+    monkeypatch.setattr(current, '_solver', lambda: recording)
+    section = SECTIONS['single']()
+    with pytest.raises(_Recorded):
+        current.grounded_corner_face_current_factors(section)
+    with pytest.raises(_Recorded):
+        document('single').analyze()
+    assert [k['extrapolation_stages'] for k in seen] == [2, 2]
+    assert 'extrapolation_stages' not in current._CONTROLS
+    assert 'extrapolation_stages' not in document('single').to_dict()['panel']
+
+
+@pytest.mark.parametrize('stages, panel, message', [
+    (4, {}, 'extrapolation_stages must be 2 or 3'),
+    (True, {}, 'extrapolation_stages must be 2 or 3'),
+    (3, dict(panels_per_edge=16), 'multiple of 4 in 32..256'),
+    (3, dict(panels_per_edge=34), 'multiple of 4 in 32..256'),
+])
+def test_extrapolation_stages_are_refused_before_any_solve(stages, panel, message, monkeypatch):
+    monkeypatch.setattr(current, '_solver', forbidden)
+    with pytest.raises(ValueError, match=message):
+        current.grounded_corner_face_current_factors(SECTIONS['single'](), extrapolation_stages=stages, **panel)
+
+
+def test_the_engine_must_offer_extrapolation_stages(monkeypatch):
+    def old_engine(polygons, *, box_size, panels_per_edge=64, ground_modes=512, interpolation_degree=24,
+                   extrapolate=True):
+        pytest.fail('an engine without extrapolation_stages was called')
+    import galerkin.panel_electrostatics as panels
+    monkeypatch.setattr(panels, 'solve_grounded_corner_rectangle_edges', old_engine)
+    with pytest.raises(RuntimeError, match='explicit shared resolution controls'):
+        current.grounded_corner_face_current_factors(SECTIONS['single']())
