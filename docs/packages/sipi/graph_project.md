@@ -264,10 +264,10 @@ runs only its consumer (3.3 s against 6.0 s for both nodes).
 
 ## Remaining limits
 
-- No command-line interface or workbench yet. The
-  [project bundle](project_bundle.md) (stage 3) saves and reads a project as a
-  directory with atomic, cooperative writes; backups and recovery remain the
-  application's.
+- No workbench yet. The [project bundle](project_bundle.md) (stage 3) saves
+  and reads a project as a directory with atomic, cooperative writes, and
+  [`sipi project`](project_cli.md) edits, plans and runs it from the command
+  line; backups and recovery remain the application's.
 - Large measured networks are stored inside records several times over (see
   above). A [project bundle](project_bundle.md) stores each such value once on
   disk; in memory the project still has its full size (64 MiB at most).
