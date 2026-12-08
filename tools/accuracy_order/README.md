@@ -152,3 +152,75 @@ them too; the impedance kind alone (1.05) covered every case with
 `eps_eff_even` with an actual error of 0.001 %, below the B′ floor.
 `first_change_vs_impedance` was 0.017–0.178 here; no permittivity quantity
 was under-estimated in this set, so it says nothing yet about detection.
+
+## Study 3: an impedance-only factor (registered before its validation run)
+
+Study 2 failed only on permittivity quantities; impedances alone, with the
+factor 1.05, were covered at 1.31–1.56 times. That proposal (impedance factor
+1.05, permittivity keeps 2.65) was formed after seeing the Study 2 validation
+set, so judging it on that set again would be in-sample. This study judges it
+on a third set that neither earlier study used. Everything below was
+committed before the validation run.
+
+**Factors (fixed, not refitted).** Impedance (`z0`, `z_diff`, `z_common`):
+1.05, the Study 2 calibration value. Permittivity (`eps_eff`, `eps_eff_odd`,
+`eps_eff_even`): 2.65, the current product factor, unchanged by this study.
+
+**Validation set.** `impedance_cases.json`: 13 template sections whose
+templates appear in neither `cases.json` nor `validation_cases.json` (dual and
+coupled dual stripline; layered and coupled layered coplanar stripline;
+one-sided grounded coplanar; layered coated and coupled coated grounded
+coplanar; layered, coupled coated and coupled layered unbacked coplanar;
+coupled layered coated microstrip; layered conformal-coated microstrip;
+coupled layered grounded coplanar). Dielectric constants span 2.2–10.2 (the
+earlier sets used 3.2–4.4), thickness 0, 17.5, 18 and 35 µm, v2 default
+boxes, levels 0–3, the reference and noise rules of the first study. While
+choosing the set only node counts at level 0 were looked at, no quantity:
+conformal-coated grounded and unbacked coplanar sections had 60–110 thousand
+level-0 nodes (about 59 times that at level 3) and were replaced by the
+layered coated grounded coplanar and coupled coated unbacked coplanar
+templates; one coating height was raised to exceed its trace thickness. The
+set has 6 single lines and 7 symmetric pairs, so 20 impedance quantities.
+
+**Criteria on the validation set** (impedance quantities only):
+
+- enough: at least 12 cases complete all four levels and at least 15
+  impedance quantities are judged;
+- A3 (coverage): every judged impedance quantity is covered with factor 1.05
+  (100 %);
+- B3 (over-estimation): estimate / actual ≤ 2.5 for every judged impedance
+  quantity with actual error ≥ 0.01 %. The limit is tighter than B (4) on
+  purpose: the change is only worth making if impedance estimates become
+  clearly tighter than under 2.65 (3.3–3.9 times in Studies 1 and 2).
+
+**Outcome.** If enough, A3 and B3 hold, the product uses factor 1.05 for
+impedance quantities and keeps 2.65 for permittivity quantities, and each
+quantity reports its kind and factor. Otherwise the global factor 2.65 stays
+and the cause is recorded.
+
+**Report only.** Permittivity quantities under the unchanged 2.65: coverage,
+estimate / actual, and any quantity under-covered or over 4 at the 0.01 %
+floor. An under-covered permittivity quantity does not change the impedance
+verdict; it is recorded as a finding about the current product factor for a
+separate study. Impedance estimate / actual under 2.65 is reported for
+comparison.
+
+**Running.** The set is run in parts that fit a 2-hour job (`run --only`),
+then joined in case order (`merge`); every part uses the same tool, settings
+and engine. `judge-impedance` gives the verdict:
+
+```sh
+python tools/accuracy_order/run.py run tools/accuracy_order/impedance_cases.json PART1.json --max-points 3000000 --only ID,ID,...
+python tools/accuracy_order/run.py merge tools/accuracy_order/impedance_cases.json RUN.json PART1.json PART2.json ...
+python tools/accuracy_order/run.py judge-impedance RUN.json
+```
+
+The engine is the pin of this branch (OpenPhysics `12c97b47`), not the
+`96aad05f` pin of Studies 1 and 2; the factor is judged with the engine the
+product ships.
+
+**Recount of Study 2.** `judge-impedance` on the Study 2 validation run (an
+in-sample sanity check of the tool, not evidence for this study) gives 20
+judged impedance quantities, all covered at 1.31–1.56, and 15 judged plus 5
+`below-noise` permittivity quantities; `judge-kinds` gives the same counts.
+The Study 2 result text above says 21 and 7; the tool's counts are 20 and 5.

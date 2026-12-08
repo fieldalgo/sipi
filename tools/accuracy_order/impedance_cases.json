@@ -1,0 +1,204 @@
+{
+ "schema": "sipi-tools.accuracy-order-cases/1",
+ "note": "Study 3 validation set: 13 template sections absent from cases.json and validation_cases.json; dielectric constants 2.2-10.2; fixed before the run.",
+ "cases": [
+  {
+   "id": "dual-stripline-t17",
+   "family": "stripline",
+   "template": "dual_stripline",
+   "parameters": {
+    "width": 0.00012,
+    "lower_height": 0.00015,
+    "middle_height": 0.0001,
+    "upper_height": 0.00015,
+    "lower_eps_r": 3.0,
+    "middle_eps_r": 3.6,
+    "upper_eps_r": 3.0,
+    "thickness": 1.75e-05
+   }
+  },
+  {
+   "id": "coupled-dual-stripline-t0",
+   "family": "stripline",
+   "template": "coupled_dual_stripline",
+   "parameters": {
+    "width": 0.0001,
+    "gap": 0.00012,
+    "lower_height": 0.00012,
+    "middle_height": 0.00015,
+    "upper_height": 0.00012,
+    "lower_eps_r": 2.2,
+    "middle_eps_r": 2.2,
+    "upper_eps_r": 2.2
+   }
+  },
+  {
+   "id": "layered-coplanar-stripline-t35",
+   "family": "stripline",
+   "template": "layered_coplanar_stripline",
+   "parameters": {
+    "width": 0.00025,
+    "gap": 0.00015,
+    "ground_width": 0.0006,
+    "lower_height": 0.00025,
+    "upper_height": 0.0003,
+    "lower_eps_r": 3.0,
+    "upper_eps_r": 3.6,
+    "thickness": 3.5e-05
+   }
+  },
+  {
+   "id": "coupled-layered-coplanar-stripline-t17",
+   "family": "stripline",
+   "template": "coupled_layered_coplanar_stripline",
+   "parameters": {
+    "width": 0.0001,
+    "gap": 0.00015,
+    "ground_gap": 0.0002,
+    "ground_width": 0.0005,
+    "lower_height": 0.0002,
+    "upper_height": 0.0002,
+    "lower_eps_r": 3.3,
+    "upper_eps_r": 3.0,
+    "thickness": 1.75e-05
+   }
+  },
+  {
+   "id": "one-sided-grounded-coplanar-t18",
+   "family": "grounded_coplanar",
+   "template": "one_sided_grounded_coplanar",
+   "parameters": {
+    "width": 0.0002,
+    "gap": 0.00015,
+    "ground_width": 0.0006,
+    "substrate_height": 0.000635,
+    "eps_r": 10.2,
+    "thickness": 1.8e-05
+   }
+  },
+  {
+   "id": "layered-coated-grounded-coplanar-t18",
+   "family": "grounded_coplanar",
+   "template": "layered_coated_grounded_coplanar",
+   "parameters": {
+    "width": 0.0003,
+    "gap": 0.0002,
+    "ground_width": 0.0006,
+    "lower_height": 0.0002,
+    "upper_height": 0.0001,
+    "lower_eps_r": 3.0,
+    "upper_eps_r": 3.8,
+    "coating_height": 6e-05,
+    "coating_eps_r": 3.3,
+    "thickness": 1.8e-05
+   }
+  },
+  {
+   "id": "coupled-coated-grounded-coplanar-t18",
+   "family": "coupled_grounded_coplanar",
+   "template": "coupled_coated_grounded_coplanar",
+   "parameters": {
+    "width": 0.00015,
+    "gap": 0.00015,
+    "ground_gap": 0.0002,
+    "ground_width": 0.0005,
+    "substrate_height": 0.0001,
+    "eps_r": 4.5,
+    "coating_height": 6e-05,
+    "coating_eps_r": 3.3,
+    "thickness": 1.8e-05
+   }
+  },
+  {
+   "id": "layered-unbacked-coplanar-t0",
+   "family": "unbacked_coplanar",
+   "template": "layered_unbacked_coplanar",
+   "parameters": {
+    "width": 0.0006,
+    "gap": 0.0001,
+    "ground_width": 0.0008,
+    "lower_height": 0.0005,
+    "upper_height": 0.0002,
+    "lower_eps_r": 2.2,
+    "upper_eps_r": 4.4
+   }
+  },
+  {
+   "id": "coupled-coated-unbacked-coplanar-t35",
+   "family": "unbacked_coplanar",
+   "template": "coupled_coated_unbacked_coplanar",
+   "parameters": {
+    "width": 0.0003,
+    "gap": 0.0002,
+    "ground_gap": 0.0002,
+    "ground_width": 0.0005,
+    "substrate_height": 0.0006,
+    "eps_r": 6.15,
+    "coating_height": 6e-05,
+    "coating_eps_r": 3.5,
+    "thickness": 3.5e-05
+   }
+  },
+  {
+   "id": "coupled-layered-unbacked-coplanar-t17",
+   "family": "unbacked_coplanar",
+   "template": "coupled_layered_unbacked_coplanar",
+   "parameters": {
+    "width": 0.0002,
+    "gap": 0.0002,
+    "ground_gap": 0.00025,
+    "ground_width": 0.0006,
+    "lower_height": 0.0003,
+    "upper_height": 0.0001,
+    "lower_eps_r": 3.5,
+    "upper_eps_r": 2.9,
+    "thickness": 1.75e-05
+   }
+  },
+  {
+   "id": "coupled-layered-coated-microstrip-t35",
+   "family": "coupled_microstrip",
+   "template": "coupled_layered_coated_microstrip",
+   "parameters": {
+    "width": 0.00012,
+    "gap": 0.00012,
+    "lower_height": 6e-05,
+    "upper_height": 6e-05,
+    "lower_eps_r": 3.0,
+    "upper_eps_r": 3.8,
+    "coating_height": 6e-05,
+    "coating_eps_r": 3.3,
+    "thickness": 3.5e-05
+   }
+  },
+  {
+   "id": "layered-conformal-coated-microstrip-t0",
+   "family": "microstrip",
+   "template": "layered_conformal_coated_microstrip",
+   "parameters": {
+    "width": 0.0008,
+    "lower_height": 0.0002,
+    "upper_height": 0.0001,
+    "lower_eps_r": 10.2,
+    "upper_eps_r": 3.0,
+    "coating_thickness": 5e-05,
+    "coating_eps_r": 3.5
+   }
+  },
+  {
+   "id": "coupled-layered-grounded-coplanar-t0",
+   "family": "coupled_grounded_coplanar",
+   "template": "coupled_layered_grounded_coplanar",
+   "parameters": {
+    "width": 0.0004,
+    "gap": 0.0003,
+    "ground_gap": 0.0002,
+    "ground_width": 0.0007,
+    "lower_height": 0.00015,
+    "upper_height": 0.0001,
+    "lower_eps_r": 2.2,
+    "upper_eps_r": 3.5
+   }
+  }
+ ]
+}

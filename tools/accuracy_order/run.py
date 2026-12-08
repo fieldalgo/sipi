@@ -10,6 +10,7 @@ point mesher limit is raised for this study only (``--max-points``).
 
     python tools/accuracy_order/run.py run tools/accuracy_order/cases.json OUT.json
     python tools/accuracy_order/run.py judge OUT.json
+    python tools/accuracy_order/run.py judge-impedance VALIDATION.json      # Study 3
 """
 import argparse
 import json
@@ -26,7 +27,7 @@ ORDER_CLIP = (0.5, 3.0)        # observed order used for the reference extrapola
 SAFETY_MARGIN = 1.25           # adjustment: factor = margin * worst actual / estimate, up to 0.05
 
 
-def run(cases_path, out_path, max_points):
+def run(cases_path, out_path, max_points, only=None):
     from sipi import crosssection
     from sipi.accuracy import _quantities
     from sipi.template_document import TemplateSectionDocument
@@ -37,6 +38,11 @@ def run(cases_path, out_path, max_points):
         return original(*args, **kwargs)
     crosssection.generate = generate
     cases = json.load(open(cases_path, encoding='utf-8'))['cases']
+    if only:                                        # a part of the set, for runs split by a job time limit
+        unknown = set(only) - {case['id'] for case in cases}
+        if unknown:
+            raise SystemExit(f'unknown case ids: {sorted(unknown)}')
+        cases = [case for case in cases if case['id'] in only]
     records = []
     for case in cases:
         doc = TemplateSectionDocument(case['template'], case['parameters'])
@@ -169,6 +175,85 @@ def judge_kinds(calibration_path, validation_path):
     return dict(factors=factors, verdict=verdict, rows=rows)
 
 
+# Study 3 (README "Study 3"): impedance-only factor on a third, independent set.
+# Fixed before its validation run.
+IMPEDANCE_FACTOR = 1.05            # proposed impedance factor (Study 2 calibration), not refitted
+PERMITTIVITY_FACTOR = 2.65         # unchanged product factor for eps_eff, eps_eff_odd, eps_eff_even
+IMPEDANCE_OVER_ESTIMATE_LIMIT = 2.5   # criterion B3: estimate / actual, for actual >= OVER_ESTIMATE_FLOOR
+MIN_IMPEDANCE_CASES = 12
+MIN_IMPEDANCE_JUDGED = 15
+
+
+def merge(cases_path, out_path, parts):
+    """Join run files of one case set in case order; every case at most once."""
+    order = [case['id'] for case in json.load(open(cases_path, encoding='utf-8'))['cases']]
+    found, runs = {}, []
+    for part in parts:
+        data = json.load(open(part, encoding='utf-8'))
+        runs.append(dict(file=part, python=data['python'], platform=data['platform'],
+                         max_points=data['max_points'], cases=[r['id'] for r in data['records']]))
+        for record in data['records']:
+            if record['id'] in found:
+                raise SystemExit(f"case {record['id']} appears in more than one part")
+            found[record['id']] = record
+    json.dump(dict(schema='sipi-tools.accuracy-order-run/1', merged_from=runs,
+                   python=runs[0]['python'], platform=runs[0]['platform'], max_points=runs[0]['max_points'],
+                   records=[found[i] for i in order if i in found]),
+              open(out_path, 'w', encoding='utf-8'), indent=1)
+
+
+def judge_impedance(validation_path):
+    """Study 3 verdict: impedance factor 1.05 judged; permittivity under 2.65 reported only."""
+    data = json.load(open(validation_path, encoding='utf-8'))
+    rows, solved = [], 0
+    for record in data['records']:
+        if len(record['levels']) < 4:
+            continue
+        solved += 1
+        levels = record['levels']
+        for key in levels[0]['quantities']:
+            q = [lv['quantities'][key] for lv in levels]
+            base = judge_quantity(q, 2.0)                  # order-1 estimate, factor applied below
+            kind = KINDS[key]
+            row = dict(case=record['id'], family=record['family'], quantity=key, kind=kind, **base)
+            if base['status'] == 'judged':
+                factors = (('proposed', IMPEDANCE_FACTOR if kind == 'impedance' else PERMITTIVITY_FACTOR),
+                           ('global', 2.65))
+                for name, factor in factors:
+                    estimate = base['estimate'] * factor
+                    ratio = estimate / base['actual'] if base['actual'] else math.inf
+                    limit = IMPEDANCE_OVER_ESTIMATE_LIMIT if kind == 'impedance' else OVER_ESTIMATE_LIMIT
+                    row[name] = dict(factor=factor, estimate=estimate, covered=estimate >= base['actual'],
+                                     ratio=ratio,
+                                     over_estimate=base['actual'] >= OVER_ESTIMATE_FLOOR and ratio > limit)
+            rows.append(row)
+    judged = [r for r in rows if r['status'] == 'judged']
+    imp = [r for r in judged if r['kind'] == 'impedance']
+    eps = [r for r in judged if r['kind'] == 'permittivity']
+    floor = [r for r in imp if r['actual'] >= OVER_ESTIMATE_FLOOR]
+    verdict = dict(
+        solved_cases=solved, impedance_judged=len(imp),
+        enough=solved >= MIN_IMPEDANCE_CASES and len(imp) >= MIN_IMPEDANCE_JUDGED,
+        criterion_a3=bool(imp) and all(r['proposed']['covered'] for r in imp),
+        criterion_b3=not any(r['proposed']['over_estimate'] for r in imp),
+        impedance_coverage=sum(r['proposed']['covered'] for r in imp) / len(imp) if imp else None,
+        impedance_ratio_range=[min(r['proposed']['ratio'] for r in imp), max(r['proposed']['ratio'] for r in imp)]
+        if imp else None,
+        impedance_ratio_range_at_floor=[min(r['proposed']['ratio'] for r in floor),
+                                        max(r['proposed']['ratio'] for r in floor)] if floor else None,
+        impedance_ratio_range_global=[min(r['global']['ratio'] for r in imp), max(r['global']['ratio'] for r in imp)]
+        if imp else None)
+    verdict['adopt_impedance_factor'] = verdict['enough'] and verdict['criterion_a3'] and verdict['criterion_b3']
+    report = dict(   # permittivity under the unchanged 2.65: report only, judged by no criterion here
+        judged=len(eps), below_noise=sum(r['status'] == 'below-noise' for r in rows if r['kind'] == 'permittivity'),
+        coverage=sum(r['proposed']['covered'] for r in eps) / len(eps) if eps else None,
+        under_covered=[(r['case'], r['quantity']) for r in eps if not r['proposed']['covered']],
+        over_4_at_floor=[(r['case'], r['quantity'], r['proposed']['ratio']) for r in eps if r['proposed']['over_estimate']],
+        ratio_range=[min(r['proposed']['ratio'] for r in eps), max(r['proposed']['ratio'] for r in eps)] if eps else None)
+    return dict(factors=dict(impedance=IMPEDANCE_FACTOR, permittivity=PERMITTIVITY_FACTOR),
+                verdict=verdict, permittivity_report=report, rows=rows)
+
+
 def _round_up(x):
     return math.ceil(x / 0.05 - 1e-9) * 0.05
 
@@ -180,6 +265,13 @@ def main(argv=None):
     r.add_argument('cases')
     r.add_argument('out')
     r.add_argument('--max-points', type=int, default=2_000_000)
+    r.add_argument('--only', help='comma-separated case ids: run only these, in the order of the set')
+    m = sub.add_parser('merge')
+    m.add_argument('cases')
+    m.add_argument('out')
+    m.add_argument('parts', nargs='+')
+    i = sub.add_parser('judge-impedance')
+    i.add_argument('validation')
     j = sub.add_parser('judge')
     j.add_argument('out')
     k = sub.add_parser('judge-kinds')
@@ -187,7 +279,11 @@ def main(argv=None):
     k.add_argument('validation')
     args = parser.parse_args(argv)
     if args.command == 'run':
-        run(args.cases, args.out, args.max_points)
+        run(args.cases, args.out, args.max_points, args.only.split(',') if args.only else None)
+    elif args.command == 'merge':
+        merge(args.cases, args.out, args.parts)
+    elif args.command == 'judge-impedance':
+        print(json.dumps(judge_impedance(args.validation), indent=1))
     elif args.command == 'judge':
         print(json.dumps(judge(args.out), indent=1))
     else:
