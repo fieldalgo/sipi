@@ -224,3 +224,29 @@ in-sample sanity check of the tool, not evidence for this study) gives 20
 judged impedance quantities, all covered at 1.31–1.56, and 15 judged plus 5
 `below-noise` permittivity quantities; `judge-kinds` gives the same counts.
 The Study 2 result text above says 21 and 7; the tool's counts are 20 and 5.
+
+### Result of Study 3 (2026-12-08)
+
+Raw values: `impedance-run-2026-12-08.json` (Linux, Python 3.13, two BLAS
+threads per part, engine `12c97b47`), joined with `merge` from three parts
+run as planned: cases 1–6 and 7–10 at the same time, then 11–13. All 13 cases
+completed (finest meshes 0.21–2.30 million nodes). `judge-impedance` on it:
+
+| Kind | Judged | Covered | Observed order (levels 1–3) | Estimate / actual, proposed factor | With global 2.65 |
+|---|---:|---:|---:|---:|---:|
+| impedance (factor 1.05) | 20 | 20 | 1.36–1.95 | 1.26–1.56 | 3.18–3.93 |
+| permittivity (factor 2.65) | 16 | 16 | 0.21–4.36 | 2.27–4.65 | same |
+
+Every judged quantity was asymptotic (levels 2 and 3 changed with one sign,
+shrinking). Enough (13 cases, 20 impedance quantities), A3 (100 %) and B3
+(largest 1.56, limit 2.5) hold, so under the registered outcome the product
+uses factor 1.05 for impedance quantities and keeps 2.65 for permittivity
+quantities. Four permittivity quantities were `below-noise`.
+
+Report only, permittivity under 2.65: no quantity was under-covered; four with
+an actual error of at least 0.01 % were over-estimated by more than 4 times
+(coupled coated grounded coplanar `eps_eff_odd` 4.32, layered conformal-coated
+microstrip `eps_eff` 4.08, layered coated grounded coplanar `eps_eff` 4.08,
+coupled layered coated microstrip `eps_eff_odd` 4.03), the same pattern as in
+Study 2: coated and layered sections whose `eps_eff` converges faster than
+order 1. A limit for the permittivity factor is a separate study.
