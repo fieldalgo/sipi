@@ -11,6 +11,7 @@ point mesher limit is raised for this study only (``--max-points``).
     python tools/accuracy_order/run.py run tools/accuracy_order/cases.json OUT.json
     python tools/accuracy_order/run.py judge OUT.json
     python tools/accuracy_order/run.py judge-impedance VALIDATION.json      # Study 3
+    python tools/accuracy_order/run.py judge-permittivity VALIDATION.json   # Study 4
 """
 import argparse
 import json
@@ -254,6 +255,99 @@ def judge_impedance(validation_path):
                 verdict=verdict, permittivity_report=report, rows=rows)
 
 
+# Study 4 (README "Study 4"): permittivity factor by the sign of the first change.
+# Fixed before its validation run.
+CALIBRATION_RUNS = ('run-2026-11-29.json', 'validation-run-2026-11-29.json', 'impedance-run-2026-12-08.json')
+REGISTERED_SIGN_FACTORS = {'rising': 1.15, 'other': 2.65}
+MIN_SIGN_CASES = 12
+MIN_SIGN_JUDGED = 15
+MIN_SIGN_GROUP = 5
+
+
+def _sign_group(q):
+    """'rising' when the refined value exceeds the base value, otherwise 'other'."""
+    return 'rising' if q[1] > q[0] else 'other'
+
+
+def sign_factors(calibration_paths):
+    """Permittivity factor per sign group: 1.25 x worst actual/estimate, up to 0.05, at least 1."""
+    worst = {}
+    for path in calibration_paths:
+        for record in json.load(open(path, encoding='utf-8'))['records']:
+            levels = record['levels']
+            if len(levels) < 4:
+                continue
+            for key in levels[0]['quantities']:
+                if KINDS[key] != 'permittivity':
+                    continue
+                q = [lv['quantities'][key] for lv in levels]
+                row = judge_quantity(q, 2.0)
+                if row['status'] == 'judged':
+                    group = _sign_group(q)
+                    worst[group] = max(worst.get(group, 0.0), row['actual'] / row['estimate'])
+    return {group: max(1.0, _round_up(SAFETY_MARGIN * value)) for group, value in worst.items()}
+
+
+def judge_permittivity(calibration_paths, validation_path):
+    """Study 4 verdict on permittivity quantities; impedance under 1.05 reported only."""
+    factors = sign_factors(calibration_paths)
+    assert set(factors) == set(REGISTERED_SIGN_FACTORS) and all(
+        abs(factors[k] - REGISTERED_SIGN_FACTORS[k]) < 1e-9 for k in factors), factors
+    data = json.load(open(validation_path, encoding='utf-8'))
+    rows, solved = [], 0
+    for record in data['records']:
+        if len(record['levels']) < 4:
+            continue
+        solved += 1
+        levels = record['levels']
+        for key in levels[0]['quantities']:
+            q = [lv['quantities'][key] for lv in levels]
+            base = judge_quantity(q, 2.0)                  # order-1 estimate, factor applied below
+            kind = KINDS[key]
+            row = dict(case=record['id'], family=record['family'], quantity=key, kind=kind, **base)
+            if kind == 'permittivity':
+                row['group'] = _sign_group(q)
+                schemes = (('proposed', factors[row['group']]), ('global', 2.65))
+                limit = OVER_ESTIMATE_LIMIT
+            else:
+                schemes = (('proposed', IMPEDANCE_FACTOR),)
+                limit = IMPEDANCE_OVER_ESTIMATE_LIMIT
+            if base['status'] == 'judged':
+                for name, factor in schemes:
+                    estimate = base['estimate'] * factor
+                    ratio = estimate / base['actual'] if base['actual'] else math.inf
+                    row[name] = dict(factor=factor, estimate=estimate, covered=estimate >= base['actual'],
+                                     ratio=ratio,
+                                     over_estimate=base['actual'] >= OVER_ESTIMATE_FLOOR and ratio > limit)
+            rows.append(row)
+    judged = [r for r in rows if r['status'] == 'judged']
+    eps = [r for r in judged if r['kind'] == 'permittivity']
+    imp = [r for r in judged if r['kind'] == 'impedance']
+    groups = {g: sum(r['group'] == g for r in eps) for g in REGISTERED_SIGN_FACTORS}
+
+    def span(items, name):
+        return [min(r[name]['ratio'] for r in items), max(r[name]['ratio'] for r in items)] if items else None
+    floor = [r for r in eps if r['actual'] >= OVER_ESTIMATE_FLOOR]
+    verdict = dict(
+        solved_cases=solved, permittivity_judged=len(eps), judged_per_group=groups,
+        enough=solved >= MIN_SIGN_CASES and len(eps) >= MIN_SIGN_JUDGED
+        and all(n >= MIN_SIGN_GROUP for n in groups.values()),
+        criterion_a4=bool(eps) and all(r['proposed']['covered'] for r in eps),
+        criterion_b4=not any(r['proposed']['over_estimate'] for r in eps),
+        coverage=sum(r['proposed']['covered'] for r in eps) / len(eps) if eps else None,
+        ratio_range={g: span([r for r in eps if r['group'] == g], 'proposed') for g in groups},
+        ratio_range_at_floor={g: span([r for r in floor if r['group'] == g], 'proposed') for g in groups},
+        global_265=dict(coverage=sum(r['global']['covered'] for r in eps) / len(eps) if eps else None,
+                        over_4_at_floor=[(r['case'], r['quantity'], r['global']['ratio'])
+                                         for r in eps if r['global']['over_estimate']]))
+    verdict['adopt_sign_factors'] = verdict['enough'] and verdict['criterion_a4'] and verdict['criterion_b4']
+    report = dict(   # impedance under the landed 1.05: report only
+        judged=len(imp), coverage=sum(r['proposed']['covered'] for r in imp) / len(imp) if imp else None,
+        under_covered=[(r['case'], r['quantity']) for r in imp if not r['proposed']['covered']],
+        ratio_range=span(imp, 'proposed'))
+    return dict(factors=factors, verdict=verdict, impedance_report=report, rows=rows)
+
+
 def _round_up(x):
     return math.ceil(x / 0.05 - 1e-9) * 0.05
 
@@ -272,6 +366,9 @@ def main(argv=None):
     m.add_argument('parts', nargs='+')
     i = sub.add_parser('judge-impedance')
     i.add_argument('validation')
+    s = sub.add_parser('judge-permittivity')
+    s.add_argument('validation')
+    s.add_argument('--calibration', nargs='+', help='calibration runs (default: the three earlier runs beside this file)')
     j = sub.add_parser('judge')
     j.add_argument('out')
     k = sub.add_parser('judge-kinds')
@@ -284,6 +381,11 @@ def main(argv=None):
         merge(args.cases, args.out, args.parts)
     elif args.command == 'judge-impedance':
         print(json.dumps(judge_impedance(args.validation), indent=1))
+    elif args.command == 'judge-permittivity':
+        import pathlib
+        here = pathlib.Path(__file__).parent
+        calibration = args.calibration or [str(here / name) for name in CALIBRATION_RUNS]
+        print(json.dumps(judge_permittivity(calibration, args.validation), indent=1))
     elif args.command == 'judge':
         print(json.dumps(judge(args.out), indent=1))
     else:
