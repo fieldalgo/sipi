@@ -67,8 +67,13 @@ existing reader when the node is resolved.
   definition), `engine-changed` (one has, but its host-declared artifacts
   differ from `artifacts`, in the item form of execution records),
   `upstream-result-changed`, `upstream-not-current` or
-  `upstream-result-refused` (result references, below). Results are never
-  removed, so undoing an edit makes the old result current again.
+  `upstream-result-refused` (result references, below), or `run-not-complete`
+  (every matching record is of a failed or incomplete execution). Only a
+  complete execution is a result: a failed run binds and stays in the history,
+  but the node is planned again and nothing downstream consumes it; a later
+  complete run is current, and an earlier complete run stays current after a
+  failed one. Results are never removed, so undoing an edit makes the old
+  result current again.
 - `graph.plan(targets, results, artifacts=...)` lists the nodes to run, upstream
   first, so every target is current. A `definition` upstream is inlined into the
   downstream run and is not run for it; a `result` upstream, also one inside an

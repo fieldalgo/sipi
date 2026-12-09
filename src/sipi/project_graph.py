@@ -136,7 +136,10 @@ class NodeStatus:
     (``definition_sha256`` is None). ``upstream-result-refused``: the reader
     refused the document with the upstream's current result (for example a
     different frequency grid); ``resolve``, ``request`` and ``plan`` give the
-    reason. Results are never removed by a check.
+    reason. ``run-not-complete``: every record with the current definition,
+    engine and upstream results is of a failed or incomplete execution, so
+    the node is run again; the records stay. Results are never removed by a
+    check.
     """
     state: str
     reason: str | None = None
@@ -673,9 +676,14 @@ class ProjectGraph:
                 consumed = [r for r in engine if r.request_id == request_id]
             else:
                 consumed = engine
-            if consumed:
-                context.status[node] = NodeStatus('current', None, h, consumed[-1]._run_id)
-                context.selected[node] = consumed[-1]
+            # Only a complete execution is a result: a failed or incomplete run
+            # matches the definition but leaves the node to be run again.
+            complete = [r for r in consumed if r._execution.get('status') == 'complete']
+            if complete:
+                context.status[node] = NodeStatus('current', None, h, complete[-1]._run_id)
+                context.selected[node] = complete[-1]
+            elif consumed:
+                context.status[node] = NodeStatus('stale', 'run-not-complete', h, None)
             elif engine:
                 context.status[node] = NodeStatus('stale', 'upstream-result-changed', h, None)
             elif same:

@@ -653,3 +653,60 @@ def test_version_1_bytes_and_reader_are_unchanged():
     reopened = SavedProject.loads(original.dumps())
     assert reopened.dumps() == original.dumps() and reopened.design_ids == ('a', 'b', 'c', 'd')
     assert reopened.current_record('a').run_id == 'run:a2' and reopened.current_record('b') is None
+
+
+def failed(request):
+    """A receipt of a failed execution of the request (as a host would record a refused solve)."""
+    receipt = request.run()
+    receipt['execution'] = dict(receipt['execution'], status='failed', result=None,
+                                error=dict(type='ValueError', message='synthetic failure'))
+    return receipt
+
+
+def test_failed_run_is_kept_but_not_current():
+    saved = run(project(), 'a', 'a', 'run:a-failed', execution=failed)
+    status = saved.status('a', artifacts=ENGINE)
+    assert (status['a'].state, status['a'].reason, status['a'].run_id) == ('stale', 'run-not-complete', None)
+    assert status['a'].definition_sha256 == saved.definition_sha256('a', 'a')
+    assert status['cr'].state == 'none' and status['cr'].definition_sha256 is None
+    # Both the node and its consumer are planned; nothing tries to pass the failure on.
+    assert saved.plan('a', ['cr'], artifacts=ENGINE) == ('a', 'cr')
+    # The record stays in the history and survives a round trip byte for byte.
+    restored = SavedGraphProject.loads(saved.dumps())
+    assert restored.dumps() == saved.dumps()
+    assert restored.find_record('run:a-failed')[1] == 'a'
+    assert restored.status('a', artifacts=ENGINE)['a'].reason == 'run-not-complete'
+    # A later complete run is current, and the consumer can run on it.
+    saved = run(restored, 'a', 'a', 'run:a-ok')
+    assert saved.status('a', artifacts=ENGINE)['a'].run_id == 'run:a-ok'
+    assert saved.plan('a', ['cr'], artifacts=ENGINE) == ('cr',)
+    saved = run(saved, 'a', 'cr', 'run:cr')
+    assert {n: s.state for n, s in saved.status('a', artifacts=ENGINE).items()} == dict(
+        a='current', cr='current', ca='none')
+
+
+def test_failure_after_success_keeps_the_success_current():
+    saved = run(project(), 'a', 'a', 'run:a-ok')
+    saved = run(saved, 'a', 'a', 'run:a-failed', execution=failed)
+    assert saved.status('a', artifacts=ENGINE)['a'].run_id == 'run:a-ok'
+    assert saved.plan('a', ['a'], artifacts=ENGINE) == ()
+
+
+def test_selected_failed_run_leaves_the_node_stale():
+    saved = run(project(), 'a', 'a', 'run:a-ok')
+    saved = run(saved, 'a', 'a', 'run:a-failed', execution=failed, select=True)
+    assert saved.current_record('a', 'a').run_id == 'run:a-failed'  # the explicit selection is kept
+    status = saved.status('a', artifacts=ENGINE)['a']
+    assert (status.state, status.reason) == ('stale', 'run-not-complete')
+    assert SavedGraphProject.loads(saved.dumps()).current_record('a', 'a').run_id == 'run:a-failed'
+
+
+def test_incomplete_run_is_not_current():
+    def incomplete(request):
+        receipt = request.run()
+        receipt['execution'] = dict(receipt['execution'], status='incomplete')
+        return receipt
+    saved = run(project(), 'a', 'a', 'run:a-incomplete', execution=incomplete)
+    status = saved.status('a', artifacts=ENGINE)['a']
+    assert (status.state, status.reason) == ('stale', 'run-not-complete')
+    assert saved.plan('a', ['a'], artifacts=ENGINE) == ('a',)
