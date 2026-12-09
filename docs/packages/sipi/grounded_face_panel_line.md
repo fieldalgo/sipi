@@ -109,10 +109,11 @@ exactly. Version 1 never reads the field, and saved version-1 documents, includi
 `sipi.transmission-line/11` that run it, are unchanged.
 
 ```python
-doc = GroundedFacePanelTransmissionLineDocument(
-    ..., schema="sipi.grounded-face-panel-transmission-line/2",
+banded = GroundedFacePanelTransmissionLineDocument.from_dict(dict(
+    doc.to_dict(), schema="sipi.grounded-face-panel-transmission-line/2",
     ground_bands=[{"half_width_m": 0.15e-3, "metal": smooth},
-                  {"half_width_m": 0.35e-3, "metal": dict(smooth, conductivity=20e6)}])
+                  {"half_width_m": 0.35e-3, "metal": dict(smooth, conductivity=20e6)}]))
+banded.to_dict()["ground_bands"][1]["half_width_m"]   # 0.00035; analyze() splits the bottom
 ```
 
 What the tests check (`tests/sipi/test_grounded_face_panel_ground_bands.py`): field-free

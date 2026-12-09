@@ -90,10 +90,11 @@ result.conductor.boundary_labels   # 신호마다 네 면, 그다음 'reference:
 바뀌지 않습니다.
 
 ```python
-doc = GroundedFacePanelTransmissionLineDocument(
-    ..., schema="sipi.grounded-face-panel-transmission-line/2",
+banded = GroundedFacePanelTransmissionLineDocument.from_dict(dict(
+    doc.to_dict(), schema="sipi.grounded-face-panel-transmission-line/2",
     ground_bands=[{"half_width_m": 0.15e-3, "metal": smooth},
-                  {"half_width_m": 0.35e-3, "metal": dict(smooth, conductivity=20e6)}])
+                  {"half_width_m": 0.35e-3, "metal": dict(smooth, conductivity=20e6)}]))
+banded.to_dict()["ground_bands"][1]["half_width_m"]   # 0.00035; analyze()가 아래 접지면을 나눔
 ```
 
 시험이 확인하는 것(`tests/sipi/test_grounded_face_panel_ground_bands.py`): 필드 풀이 없는 정규화와
