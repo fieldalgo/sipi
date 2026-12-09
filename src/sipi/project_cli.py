@@ -204,21 +204,23 @@ def _run(args):
             status = _EXIT_CALCULATION
             break
         state = receipt['execution']['status']
-        if state != 'complete':
-            # Not stored: the project graph binds any record as the node's current
-            # result, so a failed one would stop a retry and every consumer.
-            error = receipt['execution'].get('error') or {}
-            done.append(dict(node=node, run_id=None, status=state, error=error.get('message')))
-            status = _EXIT_CALCULATION
-            break
+        # A failed or incomplete record is kept as history; it is not a current
+        # result, so the node is planned again and nothing downstream runs on it.
         record = SavedExecutionRecord(request, receipt, run_id=run_id(design, node), artifacts=artifacts)
-        project = bundle.project.attach_record(design, node, record, select=args.select)
+        project = bundle.project.attach_record(design, node, record,
+                                               select=args.select and state == 'complete')
+        row = dict(node=node, run_id=record.run_id, status=state)
+        if state != 'complete':
+            row['error'] = (receipt['execution'].get('error') or {}).get('message')
         try:
             bundle.save(project)
         except Exception:
-            done.append(dict(node=node, run_id=record.run_id, status=state, saved=False))
+            done.append(dict(row, saved=False))
             raise
-        done.append(dict(node=node, run_id=record.run_id, status=state))
+        done.append(row)
+        if state != 'complete':
+            status = _EXIT_CALCULATION
+            break
     rows = [dict(row, saved=row.get('saved', row['run_id'] is not None)) for row in done]
     text = _table(rows, ('node', 'status', 'run_id')) if rows else 'nothing to run: every target is current'
     for row in rows:

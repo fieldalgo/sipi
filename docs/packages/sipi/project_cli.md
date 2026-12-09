@@ -66,10 +66,10 @@ example `b:load:20261208T134111Z-a520cfa4`, or `<UTC time>-<16 hex>` when that
 would exceed 128 characters.
 
 A failed or incomplete execution stops the run with exit code 1 and is
-reported with its error, but not stored: the project graph would bind the
-record as the node's current result, so the node would not be planned again
-and its consumers could not run. An exception is reported the same way.
-Progress lines go to standard error.
+reported with its error. Its record is saved as history (never selected); it
+is not a current result, so `status` shows the node `stale` with reason
+`run-not-complete` and the next `run` runs it again. An exception produces no
+receipt, so nothing is stored for it. Progress lines go to standard error.
 
 ## Output and exit codes
 
@@ -104,6 +104,6 @@ running.
 reasons (also after an engine change), JSON and text output, edits, selection,
 `gc`, conversion of a version-1 file, refusals (exit 2, nothing saved), a lock
 and a concurrent change (exit 4), a failed save (exit 3), failed and raising
-calculations (exit 1, then a successful retry), the installed-artifact
+calculations (exit 1, the failed record kept as stale history, then a successful retry), the installed-artifact
 declaration, the run ID rule, and that building the `sipi` parser does not
 import the project modules. Only lumped networks are executed.

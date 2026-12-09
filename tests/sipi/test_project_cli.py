@@ -175,11 +175,13 @@ def test_failed_and_raising_calculations_exit_1(board, capsys, monkeypatch):
         return receipt
     monkeypatch.setattr(SavedExecutionRequest, 'run', incomplete)
     code, out, _ = sipi(capsys, 'project', 'run', 'board', 'load', '--artifacts', 'art.json', '--json', '--select')
-    # Nothing downstream runs. The failed receipt is reported, not stored: a stored record
-    # would be the node's current result and block the retry below.
-    assert code == 1 and out['runs'] == [dict(node='channel', run_id=None, status='failed',
-                                              error='synthetic failure', saved=False)]
-    assert read_bundle(board).project.design('baseline')['records'] == []
+    # Nothing downstream runs. The failed record is kept as history, not selected and not current.
+    assert code == 1 and [(r['node'], r['status'], r['error'], r['saved']) for r in out['runs']] == [
+        ('channel', 'failed', 'synthetic failure', True)]
+    project = read_bundle(board).project
+    assert len(project.design('baseline')['records']) == 1 and project.design('baseline')['selected'] == {}
+    code, out, _ = sipi(capsys, 'project', 'status', 'board', '--artifacts', 'art.json', '--json')
+    assert out['nodes'][0]['state'] == 'stale' and out['nodes'][0]['reason'] == 'run-not-complete'
 
     def boom(self):
         raise RuntimeError('solver exploded')
@@ -188,10 +190,12 @@ def test_failed_and_raising_calculations_exit_1(board, capsys, monkeypatch):
     assert code == 1, err
     assert out['runs'] == [dict(node='channel', run_id=None, status='exception',
                                               error='solver exploded', saved=False)]
-    assert read_bundle(board).project.design('baseline')['records'] == []
+    assert len(read_bundle(board).project.design('baseline')['records']) == 1
+    # A retry runs the node again, and its consumer on the new result.
     monkeypatch.setattr(SavedExecutionRequest, 'run', real)
     code, out, _ = sipi(capsys, 'project', 'run', 'board', 'load', '--artifacts', 'art.json', '--json')
     assert code == 0 and [r['node'] for r in out['runs']] == ['channel', 'load']
+    assert len(read_bundle(board).project.design('baseline')['records']) == 3
 
 
 def test_upgrade_version_1_file(files, capsys):
