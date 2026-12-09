@@ -272,6 +272,21 @@ on push or pull requests, and is not a required check. GitHub offers the dispatc
 the workflow file is on the default branch, and the job runs only when dispatched on `main`
 (a dispatch on another branch skips it), so it times the code on `main`.
 
+Dispatched on 2026-12-09 on `main` `70b4e85` (run 48254398208, one run per target on each
+runner; `tools/web_cost/results/browser-search-timing-ci-<os>-70b4e85.json`), all nine
+searches finished within tolerance with the same widths and retry pattern as the Linux
+runs above, with no page errors and no remote requests:
+
+| Runner (image, CPU) | Chrome | 100 Ω | 101 Ω | 140 Ω | Engine load |
+|---|---|---|---|---|---|
+| `ubuntu-latest` (ubuntu26 20261129.15.1, x64 AMD EPYC 9V74, 4 CPUs) | 158.0.8127.88 | 139 s | 291 s | 263 s | 9.1–9.9 s |
+| `macos-15` (macos15 20261130.0572.1, arm64 Apple M1 virtual, 3 CPUs) | 158.0.8127.89 | 134 s | 262 s | 196 s | 7.2–14.2 s |
+| `windows-latest` (win25-vs2026 20261129.326.1, x64 Xeon Platinum 8573C, 4 CPUs) | 158.0.8127.89 | 124 s | 250 s | 226 s | 8.5–9.5 s |
+
+These are single runs on shared hosted runners, so the differences between them are not
+attributed to the operating system. The workflow times the search only; the other
+real-browser drivers in `workbench/tests/*-browser.mjs` have not been run on macOS or Windows.
+
 ## Wide lines
 
 On templates over a ground plane, a trace wider than about 10 times the substrate
