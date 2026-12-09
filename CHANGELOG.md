@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Engine pin: OpenPhysics `ee736650` (from `12c97b47`), which adds the grounded-bottom band solvers (openphysics#665) and optional worker threads for the corner solves. R, L, G and C of saved `sipi.transmission-line/12` and `/13`, corner face line version 1 and the constant-panel face line are byte-identical to the previous pin. [Development](docs/development.md#ground-bands-in-the-pinned-dependency).
+  엔진 고정: OpenPhysics `ee736650`(이전 `12c97b47`). 아래 접지면 구간 계산기(openphysics#665)와 코너 풀이의 선택적 작업 스레드를 더합니다. 저장된 `sipi.transmission-line/12`·`/13`, 코너 면 선로 버전 1, 상수 패널 면 선로의 R, L, G, C는 이전 고정 리비전과 바이트 단위로 같습니다. [개발](docs/development.ko.md#고정한-의존-패키지의-접지면-구간).
+
 - Project graph: a record of a failed or incomplete execution is no longer the node's current result. It still binds and stays in the history, but the node is `stale` with the new reason `run-not-complete`, `plan` runs it again and consumers wait for a complete result instead of stopping with "its current result has no network to pass on". A later complete run is current; an earlier complete run stays current after a failure; an explicitly selected failed record leaves the node stale. Definition hashes, request IDs and `sipi.project/2` bytes are unchanged, and saved projects with failed records read as before. `sipi project run` now keeps failed and incomplete records as history (still exit 1) instead of discarding them.
   프로젝트 그래프: 실패하거나 완료되지 않은 실행의 기록은 더는 노드의 현재 결과가 아닙니다. 여전히 묶이고 이력에 남지만, 노드는 새 이유 `run-not-complete`의 `stale`이고 `plan`이 다시 실행하며, 소비 노드는 "its current result has no network to pass on"으로 멈추지 않고 완료된 결과를 기다립니다. 뒤의 완료된 실행이 current가 되고, 실패 앞의 완료된 실행은 계속 current이며, 명시적으로 선택한 실패 기록은 노드를 stale로 둡니다. 정의 해시, request ID, `sipi.project/2` 바이트는 바뀌지 않고, 실패 기록이 든 저장 프로젝트도 전처럼 읽힙니다. `sipi project run`은 이제 실패·미완료 기록을 버리지 않고 이력으로 보관합니다(종료 코드는 그대로 1).
 
