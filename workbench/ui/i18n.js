@@ -1064,7 +1064,6 @@ export const PATTERNS = [
   [/^Width search: ([\d.e+-]+) Ω ± ([\d.e+-]+) Ω$/, m => `선폭 찾기: ${m[1]} Ω ± ${m[2]} Ω`, 'Width search: 100 Ω ± 0.1 Ω'],
   [/^Edit (relative permittivity|plane spacing|substrate height|trace gap|copper thickness|trace width)$/,
     m => `${{'relative permittivity': '비유전율', 'plane spacing': '평면 간격', 'substrate height': '유전체 높이', 'trace gap': '트레이스 간격', 'copper thickness': '동박 두께', 'trace width': '선폭'}[m[1]]} 편집`, 'Edit trace width'],
-  [/^Load (.+) preset$/, (m, tr) => `${tr(m[1])} 예시 불러오기`, 'Load Surface pair preset'],
   [/^Design “(.*)” has an invalid (.+)\.$/, m => `설계 “${m[1]}”의 ${m[2]} 값이 잘못되었습니다.`, 'Design “A” has an invalid trace width.'],
   [/^Result: (.+)\.$/, (m, tr) => `결과: ${tr(m[1])}.`, 'Result: Differential impedance.'],
   [/^Enter (.+)\.$/, (m, tr) => `${tr(capital(m[1]))} 값을 입력하세요.`, 'Enter width.'],
@@ -1273,7 +1272,7 @@ export function setLanguage(lang, {store = true} = {}) {
   if (toggle) {
     toggle.textContent = current === 'ko' ? 'English' : '한국어';
     toggle.setAttribute('lang', current === 'ko' ? 'en' : 'ko');
-    toggle.setAttribute('aria-label', current === 'ko' ? 'Switch to English' : '한국어로 전환');
+    toggle.setAttribute('aria-label', current === 'ko' ? 'Switch to English' : '한국어 화면으로 전환');
   }
   document.dispatchEvent(new CustomEvent('sipi-language', {detail: current}));
   return current;
