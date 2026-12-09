@@ -1,0 +1,968 @@
+{
+ "schema": "sipi-tools.accuracy-order-run/1",
+ "merged_from": [
+  {
+   "file": "/home/user/runs5/p1.json",
+   "python": "3.13.18",
+   "platform": "Linux-6.18.44-fc-v1422-x86_64-with-glibc2.39",
+   "max_points": 3000000,
+   "cases": [
+    "microstrip-t35-er9",
+    "microstrip-t18-er3",
+    "coupled-microstrip-t35-er4",
+    "coupled-microstrip-t18-er10",
+    "grounded-coplanar-t18-er6",
+    "coupled-grounded-coplanar-t35-er4",
+    "unbacked-coplanar-t35-er4",
+    "coupled-unbacked-coplanar-t18-er6",
+    "one-sided-grounded-coplanar-t35-er4",
+    "layered-microstrip-t18",
+    "dual-stripline-t35"
+   ]
+  },
+  {
+   "file": "/home/user/runs5/p2.json",
+   "python": "3.13.18",
+   "platform": "Linux-6.18.44-fc-v1422-x86_64-with-glibc2.39",
+   "max_points": 3000000,
+   "cases": [
+    "conformal-coated-grounded-coplanar-t0",
+    "conformal-coated-unbacked-coplanar-t0",
+    "coupled-conformal-coated-unbacked-coplanar-t0",
+    "layered-conformal-coated-unbacked-coplanar-t0",
+    "coated-grounded-coplanar-t18-er10",
+    "coupled-layered-unbacked-coplanar-t35"
+   ]
+  }
+ ],
+ "python": "3.13.18",
+ "platform": "Linux-6.18.44-fc-v1422-x86_64-with-glibc2.39",
+ "max_points": 3000000,
+ "records": [
+  {
+   "id": "microstrip-t35-er9",
+   "family": "microstrip",
+   "template": "microstrip",
+   "parameters": {
+    "width": 0.0005,
+    "substrate_height": 0.0005,
+    "eps_r": 9.8,
+    "thickness": 3.5e-05
+   },
+   "levels": [
+    {
+     "level": 0,
+     "nodes": 10414,
+     "seconds": 2.45,
+     "quantities": {
+      "z0": 47.76062737440879,
+      "eps_eff": 6.347785066068502
+     }
+    },
+    {
+     "level": 1,
+     "nodes": 22758,
+     "seconds": 3.57,
+     "quantities": {
+      "z0": 47.83864604880404,
+      "eps_eff": 6.343630523253426
+     }
+    },
+    {
+     "level": 2,
+     "nodes": 73444,
+     "seconds": 11.25,
+     "quantities": {
+      "z0": 47.8620385441242,
+      "eps_eff": 6.342207908583037
+     }
+    },
+    {
+     "level": 3,
+     "nodes": 276068,
+     "seconds": 51.39,
+     "quantities": {
+      "z0": 47.869742672970816,
+      "eps_eff": 6.341513237576564
+     }
+    }
+   ]
+  },
+  {
+   "id": "microstrip-t18-er3",
+   "family": "microstrip",
+   "template": "microstrip",
+   "parameters": {
+    "width": 0.0004,
+    "substrate_height": 0.0002,
+    "eps_r": 3.5,
+    "thickness": 1.8e-05
+   },
+   "levels": [
+    {
+     "level": 0,
+     "nodes": 7586,
+     "seconds": 0.87,
+     "quantities": {
+      "z0": 52.334784176579596,
+      "eps_eff": 2.682683681811236
+     }
+    },
+    {
+     "level": 1,
+     "nodes": 21549,
+     "seconds": 2.37,
+     "quantities": {
+      "z0": 52.391289710344104,
+      "eps_eff": 2.6823540849380505
+     }
+    },
+    {
+     "level": 2,
+     "nodes": 77965,
+     "seconds": 10.19,
+     "quantities": {
+      "z0": 52.409187953114596,
+      "eps_eff": 2.6821270000013038
+     }
+    },
+    {
+     "level": 3,
+     "nodes": 303543,
+     "seconds": 52.98,
+     "quantities": {
+      "z0": 52.41513828484959,
+      "eps_eff": 2.6819864386855965
+     }
+    }
+   ]
+  },
+  {
+   "id": "coupled-microstrip-t35-er4",
+   "family": "coupled_microstrip",
+   "template": "coupled_microstrip",
+   "parameters": {
+    "width": 0.00025,
+    "gap": 0.00025,
+    "substrate_height": 0.00015,
+    "eps_r": 4.0,
+    "thickness": 3.5e-05
+   },
+   "levels": [
+    {
+     "level": 0,
+     "nodes": 8969,
+     "seconds": 1.2,
+     "quantities": {
+      "z_diff": 95.4195630225288,
+      "z_common": 28.972602130888365,
+      "eps_eff_odd": 2.632892601928862,
+      "eps_eff_even": 3.1119757210349137
+     }
+    },
+    {
+     "level": 1,
+     "nodes": 31405,
+     "seconds": 4.45,
+     "quantities": {
+      "z_diff": 95.54963345330594,
+      "z_common": 29.003214848176455,
+      "eps_eff_odd": 2.632085884125044,
+      "eps_eff_even": 3.1108660887012043
+     }
+    },
+    {
+     "level": 2,
+     "nodes": 120796,
+     "seconds": 22.45,
+     "quantities": {
+      "z_diff": 95.58712170469379,
+      "z_common": 29.0119070571332,
+      "eps_eff_odd": 2.631810482976376,
+      "eps_eff_even": 3.1105021694273525
+     }
+    },
+    {
+     "level": 3,
+     "nodes": 478916,
+     "seconds": 117.38,
+     "quantities": {
+      "z_diff": 95.60030919536433,
+      "z_common": 29.015093283367776,
+      "eps_eff_odd": 2.6316041103040186,
+      "eps_eff_even": 3.1102610959080588
+     }
+    }
+   ]
+  },
+  {
+   "id": "coupled-microstrip-t18-er10",
+   "family": "coupled_microstrip",
+   "template": "coupled_microstrip",
+   "parameters": {
+    "width": 0.0003,
+    "gap": 0.0003,
+    "substrate_height": 0.000635,
+    "eps_r": 10.2,
+    "thickness": 1.8e-05
+   },
+   "levels": [
+    {
+     "level": 0,
+     "nodes": 21251,
+     "seconds": 4.66,
+     "quantities": {
+      "z_diff": 92.30578398487827,
+      "z_common": 41.3174172760992,
+      "eps_eff_odd": 5.448632643474196,
+      "eps_eff_even": 6.840293599083233
+     }
+    },
+    {
+     "level": 1,
+     "nodes": 44907,
+     "seconds": 8.74,
+     "quantities": {
+      "z_diff": 92.47057361125644,
+      "z_common": 41.36370539826926,
+      "eps_eff_odd": 5.446299235667287,
+      "eps_eff_even": 6.838867729356839
+     }
+    },
+    {
+     "level": 2,
+     "nodes": 139864,
+     "seconds": 25.81,
+     "quantities": {
+      "z_diff": 92.52261413199378,
+      "z_common": 41.37841097618177,
+      "eps_eff_odd": 5.44503140581183,
+      "eps_eff_even": 6.838078040604154
+     }
+    },
+    {
+     "level": 3,
+     "nodes": 522529,
+     "seconds": 141.2,
+     "quantities": {
+      "z_diff": 92.53985918228388,
+      "z_common": 41.38318318121177,
+      "eps_eff_odd": 5.444357725174628,
+      "eps_eff_even": 6.837605672056039
+     }
+    }
+   ]
+  },
+  {
+   "id": "grounded-coplanar-t18-er6",
+   "family": "grounded_coplanar",
+   "template": "grounded_coplanar",
+   "parameters": {
+    "width": 0.0003,
+    "gap": 0.0002,
+    "ground_width": 0.0006,
+    "substrate_height": 0.0003,
+    "eps_r": 6.15,
+    "thickness": 1.8e-05
+   },
+   "levels": [
+    {
+     "level": 0,
+     "nodes": 19693,
+     "seconds": 3.73,
+     "quantities": {
+      "z0": 52.92862874521934,
+      "eps_eff": 3.7701438630879403
+     }
+    },
+    {
+     "level": 1,
+     "nodes": 57960,
+     "seconds": 12.71,
+     "quantities": {
+      "z0": 53.00643604383269,
+      "eps_eff": 3.7690398858148306
+     }
+    },
+    {
+     "level": 2,
+     "nodes": 211308,
+     "seconds": 32.58,
+     "quantities": {
+      "z0": 53.032426347561405,
+      "eps_eff": 3.7683982294666536
+     }
+    },
+    {
+     "level": 3,
+     "nodes": 822576,
+     "seconds": 173.28,
+     "quantities": {
+      "z0": 53.04098133709174,
+      "eps_eff": 3.7680276342344645
+     }
+    }
+   ]
+  },
+  {
+   "id": "coupled-grounded-coplanar-t35-er4",
+   "family": "coupled_grounded_coplanar",
+   "template": "coupled_grounded_coplanar",
+   "parameters": {
+    "width": 0.00025,
+    "gap": 0.0002,
+    "ground_gap": 0.00025,
+    "ground_width": 0.0006,
+    "substrate_height": 0.00025,
+    "eps_r": 4.4,
+    "thickness": 3.5e-05
+   },
+   "levels": [
+    {
+     "level": 0,
+     "nodes": 18254,
+     "seconds": 3.48,
+     "quantities": {
+      "z_diff": 103.08238938657807,
+      "z_common": 37.55190442615876,
+      "eps_eff_odd": 2.589532825000754,
+      "eps_eff_even": 3.1030433034358746
+     }
+    },
+    {
+     "level": 1,
+     "nodes": 62268,
+     "seconds": 9.28,
+     "quantities": {
+      "z_diff": 103.2674756003472,
+      "z_common": 37.594075694362665,
+      "eps_eff_odd": 2.588105748977018,
+      "eps_eff_even": 3.1021406233150626
+     }
+    },
+    {
+     "level": 2,
+     "nodes": 237405,
+     "seconds": 55.21,
+     "quantities": {
+      "z_diff": 103.32031610300375,
+      "z_common": 37.60622035924817,
+      "eps_eff_odd": 2.587618290907267,
+      "eps_eff_even": 3.101771113575179
+     }
+    },
+    {
+     "level": 3,
+     "nodes": 933794,
+     "seconds": 292.62,
+     "quantities": {
+      "z_diff": 103.33853445824711,
+      "z_common": 37.61047592181368,
+      "eps_eff_odd": 2.587357781438908,
+      "eps_eff_even": 3.101562285733858
+     }
+    }
+   ]
+  },
+  {
+   "id": "unbacked-coplanar-t35-er4",
+   "family": "unbacked_coplanar",
+   "template": "unbacked_coplanar",
+   "parameters": {
+    "width": 0.0004,
+    "gap": 0.0002,
+    "ground_width": 0.0006,
+    "substrate_height": 0.0004,
+    "eps_r": 4.4,
+    "thickness": 3.5e-05
+   },
+   "levels": [
+    {
+     "level": 0,
+     "nodes": 16146,
+     "seconds": 2.42,
+     "quantities": {
+      "z0": 70.938194788514,
+      "eps_eff": 2.3713728219816583
+     }
+    },
+    {
+     "level": 1,
+     "nodes": 57936,
+     "seconds": 7.17,
+     "quantities": {
+      "z0": 71.05994429328771,
+      "eps_eff": 2.3704576948876848
+     }
+    },
+    {
+     "level": 2,
+     "nodes": 224345,
+     "seconds": 40.08,
+     "quantities": {
+      "z0": 71.09869738834733,
+      "eps_eff": 2.3699582356731597
+     }
+    },
+    {
+     "level": 3,
+     "nodes": 890037,
+     "seconds": 217.28,
+     "quantities": {
+      "z0": 71.11121209484789,
+      "eps_eff": 2.369723561686085
+     }
+    }
+   ]
+  },
+  {
+   "id": "coupled-unbacked-coplanar-t18-er6",
+   "family": "unbacked_coplanar",
+   "template": "coupled_unbacked_coplanar",
+   "parameters": {
+    "width": 0.0002,
+    "gap": 0.0002,
+    "ground_gap": 0.00015,
+    "ground_width": 0.0005,
+    "substrate_height": 0.0005,
+    "eps_r": 6.15,
+    "thickness": 1.8e-05
+   },
+   "levels": [
+    {
+     "level": 0,
+     "nodes": 24529,
+     "seconds": 4.61,
+     "quantities": {
+      "z_diff": 106.67309707022387,
+      "z_common": 54.623289383049126,
+      "eps_eff_odd": 3.2995258040516453,
+      "eps_eff_even": 3.232418649713538
+     }
+    },
+    {
+     "level": 1,
+     "nodes": 74354,
+     "seconds": 15.3,
+     "quantities": {
+      "z_diff": 106.87833457784431,
+      "z_common": 54.71712375496521,
+      "eps_eff_odd": 3.2978626917478984,
+      "eps_eff_even": 3.231325310373828
+     }
+    },
+    {
+     "level": 2,
+     "nodes": 275258,
+     "seconds": 68.09,
+     "quantities": {
+      "z_diff": 106.94333069292998,
+      "z_common": 54.74749070172357,
+      "eps_eff_odd": 3.29702938268751,
+      "eps_eff_even": 3.2306659524833785
+     }
+    },
+    {
+     "level": 3,
+     "nodes": 1077184,
+     "seconds": 426.55,
+     "quantities": {
+      "z_diff": 106.96503659472239,
+      "z_common": 54.75746723869788,
+      "eps_eff_odd": 3.296619391351268,
+      "eps_eff_even": 3.2303309224633905
+     }
+    }
+   ]
+  },
+  {
+   "id": "one-sided-grounded-coplanar-t35-er4",
+   "family": "grounded_coplanar",
+   "template": "one_sided_grounded_coplanar",
+   "parameters": {
+    "width": 0.0003,
+    "gap": 0.0002,
+    "ground_width": 0.0006,
+    "substrate_height": 0.0003,
+    "eps_r": 4.0,
+    "thickness": 3.5e-05
+   },
+   "levels": [
+    {
+     "level": 0,
+     "nodes": 11610,
+     "seconds": 1.81,
+     "quantities": {
+      "z0": 65.25136251198994,
+      "eps_eff": 2.656829734669896
+     }
+    },
+    {
+     "level": 1,
+     "nodes": 36560,
+     "seconds": 5.93,
+     "quantities": {
+      "z0": 65.34154075574133,
+      "eps_eff": 2.6561909170009064
+     }
+    },
+    {
+     "level": 2,
+     "nodes": 136603,
+     "seconds": 21.58,
+     "quantities": {
+      "z0": 65.3695356420318,
+      "eps_eff": 2.6558471334830482
+     }
+    },
+    {
+     "level": 3,
+     "nodes": 535574,
+     "seconds": 110.05,
+     "quantities": {
+      "z0": 65.37841986554999,
+      "eps_eff": 2.655681875144742
+     }
+    }
+   ]
+  },
+  {
+   "id": "layered-microstrip-t18",
+   "family": "microstrip",
+   "template": "layered_microstrip",
+   "parameters": {
+    "width": 0.0003,
+    "lower_height": 0.00015,
+    "upper_height": 0.0001,
+    "lower_eps_r": 3.0,
+    "upper_eps_r": 4.4,
+    "thickness": 1.8e-05
+   },
+   "levels": [
+    {
+     "level": 0,
+     "nodes": 12068,
+     "seconds": 2.06,
+     "quantities": {
+      "z0": 67.74130113349949,
+      "eps_eff": 2.6900656724132523
+     }
+    },
+    {
+     "level": 1,
+     "nodes": 29747,
+     "seconds": 4.01,
+     "quantities": {
+      "z0": 67.81397641964665,
+      "eps_eff": 2.6898343312456743
+     }
+    },
+    {
+     "level": 2,
+     "nodes": 100375,
+     "seconds": 16.77,
+     "quantities": {
+      "z0": 67.83510525939305,
+      "eps_eff": 2.689695199608456
+     }
+    },
+    {
+     "level": 3,
+     "nodes": 385060,
+     "seconds": 74.73,
+     "quantities": {
+      "z0": 67.84138060536195,
+      "eps_eff": 2.689621748956965
+     }
+    }
+   ]
+  },
+  {
+   "id": "conformal-coated-grounded-coplanar-t0",
+   "family": "grounded_coplanar",
+   "template": "conformal_coated_grounded_coplanar",
+   "parameters": {
+    "width": 0.0003,
+    "gap": 0.0002,
+    "ground_width": 0.0004,
+    "substrate_height": 0.0002,
+    "eps_r": 3.5,
+    "coating_thickness": 5e-05,
+    "coating_eps_r": 3.0
+   },
+   "levels": [
+    {
+     "level": 0,
+     "nodes": 30876,
+     "seconds": 4.11,
+     "quantities": {
+      "z0": 57.40597034002162,
+      "eps_eff": 2.8441844806592615
+     }
+    },
+    {
+     "level": 1,
+     "nodes": 117066,
+     "seconds": 18.73,
+     "quantities": {
+      "z0": 57.46439761920842,
+      "eps_eff": 2.8444955303812804
+     }
+    },
+    {
+     "level": 2,
+     "nodes": 462923,
+     "seconds": 87.42,
+     "quantities": {
+      "z0": 57.48314324852996,
+      "eps_eff": 2.844578941824933
+     }
+    },
+    {
+     "level": 3,
+     "nodes": 1849363,
+     "seconds": 452.72,
+     "quantities": {
+      "z0": 57.4897193880129,
+      "eps_eff": 2.844598763790874
+     }
+    }
+   ]
+  },
+  {
+   "id": "conformal-coated-unbacked-coplanar-t0",
+   "family": "unbacked_coplanar",
+   "template": "conformal_coated_unbacked_coplanar",
+   "parameters": {
+    "width": 0.0003,
+    "gap": 0.0002,
+    "ground_width": 0.0004,
+    "substrate_height": 0.0004,
+    "eps_r": 4.4,
+    "coating_thickness": 5e-05,
+    "coating_eps_r": 3.3
+   },
+   "levels": [
+    {
+     "level": 0,
+     "nodes": 32894,
+     "seconds": 3.7,
+     "quantities": {
+      "z0": 78.97273138753731,
+      "eps_eff": 3.0256149033471673
+     }
+    },
+    {
+     "level": 1,
+     "nodes": 125601,
+     "seconds": 16.56,
+     "quantities": {
+      "z0": 79.0869791886043,
+      "eps_eff": 3.025798931602675
+     }
+    },
+    {
+     "level": 2,
+     "nodes": 497784,
+     "seconds": 89.19,
+     "quantities": {
+      "z0": 79.12269214917814,
+      "eps_eff": 3.0258486396125934
+     }
+    },
+    {
+     "level": 3,
+     "nodes": 1981467,
+     "seconds": 479.56,
+     "quantities": {
+      "z0": 79.13480925126893,
+      "eps_eff": 3.025852249268295
+     }
+    }
+   ]
+  },
+  {
+   "id": "coupled-conformal-coated-unbacked-coplanar-t0",
+   "family": "unbacked_coplanar",
+   "template": "coupled_conformal_coated_unbacked_coplanar",
+   "parameters": {
+    "width": 0.0002,
+    "gap": 0.0002,
+    "ground_gap": 0.0002,
+    "ground_width": 0.0004,
+    "substrate_height": 0.0004,
+    "eps_r": 3.5,
+    "coating_thickness": 5e-05,
+    "coating_eps_r": 3.0
+   },
+   "levels": [
+    {
+     "level": 0,
+     "nodes": 36787,
+     "seconds": 3.93,
+     "quantities": {
+      "z_diff": 135.76673214943796,
+      "z_common": 75.74184964251391,
+      "eps_eff_odd": 2.6598582493430847,
+      "eps_eff_even": 2.466577839581698
+     }
+    },
+    {
+     "level": 1,
+     "nodes": 140555,
+     "seconds": 24.43,
+     "quantities": {
+      "z_diff": 135.98810120029376,
+      "z_common": 75.85340907810425,
+      "eps_eff_odd": 2.660029741349934,
+      "eps_eff_even": 2.4667782757801
+     }
+    },
+    {
+     "level": 2,
+     "nodes": 556021,
+     "seconds": 125.13,
+     "quantities": {
+      "z_diff": 136.05939770493754,
+      "z_common": 75.88737367340605,
+      "eps_eff_odd": 2.6600739623034917,
+      "eps_eff_even": 2.466829269485863
+     }
+    },
+    {
+     "level": 3,
+     "nodes": 2218612,
+     "seconds": 811.46,
+     "quantities": {
+      "z_diff": 136.08227981880094,
+      "z_common": 75.8979858087308,
+      "eps_eff_odd": 2.6600838282246544,
+      "eps_eff_even": 2.4668404501703574
+     }
+    }
+   ]
+  },
+  {
+   "id": "layered-conformal-coated-unbacked-coplanar-t0",
+   "family": "unbacked_coplanar",
+   "template": "layered_conformal_coated_unbacked_coplanar",
+   "parameters": {
+    "width": 0.0003,
+    "gap": 0.0002,
+    "ground_width": 0.0004,
+    "lower_height": 0.0003,
+    "upper_height": 0.0001,
+    "lower_eps_r": 3.0,
+    "upper_eps_r": 4.4,
+    "coating_thickness": 5e-05,
+    "coating_eps_r": 3.5
+   },
+   "levels": [
+    {
+     "level": 0,
+     "nodes": 33246,
+     "seconds": 3.54,
+     "quantities": {
+      "z0": 81.69419677966052,
+      "eps_eff": 2.8274040153009565
+     }
+    },
+    {
+     "level": 1,
+     "nodes": 125906,
+     "seconds": 15.83,
+     "quantities": {
+      "z0": 81.81143352897189,
+      "eps_eff": 2.827618153800253
+     }
+    },
+    {
+     "level": 2,
+     "nodes": 497139,
+     "seconds": 79.05,
+     "quantities": {
+      "z0": 81.84895497445332,
+      "eps_eff": 2.827656758693038
+     }
+    },
+    {
+     "level": 3,
+     "nodes": 1982747,
+     "seconds": 507.32,
+     "quantities": {
+      "z0": 81.86130946202529,
+      "eps_eff": 2.8276539943071115
+     }
+    }
+   ]
+  },
+  {
+   "id": "coated-grounded-coplanar-t18-er10",
+   "family": "grounded_coplanar",
+   "template": "coated_grounded_coplanar",
+   "parameters": {
+    "width": 0.0002,
+    "gap": 0.00015,
+    "ground_width": 0.0005,
+    "substrate_height": 0.000635,
+    "eps_r": 10.2,
+    "coating_height": 6e-05,
+    "coating_eps_r": 3.0,
+    "thickness": 1.8e-05
+   },
+   "levels": [
+    {
+     "level": 0,
+     "nodes": 39556,
+     "seconds": 7.67,
+     "quantities": {
+      "z0": 49.46236125897209,
+      "eps_eff": 5.803521918014337
+     }
+    },
+    {
+     "level": 1,
+     "nodes": 116745,
+     "seconds": 22.39,
+     "quantities": {
+      "z0": 49.52077173513463,
+      "eps_eff": 5.803007699747339
+     }
+    },
+    {
+     "level": 2,
+     "nodes": 424021,
+     "seconds": 81.31,
+     "quantities": {
+      "z0": 49.53725754381773,
+      "eps_eff": 5.802729041905719
+     }
+    },
+    {
+     "level": 3,
+     "nodes": 1652998,
+     "seconds": 424.27,
+     "quantities": {
+      "z0": 49.54192873892271,
+      "eps_eff": 5.802592364441932
+     }
+    }
+   ]
+  },
+  {
+   "id": "dual-stripline-t35",
+   "family": "stripline",
+   "template": "dual_stripline",
+   "parameters": {
+    "width": 0.0002,
+    "lower_height": 0.0002,
+    "middle_height": 0.00015,
+    "upper_height": 0.00025,
+    "lower_eps_r": 4.4,
+    "middle_eps_r": 3.0,
+    "upper_eps_r": 3.5,
+    "thickness": 3.5e-05
+   },
+   "levels": [
+    {
+     "level": 0,
+     "nodes": 4099,
+     "seconds": 0.42,
+     "quantities": {
+      "z0": 52.15247472844844,
+      "eps_eff": 3.8048632823145754
+     }
+    },
+    {
+     "level": 1,
+     "nodes": 14224,
+     "seconds": 1.36,
+     "quantities": {
+      "z0": 52.21895240568659,
+      "eps_eff": 3.8046089567106045
+     }
+    },
+    {
+     "level": 2,
+     "nodes": 54941,
+     "seconds": 5.86,
+     "quantities": {
+      "z0": 52.23744220939378,
+      "eps_eff": 3.8045108945950554
+     }
+    },
+    {
+     "level": 3,
+     "nodes": 217948,
+     "seconds": 34.59,
+     "quantities": {
+      "z0": 52.2428885023432,
+      "eps_eff": 3.8044618666106333
+     }
+    }
+   ]
+  },
+  {
+   "id": "coupled-layered-unbacked-coplanar-t35",
+   "family": "unbacked_coplanar",
+   "template": "coupled_layered_unbacked_coplanar",
+   "parameters": {
+    "width": 0.00025,
+    "gap": 0.0002,
+    "ground_gap": 0.0002,
+    "ground_width": 0.0005,
+    "lower_height": 0.0004,
+    "upper_height": 0.00015,
+    "lower_eps_r": 4.4,
+    "upper_eps_r": 3.5,
+    "thickness": 3.5e-05
+   },
+   "levels": [
+    {
+     "level": 0,
+     "nodes": 22349,
+     "seconds": 4.22,
+     "quantities": {
+      "z_diff": 120.34664124525209,
+      "z_common": 67.59896138257665,
+      "eps_eff_odd": 2.1150140878656902,
+      "eps_eff_even": 2.1403074204426993
+     }
+    },
+    {
+     "level": 1,
+     "nodes": 77539,
+     "seconds": 11.65,
+     "quantities": {
+      "z_diff": 120.54592946273256,
+      "z_common": 67.69988550830307,
+      "eps_eff_odd": 2.1142514064213636,
+      "eps_eff_even": 2.1398489682947
+     }
+    },
+    {
+     "level": 2,
+     "nodes": 296867,
+     "seconds": 62.69,
+     "quantities": {
+      "z_diff": 120.60175306149321,
+      "z_common": 67.72781865402271,
+      "eps_eff_odd": 2.113957699156217,
+      "eps_eff_even": 2.1396511685302237
+     }
+    },
+    {
+     "level": 3,
+     "nodes": 1173027,
+     "seconds": 458.45,
+     "quantities": {
+      "z_diff": 120.61975375462477,
+      "z_common": 67.7364760763639,
+      "eps_eff_odd": 2.113821327540244,
+      "eps_eff_even": 2.139554487432329
+     }
+    }
+   ]
+  }
+ ]
+}
