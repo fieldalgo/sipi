@@ -19,7 +19,7 @@ from inspect import signature
 import numpy as np
 
 from .face_conductor import FaceConductorLoss, GroundBandMetals, _face_samples
-from .grounded_face_conductor import _expand, _face_factors, _section
+from .grounded_face_conductor import _expand, _face_factors, _section, ground_breaks
 from .panel_shape_conductor import _integer
 
 __all__ = ['grounded_corner_face_current_factors', 'grounded_corner_conductor_loss_by_face', 'ground_breaks']
@@ -35,25 +35,6 @@ def _band_solver():
     if not {*_CONTROLS, 'extrapolation_stages', 'ground_breaks'} <= set(signature(solver).parameters):
         raise RuntimeError('Ground bands require explicit shared resolution controls')
     return solver
-
-
-def ground_breaks(section, half_widths):
-    """Engine band breaks (box coordinates, m) for half widths about the signals' centre.
-
-    The centre is the midpoint of the signal traces' leftmost and rightmost x.
-    Every break c -+ w must lie strictly inside the box; otherwise ValueError.
-    """
-    checked = _section(section)
-    signals = [t for t in checked.traces if not t.ground]
-    if not signals:
-        raise ValueError('ground bands need at least one signal trace')
-    xs = np.concatenate([t.corners()[:, 0] for t in signals])+checked.width/2
-    centre = (xs.min()+xs.max())/2
-    widths = np.asarray(half_widths, dtype=float)
-    breaks = np.concatenate((centre-widths[::-1], centre+widths))
-    if breaks[0] <= 0 or breaks[-1] >= checked.width:
-        raise ValueError('ground band half widths must keep every band edge strictly inside the box')
-    return breaks
 
 
 def _solver():

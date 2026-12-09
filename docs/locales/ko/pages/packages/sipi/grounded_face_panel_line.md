@@ -70,6 +70,42 @@ result.conductor.boundary_labels   # 신호마다 네 면, 그다음 'reference:
 - 독립 2차 체적 해(scikit-fem, 면은 좌표로 찾음)와 비교하면 128패널에서 모든 면 성분이 1.1e-2
   안, 외삽 극한은 1.2e-3 안에서 맞습니다.
 
-한계: 면 분할은 각 면의 1차 panel 수렴을 그대로 가집니다(변당 128패널은 정밀 선택지이고, [코너 멱 면별 선로](grounded_corner_face_panel_line.md)는 더 빨리 수렴합니다). 아래
-평면은 나누지 않습니다. 표면 법칙은 국소 섭동 법칙입니다(유한 금속 확산·코팅 모서리 없음). 실행
+한계: 면 분할은 각 면의 1차 panel 수렴을 그대로 가집니다(변당 128패널은 정밀 선택지이고, [코너 멱 면별 선로](grounded_corner_face_panel_line.md)는 더 빨리 수렴합니다). 버전 1은 아래
+평면을 나누지 않습니다(아래 버전 2는 나눕니다). 표면 법칙은 국소 섭동 법칙입니다(유한 금속 확산·코팅 모서리 없음). 실행
 성공은 유전체 메시나 외곽 상자의 수렴 인증이 아닙니다.
+
+## 버전 2: 아래 접지면의 금속 구간
+
+`sipi.grounded-face-panel-transmission-line/2`는 버전 1에 필드 `ground_bands` 하나를 더한 것이고,
+뜻은 [코너 면 선로 버전 3](grounded_corner_face_panel_line.md#버전-3-아래-접지면의-금속-구간)의 같은
+필드와 같습니다. 안쪽부터 바깥쪽으로 최대 16개, 각각 `{"half_width_m", "metal"}`입니다. 구간 k는
+신호 중심(신호들의 가장 왼쪽과 가장 오른쪽 x의 중점)에서 그 반폭 안이고 앞 구간 반폭 바깥인 아래
+접지면이며 양쪽 모두입니다. 마지막 구간 바깥은 `reference.bottom`을 그대로 씁니다. 엔진은 자신의
+상수 패널 아래 접지면 전류 코사인 급수를 구간마다 닫힌 꼴로 적분하고(galerkin
+`solve_grounded_rectangle_ground_bands`), 나누지 않은 풀이의 변 전류 결과를 비트 단위로 그대로
+돌려줍니다. 그래서 구간마다 전류 Gram이 면처럼 자기 표면 임피던스로 R과 내부 L에 들어갑니다. 면
+기록의 라벨은 `reference:bottom` 앞에 `reference:bottom:band:1` … `reference:bottom:band:k`를
+둡니다. 버전 2에서는 이 필드가 필수이고, 빈 목록이면 R, L, G, C가 버전 1과 정확히 같습니다. 버전 1은
+이 필드를 읽지 않으며, 저장된 버전 1 문서(그것을 실행하는 `sipi.transmission-line/11` 선로 포함)는
+바뀌지 않습니다.
+
+```python
+doc = GroundedFacePanelTransmissionLineDocument(
+    ..., schema="sipi.grounded-face-panel-transmission-line/2",
+    ground_bands=[{"half_width_m": 0.15e-3, "metal": smooth},
+                  {"half_width_m": 0.35e-3, "metal": dict(smooth, conductivity=20e6)}])
+```
+
+시험이 확인하는 것(`tests/sipi/test_grounded_face_panel_ground_bands.py`): 필드 풀이 없는 정규화와
+거부(구간 16개 초과, 줄거나 같은 반폭, 상자 밖 구간 경계), 빈 목록은 버전 1과 비트 단위로 같음, 모든
+구간 금속이 아래 접지면 금속과 같으면 R과 L이 버전 1과 1e-12 안이고 구간 부분의 합이 아래 접지면
+전체 부분과 1e-12 안, 구간 금속이 자기 부분에만 가중됨, 상수 패널 구간 부분이 코너 면 선로 버전 3과
+1e-3 안.
+
+기본 transmission-line 버전 중 이 문서를 구간과 함께 실행하는 것은 없습니다.
+`sipi.transmission-line/12` 이후 선로는 코너 면 선로를 쓰고, 그 버전 3에 같은 필드가 있습니다.
+엔진의 상수 패널 구간 값은 엔진
+[접지면 구간](https://github.com/fieldalgo/openphysics/blob/main/docs/locales/ko/pages/packages/galerkin/panel_electrostatics.md#접지면-구간)의
+체적 비교에 포함됐습니다(상수 패널 128은 코너 계산기와 구간 척도의 2e-7 안에서 같음, 기준이 자체
+검사를 맞추지 못해 사전 기준의 판정은 보류). 이 섭동 표면 법칙은 유한 접지면 안의 전류 몰림이나
+접지면의 틈을 모델링하지 않습니다.

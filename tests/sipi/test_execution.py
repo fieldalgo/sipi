@@ -529,6 +529,12 @@ def documents():
     line11 = DefaultPanelTransmissionLineDocument(cross(), [1e9, 2e9], materials={}, conductor=faces,
                                                   length=.1, schema='sipi.transmission-line/11')
     base.extend((line11, line11.method_document(), line11.equivalent_document()))
+    # grounded-face-panel-transmission-line/2: that constant-panel face line with metal bands of the bottom.
+    from sipi.grounded_face_panel_line import GroundedFacePanelTransmissionLineDocument
+    base.append(GroundedFacePanelTransmissionLineDocument.from_dict(dict(
+        line11.equivalent_document().to_dict(), schema='sipi.grounded-face-panel-transmission-line/2',
+        ground_bands=[dict(half_width_m=3e-4, metal=dict(conductivity=20e6, relative_permeability=1.,
+                                                         roughness=dict(kind='smooth')))])))
     line11_network = dict(kind='transmission-line', document=line11.to_dict())
     base.append(CircuitDocument(line11_network, excitation=dict(kind='sources', voltages={'near:signal': 1}),
                                 terminations={}, schema='sipi.circuit/5'))
