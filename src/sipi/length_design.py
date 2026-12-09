@@ -8,8 +8,8 @@ import numpy as np
 
 from ._validation import _json_loads
 from .band import NetworkBandDocument, BandAssessment, assess_band
-from .circuit_document import (_BAND5, _BAND6, _BAND7, _LENGTH5, _LENGTH6, _LENGTH7, _LINES, _LINES_V2,
-                               _LINES_V3, _LINES_V4, _LINES_V5,
+from .circuit_document import (_BAND5, _BAND6, _BAND7, _BAND8, _LENGTH5, _LENGTH6, _LENGTH7, _LENGTH8, _LINES,
+                               _LINES_V2, _LINES_V3, _LINES_V4, _LINES_V5, _LINES_V6,
                                _json_copy, _network_input)
 from .document import _keys, _unique_object
 from .network import _scalar
@@ -17,15 +17,16 @@ from .sampling import _integer
 
 __all__ = ['LineLengthDesignDocument', 'LineLengthDesign', 'LengthEvaluation', 'LengthGoalError']
 _SCHEMAS = ('sipi.line-length-design/1', 'sipi.line-length-design/2', 'sipi.line-length-design/3',
-            'sipi.line-length-design/4', _LENGTH5, _LENGTH6, _LENGTH7)
+            'sipi.line-length-design/4', _LENGTH5, _LENGTH6, _LENGTH7, _LENGTH8)
 _FIELD = ('sipi.line-length-design/2', 'sipi.line-length-design/3', 'sipi.line-length-design/4', _LENGTH5,
-          _LENGTH6, _LENGTH7)
+          _LENGTH6, _LENGTH7, _LENGTH8)
 # Nested line versions and the network-band version that validates the source.
 _LINE_ADMIT = {'sipi.line-length-design/3': (_LINES, 'sipi.network-band/2'),
                'sipi.line-length-design/4': (_LINES_V2, 'sipi.network-band/3'),
                _LENGTH5: (_LINES_V3, _BAND5),
                _LENGTH6: (_LINES_V4, _BAND6),
-               _LENGTH7: (_LINES_V5, _BAND7)}
+               _LENGTH7: (_LINES_V5, _BAND7),
+               _LENGTH8: (_LINES_V6, _BAND8)}
 
 
 @dataclass(frozen=True)
@@ -96,7 +97,9 @@ class LineLengthDesignDocument:
     admits a zero-length transmission-line/12 source (validated as
     network-band/6); versions 2 to 5 refuse it. Version 7 also admits a
     zero-length transmission-line/13 source (validated as network-band/7);
-    versions 2 to 6 refuse it.
+    versions 2 to 6 refuse it. Version 8 also admits a zero-length
+    transmission-line/14 source (validated as network-band/8); versions 2 to 7
+    refuse it.
     """
     def __init__(self, network, *, limits, bounds, tolerance=1e-6, max_evaluations=64,
                  basis='single-ended', schema='sipi.line-length-design/1'):

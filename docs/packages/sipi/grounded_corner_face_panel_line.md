@@ -106,3 +106,26 @@ at normalization. The execution record's `current_solver.settings` adds
 `extrapolation_stages: 3`. Version 1 keeps two levels: its saved documents and results
 do not change (SIPI passes `extrapolation_stages=2` to the engine for it).
 [transmission-line/13](default_line.md#version-13-three-extrapolation-levels-on-a-microstrip) runs this version by default.
+
+## Version 3: metal bands of the bottom plane
+
+`sipi.grounded-corner-face-panel-transmission-line/3` is version 2 (three extrapolation
+levels) with one more field, `ground_bands` (inner to outer, at most 16, each
+`{"half_width_m", "metal"}`; an empty list runs version 2). Band k is the bottom plane
+within its half width of the signals' centre and beyond the previous one, on both sides;
+beyond the last band the bottom keeps `reference.bottom`. The engine splits its own
+cosine series of the bottom current at the band edges and integrates each piece in closed
+form (`solve_grounded_corner_rectangle_ground_bands`), returning the edges result of the
+unsplit solve bit for bit, so each band's current Gram enters R and internal L with its own
+surface impedance, like a face. The face record's labels hold
+`reference:bottom:band:1` … `reference:bottom:band:k` before `reference:bottom`. With every
+band metal equal to the bottom metal, R and L equal version 2 to 1e-12 (checked); C and G are
+those of version 2. A band edge outside the box, decreasing or repeated half widths and more
+than 16 bands are refused at normalization, before any field solve. Versions 1 and 2 never
+read the field.
+
+The engine's band values were compared with a volume reference on a microstrip and a
+coupled microstrip: every band entry lies within the reference's uncertainty (largest
+3.4e-4 of the band's scale), but the pre-registered verdict is withheld because the reference
+missed its own self-checks ([engine documentation](https://github.com/fieldalgo/openphysics/blob/main/docs/packages/galerkin/panel_electrostatics.md#ground-plane-bands)). This perturbative surface law
+does not model current crowding inside a finite ground plane or a gap in it.
