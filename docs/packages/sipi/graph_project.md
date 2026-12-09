@@ -201,7 +201,8 @@ response after an upstream changed), it is kept as history with an empty
 `definition(design, node)` is the node as the design sees it;
 `graph(design)` is the design's `ProjectGraph` (designs with the same
 definitions share one); `prepare(design, node, artifacts=None)` is the node's
-`SavedExecutionRequest`; `find_record(run_id)` gives the design, node and
+`SavedExecutionRequest` (a `ValueError` naming the upstream while a consumed
+upstream has no current result); `find_record(run_id)` gives the design, node and
 record of a run. A node without references is prepared from its text as
 written, so the original text and byte limit of a request are kept even when
 its canonical form is larger.
@@ -326,7 +327,7 @@ bundle takes 11 s.
 
 ## Tests
 
-`tests/sipi/test_graph_project.py` (30 tests) checks: the same bytes after save
+`tests/sipi/test_graph_project.py` (31 tests) checks: the same bytes after save
 and reopen; refusal of changed content, bad checksums, unknown and duplicate
 keys, nonfinite numbers and every limit; that a design with overrides has the
 definition hashes and request IDs of the same graph written directly, and the
@@ -339,7 +340,8 @@ history; that failed and incomplete runs stay in the history as `stale`
 (`run-not-complete`) and are planned again, also after reopening and when
 selected, while a complete run before or after them is current; that random
 sequences of edits give the bytes and refusals of edits made on the whole
-project; lossless conversion of version 1 with unchanged request IDs; that
+project; a public `ValueError` for a consumer whose upstream has no current
+result; lossless conversion of version 1 with unchanged request IDs; that
 versions are never converted implicitly; and pinned version-1 bytes. Only
 lumped networks are executed.
 
