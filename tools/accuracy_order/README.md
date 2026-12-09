@@ -250,3 +250,65 @@ microstrip `eps_eff` 4.08, layered coated grounded coplanar `eps_eff` 4.08,
 coupled layered coated microstrip `eps_eff_odd` 4.03), the same pattern as in
 Study 2: coated and layered sections whose `eps_eff` converges faster than
 order 1. A limit for the permittivity factor is a separate study.
+
+## Study 4: a permittivity factor by the sign of the first change (registered before its validation run)
+
+Under 2.65, permittivity quantities were over-estimated by more than 4 times
+on some coated and layered sections in Studies 2 and 3, while the factor is
+needed at 2.65 for the zero-thickness microstrip `eps_eff` of Study 1.
+
+**Diagnosis (on the three runs already seen: Studies 1–3, 42 judged
+permittivity quantities).** What separates the two is not the kind but the
+sign of the first change. Where refining raises the value (26 quantities,
+among them every coated section), actual / order-1 estimate is 0.57–0.90 and
+the observed order mostly near 2: 2.65 over-estimates. Where refining lowers
+it (16 quantities, among them every plain microstrip, grounded and unbacked
+coplanar section), it is 0.86–2.10, the 2.10 being the zero-thickness
+microstrip (C/C0 cancellation): these need 2.65. Layered sections without a
+coating fall in both groups. The product sees the sign from its one
+refinement, so a factor by sign can be applied at run time; the structure
+(coating, layers) is not used because the sign is the observed quantity and
+covers it.
+
+**Factors (fixed).** By the registered rule (1.25 times the worst actual /
+estimate, rounded up to 0.05, at least 1) over the three runs: rising (refined
+value above the base) 1.15 (worst 0.897); otherwise, falling or equal, 2.65
+(worst 2.097). `judge-permittivity` recomputes them from the three runs and
+stops if they differ. Impedance keeps 1.05 and is not judged here.
+
+**Validation set.** `permittivity_cases.json`: 13 sections absent from the
+three earlier sets: six templates no study used (coupled layered coated
+grounded and unbacked coplanar, layered coated unbacked coplanar, layered
+conformal-coated grounded coplanar, coupled layered conformal-coated
+microstrip) and seven earlier templates at new dimensions and materials
+(microstrip at εr 10.2 and 2.2 with zero thickness, coupled microstrip εr
+6.15, grounded coplanar εr 2.2, unbacked coplanar εr 10.2, coupled grounded
+coplanar εr 3.0, coated microstrip on εr 10.2, layered stripline 2.2/6.15).
+Plain sections are included on purpose: the falling group is where the
+factor is needed. Only level-0 node counts were looked at (0.27 million in
+total), no quantity. v2 default boxes, levels 0–3, reference and noise rules
+of the first study; 18 permittivity quantities if none is `below-noise`.
+
+**Criteria on the validation set** (permittivity quantities):
+
+- enough: at least 12 cases complete, at least 15 permittivity quantities
+  judged, and at least 5 in each sign group;
+- A4 (coverage): every judged permittivity quantity covered by its group's
+  factor (100 %);
+- B4 (over-estimation): estimate / actual ≤ 4 where the actual error is at
+  least 0.01 % (criterion B, which 2.65 failed in Studies 2 and 3).
+
+**Outcome.** If enough, A4 and B4 hold, the product uses 1.15 for a
+permittivity quantity whose refined value is above its base value and 2.65
+otherwise, reporting the factor per quantity; results do not change.
+Otherwise the permittivity factor stays 2.65 and the cause is recorded.
+
+**Report only.** Impedance under the landed 1.05 on this set (coverage,
+estimate / actual; an under-covered impedance is a finding about the product
+factor), and permittivity under the single 2.65 for comparison.
+
+```sh
+python tools/accuracy_order/run.py run tools/accuracy_order/permittivity_cases.json PART.json --max-points 3000000 --only ID,...
+python tools/accuracy_order/run.py merge tools/accuracy_order/permittivity_cases.json RUN.json PART1.json PART2.json ...
+python tools/accuracy_order/run.py judge-permittivity RUN.json
+```
