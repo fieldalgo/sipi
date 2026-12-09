@@ -24,7 +24,6 @@ its interface may change.
 from dataclasses import dataclass, field, replace
 import hashlib
 import json
-import secrets
 
 from ._validation import _float, _integer, _json_copy, _keys, _reject_number, _unique_object
 from .execution_record import (SavedExecutionRecord, _artifact_declaration, _canonical, _digest, _matches, _RUN,
@@ -275,18 +274,20 @@ class _State:
         return tuple(out)
 
 
-def _body_digest(data, text):
-    """``_digest(data)`` from the canonical text of all of ``data``, which starts with its checksum."""
-    prefix = '{"content_sha256":' + json.dumps(data['content_sha256'], ensure_ascii=False) + ','
-    if text.startswith(prefix):  # "content_sha256" sorts first among the project keys
-        return hashlib.sha256(('{' + text[len(prefix):]).encode('utf-8')).hexdigest()
-    return _digest(data)
+class _RecordText:
+    """A validated record standing in a project view as its canonical text."""
+    __slots__ = ('text',)
+
+    def __init__(self, text):
+        self.text = text
 
 
-def _pieces(value, depth=4):
+def _pieces(value, depth=5):
     """The canonical JSON of ``value`` in pieces: containers near the top are split, so
     the text of a large project is hashed and measured without being built at once."""
-    if depth and isinstance(value, dict):
+    if isinstance(value, _RecordText):
+        yield value.text
+    elif depth and isinstance(value, dict):
         yield '{'
         for i, key in enumerate(sorted(value)):
             yield (',' if i else '') + json.dumps(key, ensure_ascii=False) + ':'
@@ -324,28 +325,48 @@ def _light(raw):
                 receipt=dict(request=dict(input_sha256=request['input_sha256'], request_id=request['request_id'])))
 
 
-def _full_text(data, records):
-    """Canonical text of ``data`` with each light record replaced by the record's own text."""
-    mark = secrets.token_hex(16)
-    marked = _json_copy(data)
-    for design in marked['designs']:
+def _is_light(raw):
+    return isinstance(raw, dict) and 'schema' not in raw
+
+
+def _view(data, known):
+    """``data`` with each light record entry standing as the text of its known record.
+
+    Only the containers on the way to the records are copied; ``known`` maps run
+    IDs to (validated record, light entry).
+    """
+    if not isinstance(data, dict) or not isinstance(data.get('designs'), list):
+        return data
+    designs = []
+    for design in data['designs']:
+        if not isinstance(design, dict) or not isinstance(design.get('records'), list):
+            designs.append(design)
+            continue
+        records = []
         for wrapper in design['records']:
-            wrapper['record'] = f'{mark}:{wrapper["record"]["run_id"]}'
-    parts = _canonical(marked).split(f'"{mark}:')
-    out = [parts[0]]
-    for part in parts[1:]:
-        run_id, rest = part.split('"', 1)
-        out += [records[run_id].dumps(), rest]
-    return ''.join(out)
+            raw = wrapper.get('record') if isinstance(wrapper, dict) else None
+            entry = known.get(raw.get('run_id')) if _is_light(raw) else None
+            records.append(dict(wrapper, record=_RecordText(entry[0].dumps())) if entry and entry[1] == raw
+                           else wrapper)
+        designs.append(dict(design, records=records))
+    return dict(data, designs=designs)
 
 
-def _validated(data, limit, cache, *, repair=False, copy=True):
+def _known(state):
+    return {run_id: (state.records[run_id], wrapper['record']) for run_id, wrapper in state.pool.items()}
+
+
+def _validated(data, limit, cache, *, repair=False, copy=True, known=None):
     """Canonical text and derived state; ``repair`` drops selections an edit made invalid.
 
     ``copy=False`` takes ownership of ``data`` (parsed here, never shared with a
     caller): its record bodies are replaced by light entries as they are
-    validated, so the snapshot keeps each record's text once.
+    validated, so the snapshot keeps each record's text once. ``known`` (edits
+    only) gives the records of the previous snapshot: a light entry equal to
+    the one kept for a known record stands for that record, already validated;
+    every other entry is validated in full.
     """
+    known = {} if known is None else known
     if copy:
         data = _json_copy(data)
     if isinstance(data, dict) and data.get('schema') == 'sipi.project/1':
@@ -353,7 +374,7 @@ def _validated(data, limit, cache, *, repair=False, copy=True):
     _keys(data, ('schema', 'project_id', 'title', 'nodes', 'designs', 'content_sha256'), where='project')
     if data['schema'] != SCHEMA or not _matches(_RUN, data['project_id']):
         raise ValueError('unsupported project schema or invalid project_id')
-    size, digest = _measured(data)
+    size, digest = _measured(_view(data, known))
     if repair:
         data['content_sha256'] = digest
     if size > limit:
@@ -396,6 +417,16 @@ def _validated(data, limit, cache, *, repair=False, copy=True):
             if wrapper['node_id'] not in node_ids:
                 raise ValueError(f'design {ident}: a record names an unknown node')
             raw = wrapper['record']
+            if known and _is_light(raw):
+                entry = known.get(raw.get('run_id'))
+                if entry is None or entry[1] != raw:
+                    raise ValueError(f'design {ident}: a record entry is not a stored record')
+                run_id = raw['run_id']
+                if run_id in state.pool:
+                    raise ValueError('execution run IDs must be unique across the project')
+                _consumed(wrapper['consumed'], f'record {run_id}')
+                state.pool[run_id], state.records[run_id], state.home[run_id] = wrapper, entry[0], ident
+                continue
             record_text = _canonical(raw)
             size = len(record_text.encode('utf-8'))
             key = ('record', hashlib.sha256(record_text.encode('utf-8')).hexdigest())
@@ -430,10 +461,11 @@ def _validated(data, limit, cache, *, repair=False, copy=True):
                 raise ValueError(f'design {design["design_id"]}: {reason}')
             del design['selected'][node]
             changed = True
+    view = _view(data, _known(state))
     if changed:
-        data['content_sha256'] = '0' * 64
-        data['content_sha256'] = _body_digest(data, _full_text(data, state.records))
-    return _full_text(data, state.records), state
+        data['content_sha256'] = _measured(view)[1]
+        view['content_sha256'] = data['content_sha256']
+    return ''.join(_pieces(view)), state
 
 
 @dataclass(frozen=True, init=False)
@@ -471,9 +503,9 @@ class SavedGraphProject:
         data['content_sha256'] = _digest(data)
         self._assign(data, max_project_bytes, _Cache())
 
-    def _assign(self, data, limit, cache, repair=False, copy=True):
+    def _assign(self, data, limit, cache, repair=False, copy=True, known=None):
         limit = _integer('max_project_bytes', limit, 1, _MAX_LIMIT)
-        text, state = _validated(data, limit, cache, repair=repair, copy=copy)
+        text, state = _validated(data, limit, cache, repair=repair, copy=copy, known=known)
         for name, value in (('_data_json', text), ('_max_project_bytes', limit), ('_cache', cache),
                             ('_state', state)):
             object.__setattr__(self, name, value)
@@ -615,14 +647,22 @@ class SavedGraphProject:
         return self._state.home[run_id], self._state.pool[run_id]['node_id'], self._state.records[run_id]
 
     # -- editing ----------------------------------------------------------
-    def _replace(self, data, *, repair=False):
-        data['content_sha256'] = _digest(data)
+    def _replace(self, data, *, repair=False, added=None):
+        """The edited snapshot: stored records are carried over, not parsed and validated again.
+
+        ``data`` is from ``_edit`` (light record entries); ``added`` maps the run
+        ID of an attached record to (record, light entry).
+        """
+        known = _known(self._state)
+        known.update(added or {})
+        data['content_sha256'] = _measured(_view(data, known))[1]
         result = type(self).__new__(type(self))
-        result._assign(data, self._max_project_bytes, self._cache, repair, copy=False)  # data is from _edit
+        result._assign(data, self._max_project_bytes, self._cache, repair, copy=False, known=known)
         return result
 
     def _edit(self, design_id=None):
-        data = self.to_dict()
+        """A detached copy of the snapshot's data, each record as its light entry."""
+        data = _json_copy(self._state.data)
         return data if design_id is None else (data, data['designs'][self._index(design_id)])
 
     def add_node(self, node_id, label, source_text, *, controls=None):
@@ -713,10 +753,15 @@ class SavedGraphProject:
             except ValueError:
                 consumed = []  # kept as history: not run for the current upstream results
         data, design = self._edit(design_id)
-        design['records'].append(dict(node_id=node_id, consumed=consumed, record=record.to_dict()))
+        raw = record.to_dict()
+        if raw['run_id'] in self._state.pool:
+            raise ValueError('execution run IDs must be unique across the project')
+        light = _light(raw)
+        del raw
+        design['records'].append(dict(node_id=node_id, consumed=consumed, record=light))
         if select:
-            design['selected'][node_id] = record.run_id
-        return self._replace(data)
+            design['selected'][node_id] = light['run_id']
+        return self._replace(data, added={light['run_id']: (record, light)})
 
     def select_record(self, design_id, node_id, run_id):
         """Select a record of the node from any design, or clear with None."""
