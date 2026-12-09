@@ -57,7 +57,10 @@ SIPI는 문서를 두 가지 모양으로 중첩하며, 참조는 어느 쪽에�
   `stale`의 이유는 `definition-changed`(현재 정의의 결과가 없음), `engine-changed`(있지만
   호스트가 선언한 아티팩트가 `artifacts`와 다름, 실행 기록의 item 형식),
   `upstream-result-changed`, `upstream-not-current`, `upstream-result-refused`(아래 결과
-  참조)입니다. 결과는 지우지 않으므로 편집을 되돌리면 옛 결과가 다시 current가 됩니다.
+  참조), `run-not-complete`(맞는 기록이 모두 실패하거나 완료되지 않은 실행)입니다. 완료된 실행만
+  결과입니다. 실패한 실행은 묶여 이력에 남지만, 노드는 다시 계획되고 하류는 그것을 소비하지
+  않습니다. 뒤의 완료된 실행이 current가 되고, 실패 앞의 완료된 실행은 계속 current입니다. 결과는
+  지우지 않으므로 편집을 되돌리면 옛 결과가 다시 current가 됩니다.
 - `graph.plan(targets, results, artifacts=...)`는 모든 목표가 current가 되도록 실행할 노드를
   상류부터 나열합니다. `definition` 상류는 하류 실행 안에 펼쳐지므로 따로 실행하지 않고,
   `result` 상류는(펼친 정의 안의 것도) 먼저 current여야 합니다. 나열된 순서로 실행하고 다음

@@ -278,7 +278,7 @@ runs only its consumer (3.3 s against 6.0 s for both nodes).
 
 ## Tests
 
-`tests/sipi/test_graph_project.py` (22 tests) checks: the same bytes after save
+`tests/sipi/test_graph_project.py` (26 tests) checks: the same bytes after save
 and reopen; refusal of changed content, bad checksums, unknown and duplicate
 keys, nonfinite numbers and every limit; that a design with overrides has the
 definition hashes and request IDs of the same graph written directly, and the
@@ -287,7 +287,9 @@ that an upstream result computed in one design is `current` in a design that
 did not change it and `stale` in one that did, also after reopening; that
 forged node IDs and `consumed` rows never make a result current while the
 history is kept; explicit selection and what it passes on; edits, undo and
-history; lossless conversion of version 1 with unchanged request IDs; that
+history; that failed and incomplete runs stay in the history as `stale`
+(`run-not-complete`) and are planned again, also after reopening and when
+selected, while a complete run before or after them is current; lossless conversion of version 1 with unchanged request IDs; that
 versions are never converted implicitly; and pinned version-1 bytes. Only
 lumped networks are executed.
 
