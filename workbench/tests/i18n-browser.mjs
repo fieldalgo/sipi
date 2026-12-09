@@ -4,7 +4,9 @@
 // choice is stored and kept after a reload; a Korean browser starts in Korean; numbers and
 // units of a result are unchanged; switching back restores the exact English page; no
 // visible English interface text is left in Korean mode on modules 1 and 2; no horizontal
-// page overflow at 390 px in Korean. Time budget: about 1 min.
+// page overflow at 390 px in Korean; the accessible names of the language toggle and the
+// preset buttons contain their visible text (WCAG 2.5.3), and the workbench page's header
+// link has 4.5:1 contrast. Time budget: about 1 min.
 import {spawn, spawnSync} from 'node:child_process';
 import {mkdtemp, readFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -152,9 +154,43 @@ try {
   assert.equal(await cdp.evaluate('document.documentElement.lang'), 'ko');
   assert.equal(await cdp.evaluate(`localStorage.getItem('sipi-lang')`), null, 'the browser language is not stored as a choice');
 
+  // 8. Label in name (WCAG 2.5.3): the accessible name the browser computes for the language
+  // toggle and the preset buttons contains their visible text, in both languages; and the
+  // header link of the full workbench page (index.html) is readable on its dark bar.
+  await cdp.call('DOM.enable'); await cdp.call('Accessibility.enable');
+  const words = value => value.toLocaleLowerCase().replace(/[^\p{L}\p{N}.]+/gu, ' ').trim().split(/\s+/).filter(Boolean);
+  const labelInName = async (selector, label) => {
+    const {root} = await cdp.call('DOM.getDocument', {depth: 0});
+    const {nodeIds} = await cdp.call('DOM.querySelectorAll', {nodeId: root.nodeId, selector});
+    assert.ok(nodeIds.length > 0, 'found ' + selector);
+    for (const nodeId of nodeIds) {
+      const {nodes} = await cdp.call('Accessibility.getPartialAXTree', {nodeId, fetchRelatives: false});
+      const name = nodes[0]?.name?.value ?? '';
+      const {outerHTML} = await cdp.call('DOM.getOuterHTML', {nodeId});
+      const visible = await cdp.callFunction(function (html) { const t = document.createElement('template'); t.innerHTML = html; return t.content.textContent; }, outerHTML);
+      const nameWords = words(name);
+      for (const word of words(visible)) assert.ok(nameWords.includes(word), `${label}: "${word}" of the visible text is in the accessible name "${name}"`);
+    }
+  };
+  for (const language of ['ko', 'en']) {
+    if (await cdp.evaluate('document.documentElement.lang') !== language) await toggle();
+    assert.equal(await cdp.evaluate('document.documentElement.lang'), language);
+    await labelInName('#lang-toggle', 'language toggle (' + language + ')');
+    await labelInName('[data-preset]', 'preset buttons (' + language + ')');
+  }
+  await cdp.call('Page.navigate', {url: origin + 'index.html'});
+  await until(() => cdp.evaluate(`document.readyState === 'complete' && !!document.querySelector('.top-actions a')`), 'full workbench page', 30000);
+  const ratio = await cdp.evaluate(`(() => {
+    const rgb = c => c.match(/[\d.]+/g).slice(0, 3).map(Number);
+    const lum = c => { const [r, g, b] = rgb(c).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const a = lum(getComputedStyle(document.querySelector('.top-actions a')).color), b = lum(getComputedStyle(document.querySelector('.topbar')).backgroundColor);
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  })()`);
+  assert.ok(ratio >= 4.5, 'header link contrast on the workbench page: ' + ratio.toFixed(2));
+
   assert.deepEqual(remote, [], 'no requests leave the local origin');
   assert.deepEqual(errors, [], 'no uncaught exceptions');
-  console.log(JSON.stringify({staged, checks: 7, overflow}));
+  console.log(JSON.stringify({staged, checks: 8, overflow}));
 } finally {
   for (const child of owned.reverse()) child.kill('SIGTERM');
   await pause(300); await rm(profile, {recursive: true, force: true});
