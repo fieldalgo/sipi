@@ -151,3 +151,10 @@ node workbench/tests/shell-browser.mjs STAGED_DIR
 브라우저 검사는 경로와 방문 기록, 모듈 화면, 적재·계산 상태, 결과 옆의 엔진 정보와
 manifest 해시, 오래됨 표시, 데스크톱 선폭 찾기, 휴대폰 넘기기와 저장 파일, 휴대폰 계산,
 휴대폰 화면 넘침, 원격 요청 없음을 확인한다.
+
+`node workbench/tests/i18n-browser.mjs STAGED_DIR`는 브라우저가 계산한 접근 가능한 이름으로
+언어 전환 단추와 예시 단추의 이름에 화면에 보이는 글자가 두 언어 모두 들어 있는지(WCAG 2.5.3),
+`index.html` 머리글 링크의 명암비가 4.5:1 이상인지도 확인한다. 이는 헤드리스 Chromium의
+자동 검사일 뿐이며, 실제 화면 낭독기(VoiceOver, NVDA, JAWS, TalkBack)로는 써 보지 않았다.
+자동 검사(axe-core 4.14.1, 2026-12-09)는 `index.html`·`saved.html`의 흐린 회색 글자 명암과
+`sipi.html`의 `main` 랜드마크 중첩·누락을 여전히 보고하며, 이번에는 바꾸지 않았다.

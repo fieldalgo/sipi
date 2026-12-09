@@ -44,7 +44,6 @@ function presetControls() {
     if (p.family !== family) {const heading=document.createElement('p');heading.className='preset-group';heading.textContent=p.family;$('presets').append(heading);family=p.family;}
     const strip = p.template === 'coupled_stripline', compact = p.id === 'compact' || p.id === 'thin';
     const button=document.createElement('button');button.type='button';button.className='preset';button.dataset.preset=p.id;
-    button.setAttribute('aria-label',`Load ${p.name} preset`);
     button.innerHTML=`<svg viewBox="0 0 190 80" aria-hidden="true"><rect x="20" y="${strip?15:39}" width="150" height="${strip?48:24}" fill="#e2ebd8" stroke="#b3c5a6"/><path d="M20 65h150${strip?'M20 14h150':''}" stroke="#687c64" stroke-width="5"/><path d="M${compact?62:52} ${strip?39:36}h${compact?24:32}m${compact?18:22} 0h${compact?24:32}" stroke="#bb722b" stroke-width="${compact?5:7}"/></svg><strong>${p.name}</strong><small>H ${p.height} mm · Dk ${p.eps_r}</small>`;
     button.addEventListener('click',()=>applyPreset(p));$('presets').append(button);
   }

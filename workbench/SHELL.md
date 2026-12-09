@@ -179,3 +179,12 @@ The browser check covers routing and history, the module screens, loading and
 calculation status, the engine identity and manifest hash beside results,
 out-of-date marking, a desktop width search, the phone hand-off and its saved
 file, a phone calculation, phone layout overflow and absence of remote requests.
+
+`node workbench/tests/i18n-browser.mjs STAGED_DIR` also checks, through the accessible
+names the browser computes, that the language toggle and the preset buttons are named
+with their visible text in both languages (WCAG 2.5.3), and that the header link of
+`index.html` has at least 4.5:1 contrast. These are automated checks in headless
+Chromium only; the app has not been tried with a screen reader (VoiceOver, NVDA, JAWS,
+TalkBack), and an automated scan (axe-core 4.14.1, 2026-12-09) still reports low contrast
+of muted grey text in `index.html` and `saved.html` and nested or missing `main`
+landmarks in `sipi.html`, which are not changed here.
