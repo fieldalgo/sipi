@@ -174,21 +174,27 @@ class NodeResult:
         raise TypeError('NodeResult bindings are made by ProjectGraph.bind')
 
     @classmethod
-    def _bound(cls, node, definition_sha256, record, consumed):
+    def _bound(cls, node, definition_sha256, record, consumed, data=None):
         out = object.__new__(cls)
-        data = record.to_dict()  # read once; status checks use these fields many times
+        data = record.to_dict() if data is None else data  # read once; only small fields are kept
+        execution = data['receipt']['execution']
         for name, value in (('node', node), ('definition_sha256', definition_sha256), ('record', record),
                             ('consumed', tuple(json.loads(_canonical(row)) for row in consumed)),
                             ('_request_id', data['receipt']['request']['request_id']),
                             ('_run_id', data['run_id']), ('_artifacts', _canonical(data['artifacts']['items'])),
-                            ('_execution', data['receipt']['execution']),
-                            ('_network_sha256', _sha256(_canonical(_network_of(data['receipt']['execution']))))):
+                            ('_status', execution.get('status')),
+                            ('_network_sha256', _sha256(_canonical(_network_of(execution))))):
             object.__setattr__(out, name, value)
         return out
 
     @property
     def request_id(self):
         return self._request_id
+
+    @property
+    def _execution(self):
+        """The stored execution, read from the record when a result is passed on (not kept)."""
+        return self.record.to_dict()['receipt']['execution']
 
 
 def _network_of(execution):
@@ -452,7 +458,7 @@ class ProjectGraph:
         """The reader's normalized text of ``text``; kept in ``shared`` when given."""
         if self._shared is None:
             return _load(text, limit).dumps()
-        key = ('normalized', text, limit)
+        key = ('normalized', _sha256(text), limit)  # the digest, not the text: keys count against the budget
         out = self._shared.get(key)
         if out is None:
             out = self._shared[key] = _load(text, limit).dumps()
@@ -624,7 +630,8 @@ class ProjectGraph:
         if self._holds[node] and context.status[node].definition_sha256 is None:
             raise ValueError(f'node {node}: an upstream whose result it consumes has no current result')
         expected = self._request(node, context).to_dict()
-        if _canonical(record.receipt['request']) != _canonical(expected):
+        data = record.to_dict()
+        if _canonical(data['receipt']['request']) != _canonical(expected):
             raise ValueError(f'node {node}: the record was not run for this node\'s current request')
         h = context.hashes[node] if self._holds[node] else self._hashes()[node]
         consumed = []
@@ -632,7 +639,7 @@ class ProjectGraph:
             upstream = context.selected[target]
             consumed.append(dict(node=target, request_id=upstream.request_id, run_id=upstream._run_id,
                                  artifacts=json.loads(upstream._artifacts)))
-        return NodeResult._bound(node, h, record, consumed)
+        return NodeResult._bound(node, h, record, consumed, data)
 
     def status(self, results=(), *, artifacts):
         """Status of every node from bound results and the current engine artifacts.
@@ -678,7 +685,7 @@ class ProjectGraph:
                 consumed = engine
             # Only a complete execution is a result: a failed or incomplete run
             # matches the definition but leaves the node to be run again.
-            complete = [r for r in consumed if r._execution.get('status') == 'complete']
+            complete = [r for r in consumed if r._status == 'complete']
             if complete:
                 context.status[node] = NodeStatus('current', None, h, complete[-1]._run_id)
                 context.selected[node] = complete[-1]

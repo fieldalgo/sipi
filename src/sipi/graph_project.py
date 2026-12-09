@@ -24,6 +24,7 @@ its interface may change.
 from dataclasses import dataclass, field, replace
 import hashlib
 import json
+import secrets
 
 from ._validation import _float, _integer, _json_copy, _keys, _reject_number, _unique_object
 from .execution_record import (SavedExecutionRecord, _artifact_declaration, _canonical, _digest, _matches, _RUN,
@@ -36,7 +37,9 @@ __all__ = ['SavedGraphProject', 'upgrade_project']
 
 SCHEMA = 'sipi.project/2'
 _DEFAULT_LIMIT = 16 * 1024 * 1024  # as sipi.project/1 and project graphs
-_MAX_LIMIT = 64 * 1024 * 1024
+_MAX_LIMIT = 1024 * 1024 * 1024  # opt in: a record keeps its own text, the snapshot holds the rest once
+_MAX_RECORD_BYTES = 64 * 1024 * 1024  # the limit of one execution record
+_GRAPH_LIMIT = 64 * 1024 * 1024  # node definitions of one design (ProjectGraph's largest)
 _MAX_NODES = 256
 _MAX_DESIGNS = 64
 _MAX_RECORDS = 512
@@ -174,7 +177,7 @@ class _State:
             try:
                 documents = {node_id: _parse(text, f'node {node_id}') for node_id, text, _ in nodes}
                 graph = ProjectGraph(documents, controls={node_id: controls for node_id, _, controls in nodes},
-                                     max_graph_bytes=_MAX_LIMIT, source_texts={n: text for n, text, _ in nodes},
+                                     max_graph_bytes=_GRAPH_LIMIT, source_texts={n: text for n, text, _ in nodes},
                                      shared=self.cache)
                 # Every node that can be read without results must be a valid document now.
                 for node_id, _, controls in nodes:
@@ -266,20 +269,90 @@ class _State:
         return tuple(out)
 
 
-def _validated(data, limit, cache, *, repair=False):
-    """Canonical text and derived state; ``repair`` drops selections an edit made invalid."""
-    data = _json_copy(data)
+def _body_digest(data, text):
+    """``_digest(data)`` from the canonical text of all of ``data``, which starts with its checksum."""
+    prefix = '{"content_sha256":' + json.dumps(data['content_sha256'], ensure_ascii=False) + ','
+    if text.startswith(prefix):  # "content_sha256" sorts first among the project keys
+        return hashlib.sha256(('{' + text[len(prefix):]).encode('utf-8')).hexdigest()
+    return _digest(data)
+
+
+def _pieces(value, depth=4):
+    """The canonical JSON of ``value`` in pieces: containers near the top are split, so
+    the text of a large project is hashed and measured without being built at once."""
+    if depth and isinstance(value, dict):
+        yield '{'
+        for i, key in enumerate(sorted(value)):
+            yield (',' if i else '') + json.dumps(key, ensure_ascii=False) + ':'
+            yield from _pieces(value[key], depth - 1)
+        yield '}'
+    elif depth and isinstance(value, list):
+        yield '['
+        for i, item in enumerate(value):
+            if i:
+                yield ','
+            yield from _pieces(item, depth - 1)
+        yield ']'
+    else:
+        yield _canonical(value)
+
+
+def _measured(data):
+    """(UTF-8 bytes of the canonical text of ``data``, ``_digest(data)``) without building the text."""
+    body = {key: value for key, value in data.items() if key != 'content_sha256'}
+    digest, size = hashlib.sha256(), 0
+    for piece in _pieces(body):
+        raw = piece.encode('utf-8')
+        digest.update(raw)
+        size += len(raw)
+    if 'content_sha256' in data:  # it sorts first: '{"content_sha256":"…",' then the body without '{'
+        size += len(('{"content_sha256":' + json.dumps(data['content_sha256'], ensure_ascii=False) + ',')
+                    .encode('utf-8')) - 1
+    return size, digest.hexdigest()
+
+
+def _light(raw):
+    """What the snapshot keeps of a stored record besides the record itself."""
+    return dict(run_id=raw['run_id'], content_sha256=raw['content_sha256'],
+                receipt=dict(request=dict(input_sha256=raw['receipt']['request']['input_sha256'])))
+
+
+def _full_text(data, records):
+    """Canonical text of ``data`` with each light record replaced by the record's own text."""
+    mark = secrets.token_hex(16)
+    marked = _json_copy(data)
+    for design in marked['designs']:
+        for wrapper in design['records']:
+            wrapper['record'] = f'{mark}:{wrapper["record"]["run_id"]}'
+    parts = _canonical(marked).split(f'"{mark}:')
+    out = [parts[0]]
+    for part in parts[1:]:
+        run_id, rest = part.split('"', 1)
+        out += [records[run_id].dumps(), rest]
+    return ''.join(out)
+
+
+def _validated(data, limit, cache, *, repair=False, copy=True):
+    """Canonical text and derived state; ``repair`` drops selections an edit made invalid.
+
+    ``copy=False`` takes ownership of ``data`` (parsed here, never shared with a
+    caller): its record bodies are replaced by light entries as they are
+    validated, so the snapshot keeps each record's text once.
+    """
+    if copy:
+        data = _json_copy(data)
     if isinstance(data, dict) and data.get('schema') == 'sipi.project/1':
         raise ValueError('sipi.project/1 is read by SavedProject; convert it explicitly with upgrade_project')
     _keys(data, ('schema', 'project_id', 'title', 'nodes', 'designs', 'content_sha256'), where='project')
     if data['schema'] != SCHEMA or not _matches(_RUN, data['project_id']):
         raise ValueError('unsupported project schema or invalid project_id')
+    size, digest = _measured(data)
     if repair:
-        data['content_sha256'] = _digest(data)
-    if len(_canonical(data).encode('utf-8')) > limit:
+        data['content_sha256'] = digest
+    if size > limit:
         raise ValueError('saved project exceeds max_project_bytes')
     _label(data['title'], 'title', 512)
-    if not _matches(_DIGEST, data['content_sha256']) or data['content_sha256'] != _digest(data):
+    if not _matches(_DIGEST, data['content_sha256']) or data['content_sha256'] != digest:
         raise ValueError('project content digest mismatch')
     nodes, designs = data['nodes'], data['designs']
     if not isinstance(nodes, list) or not 1 <= len(nodes) <= _MAX_NODES:
@@ -316,14 +389,20 @@ def _validated(data, limit, cache, *, repair=False):
             if wrapper['node_id'] not in node_ids:
                 raise ValueError(f'design {ident}: a record names an unknown node')
             raw = wrapper['record']
-            text = _canonical(raw)
-            record = cache.get(('record', text))
-            if record is None or len(text.encode('utf-8')) > limit:
-                record = cache.put(('record', text), SavedExecutionRecord.from_dict(raw, max_record_bytes=limit), 0)
+            record_text = _canonical(raw)
+            size = len(record_text.encode('utf-8'))
+            key = ('record', hashlib.sha256(record_text.encode('utf-8')).hexdigest())
+            record = cache.get(key)
+            if record is None or size > limit:
+                limit_record = min(limit, _MAX_RECORD_BYTES)
+                # data is this function's own (parsed here or copied above), so the record need not copy it.
+                record = cache.put(key, SavedExecutionRecord._owned(raw, record_text, limit_record), 0)
+            del record_text
             run_id = raw['run_id']
             if run_id in state.pool:
                 raise ValueError('execution run IDs must be unique across the project')
             _consumed(wrapper['consumed'], f'record {run_id}')
+            wrapper['record'] = _light(raw)  # the record object holds the body
             state.pool[run_id], state.records[run_id], state.home[run_id] = wrapper, record, ident
         if not isinstance(selected, dict) or any(not _matches(_RUN, run) for run in selected.values()):
             raise ValueError(f'design {ident}: selected must map node IDs to run IDs')
@@ -345,8 +424,9 @@ def _validated(data, limit, cache, *, repair=False):
             del design['selected'][node]
             changed = True
     if changed:
-        data['content_sha256'] = _digest(data)
-    return _canonical(data), state
+        data['content_sha256'] = '0' * 64
+        data['content_sha256'] = _body_digest(data, _full_text(data, state.records))
+    return _full_text(data, state.records), state
 
 
 @dataclass(frozen=True, init=False)
@@ -384,9 +464,9 @@ class SavedGraphProject:
         data['content_sha256'] = _digest(data)
         self._assign(data, max_project_bytes, _Cache())
 
-    def _assign(self, data, limit, cache, repair=False):
+    def _assign(self, data, limit, cache, repair=False, copy=True):
         limit = _integer('max_project_bytes', limit, 1, _MAX_LIMIT)
-        text, state = _validated(data, limit, cache, repair=repair)
+        text, state = _validated(data, limit, cache, repair=repair, copy=copy)
         for name, value in (('_data_json', text), ('_max_project_bytes', limit), ('_cache', cache),
                             ('_state', state)):
             object.__setattr__(self, name, value)
@@ -398,6 +478,13 @@ class SavedGraphProject:
         return result
 
     @classmethod
+    def _from_owned(cls, data, max_project_bytes):
+        """from_dict for data built by the caller and never used again (no defensive copy)."""
+        result = cls.__new__(cls)
+        result._assign(data, max_project_bytes, _Cache(), copy=False)
+        return result
+
+    @classmethod
     def loads(cls, text, *, max_project_bytes=_DEFAULT_LIMIT):
         limit = _integer('max_project_bytes', max_project_bytes, 1, _MAX_LIMIT)
         if not isinstance(text, str):
@@ -406,7 +493,9 @@ class SavedGraphProject:
             raise ValueError('saved project exceeds max_project_bytes')
         data = json.loads(text, object_pairs_hook=_unique_object,
                           parse_constant=_reject_number, parse_float=_float)
-        return cls.from_dict(data, max_project_bytes=limit)
+        result = cls.__new__(cls)
+        result._assign(data, limit, _Cache(), copy=False)  # data was parsed here and is not shared
+        return result
 
     def dumps(self):
         """Canonical compact JSON; the application chooses where to keep it."""
@@ -441,7 +530,10 @@ class SavedGraphProject:
 
     def design(self, design_id):
         """A detached copy of the design: overrides, record history and selections."""
-        return _json_copy(self._state.data['designs'][self._index(design_id)])
+        design = _json_copy(self._state.data['designs'][self._index(design_id)])
+        for wrapper in design['records']:
+            wrapper['record'] = self._state.records[wrapper['record']['run_id']].to_dict()
+        return design
 
     def definition(self, design_id, node_id):
         """The node as the design sees it: its override, or the shared definition."""
@@ -519,7 +611,7 @@ class SavedGraphProject:
     def _replace(self, data, *, repair=False):
         data['content_sha256'] = _digest(data)
         result = type(self).__new__(type(self))
-        result._assign(data, self._max_project_bytes, self._cache, repair)
+        result._assign(data, self._max_project_bytes, self._cache, repair, copy=False)  # data is from _edit
         return result
 
     def _edit(self, design_id=None):

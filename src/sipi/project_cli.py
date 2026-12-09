@@ -310,7 +310,7 @@ def add_parser(subcommands):
         if bundle:
             out.add_argument('bundle', help='Project bundle directory.')
         out.add_argument('--json', action='store_true', help='Write one JSON object to standard output.')
-        out.add_argument('--max-index-bytes', type=int, default=16 * 1024 * 1024, help=argparse.SUPPRESS)
+        out.add_argument('--max-index-bytes', type=int, default=64 * 1024 * 1024, help=argparse.SUPPRESS)
         return out
 
     init = command(actions, 'init', 'Create a bundle with one node and one design.')

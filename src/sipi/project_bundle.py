@@ -51,9 +51,12 @@ INDEX = 'project.json'
 ATTACHMENTS = 'attachments'
 _MARK = '$attachment'
 _KEYS = ('schema', 'project_sha256', 'project_bytes', 'attachments', 'project')
-_DEFAULT_INDEX = 16 * 1024 * 1024  # as sipi.project/1 and /2 files
-_DEFAULT_PROJECT = 64 * 1024 * 1024  # the largest sipi.project/2 that SavedGraphProject reads
-_MAX = 64 * 1024 * 1024
+_DEFAULT_INDEX = 64 * 1024 * 1024  # an index holds every value below the threshold; 40 measured records need 13.6 MB
+_MAX_INDEX = 64 * 1024 * 1024
+# The rebuilt project: attachments may be referenced many times, so this bounds what a small
+# bundle can expand to in memory. SavedGraphProject reads at most 1 GiB.
+_DEFAULT_PROJECT = 512 * 1024 * 1024
+_MAX = 1024 * 1024 * 1024
 _LOCK = '.sipi-project-bundle.lock'
 _HEX = re.compile(r'[0-9a-f]{64}')
 
@@ -108,14 +111,13 @@ def _plain(value):
     return True
 
 
-def _split(project):
-    """(canonical index text, {sha256: attachment bytes}) of a project."""
-    if not isinstance(project, SavedGraphProject):
-        raise ValueError('project must be a SavedGraphProject (sipi.project/2)')
-    text = project.dumps()
-    data = json.loads(text)
-    _refuse_marker(data)
-    blobs = {}
+def _index_of(data, project_sha256, project_bytes, known=None, sizes=None):
+    """(canonical index text, {sha256: attachment bytes or None}) for project data.
+
+    ``known`` maps ``id()`` of values read from attachments to their digest and
+    ``sizes`` gives each digest's size; their bytes are not encoded again.
+    """
+    known, blobs = known or {}, {}
 
     def walk(value):
         if isinstance(value, dict):
@@ -123,6 +125,10 @@ def _split(project):
         if isinstance(value, list) and not _plain(value):
             return [walk(item) for item in value]
         if isinstance(value, (str, list)):
+            digest = known.get(id(value))
+            if digest is not None:
+                blobs[digest] = None
+                return {_MARK: dict(sha256=digest, bytes=sizes[digest])}
             raw = _canonical(value).encode('utf-8')
             if len(raw) >= ATTACHMENT_THRESHOLD:
                 digest = hashlib.sha256(raw).hexdigest()
@@ -130,11 +136,23 @@ def _split(project):
                 return {_MARK: dict(sha256=digest, bytes=len(raw))}
         return value
 
-    raw_text = text.encode('utf-8')
-    index = dict(schema=SCHEMA, project_sha256=hashlib.sha256(raw_text).hexdigest(),
-                 project_bytes=len(raw_text), project=walk(data),
-                 attachments=[dict(sha256=d, bytes=len(blobs[d])) for d in sorted(blobs)])
+    project = walk(data)
+    rows = [dict(sha256=d, bytes=sizes[d] if blobs[d] is None else len(blobs[d])) for d in sorted(blobs)]
+    index = dict(schema=SCHEMA, project_sha256=project_sha256, project_bytes=project_bytes,
+                 project=project, attachments=rows)
     return _canonical(index), blobs
+
+
+def _split(project):
+    """(canonical index text, {sha256: attachment bytes}) of a project."""
+    if not isinstance(project, SavedGraphProject):
+        raise ValueError('project must be a SavedGraphProject (sipi.project/2)')
+    text = project.dumps()
+    raw_text = text.encode('utf-8')
+    data = json.loads(text)
+    del text
+    _refuse_marker(data)
+    return _index_of(data, hashlib.sha256(raw_text).hexdigest(), len(raw_text))
 
 
 def bundle_index(project):
@@ -219,7 +237,7 @@ def read_bundle(path, *, max_index_bytes=_DEFAULT_INDEX, max_project_bytes=_DEFA
     sum of the attachments (default and largest 64 MiB). ``index_sha256``
     identifies the raw index bytes; pass it to ``save_bundle`` to replace them.
     """
-    index_limit = _integer('max_index_bytes', max_index_bytes, 1, _MAX)
+    index_limit = _integer('max_index_bytes', max_index_bytes, 1, _MAX_INDEX)
     limit = _integer('max_project_bytes', max_project_bytes, 1, _MAX)
     bundle = _directory(path)
     if not _is_directory(bundle):
@@ -264,13 +282,18 @@ def read_bundle(path, *, max_index_bytes=_DEFAULT_INDEX, max_project_bytes=_DEFA
             return [join(item) for item in value]
         return value
 
-    project = SavedGraphProject.from_dict(join(index.pop('project')), max_project_bytes=limit)
-    values.clear()  # the project holds its own copy; free the parsed attachments first
+    data = join(index.pop('project'))
+    # The index this module would write for the rebuilt data; attachments are known by identity.
+    known = {id(value): digest for digest, value in values.items()}
+    expected, _ = _index_of(data, index['project_sha256'], index['project_bytes'], known, listed)
+    if expected.encode('utf-8') != raw:
+        raise ValueError('bundle index is not canonical')
+    project = SavedGraphProject._from_owned(data, limit)  # the joined data is not used again
+    del data
+    values.clear()
     text = project.dumps().encode('utf-8')
     if len(text) != index['project_bytes'] or hashlib.sha256(text).hexdigest() != index['project_sha256']:
         raise ValueError('the rebuilt project does not match project_sha256 and project_bytes')
-    if _split(project)[0].encode('utf-8') != raw:
-        raise ValueError('bundle index is not canonical')
     return LoadedBundle(project, hashlib.sha256(raw).hexdigest(), tuple(sorted(listed)))
 
 

@@ -210,7 +210,7 @@ def test_limits_on_nodes_designs_records_and_bytes(monkeypatch):
         SavedGraphProject.loads(saved.dumps(), max_project_bytes=size - 1)
     with pytest.raises(ValueError, match='exceeds max_project_bytes'):
         SavedGraphProject.from_dict(saved.to_dict(), max_project_bytes=size - 1)
-    for bad in (0, 64 * 1024 * 1024 + 1, True, 1.5):
+    for bad in (0, 1024 * 1024 * 1024 + 1, True, 1.5):
         with pytest.raises(ValueError, match='max_project_bytes'):
             SavedGraphProject.loads(saved.dumps(), max_project_bytes=bad)
     # Edits keep the snapshot's own limit.
