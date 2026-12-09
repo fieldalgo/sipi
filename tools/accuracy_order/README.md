@@ -344,3 +344,58 @@ outside the three runs it came from; their actual / order-1 estimate was
 
 Report only, impedance under the landed 1.05: 18 judged, all covered,
 estimate / actual 1.24–1.55.
+
+## Study 5: the Study 4 rule on a larger set (registered before its validation run)
+
+Study 4 met coverage (A4) and over-estimation (B4) but not "enough": only 4
+quantities fell. This study judges the same rule again on a new, larger set
+designed so that the falling group fills. Everything below was committed
+before the validation run.
+
+**Factors (fixed).** The registered rule over the four earlier runs (Studies
+1–4) still gives rising 1.15 and otherwise 2.65 (Study 4's worst ratios,
+0.81 rising and 1.94 falling, are inside the earlier ones);
+`judge-permittivity-5` recomputes them from the four runs and stops if they
+differ.
+
+**Validation set.** `permittivity5_cases.json`: 17 sections absent from the
+four earlier sets. Eleven sections without a coating, since the falling
+group is the one that came short; Study 4 showed that zero-thickness
+conductors on low εr can rise, so all eleven have 18 or 35 µm conductors and
+εr 3.5–10.2 (microstrip εr 9.8 and 3.5, coupled microstrip εr 4.0 and 10.2,
+grounded and coupled grounded coplanar, unbacked and coupled unbacked
+coplanar, one-sided grounded coplanar, layered microstrip, coupled layered
+unbacked coplanar). Four templates
+no study used (conformal-coated grounded and unbacked coplanar, coupled and
+layered conformal-coated unbacked coplanar) and two earlier templates at new
+dimensions (coated grounded coplanar on εr 10.2, dual stripline). One
+conformal section was set to zero thickness because at 18 µm it had 88
+thousand level-0 nodes. Only level-0 node counts were looked at (0.35 million
+in total), no quantity. 23 permittivity quantities if none is `below-noise`.
+
+**Engine.** The pin of this branch, OpenPhysics `ee736650` (Studies 3 and 4
+used `12c97b47`); the factor is judged with the engine the product ships.
+
+**Criteria on the validation set** (form of Study 4, sizes raised for the
+larger set):
+
+- enough: at least 15 of the 17 cases complete, at least 20 permittivity
+  quantities judged, and at least 5 in each sign group;
+- A5 (coverage): every judged permittivity quantity covered by its group's
+  factor (100 %);
+- B5 (over-estimation): estimate / actual ≤ 4 where the actual error is at
+  least 0.01 %.
+
+**Outcome.** Pass: the product uses 1.15 for a permittivity quantity whose
+refined value is above its base value and 2.65 otherwise, reporting the
+factor per quantity; results do not change. Otherwise the permittivity factor
+stays 2.65 and the cause is recorded; a study after this one would need a
+different rule, not another sample of this one.
+
+**Report only.** Impedance under 1.05 and permittivity under the single 2.65.
+
+```sh
+python tools/accuracy_order/run.py run tools/accuracy_order/permittivity5_cases.json PART.json --max-points 3000000 --only ID,...
+python tools/accuracy_order/run.py merge tools/accuracy_order/permittivity5_cases.json RUN.json PART1.json PART2.json ...
+python tools/accuracy_order/run.py judge-permittivity-5 RUN.json
+```

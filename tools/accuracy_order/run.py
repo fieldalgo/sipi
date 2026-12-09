@@ -12,6 +12,7 @@ point mesher limit is raised for this study only (``--max-points``).
     python tools/accuracy_order/run.py judge OUT.json
     python tools/accuracy_order/run.py judge-impedance VALIDATION.json      # Study 3
     python tools/accuracy_order/run.py judge-permittivity VALIDATION.json   # Study 4
+    python tools/accuracy_order/run.py judge-permittivity-5 VALIDATION.json # Study 5
 """
 import argparse
 import json
@@ -288,8 +289,8 @@ def sign_factors(calibration_paths):
     return {group: max(1.0, _round_up(SAFETY_MARGIN * value)) for group, value in worst.items()}
 
 
-def judge_permittivity(calibration_paths, validation_path):
-    """Study 4 verdict on permittivity quantities; impedance under 1.05 reported only."""
+def judge_permittivity(calibration_paths, validation_path, min_cases=MIN_SIGN_CASES, min_judged=MIN_SIGN_JUDGED):
+    """Study 4 (and 5) verdict on permittivity quantities; impedance under 1.05 reported only."""
     factors = sign_factors(calibration_paths)
     assert set(factors) == set(REGISTERED_SIGN_FACTORS) and all(
         abs(factors[k] - REGISTERED_SIGN_FACTORS[k]) < 1e-9 for k in factors), factors
@@ -330,7 +331,7 @@ def judge_permittivity(calibration_paths, validation_path):
     floor = [r for r in eps if r['actual'] >= OVER_ESTIMATE_FLOOR]
     verdict = dict(
         solved_cases=solved, permittivity_judged=len(eps), judged_per_group=groups,
-        enough=solved >= MIN_SIGN_CASES and len(eps) >= MIN_SIGN_JUDGED
+        enough=solved >= min_cases and len(eps) >= min_judged
         and all(n >= MIN_SIGN_GROUP for n in groups.values()),
         criterion_a4=bool(eps) and all(r['proposed']['covered'] for r in eps),
         criterion_b4=not any(r['proposed']['over_estimate'] for r in eps),
@@ -346,6 +347,13 @@ def judge_permittivity(calibration_paths, validation_path):
         under_covered=[(r['case'], r['quantity']) for r in imp if not r['proposed']['covered']],
         ratio_range=span(imp, 'proposed'))
     return dict(factors=factors, verdict=verdict, impedance_report=report, rows=rows)
+
+
+# Study 5 (README "Study 5"): the Study 4 rule again on a larger set, calibration
+# including the Study 4 run (the factors stay 1.15 and 2.65). Fixed before its run.
+STUDY5_CALIBRATION_RUNS = CALIBRATION_RUNS + ('permittivity-run-2026-12-09.json',)
+STUDY5_MIN_CASES = 15
+STUDY5_MIN_JUDGED = 20
 
 
 def _round_up(x):
@@ -369,6 +377,8 @@ def main(argv=None):
     s = sub.add_parser('judge-permittivity')
     s.add_argument('validation')
     s.add_argument('--calibration', nargs='+', help='calibration runs (default: the three earlier runs beside this file)')
+    s5 = sub.add_parser('judge-permittivity-5')
+    s5.add_argument('validation')
     j = sub.add_parser('judge')
     j.add_argument('out')
     k = sub.add_parser('judge-kinds')
@@ -386,6 +396,11 @@ def main(argv=None):
         here = pathlib.Path(__file__).parent
         calibration = args.calibration or [str(here / name) for name in CALIBRATION_RUNS]
         print(json.dumps(judge_permittivity(calibration, args.validation), indent=1))
+    elif args.command == 'judge-permittivity-5':
+        import pathlib
+        here = pathlib.Path(__file__).parent
+        print(json.dumps(judge_permittivity([str(here / name) for name in STUDY5_CALIBRATION_RUNS], args.validation,
+                                            STUDY5_MIN_CASES, STUDY5_MIN_JUDGED), indent=1))
     elif args.command == 'judge':
         print(json.dumps(judge(args.out), indent=1))
     else:
