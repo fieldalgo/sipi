@@ -195,7 +195,8 @@ its canonical form is larger.
 | Nodes | 1 to 256 | `project must contain 1..256 nodes` |
 | Designs | 1 to 64 | `project must contain 1..64 designs` |
 | Records, all designs | at most 512 | `project must contain at most 512 execution records` |
-| Raw text and canonical JSON | `max_project_bytes`, default 16 MiB, 1 byte to 64 MiB (as version 1 and project graphs) | `saved project exceeds max_project_bytes` |
+| Raw text and canonical JSON | `max_project_bytes`, default 16 MiB (as version 1), 1 byte to 1 GiB | `saved project exceeds max_project_bytes` |
+| One stored record | 64 MiB, or `max_project_bytes` when smaller | `saved result exceeds max_record_bytes` |
 | One node or override text | its own `max_input_bytes` | `... source_text exceeds its max_input_bytes` |
 | Title, label | 512 and 256 UTF-8 bytes, no control characters | as version 1 |
 
@@ -256,11 +257,38 @@ request and in the execution output, and the result. With a four-port,
 or of a node consuming its result is 7.1 MB (text 1.42, the two inputs 1.41
 each, result 2.8–2.9). A project with that node, one consumer and a second
 design overriding the consumer has three such records and takes 22.8 MB: more
-than the default 16 MiB, so it needs a larger `max_project_bytes` (64 MiB at
-most, about nine such records). Reading it takes 3.0 s, the first status of
-both designs 1.7 s, later statuses 0.1 ms, an edit 1.7 s, hashing the text
-21 ms; peak traced memory 156 MB. The second design reuses the upstream run and
-runs only its consumer (3.3 s against 6.0 s for both nodes).
+than the default 16 MiB, so it needs a larger `max_project_bytes`. Reading it
+took 3.0 s with the first implementation, the first status of both designs
+1.7 s, later statuses 0.1 ms, an edit 1.7 s, hashing the text 21 ms; peak
+traced memory 156 MB. The second design reuses the upstream run and runs only
+its consumer (3.3 s against 6.0 s for both nodes).
+
+Projects above 64 MiB are read since the memory change of 2026-12-09:
+each record body is held once, in its record, and the project text is joined
+from the record texts. Measured on Linux (Python 3.13, 4 CPUs) with a
+four-port, 2000-frequency Touchstone network as a node, consumed by a
+circuit that each of R − 1 designs overrides, so R records. Each run is a
+fresh process that reads the project and asks the status of every design;
+the medians of three runs; peak RSS includes 116 MB for importing SIPI. The
+earlier code is main `70b4e85`.
+
+| Records | project/2, MB | Saved as | Earlier: read + status, s | Earlier: peak RSS, MB | Now: read + status, s | Now: peak RSS, MB |
+|---|---|---|---|---|---|---|
+| 3 | 22.5 | one file | 4.4 + 2.6 | 299 | 2.8 + 1.6 | 215 |
+| 3 | 22.5 | bundle | 4.7 + 2.0 | 324 | 2.5 + 1.7 | 213 |
+| 9 | 65.2 | one file | 12.8 + 11.1 | 665 | 7.8 + 6.4 | 362 |
+| 9 | 65.2 | bundle | 13.7 + 10.6 | 717 | 8.2 + 6.7 | 407 |
+| 20 | 143.7 | one file | refused (above 64 MiB) | — | 17.7 + 16.2 | 616 |
+| 20 | 143.7 | bundle | refused | — | 17.8 + 15.2 | 716 |
+| 40 | 286.2 | one file | refused | — | 35.8 + 31.4 | 1075 |
+| 40 | 286.2 | bundle | refused | — | 41.9 + 31.8 | 1306 |
+
+The memory above the import is about 3.4 (one file) to 4.2 (bundle) times
+the project text, against 8.2 to 10.4 before. The first status of all designs
+now grows with the number of records (each design opens only the records run
+for its own requests). Bundles of these projects take 10.0, 27.9, 60.8 and
+120.4 MB on disk (indexes 0.7, 2.8, 6.6 and 13.6 MB); saving the 40-record
+bundle takes 11 s.
 
 ## Remaining limits
 
@@ -270,7 +298,9 @@ runs only its consumer (3.3 s against 6.0 s for both nodes).
   line; backups and recovery remain the application's.
 - Large measured networks are stored inside records several times over (see
   above). A [project bundle](project_bundle.md) stores each such value once on
-  disk; in memory the project still has its full size (64 MiB at most).
+  disk; in memory the project keeps its full text once and each record once.
+  Every edit validates the whole snapshot again (records already validated are
+  reused): one edit takes 4–5 s with 9 such records and 17–18 s with 40.
 - Overrides replace existing nodes; a design cannot add or remove nodes.
 - A consumer's record that arrives after its upstream changed is history only.
 - No concurrent editing or merging. Checksums detect changes, not authorship;

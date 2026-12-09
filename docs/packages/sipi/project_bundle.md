@@ -85,7 +85,7 @@ refused.
 
 ## Reading checks everything
 
-`read_bundle(path, max_index_bytes=16 MiB, max_project_bytes=64 MiB)`:
+`read_bundle(path, max_index_bytes=64 MiB, max_project_bytes=512 MiB)`:
 
 1. reads `project.json` (a regular file, not a symlink) within
    `max_index_bytes`, refusing unknown or duplicate keys and nonfinite numbers;
@@ -104,12 +104,15 @@ The result has `project`, `index_sha256` (of the raw index bytes) and
 `BundleAttachmentError` (a `ValueError`) naming the digest. Nothing is
 repaired. Digests detect changes, not authorship, as for every saved record.
 
-**Limits.** `max_index_bytes` is the file limit of version 1 and 2 projects
-(default 16 MiB, at most 64 MiB). `max_project_bytes` bounds the rebuilt
-project, which `SavedGraphProject` keeps in memory as one canonical text, and
-is therefore at most 64 MiB, its default here. A bundle makes the files
-smaller, not the project in memory: a project above 64 MiB rebuilt is still
-refused.
+**Limits.** `max_index_bytes` bounds `project.json` (default and largest
+64 MiB; the index of 40 measured four-port records is 13.6 MB, because every
+value below the threshold stays in it). `max_project_bytes` bounds the rebuilt
+`sipi.project/2` text and the sum of the attachments (default 512 MiB, at
+most 1 GiB, the largest `SavedGraphProject`). An attachment may be referenced
+any number of times, so this is what stops a small bundle from expanding
+without bound in memory. A bundle makes the files smaller, not the project in
+memory; see [size and cost](graph_project.md#size-and-cost) for the memory of
+large projects.
 
 ## Saving
 
@@ -157,19 +160,20 @@ median of three runs, peak traced memory one separate run with `tracemalloc`.
 The same Touchstone text is stored once instead of six times, and each
 S-parameter array once instead of four times. The bundle exceeds no default
 limit, whereas the single file needs `max_project_bytes` above 16 MiB. Saving
-the bundle took 0.7 s. In memory the project is the same 22.47 MB canonical
-text, so the 64 MiB ceiling (about nine such records) remains; lifting it is a
-separate change to `SavedGraphProject`.
+the bundle took 0.7 s. These rows were measured with the first
+implementation; projects above 64 MiB and their memory are measured in
+[size and cost](graph_project.md#size-and-cost) (20 and 40 such records: 60.8
+and 120.4 MB on disk).
 
 ## Tests
 
-`tests/sipi/test_project_bundle.py` (20 tests) checks: the same project bytes,
+`tests/sipi/test_project_bundle.py` (21 tests) checks: the same project bytes,
 checksum and request IDs after save and read; a deterministic index; that
 repeated values are stored once; reading a project larger than the index limit
 with the defaults; refusal of damaged, truncated, missing, symlinked and
 noncanonical attachments, of every index edit (digests, sizes, list, keys,
 schema, project content, inlined values, whitespace, duplicate keys, malformed
-or path-like references) and of the `$attachment` key in a project; create,
+or path-like references) and of the `$attachment` key in a project; the bound on the rebuilt size and on the limits themselves; create,
 replace, conflict, busy lock, attachment reuse, a damaged existing attachment
 that is not overwritten, and removal of unreferenced attachments only on
 request. Only lumped networks are executed.
