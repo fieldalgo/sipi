@@ -177,3 +177,14 @@ ground with open top and sides) runs as
 extrapolation in place of two. With `extrapolate` true, `panels_per_edge` must be a
 multiple of 4 in 32..256. Version 5 keeps two levels.
 [transmission-line/13](default_line.md#version-13-three-extrapolation-levels-on-a-microstrip) delegates to this version.
+
+## Version 7: metal bands of the bottom plane
+
+`sipi.method-transmission-line/7` admits and runs what version 6 does and adds an
+optional `ground_bands` list, admitted only for the corner-power face combination (a
+`surface-faces` conductor with the `panel` method under a bottom ground with open top and
+sides). With it the line runs as
+[`sipi.grounded-corner-face-panel-transmission-line/3`](grounded_corner_face_panel_line.md#version-3-metal-bands-of-the-bottom-plane),
+the bottom plane split into metal bands about the signals; without it a version 7
+document runs exactly what version 6 runs.
+[transmission-line/14](default_line.md#version-14-metal-bands-of-the-bottom-plane) delegates to this version.

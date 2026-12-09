@@ -348,3 +348,32 @@ C와 G는 두 버전 모두 같은 저장 유전체 메시에서 오므로 바�
 컨테이너는 새 버전에서만 /13을 받습니다. `sipi.circuit/7`, `sipi.network-assembly/8`,
 `sipi.network-transforms/8`, `sipi.network-band/7`, `sipi.line-length-design/7`은 중첩 /13을 그대로
 실행합니다. 이전 버전은 계속 거절합니다.
+
+## 버전 14: 아래 접지면의 금속 구간
+
+`sipi.transmission-line/14`(같은 클래스, `schema='sipi.transmission-line/14'`)는 버전 13의
+필드와 기본값에 선택 필드 `ground_bands` 하나를 더하고 `sipi.method-transmission-line/7`에
+맡긴다. `ground_bands`가 없으면 버전 13과 정확히 같은 것을 돌린다. `ground_bands`는 아래 접지,
+위·옆 열림에서 `panel` 방법을 쓰는 `surface-faces` 도체에만 받고, 다른 곳에서는 무시하지 않고
+거절한다. 안쪽부터 바깥쪽 순서로 최대 16개 구간의 목록이다.
+
+```json
+"ground_bands": [
+  {"half_width_m": 1.5e-4, "metal": {"conductivity": 1e7, "relative_permeability": 1.0, "roughness": {"kind": "smooth"}}},
+  {"half_width_m": 3.5e-4, "metal": {"conductivity": 2e7, "relative_permeability": 1.0, "roughness": {"kind": "smooth"}}}
+]
+```
+
+구간 k는 신호 도체들의 중심(가장 왼쪽과 가장 오른쪽 x의 가운데)에서 거리가 앞 구간의 반폭(첫
+구간은 0)보다 크고 자기 반폭 이하인 아래 접지면이며, 양쪽 모두 그 구간의 표면 법칙을 쓴다.
+마지막 반폭 바깥은 도체의 `reference.bottom` 금속을 그대로 쓴다. 선로는
+[`sipi.grounded-corner-face-panel-transmission-line/3`](grounded_corner_face_panel_line.md#버전-3-아래-접지면의-금속-구간)으로
+돈다. 구간 경계는 모두 상자 안에 있어야 한다(정규화 때 검사). /14를 받는 컨테이너는 새 버전뿐이다:
+`sipi.circuit/8`, `sipi.network-assembly/9`, `sipi.network-transforms/9`, `sipi.network-band/8`,
+`sipi.line-length-design/8`. 이전 버전은 계속 거절한다.
+
+위의 0.3 mm 마이크로스트립(2 mm 상자, 기본값)에서 모든 구간 금속을 아래 접지면 금속과 같게 두면
+R은 버전 13과 가장 큰 항목의 1.6e-16만큼 다르고 L은 같다. 해석 세 번은 Linux x86_64 컨테이너
+한 대에서 3.7 – 5.0초(버전 13), 4.0 – 4.8초(버전 14, 구간 셋)였으므로 나누는 데 잴 만한 시간은
+들지 않는다. `tests/sipi/test_ground_bands_line.py`가 필드, 거절, 구간이 없을 때 버전 13과의
+동일성, 컨테이너 관문을 검사한다.

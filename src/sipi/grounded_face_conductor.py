@@ -17,7 +17,7 @@ import numpy as np
 
 from .boundary_conductor import SurfaceMetal
 from .crosssection import Trace
-from .face_conductor import (TraceFaceMetals, ReferenceSurfaceMetals, FaceCurrentFactors,
+from .face_conductor import (TraceFaceMetals, ReferenceSurfaceMetals, GroundBandMetals, FaceCurrentFactors,
                              FaceConductorLoss, _face_samples)
 from .panel_conductor import PanelCurrentFactors, _grounded_section, _reduce
 from .panel_shape_conductor import _frozen, _relative
@@ -59,11 +59,18 @@ class GroundedFaceCurrentFactors(FaceCurrentFactors):
     ``edge_partition_error`` is the engine's measured edge-sum residual.
     """
     edge_partition_error: float = 0.
+    #: labels of the bottom plane: 'reference:bottom', or ground band labels and then it
+    bottom_labels: tuple = ('reference:bottom',)
 
     def __post_init__(self):
         if not isinstance(self.base, PanelCurrentFactors):
             raise TypeError('base must retain whole bottom-ground panel currents')
-        expected = ('reference:bottom',) + tuple(
+        bottom = tuple(self.bottom_labels)
+        if not bottom or bottom[-1] != 'reference:bottom' or any(
+                label != f'reference:bottom:band:{k}' for k, label in enumerate(bottom[:-1], 1)):
+            raise ValueError('bottom labels must be the ground bands, inner to outer, then reference:bottom')
+        object.__setattr__(self, 'bottom_labels', bottom)
+        expected = bottom + tuple(
             'reference:ground:'+name+':'+face for name in self.base.ground_trace_names for face in _FACES)
         if tuple(self.reference_labels) != expected:
             raise ValueError('reference labels must preserve bottom-ground face order')
@@ -118,7 +125,12 @@ def _face_order(shared, polygons, owners, scale):
 
 
 def _expand(reference):
-    """ReferenceSurfaceMetals with every whole ground-trace metal applied to its four faces."""
+    """ReferenceSurfaceMetals with every whole ground-trace metal applied to its four faces.
+
+    GroundBandMetals keep their bands around the expanded reference.
+    """
+    if isinstance(reference, GroundBandMetals):
+        return GroundBandMetals(_expand(reference.reference), reference.half_widths, reference.metals)
     if not isinstance(reference, ReferenceSurfaceMetals):
         raise TypeError('reference must be ReferenceSurfaceMetals')
     return ReferenceSurfaceMetals(reference.bottom, reference.top, reference.sides,
@@ -144,8 +156,15 @@ def grounded_face_current_factors(section, *, panels_per_edge=32, ground_modes=5
     return _face_factors(checked, polygons, shared)
 
 
-def _face_factors(checked, polygons, shared):
-    """Face factors of a finished bottom-ground edges result (constant or corner panels)."""
+def _face_factors(checked, polygons, shared, bands=None):
+    """Face factors of a finished bottom-ground edges result (constant or corner panels).
+
+    ``bands``, if given, is ``(ground-bands result, number of half widths)``:
+    the engine's bands of breaks c -+ half widths (see
+    ``grounded_corner_conductor``); each band joins its two mirror intervals
+    (the central interval for the first) and the two outer intervals stay
+    'reference:bottom'.
+    """
     # The original reduction and checks on the whole result; no second solve.
     base = _reduce(checked, shared.whole)
     signal = [i for i, t in enumerate(checked.traces) if not t.ground]
@@ -153,17 +172,28 @@ def _face_factors(checked, polygons, shared):
     cap = shared.whole.capacitance_per_permittivity
     transform = np.linalg.solve(cap[np.ix_(signal, signal)].T, cap[:, signal].T).T
     bottom = len(checked.traces)
-    plane = np.einsum('ai,kab,bj->kij', transform, shared.whole.current_gram, transform)[bottom]
-    plane_current = (shared.whole.current_integrals @ transform)[bottom]
+    plane = np.einsum('ai,kab,bj->kij', transform, shared.whole.current_gram, transform)[bottom][None]
+    plane_current = (shared.whole.current_integrals @ transform)[bottom][None]
+    bottom_labels = ('reference:bottom',)
+    if bands is not None:
+        result, count = bands
+        grams = np.einsum('ai,kab,bj->kij', transform, result.band_current_gram, transform)
+        currents_b = result.band_current_integrals @ transform
+        if len(grams) != 2*count+1:
+            raise ValueError('ground bands must give two intervals per half width and one centre interval')
+        groups = [[count]]+[[count-k, count+k] for k in range(1, count)]+[[0, 2*count]]
+        plane = np.array([grams[g].sum(axis=0) for g in groups])
+        plane_current = np.array([currents_b[g].sum(axis=0) for g in groups])
+        bottom_labels = tuple(f'reference:bottom:band:{k}' for k in range(1, count+1))+('reference:bottom',)
     parts = np.einsum('ai,kab,bj->kij', transform, shared.edge_current_gram, transform)
     currents = shared.edge_current_integrals @ transform
     order = _face_order(shared, polygons, signal+grounded, max(checked.width, checked.height))
     n = len(signal)
-    values = np.concatenate((parts[order[:4*n]], plane[None], parts[order[4*n:]]))
-    integrals = np.concatenate((currents[order[:4*n]], plane_current[None], currents[order[4*n:]]))
-    labels = ('reference:bottom',) + tuple(
+    values = np.concatenate((parts[order[:4*n]], plane, parts[order[4*n:]]))
+    integrals = np.concatenate((currents[order[:4*n]], plane_current, currents[order[4*n:]]))
+    labels = bottom_labels + tuple(
         'reference:ground:'+name+':'+face for name in base.ground_trace_names for face in _FACES)
-    return GroundedFaceCurrentFactors(base, values, integrals, labels, shared.partition_error)
+    return GroundedFaceCurrentFactors(base, values, integrals, labels, shared.partition_error, bottom_labels)
 
 
 def grounded_conductor_loss_by_face(section, frequency, *, conductors, reference, ground_thickness,

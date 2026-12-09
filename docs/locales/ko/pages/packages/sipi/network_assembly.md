@@ -138,3 +138,11 @@ channel = NetworkAssemblyDocument(line_near, schema='sipi.network-assembly/4', c
 ## 버전 8: transmission-line/13
 
 명시적 `sipi.network-assembly/8`은 구성 요소로 중첩 [`sipi.transmission-line/13`](default_line.md#버전-13-마이크로스트립의-세-단계-외삽)도 받는 `sipi.network-assembly/7`입니다. 세 단계 코너 멱 패널의 면별 금속 마이크로스트립 선로는 그대로 실행되며 선로 단독 결과와 비트 단위로 같습니다. 버전 1 ~ 7은 `nested transmission-line/13 requires circuit/7, network-assembly/8, network-transforms/8, network-band/7 or line-length-design/7`로 /13을 계속 거절하므로, 저장 문서와 결과가 바뀌지 않습니다. /13이 없는 버전 8 문서는 스키마 이름만 바뀐 버전 7 문서입니다.
+
+## 버전 9: transmission-line/14
+
+명시적 `sipi.network-assembly/9`는 중첩 [`sipi.transmission-line/14`](default_line.md#버전-14-아래-접지면의-금속-구간)
+(그리고 이 컨테이너가 중첩하는 경우 그것을 담은 `sipi.network-assembly/9`나
+`sipi.network-transforms/9`)도 받는 `sipi.network-assembly/8`이며, 그대로 돌린다. 버전 1 – 8는 계속
+`nested transmission-line/14 requires circuit/8, network-assembly/9, network-transforms/9,
+network-band/8 or line-length-design/8`로 /14를 거절하므로 저장된 문서와 결과가 바뀌지 않는다.
