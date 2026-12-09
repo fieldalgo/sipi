@@ -58,6 +58,7 @@
         "sipi.grounded-corner-face-panel-transmission-line/2",
         "sipi.grounded-corner-face-panel-transmission-line/3",
         "sipi.grounded-face-panel-transmission-line/1",
+        "sipi.grounded-face-panel-transmission-line/2",
         "sipi.impedance-design/1",
         "sipi.impedance-design/2",
         "sipi.impedance-design/3",
@@ -1040,6 +1041,21 @@
       },
       "then": {
         "$ref": "grounded-face-panel-transmission-line/1.schema.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
+            "const": "sipi.grounded-face-panel-transmission-line/2"
+          }
+        },
+        "required": [
+          "schema"
+        ]
+      },
+      "then": {
+        "$ref": "grounded-face-panel-transmission-line/2.schema.json"
       }
     },
     {

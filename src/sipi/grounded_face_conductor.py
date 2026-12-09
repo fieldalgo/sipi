@@ -23,7 +23,7 @@ from .panel_conductor import PanelCurrentFactors, _grounded_section, _reduce
 from .panel_shape_conductor import _frozen, _relative
 
 __all__ = ['GroundedFaceCurrentFactors', 'grounded_face_current_factors',
-           'grounded_conductor_loss_by_face']
+           'grounded_conductor_loss_by_face', 'ground_breaks']
 _FACES = ('bottom', 'top', 'left', 'right')
 # Trace.corners() runs counter-clockwise from the bottom-left corner, so its
 # edges 0, 1, 2, 3 are the bottom, right, top and left faces.
@@ -38,6 +38,17 @@ def _solver():
                            'wheel with solve_grounded_rectangle_edges') from exc
     if not {'ground_modes', 'interpolation_degree'} <= set(signature(solver).parameters):
         raise RuntimeError('Bottom-ground face currents require explicit shared resolution controls')
+    return solver
+
+
+def _band_solver():
+    try:
+        solver = import_module('galerkin.panel_electrostatics').solve_grounded_rectangle_ground_bands
+    except (ImportError, AttributeError) as exc:
+        raise RuntimeError('Ground bands require the pinned galerkin development wheel providing '
+                           'solve_grounded_rectangle_ground_bands') from exc
+    if not {'ground_modes', 'interpolation_degree', 'ground_breaks'} <= set(signature(solver).parameters):
+        raise RuntimeError('Ground bands require explicit shared resolution controls')
     return solver
 
 
@@ -98,6 +109,25 @@ class GroundedFaceCurrentFactors(FaceCurrentFactors):
         object.__setattr__(self, 'edge_partition_error', float(self.edge_partition_error))
 
 
+def ground_breaks(section, half_widths):
+    """Engine band breaks (box coordinates, m) for half widths about the signals' centre.
+
+    The centre is the midpoint of the signal traces' leftmost and rightmost x.
+    Every break c -+ w must lie strictly inside the box; otherwise ValueError.
+    """
+    checked = _section(section)
+    signals = [t for t in checked.traces if not t.ground]
+    if not signals:
+        raise ValueError('ground bands need at least one signal trace')
+    xs = np.concatenate([t.corners()[:, 0] for t in signals])+checked.width/2
+    centre = (xs.min()+xs.max())/2
+    widths = np.asarray(half_widths, dtype=float)
+    breaks = np.concatenate((centre-widths[::-1], centre+widths))
+    if breaks[0] <= 0 or breaks[-1] >= checked.width:
+        raise ValueError('ground band half widths must keep every band edge strictly inside the box')
+    return breaks
+
+
 def _face_order(shared, polygons, owners, scale):
     """Edge rows of each owner's bottom, top, left and right faces, in that order."""
     tolerance = 128*np.finfo(float).eps*scale
@@ -139,7 +169,7 @@ def _expand(reference):
 
 
 def grounded_face_current_factors(section, *, panels_per_edge=32, ground_modes=512,
-                                  interpolation_degree=10):
+                                  interpolation_degree=10, ground_half_widths=None):
     """Four straight-face current factors per Trace from one bottom-ground panel solve.
 
     The whole-conductor factors (``base``) are those of
@@ -147,13 +177,23 @@ def grounded_face_current_factors(section, *, panels_per_edge=32, ground_modes=5
     faces of each conductor sum back to it at relative 1e-10. The bottom plane
     is one surface. Dielectric metadata does not enter this vacuum solve. A
     missing shared capability raises RuntimeError without fallback.
+
+    ``ground_half_widths`` (m, strictly increasing), if given, splits the
+    bottom plane into bands about the signals' centre (``ground_breaks``) with
+    one ``solve_grounded_rectangle_ground_bands`` call, whose edges result is
+    that of the unsplit solve bit for bit: the bottom becomes the labels
+    'reference:bottom:band:1'..k (inner to outer, each joining its two mirror
+    intervals) and then 'reference:bottom' for the bottom beyond.
     """
     checked = _section(section)
     polygons = [t.corners()+np.array([checked.width/2, 0.]) for t in checked.traces]
-    shared = _solver()(polygons, box_size=(checked.width, checked.height),
-                       panels_per_edge=panels_per_edge, ground_modes=ground_modes,
-                       interpolation_degree=interpolation_degree)
-    return _face_factors(checked, polygons, shared)
+    options = dict(box_size=(checked.width, checked.height), panels_per_edge=panels_per_edge,
+                   ground_modes=ground_modes, interpolation_degree=interpolation_degree)
+    if ground_half_widths is None:
+        return _face_factors(checked, polygons, _solver()(polygons, **options))
+    breaks = ground_breaks(checked, ground_half_widths)
+    result = _band_solver()(polygons, **options, ground_breaks=breaks)
+    return _face_factors(checked, polygons, result.edges, bands=(result, len(breaks)//2))
 
 
 def _face_factors(checked, polygons, shared, bands=None):
@@ -205,13 +245,16 @@ def grounded_conductor_loss_by_face(section, frequency, *, conductors, reference
     SurfaceMetal is expanded uniformly to its four faces. R and internal L are
     sum_b Re(Zs_b) parts_b and sum_b Im(Zs_b)/omega parts_b. All frequency,
     skin-depth, coating and roughness restrictions run before the field solve.
-    This perturbative surface model does not resolve finite-metal diffusion.
+    A GroundBandMetals reference splits the bottom plane into its bands, each
+    with its own metal. This perturbative surface model does not resolve
+    finite-metal diffusion.
     """
     checked = _section(section)
     traces, _, f, metals, depth, correction, zs, surfaces = _face_samples(
         checked, frequency, conductors, _expand(reference), ground_thickness)
+    bands = reference.half_widths if isinstance(reference, GroundBandMetals) else None
     factors = grounded_face_current_factors(checked, panels_per_edge=panels_per_edge,
-        ground_modes=ground_modes, interpolation_degree=interpolation_degree)
+        ground_modes=ground_modes, interpolation_degree=interpolation_degree, ground_half_widths=bands)
     if factors.names != tuple(t.name for t in traces) or factors.reference_labels != tuple(s[0] for s in surfaces):
         raise ValueError('bottom-ground extraction changed face order')
     resistance = np.einsum('fb,bij->fij', zs.real, factors.parts)
