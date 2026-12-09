@@ -109,3 +109,12 @@ Explicit `sipi.network-transforms/7` is `sipi.network-transforms/6` that also ad
 ## Version 8: transmission-line/13
 
 Explicit `sipi.network-transforms/8` is `sipi.network-transforms/7` that also admits a nested [`sipi.transmission-line/13`](default_line.md#version-13-three-extrapolation-levels-on-a-microstrip) as an input or fixture, and a nested [`sipi.network-assembly/8`](network_assembly.md) source. A microstrip with per-face metals on three-level corner-power panels runs unchanged, bit-identical to the line alone. Versions 1 to 7 keep refusing /13 with `nested transmission-line/13 requires circuit/7, network-assembly/8, network-transforms/8, network-band/7 or line-length-design/7`, so their saved documents and results do not change. A version-8 document without /13 is the version-7 document with only the schema name changed.
+
+## Version 9: transmission-line/14
+
+Explicit `sipi.network-transforms/9` is `sipi.network-transforms/8` that also admits a nested
+[`sipi.transmission-line/14`](default_line.md#version-14-metal-bands-of-the-bottom-plane)
+(and, where this container nests them, `sipi.network-assembly/9` or `sipi.network-transforms/9`
+holding one); it runs unchanged. Versions 1 to 8 keep refusing /14 with `nested transmission-line/14 requires
+circuit/8, network-assembly/9, network-transforms/9, network-band/8 or line-length-design/8`,
+so their saved documents and results do not change.

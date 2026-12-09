@@ -247,7 +247,7 @@ def test_version_2_is_version_1_with_three_extrapolation_levels(monkeypatch):
     # Without extrapolation the level count does not restrict the subdivisions.
     document('single', schema=SCHEMA2, panels_per_edge=18, extrapolate=False)
     with pytest.raises(ValueError, match='unsupported grounded-corner-face-panel-transmission-line schema'):
-        Document.from_dict(dict(a, schema='sipi.grounded-corner-face-panel-transmission-line/3'))
+        Document.from_dict(dict(a, schema='sipi.grounded-corner-face-panel-transmission-line/4'))
 
 
 def test_version_2_asks_the_engine_for_three_levels(monkeypatch):

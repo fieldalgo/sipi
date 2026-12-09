@@ -571,6 +571,23 @@ def documents():
     base.append(NetworkBandDocument(line13_network, limits=line11_limits, schema='sipi.network-band/7'))
     base.append(LineLengthDesignDocument(dict(line13_network, document=dict(line13_network['document'], length_m=0.)),
                                          bounds=[0, 10], limits=line11_limits, schema='sipi.line-length-design/7'))
+    # transmission-line/14: version 13 with metal bands of the bottom plane (corner
+    # face panel line version 3, sampled below), and the containers that admit it.
+    band_metal = dict(conductivity=20e6, relative_permeability=1., roughness=dict(kind='smooth'))
+    line14 = DefaultPanelTransmissionLineDocument(cross(), [1e9, 2e9], materials={}, conductor=faces,
+                                                  length=.1, schema='sipi.transmission-line/14',
+                                                  ground_bands=[dict(half_width_m=2e-4, metal=band_metal)])
+    base.extend((line14, line14.method_document()))
+    line14_network = dict(kind='transmission-line', document=line14.to_dict())
+    base.append(CircuitDocument(line14_network, excitation=dict(kind='sources', voltages={'near:signal': 1}),
+                                terminations={}, schema='sipi.circuit/8'))
+    base.append(NetworkAssemblyDocument(line14_network, connections=[dict(network=line14_network,
+        ports=[['far:signal', 'near:signal']])], schema='sipi.network-assembly/9'))
+    base.append(NetworkTransformDocument(line14_network, operations=[dict(kind='renormalize', reference_ohms=75)],
+        schema='sipi.network-transforms/9'))
+    base.append(NetworkBandDocument(line14_network, limits=line11_limits, schema='sipi.network-band/8'))
+    base.append(LineLengthDesignDocument(dict(line14_network, document=dict(line14_network['document'], length_m=0.)),
+                                         bounds=[0, 10], limits=line11_limits, schema='sipi.line-length-design/8'))
     surface = dict(kind='surface', conductivity=58e6, ground_thickness=35e-6, relative_permeability=1.,
                    roughness=dict(kind='hammerstad', rms_m=0.))
     surface_line = TransmissionLineDocument(cross(), [1e9, 2e9], materials={}, conductor=surface, length=.1,
@@ -787,6 +804,10 @@ def documents():
     from test_grounded_corner_face_panel_line import document as grounded_corner_face_line
     base.append(grounded_corner_face_line())
     base.append(grounded_corner_face_line(schema='sipi.grounded-corner-face-panel-transmission-line/2'))
+    base.append(grounded_corner_face_line(schema='sipi.grounded-corner-face-panel-transmission-line/3',
+                                          ground_bands=[dict(half_width_m=3e-4, metal=dict(
+                                              conductivity=20e6, relative_permeability=1.,
+                                              roughness=dict(kind='smooth')))]))
     from test_two_ground_corner_face_resolution_document import document as corner_face_resolution
     base.append(corner_face_resolution())
     from test_two_ground_corner_face_line_study import document as corner_face_line_study
@@ -865,6 +886,11 @@ def schema_samples():
                                        recovery=dict(support_fraction=.4), schema='sipi.method-transmission-line/6'),
         DefaultPanelTransmissionLineDocument(cross(), [1e9, 2e9], materials={}, conductor=surface, length=.1,
                                              current_method='volume-p1-recovered', schema='sipi.transmission-line/13'),
+        # Version 14 and method-line 7 (without ground bands), likewise.
+        MethodTransmissionLineDocument(surface_line, current_method='volume-p1-recovered',
+                                       recovery=dict(support_fraction=.4), schema='sipi.method-transmission-line/7'),
+        DefaultPanelTransmissionLineDocument(cross(), [1e9, 2e9], materials={}, conductor=surface, length=.1,
+                                             current_method='volume-p1-recovered', schema='sipi.transmission-line/14'),
     ]
     # Versions 8 to 10 with their default panel current (`panel`); documents() holds
     # their perfect and volume-current samples.
