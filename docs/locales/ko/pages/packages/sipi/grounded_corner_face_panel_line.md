@@ -92,3 +92,22 @@ result = GroundedCornerFacePanelTransmissionLineDocument.loads(doc.dumps()).anal
 실행 기록의 `current_solver.settings`에 `extrapolation_stages: 3`이 더해집니다. 버전 1은 두 단계를
 유지하므로 저장 문서와 결과가 바뀌지 않습니다(SIPI가 엔진에 `extrapolation_stages=2`를 넘깁니다).
 [transmission-line/13](default_line.md#버전-13-마이크로스트립의-세-단계-외삽)이 이 버전을 기본으로 실행합니다.
+
+## 버전 3: 아래 접지면의 금속 구간
+
+`sipi.grounded-corner-face-panel-transmission-line/3`은 버전 2(세 단계 외삽)에 필드
+`ground_bands` 하나를 더한 것이다(안쪽부터 바깥쪽, 최대 16개, 각각
+`{"half_width_m", "metal"}`; 빈 목록은 버전 2를 돌린다). 구간 k는 신호 중심에서 자기 반폭 이내이고
+앞 구간 반폭 바깥인 아래 접지면이며 양쪽 모두 해당한다. 마지막 구간 바깥은 `reference.bottom`을
+그대로 쓴다. 엔진이 아래 접지면 전류의 코사인 급수를 구간 경계에서 나눠 각 조각을 닫힌 꼴로
+적분하고(`solve_grounded_corner_rectangle_ground_bands`), 나누지 않은 풀이의 변 전류 결과를 비트
+단위로 그대로 돌려주므로, 구간마다 전류 Gram이 면처럼 자기 표면 임피던스로 R과 내부 L에 들어간다.
+면 기록의 이름표는 `reference:bottom` 앞에 `reference:bottom:band:1` … `reference:bottom:band:k`를
+둔다. 모든 구간 금속을 아래 접지면 금속과 같게 두면 R과 L은 버전 2와 1e-12 안에서 같고(검사함),
+C와 G는 버전 2의 것이다. 상자 밖 구간 경계, 줄거나 반복되는 반폭, 16개를 넘는 구간은 장 풀이 전,
+정규화 때 거절한다. 버전 1과 2는 이 필드를 읽지 않는다.
+
+엔진의 구간 값을 마이크로스트립과 결합 마이크로스트립의 체적 기준과 비교했다. 모든 구간 항목이
+기준의 불확도 안에 있지만(최대 구간 척도의 3.4e-4), 기준이 자체 검사를 맞추지 못해 사전 기준의
+판정은 보류했다([엔진 문서](https://github.com/fieldalgo/openphysics/blob/main/docs/locales/ko/pages/packages/galerkin/panel_electrostatics.md#접지면-구간)). 이 섭동 표면 법칙은 유한한 접지판 안의 전류 몰림이나 접지판의
+틈을 모형화하지 않는다.

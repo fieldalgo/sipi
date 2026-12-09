@@ -423,3 +423,36 @@ Containers admit /13 in new versions only: `sipi.circuit/7`,
 `sipi.network-assembly/8`, `sipi.network-transforms/8`, `sipi.network-band/7`
 and `sipi.line-length-design/7` run a nested /13 unchanged. Their earlier
 versions keep refusing it.
+
+## Version 14: metal bands of the bottom plane
+
+`sipi.transmission-line/14` (the same class, `schema='sipi.transmission-line/14'`)
+has the fields and defaults of version 13 and one optional field, `ground_bands`, and
+delegates to `sipi.method-transmission-line/7`. Without `ground_bands` it runs exactly
+what version 13 runs. `ground_bands` is admitted only for a `surface-faces` conductor
+with the `panel` method under a bottom ground with open top and sides; anywhere else it
+is refused, never ignored. It is a list, inner to outer, of at most 16 bands:
+
+```json
+"ground_bands": [
+  {"half_width_m": 1.5e-4, "metal": {"conductivity": 1e7, "relative_permeability": 1.0, "roughness": {"kind": "smooth"}}},
+  {"half_width_m": 3.5e-4, "metal": {"conductivity": 2e7, "relative_permeability": 1.0, "roughness": {"kind": "smooth"}}}
+]
+```
+
+Band k is the bottom plane whose distance from the signals' centre (the midpoint of
+their leftmost and rightmost x) is above the previous half width (0 for the first) and at
+most its own, on both sides, with that band's surface law; beyond the last half width
+the bottom keeps the conductor's `reference.bottom` metal. The line runs as
+[`sipi.grounded-corner-face-panel-transmission-line/3`](grounded_corner_face_panel_line.md#version-3-metal-bands-of-the-bottom-plane).
+Every band edge must lie inside the box (checked at normalization). The containers that
+admit /14 are new versions only: `sipi.circuit/8`, `sipi.network-assembly/9`,
+`sipi.network-transforms/9`, `sipi.network-band/8` and `sipi.line-length-design/8`;
+their earlier versions keep refusing it.
+
+On the 0.3 mm microstrip above (2 mm box, defaults) with every band metal equal to the
+bottom metal, R differs from version 13 by 1.6e-16 of its largest entry and L is
+identical; three analyses each took 3.7 – 5.0 s (version 13) and 4.0 – 4.8 s
+(version 14, three bands) on one Linux x86_64 container, so the split costs no
+measurable time. `tests/sipi/test_ground_bands_line.py` checks the field, its refusals,
+the equivalence with version 13 without bands and the container gates.

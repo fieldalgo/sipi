@@ -14,8 +14,8 @@ from .conductor import SurfaceCurrentFactors, _readonly, _surface_current_data
 from .crosssection import CrossSection, Trace
 from .network import _frequencies, _scalar, rlgc_network
 
-__all__ = ['TraceFaceMetals', 'ReferenceSurfaceMetals', 'FaceCurrentFactors', 'FaceConductorLoss',
-           'surface_conductor_loss_by_face']
+__all__ = ['TraceFaceMetals', 'ReferenceSurfaceMetals', 'GroundBandMetals', 'FaceCurrentFactors',
+           'FaceConductorLoss', 'surface_conductor_loss_by_face']
 
 _FACES = ('bottom', 'top', 'left', 'right')
 
@@ -71,6 +71,41 @@ class ReferenceSurfaceMetals:
                        for k, m in self.conductors.items())):
             raise ValueError('reference conductors must map names to SurfaceMetal or TraceFaceMetals objects')
         object.__setattr__(self, 'conductors', MappingProxyType(dict(self.conductors)))
+
+
+@dataclass(frozen=True)
+class GroundBandMetals:
+    """ReferenceSurfaceMetals with the grounded bottom split into bands about the signals.
+
+    Band k (1-based) covers the bottom where the distance from the signals' centre
+    (the midpoint of their leftmost and rightmost x) is above ``half_widths[k-2]``
+    (0 for k = 1) and at most ``half_widths[k-1]`` (m), on both sides; it takes
+    ``metals[k-1]``. Beyond the last half width the bottom takes ``reference.bottom``.
+    Only the bottom-ground corner-power face path accepts this; every other path
+    requires plain ReferenceSurfaceMetals.
+    """
+    reference: ReferenceSurfaceMetals
+    half_widths: tuple
+    metals: tuple
+
+    def __post_init__(self):
+        if not isinstance(self.reference, ReferenceSurfaceMetals) or self.reference.bottom is None:
+            raise ValueError('ground bands need ReferenceSurfaceMetals with a bottom metal')
+        widths = tuple(float(w) for w in self.half_widths)
+        metals = tuple(self.metals)
+        if not 1 <= len(widths) <= 16 or len(metals) != len(widths):
+            raise ValueError('ground bands need 1..16 half widths, each with one SurfaceMetal')
+        if not all(np.isfinite(w) and w > 0 for w in widths) or any(b <= a for a, b in zip(widths, widths[1:])):
+            raise ValueError('ground band half widths must be finite, positive and strictly increasing')
+        if not all(isinstance(m, SurfaceMetal) for m in metals):
+            raise ValueError('every ground band must have a SurfaceMetal')
+        object.__setattr__(self, 'half_widths', widths)
+        object.__setattr__(self, 'metals', metals)
+
+    @property
+    def labels(self):
+        """Band labels inner to outer; the bottom beyond them keeps 'reference:bottom'."""
+        return tuple(f'reference:bottom:band:{k}' for k in range(1, len(self.half_widths)+1))
 
 
 @dataclass(frozen=True)
@@ -160,6 +195,8 @@ class FaceConductorLoss:
 
 
 def _reference_parts(section, reference, thickness):
+    if isinstance(reference, GroundBandMetals):
+        return _band_parts(section, reference, thickness)
     grounded = tuple(t for t in section.traces if t.ground)
     if isinstance(reference, SurfaceMetal):
         minimum = min([thickness, section.width]+[t.minimum_dimension for t in grounded])
@@ -191,6 +228,24 @@ def _reference_parts(section, reference, thickness):
     if len({surface[0] for surface in surfaces}) != len(surfaces):
         raise ValueError('reference surface labels collide; use distinct ground trace names')
     return tuple(metals), dimensions, tuple(surfaces)
+
+
+def _band_parts(section, bands, thickness):
+    """Reference parts with the bands' metals before the outer bottom, which keeps its label.
+
+    A band's skin-depth dimension is the smaller of the ground thickness and its
+    width on one side (2 x the first half width for the central band).
+    """
+    metals, dimensions, surfaces = _reference_parts(section, bands.reference, thickness)
+    labels = [surface[0] for surface in surfaces]
+    if 'reference:bottom' not in labels:
+        raise ValueError('ground bands require a grounded bottom')
+    at = labels.index('reference:bottom')
+    widths = (2*bands.half_widths[0],)+tuple(b-a for a, b in zip(bands.half_widths, bands.half_widths[1:]))
+    inner = [(label, 'bottom-band', (low, high)) for label, low, high
+             in zip(bands.labels, (0.,)+bands.half_widths[:-1], bands.half_widths)]
+    return (metals[:at]+bands.metals+metals[at:], dimensions[:at]+[min(thickness, w) for w in widths]+dimensions[at:],
+            surfaces[:at]+tuple(inner)+surfaces[at:])
 
 
 def _face_samples(section, frequency, conductors, reference, ground_thickness):

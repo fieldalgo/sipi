@@ -43,6 +43,13 @@ extrapolated corner-power face panels
 (``sipi.grounded-corner-face-panel-transmission-line/2``) with the same default
 controls. Version 12 keeps two levels; every other input of version 13 runs
 exactly what version 12 runs.
+
+``sipi.transmission-line/14`` holds the fields of version 13 and an optional
+``ground_bands`` field, and delegates to ``sipi.method-transmission-line/7``.
+Without ``ground_bands`` it runs exactly what version 13 runs. With it (only
+for surface-faces with the panel method under a bottom ground with open top
+and sides) the bottom plane is split into metal bands about the signals:
+``sipi.grounded-corner-face-panel-transmission-line/3``.
 """
 import dataclasses
 import math
@@ -52,7 +59,7 @@ from ._validation import _json_loads
 from .document import _keys, _unique_object
 from .line_model import TransmissionLineDocument
 from .method_line import (MethodTransmissionLineDocument, METHODS_BY_SCHEMA, RECOVERED_METHOD,
-                          FACE_PANEL_BOUNDARIES, CORNER_FACE_SCHEMAS)
+                          FACE_PANEL_BOUNDARIES, CORNER_FACE_SCHEMAS, BANDED_LINE, _BANDS_WHERE)
 
 __all__ = ['DefaultPanelTransmissionLineDocument', 'DEFAULT_PANEL_CONTROLS', 'DEFAULT_RECOVERY_CONTROLS',
            'default_panel_controls', 'DEFAULT_CORNER_FACE_CONTROLS', 'default_corner_face_controls']
@@ -64,7 +71,8 @@ _METHOD_SCHEMA = {_SCHEMA: 'sipi.method-transmission-line/1',
                   'sipi.transmission-line/10': 'sipi.method-transmission-line/3',
                   'sipi.transmission-line/11': 'sipi.method-transmission-line/4',
                   'sipi.transmission-line/12': 'sipi.method-transmission-line/5',
-                  'sipi.transmission-line/13': 'sipi.method-transmission-line/6'}
+                  'sipi.transmission-line/13': 'sipi.method-transmission-line/6',
+                  'sipi.transmission-line/14': 'sipi.method-transmission-line/7'}
 # Where each per-face version admits surface-faces with the panel method, in words.
 _FACE_WHERE = {'sipi.method-transmission-line/3': 'between two grounds with open sides',
                'sipi.method-transmission-line/4': ('between two grounds with open sides or under a bottom '
@@ -72,6 +80,8 @@ _FACE_WHERE = {'sipi.method-transmission-line/3': 'between two grounds with open
                'sipi.method-transmission-line/5': ('between two grounds with open sides or under a bottom '
                                                    'ground with open top and sides'),
                'sipi.method-transmission-line/6': ('between two grounds with open sides or under a bottom '
+                                                   'ground with open top and sides'),
+               'sipi.method-transmission-line/7': ('between two grounds with open sides or under a bottom '
                                                    'ground with open top and sides')}
 _LINE_KEYS = ('schema', 'cross_section', 'frequency_hz', 'materials', 'conductor', 'length_m', 'reference_ohms')
 _DEFAULT_KINDS = ('surface', 'surface-boundaries')
@@ -145,8 +155,10 @@ def _line7(data):
     return TransmissionLineDocument.from_dict(dict(line, schema='sipi.transmission-line/7'))
 
 
-def _method(line, method, panel, schema=_SCHEMA, recovery=None):
+def _method(line, method, panel, schema=_SCHEMA, recovery=None, ground_bands=None):
     data = dict(schema=_METHOD_SCHEMA[schema], line=line.to_dict(), current_method=method)
+    if ground_bands is not None:
+        data['ground_bands'] = ground_bands
     if panel is not None:
         data['panel'] = panel
     if recovery is not None:
@@ -202,9 +214,17 @@ class DefaultPanelTransmissionLineDocument:
     (``sipi.grounded-corner-face-panel-transmission-line/2``; with extrapolation,
     panels_per_edge is a multiple of 4 in 32..256). Its omitted controls are
     the same ``default_corner_face_controls(section)``.
+
+    ``schema='sipi.transmission-line/14'`` admits what version 13 admits and
+    runs it the same way; its optional ``ground_bands`` (inner to outer, at
+    most 16, each ``{"half_width_m", "metal"}``) is admitted only for that
+    bottom-ground surface-faces panel combination and splits the bottom plane
+    into metal bands about the signals
+    (``sipi.grounded-corner-face-panel-transmission-line/3``). Anywhere else it
+    is refused.
     """
     def __init__(self, cross_section, frequency, *, materials, conductor, length, z_ref=50.0,
-                 current_method=None, panel=None, recovery=None, schema=_SCHEMA):
+                 current_method=None, panel=None, recovery=None, schema=_SCHEMA, ground_bands=None):
         line = TransmissionLineDocument(cross_section, frequency, materials=materials, conductor=conductor,
                                         length=length, z_ref=z_ref, schema='sipi.transmission-line/7')
         data = dict(line.to_dict(), schema=schema)
@@ -214,6 +234,8 @@ class DefaultPanelTransmissionLineDocument:
             data['panel'] = panel
         if recovery is not None:
             data['recovery'] = recovery
+        if ground_bands is not None:
+            data['ground_bands'] = ground_bands
         self._data = self._validate(data)
 
     @staticmethod
@@ -225,6 +247,8 @@ class DefaultPanelTransmissionLineDocument:
             raise ValueError('unsupported transmission-line schema')
         methods = METHODS_BY_SCHEMA[_METHOD_SCHEMA[schema]]
         controls = ('current_method', 'panel') + (('recovery',) if RECOVERED_METHOD in methods else ())
+        if _METHOD_SCHEMA[schema] in BANDED_LINE:
+            controls += ('ground_bands',)
         present = tuple(key for key in controls if key in data)
         _keys(data, _LINE_KEYS + present, where='transmission line')
         line = _line7(data)
@@ -250,6 +274,9 @@ class DefaultPanelTransmissionLineDocument:
             hint = (f'; {RECOVERED_METHOD!r} requires sipi.transmission-line/9'
                     if method == RECOVERED_METHOD else '')
             raise ValueError('current_method must be ' + ' or '.join(repr(m) for m in methods) + hint)
+        bands = data.get('ground_bands')
+        if 'ground_bands' in data and method != 'panel':
+            raise ValueError(_BANDS_WHERE)
         if method != RECOVERED_METHOD and 'recovery' in data:
             raise ValueError(f"recovery controls require current_method {RECOVERED_METHOD!r}")
         if method == RECOVERED_METHOD:
@@ -277,6 +304,10 @@ class DefaultPanelTransmissionLineDocument:
             panel = default_corner_face_controls(section)
         else:
             panel = default_panel_controls(section)
+        if bands is not None:
+            normalized = _method(line, method, panel, schema, None, bands).to_dict()
+            return dict(line.to_dict(), schema=schema, current_method=method, panel=normalized['panel'],
+                        ground_bands=normalized['ground_bands'])
         try:
             normalized = _method(line, method, panel, schema).to_dict()['panel']
         except ValueError as error:
@@ -312,10 +343,10 @@ class DefaultPanelTransmissionLineDocument:
         return _line7(self.to_dict())
 
     def method_document(self):
-        """The method-line document (/1-/6 for line/8-/13) with the same content."""
+        """The method-line document (/1-/7 for line/8-/14) with the same content."""
         data = self.to_dict()
         return _method(_line7(data), data['current_method'], data.get('panel'), data['schema'],
-                       data.get('recovery'))
+                       data.get('recovery'), data.get('ground_bands'))
 
     def equivalent_document(self):
         """A fresh copy of the existing document that this input runs."""

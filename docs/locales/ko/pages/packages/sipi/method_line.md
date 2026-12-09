@@ -150,3 +150,12 @@ Gram 중 그 면의 몫에 적용됩니다. 그 풀이의 도체 전체 결과�
 `sipi.grounded-corner-face-panel-transmission-line/2`로 실행합니다. 엔진의 두 단계 외삽 대신 세 단계
 외삽을 씁니다. `extrapolate`가 참이면 `panels_per_edge`는 32..256의 4의 배수여야 합니다. 버전 5는
 두 단계를 유지합니다. [transmission-line/13](default_line.md#버전-13-마이크로스트립의-세-단계-외삽)이 이 버전에 맡깁니다.
+
+## 버전 7: 아래 접지면의 금속 구간
+
+`sipi.method-transmission-line/7`은 버전 6이 받고 돌리는 것을 그대로 받고 돌리며, 코너 멱 면 조합
+(아래 접지, 위·옆 열림에서 `panel` 방법을 쓰는 `surface-faces` 도체)에만 선택 목록
+`ground_bands`를 더 받는다. 있으면 선로는
+[`sipi.grounded-corner-face-panel-transmission-line/3`](grounded_corner_face_panel_line.md#버전-3-아래-접지면의-금속-구간)으로,
+아래 접지면을 신호 둘레의 금속 구간으로 나눠 돌고, 없으면 버전 7 문서는 버전 6과 정확히 같은 것을
+돌린다. [transmission-line/14](default_line.md#버전-14-아래-접지면의-금속-구간)가 이 버전에 맡긴다.
