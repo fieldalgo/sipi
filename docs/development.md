@@ -389,6 +389,18 @@ levels, so SIPI asks for two explicitly: `extrapolation_stages` is an argument o
 (default 2), not a saved panel control, and the documents' results are unchanged
 byte for byte. A SIPI build refuses an engine without the argument.
 
+## Ground bands in the pinned dependency
+
+The pinned OpenPhysics `ee736650` adds the grounded-bottom band solvers
+(`solve_grounded_corner_rectangle_ground_bands`, openphysics#665) that
+`sipi.grounded-corner-face-panel-transmission-line/3` uses, and optional worker
+threads for the corner solves (`OPENPHYSICS_GALERKIN_THREADS`, unset means one
+thread). Against the previous pin `12c97b47`, R, L, G and C of
+`sipi.transmission-line/12` and `/13` (microstrip, and `/13` coupled pair),
+corner face line version 1 (coupled pair) and the constant-panel face line are
+byte-identical (SHA-256 of the four arrays), so no saved document or result
+changes.
+
 ## Grounded corner solve time in the pinned dependency
 
 The shared revision OpenPhysics `45aaaaf9` (and the pinned `12c97b47`, whose two-level

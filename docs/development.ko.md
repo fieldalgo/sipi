@@ -329,6 +329,15 @@ OpenPhysics `12c97b47`부터 엔진의 아래 접지 코너 풀이는 기본으�
 `grounded_corner_conductor_loss_by_face`의 인자(기본값 2)이며 저장되는 패널 제어가 아니고, 두 문서의
 결과는 바이트 단위로 바뀌지 않는다. 이 인자가 없는 엔진은 SIPI가 거부한다.
 
+## 고정한 의존 패키지의 접지면 구간
+
+고정한 OpenPhysics `ee736650`은 `sipi.grounded-corner-face-panel-transmission-line/3`이 쓰는
+아래 접지면 구간 계산기(`solve_grounded_corner_rectangle_ground_bands`, openphysics#665)와 코너
+풀이의 선택적 작업 스레드(`OPENPHYSICS_GALERKIN_THREADS`, 설정하지 않으면 스레드 하나)를 더한다.
+이전 고정 리비전 `12c97b47`과 비교해 `sipi.transmission-line/12`와 `/13`(마이크로스트립, `/13`은
+결합 쌍도), 코너 면 선로 버전 1(결합 쌍), 상수 패널 면 선로의 R, L, G, C가 바이트 단위로 같으므로
+(네 배열의 SHA-256) 저장된 문서와 결과는 바뀌지 않는다.
+
 ## 고정한 의존 패키지의 아래 접지 코너 풀이 시간
 
 공유 리비전 OpenPhysics `45aaaaf9`(그리고 두 단계 경로가 같은 코드인 고정 리비전 `12c97b47`)는 버전 12 기본값 뒤의 아래 접지 코너 풀이를 이전
