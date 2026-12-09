@@ -111,13 +111,13 @@ def _plain(value):
     return True
 
 
-def _index_of(data, project_sha256, project_bytes, known=None, sizes=None):
-    """(canonical index text, {sha256: attachment bytes or None}) for project data.
+def _walker(blobs, known=None, sizes=None):
+    """The index form of a value: large plain values become references collected in ``blobs``.
 
     ``known`` maps ``id()`` of values read from attachments to their digest and
     ``sizes`` gives each digest's size; their bytes are not encoded again.
     """
-    known, blobs = known or {}, {}
+    known = known or {}
 
     def walk(value):
         if isinstance(value, dict):
@@ -135,24 +135,46 @@ def _index_of(data, project_sha256, project_bytes, known=None, sizes=None):
                 blobs[digest] = raw
                 return {_MARK: dict(sha256=digest, bytes=len(raw))}
         return value
+    return walk
 
-    project = walk(data)
+
+def _index_text(project, blobs, project_sha256, project_bytes, sizes=None):
     rows = [dict(sha256=d, bytes=sizes[d] if blobs[d] is None else len(blobs[d])) for d in sorted(blobs)]
     index = dict(schema=SCHEMA, project_sha256=project_sha256, project_bytes=project_bytes,
                  project=project, attachments=rows)
-    return _canonical(index), blobs
+    return _canonical(index)
+
+
+def _index_of(data, project_sha256, project_bytes, known=None, sizes=None):
+    """(canonical index text, {sha256: attachment bytes or None}) for whole project data."""
+    blobs = {}
+    project = _walker(blobs, known, sizes)(data)
+    return _index_text(project, blobs, project_sha256, project_bytes, sizes), blobs
 
 
 def _split(project):
-    """(canonical index text, {sha256: attachment bytes}) of a project."""
+    """(canonical index text, {sha256: attachment bytes}) of a project.
+
+    Records are read one at a time from the snapshot, so the whole project is
+    never parsed at once.
+    """
     if not isinstance(project, SavedGraphProject):
         raise ValueError('project must be a SavedGraphProject (sipi.project/2)')
-    text = project.dumps()
-    raw_text = text.encode('utf-8')
-    data = json.loads(text)
-    del text
+    raw_text = project.dumps().encode('utf-8')
+    project_sha256, project_bytes = hashlib.sha256(raw_text).hexdigest(), len(raw_text)
+    del raw_text
+    state = project._state
+    data = json.loads(_canonical(state.data))  # nodes, designs and light record entries
     _refuse_marker(data)
-    return _index_of(data, hashlib.sha256(raw_text).hexdigest(), len(raw_text))
+    blobs = {}
+    walk = _walker(blobs)
+    for design in data['designs']:
+        for wrapper in design['records']:
+            full = state.records[wrapper['record']['run_id']].to_dict()
+            _refuse_marker(full)
+            wrapper['record'] = walk(full)
+            del full
+    return _index_text(walk(data), blobs, project_sha256, project_bytes), blobs
 
 
 def bundle_index(project):
