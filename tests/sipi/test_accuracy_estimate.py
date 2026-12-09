@@ -9,7 +9,8 @@ from scipy.constants import epsilon_0, mu_0
 from scipy.special import ellipk, ellipkm1
 
 from sipi import CrossSection, CrossSectionDocument, Layer, Trace, cli, crosssection
-from sipi.accuracy import BOX_TRUNCATION_BOUNDS, SAFETY_FACTOR, SAFETY_FACTORS, estimate_accuracy
+from sipi.accuracy import (BOX_TRUNCATION_BOUNDS, PERMITTIVITY_SIGN_FACTORS, SAFETY_FACTOR, SAFETY_FACTORS,
+                           estimate_accuracy)
 from sipi.execution import execute_saved
 from sipi.template_document import TemplateSectionDocument
 
@@ -140,19 +141,31 @@ def test_cli_run_with_accuracy(tmp_path, capsys):
     assert receipt['request']['controls']['diagnostics'] == ['accuracy']
 
 
-def test_estimate_applies_the_order_check_safety_factor_per_kind():
-    # tools/accuracy_order: impedance 1.05 (Study 3, registered before its run), permittivity 2.65.
+def test_estimate_applies_the_order_check_safety_factor_per_kind_and_sign():
+    # tools/accuracy_order: impedance 1.05 (Study 3), permittivity 1.15 when the refined value is
+    # above the base and 2.65 otherwise (Study 5); each registered before its validation run.
     assert SAFETY_FACTORS == {'impedance': 1.05, 'permittivity': 2.65}
+    assert PERMITTIVITY_SIGN_FACTORS == {'rising': 1.15, 'other': 2.65}
     assert SAFETY_FACTOR == SAFETY_FACTORS['permittivity']
+    groups = set()
     for doc, keys in ((TemplateSectionDocument('microstrip', MS), {'z0', 'eps_eff'}),
                       (TemplateSectionDocument('coupled_microstrip', CMS),
                        {'z_diff', 'z_common', 'eps_eff_odd', 'eps_eff_even'})):
         report = estimate_accuracy(doc)['discretization']
         assert report['safety_factors'] == SAFETY_FACTORS and 'safety_factor' not in report
+        assert report['permittivity_sign_factors'] == PERMITTIVITY_SIGN_FACTORS
         assert set(report['quantities']) == keys
         for key, q in report['quantities'].items():
-            kind = 'permittivity' if key.startswith('eps_eff') else 'impedance'
-            assert q['kind'] == kind and q['safety_factor'] == SAFETY_FACTORS[kind]
+            if key.startswith('eps_eff'):
+                group = 'rising' if q['refined'] > q['value'] else 'other'
+                assert q['kind'] == 'permittivity' and q['sign_group'] == group
+                expected = PERMITTIVITY_SIGN_FACTORS[group]
+                groups.add(group)
+            else:
+                assert q['kind'] == 'impedance' and 'sign_group' not in q
+                expected = SAFETY_FACTORS['impedance']
+            assert q['safety_factor'] == expected
             assert q['estimated_error_relative'] == pytest.approx(
-                abs(q['difference_relative']) * 2 * SAFETY_FACTORS[kind], rel=1e-12)
+                abs(q['difference_relative']) * 2 * expected, rel=1e-12)
             assert q['extrapolated'] == pytest.approx(2 * q['refined'] - q['value'], rel=1e-12)
+    assert groups == {'rising', 'other'}    # the coupled microstrip's odd mode rises, its even mode falls

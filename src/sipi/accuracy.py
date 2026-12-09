@@ -20,8 +20,8 @@ import numpy as np
 
 from .document import CrossSectionDocument
 
-__all__ = ['estimate_accuracy', 'ASSUMED_ORDER', 'SAFETY_FACTORS', 'SAFETY_FACTOR', 'QUANTITY_KINDS',
-           'BOX_TRUNCATION_BOUNDS']
+__all__ = ['estimate_accuracy', 'ASSUMED_ORDER', 'SAFETY_FACTORS', 'SAFETY_FACTOR',
+           'PERMITTIVITY_SIGN_FACTORS', 'QUANTITY_KINDS', 'BOX_TRUNCATION_BOUNDS']
 
 #: Convergence order assumed for the Richardson estimate when the mesh is
 #: refined by 2. With p = 1 the estimated error of the base result is twice the
@@ -45,6 +45,19 @@ ASSUMED_ORDER = 1.0
 #: estimate/actual 1.31-1.56 and, registered before its run, 1.26-1.56 (2.65
 #: gave 3.2-3.9).
 SAFETY_FACTORS = {'impedance': 1.05, 'permittivity': 2.65}
+
+#: Factor of a permittivity quantity by the sign of its refinement change:
+#: 'rising' when the refined value is above the base value, 'other' when it is
+#: equal or below. Same rule over the runs of the first three studies (worst
+#: actual/estimate 0.897 rising, 2.097 otherwise). Two later studies, registered
+#: before their runs, on 13 and 17 template sections no earlier study used,
+#: covered every judged permittivity quantity with these factors; the second met
+#: its registered criteria (5 rising and 18 other quantities, estimate/actual
+#: 1.70-1.97 and 1.89-3.17, at most 3.17 at actual errors of 0.01 % or more).
+#: Every coated section rose; so did some layered sections and, in the 13-section
+#: study, three plain sections on eps_r 2.2-3.0. The 'other' factor is
+#: SAFETY_FACTORS['permittivity'].
+PERMITTIVITY_SIGN_FACTORS = {'rising': 1.15, 'other': SAFETY_FACTORS['permittivity']}
 
 #: The permittivity factor, which was the single factor for every quantity
 #: before the impedance kind got its own; kept for code that imports it.
@@ -168,7 +181,8 @@ def estimate_accuracy(document, *, assumed_order=ASSUMED_ORDER):
     far_size and grade halved. For each quantity: ``difference_relative`` is
     (refined - base) / base, ``estimated_error_relative`` is
     |difference| * 2**p / (2**p - 1) * safety_factor with the assumed order p and
-    the factor of the quantity's kind (SAFETY_FACTORS), and
+    the factor of the quantity's kind (SAFETY_FACTORS; for permittivity
+    quantities by the sign of the change, PERMITTIVITY_SIGN_FACTORS), and
     ``extrapolated`` is refined + (refined - base) / (2**p - 1). Matrices report
     the largest entry change relative to the largest entry. Box truncation is a
     recorded one-sided bound for default template boxes, or says why it is not
@@ -199,9 +213,13 @@ def _estimate(document, settings, base_meshed, base, assumed_order=ASSUMED_ORDER
     for key, value in q0.items():
         change = (q1[key] - value) / value
         kind = QUANTITY_KINDS[key]
-        safety = SAFETY_FACTORS[kind]
-        quantities[key] = dict(value=value, refined=q1[key], difference_relative=change,
-                               kind=kind, safety_factor=safety,
+        entry = dict(value=value, refined=q1[key], difference_relative=change, kind=kind)
+        if kind == 'permittivity':
+            entry['sign_group'] = 'rising' if q1[key] > value else 'other'
+            safety = PERMITTIVITY_SIGN_FACTORS[entry['sign_group']]
+        else:
+            safety = SAFETY_FACTORS[kind]
+        quantities[key] = dict(entry, safety_factor=safety,
                                estimated_error_relative=abs(change) * factor / (factor - 1) * safety,
                                extrapolated=q1[key] + (q1[key] - value) / (factor - 1))
     return dict(
@@ -210,10 +228,12 @@ def _estimate(document, settings, base_meshed, base, assumed_order=ASSUMED_ORDER
             method='one refinement: edge_size, far_size and grade halved together',
             assumed_order=float(assumed_order),
             safety_factors=dict(SAFETY_FACTORS),
+            permittivity_sign_factors=dict(PERMITTIVITY_SIGN_FACTORS),
             note=('estimated_error_relative is the order-p estimate times the safety_factor of the '
-                  "quantity's kind; in the order checks impedance estimates were 1.3-1.6 times the "
-                  'actual error, while eps_eff converged irregularly and its estimates were looser; '
-                  'the default mesh was low in Z0 in every case'),
+                  "quantity's kind, and for eps_eff quantities of its sign_group (rising when the "
+                  'refined value is above the base value); in the order checks impedance estimates '
+                  'were 1.3-1.6 times the actual error and eps_eff estimates 1.7-3.2 times; the '
+                  'default mesh was low in Z0 in every case'),
             mesh=dict(base=settings, refined=refined_settings,
                       base_nodes=int(base_meshed.mesh.num_nodes),
                       refined_nodes=int(refined_meshed.mesh.num_nodes)),
