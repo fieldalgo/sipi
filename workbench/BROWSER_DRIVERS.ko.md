@@ -1,0 +1,40 @@
+# 모든 브라우저 드라이버 실행
+
+[English](BROWSER_DRIVERS.md)
+
+`workbench/tests`의 실제 브라우저 드라이버(모든 `*-browser.mjs`와 `browser.mjs`)는 각각 헤드리스
+Chrome에서 워크벤치의 한 부분을 확인한다. `workbench/tests/browser-drivers.json`은 각 드라이버를
+안내서에 적힌 방식으로 모두 나열한다: 스테이징한 브라우저 앱, 네이티브 앱(`workbench/desktop/main.py`,
+`python -m sipi gui`, 또는 빌드한 wheel의 `sipi gui` 명령), 같은 스테이징 앱을 쓰는 Worker 방식, 쌍
+변형, 확장·층 표면 사례 묶음, 기록 무결성 검사, 정적 사이트. `workbench/tests/browser-drivers.test.mjs`가
+이 목록이 빠짐없는지 지킨다.
+
+`workbench/tests/run-browser-drivers.mjs`는 목록을 드라이버 하나씩 차례로 돌리고 보고서를 쓴다.
+저장소 루트에서 실행한다:
+
+```sh
+python workbench/packaging/browser.py --engine . --shared <openphysics> \
+  --output .validation/sipi-web --allow-engine-ref "$(git rev-parse HEAD)"
+python workbench/packaging/static_site.py --staged .validation/sipi-web --output .validation/site
+# SIPI_PYTHON: 빌드한 엔진·SIPI wheel이 설치된 Python(validate.yml과 같게);
+# SIPI_CONSOLE: 그 설치본의 sipi 명령; CHROME: 브라우저.
+CHROME=<chrome> SIPI_PYTHON=<python> SIPI_CONSOLE=<sipi> \
+  node workbench/tests/run-browser-drivers.mjs --staged .validation/sipi-web \
+  --site .validation/site --out .validation/browser-drivers [--shard I/N] [--only ID,ID]
+```
+
+실행기는 사례 파일(`extended_form_cases.py`, `layered_surface_cases.py`)과 무결성 검사용으로
+`recording.py`를 바꾼 별도 스테이징 사본을 만들고, 실행마다 새 출력 폴더와 목록의 시간 한도를 주며,
+한도가 지나면 프로세스 트리 전체를 멈추고, 실행이 끝날 때마다 보고서(기본 `OUT/report.json`)를 다시
+쓴다: 상태(통과·실패·시간 초과), 종료 코드, 걸린 시간, 출력 끝부분, 그리고 운영체제·Node·Chrome
+버전·커밋. 통과하지 않은 실행이 있으면 1로 끝난다. 보고만 하며 드라이버·한도·허용치는 바꾸지 않는다.
+
+수동 워크플로 **Browser drivers**(`.github/workflows/browser-drivers.yml`)는 같은 일을
+`ubuntu-latest`, `macos-15`, `windows-latest`에서 운영체제마다 네 부분으로 나눠 하고 부분마다 보고서
+하나(`browser-drivers-<OS>-<part>`)를 올린다. `main`에서 직접 실행할 때만 돌며(Actions → Browser
+drivers → Run workflow, 또는 `gh workflow run browser-drivers.yml --ref main`), push나 풀 요청에는
+돌지 않고 필수 검사도 아니다. 결과는 실제로 돈 운영체제의 것으로만 기록한다.
+
+## 결과
+
+아직 기록 없음: Linux 첫 전체 실행과 첫 워크플로 실행이 뒤따른다.

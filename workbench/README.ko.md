@@ -10,6 +10,7 @@
 [계산 기록](RECORDING.ko.md)은 설치 wheel 또는 staged 브라우저의 **Saved analysis → Run and keep record**에서 원문 결과 기록과 실행환경 목록을 내보낸다.
 [Windows 후보 기록](FROZEN_RECORDING.ko.md)은 풀린 실행파일·번들을 식별하며 해당 정확 Windows 빌드와 smoke 통과가 수락 조건이다.
 [브라우저 런타임 기준 실측](WEB_BASELINE.ko.md)은 스테이징한 브라우저 작업 공간의 적재·계산·취소 시간을 잰다.
+[모든 브라우저 드라이버 실행](BROWSER_DRIVERS.ko.md)은 실제 브라우저 드라이버를 나열하고 로컬이나 수동 Linux·macOS·Windows 워크플로에서 모두 돌린다.
 [앱 껍데기](SHELL.ko.md)(`sipi.html`)는 차동 쌍 작업 공간을 모듈 탭과 엔진 상태줄 안에 넣는다.
 [정적 사이트 빌드](STATIC_SITE.ko.md)는 스테이징한 작업 공간을 무결성이 고정된 버전별 경로로 배치하며 배포는 하지 않는다.
 [손실·채널 모듈](CHANNEL.ko.md)은 모델 선로와 Touchstone 네트워크를 혼합 모드·누화·군지연·케스케이드·측정-모델 비교와 함께 보여 준다.
