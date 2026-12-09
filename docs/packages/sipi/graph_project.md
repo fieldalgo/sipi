@@ -159,6 +159,24 @@ in another design. Hosts still own active run admission, as for version 1.
 ## Editing
 
 Every edit returns a new snapshot and keeps the configured `max_project_bytes`.
+An edit carries the stored records over as they are, already validated, and
+checks the rest of the snapshot again; only a record given to
+`attach_record` is new. The size, checksum and text are computed from the
+records' own texts, so the snapshot is the one that reading its text would
+give: tests apply random sequences of every edit, refused ones included, and
+compare each result byte for byte with the same edit made on the whole parsed
+project and with `from_dict(to_dict())`.
+
+| Edit (four-port, 2000-frequency records) | 9 records, 65 MB | 40 records, 286 MB | 40 records before 2026-12-09 |
+|---|---|---|---|
+| `select_record` | 0.6 s | 1.4 s | 17.1 s |
+| `add_design` | 0.3 s | 1.1 s | 16.6 s |
+| `set_override` | 0.3 s | 1.0 s | 15.4 s |
+| `attach_record` (a small record) | 0.2 s | 1.0 s | 16.0 s |
+| `add_node` | 0.6 s | 2.7 s | 17.1 s |
+
+Linux, Python 3.13, 4 CPUs, each edit of a freshly read project in a fresh
+process, median of three; the earlier column is main `43f6d4f`.
 
 | Call | Effect |
 |---|---|
@@ -299,8 +317,8 @@ bundle takes 11 s.
 - Large measured networks are stored inside records several times over (see
   above). A [project bundle](project_bundle.md) stores each such value once on
   disk; in memory the project keeps its full text once and each record once.
-  Every edit validates the whole snapshot again (records already validated are
-  reused): one edit takes 4–5 s with 9 such records and 17–18 s with 40.
+  An edit carries stored records over without reading them again (about 1 s
+  with 40 such records, see [editing](#editing)).
 - Overrides replace existing nodes; a design cannot add or remove nodes.
 - A consumer's record that arrives after its upstream changed is history only.
 - No concurrent editing or merging. Checksums detect changes, not authorship;
@@ -308,7 +326,7 @@ bundle takes 11 s.
 
 ## Tests
 
-`tests/sipi/test_graph_project.py` (26 tests) checks: the same bytes after save
+`tests/sipi/test_graph_project.py` (30 tests) checks: the same bytes after save
 and reopen; refusal of changed content, bad checksums, unknown and duplicate
 keys, nonfinite numbers and every limit; that a design with overrides has the
 definition hashes and request IDs of the same graph written directly, and the
@@ -319,7 +337,9 @@ forged node IDs and `consumed` rows never make a result current while the
 history is kept; explicit selection and what it passes on; edits, undo and
 history; that failed and incomplete runs stay in the history as `stale`
 (`run-not-complete`) and are planned again, also after reopening and when
-selected, while a complete run before or after them is current; lossless conversion of version 1 with unchanged request IDs; that
+selected, while a complete run before or after them is current; that random
+sequences of edits give the bytes and refusals of edits made on the whole
+project; lossless conversion of version 1 with unchanged request IDs; that
 versions are never converted implicitly; and pinned version-1 bytes. Only
 lumped networks are executed.
 
