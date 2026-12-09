@@ -170,7 +170,7 @@ try {
       const {nodes} = await cdp.call('Accessibility.getPartialAXTree', {nodeId, fetchRelatives: false});
       assert.equal(nodes[0]?.ignored, false, `${label}: ${selector} is exposed to assistive technology`);
       const name = nodes[0]?.name?.value ?? '';
-      const visible = await cdp.evaluate(`document.querySelectorAll(${JSON.stringify(selector)})[${index}].innerText`);
+      const visible = await cdp.callFunction(function (selector, index) { return document.querySelectorAll(selector)[index].innerText; }, selector, index);
       const nameWords = words(name);
       for (const word of words(visible)) assert.ok(nameWords.includes(word), `${label}: "${word}" of the visible text is in the accessible name "${name}"`);
     }
