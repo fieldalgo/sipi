@@ -30,7 +30,7 @@ CHROME=<chrome> SIPI_PYTHON=<python> SIPI_CONSOLE=<sipi> \
 버전·커밋. 통과하지 않은 실행이 있으면 1로 끝난다. 보고만 하며 드라이버·한도·허용치는 바꾸지 않는다.
 
 수동 워크플로 **Browser drivers**(`.github/workflows/browser-drivers.yml`)는 같은 일을
-`ubuntu-latest`, `macos-15`, `windows-latest`에서 운영체제마다 네 부분으로 나눠 하고 부분마다 보고서
+`ubuntu-latest`, `macos-15`, `windows-latest`에서 운영체제마다 여덟 부분으로 나눠 하고 부분마다 보고서
 하나(`browser-drivers-<OS>-<part>`)를 올린다. `main`에서 직접 실행할 때만 돌며(Actions → Browser
 drivers → Run workflow, 또는 `gh workflow run browser-drivers.yml --ref main`), push나 풀 요청에는
 돌지 않고 필수 검사도 아니다. 결과는 실제로 돈 운영체제의 것으로만 기록한다.
