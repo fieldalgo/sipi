@@ -710,3 +710,103 @@ def test_incomplete_run_is_not_current():
     status = saved.status('a', artifacts=ENGINE)['a']
     assert (status.state, status.reason) == ('stale', 'run-not-complete')
     assert saved.plan('a', ['a'], artifacts=ENGINE) == ('a',)
+
+
+def _full_edit(self, design_id=None):
+    """The reference edit: the whole project as data, every record validated again."""
+    data = self.to_dict()
+    return data if design_id is None else (data, data['designs'][self._index(design_id)])
+
+
+def _full_replace(self, data, *, repair=False, added=None):
+    for design in data['designs']:
+        for wrapper in design['records']:
+            if 'schema' not in wrapper['record']:  # attached in this edit
+                wrapper['record'] = added[wrapper['record']['run_id']][0].to_dict()
+    data['content_sha256'] = rehash(data)['content_sha256']
+    result = type(self).__new__(type(self))
+    result._assign(data, self._max_project_bytes, self._cache, repair, copy=False)
+    return result
+
+
+@pytest.mark.parametrize('seed', range(4))
+def test_incremental_edits_match_full_validation(seed, monkeypatch):
+    """Random edit sequences: edits that carry stored records over give the bytes, checksum,
+    request IDs, statuses and refusals of edits that parse and validate the whole project."""
+    import random
+    rng = random.Random(seed)
+    incremental = project()
+    reference = incremental
+    runs, accepted, refused = 0, set(), set()
+
+    def both(edit):
+        outcome = []
+        for mode in ('incremental', 'reference'):
+            target = incremental if mode == 'incremental' else reference
+            with monkeypatch.context() as patch:
+                if mode == 'reference':
+                    patch.setattr(SavedGraphProject, '_edit', _full_edit)
+                    patch.setattr(SavedGraphProject, '_replace', _full_replace)
+                try:
+                    outcome.append(edit(target))
+                except ValueError as error:
+                    outcome.append(('refused', str(error)))
+        a, b = outcome
+        if isinstance(a, tuple):
+            assert a == b
+            refused.add(kind)
+            return incremental, reference
+        assert not isinstance(b, tuple), b
+        assert a.dumps() == b.dumps()
+        accepted.add(kind)
+        return a, b
+
+    for step in range(40):
+        designs, nodes = incremental.design_ids, incremental.node_ids
+        design, other = rng.choice(designs), rng.choice(designs + ('missing',))
+        node_id = rng.choice(nodes + ('missing',))
+        kind = rng.choice(['attach', 'attach', 'select', 'add_design', 'duplicate', 'remove_design', 'override',
+                           'clear', 'update', 'add_node', 'remove_node', 'remove_record'])
+        if kind == 'attach' and node_id in nodes:
+            try:
+                request = incremental.prepare(design, node_id, artifacts=ENGINE)
+            except Exception:  # no current upstream result (main raises the graph's internal _Unavailable)
+                continue
+            runs += 1
+            record = SavedExecutionRecord(request, request.run(), run_id=f'run:{seed}:{runs}', artifacts=ENGINE)
+            select = rng.random() < 0.5
+            edit = lambda p: p.attach_record(design, node_id, record, select=select)
+        elif kind == 'select':
+            pool = [w['record']['run_id'] for d in designs for w in incremental.design(d)['records']]
+            run_id = rng.choice(pool + [None, 'run:none'])
+            edit = lambda p: p.select_record(design, node_id, run_id)
+        elif kind == 'add_design':
+            edit = lambda p: p.add_design(f'd{step}', f'설계 {step}', overrides={'a': text(lumped(5. + step))})
+        elif kind == 'duplicate':
+            edit = lambda p: p.duplicate_design(other, f'c{step}', 'copy')
+        elif kind == 'remove_design':
+            edit = lambda p: p.remove_design(other)
+        elif kind == 'override':
+            edit = lambda p: p.set_override(design, node_id, text(lumped(20. + step)) if node_id == 'a'
+                                            else text(consumer(load=60 + step)))
+        elif kind == 'clear':
+            edit = lambda p: p.clear_override(design, node_id)
+        elif kind == 'update':
+            edit = lambda p: p.update_node(node_id, text(lumped(30. + step)) if node_id == 'a'
+                                           else text(consumer(load=70 + step)))
+        elif kind == 'add_node':
+            edit = lambda p: p.add_node(f'n{step}', 'extra', text(lumped(40. + step)))
+        elif kind == 'remove_node':
+            edit = lambda p: p.remove_node(node_id)
+        elif kind == 'remove_record':
+            pool = [w['record']['run_id'] for w in incremental.design(design)['records']]
+            chosen = rng.choice(pool + ['run:none'])
+            edit = lambda p: p.remove_record(design, chosen)
+        else:  # an attach to a missing node
+            continue
+        incremental, reference = both(edit)
+        # The full readers accept the result as it is.
+        assert SavedGraphProject.from_dict(incremental.to_dict()).dumps() == incremental.dumps()
+        for d in incremental.design_ids:
+            assert states(incremental, d) == states(SavedGraphProject.loads(incremental.dumps()), d)
+    assert runs > 0 and {'attach', 'select'} <= accepted and refused, (accepted, refused)
