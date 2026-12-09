@@ -33,7 +33,7 @@ with the operating system, Node, Chrome version and commit. It exits with 1 when
 not pass. It reports; it changes no driver, limit or tolerance.
 
 The manual workflow **Browser drivers** (`.github/workflows/browser-drivers.yml`) does the same
-on `ubuntu-latest`, `macos-15` and `windows-latest`, in four parts per operating system, and
+on `ubuntu-latest`, `macos-15` and `windows-latest`, in eight parts per operating system, and
 uploads one report per part (`browser-drivers-<OS>-<part>`). It runs only when dispatched on
 `main` (Actions → Browser drivers → Run workflow, or `gh workflow run browser-drivers.yml
 --ref main`), never on push or pull requests, and is not a required check. A result is
