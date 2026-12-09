@@ -1,0 +1,101 @@
+// Runs every real-browser driver listed in workbench/tests/browser-drivers.json, one after
+// another, and records each run; a report, not a gate on its own (the caller decides).
+//   node workbench/tests/run-browser-drivers.mjs --staged DIR --site DIR --out DIR
+//        [--shard I/N] [--only ID,ID...] [--report FILE]
+// Environment: CHROME (the browser to drive; required), SIPI_PYTHON (a Python with the built
+// SIPI wheel installed; it also serves the staged app and runs the case fixtures) and
+// SIPI_CONSOLE (that installation's `sipi` command). Each run gets a fresh output directory
+// under --out, its own time limit from the list, and the whole process tree is stopped when
+// the limit passes. The report (default OUT/report.json) is rewritten after every run with the
+// status (passed, failed or timed out), exit code, duration and the tail of the output; the
+// exit code is 1 when any run did not pass. Run from the repository root.
+import {spawn, spawnSync} from 'node:child_process';
+import {cp, mkdir, mkdtemp, readFile, rm, writeFile, appendFile} from 'node:fs/promises';
+import {tmpdir, release} from 'node:os';
+import {delimiter, join, resolve} from 'node:path';
+
+const root = resolve(import.meta.dirname, '..', '..');
+const option = (name, fallback = null) => { const i = process.argv.indexOf('--' + name); return i > 0 ? process.argv[i + 1] : fallback; };
+const staged = option('staged') && resolve(option('staged'));
+const site = option('site') && resolve(option('site'));
+const out = resolve(option('out', '.validation/browser-drivers'));
+const reportPath = resolve(option('report', join(out, 'report.json')));
+const [shardIndex, shardCount] = (option('shard', '0/1')).split('/').map(Number);
+const only = option('only')?.split(',');
+const tailBytes = 6000;
+for (const [name, value] of [['--staged', staged], ['CHROME', process.env.CHROME], ['SIPI_PYTHON', process.env.SIPI_PYTHON], ['SIPI_CONSOLE', process.env.SIPI_CONSOLE]])
+  if (!value) { console.error(`${name} is required (see the header of this file)`); process.exit(2); }
+
+const manifest = JSON.parse(await readFile(join(root, 'workbench/tests/browser-drivers.json'), 'utf8'));
+const runs = manifest.runs.filter((run, index) => (only ? only.includes(run.id) : index % shardCount === shardIndex));
+await mkdir(out, {recursive: true});
+
+// The browser version, from the DevTools endpoint (`chrome --version` prints nothing on Windows).
+async function browserVersion() {
+  const profile = await mkdtemp(join(tmpdir(), 'sipi-drivers-version-'));
+  const child = spawn(process.env.CHROME, ['--headless=new', '--no-sandbox', '--disable-gpu', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], {stdio: 'ignore'});
+  try {
+    for (let i = 0; i < 200; i++) {
+      try {
+        const port = (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0];
+        return (await (await fetch(`http://127.0.0.1:${port}/json/version`)).json()).Browser;
+      } catch { await new Promise(r => setTimeout(r, 100)); }
+    }
+    return null;
+  } finally { stopTree(child); await new Promise(r => setTimeout(r, 500)); await rm(profile, {recursive: true, force: true, maxRetries: 5}); }
+}
+function stopTree(child) {
+  if (child.exitCode !== null || child.signalCode !== null) return;
+  if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], {stdio: 'ignore'});
+  else { try { process.kill(-child.pid, 'SIGKILL'); } catch { child.kill('SIGKILL'); } }
+}
+
+// Preparation, only for what the selected runs use.
+const places = {staged, site};
+const uses = key => runs.some(run => JSON.stringify(run).includes('{' + key + '}'));
+const pythonPath = [join(root, 'src'), join(root, 'workbench', 'desktop')].join(delimiter);
+for (const [key, script] of Object.entries(manifest.generators)) {
+  if (!uses(key)) continue;
+  places[key] = join(out, key);
+  const made = spawnSync(process.env.SIPI_PYTHON, [script, places[key]], {cwd: root, encoding: 'utf8', env: {...process.env, PYTHONPATH: pythonPath}});
+  if (made.status !== 0) { console.error(`${script} failed:\n${made.stdout}${made.stderr}`); process.exit(2); }
+}
+if (uses('web_corrupt')) {
+  // A separate copy of the stage with one helper whose bytes no longer match the manifest.
+  places.web_corrupt = join(out, 'web_corrupt');
+  await rm(places.web_corrupt, {recursive: true, force: true});
+  await cp(staged, places.web_corrupt, {recursive: true});
+  await appendFile(join(places.web_corrupt, 'recording.py'), '\n# altered for the integrity check\n');
+}
+if (uses('site') && !site) { console.error('--site is required for the selected runs'); process.exit(2); }
+
+const report = {
+  tool: 'workbench/tests/run-browser-drivers.mjs', started: new Date().toISOString(), shard: `${shardIndex}/${shardCount}`,
+  environment: {platform: process.platform, release: release(), arch: process.arch, node: process.version,
+    runner_os: process.env.RUNNER_OS ?? null, image: process.env.ImageOS ? `${process.env.ImageOS} ${process.env.ImageVersion ?? ''}`.trim() : null,
+    browser: await browserVersion(), chrome: process.env.CHROME, sipi_python: process.env.SIPI_PYTHON,
+    commit: spawnSync('git', ['rev-parse', 'HEAD'], {cwd: root, encoding: 'utf8'}).stdout?.trim() || null},
+  runs: [],
+};
+const fill = text => text.replace(/\{(\w+)\}/g, (whole, key) => key === 'out' ? whole : (places[key] ?? whole));
+for (const run of runs) {
+  const dir = join(out, 'runs', run.id.replace(/[^\w.-]+/g, '_'));
+  await rm(dir, {recursive: true, force: true}); await mkdir(dir, {recursive: true});
+  const args = run.args.map(arg => fill(arg).replace('{out}', dir));
+  const env = {...process.env, ...Object.fromEntries(Object.entries(run.env ?? {}).map(([k, v]) => [k, fill(v)]))};
+  const start = Date.now(); let output = '', timedOut = false;
+  const child = spawn(process.execPath, [run.driver, ...args], {cwd: root, env, detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe']});
+  const keep = data => { output = (output + data).slice(-tailBytes); };
+  child.stdout.on('data', keep); child.stderr.on('data', keep);
+  const timer = setTimeout(() => { timedOut = true; stopTree(child); }, run.timeout_s * 1000);
+  const [code, signal] = await new Promise(r => child.on('close', (c, s) => r([c, s])));
+  clearTimeout(timer);
+  const status = timedOut ? 'timed out' : code === 0 ? 'passed' : 'failed';
+  report.runs.push({id: run.id, driver: run.driver, args: run.args, env: run.env ?? {}, status, exit_code: code, signal, seconds: Math.round((Date.now() - start) / 100) / 10, output_tail: output});
+  console.log(`${status.padEnd(9)} ${String(report.runs.at(-1).seconds).padStart(7)} s  ${run.id}`);
+  report.finished = new Date().toISOString();
+  report.summary = Object.fromEntries(['passed', 'failed', 'timed out'].map(s => [s, report.runs.filter(r => r.status === s).length]));
+  await writeFile(reportPath, JSON.stringify(report, null, 2) + '\n');
+}
+console.log(JSON.stringify({report: reportPath, ...report.summary}));
+process.exit(report.runs.every(r => r.status === 'passed') ? 0 : 1);
