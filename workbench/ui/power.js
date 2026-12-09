@@ -326,10 +326,10 @@ export function logLogPlot(svg, frequency, series, target) {
 
 export function mountPower(root, {transport, cancel, download}) {
   const field = (label, id, attrs = '') => `<label>${label}<input id="${id}" type="text" inputmode="decimal" autocomplete="off" ${attrs}></label>`;
-  root.innerHTML = `<section class="panel power" id="pi-panel" aria-labelledby="pi-heading"><h2 id="pi-heading">Power delivery network</h2>
+  root.innerHTML = `<section class="panel power" id="pi-panel" aria-labelledby="pi-heading"><h1 id="pi-heading">Power delivery network</h1>
     <p class="hint">The engine gives the impedance a load sees on one power/ground plane pair with decoupling capacitors and a regulator connected, and judges it against a target impedance (sipi.pdn/1, experimental). Every number comes from the engine.</p>
     <p id="pi-status" class="status" role="status" aria-live="polite">Describe the plane pair and its ports, then calculate.</p>
-    <h3>Plane pair</h3>
+    <h2>Plane pair</h2>
     <div class="fields">
       <label class="wide">Outline · mm (x, y per line, or circle x y r)<textarea id="pi-outline" rows="4" spellcheck="false"></textarea></label>
       <label class="wide">Holes · mm (one per line: circle x y r [segments], rect x0 y0 x1 y1 or polygon x1 y1 …)<textarea id="pi-holes" rows="2" spellcheck="false"></textarea></label>
@@ -338,19 +338,19 @@ export function mountPower(root, {transport, cancel, download}) {
       ${field('εr', 'pi-eps')}${field('tan δ', 'pi-tand')}${field('At · GHz', 'pi-ref-ghz')}${field('Model from · Hz', 'pi-low')}${field('Model to · Hz', 'pi-high')}
       ${field('Copper conductivity · S/m (empty: lossless)', 'pi-sigma')}${field('Copper thickness · µm', 'pi-thickness')}
       <label>Copper model<select id="pi-surface"><option value="finite">Finite thickness</option><option value="skin">Skin depth</option></select></label></div>
-    <h3>Ports</h3>
+    <h2>Ports</h2>
     <p class="hint">A port is a patch where a device, capacitor or regulator connects between the planes: a load (its impedance is the result), a decoupling capacitor (C, ESR, ESL and mounting inductance in series), a regulator (R and L to an ideal source) or open.</p>
     <div class="table-scroll"><table class="pi-ports"><thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Patch</th><th scope="col">x · mm</th><th scope="col">y · mm</th><th scope="col">Size · mm</th>
       <th scope="col">C · µF</th><th scope="col">ESR · mΩ</th><th scope="col">ESL · nH</th><th scope="col">Mounting L · nH</th><th scope="col">R · mΩ</th><th scope="col">L · nH</th><th scope="col"><span class="visually-hidden">Remove</span></th></tr></thead>
       <tbody id="pi-port-rows"></tbody></table></div>
     <div class="files"><button id="pi-add-port" type="button">Add port</button></div>
-    <h3>Target impedance</h3>
+    <h2>Target impedance</h2>
     <div class="fields">
       <label>Target<select id="pi-target"><option value="ripple">From supply ripple</option><option value="impedance">Impedance</option><option value="none">None</option></select></label>
       ${field('Supply · V', 'pi-voltage')}${field('Ripple · %', 'pi-ripple')}${field('Current step · A', 'pi-step')}${field('Target · mΩ', 'pi-target-mohm')}
       ${field('Band from · Hz (empty: whole sweep)', 'pi-band-low')}${field('Band to · Hz', 'pi-band-high')}</div>
     <p class="hint" id="pi-target-help"></p>
-    <h3>Frequencies and method</h3>
+    <h2>Frequencies and method</h2>
     <div class="fields">
       <label>Grid<select id="pi-grid"><option value="log">Logarithmic</option><option value="kept">Saved list (kept as is)</option></select></label>
       ${field('Start · Hz', 'pi-start')}${field('Stop · Hz', 'pi-stop')}${field('Points', 'pi-points')}
