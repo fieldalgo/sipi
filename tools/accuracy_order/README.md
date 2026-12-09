@@ -312,3 +312,35 @@ python tools/accuracy_order/run.py run tools/accuracy_order/permittivity_cases.j
 python tools/accuracy_order/run.py merge tools/accuracy_order/permittivity_cases.json RUN.json PART1.json PART2.json ...
 python tools/accuracy_order/run.py judge-permittivity RUN.json
 ```
+
+### Result of Study 4 (2026-12-09)
+
+Raw values: `permittivity-run-2026-12-09.json` (Linux, Python 3.13, two BLAS
+threads per part, engine `12c97b47`), joined with `merge` from two parts run
+at the same time (cases 1–8 and 9–13). All 13 cases completed (finest meshes
+0.19–2.10 million nodes). `judge-permittivity` recomputed the registered
+factors (rising 1.15, otherwise 2.65).
+
+| Group | Judged | Covered | Estimate / actual | At actual ≥ 0.01 % | With the single 2.65 |
+|---|---:|---:|---:|---:|---:|
+| rising (1.15) | 13 | 13 | 1.42–8.48 | 1.42–2.86 | 3.28–19.6 |
+| otherwise (2.65) | 4 | 4 | 1.36–3.27 | 1.36–3.27 | same |
+
+One permittivity quantity (coated microstrip on εr 10.2) was `below-noise`.
+A4 (100 %) and B4 (largest 3.27 at the 0.01 % floor) hold, but **enough
+fails**: only 4 judged quantities fell, against the registered minimum of 5
+per group. Under the registered outcome the sign factors are **not adopted**
+and the permittivity factor stays 2.65. The single 2.65 exceeded 4 at the
+floor on three quantities here (coupled grounded coplanar εr 3.0 `eps_eff_odd`
+6.59, layered conformal-coated grounded coplanar `eps_eff` 4.19, coupled
+layered coated unbacked coplanar `eps_eff_even` 4.03).
+
+The falling group was small because three plain sections rose this time
+(zero-thickness microstrip εr 2.2, grounded coplanar εr 2.2, coupled grounded
+coplanar εr 3.0), so the diagnosis "every plain section falls" did not hold
+outside the three runs it came from; their actual / order-1 estimate was
+0.14–0.81, inside the rising factor. The largest rising ratio, 8.48, is an
+`eps_eff_even` with an actual error of 0.003 %, below the floor.
+
+Report only, impedance under the landed 1.05: 18 judged, all covered,
+estimate / actual 1.24–1.55.
