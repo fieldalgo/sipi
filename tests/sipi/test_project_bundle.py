@@ -107,7 +107,7 @@ def test_project_larger_than_the_index_limit_reads_within_the_defaults(tmp_path,
     with pytest.raises(ValueError, match='exceeds max_project_bytes'):
         read_bundle(tmp_path / 'b', max_project_bytes=size - 1)
     with pytest.raises(ValueError):
-        read_bundle(tmp_path / 'b', max_project_bytes=64 * 1024 * 1024 + 1)
+        read_bundle(tmp_path / 'b', max_project_bytes=1024 * 1024 * 1024 + 1)
 
 
 @pytest.fixture
@@ -295,3 +295,13 @@ def test_remove_unreferenced_only_on_request(saved, large):
     assert removed and set(removed) == before - kept
     assert set(os.listdir(saved / 'attachments')) == kept | {'notes.txt'}
     assert read_bundle(saved).project.dumps() == smaller.dumps()
+
+
+def test_attachments_reused_many_times_are_bounded_by_the_rebuilt_size(saved, large):
+    """A small bundle that refers to one attachment many times expands only within max_project_bytes."""
+    size = len(large.dumps().encode('utf-8'))
+    with pytest.raises(ValueError, match='exceeds max_project_bytes'):
+        read_bundle(saved, max_project_bytes=size - 1)
+    assert read_bundle(saved, max_project_bytes=size).project.dumps() == large.dumps()
+    with pytest.raises(ValueError):
+        read_bundle(saved, max_index_bytes=64 * 1024 * 1024 + 1)

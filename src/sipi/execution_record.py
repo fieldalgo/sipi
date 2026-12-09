@@ -201,9 +201,11 @@ def _prepared(data):
     return prepared
 
 
-def _validated(data,max_record_bytes):
-    limit=_limit(max_record_bytes);data=_json_copy(data)
-    text=_canonical(data)
+def _validated(data,max_record_bytes,*,copy=True,text=None):
+    """Canonical text of a valid record; ``copy=False`` and ``text`` let an owner skip a copy."""
+    limit=_limit(max_record_bytes)
+    if copy:data=_json_copy(data)
+    text=_canonical(data) if text is None else text
     if len(text.encode('utf-8'))>limit:raise ValueError('saved result exceeds max_record_bytes')
     _keys(data,('schema','run_id','source_text','receipt','artifacts','content_sha256'),where='execution record')
     if data['schema'] not in ('sipi.execution-record/1','sipi.execution-record/2') or not _matches(_RUN,data['run_id']):
@@ -251,6 +253,13 @@ class SavedExecutionRecord:
     def from_dict(cls,data,*,max_record_bytes=_DEFAULT_LIMIT):
         result=cls.__new__(cls)
         object.__setattr__(result,'_data_json',_validated(data,max_record_bytes))
+        return result
+
+    @classmethod
+    def _owned(cls,data,text,max_record_bytes):
+        """from_dict for data parsed by the caller and never shared, with its canonical text."""
+        result=cls.__new__(cls)
+        object.__setattr__(result,'_data_json',_validated(data,max_record_bytes,copy=False,text=text))
         return result
 
     @classmethod
