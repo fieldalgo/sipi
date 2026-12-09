@@ -4,7 +4,7 @@ name: Browser drivers
 # workbench/tests/run-browser-drivers.mjs) in the runner's Chrome on Linux, macOS and Windows,
 # against the dispatched commit's staged browser app and its built wheel. It never runs on push
 # or pull requests and is not a required check; each part uploads its report, and a part fails
-# when any of its runs did not pass. See workbench/tests/BROWSER_DRIVERS.md.
+# when any of its runs did not pass. See workbench/BROWSER_DRIVERS.md.
 on:
   workflow_dispatch:
 
