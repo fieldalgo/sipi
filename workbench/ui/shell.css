@@ -23,6 +23,8 @@
 .cat-drawing{display:block;width:100%;max-height:360px;margin:12px 0;border:1px solid var(--line);border-radius:8px;background:#f7fafb}
 .cat-dielectric{fill:#e6efe4}.cat-air{fill:#f7fafb}.cat-ground{fill:#7c8b90}.cat-copper{fill:var(--copper)}.cat-label{font-size:13px;fill:#3f5560}
 .catalog-main{max-width:1800px;margin:auto;padding:0 24px 24px}@media(max-width:700px){.catalog-main{padding:0 16px 20px}}
+/* #routes is the page's one main landmark; the pair form keeps the layout pair-preview.css gives its own <main>. */
+main#routes{max-width:none;margin:0;padding:0}.pair-main{max-width:1800px;margin:auto;padding:0 24px 24px}@media(max-width:1180px){.pair-main{padding:0 16px 20px}}
 .cat-tool{margin:20px 0 0;padding:16px 0 0;border-top:1px solid var(--line)}.cat-tool h3{margin:0 0 8px;font-size:17px}
 .channel .panel{margin:20px 0}.channel h1{font-size:24px;margin:0}.ch-list{display:grid;gap:6px;margin-top:12px;font-size:14px}
 .ch-entries{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin:8px 0}.ch-plot{display:block;width:100%;max-height:320px;margin:8px 0;background:#f7fafb;border:1px solid var(--line);border-radius:8px}
@@ -38,7 +40,7 @@
 .eye-cells{image-rendering:pixelated;image-rendering:crisp-edges}
 .eye-mask{fill:rgba(14,92,138,.12);stroke:#0e5c8a;stroke-width:1.8;stroke-dasharray:5 3}.eye-best th,.eye-best td{background:#ecf8f2;font-weight:600}.eye-fail td{color:#a3261b;font-weight:600}.eye textarea{font:inherit;font-size:15px;min-height:72px;padding:8px 10px;border:1px solid #bccbd0;border-radius:5px;width:100%}
 /* Module 4: power delivery */
-.power [hidden]{display:none!important}.power h3{margin:18px 0 6px;font-size:15px}
+.power [hidden]{display:none!important}.power h2{margin:18px 0 6px;font-size:15px;line-height:inherit;font-weight:bold}.power h1{font-size:17px;line-height:1.4;margin:0;font-weight:650;letter-spacing:normal}
 .power label.wide{grid-column:1/-1}.power textarea{width:100%;box-sizing:border-box;font-family:ui-monospace,monospace;font-size:13px}
 .pi-ports{min-width:0;table-layout:auto;width:auto}.pi-ports select{width:7.8em;min-width:7.8em}.pi-ports .pi-remove{white-space:nowrap}.pi-ports input{width:4.6em;box-sizing:border-box}.pi-ports input.pi-name{width:6em}.pi-ports td.field-off input{visibility:hidden}
 .pi-checks,.pi-violations{min-width:520px}.pi-violations caption{text-align:left;font-weight:600;padding:6px 0}
