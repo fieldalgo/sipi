@@ -157,17 +157,20 @@ try {
   // 8. Label in name (WCAG 2.5.3): the accessible name the browser computes for the language
   // toggle and the preset buttons contains their visible text, in both languages; and the
   // header link of the full workbench page (index.html) is readable on its dark bar.
+  // Step 5 added a catalog design; the preset buttons belong to the guided pair form.
   await cdp.call('DOM.enable'); await cdp.call('Accessibility.enable');
+  await cdp.evaluate(`(() => { const s = document.getElementById('design-select'); s.value = s.options[0].value; s.dispatchEvent(new Event('change')); return true; })()`);
+  await until(() => cdp.evaluate(`!document.querySelector('[data-preset]').closest('[hidden]')`), 'guided pair form shown');
   const words = value => value.toLocaleLowerCase().replace(/[^\p{L}\p{N}.]+/gu, ' ').trim().split(/\s+/).filter(Boolean);
   const labelInName = async (selector, label) => {
     const {root} = await cdp.call('DOM.getDocument', {depth: 0});
     const {nodeIds} = await cdp.call('DOM.querySelectorAll', {nodeId: root.nodeId, selector});
     assert.ok(nodeIds.length > 0, 'found ' + selector);
-    for (const nodeId of nodeIds) {
+    for (const [index, nodeId] of nodeIds.entries()) {
       const {nodes} = await cdp.call('Accessibility.getPartialAXTree', {nodeId, fetchRelatives: false});
+      assert.equal(nodes[0]?.ignored, false, `${label}: ${selector} is exposed to assistive technology`);
       const name = nodes[0]?.name?.value ?? '';
-      const {outerHTML} = await cdp.call('DOM.getOuterHTML', {nodeId});
-      const visible = await cdp.callFunction(function (html) { const t = document.createElement('template'); t.innerHTML = html; return t.content.textContent; }, outerHTML);
+      const visible = await cdp.evaluate(`document.querySelectorAll(${JSON.stringify(selector)})[${index}].innerText`);
       const nameWords = words(name);
       for (const word of words(visible)) assert.ok(nameWords.includes(word), `${label}: "${word}" of the visible text is in the accessible name "${name}"`);
     }
@@ -181,7 +184,7 @@ try {
   await cdp.call('Page.navigate', {url: origin + 'index.html'});
   await until(() => cdp.evaluate(`document.readyState === 'complete' && !!document.querySelector('.top-actions a')`), 'full workbench page', 30000);
   const ratio = await cdp.evaluate(`(() => {
-    const rgb = c => c.match(/[\d.]+/g).slice(0, 3).map(Number);
+    const rgb = c => c.match(/[\\d.]+/g).slice(0, 3).map(Number);
     const lum = c => { const [r, g, b] = rgb(c).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
     const a = lum(getComputedStyle(document.querySelector('.top-actions a')).color), b = lum(getComputedStyle(document.querySelector('.topbar')).backgroundColor);
     return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
