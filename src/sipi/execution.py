@@ -234,6 +234,7 @@ _REGISTRY = {
     'sipi.two-ground-panel-transmission-line/1': TwoGroundPanelTransmissionLineDocument,
     'sipi.two-ground-face-panel-transmission-line/1': TwoGroundFacePanelTransmissionLineDocument,
     'sipi.grounded-face-panel-transmission-line/1': GroundedFacePanelTransmissionLineDocument,
+    'sipi.grounded-face-panel-transmission-line/2': GroundedFacePanelTransmissionLineDocument,
     'sipi.grounded-corner-face-panel-transmission-line/1': GroundedCornerFacePanelTransmissionLineDocument,
     'sipi.grounded-corner-face-panel-transmission-line/2': GroundedCornerFacePanelTransmissionLineDocument,
     'sipi.grounded-corner-face-panel-transmission-line/3': GroundedCornerFacePanelTransmissionLineDocument,

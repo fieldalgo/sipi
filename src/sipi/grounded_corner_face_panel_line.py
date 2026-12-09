@@ -34,13 +34,13 @@ from dataclasses import dataclass
 
 from .dielectric import dielectric_from_dict, dielectric_to_dict, _material_samples, _dispersive_from_mesh
 from .document import CrossSectionDocument, _keys
-from .face_conductor import GroundBandMetals, _face_samples
+from .face_conductor import _face_samples
 from .grounded_corner_conductor import (_CONTROLS, _options, _stages, ground_breaks,
                                         grounded_corner_conductor_loss_by_face)
 from .grounded_face_conductor import _expand
-from .line_model import _surface_metal
 from .grounded_face_panel_line import (GroundedFacePanelTransmissionLineDocument,
-                                       GroundedFacePanelTransmissionLineResult, grounded_face_current_record)
+                                       GroundedFacePanelTransmissionLineResult, banded, ground_bands,
+                                       grounded_face_current_record)
 from .network import _frequencies, _scalar, rlgc_network
 from .panel_line import PanelCurrentError
 from .shape_face_panel_line import _metals
@@ -55,27 +55,6 @@ _FIELDS = ('schema', 'cross_section', 'frequency_hz', 'materials', 'conductors',
            'ground_thickness_m', 'length_m', 'reference_ohms', 'panel')
 # Versions with the ground_bands field.
 _BANDED = ('sipi.grounded-corner-face-panel-transmission-line/3',)
-
-
-def ground_bands(value):
-    """Parsed ground bands: (half widths, metals, normalized records); refusals name the field."""
-    if not isinstance(value, list) or len(value) > 16:
-        raise ValueError('ground_bands must be a list of at most 16 bands, inner to outer')
-    widths, metals, records = [], [], []
-    for band in value:
-        _keys(band, ('half_width_m', 'metal'), where='ground band')
-        widths.append(_scalar('ground band half_width_m', band['half_width_m']))
-        metal, record = _surface_metal(band['metal'], 'sipi.transmission-line/7')
-        metals.append(metal)
-        records.append(dict(half_width_m=widths[-1], metal=record))
-    if any(b <= a for a, b in zip(widths, widths[1:])):
-        raise ValueError('ground band half widths must increase strictly from the inner band outward')
-    return tuple(widths), tuple(metals), records
-
-
-def banded(reference, widths, metals):
-    """The reference metals with the ground bands, or unchanged without bands."""
-    return GroundBandMetals(reference, widths, metals) if widths else reference
 
 
 def grounded_corner_face_current_record(factors, settings):

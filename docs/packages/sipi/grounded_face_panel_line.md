@@ -86,7 +86,46 @@ What the tests check (`tests/sipi/test_default_line_faces.py`,
 
 Limits: the face split inherits the first-order panel convergence of each face
 (128 panels per edge is a precision option; the
-[corner-power face line](grounded_corner_face_panel_line.md) converges faster); the bottom plane is not split; the
+[corner-power face line](grounded_corner_face_panel_line.md) converges faster); version 1 does not split the
+bottom plane (version 2 below does); the
 surface laws are local perturbative laws (no finite-metal diffusion or coating
 corners); a successful run is not a convergence certificate for the dielectric
 mesh or the outer box.
+
+## Version 2: metal bands of the bottom plane
+
+`sipi.grounded-face-panel-transmission-line/2` is version 1 with one more field,
+`ground_bands`, with the meaning it has in
+[corner face line version 3](grounded_corner_face_panel_line.md#version-3-metal-bands-of-the-bottom-plane):
+inner to outer, at most 16, each `{"half_width_m", "metal"}`. Band k is the bottom plane within its
+half width of the signals' centre (the midpoint of their leftmost and rightmost x) and beyond the
+previous one, on both sides; beyond the last band the bottom keeps `reference.bottom`. The engine
+integrates its own constant-panel cosine series of the bottom current over each band in closed form
+(galerkin `solve_grounded_rectangle_ground_bands`) and returns the edges result of the unsplit solve
+bit for bit, so each band's current Gram enters R and internal L with its own surface impedance, like
+a face. The face record's labels hold `reference:bottom:band:1` … `reference:bottom:band:k` before
+`reference:bottom`. The field is required in version 2; an empty list gives version 1's R, L, G and C
+exactly. Version 1 never reads the field, and saved version-1 documents, including the lines of
+`sipi.transmission-line/11` that run it, are unchanged.
+
+```python
+doc = GroundedFacePanelTransmissionLineDocument(
+    ..., schema="sipi.grounded-face-panel-transmission-line/2",
+    ground_bands=[{"half_width_m": 0.15e-3, "metal": smooth},
+                  {"half_width_m": 0.35e-3, "metal": dict(smooth, conductivity=20e6)}])
+```
+
+What the tests check (`tests/sipi/test_grounded_face_panel_ground_bands.py`): field-free
+normalization and refusals (more than 16 bands, decreasing or repeated half widths, a band edge
+outside the box); an empty list equals version 1 bit for bit; with every band metal equal to the
+bottom metal R and L equal version 1 within 1e-12 and the bands' parts sum to the whole bottom part
+within 1e-12; each band's metal weights its own part; the constant-panel band parts agree with the
+corner face line version 3 within 1e-3.
+
+No default transmission-line version reaches this document with bands: lines of
+`sipi.transmission-line/12` and later use the corner face line, whose version 3 has the same field.
+The engine's constant-panel band values were part of the volume comparison of the engine's
+[ground-plane bands](https://github.com/fieldalgo/openphysics/blob/main/docs/packages/galerkin/panel_electrostatics.md#ground-plane-bands)
+(constant panels at 128 agree with the corner solver to 2e-7 of the band scale; the pre-registered
+verdict is withheld because the reference missed its own self-checks). This perturbative surface law
+does not model current crowding inside a finite ground plane or a gap in it.
