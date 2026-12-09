@@ -1,0 +1,1107 @@
+{
+ "about": "Every real-browser driver of workbench/tests and the modes the workbench guides document for it; run by workbench/tests/run-browser-drivers.mjs. Placeholders: {staged} the staged browser app (also the Worker WEB_ROOT), {site} the static site built from it, {out} a fresh directory per run, {web_corrupt} a copy of the stage with recording.py altered, {cases_extended} and {cases_layered} the output directories of extended_form_cases.py and layered_surface_cases.py.",
+ "generators": {
+  "cases_extended": "workbench/tests/extended_form_cases.py",
+  "cases_layered": "workbench/tests/layered_surface_cases.py"
+ },
+ "runs": [
+  {
+   "id": "a11y",
+   "driver": "workbench/tests/a11y-browser.mjs",
+   "args": [
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "catalog",
+   "driver": "workbench/tests/catalog-browser.mjs",
+   "args": [
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "catalog-tools",
+   "driver": "workbench/tests/catalog-tools-browser.mjs",
+   "args": [
+    "{staged}"
+   ],
+   "timeout_s": 1500
+  },
+  {
+   "id": "channel",
+   "driver": "workbench/tests/channel-browser.mjs",
+   "args": [
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "cost",
+   "driver": "workbench/tests/cost-browser.mjs",
+   "args": [
+    "{staged}"
+   ],
+   "timeout_s": 1500
+  },
+  {
+   "id": "eye",
+   "driver": "workbench/tests/eye-browser.mjs",
+   "args": [
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "i18n",
+   "driver": "workbench/tests/i18n-browser.mjs",
+   "args": [
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "network-comparison",
+   "driver": "workbench/tests/network-comparison-browser.mjs",
+   "args": [
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "power",
+   "driver": "workbench/tests/power-browser.mjs",
+   "args": [
+    "{staged}"
+   ],
+   "timeout_s": 1500
+  },
+  {
+   "id": "project-workspace",
+   "driver": "workbench/tests/project-workspace-browser.mjs",
+   "args": [
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "shell",
+   "driver": "workbench/tests/shell-browser.mjs",
+   "args": [
+    "{staged}"
+   ],
+   "timeout_s": 1500
+  },
+  {
+   "id": "tdr",
+   "driver": "workbench/tests/tdr-browser.mjs",
+   "args": [
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "worker-protocol",
+   "driver": "workbench/tests/worker-protocol-browser.mjs",
+   "args": [
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "roundtrip",
+   "driver": "workbench/tests/roundtrip-browser.mjs",
+   "args": [
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "roundtrip-run",
+   "driver": "workbench/tests/roundtrip-browser.mjs",
+   "args": [
+    "{staged}",
+    "--run"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "web-baseline",
+   "driver": "workbench/tests/web-baseline-browser.mjs",
+   "args": [
+    "{staged}",
+    "{out}/web-baseline.json"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "static-site",
+   "driver": "workbench/tests/static-site-browser.mjs",
+   "args": [
+    "{site}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "browser:native",
+   "driver": "workbench/tests/browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "browser:worker",
+   "driver": "workbench/tests/browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "coated-coplanar:native",
+   "driver": "workbench/tests/coated-coplanar-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "coated-coplanar:worker",
+   "driver": "workbench/tests/coated-coplanar-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "coated-coplanar-pair:native",
+   "driver": "workbench/tests/coated-coplanar-pair-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "coated-coplanar-pair:worker",
+   "driver": "workbench/tests/coated-coplanar-pair-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "coated-pair:native",
+   "driver": "workbench/tests/coated-pair-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "coated-pair:worker",
+   "driver": "workbench/tests/coated-pair-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "comparison:native",
+   "driver": "workbench/tests/comparison-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "comparison:worker",
+   "driver": "workbench/tests/comparison-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "domain:native",
+   "driver": "workbench/tests/domain-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "domain:worker",
+   "driver": "workbench/tests/domain-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "mesh:native",
+   "driver": "workbench/tests/mesh-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "mesh:worker",
+   "driver": "workbench/tests/mesh-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "offset:native",
+   "driver": "workbench/tests/offset-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "offset:worker",
+   "driver": "workbench/tests/offset-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "placement:native",
+   "driver": "workbench/tests/placement-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "placement:worker",
+   "driver": "workbench/tests/placement-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "saved:native",
+   "driver": "workbench/tests/saved-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "saved:worker",
+   "driver": "workbench/tests/saved-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "units:native",
+   "driver": "workbench/tests/units-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "units:worker",
+   "driver": "workbench/tests/units-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "goal-failure:native",
+   "driver": "workbench/tests/goal-failure-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "goal-failure:worker",
+   "driver": "workbench/tests/goal-failure-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "material-corner-form:native",
+   "driver": "workbench/tests/material-corner-form-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "material-corner-form:worker",
+   "driver": "workbench/tests/material-corner-form-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "material-correlated-form:native",
+   "driver": "workbench/tests/material-correlated-form-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "material-correlated-form:worker",
+   "driver": "workbench/tests/material-correlated-form-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "material-goal-form:native",
+   "driver": "workbench/tests/material-goal-form-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "material-goal-form:worker",
+   "driver": "workbench/tests/material-goal-form-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "material-normal-form:native",
+   "driver": "workbench/tests/material-normal-form-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "material-normal-form:worker",
+   "driver": "workbench/tests/material-normal-form-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "material-pair-form:native",
+   "driver": "workbench/tests/material-pair-form-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "material-pair-form:worker",
+   "driver": "workbench/tests/material-pair-form-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "material-sweep-form:native",
+   "driver": "workbench/tests/material-sweep-form-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "material-sweep-form:worker",
+   "driver": "workbench/tests/material-sweep-form-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "material-uniform-form:native",
+   "driver": "workbench/tests/material-uniform-form-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "material-uniform-form:worker",
+   "driver": "workbench/tests/material-uniform-form-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "pair-failure:native",
+   "driver": "workbench/tests/pair-failure-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "pair-failure:worker",
+   "driver": "workbench/tests/pair-failure-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "project-history:native",
+   "driver": "workbench/tests/project-history-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "project-history:worker",
+   "driver": "workbench/tests/project-history-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "record:native",
+   "driver": "workbench/tests/record-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "record:worker",
+   "driver": "workbench/tests/record-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "record-ui:native",
+   "driver": "workbench/tests/record-ui-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "record-ui:worker",
+   "driver": "workbench/tests/record-ui-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "study-csv:native",
+   "driver": "workbench/tests/study-csv-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "study-csv:worker",
+   "driver": "workbench/tests/study-csv-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "asymmetric-pair:native",
+   "driver": "workbench/tests/asymmetric-pair-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "asymmetric-pair:native:pair",
+   "driver": "workbench/tests/asymmetric-pair-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "env": {
+    "SIPI_ASYMMETRIC_BURIED": "1"
+   },
+   "timeout_s": 900
+  },
+  {
+   "id": "asymmetric-pair:worker",
+   "driver": "workbench/tests/asymmetric-pair-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "asymmetric-pair:worker:pair",
+   "driver": "workbench/tests/asymmetric-pair-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "env": {
+    "SIPI_ASYMMETRIC_BURIED": "1"
+   },
+   "timeout_s": 900
+  },
+  {
+   "id": "broadside:native",
+   "driver": "workbench/tests/broadside-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "broadside:worker",
+   "driver": "workbench/tests/broadside-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "buried-coplanar:native",
+   "driver": "workbench/tests/buried-coplanar-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "buried-coplanar:native:pair",
+   "driver": "workbench/tests/buried-coplanar-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "env": {
+    "SIPI_BURIED_PAIR": "1"
+   },
+   "timeout_s": 900
+  },
+  {
+   "id": "buried-coplanar:worker",
+   "driver": "workbench/tests/buried-coplanar-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "buried-coplanar:worker:pair",
+   "driver": "workbench/tests/buried-coplanar-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "env": {
+    "SIPI_BURIED_PAIR": "1"
+   },
+   "timeout_s": 900
+  },
+  {
+   "id": "coated-unbacked:native",
+   "driver": "workbench/tests/coated-unbacked-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "coated-unbacked:native:pair",
+   "driver": "workbench/tests/coated-unbacked-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "env": {
+    "SIPI_COATED_PAIR": "1"
+   },
+   "timeout_s": 900
+  },
+  {
+   "id": "coated-unbacked:worker",
+   "driver": "workbench/tests/coated-unbacked-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "coated-unbacked:worker:pair",
+   "driver": "workbench/tests/coated-unbacked-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "env": {
+    "SIPI_COATED_PAIR": "1"
+   },
+   "timeout_s": 900
+  },
+  {
+   "id": "geometry-view:native",
+   "driver": "workbench/tests/geometry-view-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "geometry-view:worker",
+   "driver": "workbench/tests/geometry-view-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "layered-coplanar:native",
+   "driver": "workbench/tests/layered-coplanar-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "layered-coplanar:native:pair",
+   "driver": "workbench/tests/layered-coplanar-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "env": {
+    "SIPI_LAYERED_PAIR": "1"
+   },
+   "timeout_s": 900
+  },
+  {
+   "id": "layered-coplanar:worker",
+   "driver": "workbench/tests/layered-coplanar-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "layered-coplanar:worker:pair",
+   "driver": "workbench/tests/layered-coplanar-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "env": {
+    "SIPI_LAYERED_PAIR": "1"
+   },
+   "timeout_s": 900
+  },
+  {
+   "id": "layered-interface:native",
+   "driver": "workbench/tests/layered-interface-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "layered-interface:native:pair",
+   "driver": "workbench/tests/layered-interface-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "env": {
+    "SIPI_LAYERED_PAIR": "1"
+   },
+   "timeout_s": 900
+  },
+  {
+   "id": "layered-interface:worker",
+   "driver": "workbench/tests/layered-interface-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "layered-interface:worker:pair",
+   "driver": "workbench/tests/layered-interface-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "env": {
+    "SIPI_LAYERED_PAIR": "1"
+   },
+   "timeout_s": 900
+  },
+  {
+   "id": "normal-coplanar:native",
+   "driver": "workbench/tests/normal-coplanar-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "normal-coplanar:native:pair",
+   "driver": "workbench/tests/normal-coplanar-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "env": {
+    "SIPI_NORMAL_COPLANAR_PAIR": "1"
+   },
+   "timeout_s": 900
+  },
+  {
+   "id": "normal-coplanar:worker",
+   "driver": "workbench/tests/normal-coplanar-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "normal-coplanar:worker:pair",
+   "driver": "workbench/tests/normal-coplanar-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "env": {
+    "SIPI_NORMAL_COPLANAR_PAIR": "1"
+   },
+   "timeout_s": 900
+  },
+  {
+   "id": "normal-film:native",
+   "driver": "workbench/tests/normal-film-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "normal-film:native:pair",
+   "driver": "workbench/tests/normal-film-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "env": {
+    "SIPI_NORMAL_PAIR": "1"
+   },
+   "timeout_s": 900
+  },
+  {
+   "id": "normal-film:worker",
+   "driver": "workbench/tests/normal-film-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "normal-film:worker:pair",
+   "driver": "workbench/tests/normal-film-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "env": {
+    "SIPI_NORMAL_PAIR": "1"
+   },
+   "timeout_s": 900
+  },
+  {
+   "id": "normal-unbacked:native",
+   "driver": "workbench/tests/normal-unbacked-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "normal-unbacked:native:pair",
+   "driver": "workbench/tests/normal-unbacked-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "env": {
+    "SIPI_NORMAL_UNBACKED_PAIR": "1"
+   },
+   "timeout_s": 900
+  },
+  {
+   "id": "normal-unbacked:worker",
+   "driver": "workbench/tests/normal-unbacked-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "normal-unbacked:worker:pair",
+   "driver": "workbench/tests/normal-unbacked-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "env": {
+    "SIPI_NORMAL_UNBACKED_PAIR": "1"
+   },
+   "timeout_s": 900
+  },
+  {
+   "id": "polygon:native",
+   "driver": "workbench/tests/polygon-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "polygon:worker",
+   "driver": "workbench/tests/polygon-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "preview-recovery:native",
+   "driver": "workbench/tests/preview-recovery-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "preview-recovery:worker",
+   "driver": "workbench/tests/preview-recovery-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "unbacked:native",
+   "driver": "workbench/tests/unbacked-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "unbacked:worker",
+   "driver": "workbench/tests/unbacked-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "unbacked-pair:native",
+   "driver": "workbench/tests/unbacked-pair-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "unbacked-pair:worker",
+   "driver": "workbench/tests/unbacked-pair-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "pair-preview:native",
+   "driver": "workbench/tests/pair-preview-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "pair-preview:worker",
+   "driver": "workbench/tests/pair-preview-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "pair-preview:native-installed",
+   "driver": "workbench/tests/pair-preview-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "env": {
+    "SIPI_PREVIEW_INSTALLED": "1"
+   },
+   "timeout_s": 900
+  },
+  {
+   "id": "record:worker-integrity",
+   "driver": "workbench/tests/record-browser.mjs",
+   "args": [
+    "{out}",
+    "{web_corrupt}",
+    "--expect-integrity-error"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "extended-forms:native:extended",
+   "driver": "workbench/tests/extended-forms-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "env": {
+    "SIPI_EXTENDED_CASES": "{cases_extended}/cases.json"
+   },
+   "timeout_s": 1500
+  },
+  {
+   "id": "saved-controls:native:extended",
+   "driver": "workbench/tests/saved-controls-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "env": {
+    "SIPI_CONTROL_CASES": "{cases_extended}/controls.json"
+   },
+   "timeout_s": 1500
+  },
+  {
+   "id": "extended-forms:worker:extended",
+   "driver": "workbench/tests/extended-forms-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "env": {
+    "SIPI_EXTENDED_CASES": "{cases_extended}/cases.json"
+   },
+   "timeout_s": 1500
+  },
+  {
+   "id": "saved-controls:worker:extended",
+   "driver": "workbench/tests/saved-controls-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "env": {
+    "SIPI_CONTROL_CASES": "{cases_extended}/controls.json"
+   },
+   "timeout_s": 1500
+  },
+  {
+   "id": "extended-forms:native:layered-surface",
+   "driver": "workbench/tests/extended-forms-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "env": {
+    "SIPI_FORM_CASES": "{cases_layered}/cases.json"
+   },
+   "timeout_s": 1500
+  },
+  {
+   "id": "saved-controls:native:layered-surface",
+   "driver": "workbench/tests/saved-controls-browser.mjs",
+   "args": [
+    "{out}"
+   ],
+   "env": {
+    "SIPI_CONTROL_CASES": "{cases_layered}/controls.json"
+   },
+   "timeout_s": 1500
+  },
+  {
+   "id": "extended-forms:worker:layered-surface",
+   "driver": "workbench/tests/extended-forms-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "env": {
+    "SIPI_FORM_CASES": "{cases_layered}/cases.json"
+   },
+   "timeout_s": 1500
+  },
+  {
+   "id": "saved-controls:worker:layered-surface",
+   "driver": "workbench/tests/saved-controls-browser.mjs",
+   "args": [
+    "{out}",
+    "{staged}"
+   ],
+   "env": {
+    "SIPI_CONTROL_CASES": "{cases_layered}/controls.json"
+   },
+   "timeout_s": 1500
+  }
+ ]
+}
