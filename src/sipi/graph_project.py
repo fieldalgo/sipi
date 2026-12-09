@@ -31,7 +31,7 @@ from .execution_record import (SavedExecutionRecord, _artifact_declaration, _can
                                _DIGEST)
 from .execution_request import SavedExecutionRequest
 from .project import SavedProject, _label
-from .project_graph import ProjectGraph
+from .project_graph import ProjectGraph, _Unavailable
 
 __all__ = ['SavedGraphProject', 'upgrade_project']
 
@@ -247,9 +247,15 @@ class _State:
             bound = self.bound(index, row['run_id'], opened + (run_id,))
             if bound is None or bound.request_id != row['request_id']:
                 return None
+        support = self.support(index, run_id)
         try:
-            bound = graph.bind(node, record, self.support(index, run_id), artifacts=items)
-        except ValueError:
+            # A cheap refusal first: a record run for another request (another design's
+            # consumer) is not opened, so binding the pool stays linear in its size.
+            if graph.request(node, support, artifacts=items).request_id != \
+                    wrapper['record']['receipt']['request']['request_id']:
+                return None
+            bound = graph.bind(node, record, support, artifacts=items)
+        except (ValueError, _Unavailable):  # an upstream of this support has no usable result
             return None
         # The stored rows are checked against the binding just made, never taken on trust.
         return bound if _canonical(list(bound.consumed)) == _canonical(consumed) else None
@@ -313,8 +319,9 @@ def _measured(data):
 
 def _light(raw):
     """What the snapshot keeps of a stored record besides the record itself."""
+    request = raw['receipt']['request']
     return dict(run_id=raw['run_id'], content_sha256=raw['content_sha256'],
-                receipt=dict(request=dict(input_sha256=raw['receipt']['request']['input_sha256'])))
+                receipt=dict(request=dict(input_sha256=request['input_sha256'], request_id=request['request_id'])))
 
 
 def _full_text(data, records):
