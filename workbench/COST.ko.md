@@ -220,6 +220,20 @@ CHROME=<chrome 또는 chromium> node tools/web_cost/browser_search_timing.mjs .v
 아닙니다. GitHub은 워크플로 파일이 기본 브랜치에 있어야 실행 단추를 보여 주며, 작업은 `main`에서 실행할
 때만 돌므로(다른 브랜치에서 실행하면 건너뜀) `main`의 코드를 잽니다.
 
+2026-12-09에 `main` `70b4e85`에서 실행한 결과(실행 48254398208, 러너마다 대상당 1회;
+`tools/web_cost/results/browser-search-timing-ci-<os>-70b4e85.json`) 찾기 9건이 모두 위 Linux 측정과
+같은 폭·같은 재시도 양상으로 허용오차 안에서 끝났고, 페이지 오류와 외부 요청은 없었습니다.
+
+| 러너(이미지, CPU) | Chrome | 100 Ω | 101 Ω | 140 Ω | 엔진 적재 |
+|---|---|---|---|---|---|
+| `ubuntu-latest` (ubuntu26 20261129.15.1, x64 AMD EPYC 9V74, CPU 4개) | 158.0.8127.88 | 139 s | 291 s | 263 s | 9.1–9.9 s |
+| `macos-15` (macos15 20261130.0572.1, arm64 Apple M1 가상, CPU 3개) | 158.0.8127.89 | 134 s | 262 s | 196 s | 7.2–14.2 s |
+| `windows-latest` (win25-vs2026 20261129.326.1, x64 Xeon Platinum 8573C, CPU 4개) | 158.0.8127.89 | 124 s | 250 s | 226 s | 8.5–9.5 s |
+
+공유 호스팅 러너에서 1회씩 잰 값이라 차이를 운영체제 탓으로 돌리지 않습니다. 이 워크플로는 찾기 시간만
+재며, `workbench/tests/*-browser.mjs`의 다른 실제 브라우저 드라이버는 macOS·Windows에서 돌려 보지
+않았습니다.
+
 ## 넓은 선로
 
 아래 접지가 있는 템플릿에서 선폭이 기판 높이의 약 10배(차동 쌍은 전체 폭 기준 약 5배, 두 접지는
