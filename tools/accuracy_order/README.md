@@ -399,3 +399,34 @@ python tools/accuracy_order/run.py run tools/accuracy_order/permittivity5_cases.
 python tools/accuracy_order/run.py merge tools/accuracy_order/permittivity5_cases.json RUN.json PART1.json PART2.json ...
 python tools/accuracy_order/run.py judge-permittivity-5 RUN.json
 ```
+
+### Result of Study 5 (2026-12-09)
+
+Raw values: `permittivity5-run-2026-12-09.json` (Linux, Python 3.13, two
+BLAS threads per part, engine `ee736650`), joined with `merge` from two parts
+run at the same time (the eleven plain sections with the dual stripline, and
+the six others). All 17 cases completed (finest meshes 0.22–2.22 million
+nodes). `judge-permittivity-5` recomputed the registered factors (rising
+1.15, otherwise 2.65).
+
+| Group | Judged | At actual ≥ 0.01 % | Covered | Estimate / actual | At actual ≥ 0.01 % | With the single 2.65 |
+|---|---:|---:|---:|---:|---:|---:|
+| rising (1.15) | 5 | 2 | 5 | 1.70–1.97 | 1.70–1.73 | 3.92–4.54 |
+| otherwise (2.65) | 18 | 18 | 18 | 1.89–3.17 | 1.89–3.17 | same |
+
+No quantity was `below-noise`. Enough (17 of 17 cases, 23 judged, 5 and 18
+per group), A5 (100 %) and B5 (largest 3.17 at the 0.01 % floor) hold, so
+under the registered outcome the sign factors are **adopted**. The split
+followed the diagnosis this time: every conformal-coated section rose and
+every plain section fell, including the 18 µm coated grounded coplanar on
+εr 10.2.
+
+The rising group is the thin part of the evidence: it has exactly the
+registered minimum of 5, and only 2 of them are above the 0.01 % floor
+(actual errors 0.011 % and 0.015 %; the other three 0.008–0.009 %). Across Studies 4 and 5 the rising factor
+covered all 18 rising quantities. The single 2.65 also met A5 and B5 on this
+set (3.92–4.00 at the floor); what the sign rule changes here is that a
+rising quantity's estimate is 1.7–2.0 times its error instead of about 4.
+
+Report only, impedance under the landed 1.05: 23 judged, all covered,
+estimate / actual 1.41–1.51.
