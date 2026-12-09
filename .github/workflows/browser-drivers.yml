@@ -1,0 +1,109 @@
+name: Browser drivers
+
+# Manual only: runs every real-browser driver (workbench/tests/browser-drivers.json, through
+# workbench/tests/run-browser-drivers.mjs) in the runner's Chrome on Linux, macOS and Windows,
+# against the dispatched commit's staged browser app and its built wheel. It never runs on push
+# or pull requests and is not a required check; each part uploads its report, and a part fails
+# when any of its runs did not pass. See workbench/tests/BROWSER_DRIVERS.md.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# The repository's validation policy: one queue per ref, nothing cancelled; main queues every
+# dispatch, other refs keep only the latest.
+concurrency:
+  group: browser-drivers-${{ github.ref }}
+  cancel-in-progress: false
+  queue: ${{ github.ref == 'refs/heads/main' && 'max' || 'single' }}
+
+jobs:
+  drivers:
+    name: ${{ matrix.os }} / part ${{ matrix.part }}
+    # Only the default branch's own code runs here, as for Browser search timing (CodeQL
+    # cache-poisoning finding on running code in a dispatched run; user decision, 2026-12-01).
+    if: github.ref == 'refs/heads/main'
+    # Staging and the wheel build, then the part's drivers one after another (each with its own
+    # limit in browser-drivers.json).
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15, windows-latest]
+        part: [0, 1, 2, 3]
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13.17'
+      # The DevTools client uses the built-in WebSocket of Node 22.
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+      - id: shared
+        shell: python
+        run: |
+          import json, os
+          pin = json.load(open('dependencies.json'))['development_source']['commit']
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              f.write('ref=' + pin + '\n')
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          repository: fieldalgo/openphysics
+          ref: ${{ steps.shared.outputs.ref }}
+          path: .validation/shared
+          persist-credentials: false
+      - name: Install the wheel build backend
+        run: python -m pip install setuptools==84.1.0 wheel
+      # Development staging of the dispatched commit (not engine-ref.txt); the manifest says so.
+      - name: Stage the browser app and build the static site
+        run: |
+          python workbench/packaging/browser.py --engine . --shared .validation/shared --output .validation/sipi-web --allow-engine-ref ${{ github.sha }}
+          python workbench/packaging/static_site.py --staged .validation/sipi-web --output .validation/site
+      # The native drivers start the installed `sipi gui`, which serves the wheel's own assets.
+      - name: Build and install the engine and SIPI wheels
+        shell: python
+        run: |
+          import os, pathlib, subprocess, sys, sysconfig, tarfile
+          wheels = pathlib.Path('.validation/wheels').resolve()
+          wheels.mkdir(parents=True)
+          for name in ('galerkin', 'meshine', 'physmat', 'simcase'):
+              subprocess.run([sys.executable, '-m', 'pip', 'wheel', '--no-deps', '--no-build-isolation', '-w', str(wheels), '.'], cwd='.validation/shared/packages/' + name, check=True)
+          import setuptools.build_meta as build
+          archive = build.build_sdist(str(wheels))
+          extracted = pathlib.Path('.validation/sdist').resolve()
+          with tarfile.open(wheels / archive) as source:
+              source.extractall(extracted, filter='data')
+          subprocess.run([sys.executable, '-m', 'pip', 'wheel', '--no-deps', '--no-build-isolation', '-w', str(wheels), '.'], cwd=next(extracted.iterdir()), check=True)
+          subprocess.run([sys.executable, '-m', 'pip', 'install', *map(str, wheels.glob('*.whl'))], check=True)
+          subprocess.run([sys.executable, '-m', 'pip', 'check'], check=True)
+          console = pathlib.Path(sysconfig.get_path('scripts')) / ('sipi.exe' if os.name == 'nt' else 'sipi')
+          assert console.is_file(), console
+          with open(os.environ['GITHUB_ENV'], 'a') as f:
+              f.write(f'SIPI_PYTHON={pathlib.Path(sys.executable).as_posix()}\nSIPI_CONSOLE={console.as_posix()}\n')
+      - name: Find the runner's Chrome
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            Linux) chrome="$(command -v google-chrome || command -v google-chrome-stable)" ;;
+            macOS) chrome='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' ;;
+            Windows) chrome='C:/Program Files/Google/Chrome/Application/chrome.exe' ;;
+          esac
+          if [ -z "$chrome" ] || [ ! -e "$chrome" ]; then echo "No Chrome found on this runner." >&2; exit 1; fi
+          echo "CHROME=$chrome" >> "$GITHUB_ENV"
+      - name: Run the drivers
+        run: node workbench/tests/run-browser-drivers.mjs --staged .validation/sipi-web --site .validation/site --out .validation/browser-drivers --shard ${{ matrix.part }}/4 --report .validation/browser-drivers-${{ runner.os }}-${{ matrix.part }}.json
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: browser-drivers-${{ runner.os }}-${{ matrix.part }}
+          retention-days: 30
+          include-hidden-files: true
+          if-no-files-found: warn
+          path: .validation/browser-drivers-${{ runner.os }}-${{ matrix.part }}.json
