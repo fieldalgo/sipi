@@ -185,6 +185,18 @@ names the browser computes, that the language toggle and the preset buttons are 
 with their visible text in both languages (WCAG 2.5.3), and that the header link of
 `index.html` has at least 4.5:1 contrast. These are automated checks in headless
 Chromium only; the app has not been tried with a screen reader (VoiceOver, NVDA, JAWS,
-TalkBack), and an automated scan (axe-core 4.14.1, 2026-12-09) still reports low contrast
-of muted grey text in `index.html` and `saved.html` and nested or missing `main`
-landmarks in `sipi.html`, which are not changed here.
+TalkBack).
+
+`node workbench/tests/a11y-browser.mjs STAGED_DIR` (about 1 min) checks, from computed
+styles, `sipi.html` (`#/impedance`, `#/channel`, `#/eye`, `#/power` in English and Korean),
+`index.html` and `saved.html` at 1280 × 900: every visible text has WCAG 1.4.3 AA contrast
+with the background behind it (4.5:1, 3:1 for large text; disabled controls and text hidden
+from assistive technology are exempt), there is exactly one visible `main` landmark and it is
+not inside another landmark, and there is exactly one visible level-1 heading. `#routes` is
+the page's one `main`, around every module; the guided pair form comes in as a plain
+container (`#pair-view`). Text drawn over a background image (the labels of the
+cross-section drawing) is listed in the driver's output, not measured. An automated scan with
+axe-core 4.14.1 (2026-12-09, from a scratch copy, not a dependency) of the same pages reports
+no contrast, landmark or heading findings; it still reports that the five editable dimensions
+of the pair drawing (`g[data-dimension]`, named «Edit trace width» and so on) do not contain
+their visible value in their name (WCAG 2.5.3), which is not changed here.

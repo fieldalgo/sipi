@@ -111,8 +111,10 @@ async function mountImpedance() {
     const page = new DOMParser().parseFromString(await response.text(), 'text/html');
     const main = page.querySelector('main');
     for (const link of main.querySelectorAll('a[href="./"]')) link.remove();
-    pairMain = document.adoptNode(main);
-    // One main landmark per page: the catalog view is a region inside the module, not a second <main>.
+    // One main landmark per page, #routes, around every module: the pair form comes in as a
+    // plain container and the catalog view is a region inside the module, not a second <main>.
+    pairMain = Object.assign(document.createElement('div'), {id: 'pair-view', className: 'pair-main'});
+    pairMain.append(...[...main.childNodes].map(node => document.adoptNode(node)));
     catalogRoot = Object.assign(document.createElement('div'), {id: 'catalog-view', className: 'catalog-main', hidden: true});
     section.replaceChildren(pairMain, catalogRoot);
     module = mountPairPreview({transport: session, staleResults: true, newDesignSchema: 'sipi.template-section/2', onEdit: edited});
