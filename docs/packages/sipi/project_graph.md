@@ -142,7 +142,10 @@ grid and the reader's reason, never interpolated or reordered.
 definition (`consumes_results(node)`). Its definition hash replaces each
 `network-result` with the upstream node and its definition hash, so it names
 the upstream definition, not the run that supplied the result. It is None
-until every consumed upstream is current.
+until every consumed upstream is current. Until then `resolve`, `request` and
+`input_sha256` raise a `ValueError` that names the node and the upstream
+(`node cr: upstream a has no current result for the declared artifacts; run it
+first`); `plan` lists the upstream first.
 
 ### When an upstream is run again
 

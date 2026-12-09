@@ -118,7 +118,9 @@ network-assembly/4·/5만 받음). 길이 설계는 RLGC를 추출할 필드 선
 결과를 소비하는 노드(직접이든 펼친 정의를 거쳐서든, `consumes_results(node)`)에서는
 `resolve`, `request`, `definition_sha256`, `bind`가 `results`와 `artifacts`를 받습니다. 그
 정의 해시는 각 `network-result`를 상류 노드와 그 정의 해시로 바꾸므로, 결과를 준 실행이 아니라
-상류 정의를 가리킵니다. 소비하는 상류가 모두 current가 될 때까지는 None입니다.
+상류 정의를 가리킵니다. 소비하는 상류가 모두 current가 될 때까지는 None입니다. 그때까지
+`resolve`, `request`, `input_sha256`은 노드와 상류를 밝힌 `ValueError`(`node cr: upstream a has no
+current result for the declared artifacts; run it first`)를 내고, `plan`은 상류를 먼저 넣습니다.
 
 ### 상류를 다시 실행할 때
 

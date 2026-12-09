@@ -770,7 +770,7 @@ def test_incremental_edits_match_full_validation(seed, monkeypatch):
         if kind == 'attach' and node_id in nodes:
             try:
                 request = incremental.prepare(design, node_id, artifacts=ENGINE)
-            except Exception:  # no current upstream result (main raises the graph's internal _Unavailable)
+            except ValueError:  # no current upstream result
                 continue
             runs += 1
             record = SavedExecutionRecord(request, request.run(), run_id=f'run:{seed}:{runs}', artifacts=ENGINE)
@@ -810,3 +810,22 @@ def test_incremental_edits_match_full_validation(seed, monkeypatch):
         for d in incremental.design_ids:
             assert states(incremental, d) == states(SavedGraphProject.loads(incremental.dumps()), d)
     assert runs > 0 and {'attach', 'select'} <= accepted and refused, (accepted, refused)
+
+
+def test_a_consumer_without_an_upstream_result_is_refused_with_a_public_error():
+    saved = project()
+    graph = saved.graph('a')
+    calls = {'prepare': lambda: saved.prepare('a', 'cr', artifacts=ENGINE),
+             'resolve': lambda: graph.resolve('cr', artifacts=ENGINE),
+             'request': lambda: graph.request('cr', artifacts=ENGINE),
+             'input_sha256': lambda: graph.input_sha256('cr', artifacts=ENGINE)}
+    for name, call in calls.items():
+        with pytest.raises(ValueError, match='node cr: upstream a has no current result') as raised:
+            call()
+        assert type(raised.value) is ValueError, name
+    # Nothing else changes: the definition hash is still unknown and the plan runs the upstream first.
+    assert saved.definition_sha256('a', 'cr', artifacts=ENGINE) is None
+    assert saved.plan('a', ['cr'], artifacts=ENGINE) == ('a', 'cr')
+    saved = run(saved, 'a', 'a', 'run:a')
+    assert saved.prepare('a', 'cr', artifacts=ENGINE).request_id == saved.graph('a').request(
+        'cr', saved.results('a'), artifacts=ENGINE).request_id

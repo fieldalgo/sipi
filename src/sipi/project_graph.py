@@ -474,7 +474,15 @@ class ProjectGraph:
         ``artifacts``; an upstream without one is refused.
         """
         context = self._context(self._known(node), results, artifacts)
-        return json.loads(self._text(node, context)[0])
+        return json.loads(self._public_text(node, context))
+
+    def _public_text(self, node, context):
+        """``_text`` for public calls: a missing upstream result is a ``ValueError``."""
+        try:
+            return self._text(node, context)[0]
+        except _Unavailable as missing:
+            raise ValueError(f'node {node}: upstream {missing} has no current result for the declared '
+                             f'artifacts; run it first') from None
 
     def _text(self, node, context):
         """Normalized text and the JSON paths of its network-result inputs."""
@@ -549,6 +557,7 @@ class ProjectGraph:
     def request(self, node, results=(), *, artifacts=None):
         """The existing ``SavedExecutionRequest`` of the resolved document."""
         context = self._context(self._known(node), results, artifacts)
+        self._public_text(node, context)
         return self._request(node, context)
 
     def _request(self, node, context):
@@ -573,7 +582,7 @@ class ProjectGraph:
     def input_sha256(self, node, results=(), *, artifacts=None):
         """SHA-256 of the node's resolved, normalized document: its request's ``input_sha256``."""
         context = self._context(self._known(node), results, artifacts)
-        return _sha256(self._text(node, context)[0])
+        return _sha256(self._public_text(node, context))
 
     def definition_sha256(self, node, results=(), *, artifacts=None):
         """Merkle identity of a node's definition, or None when it is not yet known.

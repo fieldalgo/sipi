@@ -176,7 +176,8 @@ current인 상류로 기록을 묶고, 소비한 실행을 저장합니다. 묶�
 
 `node(id)`, `design(id)`, `to_dict()`는 분리된 사본을 돌려줍니다. `definition(design, node)`는
 설계가 보는 노드, `graph(design)`은 설계의 `ProjectGraph`(정의가 같은 설계끼리는 하나를 공유),
-`prepare(design, node, artifacts=None)`는 노드의 `SavedExecutionRequest`,
+`prepare(design, node, artifacts=None)`는 노드의 `SavedExecutionRequest`(소비하는 상류에 현재 결과가
+없으면 그 상류를 밝힌 `ValueError`),
 `find_record(run_id)`는 실행의 설계·노드·기록입니다. 참조가 없는 노드는 적힌 본문 그대로 요청을
 만들므로, 정규형이 더 커지더라도 요청의 원문과 바이트 한도가 유지됩니다.
 
@@ -280,13 +281,13 @@ Touchstone 회로망 노드와, R − 1개 설계가 각각 덮어쓰는 그것�
 
 ## 시험
 
-`tests/sipi/test_graph_project.py`(30개)가 확인하는 것: 저장 후 다시 열면 같은 바이트; 바뀐
+`tests/sipi/test_graph_project.py`(31개)가 확인하는 것: 저장 후 다시 열면 같은 바이트; 바뀐
 내용, 틀린 체크섬, 모르는 키와 중복 키, 유한하지 않은 수, 모든 한도의 거절; 덮어쓰기가 있는
 설계의 정의 해시와 request ID가 같은 내용을 직접 쓴 그래프와 같음, 그리고 저장 프로젝트를 거친
 실제 사슬 세 개의 0단계 고정 값; 한 설계에서 계산한 상류 결과가 그것을 바꾸지 않은 설계에서
 `current`, 바꾼 설계에서 `stale`(다시 연 뒤에도); 위조된 노드 ID와 `consumed` 행이 결과를
 current로 만들지 못하고 이력은 남음; 명시적 선택과 그것이 하류로 넘기는 것; 편집·되돌리기·이력; 실패·미완료 실행이 이력에 `stale`(`run-not-complete`)로
-남고 다시 계획됨(다시 연 뒤와 선택했을 때도), 그 앞뒤의 완료된 실행은 current; 무작위 편집 열이 프로젝트 전체에 한 편집과 같은 바이트·거절을 줌;
+남고 다시 계획됨(다시 연 뒤와 선택했을 때도), 그 앞뒤의 완료된 실행은 current; 무작위 편집 열이 프로젝트 전체에 한 편집과 같은 바이트·거절을 줌; 상류에 현재 결과가 없는 소비 노드의 공개 `ValueError`;
 request ID가 그대로인 버전 1의 손실 없는 변환; 암묵적 변환이 없음; 고정된 버전 1 바이트. lumped
 network만 실행합니다.
 
