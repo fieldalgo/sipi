@@ -37,4 +37,11 @@ drivers → Run workflow, 또는 `gh workflow run browser-drivers.yml --ref main
 
 ## 결과
 
-아직 기록 없음: Linux 첫 전체 실행과 첫 워크플로 실행이 뒤따른다.
+Linux, 로컬(2026-12-09, `fedf8424`(여덟 부분으로 나누기 전의 접근성 변경)의 개발 스테이징과 빌드한
+wheel, openphysics `ee736650`, 헤드리스 Chrome 158.0.8127.88, Linux x86_64 Xeon 2.10 GHz vCPU 4개):
+121회 모두 통과, 실패·시간 초과 없음, 차례로 돌린 드라이버 시간 3.85시간. 가장 긴 것은
+`browser:worker` 623 s, `cost` 575 s, `browser:native` 433 s, `pair-preview:worker` 380 s,
+`catalog-tools` 346 s. 세 번에 나눠 실행했다(첫 실행은 68회 뒤 세션의 2시간 제한에서 멈췄고 나머지는
+`--only`로). 워크플로의 여덟 부분은 이 기계에서 각각 18–42분이 걸린다.
+
+macOS·Windows: 아직 실행 안 함. 워크플로가 `main`에 들어간 뒤 첫 실행이 뒤따른다.

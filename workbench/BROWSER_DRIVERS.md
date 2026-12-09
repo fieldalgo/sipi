@@ -41,4 +41,13 @@ recorded for the operating system it ran on only.
 
 ## Results
 
-Not recorded yet: the first full run on Linux and the first dispatch follow.
+Linux, local (2026-12-09, development staging and built wheels of `fedf8424`, the
+accessibility change before the eight-part split; openphysics `ee736650`; headless Chrome
+158.0.8127.88; Linux x86_64, Xeon 2.10 GHz, 4 vCPUs): all 121 runs passed, none failed or
+timed out, in 3.85 h of driver time one after another. The longest were `browser:worker`
+623 s, `cost` 575 s, `browser:native` 433 s, `pair-preview:worker` 380 s and `catalog-tools`
+346 s. The run took three invocations (the first stopped at a 2-hour limit of the session
+after 68 runs; the rest ran with `--only`). The eight parts of the workflow's split would
+take 18–42 min each on this machine.
+
+macOS and Windows: not run yet; the first dispatch follows once the workflow is on `main`.
