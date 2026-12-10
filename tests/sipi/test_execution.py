@@ -807,6 +807,19 @@ def documents():
     base.append(adaptive_face_resolution())
     from test_two_ground_corner_face_panel_line import document as corner_face_line
     base.append(corner_face_line())
+    # version 2 of both two-ground face panel lines: metal bands of both planes.
+    from sipi.two_ground_corner_face_panel_line import TwoGroundCornerFacePanelTransmissionLineDocument
+    from sipi.two_ground_face_panel_line import TwoGroundFacePanelTransmissionLineDocument
+    from test_two_ground_face_panel_line import document as two_ground_face_line
+    smooth = dict(roughness=dict(kind='smooth'), relative_permeability=1.)
+    two_plane_bands = [dict(half_width_m=3e-4, bottom=dict(smooth, conductivity=20e6),
+                            top=dict(smooth, conductivity=30e6))]
+    base.append(TwoGroundFacePanelTransmissionLineDocument.from_dict(dict(
+        two_ground_face_line().to_dict(), schema='sipi.two-ground-face-panel-transmission-line/2',
+        ground_bands=two_plane_bands)))
+    base.append(TwoGroundCornerFacePanelTransmissionLineDocument.from_dict(dict(
+        corner_face_line().to_dict(), schema='sipi.two-ground-corner-face-panel-transmission-line/2',
+        ground_bands=two_plane_bands)))
     from test_grounded_corner_face_panel_line import document as grounded_corner_face_line
     base.append(grounded_corner_face_line())
     base.append(grounded_corner_face_line(schema='sipi.grounded-corner-face-panel-transmission-line/2'))

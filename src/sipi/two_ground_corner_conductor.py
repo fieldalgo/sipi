@@ -7,11 +7,12 @@ import numpy as np
 
 from .constants import epsilon_0
 from .crosssection import Trace
-from .face_conductor import (ReferenceSurfaceMetals, FaceConductorLoss, _face_samples)
+from .face_conductor import (GroundBandMetals, ReferenceSurfaceMetals, FaceConductorLoss, _band_breaks,
+    _face_samples, _join_mirror_bands)
 from .panel_shape_conductor import _integer
 from .two_ground_conductor import (TwoGroundCurrentFactors, TwoGroundConductorLoss,
     _section, _loss_samples)
-from .two_ground_face_conductor import TwoGroundFaceCurrentFactors
+from .two_ground_face_conductor import TwoGroundFaceCurrentFactors, _band_widths, _plane_labels
 
 __all__ = ['two_ground_corner_current_factors', 'two_ground_corner_face_current_factors',
            'two_ground_corner_conductor_loss', 'two_ground_corner_conductor_loss_by_face']
@@ -43,13 +44,30 @@ def _arguments(section, panels_per_edge, ground_modes, interpolation_degree):
     return checked, count, modes, degree, polygons
 
 
-def _extract(checked, count, modes, degree, polygons):
-    shared = _solver()(polygons, box_size=(checked.width, checked.height),
+def _band_solver():
+    try:
+        solver = import_module('galerkin.panel_electrostatics').solve_two_ground_corner_rectangle_ground_bands
+    except (ImportError, AttributeError) as exc:
+        raise RuntimeError('Two-ground corner ground bands require the pinned galerkin development '
+                           'wheel providing solve_two_ground_corner_rectangle_ground_bands') from exc
+    if not {'ground_modes', 'interpolation_degree', 'ground_breaks'} <= set(signature(solver).parameters):
+        raise RuntimeError('Two-ground corner ground bands require explicit shared resolution controls')
+    return solver
+
+
+def _extract(checked, count, modes, degree, polygons, ground_half_widths=None):
+    options = dict(box_size=(checked.width, checked.height),
         panels_per_edge=count, ground_modes=modes, interpolation_degree=degree)
-    return _extract_result(checked, polygons, shared, 'two-ground-corner-power-all-active')
+    if ground_half_widths is None:
+        shared = _solver()(polygons, **options)
+        return _extract_result(checked, polygons, shared, 'two-ground-corner-power-all-active')
+    breaks = _band_breaks(checked, ground_half_widths)
+    bands = _band_solver()(polygons, **options, ground_breaks=breaks)
+    return _extract_result(checked, polygons, bands.edges, 'two-ground-corner-power-all-active',
+                           bands=(bands, len(ground_half_widths)))
 
 
-def _extract_result(checked, polygons, shared, method):
+def _extract_result(checked, polygons, shared, method, bands=None):
     """Convert an admitted shared result without changing its active basis."""
     whole = shared.whole
     names = tuple(t.name for t in checked.traces)
@@ -90,14 +108,20 @@ def _extract_result(checked, polygons, shared, method):
         if len(set(selected_edges)) != 4:
             raise ValueError('shared corner edges must cover every physical Trace face once')
         order.extend(selected_edges)
-    face_parts = np.concatenate((shared.edge_current_gram[order], parts[n:]))
-    face_integrals = np.concatenate((shared.edge_current_integrals[order], currents[n:]))
-    return TwoGroundFaceCurrentFactors(base, face_parts, face_integrals,
-                                      ('reference:bottom', 'reference:top'))
+    planes, plane_integrals, count = parts[n:], currents[n:], 0
+    if bands is not None:
+        result, count = bands
+        planes = np.concatenate([_join_mirror_bands(result.band_current_gram[p], count) for p in range(2)])
+        plane_integrals = np.concatenate([_join_mirror_bands(result.band_current_integrals[p], count)
+                                          for p in range(2)])
+    face_parts = np.concatenate((shared.edge_current_gram[order], planes))
+    face_integrals = np.concatenate((shared.edge_current_integrals[order], plane_integrals))
+    bottom, top = _plane_labels(count)
+    return TwoGroundFaceCurrentFactors(base, face_parts, face_integrals, bottom+top, count)
 
 
 def two_ground_corner_face_current_factors(section, *, panels_per_edge=128,
-        ground_modes=256, interpolation_degree=24):
+        ground_modes=256, interpolation_degree=24, ground_half_widths=None):
     """Vacuum corner-power currents for one or two all-active finite Traces.
 
     Both planes are grounded, sides open, and grounded traces are refused.
@@ -107,8 +131,15 @@ def two_ground_corner_face_current_factors(section, *, panels_per_edge=128,
     actual fine Fourier modes and fixed interpolation degree 24. Refine
     panels and finite outer bounds independently for each current quantity.
     Existing methods and their defaults remain unchanged; no fallback occurs.
+
+    ``ground_half_widths`` (m, strictly increasing), if given, splits both planes
+    into bands about the signals' centre with one
+    ``solve_two_ground_corner_rectangle_ground_bands`` call (edges result bit for
+    bit the unsplit solve's). That solver checks each band against half of
+    ``ground_modes`` at 1e-10 of the band's scale; 256 modes may be refused there.
     """
-    return _extract(*_arguments(section, panels_per_edge, ground_modes, interpolation_degree))
+    return _extract(*_arguments(section, panels_per_edge, ground_modes, interpolation_degree),
+                    ground_half_widths=ground_half_widths)
 
 
 def two_ground_corner_current_factors(section, *, panels_per_edge=128,
@@ -144,17 +175,19 @@ def two_ground_corner_conductor_loss_by_face(section, frequency, *, conductors, 
     """Existing face-metal laws with one all-active corner-power field solve.
 
     Signals use TraceFaceMetals; ReferenceSurfaceMetals supplies the two foils
-    and no side or grounded-trace laws. Keep all existing material/skin-depth
+    and no side or grounded-trace laws (GroundBandMetals with bottom and top
+    metals split both foils into bands). Keep all existing material/skin-depth
     restrictions. This does not resolve coating corners or finite-metal diffusion.
     """
     checked, count, modes, degree, _ = _arguments(section, panels_per_edge,
                                                 ground_modes, interpolation_degree)
-    if not isinstance(reference, ReferenceSurfaceMetals):
+    widths = _band_widths(reference)
+    if not isinstance(reference, (ReferenceSurfaceMetals, GroundBandMetals)):
         raise TypeError('reference must be ReferenceSurfaceMetals')
     traces, _, f, metals, depth, correction, zs, surfaces = _face_samples(
         checked, frequency, conductors, reference, ground_thickness)
     factors = two_ground_corner_face_current_factors(checked, panels_per_edge=count,
-        ground_modes=modes, interpolation_degree=degree)
+        ground_modes=modes, interpolation_degree=degree, ground_half_widths=widths)
     if factors.names != tuple(t.name for t in traces) or factors.reference_labels != tuple(s[0] for s in surfaces):
         raise ValueError('corner extraction changed face order')
     resistance = np.einsum('fb,bij->fij', zs.real, factors.parts)

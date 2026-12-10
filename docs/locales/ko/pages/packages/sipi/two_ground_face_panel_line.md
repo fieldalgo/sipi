@@ -74,3 +74,50 @@ SI 딕셔너리이다.
 [면별 금속을 유지하는 쌍 선로 역산](two_ground_face_pair_goal.md)
 
 [유한 체적·패널·외곽 일치 평가](two_ground_face_resolution.md)
+
+## 버전 2: 두 접지면의 금속 구간
+
+`sipi.two-ground-face-panel-transmission-line/2`는 버전 1에 필드 `ground_bands` 하나를 더한 것입니다.
+안쪽부터 바깥쪽으로 최대 16개이고, 각각 `{"half_width_m", "bottom", "top"}`으로 두 면의 표면 금속을
+따로 줍니다. 구간 k는 신호 중심(신호들의 가장 왼쪽과 가장 오른쪽 x의 중점)에서 그 반폭 안이고 앞
+구간 반폭 바깥인 두 접지면이며 양쪽 모두입니다. 아래 면 부분은 `bottom`, 위 면 부분은 `top`을
+씁니다. 마지막 구간 바깥은 `reference.bottom`과 `reference.top`을 그대로 씁니다.
+
+엔진은 두 면을 그 x 위치에서 나누고(galerkin `solve_two_ground_rectangle_ground_bands`, 구간마다 전체
+면처럼 실공간에서 적분), 나누지 않은 풀이의 변 전류 결과를 비트 단위로 그대로 돌려줍니다. 그래서
+구간마다 전류 Gram이 면처럼 자기 표면 임피던스로 R과 내부 L에 들어갑니다. 면 기록의 라벨 순서는
+다음과 같습니다.
+
+1. `reference:bottom:band:1` … `reference:bottom:band:k`
+2. `reference:bottom`
+3. `reference:top:band:1` … `reference:top:band:k`
+4. `reference:top`
+5. 접지 트레이스 면
+
+버전 2에서 이 필드는 필수이고, 빈 목록이면 R, L, G, C가 버전 1과 정확히 같습니다. 버전 1은 이 필드를
+읽지 않으며, 저장된 버전 1 문서는 바뀌지 않습니다.
+
+```python
+banded = TwoGroundFacePanelTransmissionLineDocument.from_dict(dict(
+    doc.to_dict(), schema="sipi.two-ground-face-panel-transmission-line/2",
+    ground_bands=[{"half_width_m": 0.3e-3, "bottom": dict(metal, conductivity=20e6),
+                   "top": dict(metal, conductivity=30e6)}]))
+banded.to_dict()["ground_bands"][0]["half_width_m"]   # 0.0003; analyze()가 두 면을 나눔
+```
+
+시험이 확인하는 것(`tests/sipi/test_two_ground_face_panel_ground_bands.py`):
+
+- 필드 풀이 없이 정규화하고, 구간 16개 초과·줄거나 같은 반폭·면 금속 누락·상자 밖 구간 경계를 거부합니다.
+- 빈 목록이면 버전 1과 비트 단위로 같습니다.
+- 모든 구간 금속이 그 면 금속과 같으면 R과 L이 버전 1과 1e-12 안이고 C와 G는 같습니다.
+- 면마다 구간들과 바깥 부분의 합이 버전 1의 그 면 부분과 1e-12 안입니다.
+- 구간 금속은 자기 부분에만 가중됩니다.
+
+이 버전으로 가는 transmission-line 버전은 없습니다.
+
+엔진의 양면 접지 구간 값은 체적 기준과 비교했습니다(openphysics-lab 연구 «ground bands of the two-ground
+planes», 2026-12-09). 판정된 항목은 모두 통과했습니다(최대 구간 척도의 3.4e-4). 다만 기준이 자체
+검사를 맞추지 못해(구간 합 1.6e-5, 좌우 대칭 1.2e-5, 기준 1e-6) 사전 기준의 판정은 보류했습니다.
+
+상수 패널 구간 계산은 패널 풀이에 약 50–100 %의 시간을 더합니다. 이 섭동 표면 법칙은 유한 접지면 안의
+전류 몰림이나 접지면의 틈을 모델링하지 않습니다.

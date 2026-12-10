@@ -1,6 +1,14 @@
 # Copyright 2026 Yongha Kim (FieldAlgo)
 # SPDX-License-Identifier: Apache-2.0
-"""Explicit saved corner-power face currents and matched dielectric line fields."""
+"""Explicit saved corner-power face currents and matched dielectric line fields.
+
+``sipi.two-ground-corner-face-panel-transmission-line/2`` is version 1 with the
+``ground_bands`` field of ``sipi.two-ground-face-panel-transmission-line/2``
+(same meaning), run by ``solve_two_ground_corner_rectangle_ground_bands``. That
+solver checks each band against half of ``ground_modes``; the default 256 can be
+refused there (512 is the engine band solver's default), and a refusal is
+reported, never replaced. An empty list is version 1 exactly.
+"""
 from dataclasses import dataclass
 import json
 
@@ -16,7 +24,7 @@ from .two_ground_face_conductor import TwoGroundFaceCurrentFactors
 from .two_ground_corner_conductor import (_arguments,
     two_ground_corner_conductor_loss_by_face)
 from .two_ground_face_panel_line import (TwoGroundFacePanelTransmissionLineDocument,
-    TwoGroundFacePanelTransmissionLineResult)
+    TwoGroundFacePanelTransmissionLineResult, _FIELDS, _banded)
 from .two_ground_panel_line import (TwoGroundPanelLineError,
     two_ground_current_record)
 
@@ -24,6 +32,7 @@ __all__ = ['TwoGroundCornerFacePanelTransmissionLineDocument',
     'TwoGroundCornerFacePanelTransmissionLineResult', 'TwoGroundCornerFacePanelLineError',
     'two_ground_corner_face_current_record']
 _SCHEMA = 'sipi.two-ground-corner-face-panel-transmission-line/1'
+_BANDED_SCHEMA = 'sipi.two-ground-corner-face-panel-transmission-line/2'
 
 
 def two_ground_corner_face_current_record(factors, settings):
@@ -77,25 +86,27 @@ class TwoGroundCornerFacePanelTransmissionLineDocument(TwoGroundFacePanelTransmi
     """
     def __init__(self, cross_section, frequency, *, materials, conductors, reference,
             ground_thickness, length, z_ref=50., panels_per_edge=128,
-            ground_modes=256, interpolation_degree=24):
+            ground_modes=256, interpolation_degree=24, schema=_SCHEMA, ground_bands=None):
         if not isinstance(cross_section, CrossSectionDocument):
             raise TypeError('cross_section must be a CrossSectionDocument')
         if not isinstance(materials, dict):
             raise ValueError('materials must be an object')
-        self._data = self._validate(dict(schema=_SCHEMA, cross_section=cross_section.to_dict(),
+        data = dict(schema=schema, cross_section=cross_section.to_dict(),
             frequency_hz=_frequencies(frequency).tolist(),
             materials={name:dielectric_to_dict(value) for name,value in materials.items()},
             conductors=conductors, reference=reference, ground_thickness_m=ground_thickness,
             length_m=length, reference_ohms=z_ref, panel=dict(panels_per_edge=panels_per_edge,
-                ground_modes=ground_modes, interpolation_degree=interpolation_degree)))
+                ground_modes=ground_modes, interpolation_degree=interpolation_degree))
+        if ground_bands is not None:
+            data['ground_bands'] = ground_bands
+        self._data = self._validate(data)
 
     @staticmethod
     def _validate(data):
-        _keys(data, ('schema', 'cross_section', 'frequency_hz', 'materials', 'conductors',
-            'reference', 'ground_thickness_m', 'length_m', 'reference_ohms', 'panel'),
-            where='two-ground corner face panel line')
-        if data['schema'] != _SCHEMA:
+        if not isinstance(data, dict) or data.get('schema') not in (_SCHEMA, _BANDED_SCHEMA):
             raise ValueError('unsupported two-ground-corner-face-panel-transmission-line schema')
+        _keys(data, _FIELDS+(('ground_bands',) if data['schema'] == _BANDED_SCHEMA else ()),
+              where='two-ground corner face panel line')
         cross = CrossSectionDocument.from_dict(data['cross_section'])
         section = cross.section
         if not isinstance(data['materials'], dict):
@@ -106,16 +117,20 @@ class TwoGroundCornerFacePanelTransmissionLineDocument(TwoGroundFacePanelTransmi
         thickness = _scalar('ground_thickness_m', data['ground_thickness_m'])
         _keys(data['panel'], ('panels_per_edge', 'ground_modes', 'interpolation_degree'),
               where='panel controls')
-        _, count, modes, degree, _ = _arguments(section, **data['panel'])
+        checked, count, modes, degree, _ = _arguments(section, **data['panel'])
+        reference, band_records = _banded(data, checked, reference)
         _face_samples(section, f, conductors, reference, thickness)
         if 'ground' in (t.name for t in section.traces):
             raise ValueError("'ground' is reserved by the shared capacitance API")
-        return dict(schema=_SCHEMA, cross_section=cross.to_dict(), frequency_hz=f.tolist(),
+        out = dict(schema=data['schema'], cross_section=cross.to_dict(), frequency_hz=f.tolist(),
             materials={name:dielectric_to_dict(value) for name,value in materials.items()},
             conductors=records, reference=ref_record, ground_thickness_m=thickness,
             length_m=_scalar('length_m', data['length_m'], zero=True),
             reference_ohms=_scalar('reference_ohms', data['reference_ohms']),
             panel=dict(panels_per_edge=count, ground_modes=modes, interpolation_degree=degree))
+        if band_records is not None:
+            out['ground_bands'] = band_records
+        return out
 
     def analyze(self):
         data = self.to_dict()
@@ -127,7 +142,8 @@ class TwoGroundCornerFacePanelTransmissionLineDocument(TwoGroundFacePanelTransmi
             f, samples = _material_samples(section, data['frequency_hz'], materials)
             stage = 'conductor-admission'
             conductors, reference, _, _ = _metals(data)
-            _arguments(section, **options)
+            checked = _arguments(section, **options)[0]
+            reference, _ = _banded(data, checked, reference)
             _face_samples(section, f, conductors, reference, data['ground_thickness_m'])
             stage = 'current'
             loss = two_ground_corner_conductor_loss_by_face(section, f, conductors=conductors,
