@@ -135,10 +135,29 @@ def test_damaged_and_missing_attachments_are_refused(saved):
         read_bundle(saved)
 
 
-def test_attachment_with_correct_hash_but_noncanonical_json_is_refused(saved):
-    path = _first(saved)
+def _first_of(bundle, kind):
+    """The attachment, in name order, holding a JSON string or array (names are digests of
+    numerical results, so which kind comes first differs between platforms)."""
+    for name in sorted(os.listdir(bundle / 'attachments')):
+        path = bundle / 'attachments' / name
+        if isinstance(json.loads(path.read_text(encoding='utf-8')), kind):
+            return path
+    raise AssertionError(f'no {kind.__name__} attachment')
+
+
+def _noncanonical(value):
+    """Valid JSON for ``value`` that is not its canonical text."""
+    if isinstance(value, str):  # escape the first character: same string, other bytes
+        return ('"\\u%04x' % ord(value[0]) + json.dumps(value, ensure_ascii=False)[2:]).encode('utf-8')
+    return json.dumps(value, ensure_ascii=True, separators=(', ', ': ')).encode('utf-8')
+
+
+@pytest.mark.parametrize('kind', [list, str])
+def test_attachment_with_correct_hash_but_noncanonical_json_is_refused(saved, kind):
+    path = _first_of(saved, kind)
     value = json.loads(path.read_text(encoding='utf-8'))
-    blob = json.dumps(value, ensure_ascii=True, separators=(', ', ': ')).encode('utf-8')
+    blob = _noncanonical(value)
+    assert blob != path.read_bytes() and json.loads(blob) == value  # really another text of the same value
     digest = hashlib.sha256(blob).hexdigest()
     (saved / 'attachments' / digest).write_bytes(blob)
     text = (saved / 'project.json').read_text(encoding='utf-8').replace(path.name, digest)
