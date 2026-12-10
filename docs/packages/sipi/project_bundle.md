@@ -167,11 +167,11 @@ and 120.4 MB on disk).
 
 ## Tests
 
-`tests/sipi/test_project_bundle.py` (21 tests) checks: the same project bytes,
+`tests/sipi/test_project_bundle.py` (22 tests) checks: the same project bytes,
 checksum and request IDs after save and read; a deterministic index; that
 repeated values are stored once; reading a project larger than the index limit
 with the defaults; refusal of damaged, truncated, missing, symlinked and
-noncanonical attachments, of every index edit (digests, sizes, list, keys,
+noncanonical attachments (a string and an array), of every index edit (digests, sizes, list, keys,
 schema, project content, inlined values, whitespace, duplicate keys, malformed
 or path-like references) and of the `$attachment` key in a project; the bound on the rebuilt size and on the limits themselves; create,
 replace, conflict, busy lock, attachment reuse, a damaged existing attachment
