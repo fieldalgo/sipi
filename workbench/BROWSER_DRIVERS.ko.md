@@ -44,4 +44,30 @@ wheel, openphysics `ee736650`, 헤드리스 Chrome 158.0.8127.88, Linux x86_64 X
 `catalog-tools` 346 s. 세 번에 나눠 실행했다(첫 실행은 68회 뒤 세션의 2시간 제한에서 멈췄고 나머지는
 `--only`로). 워크플로의 여덟 부분은 이 기계에서 각각 18–42분이 걸린다.
 
-macOS·Windows: 아직 실행 안 함. 워크플로가 `main`에 들어간 뒤 첫 실행이 뒤따른다.
+첫 워크플로 실행, 2026-12-10, `main` `b83ac4ec`(실행 48501817265, openphysics는 그 커밋의 고정인
+`7175a878`, 러너마다 목록 1회, 부분당 14–42분인 여덟 부분):
+
+| 러너(이미지) | Chrome | 통과 | 실패 | 시간 초과 | 드라이버 시간 |
+|---|---|---|---|---|---|
+| `ubuntu-latest` (ubuntu26 20261129.15.1) | 158.0.8127.88 | 121 | 0 | 0 | 2.82 h |
+| `windows-latest` (win25-vs2026 20261129.326.1) | 158.0.8127.89 | 117 | 4 | 0 | 3.41 h |
+| `macos-15` (macos15 20261130.0572.1, arm64) | 158.0.8127.89 | 92 | 29 | 0 | 3.92 h |
+
+결과는 각각 그 결과가 나온 러너의 것이다. 실패는 일어난 그대로 기록하며, 아래 원인은 출력이 보여 주는
+것이다. 드라이버·한도·허용치는 바꾸지 않았다.
+
+- macOS, 스테이징·사이트 드라이버 12개(`a11y`, `catalog-tools`, `channel`, `cost`, `eye`, `i18n`,
+  `network-comparison`, `power`, `roundtrip`, `roundtrip-run`, `static-site`, `tdr`): 30 s에서 `Timed out: server launch`. 이 드라이버들은 `python -m http.server`가
+  주소를 출력하기를 30 s 기다린다. 120 s 기다리는 스테이징 드라이버(`catalog`, `project-workspace`,
+  `shell`, `worker-protocol`, `web-baseline`)는 통과했고 전체 72–149 s가 걸렸다. 이 러너에서 서버
+  시작이 30 s를 넘었으며, 이유는 확인하지 않았다.
+- macOS, Worker 실행 15개(`browser`, `extended-forms` ×2, `goal-failure`, `material-*-form` 일곱,
+  `pair-failure`, `saved-controls` ×2, `study-csv`): Worker 결과가 macOS arm64 설치본이 계산한
+  기준과 드라이버의 일치 허용치(상대 1e-9–1e-10)를 넘게 다르다(예: 정전용량 항목 −2.07317e-11 대
+  −2.07310e-11, 상대 약 3e-5). 같은 비교가 Linux·Windows 러너에서는 통과한다. 더 조사하지 않았다.
+- macOS, `saved:native`와 `saved:worker`: 처음 제시되는 예시가 `rlc`인데 드라이버는
+  `constant-target`을 기대한다.
+- Windows, `record-ui:worker`: 내보낸 기록의 `sipi-browser-runtime` 해시가 드라이버가 읽은 글자로
+  계산한 해시(`hashlib.sha256(text.encode())`)와 다르다.
+- Windows, `browser:worker`(`CDP timeout Page.navigate`), `coated-unbacked:native`(저장 때
+  `Failed to fetch`), `pair-preview:native`(110행 단언): 각 1회, 다시 돌리지 않았다.

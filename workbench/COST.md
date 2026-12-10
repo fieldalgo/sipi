@@ -285,7 +285,8 @@ runs above, with no page errors and no remote requests:
 
 These are single runs on shared hosted runners, so the differences between them are not
 attributed to the operating system. The workflow times the search only; the other
-real-browser drivers in `workbench/tests/*-browser.mjs` have not been run on macOS or Windows.
+real-browser drivers in `workbench/tests/*-browser.mjs` run in the separate **Browser drivers**
+workflow ([results per runner](BROWSER_DRIVERS.md#results)).
 
 ## Wide lines
 

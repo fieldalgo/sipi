@@ -50,4 +50,33 @@ timed out, in 3.85 h of driver time one after another. The longest were `browser
 after 68 runs; the rest ran with `--only`). The eight parts of the workflow's split would
 take 18–42 min each on this machine.
 
-macOS and Windows: not run yet; the first dispatch follows once the workflow is on `main`.
+First dispatch, 2026-12-10, `main` `b83ac4ec` (run 48501817265; openphysics `7175a878`, the pin
+at that commit; one run of the list per runner, in eight parts of 14–42 min each):
+
+| Runner (image) | Chrome | Passed | Failed | Timed out | Driver time |
+|---|---|---|---|---|---|
+| `ubuntu-latest` (ubuntu26 20261129.15.1) | 158.0.8127.88 | 121 | 0 | 0 | 2.82 h |
+| `windows-latest` (win25-vs2026 20261129.326.1) | 158.0.8127.89 | 117 | 4 | 0 | 3.41 h |
+| `macos-15` (macos15 20261130.0572.1, arm64) | 158.0.8127.89 | 92 | 29 | 0 | 3.92 h |
+
+Each result is for the runner it came from. The failures are recorded as they happened; the
+causes below are what the output shows, and the drivers, limits and tolerances are unchanged.
+
+- macOS, 12 staged and site drivers (`a11y`, `catalog-tools`, `channel`, `cost`, `eye`, `i18n`,
+  `network-comparison`, `power`, `roundtrip`, `roundtrip-run`, `static-site`, `tdr`): `Timed out: server launch` at 30 s. These drivers wait 30 s for
+  `python -m http.server` to print its address; the staged drivers that wait 120 s (`catalog`,
+  `project-workspace`, `shell`, `worker-protocol`, `web-baseline`) passed, taking 72–149 s in
+  all. The server on this runner took more than 30 s to start; why was not checked.
+- macOS, 15 Worker runs (`browser`, `extended-forms` ×2, `goal-failure`, the seven
+  `material-*-form` drivers, `pair-failure`, `saved-controls` ×2, `study-csv`): the Worker's
+  results differ from the reference computed by the macOS arm64 installation beyond the
+  drivers' parity tolerances (1e-9 to 1e-10 relative; for example a capacitance entry
+  −2.07317e-11 against −2.07310e-11, about 3e-5 relative). The same comparisons pass on the
+  Linux and Windows runners. Not investigated further.
+- macOS, `saved:native` and `saved:worker`: the first example offered is `rlc`, where the
+  driver expects `constant-target`.
+- Windows, `record-ui:worker`: the exported record's `sipi-browser-runtime` hash does not match
+  the hash the driver computes from the text it reads (`hashlib.sha256(text.encode())`).
+- Windows, `browser:worker` (`CDP timeout Page.navigate`), `coated-unbacked:native` (`Failed
+  to fetch` on save) and `pair-preview:native` (an assertion at line 110): one run each, not
+  repeated.
