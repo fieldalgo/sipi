@@ -391,7 +391,7 @@ byte for byte. A SIPI build refuses an engine without the argument.
 
 ## Ground bands in the pinned dependency
 
-The pinned OpenPhysics `ee736650` adds the grounded-bottom band solvers
+OpenPhysics `ee736650` (pinned before `7175a878`) added the grounded-bottom band solvers
 (`solve_grounded_corner_rectangle_ground_bands`, openphysics#665) that
 `sipi.grounded-corner-face-panel-transmission-line/3` uses, and optional worker
 threads for the corner solves (`OPENPHYSICS_GALERKIN_THREADS`, unset means one
@@ -399,6 +399,19 @@ thread). Against the previous pin `12c97b47`, R, L, G and C of
 `sipi.transmission-line/12` and `/13` (microstrip, and `/13` coupled pair),
 corner face line version 1 (coupled pair) and the constant-panel face line are
 byte-identical (SHA-256 of the four arrays), so no saved document or result
+changes.
+
+## Two-ground ground bands in the pinned dependency
+
+The pinned OpenPhysics `7175a878` adds the two-ground band solvers
+(`solve_two_ground_rectangle_ground_bands` and
+`solve_two_ground_corner_rectangle_ground_bands`, openphysics#677) that version 2
+of the two-ground face panel lines uses. Its other galerkin change since
+`ee736650` is the wording of a 3D heat balance refusal. Against `ee736650`, R, L,
+G and C of the two-ground face panel line version 1 (constant panels), the
+two-ground corner face panel line version 1 (single and pair), the bottom-ground
+corner face line version 1 (pair) and the constant-panel bottom-ground face line
+are byte-identical (SHA-256 of the four arrays), so no saved document or result
 changes.
 
 ## Grounded corner solve time in the pinned dependency

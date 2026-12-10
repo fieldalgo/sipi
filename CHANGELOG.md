@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Engine pin: OpenPhysics `7175a878` (from `ee736650`), which adds the two-ground band solvers (openphysics#677). R, L, G and C of saved two-ground face panel lines version 1 (constant and corner) and of the bottom-ground face lines are byte-identical to the previous pin. [Development](docs/development.md#two-ground-ground-bands-in-the-pinned-dependency).
+  엔진 고정: OpenPhysics `7175a878`(이전 `ee736650`). 양면 접지 구간 계산기(openphysics#677)를 더합니다. 저장된 양면 접지 면 패널 선로 버전 1(상수·코너)과 아래 접지 면 선로의 R, L, G, C는 이전 고정 리비전과 바이트 단위로 같습니다. [개발](docs/development.ko.md#고정한-의존-패키지의-양면-접지-구간).
+
 - Fixed: `SavedGraphProject.prepare` and `ProjectGraph.resolve`, `request` and `input_sha256` raised the graph's internal `_Unavailable` for a node whose consumed upstream has no current result. They now raise a `ValueError` naming the node and the upstream (`node cr: upstream a has no current result for the declared artifacts; run it first`). Status, plans, bindings, bytes and request IDs are unchanged.
   수정: `SavedGraphProject.prepare`와 `ProjectGraph.resolve`, `request`, `input_sha256`이 소비하는 상류에 현재 결과가 없는 노드에서 그래프 내부의 `_Unavailable`을 냈습니다. 이제 노드와 상류를 밝힌 `ValueError`(`node cr: upstream a has no current result for the declared artifacts; run it first`)를 냅니다. 상태, 계획, 바인딩, 바이트, request ID는 바뀌지 않습니다.
 
