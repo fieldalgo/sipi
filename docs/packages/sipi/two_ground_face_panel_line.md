@@ -83,3 +83,42 @@ packaged-platform qualification are separate checks.
 [Paired forward-impedance goal with face laws](two_ground_face_pair_goal.md)
 
 [Assess finite volume, panel and outer agreement](two_ground_face_resolution.md)
+
+## Version 2: metal bands of both planes
+
+`sipi.two-ground-face-panel-transmission-line/2` is version 1 with one more field, `ground_bands`:
+inner to outer, at most 16, each `{"half_width_m", "bottom", "top"}` with a surface metal for each
+plane. Band k is each grounded plane within its half width of the signals' centre (the midpoint of
+their leftmost and rightmost x) and beyond the previous one, on both sides; its bottom part takes
+`bottom` and its top part `top`. Beyond the last band the planes keep `reference.bottom` and
+`reference.top`. The engine splits both planes at those x positions
+(galerkin `solve_two_ground_rectangle_ground_bands`, which integrates each band like the whole plane
+in physical space) and returns the edges result of the unsplit solve bit for bit, so each band's
+current Gram enters R and internal L with its own surface impedance, like a face. The face record's
+labels hold `reference:bottom:band:1` … `reference:bottom:band:k`, `reference:bottom`,
+`reference:top:band:1` … `reference:top:band:k`, `reference:top`, then the ground-trace faces. The
+field is required in version 2; an empty list gives version 1's R, L, G and C exactly. Version 1
+never reads the field, and saved version-1 documents are unchanged.
+
+```python
+banded = TwoGroundFacePanelTransmissionLineDocument.from_dict(dict(
+    doc.to_dict(), schema="sipi.two-ground-face-panel-transmission-line/2",
+    ground_bands=[{"half_width_m": 0.3e-3, "bottom": dict(metal, conductivity=20e6),
+                   "top": dict(metal, conductivity=30e6)}]))
+banded.to_dict()["ground_bands"][0]["half_width_m"]   # 0.0003; analyze() splits both planes
+```
+
+What the tests check (`tests/sipi/test_two_ground_face_panel_ground_bands.py`):
+
+- Normalization runs no field solve, and it refuses more than 16 bands, decreasing or repeated half widths, a missing plane metal, and a band edge outside the box.
+- An empty list equals version 1 bit for bit.
+- With every band metal equal to its plane's metal, R and L equal version 1 within 1e-12, and C and G are identical.
+- On each plane, the bands and the outer part sum to version 1's plane part within 1e-12.
+- Each band metal weights only its own part.
+
+No transmission-line version reaches version 2. The engine's two-ground band values were compared with a
+volume reference (openphysics-lab study "ground bands of the two-ground planes", 2026-12-09). Every
+decided entry passed (largest difference 3.4e-4 of the band scale), but the pre-registered verdict is
+withheld because the reference missed its own self-checks (band sum 1.6e-5, mirror 1.2e-5 against 1e-6).
+Computing the constant-panel bands adds about 50–100 % to the panel solve. This perturbative surface law
+does not model current crowding inside a finite plane or a gap in it.

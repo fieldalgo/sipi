@@ -18,7 +18,7 @@ import numpy as np
 from .boundary_conductor import SurfaceMetal
 from .crosssection import Trace
 from .face_conductor import (TraceFaceMetals, ReferenceSurfaceMetals, GroundBandMetals, FaceCurrentFactors,
-                             FaceConductorLoss, _face_samples)
+                             FaceConductorLoss, _band_breaks, _face_samples, _join_mirror_bands)
 from .panel_conductor import PanelCurrentFactors, _grounded_section, _reduce
 from .panel_shape_conductor import _frozen, _relative
 
@@ -115,17 +115,7 @@ def ground_breaks(section, half_widths):
     The centre is the midpoint of the signal traces' leftmost and rightmost x.
     Every break c -+ w must lie strictly inside the box; otherwise ValueError.
     """
-    checked = _section(section)
-    signals = [t for t in checked.traces if not t.ground]
-    if not signals:
-        raise ValueError('ground bands need at least one signal trace')
-    xs = np.concatenate([t.corners()[:, 0] for t in signals])+checked.width/2
-    centre = (xs.min()+xs.max())/2
-    widths = np.asarray(half_widths, dtype=float)
-    breaks = np.concatenate((centre-widths[::-1], centre+widths))
-    if breaks[0] <= 0 or breaks[-1] >= checked.width:
-        raise ValueError('ground band half widths must keep every band edge strictly inside the box')
-    return breaks
+    return _band_breaks(_section(section), half_widths)
 
 
 def _face_order(shared, polygons, owners, scale):
@@ -217,13 +207,9 @@ def _face_factors(checked, polygons, shared, bands=None):
     bottom_labels = ('reference:bottom',)
     if bands is not None:
         result, count = bands
-        grams = np.einsum('ai,kab,bj->kij', transform, result.band_current_gram, transform)
-        currents_b = result.band_current_integrals @ transform
-        if len(grams) != 2*count+1:
-            raise ValueError('ground bands must give two intervals per half width and one centre interval')
-        groups = [[count]]+[[count-k, count+k] for k in range(1, count)]+[[0, 2*count]]
-        plane = np.array([grams[g].sum(axis=0) for g in groups])
-        plane_current = np.array([currents_b[g].sum(axis=0) for g in groups])
+        plane = _join_mirror_bands(np.einsum('ai,kab,bj->kij', transform, result.band_current_gram, transform),
+                                   count)
+        plane_current = _join_mirror_bands(result.band_current_integrals @ transform, count)
         bottom_labels = tuple(f'reference:bottom:band:{k}' for k in range(1, count+1))+('reference:bottom',)
     parts = np.einsum('ai,kab,bj->kij', transform, shared.edge_current_gram, transform)
     currents = shared.edge_current_integrals @ transform

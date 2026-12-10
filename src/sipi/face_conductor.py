@@ -81,12 +81,16 @@ class GroundBandMetals:
     (the midpoint of their leftmost and rightmost x) is above ``half_widths[k-2]``
     (0 for k = 1) and at most ``half_widths[k-1]`` (m), on both sides; it takes
     ``metals[k-1]``. Beyond the last half width the bottom takes ``reference.bottom``.
-    Only the bottom-ground corner-power face path accepts this; every other path
-    requires plain ReferenceSurfaceMetals.
+    ``top_metals``, if not empty, splits a grounded top plane at the same half widths
+    (band k takes ``top_metals[k-1]``; beyond the last the top keeps ``reference.top``).
+    The bottom-ground face paths accept bottom bands only; the two-ground face
+    paths of version 2 require both. Every other path requires plain
+    ReferenceSurfaceMetals.
     """
     reference: ReferenceSurfaceMetals
     half_widths: tuple
     metals: tuple
+    top_metals: tuple = ()
 
     def __post_init__(self):
         if not isinstance(self.reference, ReferenceSurfaceMetals) or self.reference.bottom is None:
@@ -99,13 +103,25 @@ class GroundBandMetals:
             raise ValueError('ground band half widths must be finite, positive and strictly increasing')
         if not all(isinstance(m, SurfaceMetal) for m in metals):
             raise ValueError('every ground band must have a SurfaceMetal')
+        top = tuple(self.top_metals)
+        if top:
+            if self.reference.top is None:
+                raise ValueError('top ground bands need ReferenceSurfaceMetals with a top metal')
+            if len(top) != len(widths) or not all(isinstance(m, SurfaceMetal) for m in top):
+                raise ValueError('top ground bands need one SurfaceMetal per half width')
         object.__setattr__(self, 'half_widths', widths)
         object.__setattr__(self, 'metals', metals)
+        object.__setattr__(self, 'top_metals', top)
 
     @property
     def labels(self):
         """Band labels inner to outer; the bottom beyond them keeps 'reference:bottom'."""
         return tuple(f'reference:bottom:band:{k}' for k in range(1, len(self.half_widths)+1))
+
+    @property
+    def top_labels(self):
+        """Top band labels inner to outer (empty without top bands); the top beyond keeps 'reference:top'."""
+        return tuple(f'reference:top:band:{k}' for k in range(1, len(self.top_metals)+1))
 
 
 @dataclass(frozen=True)
@@ -237,15 +253,52 @@ def _band_parts(section, bands, thickness):
     width on one side (2 x the first half width for the central band).
     """
     metals, dimensions, surfaces = _reference_parts(section, bands.reference, thickness)
-    labels = [surface[0] for surface in surfaces]
-    if 'reference:bottom' not in labels:
-        raise ValueError('ground bands require a grounded bottom')
-    at = labels.index('reference:bottom')
+    metals, surfaces = list(metals), list(surfaces)
     widths = (2*bands.half_widths[0],)+tuple(b-a for a, b in zip(bands.half_widths, bands.half_widths[1:]))
-    inner = [(label, 'bottom-band', (low, high)) for label, low, high
-             in zip(bands.labels, (0.,)+bands.half_widths[:-1], bands.half_widths)]
-    return (metals[:at]+bands.metals+metals[at:], dimensions[:at]+[min(thickness, w) for w in widths]+dimensions[at:],
-            surfaces[:at]+tuple(inner)+surfaces[at:])
+    for plane, labels, band_metals in (('bottom', bands.labels, bands.metals),
+                                       ('top', bands.top_labels, bands.top_metals)):
+        if not band_metals:
+            continue
+        names = [surface[0] for surface in surfaces]
+        if 'reference:'+plane not in names:
+            raise ValueError(f'ground bands require a grounded {plane}')
+        at = names.index('reference:'+plane)
+        inner = [(label, plane+'-band', (low, high)) for label, low, high
+                 in zip(labels, (0.,)+bands.half_widths[:-1], bands.half_widths)]
+        metals[at:at] = band_metals
+        dimensions[at:at] = [min(thickness, w) for w in widths]
+        surfaces[at:at] = inner
+    return tuple(metals), dimensions, tuple(surfaces)
+
+
+def _band_breaks(section, half_widths):
+    """Engine band breaks (box coordinates, m) for half widths about the signals' centre.
+
+    The centre is the midpoint of the signal traces' leftmost and rightmost x.
+    Every break c -+ w must lie strictly inside the box; otherwise ValueError.
+    """
+    signals = [t for t in section.traces if not t.ground]
+    if not signals:
+        raise ValueError('ground bands need at least one signal trace')
+    xs = np.concatenate([t.corners()[:, 0] for t in signals])+section.width/2
+    centre = (xs.min()+xs.max())/2
+    widths = np.asarray(half_widths, dtype=float)
+    breaks = np.concatenate((centre-widths[::-1], centre+widths))
+    if breaks[0] <= 0 or breaks[-1] >= section.width:
+        raise ValueError('ground band half widths must keep every band edge strictly inside the box')
+    return breaks
+
+
+def _join_mirror_bands(values, count):
+    """Engine bands of breaks c -+ w_1..w_count joined: centre, mirror pairs inner to outer, outer pair.
+
+    ``values`` has 2*count+1 bands on its first axis; the result has count+1 rows (the last is the
+    plane beyond the outermost half width).
+    """
+    if len(values) != 2*count+1:
+        raise ValueError('ground bands must give two intervals per half width and one centre interval')
+    groups = [[count]]+[[count-k, count+k] for k in range(1, count)]+[[0, 2*count]]
+    return np.array([values[g].sum(axis=0) for g in groups])
 
 
 def _face_samples(section, frequency, conductors, reference, ground_thickness):

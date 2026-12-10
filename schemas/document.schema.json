@@ -226,6 +226,7 @@
         "sipi.two-ground-corner-face-line-quantity-design/1",
         "sipi.two-ground-corner-face-line-quantity-study/1",
         "sipi.two-ground-corner-face-panel-transmission-line/1",
+        "sipi.two-ground-corner-face-panel-transmission-line/2",
         "sipi.two-ground-corner-face-resolution/1",
         "sipi.two-ground-face-forward-pair-design/1",
         "sipi.two-ground-face-forward-pair-study/1",
@@ -234,6 +235,7 @@
         "sipi.two-ground-face-line-quantity-study/1",
         "sipi.two-ground-face-line-quantity-yield/1",
         "sipi.two-ground-face-panel-transmission-line/1",
+        "sipi.two-ground-face-panel-transmission-line/2",
         "sipi.two-ground-face-resolution/1",
         "sipi.two-ground-face-sampled-forward-pair-design/1",
         "sipi.two-ground-face-sampled-forward-pair-selection/1",
@@ -3567,6 +3569,21 @@
       "if": {
         "properties": {
           "schema": {
+            "const": "sipi.two-ground-corner-face-panel-transmission-line/2"
+          }
+        },
+        "required": [
+          "schema"
+        ]
+      },
+      "then": {
+        "$ref": "two-ground-corner-face-panel-transmission-line/2.schema.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
             "const": "sipi.two-ground-corner-face-resolution/1"
           }
         },
@@ -3681,6 +3698,21 @@
       },
       "then": {
         "$ref": "two-ground-face-panel-transmission-line/1.schema.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
+            "const": "sipi.two-ground-face-panel-transmission-line/2"
+          }
+        },
+        "required": [
+          "schema"
+        ]
+      },
+      "then": {
+        "$ref": "two-ground-face-panel-transmission-line/2.schema.json"
       }
     },
     {

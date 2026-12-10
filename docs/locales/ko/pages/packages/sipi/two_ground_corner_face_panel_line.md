@@ -55,6 +55,16 @@ R/L/G/C와 네트워크, 정확한 입력, 실제 유전체 메시 및 불변 �
 독립 P3 검증 두 기하에 한정됩니다. 임의 기하·접지 trace·실측 동박·브라우저
 및 추가 운영체제의 지원을 보장하지 않습니다.
 
+## 버전 2: 두 접지면의 금속 구간
+
+`sipi.two-ground-corner-face-panel-transmission-line/2`는 버전 1에
+[상수 패널 면 선로 버전 2](two_ground_face_panel_line.md#버전-2-두-접지면의-금속-구간)의
+`ground_bands` 필드(같은 뜻·라벨·검사)를 더한 것입니다. galerkin `solve_two_ground_corner_rectangle_ground_bands`로
+실행되며, 이 함수는 면마다 코사인 급수를 구간 위에서 닫힌 꼴로 적분합니다. 구간마다 `ground_modes`의
+절반과의 차를 구간 자체 척도의 1e-10으로 검사하므로, 면에 가까운 띠에서는 기본값 256이 거부될 수
+있습니다. 그때는 `ground_modes`를 512(엔진 구간 계산기 자신의 기본값)로 두십시오. 거부는 보고되며
+다른 결과로 바꾸지 않습니다. 빈 목록이면 R, L, G, C가 버전 1과 정확히 같습니다.
+
 ## 명시 유한 해상도 비교
 
 별도 [유한 해상도 비교 함수](two_ground_corner_face_resolution.md)로 전류 패널·유전체 메시·옆 외곽 경계의 영향을 각 양의 명시 허용량으로 비교할 수 있습니다.

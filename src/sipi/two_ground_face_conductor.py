@@ -9,8 +9,8 @@ import numpy as np
 
 from .boundary_conductor import SurfaceMetal
 from .crosssection import Trace
-from .face_conductor import (TraceFaceMetals, ReferenceSurfaceMetals,
-    FaceCurrentFactors, FaceConductorLoss, _face_samples)
+from .face_conductor import (TraceFaceMetals, ReferenceSurfaceMetals, GroundBandMetals,
+    FaceCurrentFactors, FaceConductorLoss, _band_breaks, _face_samples, _join_mirror_bands)
 from .panel_shape_conductor import _frozen, _relative
 from .two_ground_conductor import (TwoGroundCurrentFactors, _current_arguments,
     _solve_current_factors)
@@ -32,6 +32,45 @@ def _solver():
     return solver
 
 
+def _band_solver():
+    try:
+        solver = import_module('galerkin.panel_electrostatics').solve_two_ground_rectangle_ground_bands
+    except (ImportError, AttributeError) as exc:
+        raise RuntimeError('Two-ground ground bands require the pinned galerkin development wheel '
+                           'providing solve_two_ground_rectangle_ground_bands') from exc
+    if not {'ground_modes', 'interpolation_degree', 'ground_breaks'} <= set(signature(solver).parameters):
+        raise RuntimeError('Two-ground ground bands require explicit shared resolution controls')
+    return solver
+
+
+def _plane_labels(count):
+    """Bottom and top labels: the bands inner to outer, then the plane beyond them."""
+    bands = range(1, count+1)
+    return (tuple(f'reference:bottom:band:{k}' for k in bands)+('reference:bottom',),
+            tuple(f'reference:top:band:{k}' for k in bands)+('reference:top',))
+
+
+def _expand(reference):
+    """ReferenceSurfaceMetals with whole ground-trace metals applied to four faces (bands kept)."""
+    if isinstance(reference, GroundBandMetals):
+        return GroundBandMetals(_expand(reference.reference), reference.half_widths, reference.metals,
+                                reference.top_metals)
+    if not isinstance(reference, ReferenceSurfaceMetals):
+        raise TypeError('reference must be ReferenceSurfaceMetals')
+    return ReferenceSurfaceMetals(reference.bottom, reference.top, reference.sides,
+        {name: TraceFaceMetals.uniform(metal) if isinstance(metal, SurfaceMetal) else metal
+         for name, metal in reference.conductors.items()})
+
+
+def _band_widths(reference):
+    """Half widths of two-plane GroundBandMetals, None for plain metals; bottom-only bands are refused."""
+    if not isinstance(reference, GroundBandMetals):
+        return None
+    if not reference.top_metals:
+        raise ValueError('two-ground ground bands need a bottom and a top metal for every band')
+    return reference.half_widths
+
+
 def _arguments(section, panels_per_edge, ground_modes, interpolation_degree):
     args = _current_arguments(section, panels_per_edge, ground_modes, interpolation_degree)
     if any(not isinstance(t, Trace) for t in args[0].traces):
@@ -45,17 +84,28 @@ class TwoGroundFaceCurrentFactors(FaceCurrentFactors):
 
     Each trace uses bottom/top/left/right in global cross-section coordinates.
     Ground traces remain at zero voltage, rather than floating potentials.
+    ``band_count`` > 0 splits each plane into that many bands about the signals
+    (labels 'reference:bottom:band:k' and 'reference:top:band:k', inner to outer,
+    each before its plane's outer part); the bands and outer part of a plane sum
+    to its whole part.
     """
+    band_count: int = 0
+
     def __post_init__(self):
         if not isinstance(self.base, TwoGroundCurrentFactors):
             raise TypeError('base must retain whole two-ground currents')
-        expected = ('reference:bottom', 'reference:top') + tuple(
+        count = self.band_count
+        if isinstance(count, bool) or not isinstance(count, int) or not 0 <= count <= 16:
+            raise ValueError('band_count must be an integer in 0..16')
+        bottom, top = _plane_labels(count)
+        expected = bottom + top + tuple(
             'reference:ground:'+name+':'+face
             for name in self.base.ground_trace_names for face in _FACES)
         if tuple(self.reference_labels) != expected:
             raise ValueError('reference labels must preserve two-ground face order')
         super().__post_init__()
         n = len(self.names)
+        planes = 2*(count+1)
         for key in ('parts', 'current_integrals'):
             value = _frozen(getattr(self, key))
             if not np.isfinite(value).all():
@@ -63,8 +113,8 @@ class TwoGroundFaceCurrentFactors(FaceCurrentFactors):
             object.__setattr__(self, key, value)
             tail = value.shape[1:]
             grouped = np.concatenate((value[:4*n].reshape(n, 4, *tail).sum(axis=1),
-                value[4*n:4*n+2],
-                value[4*n+2:].reshape(len(self.base.ground_trace_names), 4, *tail).sum(axis=1)))
+                value[4*n:4*n+planes].reshape(2, count+1, *tail).sum(axis=1),
+                value[4*n+planes:].reshape(len(self.base.ground_trace_names), 4, *tail).sum(axis=1)))
             whole = getattr(self.base, 'boundary_parts' if key == 'parts' else 'boundary_integrals')
             error = _relative(grouped, whole) if key == 'parts' else float(np.max(abs(grouped-whole)))
             if not np.isfinite(error) or error > 1e-10:
@@ -79,7 +129,7 @@ class TwoGroundFaceCurrentFactors(FaceCurrentFactors):
 
 
 def two_ground_face_current_factors(section, *, panels_per_edge=32,
-        ground_modes=128, interpolation_degree=12):
+        ground_modes=128, interpolation_degree=12, ground_half_widths=None):
     """Extract four straight-face current factors from one shared checked solve.
 
     All traces must be finite rectangular/tapered Trace objects, between two
@@ -87,11 +137,22 @@ def two_ground_face_current_factors(section, *, panels_per_edge=32,
     vacuum current calculation. Grounded traces remain at zero potential.
     Existing extraction defaults are unchanged; missing shared capability is
     an error, with no fallback. Refine panels and outer bounds per face quantity.
+
+    ``ground_half_widths`` (m, strictly increasing), if given, splits both planes
+    into bands about the signals' centre with one
+    ``solve_two_ground_rectangle_ground_bands`` call, whose edges result is that
+    of the unsplit solve bit for bit; each band joins its two mirror intervals.
     """
     checked, count, modes, degree, polygons = _arguments(
         section, panels_per_edge, ground_modes, interpolation_degree)
-    shared = _solver()(polygons, box_size=(checked.width, checked.height),
+    options = dict(box_size=(checked.width, checked.height),
         panels_per_edge=count, ground_modes=modes, interpolation_degree=degree)
+    if ground_half_widths is None:
+        bands, shared = None, _solver()(polygons, **options)
+    else:
+        breaks = _band_breaks(checked, ground_half_widths)
+        bands = _band_solver()(polygons, **options, ground_breaks=breaks)
+        shared = bands.edges
     # Reuse the original reduction and diagnostics with the already computed
     # whole result; this adapter performs no second field solve.
     base = _solve_current_factors(checked, count, modes, degree, polygons,
@@ -124,11 +185,19 @@ def two_ground_face_current_factors(section, *, panels_per_edge=32,
             raise ValueError('shared edges must cover every physical Trace face once')
         order.extend(matches)
     n = len(signal)
-    values = np.concatenate((parts[order[:4*n]], base.boundary_parts[n:n+2], parts[order[4*n:]]))
-    integrals = np.concatenate((currents[order[:4*n]], base.boundary_integrals[n:n+2], currents[order[4*n:]]))
-    labels = ('reference:bottom', 'reference:top') + tuple(
+    planes, plane_integrals, band_count = base.boundary_parts[n:n+2], base.boundary_integrals[n:n+2], 0
+    if bands is not None:
+        band_count = len(ground_half_widths)
+        grams = np.einsum('ai,pkab,bj->pkij', transform, bands.band_current_gram, transform)
+        band_currents = bands.band_current_integrals @ transform
+        planes = np.concatenate([_join_mirror_bands(grams[p], band_count) for p in range(2)])
+        plane_integrals = np.concatenate([_join_mirror_bands(band_currents[p], band_count) for p in range(2)])
+    values = np.concatenate((parts[order[:4*n]], planes, parts[order[4*n:]]))
+    integrals = np.concatenate((currents[order[:4*n]], plane_integrals, currents[order[4*n:]]))
+    bottom, top = _plane_labels(band_count)
+    labels = bottom + top + tuple(
         'reference:ground:'+name+':'+face for name in base.ground_trace_names for face in _FACES)
-    return TwoGroundFaceCurrentFactors(base, values, integrals, labels)
+    return TwoGroundFaceCurrentFactors(base, values, integrals, labels, band_count)
 
 
 def two_ground_conductor_loss_by_face(section, frequency, *, conductors,
@@ -139,21 +208,19 @@ def two_ground_conductor_loss_by_face(section, frequency, *, conductors,
     Signals require TraceFaceMetals. ReferenceSurfaceMetals specifies both
     foils, no side law and exactly the ground traces. A ground-trace SurfaceMetal
     is expanded uniformly to four faces; TraceFaceMetals retains its four laws.
+    GroundBandMetals with bottom and top metals split both planes into bands.
     All original frequency, skin-depth, remaining-core, coating and roughness
     restrictions run before fields. This perturbative model does not resolve
     finite-metal diffusion, coating corners or measured-foil behavior.
     """
     checked, count, modes, degree, _ = _arguments(
         section, panels_per_edge, ground_modes, interpolation_degree)
-    if not isinstance(reference, ReferenceSurfaceMetals):
-        raise TypeError('reference must be ReferenceSurfaceMetals')
-    expanded = ReferenceSurfaceMetals(reference.bottom, reference.top, reference.sides,
-        {name: TraceFaceMetals.uniform(metal) if isinstance(metal, SurfaceMetal) else metal
-         for name, metal in reference.conductors.items()})
+    expanded = _expand(reference)
+    widths = _band_widths(reference)
     traces, _, f, metals, depth, correction, zs, surfaces = _face_samples(
         checked, frequency, conductors, expanded, ground_thickness)
     factors = two_ground_face_current_factors(checked, panels_per_edge=count,
-        ground_modes=modes, interpolation_degree=degree)
+        ground_modes=modes, interpolation_degree=degree, ground_half_widths=widths)
     if factors.names != tuple(t.name for t in traces) or factors.reference_labels != tuple(s[0] for s in surfaces):
         raise ValueError('two-ground extraction changed face order')
     resistance = np.einsum('fb,bij->fij', zs.real, factors.parts)

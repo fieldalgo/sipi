@@ -61,6 +61,16 @@ to the two independently qualified P3 cases described in the current adapter.
 This does not qualify arbitrary geometry, dielectric-interface corner laws,
 fixed-ground traces, measured foils, browser execution or additional platforms.
 
+## Version 2: metal bands of both planes
+
+`sipi.two-ground-corner-face-panel-transmission-line/2` is version 1 with the `ground_bands` field of
+[the constant-panel face line version 2](two_ground_face_panel_line.md#version-2-metal-bands-of-both-planes)
+(same meaning, labels and checks), run by galerkin `solve_two_ground_corner_rectangle_ground_bands`.
+That solver integrates each plane's cosine series over the bands in closed form. It checks every band
+against half of `ground_modes` within 1e-10 of the band's own scale, so the default 256 can be refused
+for a strip close to a plane; then set `ground_modes` to 512 (the engine band solver's own default).
+A refusal is reported and never replaced. An empty list gives version 1's R, L, G and C exactly.
+
 ## Explicit finite comparisons
 
 Use the separate [finite-resolution function](two_ground_corner_face_resolution.md) to compare current panels, dielectric mesh and wider side boundaries with explicit per-quantity allowances.

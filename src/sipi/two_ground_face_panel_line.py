@@ -1,6 +1,20 @@
 # Copyright 2026 Yongha Kim (FieldAlgo)
 # SPDX-License-Identifier: Apache-2.0
-"""Strict saved face currents, matched dielectric fields and network results."""
+"""Strict saved face currents, matched dielectric fields and network results.
+
+``sipi.two-ground-face-panel-transmission-line/2`` is version 1 with one more
+field, ``ground_bands``: a list (inner to outer, at most 16) of
+``{"half_width_m": w, "bottom": <surface metal>, "top": <surface metal>}``.
+Band k covers both grounded planes where the distance from the signals' centre
+(midpoint of their leftmost and rightmost x) is above the previous half width
+(0 for the first) and at most w, on both sides; the bottom part takes
+``bottom`` and the top part ``top``. Beyond the last half width the planes keep
+``reference.bottom`` and ``reference.top``. The engine
+(``solve_two_ground_rectangle_ground_bands``) splits both planes at those x
+positions and returns the edges result of the unsplit solve bit for bit. The
+field is required in version 2; an empty list is version 1 exactly. A band
+edge outside the box is refused at normalization. Version 1 never reads it.
+"""
 from dataclasses import dataclass
 import json
 
@@ -8,8 +22,9 @@ from ._two_ground_mesh_reuse import _reuse_mesh
 from .document import CrossSectionDocument, _keys
 from .dielectric import (dielectric_from_dict, dielectric_to_dict,
     _material_samples, _dispersive_from_mesh)
-from .face_conductor import _face_samples
+from .face_conductor import GroundBandMetals, _band_breaks, _face_samples
 from .fem_shape_line import _mesh_record
+from .line_model import _surface_metal
 from .network import _frequencies, _scalar, rlgc_network
 from .shape_face_panel_line import _metals
 from .two_ground_face_conductor import (TwoGroundFaceCurrentFactors, _arguments,
@@ -22,6 +37,42 @@ __all__ = ['TwoGroundFacePanelTransmissionLineDocument',
     'TwoGroundFacePanelTransmissionLineResult', 'TwoGroundFacePanelLineError',
     'two_ground_face_current_record']
 _SCHEMA = 'sipi.two-ground-face-panel-transmission-line/1'
+_BANDED_SCHEMA = 'sipi.two-ground-face-panel-transmission-line/2'
+_FIELDS = ('schema', 'cross_section', 'frequency_hz', 'materials', 'conductors',
+           'reference', 'ground_thickness_m', 'length_m', 'reference_ohms', 'panel')
+
+
+def two_ground_bands(value):
+    """Parsed two-plane ground bands: (half widths, bottom metals, top metals, normalized records)."""
+    if not isinstance(value, list) or len(value) > 16:
+        raise ValueError('ground_bands must be a list of at most 16 bands, inner to outer')
+    widths, bottom, top, records = [], [], [], []
+    for band in value:
+        _keys(band, ('half_width_m', 'bottom', 'top'), where='ground band')
+        widths.append(_scalar('ground band half_width_m', band['half_width_m']))
+        lower, lower_record = _surface_metal(band['bottom'], 'sipi.transmission-line/7')
+        upper, upper_record = _surface_metal(band['top'], 'sipi.transmission-line/7')
+        bottom.append(lower)
+        top.append(upper)
+        records.append(dict(half_width_m=widths[-1], bottom=lower_record, top=upper_record))
+    if any(b <= a for a, b in zip(widths, widths[1:])):
+        raise ValueError('ground band half widths must increase strictly from the inner band outward')
+    return tuple(widths), tuple(bottom), tuple(top), records
+
+
+def _banded(data, section, reference):
+    """The reference with the document's ground bands (version 2), checked inside the box."""
+    if data['schema'] not in BANDED_SCHEMAS:
+        return reference, None
+    widths, bottom, top, records = two_ground_bands(data['ground_bands'])
+    if not widths:
+        return reference, records
+    _band_breaks(section, widths)
+    return GroundBandMetals(reference, widths, bottom, top), records
+
+
+#: versions with the ground_bands field, by the class that reads them
+BANDED_SCHEMAS = (_BANDED_SCHEMA, 'sipi.two-ground-corner-face-panel-transmission-line/2')
 
 
 def two_ground_face_current_record(factors, settings):
@@ -68,28 +119,32 @@ class TwoGroundFacePanelTransmissionLineDocument(TwoGroundPanelTransmissionLineD
     The separate versioned schema never reinterprets a whole-surface document.
     Normalization performs local material, geometry and resource admission
     without a field solve or an optional shared-capability import.
+    ``schema='sipi.two-ground-face-panel-transmission-line/2'`` also takes
+    ``ground_bands`` (required in that version; module docstring).
     """
     def __init__(self, cross_section, frequency, *, materials, conductors, reference,
             ground_thickness, length, z_ref=50., panels_per_edge=32,
-            ground_modes=128, interpolation_degree=12):
+            ground_modes=128, interpolation_degree=12, schema=_SCHEMA, ground_bands=None):
         if not isinstance(cross_section, CrossSectionDocument):
             raise TypeError('cross_section must be a CrossSectionDocument')
         if not isinstance(materials, dict):
             raise ValueError('materials must be an object')
-        self._data = self._validate(dict(schema=_SCHEMA, cross_section=cross_section.to_dict(),
+        data = dict(schema=schema, cross_section=cross_section.to_dict(),
             frequency_hz=_frequencies(frequency).tolist(),
             materials={name:dielectric_to_dict(value) for name,value in materials.items()},
             conductors=conductors, reference=reference, ground_thickness_m=ground_thickness,
             length_m=length, reference_ohms=z_ref, panel=dict(panels_per_edge=panels_per_edge,
-                ground_modes=ground_modes, interpolation_degree=interpolation_degree)))
+                ground_modes=ground_modes, interpolation_degree=interpolation_degree))
+        if ground_bands is not None:
+            data['ground_bands'] = ground_bands
+        self._data = self._validate(data)
 
     @staticmethod
     def _validate(data):
-        _keys(data, ('schema', 'cross_section', 'frequency_hz', 'materials', 'conductors',
-            'reference', 'ground_thickness_m', 'length_m', 'reference_ohms', 'panel'),
-            where='two-ground face panel line')
-        if data['schema'] != _SCHEMA:
+        if not isinstance(data, dict) or data.get('schema') not in (_SCHEMA, _BANDED_SCHEMA):
             raise ValueError('unsupported two-ground-face-panel-transmission-line schema')
+        _keys(data, _FIELDS+(('ground_bands',) if data['schema'] == _BANDED_SCHEMA else ()),
+              where='two-ground face panel line')
         cross = CrossSectionDocument.from_dict(data['cross_section'])
         section = cross.section
         if not isinstance(data['materials'], dict):
@@ -100,16 +155,20 @@ class TwoGroundFacePanelTransmissionLineDocument(TwoGroundPanelTransmissionLineD
         thickness = _scalar('ground_thickness_m', data['ground_thickness_m'])
         _keys(data['panel'], ('panels_per_edge', 'ground_modes', 'interpolation_degree'),
               where='panel controls')
-        _, count, modes, degree, _ = _arguments(section, **data['panel'])
+        checked, count, modes, degree, _ = _arguments(section, **data['panel'])
+        reference, band_records = _banded(data, checked, reference)
         _face_samples(section, f, conductors, reference, thickness)
         if 'ground' in (t.name for t in section.traces):
             raise ValueError("'ground' is reserved by the shared capacitance API")
-        return dict(schema=_SCHEMA, cross_section=cross.to_dict(), frequency_hz=f.tolist(),
+        out = dict(schema=data['schema'], cross_section=cross.to_dict(), frequency_hz=f.tolist(),
             materials={name:dielectric_to_dict(value) for name,value in materials.items()},
             conductors=records, reference=ref_record, ground_thickness_m=thickness,
             length_m=_scalar('length_m', data['length_m'], zero=True),
             reference_ohms=_scalar('reference_ohms', data['reference_ohms']),
             panel=dict(panels_per_edge=count, ground_modes=modes, interpolation_degree=degree))
+        if band_records is not None:
+            out['ground_bands'] = band_records
+        return out
 
     def analyze(self):
         data = self.to_dict()
@@ -121,7 +180,8 @@ class TwoGroundFacePanelTransmissionLineDocument(TwoGroundPanelTransmissionLineD
             f, samples = _material_samples(section, data['frequency_hz'], materials)
             stage = 'conductor-admission'
             conductors, reference, _, _ = _metals(data)
-            _arguments(section, **options)
+            checked = _arguments(section, **options)[0]
+            reference, _ = _banded(data, checked, reference)
             _face_samples(section, f, conductors, reference, data['ground_thickness_m'])
             stage = 'current'
             loss = two_ground_conductor_loss_by_face(section, f, conductors=conductors,
