@@ -231,8 +231,8 @@ CHROME=<chrome 또는 chromium> node tools/web_cost/browser_search_timing.mjs .v
 | `windows-latest` (win25-vs2026 20261129.326.1, x64 Xeon Platinum 8573C, CPU 4개) | 158.0.8127.89 | 124 s | 250 s | 226 s | 8.5–9.5 s |
 
 공유 호스팅 러너에서 1회씩 잰 값이라 차이를 운영체제 탓으로 돌리지 않습니다. 이 워크플로는 찾기 시간만
-재며, `workbench/tests/*-browser.mjs`의 다른 실제 브라우저 드라이버는 macOS·Windows에서 돌려 보지
-않았습니다.
+재며, `workbench/tests/*-browser.mjs`의 다른 실제 브라우저 드라이버는 별도의 **Browser drivers**
+워크플로에서 돕니다([러너별 결과](BROWSER_DRIVERS.ko.md#결과)).
 
 ## 넓은 선로
 
