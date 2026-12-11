@@ -108,7 +108,7 @@ try {
     await click('design');await idle();
     assert.equal(await cdp.evaluate('document.querySelector("#result").parentElement.id'),'design-output');
     assert.equal(await cdp.evaluate('document.querySelector("#width-result").hidden'),false);
-    assert.equal(await cdp.evaluate('document.querySelector("#status").classList.contains("error")'),false);
+    assert.equal(await cdp.evaluate('document.querySelector("#status").classList.contains("error")'),false,await cdp.evaluate('document.querySelector("#status").textContent'));
     assert.equal(await cdp.evaluate('document.querySelector("#result").hidden'),false,await cdp.evaluate('document.querySelector("#status").textContent'));
     await click('export');const goal=await readDownload('sipi-pair-calculation.json');await rm(join(downloads,'sipi-pair-calculation.json'));
     // Both mesh gates hold within the request's own tolerances: the form's default
