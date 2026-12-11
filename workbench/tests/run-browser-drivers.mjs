@@ -8,7 +8,8 @@
 // under --out, its own time limit from the list, and the whole process tree is stopped when
 // the limit passes. The report (default OUT/report.json) is rewritten after every run with the
 // status (passed, failed or timed out), exit code, duration and the tail of the output; the
-// exit code is 1 when any run did not pass. Run from the repository root.
+// exit code is 1 when any run did not pass. The report also records, once, the start-up times of
+// Chrome, Python and the static server that the drivers start. Run from the repository root.
 import {spawn, spawnSync} from 'node:child_process';
 import {cp, mkdir, mkdtemp, readFile, rm, writeFile, appendFile} from 'node:fs/promises';
 import {tmpdir, release} from 'node:os';
@@ -30,24 +31,56 @@ const manifest = JSON.parse(await readFile(join(root, 'workbench/tests/browser-d
 const runs = manifest.runs.filter((run, index) => (only ? only.includes(run.id) : index % shardCount === shardIndex));
 await mkdir(out, {recursive: true});
 
-// The browser version, from the DevTools endpoint (`chrome --version` prints nothing on Windows).
+// The browser version, from the DevTools endpoint (`chrome --version` prints nothing on Windows),
+// and the seconds from launch until that endpoint answered.
+const seconds = since => Math.round((performance.now() - since) / 10) / 100;
 async function browserVersion() {
   const profile = await mkdtemp(join(tmpdir(), 'sipi-drivers-version-'));
+  const started = performance.now();
   const child = spawn(process.env.CHROME, ['--headless=new', '--no-sandbox', '--disable-gpu', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], {stdio: 'ignore'});
   try {
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < 1200; i++) {
       try {
         const port = (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0];
-        return (await (await fetch(`http://127.0.0.1:${port}/json/version`)).json()).Browser;
+        const browser = (await (await fetch(`http://127.0.0.1:${port}/json/version`)).json()).Browser;
+        return {browser, launch_s: seconds(started)};
       } catch { await new Promise(r => setTimeout(r, 100)); }
     }
-    return null;
+    return {browser: null, launch_s: null};
   } finally { stopTree(child); await new Promise(r => setTimeout(r, 500)); await rm(profile, {recursive: true, force: true, maxRetries: 5}); }
 }
 function stopTree(child) {
   if (child.exitCode !== null || child.signalCode !== null) return;
   if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], {stdio: 'ignore'});
   else { try { process.kill(-child.pid, 'SIGKILL'); } catch { child.kill('SIGKILL'); } }
+}
+
+// Start-up times of what every driver starts, measured once before the runs (a record, not a
+// check): the Python start, the reverse lookup of 127.0.0.1 that http.server's bind makes
+// (HTTPServer.server_bind calls socket.getfqdn), and `python -m http.server` from launch until
+// it prints its address, as the staged drivers wait for it. Each is capped at 180 s.
+function pythonSeconds(code) {
+  const done = spawnSync(process.env.SIPI_PYTHON, ['-c', code], {encoding: 'utf8', timeout: 180000});
+  return done.status === 0 ? Number(done.stdout.trim()) : null;
+}
+async function serverLaunch() {
+  const started = performance.now();
+  const child = spawn(process.env.SIPI_PYTHON, ['-u', '-m', 'http.server', '0', '--bind', '127.0.0.1', '--directory', staged], {detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe']});
+  let log = ''; child.stdout.on('data', d => log += d); child.stderr.on('data', d => log += d);
+  try {
+    while (performance.now() - started < 180000) {
+      if (/http:\/\/127\.0\.0\.1:\d+\//.test(log)) return seconds(started);
+      if (child.exitCode !== null) return null;
+      await new Promise(r => setTimeout(r, 50));
+    }
+    return null;
+  } finally { stopTree(child); }
+}
+async function startupProbes() {
+  const started = performance.now(); spawnSync(process.env.SIPI_PYTHON, ['-c', 'pass'], {timeout: 180000});
+  return {python_start_s: seconds(started),
+    getfqdn_127_0_0_1_s: pythonSeconds("import socket,time;t=time.perf_counter();socket.getfqdn('127.0.0.1');print(round(time.perf_counter()-t,2))"),
+    http_server_launch_s: await serverLaunch()};
 }
 
 // Preparation, only for what the selected runs use.
@@ -73,7 +106,8 @@ const report = {
   tool: 'workbench/tests/run-browser-drivers.mjs', started: new Date().toISOString(), shard: `${shardIndex}/${shardCount}`,
   environment: {platform: process.platform, release: release(), arch: process.arch, node: process.version,
     runner_os: process.env.RUNNER_OS ?? null, image: process.env.ImageOS ? `${process.env.ImageOS} ${process.env.ImageVersion ?? ''}`.trim() : null,
-    browser: await browserVersion(), chrome: process.env.CHROME, sipi_python: process.env.SIPI_PYTHON,
+    ...await (async () => { const {browser, launch_s} = await browserVersion(); return {browser, chrome_launch_s: launch_s}; })(),
+    chrome: process.env.CHROME, sipi_python: process.env.SIPI_PYTHON, startup: await startupProbes(),
     commit: spawnSync('git', ['rev-parse', 'HEAD'], {cwd: root, encoding: 'utf8'}).stdout?.trim() || null},
   runs: [],
 };
