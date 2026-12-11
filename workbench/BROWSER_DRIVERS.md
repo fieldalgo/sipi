@@ -31,8 +31,9 @@ tree when the limit passes, and rewrites the report (default `OUT/report.json`) 
 run: status (passed, failed or timed out), exit code, duration and the tail of the output,
 with the operating system, Node, Chrome version and commit. Before the runs it also records,
 once, how long the things every driver starts take to start (`environment.startup`: a bare
-Python start, `socket.getfqdn('127.0.0.1')`, which `http.server`'s bind calls, and `python -m
-http.server` until it prints its address; `environment.chrome_launch_s`). It exits with 1 when
+Python start, `socket.getfqdn('127.0.0.1')`, which `http.server`'s bind calls, `python -m
+http.server` and the drivers' own `static_server.py` until each prints its address;
+`environment.chrome_launch_s`). It exits with 1 when
 any run did not pass. It reports; it changes no driver, limit or tolerance.
 
 The manual workflow **Browser drivers** (`.github/workflows/browser-drivers.yml`) does the same
@@ -71,7 +72,8 @@ causes below are what the output shows, and the drivers, limits and tolerances a
   `network-comparison`, `power`, `roundtrip`, `roundtrip-run`, `static-site`, `tdr`): `Timed out: server launch` at 30 s. These drivers wait 30 s for
   `python -m http.server` to print its address; the staged drivers that wait 120 s (`catalog`,
   `project-workspace`, `shell`, `worker-protocol`, `web-baseline`) passed, taking 72–149 s in
-  all. The server on this runner took more than 30 s to start; why was not checked.
+  all. The server on this runner took more than 30 s to start; why was not checked then (see
+  the second dispatch: a 35 s reverse lookup).
 - macOS, 15 Worker runs (`browser`, `extended-forms` ×2, `goal-failure`, the seven
   `material-*-form` drivers, `pair-failure`, `saved-controls` ×2, `study-csv`): the Worker's
   results differ from the reference computed by the macOS arm64 installation beyond the
@@ -93,5 +95,26 @@ causes below are what the output shows, and the drivers, limits and tolerances a
   to fetch` on save) and `pair-preview:native` (an assertion at line 110): one run each, not
   repeated; not reproduced on Linux, cause not found. The assertion at line 110 now reports the
   page's status text.
-- The macOS server start (the first item) is to be measured by the runner's start-up times in
-  the next macOS dispatch before it is changed.
+
+Second dispatch, 2026-12-11, `main` `6c0e5eee` (openphysics `7175a878`), one runner each, with the
+start-up times and the two driver fixes above:
+
+| Runner (image) | Run | Chrome | Passed | Failed | Timed out | Driver time |
+|---|---|---|---|---|---|---|
+| `macos-15` (macos15 20261207.0585.1, arm64) | 48795813839 | 158.0.8127.108 | 93 | 28 | 0 | 3.63 h |
+| `windows-latest` (win25-vs2026 20261207.335.1) | 48795817879 | 158.0.8127.108 | 120 | 1 | 0 | 3.43 h |
+
+- Start-up times, all eight parts: on macOS `socket.getfqdn('127.0.0.1')` took 35.01–35.05 s and
+  `python -m http.server` 35.12–35.22 s to print its address (a bare Python start 0.02–0.08 s);
+  on Windows 0.01 s and 0.10–0.17 s. Python's `HTTPServer` names itself with that reverse lookup
+  while binding, so on this macOS runner every server start waited 35 s. The same 12 drivers
+  timed out at 30 s. Since then the drivers serve the stage with `workbench/tests/static_server.py`
+  (the standard handler and output, bound without the lookup), and the native workbench server
+  binds without it too; their 30 s waits are unchanged.
+- macOS `saved:native` passed; `saved:worker` passed the arrow-key step and failed later on the
+  Worker parity comparison, the same difference as the 15 Worker runs above (all 15 failed
+  again).
+- Windows: `record-ui:worker` and the three one-off failures of the first dispatch passed.
+  `unbacked:native` failed once on a save with `Failed to fetch`, the same symptom as
+  `coated-unbacked:native` in the first dispatch; cause not found. Drivers now write a failed
+  `/api/` request with Chrome's network error to their output.

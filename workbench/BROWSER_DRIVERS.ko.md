@@ -29,7 +29,7 @@ CHROME=<chrome> SIPI_PYTHON=<python> SIPI_CONSOLE=<sipi> \
 쓴다: 상태(통과·실패·시간 초과), 종료 코드, 걸린 시간, 출력 끝부분, 그리고 운영체제·Node·Chrome
 버전·커밋. 실행 전에는 모든 드라이버가 띄우는 것들의 시작 시간을 한 번 기록한다(`environment.startup`:
 맨 Python 시작, `http.server`의 bind가 부르는 `socket.getfqdn('127.0.0.1')`, 주소를 출력할 때까지의
-`python -m http.server`; `environment.chrome_launch_s`). 통과하지 않은 실행이 있으면 1로 끝난다.
+`python -m http.server`와 드라이버 자체 `static_server.py`; `environment.chrome_launch_s`). 통과하지 않은 실행이 있으면 1로 끝난다.
 보고만 하며 드라이버·한도·허용치는 바꾸지 않는다.
 
 수동 워크플로 **Browser drivers**(`.github/workflows/browser-drivers.yml`)는 같은 일을
@@ -65,7 +65,7 @@ wheel, openphysics `ee736650`, 헤드리스 Chrome 158.0.8127.88, Linux x86_64 X
   `network-comparison`, `power`, `roundtrip`, `roundtrip-run`, `static-site`, `tdr`): 30 s에서 `Timed out: server launch`. 이 드라이버들은 `python -m http.server`가
   주소를 출력하기를 30 s 기다린다. 120 s 기다리는 스테이징 드라이버(`catalog`, `project-workspace`,
   `shell`, `worker-protocol`, `web-baseline`)는 통과했고 전체 72–149 s가 걸렸다. 이 러너에서 서버
-  시작이 30 s를 넘었으며, 이유는 확인하지 않았다.
+  시작이 30 s를 넘었으며, 그때는 이유를 확인하지 않았다(두 번째 dispatch: 35 s 역방향 조회).
 - macOS, Worker 실행 15개(`browser`, `extended-forms` ×2, `goal-failure`, `material-*-form` 일곱,
   `pair-failure`, `saved-controls` ×2, `study-csv`): Worker 결과가 macOS arm64 설치본이 계산한
   기준과 드라이버의 일치 허용치(상대 1e-9–1e-10)를 넘게 다르다(예: 정전용량 항목 −2.07317e-11 대
@@ -83,4 +83,23 @@ wheel, openphysics `ee736650`, 헤드리스 Chrome 158.0.8127.88, Linux x86_64 X
 - Windows, `browser:worker`(`CDP timeout Page.navigate`), `coated-unbacked:native`(저장 때
   `Failed to fetch`), `pair-preview:native`(110행 단언): 각 1회, 다시 돌리지 않았다. Linux에서
   재현되지 않았고 원인은 찾지 못했다. 110행 단언은 이제 화면의 상태 글자를 보고한다.
-- macOS 서버 시작(첫 항목)은 바꾸기 전에 다음 macOS dispatch에서 실행기의 시작 시간으로 잰다.
+
+두 번째 dispatch, 2026-12-11, `main` `6c0e5eee`(openphysics `7175a878`), 러너 하나씩, 시작 시간 기록과
+위 두 드라이버 고침 포함:
+
+| 러너(이미지) | 실행 | Chrome | 통과 | 실패 | 시간 초과 | 드라이버 시간 |
+|---|---|---|---|---|---|---|
+| `macos-15`(macos15 20261207.0585.1, arm64) | 48795813839 | 158.0.8127.108 | 93 | 28 | 0 | 3.63 h |
+| `windows-latest`(win25-vs2026 20261207.335.1) | 48795817879 | 158.0.8127.108 | 120 | 1 | 0 | 3.43 h |
+
+- 시작 시간, 여덟 부분 모두: macOS에서 `socket.getfqdn('127.0.0.1')` 35.01–35.05 s, `python -m
+  http.server`가 주소를 출력하기까지 35.12–35.22 s(맨 Python 시작 0.02–0.08 s); Windows는 0.01 s와
+  0.10–0.17 s. Python `HTTPServer`는 bind하면서 그 역방향 조회로 이름을 정하므로, 이 macOS 러너에서는
+  서버를 띄울 때마다 35 s를 기다렸다. 같은 12개 드라이버가 30 s에서 시간 초과됐다. 그 뒤로 드라이버는
+  `workbench/tests/static_server.py`(표준 처리기·출력, 조회 없이 bind)로 스테이징을 제공하고, 네이티브
+  작업대 서버도 조회 없이 bind한다. 30 s 대기는 그대로다.
+- macOS `saved:native`는 통과했고, `saved:worker`는 화살표 키 단계를 지나 뒤의 Worker 일치 비교에서
+  실패했다(위 Worker 실행 15개와 같은 차이, 15개 모두 다시 실패).
+- Windows: `record-ui:worker`와 첫 dispatch의 1회 실패 3건은 통과했다. `unbacked:native`가 저장 때
+  `Failed to fetch`로 1회 실패했다(첫 dispatch의 `coated-unbacked:native`와 같은 증상). 원인은 찾지
+  못했다. 이제 드라이버는 실패한 `/api/` 요청을 Chrome의 네트워크 오류와 함께 출력에 적는다.
