@@ -1,0 +1,79 @@
+name: Platform fingerprint
+
+# Records, bit for bit, what the installed native engine computes on each runner
+# (workbench/tests/platform_fingerprint.py): library versions and build configuration, math and
+# NumPy results on fixed inputs, and the meshes and line results of one fixed analysis with each
+# of meshine's tie-ordering options. A record for comparing runners, not a check; manual, on main
+# only, never on push or pull requests.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: platform-fingerprint-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  fingerprint:
+    name: ${{ matrix.os }}
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13.17'
+      - id: shared
+        shell: python
+        run: |
+          import json, os
+          pin = json.load(open('dependencies.json'))['development_source']['commit']
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              f.write('ref=' + pin + '\n')
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          repository: fieldalgo/openphysics
+          ref: ${{ steps.shared.outputs.ref }}
+          path: .validation/shared
+          persist-credentials: false
+      - name: Install the wheel build backend
+        run: python -m pip install setuptools==84.1.0 wheel
+      # The same installation as the Browser drivers workflow, whose native references differ.
+      - name: Build and install the engine and SIPI wheels
+        shell: python
+        run: |
+          import pathlib, subprocess, sys, tarfile
+          wheels = pathlib.Path('.validation/wheels').resolve()
+          wheels.mkdir(parents=True)
+          for name in ('galerkin', 'meshine', 'physmat', 'simcase'):
+              subprocess.run([sys.executable, '-m', 'pip', 'wheel', '--no-deps', '--no-build-isolation', '-w', str(wheels), '.'], cwd='.validation/shared/packages/' + name, check=True)
+          import setuptools.build_meta as build
+          archive = build.build_sdist(str(wheels))
+          extracted = pathlib.Path('.validation/sdist').resolve()
+          with tarfile.open(wheels / archive) as source:
+              source.extractall(extracted, filter='data')
+          subprocess.run([sys.executable, '-m', 'pip', 'wheel', '--no-deps', '--no-build-isolation', '-w', str(wheels), '.'], cwd=next(extracted.iterdir()), check=True)
+          subprocess.run([sys.executable, '-m', 'pip', 'install', *map(str, wheels.glob('*.whl'))], check=True)
+          subprocess.run([sys.executable, '-m', 'pip', 'check'], check=True)
+      - name: Record
+        run: python workbench/tests/platform_fingerprint.py .validation/platform-fingerprint-${{ runner.os }}.json
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: platform-fingerprint-${{ runner.os }}
+          retention-days: 30
+          include-hidden-files: true
+          if-no-files-found: warn
+          path: .validation/platform-fingerprint-${{ runner.os }}.json
