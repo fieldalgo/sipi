@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import {assertRegisteredForms} from './registered-forms.mjs';
 import {chromiumEnv} from './chromium-env.mjs';
 import {connect, workerEvents} from './cdp.mjs';
+import {staticServer} from './static-server.mjs';
 const output=resolve(process.argv[2]); await mkdir(output,{recursive:true});
 const webRoot=process.argv[3] ? resolve(process.argv[3]) : null;
 const profile=await mkdtemp(join(tmpdir(),'sipi-extended-'));
@@ -14,7 +15,7 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,label,timeout=120000){const end=Date.now()+timeout;while(Date.now()<end){const v=await fn();if(v)return v;await pause(120);}throw Error('Timed out: '+label);}
 let cdp,serverLog='';const checks=[];
 try {
-  const args=webRoot?['-u','-m','http.server','0','--bind','127.0.0.1','--directory',webRoot]:['-u','workbench/desktop/main.py','--no-browser'];
+  const args=webRoot?['-u',staticServer,'0','--bind','127.0.0.1','--directory',webRoot]:['-u','workbench/desktop/main.py','--no-browser'];
   const server=spawn(process.env.SIPI_PYTHON,args,{env:{...process.env,OPENBLAS_NUM_THREADS:'1'},stdio:['ignore','pipe','pipe']});owned.push(server);
   server.stdout.on('data',d=>serverLog+=d);server.stderr.on('data',d=>serverLog+=d);
   const url=await until(()=>{if(server.exitCode!==null)throw Error('Server exited before binding');return serverLog.match(webRoot?/http:\/\/127\.0\.0\.1:\d+\//:/http:\/\/127\.0\.0\.1:\d+\/#token=[\w-]+/)?.[0]},'server');

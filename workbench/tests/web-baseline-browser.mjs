@@ -14,6 +14,7 @@ import assert from 'node:assert/strict';
 
 import {chromiumEnv} from './chromium-env.mjs';
 import {connect} from './cdp.mjs';
+import {staticServer} from './static-server.mjs';
 const [stagedArg, outputArg, ...flags] = process.argv.slice(2);
 assert.ok(stagedArg && outputArg, 'Usage: web-baseline-browser.mjs STAGED_DIR OUTPUT.json [--design] [--mobile]');
 const staged = resolve(stagedArg), output = resolve(outputArg);
@@ -50,7 +51,7 @@ const record = {schema: 'sipi.web-baseline/1', started: new Date().toISOString()
   engine_commit: manifest.engine_commit, shared_commit: manifest.shared_commit, pyodide: manifest.pyodide,
   staged_bytes: manifest.staged_bytes ?? null, mobile_emulation: mobile, runs: []};
 try {
-  const server = spawn(process.env.SIPI_PYTHON || 'python', ['-u', '-m', 'http.server', '0', '--bind', '127.0.0.1', '--directory', staged], {stdio: ['ignore', 'pipe', 'pipe']});
+  const server = spawn(process.env.SIPI_PYTHON || 'python', ['-u', staticServer, '0', '--bind', '127.0.0.1', '--directory', staged], {stdio: ['ignore', 'pipe', 'pipe']});
   owned.push(server); let serverLog = '';
   server.stdout.on('data', d => serverLog += d); server.stderr.on('data', d => serverLog += d);
   const origin = await until(() => serverLog.match(/http:\/\/127\.0\.0\.1:\d+\//)?.[0], 'server launch');

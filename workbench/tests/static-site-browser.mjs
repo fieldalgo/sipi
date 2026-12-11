@@ -13,6 +13,7 @@ import assert from 'node:assert/strict';
 
 import {chromiumEnv} from './chromium-env.mjs';
 import {connect} from './cdp.mjs';
+import {staticServer} from './static-server.mjs';
 const site = resolve(process.argv[2] || '.validation/site');
 const report = JSON.parse(await readFile(join(site, 'build-report.json'), 'utf8'));
 const work = await mkdtemp(join(tmpdir(), 'sipi-site-'));
@@ -28,7 +29,7 @@ assert.ok(chrome, 'Chrome/Chromium is required (set CHROME)');
 
 // One browser and static server per site directory; records requests, CSP reports and errors.
 async function session(root) {
-  const server = spawn(process.env.SIPI_PYTHON || 'python', ['-u', '-m', 'http.server', '0', '--bind', '127.0.0.1', '--directory', root], {stdio: ['ignore', 'pipe', 'pipe']});
+  const server = spawn(process.env.SIPI_PYTHON || 'python', ['-u', staticServer, '0', '--bind', '127.0.0.1', '--directory', root], {stdio: ['ignore', 'pipe', 'pipe']});
   owned.push(server); let log = ''; server.stdout.on('data', d => log += d); server.stderr.on('data', d => log += d);
   const origin = await until(() => log.match(/http:\/\/127\.0\.0\.1:\d+\//)?.[0], 'server launch', 30000);
   const profile = await mkdtemp(join(work, 'profile-'));
