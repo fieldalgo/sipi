@@ -235,5 +235,5 @@ try {
   console.log(JSON.stringify({staged, guided_advice: guided, guided_summary: guidedSummary, catalog_summary: catalogSummary, running_note: runningEn, running_note_ko: runningKo, handoff_expected: expected, retry_handoff: retryKo, handoff: doc.schema, checks: 8}));
 } finally {
   for (const child of owned.reverse()) child.kill('SIGTERM');
-  await pause(300); await rm(profile, {recursive: true, force: true}); await rm(files, {recursive: true, force: true});
+  await pause(300); await rm(profile, {recursive: true, force: true, maxRetries: 5}); await rm(files, {recursive: true, force: true});
 }

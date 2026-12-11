@@ -121,5 +121,5 @@ try {
     serverLog:serverLog.replace(/#token=[\w-]+/g,'#token=[redacted]')},null,2));throw error;
 } finally {
   cdp?.ws.close();for(const process of owned.reverse())if(process.exitCode===null)process.kill();
-  await pause(400);await rm(profile,{recursive:true,force:true});
+  await pause(400);await rm(profile,{recursive:true,force:true,maxRetries:5});
 }

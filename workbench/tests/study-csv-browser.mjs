@@ -112,5 +112,5 @@ try {
   let application=null;try{application=await cdp?.evaluate('({status:document.querySelector("#status")?.textContent,outputHidden:document.querySelector("#output")?.hidden})');}catch{}
   await writeFile(join(output,'failure.json'),JSON.stringify({status:'failed',failure:error.message,application,errors,remoteRequests,serverLog:serverLog.replace(/#token=[\w-]+/g,'#token=[redacted]')},null,2));throw error;
 } finally {
-  cdp?.ws.close();for(const process of owned.reverse())if(process.exitCode===null)process.kill();await pause(400);await rm(profile,{recursive:true,force:true});
+  cdp?.ws.close();for(const process of owned.reverse())if(process.exitCode===null)process.kill();await pause(400);await rm(profile,{recursive:true,force:true,maxRetries:5});
 }

@@ -197,5 +197,5 @@ try {
   console.log(JSON.stringify({staged, checks: 8, overflow}));
 } finally {
   for (const child of owned.reverse()) child.kill('SIGTERM');
-  await pause(300); await rm(profile, {recursive: true, force: true});
+  await pause(300); await rm(profile, {recursive: true, force: true, maxRetries: 5});
 }
