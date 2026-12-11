@@ -29,15 +29,20 @@ and a separate copy of the stage with `recording.py` altered for the integrity c
 each run a fresh output directory and its time limit from the list, stops the whole process
 tree when the limit passes, and rewrites the report (default `OUT/report.json`) after every
 run: status (passed, failed or timed out), exit code, duration and the tail of the output,
-with the operating system, Node, Chrome version and commit. It exits with 1 when any run did
-not pass. It reports; it changes no driver, limit or tolerance.
+with the operating system, Node, Chrome version and commit. Before the runs it also records,
+once, how long the things every driver starts take to start (`environment.startup`: a bare
+Python start, `socket.getfqdn('127.0.0.1')`, which `http.server`'s bind calls, and `python -m
+http.server` until it prints its address; `environment.chrome_launch_s`). It exits with 1 when
+any run did not pass. It reports; it changes no driver, limit or tolerance.
 
 The manual workflow **Browser drivers** (`.github/workflows/browser-drivers.yml`) does the same
 on `ubuntu-latest`, `macos-15` and `windows-latest`, in eight parts per operating system, and
 uploads one report per part (`browser-drivers-<OS>-<part>`). It runs only when dispatched on
 `main` (Actions → Browser drivers → Run workflow, or `gh workflow run browser-drivers.yml
---ref main`), never on push or pull requests, and is not a required check. A result is
-recorded for the operating system it ran on only.
+--ref main`), never on push or pull requests, and is not a required check. The `runner` input
+(`all` by default, or `ubuntu-latest`, `macos-15` or `windows-latest`) runs one operating system
+alone, to check a change on the platform that failed. A result is recorded for the operating
+system it ran on only.
 
 ## Results
 
@@ -74,9 +79,19 @@ causes below are what the output shows, and the drivers, limits and tolerances a
   −2.07317e-11 against −2.07310e-11, about 3e-5 relative). The same comparisons pass on the
   Linux and Windows runners. Not investigated further.
 - macOS, `saved:native` and `saved:worker`: the first example offered is `rlc`, where the
-  driver expects `constant-target`.
+  driver expects `constant-target`. Cause (found after the run): the driver pressed ArrowDown
+  on the closed example list, and Chrome on macOS opens the list's menu on the arrow keys
+  instead of changing its value (Blink `LayoutThemeMac::PopsMenuByArrowKeys()`; false on other
+  platforms). The examples' order is unchanged; the driver now expects that behaviour on macOS.
 - Windows, `record-ui:worker`: the exported record's `sipi-browser-runtime` hash does not match
-  the hash the driver computes from the text it reads (`hashlib.sha256(text.encode())`).
+  the hash the driver computes from the text it reads (`hashlib.sha256(text.encode())`). Cause
+  (found after the run, reproduced on Linux with a stage whose `runtime-manifest.json` has CRLF
+  line ends, as staging writes it on Windows): the record hashes the manifest as served, CRLF
+  included, while the driver read it with `read_text()`, which folds CRLF to LF. The record was
+  right; the driver now hashes the downloaded bytes.
 - Windows, `browser:worker` (`CDP timeout Page.navigate`), `coated-unbacked:native` (`Failed
   to fetch` on save) and `pair-preview:native` (an assertion at line 110): one run each, not
-  repeated.
+  repeated; not reproduced on Linux, cause not found. The assertion at line 110 now reports the
+  page's status text.
+- The macOS server start (the first item) is to be measured by the runner's start-up times in
+  the next macOS dispatch before it is changed.
