@@ -115,11 +115,15 @@ try {
   assert.equal(await cdp.evaluate('document.querySelector("label[for=example-choice]") !== null'),true);
   const untouched=await cdp.evaluate('document.querySelector("#input-text").value');
   await cdp.evaluate('document.querySelector("#example-choice").focus()');
+  // Chrome on macOS opens a closed <select>'s menu on the arrow keys instead of changing its value
+  // (Blink LayoutThemeMac::PopsMenuByArrowKeys() is true; elsewhere false), so there the value stays.
+  const arrowsChange=process.platform!=='darwin';
   for(const key of ['ArrowDown','ArrowUp']) {
     await cdp.call('Input.dispatchKeyEvent',{type:'keyDown',key,code:key,windowsVirtualKeyCode:key==='ArrowDown'?40:38});
     await cdp.call('Input.dispatchKeyEvent',{type:'keyUp',key,code:key,windowsVirtualKeyCode:key==='ArrowDown'?40:38});
-    assert.equal(await cdp.evaluate('document.querySelector("#example-choice").value'),key==='ArrowDown'?'constant-target':'rlc');
+    assert.equal(await cdp.evaluate('document.querySelector("#example-choice").value'),arrowsChange&&key==='ArrowDown'?'constant-target':'rlc');
     assert.equal(await cdp.evaluate('document.querySelector("#input-text").value'),untouched);
+    if(!arrowsChange) for(const type of ['keyDown','keyUp']) await cdp.call('Input.dispatchKeyEvent',{type,key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
   }
   await cdp.evaluate('document.querySelector("#example").click();document.querySelector("#check").click()');
   await until(async()=>(await status()).startsWith('Input checked'),'checked input',180000);
