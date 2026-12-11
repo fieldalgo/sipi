@@ -7,6 +7,12 @@ name: Browser drivers
 # when any of its runs did not pass. See workbench/BROWSER_DRIVERS.md.
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: Which runners to use (all, or one to check a change on that platform alone)
+        type: choice
+        default: all
+        options: [all, ubuntu-latest, macos-15, windows-latest]
 
 permissions:
   contents: read
@@ -30,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-15, windows-latest]
+        os: ${{ fromJSON(inputs.runner == 'all' && '["ubuntu-latest", "macos-15", "windows-latest"]' || format('["{0}"]', inputs.runner)) }}
         part: [0, 1, 2, 3, 4, 5, 6, 7]
     runs-on: ${{ matrix.os }}
     env:
