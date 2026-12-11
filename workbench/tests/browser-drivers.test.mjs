@@ -23,3 +23,10 @@ test('runs have unique ids, a time limit and known placeholders', () => {
     for (const [, key] of JSON.stringify([run.args, run.env ?? {}]).matchAll(/\{(\w+)\}/g)) assert.ok(known.has(key), `${run.id}: {${key}}`);
   }
 });
+
+test('drivers start the static server without the reverse lookup, not http.server', async () => {
+  for (const name of (await readdir(here)).filter(name => name.endsWith('.mjs') && name !== 'run-browser-drivers.mjs')) {
+    const text = await readFile(join(here, name), 'utf8');
+    assert.doesNotMatch(text, /'-m',\s*'http\.server'/, name);
+  }
+});
