@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import secrets
 import socket
+import socketserver
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -138,6 +139,13 @@ class Server(ThreadingHTTPServer):
         self.token = secrets.token_urlsafe(32)
         self.origin = f'http://127.0.0.1:{self.server_port}'
         self.job = Job()
+
+    def server_bind(self):
+        # HTTPServer.server_bind also names the server with socket.getfqdn, a reverse DNS
+        # lookup the loopback server never uses; it can take tens of seconds (35 s for
+        # 127.0.0.1 on a macOS CI runner) before the launch URL is printed.
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
     def service_actions(self):
         self.job.read()  # Enforce the limit even after the browser is closed.

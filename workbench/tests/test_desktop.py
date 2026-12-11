@@ -59,6 +59,21 @@ def finish(server):
     pytest.fail('Calculation did not finish within 60 seconds')
 
 
+def test_server_starts_without_a_reverse_lookup(monkeypatch):
+    # HTTPServer.server_bind names the server with socket.getfqdn, a reverse lookup that took
+    # 35 s for 127.0.0.1 on the macOS runner (Browser drivers dispatch 48795813839). The
+    # loopback server needs no host name, so it must not wait for one.
+    def lookup(*_args):
+        raise AssertionError('reverse lookup during server start')
+    monkeypatch.setattr('socket.getfqdn', lookup)
+    server = Server(UI)
+    try:
+        assert server.server_name == '127.0.0.1'
+        assert server.origin == f'http://127.0.0.1:{server.server_port}'
+    finally:
+        server.server_close()
+
+
 def test_local_assets_and_api_authorization(server):
     assert call(server, 'GET', '/', authenticated=False)[0] == 200
     for path in ('/api/job', '/api/cancel', '/api/shutdown'):
