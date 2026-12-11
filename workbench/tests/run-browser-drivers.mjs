@@ -14,6 +14,7 @@ import {spawn, spawnSync} from 'node:child_process';
 import {cp, mkdir, mkdtemp, readFile, rm, writeFile, appendFile} from 'node:fs/promises';
 import {tmpdir, release} from 'node:os';
 import {delimiter, join, resolve} from 'node:path';
+import {staticServer} from './static-server.mjs';
 
 const root = resolve(import.meta.dirname, '..', '..');
 const option = (name, fallback = null) => { const i = process.argv.indexOf('--' + name); return i > 0 ? process.argv[i + 1] : fallback; };
@@ -58,14 +59,15 @@ function stopTree(child) {
 // Start-up times of what every driver starts, measured once before the runs (a record, not a
 // check): the Python start, the reverse lookup of 127.0.0.1 that http.server's bind makes
 // (HTTPServer.server_bind calls socket.getfqdn), and `python -m http.server` from launch until
-// it prints its address, as the staged drivers wait for it. Each is capped at 180 s.
+// it prints its address, and the same for the drivers' own static server (static_server.py, no
+// reverse lookup). Each is capped at 180 s.
 function pythonSeconds(code) {
   const done = spawnSync(process.env.SIPI_PYTHON, ['-c', code], {encoding: 'utf8', timeout: 180000});
   return done.status === 0 ? Number(done.stdout.trim()) : null;
 }
-async function serverLaunch() {
+async function serverLaunch(server) {
   const started = performance.now();
-  const child = spawn(process.env.SIPI_PYTHON, ['-u', '-m', 'http.server', '0', '--bind', '127.0.0.1', '--directory', staged], {detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe']});
+  const child = spawn(process.env.SIPI_PYTHON, ['-u', ...server, '0', '--bind', '127.0.0.1', '--directory', staged], {detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe']});
   let log = ''; child.stdout.on('data', d => log += d); child.stderr.on('data', d => log += d);
   try {
     while (performance.now() - started < 180000) {
@@ -80,7 +82,7 @@ async function startupProbes() {
   const started = performance.now(); spawnSync(process.env.SIPI_PYTHON, ['-c', 'pass'], {timeout: 180000});
   return {python_start_s: seconds(started),
     getfqdn_127_0_0_1_s: pythonSeconds("import socket,time;t=time.perf_counter();socket.getfqdn('127.0.0.1');print(round(time.perf_counter()-t,2))"),
-    http_server_launch_s: await serverLaunch()};
+    http_server_launch_s: await serverLaunch(['-m', 'http.server']), static_server_launch_s: await serverLaunch([staticServer])};
 }
 
 // Preparation, only for what the selected runs use.

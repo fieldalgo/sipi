@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 
 import {chromiumEnv} from './chromium-env.mjs';
 import {connect, workerEvents} from './cdp.mjs';
+import {staticServer} from './static-server.mjs';
 const paired=true;
 const template='broadside_stripline';
 const quantity=paired?'z_diff':'z0',extension=paired?'s4p':'s2p';
@@ -25,7 +26,7 @@ async function until(fn, label, timeout = 90000) {
 let cdp, serverLog = '';
 const actions=[];
 try {
-  const serverArgs = webRoot ? ['-u','-m','http.server','0','--bind','127.0.0.1','--directory',webRoot] : ['gui','--no-browser'];
+  const serverArgs = webRoot ? ['-u',staticServer,'0','--bind','127.0.0.1','--directory',webRoot] : ['gui','--no-browser'];
   const server = spawn(webRoot ? (process.env.SIPI_PYTHON || 'python') : process.env.SIPI_CONSOLE, serverArgs, {env:{...process.env,OPENBLAS_NUM_THREADS:'1'},stdio:['ignore','pipe','pipe']});
   owned.push(server);server.stdout.on('data',data=>serverLog+=data);server.stderr.on('data',data=>serverLog+=data);
   const url=await until(()=>serverLog.match(webRoot ? /http:\/\/127\.0\.0\.1:\d+\// : /http:\/\/127\.0\.0\.1:\d+\/#token=[\w-]+/)?.[0],'server launch');

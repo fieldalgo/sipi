@@ -15,6 +15,7 @@ import assert from 'node:assert/strict';
 
 import {chromiumEnv} from './chromium-env.mjs';
 import {connect, pageEvents} from './cdp.mjs';
+import {staticServer} from './static-server.mjs';
 const staged = resolve(process.argv[2] || '.validation/sipi-web');
 const profile = await mkdtemp(join(tmpdir(), 'sipi-eye-'));
 const files = await mkdtemp(join(tmpdir(), 'sipi-eye-files-'));
@@ -37,7 +38,7 @@ function differentialThrough() {
   return lines.join('\n') + '\n';
 }
 try {
-  const server = spawn(process.env.SIPI_PYTHON || 'python', ['-u', '-m', 'http.server', '0', '--bind', '127.0.0.1', '--directory', staged], {stdio: ['ignore', 'pipe', 'pipe']});
+  const server = spawn(process.env.SIPI_PYTHON || 'python', ['-u', staticServer, '0', '--bind', '127.0.0.1', '--directory', staged], {stdio: ['ignore', 'pipe', 'pipe']});
   owned.push(server); let log = ''; server.stdout.on('data', d => log += d); server.stderr.on('data', d => log += d);
   const origin = await until(() => log.match(/http:\/\/127\.0\.0\.1:\d+\//)?.[0], 'server launch', 30000);
   const chrome = process.env.CHROME || spawnSync('which', ['chromium', 'google-chrome', 'chromium-browser'], {encoding: 'utf8'}).stdout?.trim().split('\n')[0];

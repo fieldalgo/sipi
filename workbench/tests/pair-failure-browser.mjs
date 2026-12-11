@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 
 import {chromiumEnv} from './chromium-env.mjs';
 import {connect, workerEvents} from './cdp.mjs';
+import {staticServer} from './static-server.mjs';
 const output = resolve(process.argv[2] || '.validation/sipi-project-history-browser');
 const webRoot = process.argv[3] ? resolve(process.argv[3]) : null;
 await mkdir(output, {recursive: true});
@@ -20,7 +21,7 @@ async function until(fn, label, timeout = 90000) {
 }
 let cdp, serverLog = '';
 try {
-  const serverArgs = webRoot ? ['-u','-m','http.server','0','--bind','127.0.0.1','--directory',webRoot] : ['-m','sipi','gui','--no-browser'];
+  const serverArgs = webRoot ? ['-u',staticServer,'0','--bind','127.0.0.1','--directory',webRoot] : ['-m','sipi','gui','--no-browser'];
   const server = spawn(process.env.SIPI_PYTHON || 'python', serverArgs, {cwd:profile,env:{...process.env,OPENBLAS_NUM_THREADS:'1'},stdio:['ignore','pipe','pipe']});
   owned.push(server);server.stdout.on('data',data=>serverLog+=data);server.stderr.on('data',data=>serverLog+=data);
   const url=await until(()=>serverLog.match(webRoot ? /http:\/\/127\.0\.0\.1:\d+\// : /http:\/\/127\.0\.0\.1:\d+\/#token=[\w-]+/)?.[0],'server launch');
