@@ -96,4 +96,4 @@ try {
 } catch(error){
   let state=null;try{state=await cdp?.evaluate('({status:document.querySelector("#status")?.textContent})')}catch{}
   await writeFile(join(output,'failure.json'),JSON.stringify({error:error.message,state,checks,errors,serverLog:serverLog.replace(/#token=[\w-]+/g,'#token=[redacted]')},null,2));throw error;
-} finally {cdp?.ws.close();for(const p of owned.reverse())if(p.exitCode===null)p.kill();await pause(400);await rm(profile,{recursive:true,force:true});}
+} finally {cdp?.ws.close();for(const p of owned.reverse())if(p.exitCode===null)p.kill();await pause(400);await rm(profile,{recursive:true,force:true,maxRetries:5});}

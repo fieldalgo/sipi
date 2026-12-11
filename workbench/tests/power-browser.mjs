@@ -155,5 +155,5 @@ try {
   console.log(JSON.stringify({staged, bands: bands.length, receipt: receipt.name, handoff: handoff.name, checks: 7}));
 } finally {
   for (const child of owned.reverse()) child.kill('SIGTERM');
-  await pause(300); await rm(profile, {recursive: true, force: true}); await rm(files, {recursive: true, force: true});
+  await pause(300); await rm(profile, {recursive: true, force: true, maxRetries: 5}); await rm(files, {recursive: true, force: true});
 }

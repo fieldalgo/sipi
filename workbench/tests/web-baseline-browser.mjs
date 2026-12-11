@@ -132,5 +132,5 @@ try {
   console.log(JSON.stringify({output, transfer_bytes: record.transfer_bytes, repeated: record.repeated.length, remote: remoteRequests.length}));
 } finally {
   for (const child of owned.reverse()) child.kill('SIGTERM');
-  await pause(300); await rm(profile, {recursive: true, force: true});
+  await pause(300); await rm(profile, {recursive: true, force: true, maxRetries: 5});
 }

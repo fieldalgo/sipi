@@ -96,5 +96,5 @@ try {
   console.log(JSON.stringify({staged, files: Object.keys(saved.files), validated: Object.keys(canonical).length, run: withRun}));
 } finally {
   for (const child of owned.reverse()) child.kill('SIGTERM');
-  await pause(300); await rm(profile, {recursive: true, force: true}); await rm(work, {recursive: true, force: true});
+  await pause(300); await rm(profile, {recursive: true, force: true, maxRetries: 5}); await rm(work, {recursive: true, force: true});
 }

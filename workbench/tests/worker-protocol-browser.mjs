@@ -92,5 +92,5 @@ try {
   console.log(JSON.stringify({staged, manifest_sha256: manifestHash, sipi: hello.result.sipi, stages: order, checks: 5}));
 } finally {
   for (const child of owned.reverse()) child.kill('SIGTERM');
-  await pause(300); await rm(profile, {recursive: true, force: true});
+  await pause(300); await rm(profile, {recursive: true, force: true, maxRetries: 5});
 }
