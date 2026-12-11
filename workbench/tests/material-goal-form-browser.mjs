@@ -68,7 +68,9 @@ try {
     assert.equal(await text(),before);
     assert.equal(await cdp.evaluate('["run","record","check","save-input","project-save","project-duplicate"].every(id=>document.getElementById(id).disabled)'),true);
     assert.equal(await cdp.evaluate('document.querySelector("#output").hidden && document.querySelector("#material-results").hidden'),true);
-    await click('material-goal-apply');assert.equal(await cdp.evaluate('document.querySelector("#material-goal-target").disabled'),true);await idle();
+    // Read the form state in the same task as the click: the form is disabled synchronously when
+    // Apply starts, but the check can finish before a separate CDP call reads it.
+    assert.equal(await cdp.callFunction(function () { document.getElementById('material-goal-apply').click(); return document.querySelector('#material-goal-target').disabled; }),true);await idle();
     assert.match(await status(),/settings applied and checked/);assert.deepEqual(JSON.parse(await text()),JSON.parse(item.text));
     assert.equal(await cdp.evaluate('document.querySelector("#run").disabled'),false);
     assert.deepEqual(JSON.parse(await download('save-input','sipi-input.json')),JSON.parse(item.text));
