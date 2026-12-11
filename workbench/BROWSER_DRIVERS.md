@@ -33,7 +33,10 @@ with the operating system, Node, Chrome version and commit. Before the runs it a
 once, how long the things every driver starts take to start (`environment.startup`: a bare
 Python start, `socket.getfqdn('127.0.0.1')`, which `http.server`'s bind calls, `python -m
 http.server` and the drivers' own `static_server.py` until each prints its address;
-`environment.chrome_launch_s`). It exits with 1 when
+`environment.chrome_launch_s`). After every run it records what is left on the machine
+(`left`: TCP sockets by state and the number of Chrome, Python, Node and `sipi` processes; the
+same once before the runs in `environment.before_runs`, and the Windows dynamic TCP port range in
+`environment.dynamic_tcp_ports`). It exits with 1 when
 any run did not pass. It reports; it changes no driver, limit or tolerance.
 
 The manual workflow **Browser drivers** (`.github/workflows/browser-drivers.yml`) does the same
@@ -118,3 +121,33 @@ start-up times and the two driver fixes above:
   `unbacked:native` failed once on a save with `Failed to fetch`, the same symptom as
   `coated-unbacked:native` in the first dispatch; cause not found. Drivers now write a failed
   `/api/` request with Chrome's network error to their output.
+
+Third dispatch, 2026-12-11, `main` `a8bcd286` (openphysics `7175a878`), one runner each, with the
+static server and the native bind without the lookup:
+
+| Runner (image) | Run | Chrome | Passed | Failed | Timed out | Driver time |
+|---|---|---|---|---|---|---|
+| `macos-15` (macos15 20261207.0585.1, arm64) | 48836009887 | 158.0.8127.108 | 104 | 17 | 0 | 3.02 h |
+| `windows-latest` (win25-vs2026 20261207.335.1) | 48836014067 | 158.0.8127.108 | 116 | 5 | 0 | 3.25 h |
+
+- macOS: `static_server.py` printed its address 0.11–0.22 s after launch in all eight parts
+  (`python -m http.server`, still measured for comparison, 35.14–35.25 s). All 12 drivers that
+  timed out on the server launch got past it: 11 passed, and `roundtrip-run` now fails on its
+  native-against-browser capacitance comparison (`C parity`, `roundtrip-browser.mjs` line 89).
+  The other 16 failures are the Worker parity difference (the 15 runs above and `saved:worker`).
+  No run that passed before failed.
+- Windows: `unbacked:native` passed. Five runs failed that had passed in the second dispatch.
+  - `project-history:native`, `buried-coplanar:native` and `pair-preview:native-installed`: the
+    page's `/api/job` poll failed with `net::ERR_NO_BUFFER_SPACE` (Windows `WSAENOBUFS`, out of
+    socket resources). The page reported it as `Failed to fetch` or the download never came. All
+    three came 683–1836 s into their part, after other runs. Cause not found; the runner now
+    records the sockets and processes left after each run (above) so that the next dispatch can
+    show whether they pile up.
+  - `material-correlated-form:native` finished its checks and then failed to remove its Chrome
+    profile (`EBUSY … lockfile`): Chrome still held the lock 400 ms after it was stopped, and
+    Windows does not unlink an open file. The drivers now retry that removal (Node `maxRetries:
+    5`).
+  - `material-goal-form:worker` line 71: the driver read whether the form was disabled with a
+    separate CDP call after clicking Apply. The page disables it on the click and enables it
+    again when two Worker checks finish, which can happen before that call arrives. The driver
+    now reads the state in the same call as the click; the assertion is the same.

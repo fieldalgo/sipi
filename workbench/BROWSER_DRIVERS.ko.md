@@ -29,7 +29,9 @@ CHROME=<chrome> SIPI_PYTHON=<python> SIPI_CONSOLE=<sipi> \
 쓴다: 상태(통과·실패·시간 초과), 종료 코드, 걸린 시간, 출력 끝부분, 그리고 운영체제·Node·Chrome
 버전·커밋. 실행 전에는 모든 드라이버가 띄우는 것들의 시작 시간을 한 번 기록한다(`environment.startup`:
 맨 Python 시작, `http.server`의 bind가 부르는 `socket.getfqdn('127.0.0.1')`, 주소를 출력할 때까지의
-`python -m http.server`와 드라이버 자체 `static_server.py`; `environment.chrome_launch_s`). 통과하지 않은 실행이 있으면 1로 끝난다.
+`python -m http.server`와 드라이버 자체 `static_server.py`; `environment.chrome_launch_s`). 실행마다 끝난 뒤 기계에 남은 것을 기록한다(`left`: 상태별 TCP 소켓, Chrome·
+Python·Node·`sipi` 프로세스 수; 실행 전 한 번 `environment.before_runs`, Windows 동적 TCP 포트 범위는
+`environment.dynamic_tcp_ports`). 통과하지 않은 실행이 있으면 1로 끝난다.
 보고만 하며 드라이버·한도·허용치는 바꾸지 않는다.
 
 수동 워크플로 **Browser drivers**(`.github/workflows/browser-drivers.yml`)는 같은 일을
@@ -103,3 +105,29 @@ wheel, openphysics `ee736650`, 헤드리스 Chrome 158.0.8127.88, Linux x86_64 X
 - Windows: `record-ui:worker`와 첫 dispatch의 1회 실패 3건은 통과했다. `unbacked:native`가 저장 때
   `Failed to fetch`로 1회 실패했다(첫 dispatch의 `coated-unbacked:native`와 같은 증상). 원인은 찾지
   못했다. 이제 드라이버는 실패한 `/api/` 요청을 Chrome의 네트워크 오류와 함께 출력에 적는다.
+
+세 번째 dispatch, 2026-12-11, `main` `a8bcd286`(openphysics `7175a878`), 러너 하나씩, 조회 없는 정적
+서버와 네이티브 bind 포함:
+
+| 러너(이미지) | 실행 | Chrome | 통과 | 실패 | 시간 초과 | 드라이버 시간 |
+|---|---|---|---|---|---|---|
+| `macos-15`(macos15 20261207.0585.1, arm64) | 48836009887 | 158.0.8127.108 | 104 | 17 | 0 | 3.02 h |
+| `windows-latest`(win25-vs2026 20261207.335.1) | 48836014067 | 158.0.8127.108 | 116 | 5 | 0 | 3.25 h |
+
+- macOS: `static_server.py`는 여덟 부분 모두 띄운 뒤 0.11–0.22 s에 주소를 출력했다(비교용으로 계속
+  재는 `python -m http.server`는 35.14–35.25 s). 서버 시작에서 시간 초과되던 12개 드라이버가 모두 그
+  단계를 지났다. 11개는 통과했고, `roundtrip-run`은 이제 네이티브와 브라우저의 정전용량 비교(`C parity`,
+  `roundtrip-browser.mjs` 89행)에서 실패한다. 나머지 16개 실패는 Worker 일치 차이다(위 15개와
+  `saved:worker`). 전에 통과하던 실행 중 실패한 것은 없다.
+- Windows: `unbacked:native`는 통과했다. 두 번째 dispatch에서 통과했던 5개가 실패했다.
+  - `project-history:native`, `buried-coplanar:native`, `pair-preview:native-installed`: 화면의
+    `/api/job` 조회가 `net::ERR_NO_BUFFER_SPACE`(Windows `WSAENOBUFS`, 소켓 자원 부족)로 실패했고, 화면은
+    `Failed to fetch`를 보이거나 내려받기가 오지 않았다. 셋 다 부분 안에서 다른 실행들 뒤 683–1836 s에
+    났다. 원인은 찾지 못했다. 이제 실행기가 실행마다 남은 소켓과 프로세스를 기록하므로(위) 다음
+    dispatch에서 쌓이는지 볼 수 있다.
+  - `material-correlated-form:native`는 검사를 마친 뒤 Chrome 프로필을 지우지 못했다(`EBUSY … lockfile`).
+    멈춘 지 400 ms 뒤에도 Chrome이 잠금을 쥐고 있었고, Windows는 열린 파일을 지우지 않는다. 이제
+    드라이버는 그 삭제를 다시 시도한다(Node `maxRetries: 5`).
+  - `material-goal-form:worker` 71행: 드라이버가 Apply를 누른 뒤 별도 CDP 호출로 양식이 잠겼는지 읽었다.
+    화면은 누를 때 잠그고 Worker 확인 두 번이 끝나면 다시 푸는데, 그것이 그 호출보다 먼저 끝날 수 있다.
+    이제 누르기와 같은 호출에서 상태를 읽으며, 단언은 같다.
