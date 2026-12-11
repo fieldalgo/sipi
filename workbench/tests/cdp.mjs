@@ -99,9 +99,15 @@ export function pageEvents({errors, remote = null, dialogs = null, acceptDialogs
 
 // Events of the form checks, which also follow the engine Worker: each attached worker is
 // recorded, given the URLs in cdp.blockedWorkerURLs to block, and released; remote and
-// '/api/' requests are recorded.
+// '/api/' requests are recorded. A failed '/api/' request is also written to stderr with
+// Chrome's network error (a page only sees "Failed to fetch"); this is a record, not a check.
 export function workerEvents({errors, workerTargets, remoteRequests, apiRequests}) {
+  const api = new Map();
   return (data, cdp) => {
+    if (data.method === 'Network.loadingFailed' && api.has(data.params.requestId)) {
+      const {errorText, canceled, blockedReason} = data.params;
+      console.error(`Network.loadingFailed ${api.get(data.params.requestId)}: ${errorText}${canceled ? ' (canceled)' : ''}${blockedReason ? ' blocked ' + blockedReason : ''}`);
+    }
     if (data.method === 'Target.attachedToTarget') {
       const {sessionId, targetInfo} = data.params;
       if (targetInfo.type === 'worker') workerTargets.push(targetInfo.url);
@@ -115,7 +121,7 @@ export function workerEvents({errors, workerTargets, remoteRequests, apiRequests
     else if (data.method === 'Network.requestWillBeSent') {
       const url = data.params.request.url;
       if (/^https?:/.test(url) && !url.startsWith('http://127.0.0.1:')) remoteRequests.push(url);
-      if (url.includes('/api/')) apiRequests.push({url, method: data.params.request.method});
+      if (url.includes('/api/')) { apiRequests.push({url, method: data.params.request.method}); api.set(data.params.requestId, data.params.request.method + ' ' + url.replace(/#.*/, '')); }
     }
   };
 }

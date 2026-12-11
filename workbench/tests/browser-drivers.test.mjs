@@ -30,3 +30,15 @@ test('drivers start the static server without the reverse lookup, not http.serve
     assert.doesNotMatch(text, /'-m',\s*'http\.server'/, name);
   }
 });
+
+test('a failed /api/ request is written to stderr with Chrome\'s error', async t => {
+  const {workerEvents} = await import('./cdp.mjs');
+  const lines = []; t.mock.method(console, 'error', line => lines.push(line));
+  const apiRequests = [], onEvent = workerEvents({errors: [], workerTargets: [], remoteRequests: [], apiRequests});
+  onEvent({method: 'Network.requestWillBeSent', params: {requestId: '7', request: {url: 'http://127.0.0.1:9/api/job#token=x', method: 'POST'}}});
+  onEvent({method: 'Network.requestWillBeSent', params: {requestId: '8', request: {url: 'http://127.0.0.1:9/app.js', method: 'GET'}}});
+  onEvent({method: 'Network.loadingFailed', params: {requestId: '8', errorText: 'net::ERR_FAILED'}});
+  onEvent({method: 'Network.loadingFailed', params: {requestId: '7', errorText: 'net::ERR_CONNECTION_RESET'}});
+  assert.deepEqual(lines, ['Network.loadingFailed POST http://127.0.0.1:9/api/job: net::ERR_CONNECTION_RESET']);
+  assert.equal(apiRequests.length, 1);
+});
