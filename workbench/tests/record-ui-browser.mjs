@@ -65,14 +65,15 @@ try {
       'from sipi.execution_record import SavedExecutionRecord',
       'raw=Path(sys.argv[1]).read_text(); record=SavedExecutionRecord.loads(raw,max_record_bytes=200*1024)',
       'assert record.dumps()==raw',
-      'text=Path(sys.argv[2]).read_text(); manifest=json.loads(text)',
+      // The record hashes the manifest as served; read bytes (read_text folds CRLF, as a Windows stage has).
+      'data=Path(sys.argv[2]).read_bytes(); manifest=json.loads(data)',
       'items={row["component"]:row for row in record.artifacts["items"]}',
       'if manifest.get("schema")=="sipi.installed-runtime/1":',
       ' for component in manifest["components"]:',
       '  canonical=json.dumps(component,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False)',
       '  assert items[component["component"]]["sha256"]==hashlib.sha256(canonical.encode()).hexdigest()',
       'else:',
-      ' assert items["sipi-browser-runtime"]["sha256"]==hashlib.sha256(text.encode()).hexdigest()',
+      ' assert items["sipi-browser-runtime"]["sha256"]==hashlib.sha256(data).hexdigest()',
       ' assert len(items)==8',
       'print(json.dumps({"status":"passed","run_id":record.run_id}))',
     ].join('\n'),recordPath,manifestPath],{cwd:profile,encoding:'utf8',env:{...process.env,OPENBLAS_NUM_THREADS:'1'}});
