@@ -151,3 +151,18 @@ static server and the native bind without the lookup:
     separate CDP call after clicking Apply. The page disables it on the click and enables it
     again when two Worker checks finish, which can happen before that call arrives. The driver
     now reads the state in the same call as the click; the assertion is the same.
+
+Worker parity on macOS (under investigation): the native result of the case
+`coupled_coated_grounded_coplanar` computed on Linux is bit for bit the value the Worker gives on
+macOS (`z_even` 70.19611176008112). The macOS native reference (70.20293390290016) is the one that
+differs. Earlier mesh studies (`tools/mesh_diagnostics`) saw macOS native meshes diverge through
+Delaunay ties and one-ULP length differences. On Linux, forcing meshine's `candidate_order:
+"canonical"` alone moves this value by about 4e-5 relative. The manual workflow **Platform
+fingerprint** (`.github/workflows/platform-fingerprint.yml`, `workbench/tests/platform_fingerprint.py`)
+records on each runner, as exact binary values:
+- library versions;
+- math and NumPy results on fixed inputs;
+- the meshes and line results of that case, as shipped and with each tie-ordering option.
+
+The records are for comparing runners. The parity tolerances and references are unchanged.
+

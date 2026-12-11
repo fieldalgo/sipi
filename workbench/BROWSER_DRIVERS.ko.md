@@ -131,3 +131,16 @@ wheel, openphysics `ee736650`, 헤드리스 Chrome 158.0.8127.88, Linux x86_64 X
   - `material-goal-form:worker` 71행: 드라이버가 Apply를 누른 뒤 별도 CDP 호출로 양식이 잠겼는지 읽었다.
     화면은 누를 때 잠그고 Worker 확인 두 번이 끝나면 다시 푸는데, 그것이 그 호출보다 먼저 끝날 수 있다.
     이제 누르기와 같은 호출에서 상태를 읽으며, 단언은 같다.
+
+macOS의 Worker 일치(조사 중): `coupled_coated_grounded_coplanar` 경우를 Linux에서 네이티브로 계산한 값은
+macOS의 Worker 값과 비트까지 같다(`z_even` 70.19611176008112). 다른 쪽은 macOS 네이티브 기준값
+(70.20293390290016)이다. 이전 메시 연구(`tools/mesh_diagnostics`)에서 macOS 네이티브 메시는 Delaunay
+동점과 1-ULP 길이 차이로 갈라졌다. Linux에서 meshine `candidate_order: "canonical"`만 강제해도 이 값은
+약 4e-5(상대) 움직인다. 수동 워크플로 **Platform fingerprint**(`.github/workflows/platform-fingerprint.yml`,
+`workbench/tests/platform_fingerprint.py`)는 러너마다 다음을 정확한 이진 값으로 기록한다:
+- 라이브러리 버전;
+- 고정 입력에 대한 math·NumPy 결과;
+- 그 경우의 메시와 선로 결과(배포된 그대로, 그리고 동점 순서 선택지마다).
+
+기록은 러너를 비교하기 위한 것이다. 일치 허용치와 기준값은 바꾸지 않는다.
+
