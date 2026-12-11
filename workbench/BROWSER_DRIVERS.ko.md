@@ -27,13 +27,18 @@ CHROME=<chrome> SIPI_PYTHON=<python> SIPI_CONSOLE=<sipi> \
 `recording.py`를 바꾼 별도 스테이징 사본을 만들고, 실행마다 새 출력 폴더와 목록의 시간 한도를 주며,
 한도가 지나면 프로세스 트리 전체를 멈추고, 실행이 끝날 때마다 보고서(기본 `OUT/report.json`)를 다시
 쓴다: 상태(통과·실패·시간 초과), 종료 코드, 걸린 시간, 출력 끝부분, 그리고 운영체제·Node·Chrome
-버전·커밋. 통과하지 않은 실행이 있으면 1로 끝난다. 보고만 하며 드라이버·한도·허용치는 바꾸지 않는다.
+버전·커밋. 실행 전에는 모든 드라이버가 띄우는 것들의 시작 시간을 한 번 기록한다(`environment.startup`:
+맨 Python 시작, `http.server`의 bind가 부르는 `socket.getfqdn('127.0.0.1')`, 주소를 출력할 때까지의
+`python -m http.server`; `environment.chrome_launch_s`). 통과하지 않은 실행이 있으면 1로 끝난다.
+보고만 하며 드라이버·한도·허용치는 바꾸지 않는다.
 
 수동 워크플로 **Browser drivers**(`.github/workflows/browser-drivers.yml`)는 같은 일을
 `ubuntu-latest`, `macos-15`, `windows-latest`에서 운영체제마다 여덟 부분으로 나눠 하고 부분마다 보고서
 하나(`browser-drivers-<OS>-<part>`)를 올린다. `main`에서 직접 실행할 때만 돌며(Actions → Browser
 drivers → Run workflow, 또는 `gh workflow run browser-drivers.yml --ref main`), push나 풀 요청에는
-돌지 않고 필수 검사도 아니다. 결과는 실제로 돈 운영체제의 것으로만 기록한다.
+돌지 않고 필수 검사도 아니다. `runner` 입력(기본 `all`, 또는 `ubuntu-latest`, `macos-15`,
+`windows-latest`)으로 운영체제 하나만 돌려 실패한 플랫폼에서 고침을 확인할 수 있다. 결과는 실제로 돈
+운영체제의 것으로만 기록한다.
 
 ## 결과
 
@@ -66,8 +71,16 @@ wheel, openphysics `ee736650`, 헤드리스 Chrome 158.0.8127.88, Linux x86_64 X
   기준과 드라이버의 일치 허용치(상대 1e-9–1e-10)를 넘게 다르다(예: 정전용량 항목 −2.07317e-11 대
   −2.07310e-11, 상대 약 3e-5). 같은 비교가 Linux·Windows 러너에서는 통과한다. 더 조사하지 않았다.
 - macOS, `saved:native`와 `saved:worker`: 처음 제시되는 예시가 `rlc`인데 드라이버는
-  `constant-target`을 기대한다.
+  `constant-target`을 기대한다. 원인(실행 뒤 확인): 드라이버가 닫힌 예시 목록에서 ArrowDown을
+  눌렀는데, macOS의 Chrome은 화살표 키에 값을 바꾸지 않고 목록 메뉴를 연다(Blink
+  `LayoutThemeMac::PopsMenuByArrowKeys()`; 다른 플랫폼은 false). 예시 순서는 그대로이며, 드라이버가
+  이제 macOS에서 그 동작을 기대한다.
 - Windows, `record-ui:worker`: 내보낸 기록의 `sipi-browser-runtime` 해시가 드라이버가 읽은 글자로
-  계산한 해시(`hashlib.sha256(text.encode())`)와 다르다.
+  계산한 해시(`hashlib.sha256(text.encode())`)와 다르다. 원인(실행 뒤 확인, Windows에서 스테이징이
+  쓰듯 `runtime-manifest.json`의 줄 끝이 CRLF인 스테이징으로 Linux에서 재현): 기록은 제공된
+  매니페스트를 CRLF까지 그대로 해시하는데, 드라이버는 CRLF를 LF로 바꾸는 `read_text()`로 읽었다.
+  기록이 맞았고, 드라이버가 이제 내려받은 바이트를 해시한다.
 - Windows, `browser:worker`(`CDP timeout Page.navigate`), `coated-unbacked:native`(저장 때
-  `Failed to fetch`), `pair-preview:native`(110행 단언): 각 1회, 다시 돌리지 않았다.
+  `Failed to fetch`), `pair-preview:native`(110행 단언): 각 1회, 다시 돌리지 않았다. Linux에서
+  재현되지 않았고 원인은 찾지 못했다. 110행 단언은 이제 화면의 상태 글자를 보고한다.
+- macOS 서버 시작(첫 항목)은 바꾸기 전에 다음 macOS dispatch에서 실행기의 시작 시간으로 잰다.
