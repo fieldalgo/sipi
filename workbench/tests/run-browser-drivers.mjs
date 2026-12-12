@@ -10,7 +10,8 @@
 // status (passed, failed or timed out), exit code, duration and the tail of the output; the
 // exit code is 1 when any run did not pass. The report also records, once, the start-up times of
 // Chrome, Python and the static server that the drivers start, and after every run the TCP
-// sockets and browser, Python and Node processes left on the machine. Run from the repository root.
+// sockets and browser, Python and Node processes left on the machine (and the same at the moment
+// a driver reports a failed network request). Run from the repository root.
 import {spawn, spawnSync} from 'node:child_process';
 import {cp, mkdir, mkdtemp, readFile, rm, writeFile, appendFile} from 'node:fs/promises';
 import {tmpdir, release} from 'node:os';
@@ -154,13 +155,20 @@ for (const run of runs) {
   const env = {...process.env, ...Object.fromEntries(Object.entries(run.env ?? {}).map(([k, v]) => [k, fill(v)]))};
   const start = Date.now(); let output = '', timedOut = false;
   const child = spawn(process.execPath, [run.driver, ...args], {cwd: root, env, detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe']});
-  const keep = data => { output = (output + data).slice(-tailBytes); };
+  // When a driver reports a failed network request (cdp.mjs workerEvents writes
+  // "Network.loadingFailed ..."), record sockets and processes at once, while the driver and its
+  // browser and server are still running. Only the first such line in a run; a record, not a check.
+  let atNetworkFailure = null;
+  const keep = data => {
+    output = (output + data).slice(-tailBytes);
+    if (!atNetworkFailure && String(data).includes('Network.loadingFailed')) atNetworkFailure = leftover();
+  };
   child.stdout.on('data', keep); child.stderr.on('data', keep);
   const timer = setTimeout(() => { timedOut = true; stopTree(child); }, run.timeout_s * 1000);
   const [code, signal] = await new Promise(r => child.on('close', (c, s) => r([c, s])));
   clearTimeout(timer);
   const status = timedOut ? 'timed out' : code === 0 ? 'passed' : 'failed';
-  report.runs.push({id: run.id, driver: run.driver, args: run.args, env: run.env ?? {}, status, exit_code: code, signal, seconds: Math.round((Date.now() - start) / 100) / 10, left: await leftover(), output_tail: output});
+  report.runs.push({id: run.id, driver: run.driver, args: run.args, env: run.env ?? {}, status, exit_code: code, signal, seconds: Math.round((Date.now() - start) / 100) / 10, left: await leftover(), at_network_failure: await atNetworkFailure, output_tail: output});
   console.log(`${status.padEnd(9)} ${String(report.runs.at(-1).seconds).padStart(7)} s  ${run.id}`);
   report.finished = new Date().toISOString();
   report.summary = Object.fromEntries(['passed', 'failed', 'timed out'].map(s => [s, report.runs.filter(r => r.status === s).length]));
