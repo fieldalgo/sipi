@@ -57,7 +57,7 @@ provenance.json은 최초 이전 스냅샷의 파일과 상류 SHA-256을 기록
 
 ## 설치 아티팩트 대조
 
-비배포 수치 runtime 관측용 `threadpoolctl==3.6.0`을 설치한 뒤 검증 도구를
+비배포 수치 runtime 관측용 `threadpoolctl==3.6.0`과 워크플로 점검용 `pyyaml==6.0.3`을 설치한 뒤 검증 도구를
 `python -m pytest -q tools/tests`로 시험합니다. 여기에는 `schemas/`가
 `PYTHONPATH=src python tools/json_schemas.py`의 결과와 같을 때까지 실패하는 `test_json_schemas.py`가
 있습니다([저장 문서의 JSON Schema](locales/ko/pages/packages/sipi/json_schemas.md)). 저장 문서 버전을 추가하거나
@@ -197,6 +197,17 @@ Linux·macOS·Windows에서 중앙/최대 50/85, 47/104, 63/108분이었는데, 
 정확한 입력·내려받은 결과·네이티브 기준을 실패 행까지 보존합니다.
 실패 실행 디렉터리는 그대로 두고 재실행은 새 디렉터리에 저장합니다.
 진단 기록은 일치 기준을 바꾸거나 실패 런타임을 수락하지 않습니다.
+
+`dependencies.json`의 고정값으로 fieldalgo/openphysics를 받아 빌드하는 수동 워크플로(예: `Browser
+drivers`, `Browser search timing`)는 `tools/tests/test_dispatch_workflows.py`에 목록으로 들어 있습니다.
+목록에 있는 워크플로는 다음 조건을 지켜야 하며, 매 PR에서 이를 검사합니다:
+- 트리거는 `workflow_dispatch`뿐입니다;
+- 모든 작업은 `main`에서만 돕니다;
+- `permissions`는 `contents: read`입니다;
+- secret과 캐시를 쓰지 않습니다;
+- 다른 저장소 checkout은 자격 증명을 남기지 않고, ref는 그 고정값에서 옵니다.
+
+이런 새 워크플로는 같은 PR에서 그 목록에 추가합니다.
 
 별도 `Numerical platform checks` 워크플로는 지정된 개발 브랜치 경로가 바뀌면
 Linux·macOS·Windows의 설치 wheel에서 집중 검증을 실행합니다. 자체 패키지 4개의

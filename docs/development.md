@@ -67,8 +67,9 @@ platform support. Original source history remains at the recorded upstream commi
 
 ## Exact installed-artifact validation
 
-Install `threadpoolctl==3.6.0` for the unshipped numerical-runtime observer,
-then run `python -m pytest -q tools/tests` for the validation tools. They include
+Install `threadpoolctl==3.6.0` for the unshipped numerical-runtime observer and
+`pyyaml==6.0.3` for the workflow checks, then run `python -m pytest -q tools/tests` for the
+validation tools. They include
 `test_json_schemas.py`, which fails until `schemas/` matches
 `PYTHONPATH=src python tools/json_schemas.py` (see
 [JSON Schemas for saved documents](packages/sipi/json_schemas.md)); regenerate after
@@ -243,6 +244,18 @@ Each record preserves the exact input, actual downloaded result and native
 reference, including failed rows. Preserve a failing run in its own directory;
 reruns use a new directory. These records diagnose differences without changing
 the parity gate or accepting a failed runtime.
+
+Manual workflows that check out fieldalgo/openphysics at the pin in `dependencies.json` and
+build it are listed in `tools/tests/test_dispatch_workflows.py`. Examples are `Browser drivers`
+and `Browser search timing`. Each pull request checks that every listed workflow keeps the
+following conditions:
+- `workflow_dispatch` is its only trigger;
+- every job runs on `main` only;
+- `permissions` is `contents: read`;
+- it uses no secrets and no cache;
+- the other checkout has no persisted credentials and its ref comes from that pin.
+
+Add a new workflow of this kind to that list in the same pull request.
 
 The separate `Numerical platform checks` workflow runs a focused installed-wheel
 suite on Linux, macOS and Windows when its selected development-branch paths
