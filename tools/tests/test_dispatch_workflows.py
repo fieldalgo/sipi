@@ -21,7 +21,7 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-WORKFLOWS = ['browser-search-timing.yml', 'browser-drivers.yml']
+WORKFLOWS = ['browser-search-timing.yml', 'browser-drivers.yml', 'platform-fingerprint.yml']
 MAIN_ONLY = "github.ref == 'refs/heads/main'"
 READ_ONLY = {'contents': 'read'}
 
