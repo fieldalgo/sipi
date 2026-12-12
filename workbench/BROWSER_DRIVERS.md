@@ -36,7 +36,8 @@ http.server` and the drivers' own `static_server.py` until each prints its addre
 `environment.chrome_launch_s`). After every run it records what is left on the machine
 (`left`: TCP sockets by state and the number of Chrome, Python, Node and `sipi` processes; the
 same once before the runs in `environment.before_runs`, and the Windows dynamic TCP port range in
-`environment.dynamic_tcp_ports`). It exits with 1 when
+`environment.dynamic_tcp_ports`), and the same at the moment a driver first writes a failed
+network request (`at_network_failure`, while the driver is still running). It exits with 1 when
 any run did not pass. It reports; it changes no driver, limit or tolerance.
 
 The manual workflow **Browser drivers** (`.github/workflows/browser-drivers.yml`) does the same
@@ -165,4 +166,23 @@ records on each runner, as exact binary values:
 - the meshes and line results of that case, as shipped and with each tie-ordering option.
 
 The records are for comparing runners. The parity tolerances and references are unchanged.
+
+Fourth dispatch, 2026-12-11, `main` `8204b817`, `windows-latest` (win25-vs2026 20261207.335.1,
+run 48858380980): 119 passed, 2 failed, none timed out, 3.23 h.
+
+- `material-correlated-form:native` passed with no `EBUSY`. It had failed once before, so this
+  is weak evidence for the retry.
+- `material-goal-form:worker` failed before the Apply step, on `CDP timeout Page.navigate`. This
+  is the same symptom as `browser:worker` in the first dispatch.
+- `polygon:native` failed on `net::ERR_NO_BUFFER_SPACE` (`Failed to fetch`). The three runs that
+  failed this way in the third dispatch passed.
+- The after-run record rules out a pile-up:
+  - `TIME_WAIT` peaked at about 400 of the 16384 dynamic ports;
+  - no Chrome or Python process was left after any run;
+  - `ESTABLISHED` stayed at 10–12.
+
+Windows `net::ERR_NO_BUFFER_SPACE` and `CDP timeout Page.navigate`: cause unknown. They are
+intermittent: 1–3 runs per dispatch, a different driver each time. Sockets do not pile up from run
+to run. They are not investigated further; the runner keeps the record taken at the moment of the
+failure (`at_network_failure`). Verdicts and limits are unchanged.
 
