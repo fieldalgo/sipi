@@ -31,7 +31,8 @@ CHROME=<chrome> SIPI_PYTHON=<python> SIPI_CONSOLE=<sipi> \
 맨 Python 시작, `http.server`의 bind가 부르는 `socket.getfqdn('127.0.0.1')`, 주소를 출력할 때까지의
 `python -m http.server`와 드라이버 자체 `static_server.py`; `environment.chrome_launch_s`). 실행마다 끝난 뒤 기계에 남은 것을 기록한다(`left`: 상태별 TCP 소켓, Chrome·
 Python·Node·`sipi` 프로세스 수; 실행 전 한 번 `environment.before_runs`, Windows 동적 TCP 포트 범위는
-`environment.dynamic_tcp_ports`). 통과하지 않은 실행이 있으면 1로 끝난다.
+`environment.dynamic_tcp_ports`). 드라이버가 실패한 네트워크 요청을 처음 적는 순간에도 같은 것을
+기록한다(`at_network_failure`, 드라이버가 아직 실행 중일 때). 통과하지 않은 실행이 있으면 1로 끝난다.
 보고만 하며 드라이버·한도·허용치는 바꾸지 않는다.
 
 수동 워크플로 **Browser drivers**(`.github/workflows/browser-drivers.yml`)는 같은 일을
@@ -143,4 +144,22 @@ macOS의 Worker 값과 비트까지 같다(`z_even` 70.19611176008112). 다른 �
 - 그 경우의 메시와 선로 결과(배포된 그대로, 그리고 동점 순서 선택지마다).
 
 기록은 러너를 비교하기 위한 것이다. 일치 허용치와 기준값은 바꾸지 않는다.
+
+네 번째 dispatch, 2026-12-11, `main` `8204b817`, `windows-latest`(win25-vs2026 20261207.335.1, 실행
+48858380980): 통과 119, 실패 2, 시간 초과 없음, 3.23 h.
+
+- `material-correlated-form:native`는 `EBUSY` 없이 통과했다. 전에 한 번 실패했던 것이라 재시도의
+  증거로는 약하다.
+- `material-goal-form:worker`는 Apply 단계보다 앞에서 `CDP timeout Page.navigate`로 실패했다. 첫
+  dispatch의 `browser:worker`와 같은 증상이다.
+- `polygon:native`가 `net::ERR_NO_BUFFER_SPACE`(`Failed to fetch`)로 실패했다. 세 번째 dispatch에서
+  이렇게 실패한 3개는 통과했다.
+- 실행 뒤 기록으로 보면 소켓이 쌓이는 것은 아니다:
+  - `TIME_WAIT`은 동적 포트 16384개 중 최대 약 400개였다;
+  - 어느 실행 뒤에도 Chrome·Python 프로세스가 남지 않았다;
+  - `ESTABLISHED`는 10–12로 일정했다.
+
+Windows `net::ERR_NO_BUFFER_SPACE`와 `CDP timeout Page.navigate`: 원인 미상. 간헐적으로 나며(dispatch당
+1–3건, 매번 다른 드라이버), 실행마다 소켓이 쌓이는 것은 아니다. 더 조사하지 않는다. 실행기는 실패 순간의
+기록(`at_network_failure`)을 계속 남긴다. 판정과 한도는 바꾸지 않는다.
 
