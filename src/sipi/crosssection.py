@@ -532,7 +532,7 @@ class CrossSection:
         with explained(self._coincidence_hint,
                        lambda: self._point_limit_hint(settings, edge_size_given)):
             tm = generate(domain, "outer", min_angle=min_angle, size_fn=size_fn,
-                          candidate_order="stable")
+                          candidate_order="canonical")
         mesh = from_mesher(tm)
 
         names = mesh.region_names

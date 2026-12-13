@@ -270,7 +270,7 @@ def mesh_conductor_section(section, *, ground_thickness, padding, metal_size,
     with explained(lambda: _coincidence_hint(solids,layer_heights,dielectric_interfaces,faces,
                                              (xmin,ymin,xmax,ymax),merge),
                    lambda: _point_limit_hint(solids,values,grade,(xmin,ymin,xmax,ymax))):
-        generated = generate(domain,'outer',size_fn=size_fn,min_angle=min_angle,candidate_order='stable')
+        generated = generate(domain,'outer',size_fn=size_fn,min_angle=min_angle,candidate_order='canonical')
     mesh = from_mesher(generated)
     labels = np.asarray(mesh.region_names)[mesh.regions]
     if section.polygonal or cores:

@@ -168,7 +168,7 @@ class EllipticalAperture:
 
         with explained(lambda: self._coincidence_hint(domain, outer, ordered, holes),
                        lambda: self._point_limit_hint(options, size is not None)):
-            generated = generate(domain, boundary, candidate_order='stable')
+            generated = generate(domain, boundary, candidate_order='canonical')
         mesh = from_mesher(generated)
         mesh.nodes *= scale
         with np.errstate(over='ignore', under='ignore', invalid='ignore'):

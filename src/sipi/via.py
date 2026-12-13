@@ -262,7 +262,7 @@ def _fem_radius(a, ring, refinement):
         r = math.hypot(*point)
         return 'far' if r > 2 else 'signal' if r < signal_limit else 'ground'
 
-    mesh = from_mesher(generate(domain, boundary, size_fn=size, candidate_order='stable'))
+    mesh = from_mesher(generate(domain, boundary, size_fn=size, candidate_order='canonical'))
     mesh.nodes *= scale
     c = float(capacitance_matrix(mesh, 1., {'signal': mesh.boundary['signal']}, mesh.boundary['ground'])[0, 0])
     if not c > 0 or not math.isfinite(c):

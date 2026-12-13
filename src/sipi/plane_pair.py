@@ -533,7 +533,7 @@ class PlanePair:
 
         with explained(coincidences, point_limit):
             generated = generate(domain, namer, min_angle=min_angle, size_fn=size_fn,
-                                 candidate_order="stable")
+                                 candidate_order="canonical")
         return from_mesher(generated)
 
     # -- solving ----------------------------------------------------------------------------

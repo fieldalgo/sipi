@@ -149,7 +149,7 @@ def pair_capacitance_2d(drill_diameter, pitch, ring, *, refinement=0):
         gap = np.hypot(point[0]-centres[:, 0], point[1]-centres[:, 1])-radii
         return names[int(np.argmin(gap))]
 
-    mesh = from_mesher(generate(domain, boundary, size_fn=size, candidate_order='stable'))
+    mesh = from_mesher(generate(domain, boundary, size_fn=size, candidate_order='canonical'))
     mesh.nodes *= scale
     raw = np.asarray(capacitance_matrix(mesh, 1., {'p': mesh.boundary['p'], 'n': mesh.boundary['n']},
                                         mesh.boundary['ground']), dtype=float)

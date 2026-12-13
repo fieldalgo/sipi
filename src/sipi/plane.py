@@ -332,7 +332,7 @@ class PowerPlane:
         with explained(lambda: self._coincidence_hint(domain),
                        lambda: self._point_limit_hint(settings, scales, edge_size_given)):
             generated = generate(domain, namer, min_angle=min_angle, size_fn=size_fn,
-                                 candidate_order="stable")
+                                 candidate_order="canonical")
         mesh = from_mesher(generated)
         for name in [t.name for t in (*self.sources, *self.sinks)]:
             if name not in mesh.boundary_edges:
