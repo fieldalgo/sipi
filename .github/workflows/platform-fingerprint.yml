@@ -3,8 +3,9 @@ name: Platform fingerprint
 # Records, bit for bit, what the installed native engine computes on each runner
 # (workbench/tests/platform_fingerprint.py): library versions and build configuration, math and
 # NumPy results on fixed inputs, and the meshes and line results of one fixed analysis with each
-# of meshine's tie-ordering options. A record for comparing runners, not a check; manual, on main
-# only, never on push or pull requests.
+# of meshine's tie-ordering options; and every internal meshine step of that analysis with the
+# "stable" order (workbench/tests/meshine_probe.py). A record for comparing runners, not a check;
+# manual, on main only, never on push or pull requests.
 
 on:
   workflow_dispatch:
@@ -69,6 +70,9 @@ jobs:
           subprocess.run([sys.executable, '-m', 'pip', 'check'], check=True)
       - name: Record
         run: python workbench/tests/platform_fingerprint.py .validation/platform-fingerprint-${{ runner.os }}.json
+      # Every internal meshine step of the same case with the "stable" order, hashed and saved.
+      - name: Record meshine steps
+        run: python workbench/tests/meshine_probe.py .validation/meshine-probe-${{ runner.os }}
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:
@@ -76,4 +80,7 @@ jobs:
           retention-days: 30
           include-hidden-files: true
           if-no-files-found: warn
-          path: .validation/platform-fingerprint-${{ runner.os }}.json
+          path: |
+            .validation/platform-fingerprint-${{ runner.os }}.json
+            .validation/meshine-probe-${{ runner.os }}.json
+            .validation/meshine-probe-${{ runner.os }}.npz

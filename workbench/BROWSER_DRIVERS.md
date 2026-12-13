@@ -164,6 +164,11 @@ records on each runner, as exact binary values:
 - library versions;
 - math and NumPy results on fixed inputs;
 - the meshes and line results of that case, as shipped and with each tie-ordering option.
+- for the same case with the `stable` option, every internal step of `meshine.generate`
+  (`workbench/tests/meshine_probe.py`): Delaunay, triangle data, target sizes, classification,
+  encroachment, neighbour queries, candidate separation and smoothing, with the SHA-256 of each
+  input and output and the arrays themselves. The first step whose inputs agree and outputs differ
+  between two runners is where their meshes part. meshine itself is unchanged.
 
 The records are for comparing runners. The parity tolerances and references are unchanged.
 
