@@ -27,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'desktop'))
 
 import meshine.refine as refine  # noqa: E402
 
-calls, arrays, state = [], {}, {'generate': -1}
+calls, arrays, state, options = [], {}, {'generate': -1}, []
 
 
 def digest(value):
@@ -114,6 +114,8 @@ generate = refine.generate
 def stable_generate(*args, **kwargs):
     state['generate'] += 1
     kwargs['candidate_order'] = 'stable'
+    options.append({key: value for key, value in kwargs.items()
+                    if isinstance(value, (bool, int, float, str)) or value is None})
     mesh = generate(*args, **kwargs)
     note('generate', {}, {'nodes': mesh.nodes, 'triangles': mesh.triangles})
     return mesh
@@ -135,5 +137,6 @@ np.savez_compressed(prefix.with_suffix('.npz'), **arrays)
 prefix.with_suffix('.json').write_text(json.dumps({
     'environment': {'platform': platform.platform(), 'machine': platform.machine(), 'python': sys.version,
                     'numpy': np.__version__, 'scipy': scipy.__version__},
-    'request': request, 'z_even': line['z_even'].hex(), 'calls': calls}, indent=1) + '\n', encoding='utf-8')
+    'request': request, 'z_even': line['z_even'].hex(), 'generate_options': options, 'calls': calls},
+    indent=1) + '\n', encoding='utf-8')
 print(json.dumps({'calls': len(calls), 'generate': state['generate'] + 1, 'z_even': line['z_even']}))
