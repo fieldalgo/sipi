@@ -1,0 +1,40 @@
+{
+ "boundary_conductor": {
+  "fine_vs_coarse": 0.05201705962375024,
+  "wider_vs_fine": 0.01510976318734108,
+  "current_error_coarse": 0.03209361765312979,
+  "current_error_fine": 0.019315804937975134
+ },
+ "ground_faces": {
+  "changes": [
+   0.05226326489928146,
+   0.00015078768296142612
+  ],
+  "current_errors": [
+   0.029450307867101122,
+   0.017523590033519554,
+   0.017523664247106385
+  ]
+ },
+ "face_conductor": {
+  "ok": false,
+  "error": "surface-current flux error 5.017% exceeds 5%; refine the mesh",
+  "current_errors": [
+   0.050166702523653406
+  ]
+ },
+ "impedance_refined_root": [
+  {
+   "raised": false,
+   "result": "ImpedanceDesign(parameter=0.0004966487150114624, target=50.0, impedance=49.16742363989521, refined_impedance=49.980969711336115, quantity='z0', document=<sipi.document.CrossSectionDocument object at 0x7fc8b7fa7a70>, history=(DesignEvaluation(parameter=0.0003, impedance=62.588438233098785, stage='search'), DesignEvaluation(parameter=0.0007, impedance=40.480828138888135, stage='search'), DesignEvaluation(parameter=0.0005, impedance=48.99061658574479, stage='search'), DesignEvaluation(parameter=0.00039999999999999996, impedance=54.83763704226099, stage='search'), DesignEvaluation(parameter=0.0004"
+  },
+  {
+   "raised": true,
+   "error": "GoalSeekError: refined-mesh root correction left the search bounds"
+  },
+  {
+   "raised": true,
+   "error": "GoalSeekError: evaluation limit reached during refined-mesh root correction"
+  }
+ ]
+}

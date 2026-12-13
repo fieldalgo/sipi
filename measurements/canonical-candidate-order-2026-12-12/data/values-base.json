@@ -1,0 +1,41 @@
+{
+ "boundary_conductor": {
+  "fine_vs_coarse": 0.037929857023943137,
+  "wider_vs_fine": 0.027116545394954342,
+  "current_error_coarse": 0.03224845984651137,
+  "current_error_fine": 0.022218307167498064
+ },
+ "ground_faces": {
+  "changes": [
+   0.04630208794679252,
+   0.00680891507309308
+  ],
+  "current_errors": [
+   0.02796240118810145,
+   0.017442789188910734,
+   0.017546215087947292
+  ]
+ },
+ "face_conductor": {
+  "ok": true,
+  "current_errors": [
+   0.04866041217382522,
+   0.03646023839080992,
+   0.035725944540104915
+  ]
+ },
+ "impedance_refined_root": [
+  {
+   "raised": true,
+   "error": "GoalSeekError: refined-mesh root correction did not reach the target within 1 refined evaluations"
+  },
+  {
+   "raised": true,
+   "error": "GoalSeekError: refined-mesh root correction left the search bounds"
+  },
+  {
+   "raised": true,
+   "error": "GoalSeekError: evaluation limit reached during refined-mesh root correction"
+  }
+ ]
+}

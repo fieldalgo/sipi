@@ -1,0 +1,112 @@
+== tools/accuracy_order/permittivity5-run-2026-12-09.json
+{
+ "solved": 17,
+ "below_noise": 0,
+ "impedance": {
+  "judged": 23,
+  "covered": 23,
+  "A": true,
+  "B": true,
+  "ratio": [
+   1.405017142416104,
+   1.5091184647156395
+  ],
+  "at_floor": 23,
+  "ratio_at_floor": [
+   1.405017142416104,
+   1.5091184647156395
+  ],
+  "under": [],
+  "over": []
+ },
+ "rising": {
+  "judged": 5,
+  "covered": 5,
+  "A": true,
+  "B": true,
+  "ratio": [
+   1.7017474589868593,
+   1.9704138397651845
+  ],
+  "at_floor": 2,
+  "ratio_at_floor": [
+   1.7017474589868593,
+   1.734909236386702
+  ],
+  "under": [],
+  "over": []
+ },
+ "other": {
+  "judged": 18,
+  "covered": 18,
+  "A": true,
+  "B": true,
+  "ratio": [
+   1.8866440465809033,
+   3.1717119180520723
+  ],
+  "at_floor": 18,
+  "ratio_at_floor": [
+   1.8866440465809033,
+   3.1717119180520723
+  ],
+  "under": [],
+  "over": []
+ }
+}
+== /tmp/claude-0/s/761319558528/scratchpad/acc-canon/p5-run.json
+{
+ "solved": 17,
+ "below_noise": 0,
+ "impedance": {
+  "judged": 23,
+  "covered": 23,
+  "A": true,
+  "B": true,
+  "ratio": [
+   1.4040876365131085,
+   1.5130612403525743
+  ],
+  "at_floor": 23,
+  "ratio_at_floor": [
+   1.4040876365131085,
+   1.5130612403525743
+  ],
+  "under": [],
+  "over": []
+ },
+ "rising": {
+  "judged": 5,
+  "covered": 5,
+  "A": true,
+  "B": true,
+  "ratio": [
+   1.7002882451311925,
+   2.0041304164784117
+  ],
+  "at_floor": 2,
+  "ratio_at_floor": [
+   1.7002882451311925,
+   1.8130074558351779
+  ],
+  "under": [],
+  "over": []
+ },
+ "other": {
+  "judged": 18,
+  "covered": 18,
+  "A": true,
+  "B": true,
+  "ratio": [
+   1.9182686029523217,
+   3.1711520340248964
+  ],
+  "at_floor": 18,
+  "ratio_at_floor": [
+   1.9182686029523217,
+   3.1711520340248964
+  ],
+  "under": [],
+  "over": []
+ }
+}

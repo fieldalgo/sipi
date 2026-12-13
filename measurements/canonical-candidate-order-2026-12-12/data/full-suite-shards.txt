@@ -1,0 +1,25 @@
+== shard 0
+FAILED tests/sipi/test_sampled_panel_pair_goal.py::test_independent_skrf_modal_frequency_grid
+FAILED tests/sipi/test_two_ground_face_sampled_pair_goal.py::test_independent_skrf_modal_frequency_reference
+FAILED tests/sipi/test_two_ground_sampled_pair_goal.py::test_independent_skrf_modal_frequency_reference
+3 failed, 6796 passed, 141 skipped, 19625 deselected, 107 warnings in 8520.96s (2:22:00)
+== shard 1
+FAILED tests/sipi/test_boundary_conductor.py::test_asymmetric_metals_keep_psd_mutual_loss_and_mesh_outer_convergence
+FAILED tests/sipi/test_corner_mesh_control.py::test_corner_and_face_targets_are_independent
+FAILED tests/sipi/test_ground_faces.py::test_ground_face_resistance_mesh_and_outer_convergence
+FAILED tests/sipi/test_panel_pair_goal.py::test_independent_distributed_circuit_root
+FAILED tests/sipi/test_sampled_panel_pair_study.py::test_live_skrf_reference_for_every_frequency_and_manufactured_row
+5 failed, 6885 passed, 154 skipped, 19521 deselected, 184 warnings in 8597.12s (2:23:17)
+== shard 2
+FAILED tests/sipi/test_impedance_design_refined_root.py::test_root_refusals_name_the_reason
+FAILED tests/sipi/test_two_ground_mesh_reuse_physical.py::test_original_layered_refinements_and_complex_p2_on_warm_meshes
+FAILED tests/sipi/test_two_ground_sampled_pair_study.py::test_independent_skrf_modes_at_every_frequency
+3 failed, 5300 passed, 78 skipped, 21184 deselected, 141 warnings in 8097.56s (2:14:57)
+== shard 3
+FAILED tests/sipi/test_two_ground_face_sampled_pair_study.py::test_independent_skrf_modes_at_every_frequency
+FAILED tests/sipi/test_two_ground_panel_line.py::test_layered_dielectric_refinement_and_independent_complex_p2
+ERROR tests/sipi/test_face_conductor.py::test_independent_complex_power_from_scikit_fem_gradients
+ERROR tests/sipi/test_face_conductor.py::test_partition_conservation_psd_network_and_mesh_box_convergence
+ERROR tests/sipi/test_face_conductor.py::test_face_exchange_and_extra_roughness_preserve_power_order
+ERROR tests/sipi/test_face_conductor.py::test_partition_and_whole_conductor_flux_guards
+2 failed, 7129 passed, 65 skipped, 19365 deselected, 86 warnings, 4 errors in 8363.75s (2:19:23)

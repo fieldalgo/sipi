@@ -1,0 +1,12 @@
+== base
+17 passed, 2 warnings in 132.72s (0:02:12)
+== canonical
+FAILED tests/sipi/test_boundary_conductor.py::test_asymmetric_metals_keep_psd_mutual_loss_and_mesh_outer_convergence
+FAILED tests/sipi/test_corner_mesh_control.py::test_corner_and_face_targets_are_independent
+FAILED tests/sipi/test_ground_faces.py::test_ground_face_resistance_mesh_and_outer_convergence
+FAILED tests/sipi/test_impedance_design_refined_root.py::test_root_refusals_name_the_reason
+ERROR tests/sipi/test_face_conductor.py::test_face_exchange_and_extra_roughness_preserve_power_order
+ERROR tests/sipi/test_face_conductor.py::test_independent_complex_power_from_scikit_fem_gradients
+ERROR tests/sipi/test_face_conductor.py::test_partition_and_whole_conductor_flux_guards
+ERROR tests/sipi/test_face_conductor.py::test_partition_conservation_psd_network_and_mesh_box_convergence
+4 failed, 9 passed, 2 warnings, 4 errors in 136.50s (0:02:16)

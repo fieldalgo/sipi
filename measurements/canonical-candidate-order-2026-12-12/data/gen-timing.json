@@ -1,0 +1,452 @@
+[
+ {
+  "site": "sipi.conductor_mesh",
+  "index": 1,
+  "product_order": "stable",
+  "times": {
+   "stable": [
+    0.08195415100090031,
+    0.07525306800016551,
+    0.07461280200004694
+   ],
+   "canonical": [
+    0.11037759500140965,
+    0.11019646500062663,
+    0.11200200100029178
+   ]
+  },
+  "points": {
+   "stable": 1750,
+   "canonical": 1745
+  },
+  "triangles": {
+   "stable": 3422,
+   "canonical": 3412
+  }
+ },
+ {
+  "site": "sipi.conductor_mesh",
+  "index": 2,
+  "product_order": "stable",
+  "times": {
+   "stable": [
+    0.08829481400061923,
+    0.08423284099990269,
+    0.08212502599963045
+   ],
+   "canonical": [
+    0.11439043199970911,
+    0.11588786100037396,
+    0.1165728410014708
+   ]
+  },
+  "points": {
+   "stable": 1720,
+   "canonical": 1715
+  },
+  "triangles": {
+   "stable": 3362,
+   "canonical": 3352
+  }
+ },
+ {
+  "site": "sipi.conductor_mesh",
+  "index": 3,
+  "product_order": "stable",
+  "times": {
+   "stable": [
+    0.11542912099866953,
+    0.1116308470009244,
+    0.11559087800014822
+   ],
+   "canonical": [
+    0.16668802299864183,
+    0.16877633100011735,
+    0.1732592870012013
+   ]
+  },
+  "points": {
+   "stable": 2656,
+   "canonical": 2652
+  },
+  "triangles": {
+   "stable": 5228,
+   "canonical": 5220
+  }
+ },
+ {
+  "site": "sipi.aperture_section",
+  "index": 1,
+  "product_order": "stable",
+  "times": {
+   "stable": [
+    0.1607961379995686,
+    0.16130231600072875,
+    0.16289338100068562
+   ],
+   "canonical": [
+    0.7789153339999757,
+    0.7792285020004783,
+    0.7725169129989808
+   ]
+  },
+  "points": {
+   "stable": 2703,
+   "canonical": 2696
+  },
+  "triangles": {
+   "stable": 4977,
+   "canonical": 4963
+  }
+ },
+ {
+  "site": "sipi.aperture_section",
+  "index": 2,
+  "product_order": "stable",
+  "times": {
+   "stable": [
+    0.1609976279996772,
+    0.1615794650006137,
+    0.16116276399952767
+   ],
+   "canonical": [
+    0.7915603250003187,
+    0.7906719900001917,
+    0.7863123459992494
+   ]
+  },
+  "points": {
+   "stable": 2703,
+   "canonical": 2696
+  },
+  "triangles": {
+   "stable": 4977,
+   "canonical": 4963
+  }
+ },
+ {
+  "site": "sipi.aperture_section",
+  "index": 3,
+  "product_order": "stable",
+  "times": {
+   "stable": [
+    0.1606754059994273,
+    0.17095656000128656,
+    0.1597199970001384
+   ],
+   "canonical": [
+    0.7718334519995551,
+    0.7765669140007958,
+    0.7905155979988194
+   ]
+  },
+  "points": {
+   "stable": 2703,
+   "canonical": 2696
+  },
+  "triangles": {
+   "stable": 4977,
+   "canonical": 4963
+  }
+ },
+ {
+  "site": "sipi.plane_pair",
+  "index": 1,
+  "product_order": "stable",
+  "times": {
+   "stable": [
+    0.16587278899896774,
+    0.15823496099983458,
+    0.15918245300053968
+   ],
+   "canonical": [
+    0.4253916420002497,
+    0.4201197450001928,
+    0.41305735100104357
+   ]
+  },
+  "points": {
+   "stable": 3680,
+   "canonical": 3683
+  },
+  "triangles": {
+   "stable": 7144,
+   "canonical": 7150
+  }
+ },
+ {
+  "site": "sipi.plane_pair",
+  "index": 2,
+  "product_order": "stable",
+  "times": {
+   "stable": [
+    0.1763735540007474,
+    0.17331463800110214,
+    0.17206275299940899
+   ],
+   "canonical": [
+    0.21031256600144843,
+    0.20929747699847212,
+    0.20982123199974012
+   ]
+  },
+  "points": {
+   "stable": 3780,
+   "canonical": 3766
+  },
+  "triangles": {
+   "stable": 7369,
+   "canonical": 7341
+  }
+ },
+ {
+  "site": "sipi.plane_pair",
+  "index": 3,
+  "product_order": "stable",
+  "times": {
+   "stable": [
+    0.17275904400048603,
+    0.1738170570006332,
+    0.17307369399895833
+   ],
+   "canonical": [
+    0.2300466270007746,
+    0.21321785700092732,
+    0.2113903070003289
+   ]
+  },
+  "points": {
+   "stable": 3780,
+   "canonical": 3766
+  },
+  "triangles": {
+   "stable": 7369,
+   "canonical": 7341
+  }
+ },
+ {
+  "site": "sipi.via",
+  "index": 1,
+  "product_order": "stable",
+  "times": {
+   "stable": [
+    0.5144321830011904,
+    0.5691418689984857,
+    0.6082671629992547
+   ],
+   "canonical": [
+    1.5766595710010733,
+    1.6361235530002887,
+    1.7043515149998711
+   ]
+  },
+  "points": {
+   "stable": 17394,
+   "canonical": 17297
+  },
+  "triangles": {
+   "stable": 34282,
+   "canonical": 34088
+  }
+ },
+ {
+  "site": "sipi.via",
+  "index": 2,
+  "product_order": "stable",
+  "times": {
+   "stable": [
+    1.5073811629990814,
+    1.8832744480005204,
+    1.930024503999448
+   ],
+   "canonical": [
+    5.38641326799916,
+    5.894518179000443,
+    5.961345458999858
+   ]
+  },
+  "points": {
+   "stable": 42878,
+   "canonical": 43114
+  },
+  "triangles": {
+   "stable": 85081,
+   "canonical": 85553
+  }
+ },
+ {
+  "site": "sipi.via",
+  "index": 3,
+  "product_order": "stable",
+  "times": {
+   "stable": [
+    0.5027562969989958,
+    0.5093708240001433,
+    0.5128450040010648
+   ],
+   "canonical": [
+    1.6078167899995606,
+    1.571359007000865,
+    1.6032628909997584
+   ]
+  },
+  "points": {
+   "stable": 16282,
+   "canonical": 16274
+  },
+  "triangles": {
+   "stable": 32057,
+   "canonical": 32063
+  }
+ },
+ {
+  "site": "sipi.via_pair",
+  "index": 1,
+  "product_order": "stable",
+  "times": {
+   "stable": [
+    1.2274821699993481,
+    1.3948262850008177,
+    1.412323276999814
+   ],
+   "canonical": [
+    4.254182712000329,
+    4.56892253299884,
+    4.548489924000023
+   ]
+  },
+  "points": {
+   "stable": 32244,
+   "canonical": 32228
+  },
+  "triangles": {
+   "stable": 63466,
+   "canonical": 63441
+  }
+ },
+ {
+  "site": "sipi.via_pair",
+  "index": 2,
+  "product_order": "stable",
+  "times": {
+   "stable": [
+    1.269812925000224,
+    1.2552176440003677,
+    1.2448283180001454
+   ],
+   "canonical": [
+    4.848370313000487,
+    4.889893302000928,
+    4.872931674999563
+   ]
+  },
+  "points": {
+   "stable": 32294,
+   "canonical": 32259
+  },
+  "triangles": {
+   "stable": 63451,
+   "canonical": 63370
+  }
+ },
+ {
+  "site": "sipi.via_pair",
+  "index": 3,
+  "product_order": "stable",
+  "times": {
+   "stable": [
+    1.6189910909997707,
+    1.6410421729997324,
+    1.4106113529996946
+   ],
+   "canonical": [
+    5.582839417998912,
+    5.460910313000568,
+    4.882709986999544
+   ]
+  },
+  "points": {
+   "stable": 40715,
+   "canonical": 40796
+  },
+  "triangles": {
+   "stable": 80147,
+   "canonical": 80308
+  }
+ },
+ {
+  "site": "sipi.crosssection",
+  "index": 1,
+  "product_order": "stable",
+  "times": {
+   "stable": [
+    5.042110283999136,
+    4.252909966999141,
+    4.720769774001383
+   ],
+   "canonical": [
+    6.63537196300058,
+    5.9222770420001325,
+    6.8007232370000565
+   ]
+  },
+  "points": {
+   "stable": 64197,
+   "canonical": 64200
+  },
+  "triangles": {
+   "stable": 126862,
+   "canonical": 126861
+  }
+ },
+ {
+  "site": "sipi.crosssection",
+  "index": 2,
+  "product_order": "stable",
+  "times": {
+   "stable": [
+    0.9262109809988033,
+    0.9079359890001797,
+    0.9045402160008962
+   ],
+   "canonical": [
+    1.2839901850002207,
+    1.27084812800058,
+    1.2427213549999578
+   ]
+  },
+  "points": {
+   "stable": 16435,
+   "canonical": 16414
+  },
+  "triangles": {
+   "stable": 32097,
+   "canonical": 32053
+  }
+ },
+ {
+  "site": "sipi.crosssection",
+  "index": 3,
+  "product_order": "stable",
+  "times": {
+   "stable": [
+    1.1687856429998646,
+    1.175717228999929,
+    1.1838628140012588
+   ],
+   "canonical": [
+    2.145640094000555,
+    2.155345193999892,
+    2.2152688829992258
+   ]
+  },
+  "points": {
+   "stable": 27442,
+   "canonical": 27618
+  },
+  "triangles": {
+   "stable": 48028,
+   "canonical": 48373
+  }
+ }
+]
