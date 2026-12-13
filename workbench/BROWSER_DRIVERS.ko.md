@@ -133,7 +133,7 @@ wheel, openphysics `ee736650`, 헤드리스 Chrome 158.0.8127.88, Linux x86_64 X
     화면은 누를 때 잠그고 Worker 확인 두 번이 끝나면 다시 푸는데, 그것이 그 호출보다 먼저 끝날 수 있다.
     이제 누르기와 같은 호출에서 상태를 읽으며, 단언은 같다.
 
-macOS의 Worker 일치(조사 중): `coupled_coated_grounded_coplanar` 경우를 Linux에서 네이티브로 계산한 값은
+macOS의 Worker 일치(원인은 아래 알려진 플랫폼 메시 차이): `coupled_coated_grounded_coplanar` 경우를 Linux에서 네이티브로 계산한 값은
 macOS의 Worker 값과 비트까지 같다(`z_even` 70.19611176008112). 다른 쪽은 macOS 네이티브 기준값
 (70.20293390290016)이다. 이전 메시 연구(`tools/mesh_diagnostics`)에서 macOS 네이티브 메시는 Delaunay
 동점과 1-ULP 길이 차이로 갈라졌다. Linux에서 meshine `candidate_order: "canonical"`만 강제해도 이 값은
@@ -163,3 +163,24 @@ Windows `net::ERR_NO_BUFFER_SPACE`와 `CDP timeout Page.navigate`: 원인 미상
 1–3건, 매번 다른 드라이버), 실행마다 소켓이 쌓이는 것은 아니다. 더 조사하지 않는다. 실행기는 실패 순간의
 기록(`at_network_failure`)을 계속 남긴다. 판정과 한도는 바꾸지 않는다.
 
+## 알려진 플랫폼 메시 차이(macOS 네이티브)
+
+**Platform fingerprint** 실행 48918798557(`main` `f5553b76`; 세 러너 모두 Python 3.13.17, NumPy 2.5.5,
+SciPy 1.18.1)이 위 macOS Worker 일치 차이의 원인을 찾았다. 배포 순서(`candidate_order="stable"`)에서
+Linux와 Windows는 `coupled_coated_grounded_coplanar`에 비트까지 같은 메시를 만든다(11253 노드, `z_even`
+70.19611176008112). Windows의 일부 math 결과가 Linux와 1 ULP 달라도 그렇다. macOS arm64 네이티브는
+Delaunay 동점을 다르게 골라 다른 메시를 만들고(11252 노드, 좌표는 1290번째에서 처음 달라짐) `z_even`
+70.20293390290016, 상대 9.7e-5를 낸다. macOS의 Worker는 Linux 값을 낸다. 어느 메시도 물리적으로 더
+맞지 않으며, 일치 드라이버는 양쪽이 같은 메시를 만든다고 전제한다.
+
+`candidate_order="canonical"`이면 세 러너가 같은 메시를 만든다(11264 노드, `z_even`
+70.19914087368778). 제품을 그것으로 바꾸는 Linux 로컬 측정(브랜치
+`measure/canonical-candidate-order`에 보존, 병합 안 함) 결과:
+- 허용치 그대로 판정이 바뀐 시험 8개: 6개가 메시 수렴 5 % 문턱을 넘고(시험 2개, 그리고 fixture 하나를
+  쓰는 시험 4개), 거부 사례 하나가 거부 대신 해를 내며, 하나는 `stable` 계약을 단언한다;
+- `generate` 시간이 호출 지점에 따라 1.2–4.9배;
+- 정확도 추정 계수는 등록된 기준을 그대로 만족.
+
+제품은 `stable`을 유지한다. macOS에서는 드라이버 17개가 실패하며 실패로 보이게 둔다: 이 차이 때문인
+Worker 일치 실행 16개와, 따로 이 차이로 확인하지 않은 `roundtrip-run`(`C parity`). 판정·허용치·기준값은
+바꾸지 않는다. 순서에 관한 후속 작업은 메시 엔진(OpenPhysics) 몫이다.

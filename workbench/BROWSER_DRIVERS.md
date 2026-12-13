@@ -153,7 +153,7 @@ static server and the native bind without the lookup:
     again when two Worker checks finish, which can happen before that call arrives. The driver
     now reads the state in the same call as the click; the assertion is the same.
 
-Worker parity on macOS (under investigation): the native result of the case
+Worker parity on macOS (cause below, in Known platform mesh difference): the native result of the case
 `coupled_coated_grounded_coplanar` computed on Linux is bit for bit the value the Worker gives on
 macOS (`z_even` 70.19611176008112). The macOS native reference (70.20293390290016) is the one that
 differs. Earlier mesh studies (`tools/mesh_diagnostics`) saw macOS native meshes diverge through
@@ -186,3 +186,27 @@ intermittent: 1–3 runs per dispatch, a different driver each time. Sockets do 
 to run. They are not investigated further; the runner keeps the record taken at the moment of the
 failure (`at_network_failure`). Verdicts and limits are unchanged.
 
+## Known platform mesh difference (macOS native)
+
+The **Platform fingerprint** run 48918798557 (`main` `f5553b76`; Python 3.13.17, NumPy 2.5.5 and
+SciPy 1.18.1 on all three runners) found the cause of the macOS Worker parity difference above.
+With the shipped ordering (`candidate_order="stable"`), Linux and Windows build the same mesh for
+`coupled_coated_grounded_coplanar`, bit for bit (11253 nodes, `z_even` 70.19611176008112), although
+some Windows math results differ from Linux by one ULP. macOS arm64 native resolves a Delaunay tie
+differently and builds another mesh (11252 nodes; coordinates first differ at index 1290), giving
+`z_even` 70.20293390290016, 9.7e-5 relative. The Worker on macOS gives the Linux value. Neither
+mesh is physically more correct; the parity drivers assume that both sides mesh alike.
+
+With `candidate_order="canonical"` all three runners build the same mesh (11264 nodes, `z_even`
+70.19914087368778). A local Linux measurement of switching the product to it (preserved, not
+merged, on branch `measure/canonical-candidate-order`) found:
+- 8 tests changing verdict with tolerances unchanged: 6 cross a 5 % mesh-convergence gate (two
+  tests, and four tests sharing one fixture), one refusal case is solved instead of refused, and
+  one test asserts the `stable` contract;
+- `generate` taking 1.2–4.9 times as long, depending on the call site;
+- the accuracy-estimate factors still meeting their registered criteria.
+
+The product keeps `stable`. On macOS, 17 drivers fail and stay visible as failures: the 16 Worker
+parity runs, from this difference, and `roundtrip-run` (`C parity`), not yet traced to it
+separately. Verdicts, tolerances and references are unchanged. Further work on the ordering
+belongs to the meshing engine (OpenPhysics).
