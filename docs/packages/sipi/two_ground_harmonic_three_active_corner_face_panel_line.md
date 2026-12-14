@@ -11,7 +11,7 @@ and a coupled3-signal RLGC/six-port network. Existing schemas and defaults remai
 unchanged; normalization never silently selects this method for old inputs.
 
 Use a `CrossSectionDocument` containing exactly three finite rectangular/tapered
-Trace signals, grounded top/bottom and open sides. Each signal has explicit
+Trace signals and no grounded traces, grounded top/bottom and open sides. Each signal has explicit
 bottom/top/left/right metal records. The reference has bottom/top foils,
 `sides: null` and empty `conductors`. Coating, roughness, remaining metal core,
 material ownership and skin-depth restrictions are unchanged. Units are SI;
