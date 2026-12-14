@@ -6,6 +6,8 @@ For DC copper-plane voltage drop, begin with the
 [DC plane voltage-drop guide](../power-plane-drop.md).
 The AC [PDN](../packages/sipi/pdn.md) and [plane-pair](../packages/sipi/plane_pair.md) models are experimental;
 use their stated ports, boundaries and frequency assumptions.
+The relative [electromigration indicator](../packages/sipi/electromigration.md) ranks the regions
+of a DC plane result against a reference state; it does not predict a lifetime.
 
 The 3D electrostatic and grid/aperture families below solve explicitly bounded
 static problems. They return **total capacitance in F**, not per-length RLGC,
@@ -18,6 +20,7 @@ with any comparison or design study.
 ```{toctree}
 :maxdepth: 1
 
+../packages/sipi/electromigration
 ../packages/sipi/pdn
 ../packages/sipi/plane_pair
 ../packages/sipi/via
