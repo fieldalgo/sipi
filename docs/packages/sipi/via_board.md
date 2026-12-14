@@ -146,6 +146,41 @@ loading unchanged. Network containers (`sipi.network-assembly`, circuits) accept
 `sipi.via/1` only, so a channel with a board via is assembled in Python with
 `cascade_networks`.
 
+## Validation (`tests/sipi/test_via_board.py`, `tests/sipi/test_plane_pair_rims.py`)
+
+The criteria below were registered before the model was written. Board: 8 mm
+round, shorted, via at the centre; stackup L1 / 0.15 / L2 plane / 0.4 / L3
+plane / 0.15 / L4 mm, εr 4, drill and ground drill 0.25 mm, ring radius 0.6 mm.
+
+| check | criterion | result |
+| --- | --- | --- |
+| Shorted 20 × 12 mm rectangle, first five modes | closed form within 0.2 %, smaller after refinement | met |
+| Matched round pair (1.5, 3 mm), barrel impedance 0.1–20 GHz | Hankel radial line within 1 % | met |
+| Low-frequency `Z_c / (jω)`, four and eight ground vias | `μ0 d / (2π) ln(r_eq / a)` within 0.5 % | met: −0.18 %, −0.005 % |
+| Low-frequency `Z_c / (jω)`, three ground vias | 2D electrostatic `C′` of the same shorted rim, `μ0 ε0 d / C′`, within 0.5 % | met: −0.06 % |
+| First resonance, four ground vias | annulus TM01 with an `r_eq` inner wall, within 1 % | met: −0.004 % |
+| First resonance, eight ground vias | annulus TM01 with an `r_eq` inner wall, within 0.5 % | **NOT MET**: 9.6568 against 9.3496 GHz, +3.3 % |
+| No board | equal to `sipi.via/1` (S, record, `f_max`) | met: difference 0 on five stackups |
+
+- Three ground vias: the comparison with `r_eq` is recorded only, −0.75 %.
+  `r_eq` describes an insulated far wall; with the rim grounded the ring leaks
+  to the rim and an independent 2D electrostatic solve lowers L by 0.75 % (four
+  vias 0.18 %, eight vias about 0), so the registered reference was replaced by
+  the shorted-rim `C′` before any result. Three ground vias stay outside the
+  product rules; the test lifts the four-via rule only to solve the cavity.
+- Eight ground vias, found after the verdict: `r_eq` is the barrel-side
+  equivalent radius of the ring, but the cavity mode outside the ring sees it
+  from outside, closer to the cage radius `R (N b / R)^(1/N)` (0.640 mm against
+  `r_eq` 0.509 mm). With four vias the two radii are close (0.573, 0.586 mm).
+  A separate post-hoc test compares the first resonance with an independent
+  scikit-fem P2 solve of the same eight-hole eigenproblem: −0.006 %
+  (tolerance 0.5 %). It does not replace the registered criterion, which stays
+  not met.
+- Comparisons against stored independent full-wave results (boards of 6 and
+  8 mm, three to four ground vias, lossy dielectrics, large rings) and blind
+  structures (rectangular board with an off-centre via, two cavities, a ring of
+  1.0 mm, a 1.0 mm cavity) are not reported here yet.
+
 ## Not modelled
 
 - The three-dimensional field where the barrel crosses a plane (antipad hole,

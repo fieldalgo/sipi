@@ -10,10 +10,11 @@ import math
 
 import numpy as np
 import pytest
-from scipy.constants import c, mu_0
+from scipy.constants import c, epsilon_0, mu_0
 from scipy.optimize import brentq
 from scipy.special import j0, y0
 
+from crosscheck import require_tool
 from sipi.plane import circle
 from sipi.via import CAVITY_WARNING, Backdrill, GroundViaRing, Via, ViaDielectric, ViaMetal, ground_ring_equivalent_radius
 from sipi.via_board import (OPEN_RIM_WARNING, PARTIAL_CAVITY_WARNING, Board, BoardVia, BoardViaDocument,
@@ -58,6 +59,64 @@ def test_a2_low_frequency_limit_is_the_coaxial_inductance(count):
         assert expected == pytest.approx(123.64e-12, abs=.01e-12)
 
 
+def _shorted_rim_capacitance(count, rim=8*MM, refinement=1):
+    """2D vacuum C' [F/m] between the barrel and the ground vias plus a grounded round rim.
+
+    The A2 amendment's reference for three ground vias (preregistration amendment 1, user decision
+    2026-12-14): the same meshine + P1 electrostatic rule as ground_ring_equivalent_radius, with the far
+    circle at the board rim and grounded instead of insulated at 40 ring radii.
+    """
+    from galerkin import from_mesher
+    from meshine import Circle, Domain, generate
+    from sipi.quasistatic import capacitance_matrix
+    a = b = .125*MM
+    d = .6*MM
+    scale = d+b
+    polygon = 64*2**refinement
+    centres = [(0., 0.)]+[(d/scale*math.cos(2*math.pi*k/count), d/scale*math.sin(2*math.pi*k/count))
+                          for k in range(count)]
+    radii = np.array([a/scale]+[b/scale]*count)
+    centre = np.array(centres)
+    outer = rim/scale
+    domain = Domain(size=1.)
+    domain.add_region('vacuum', Circle((0., 0.), outer, 256*2**refinement),
+                      holes=[Circle(p, r, polygon) for p, r in zip(centres, radii)])
+    slope = .1/2**refinement
+
+    def size(x, y):
+        gap = np.hypot(x[:, None]-centre[:, 0], y[:, None]-centre[:, 1])-radii
+        nearest = np.argmin(gap, axis=1)
+        return 2*np.pi*radii[nearest]/polygon+slope*np.maximum(gap[np.arange(len(x)), nearest], 0)
+
+    def boundary(point):
+        r = math.hypot(*point)
+        return 'rim' if r > .99*outer else 'signal' if r < (a+d-b)/2/scale else 'ground'
+
+    mesh = from_mesher(generate(domain, boundary, size_fn=size, candidate_order='stable'))
+    mesh.nodes *= scale
+    ground = np.union1d(mesh.boundary['ground'], mesh.boundary['rim'])
+    return float(capacitance_matrix(mesh, 1., {'signal': mesh.boundary['signal']}, ground)[0, 0])
+
+
+def test_a2_three_ground_vias_against_the_shorted_rim_electrostatics():
+    """A2, N 3 (amendment 1, user decision 2026-12-14): Z_c / (j omega) at 10 MHz equals
+    mu0 eps0 d / C' of the same shorted 8 mm rim within 0.5 %.
+
+    The comparison with r_eq (insulated far wall) is recorded only, not judged: the leak through the
+    three-via ring to the rim lowers L by 0.75 % (independent 2D electrostatics), more than the 0.5 %
+    tolerance. Three ground vias are outside the product rules; the test lifts the rule to solve the
+    cavity alone.
+    """
+    parts = plane_pair_via(count=4)
+    via = _AnyReturnCount(parts.metals, parts.dielectrics, parts.drill_diameter, dict(parts.pads),
+                          dict(parts.antipads), GroundViaRing(3, .6*MM, .25*MM), 'L1', 'L4',
+                          board=Board(circle((0., 0.), 8*MM), 'shorted', (0., 0.), 0.))
+    cavity, = via.analyze([1e7]).cavities
+    inductance = (cavity.impedance[0]/(2j*math.pi*1e7)).real
+    expected = mu_0*epsilon_0*.4*MM/_shorted_rim_capacitance(3)
+    assert inductance == pytest.approx(expected, rel=5e-3)
+
+
 # ------------------------------------------------------------------ A3
 
 def _annulus_tm01(inner, outer, eps):
@@ -68,13 +127,58 @@ def _annulus_tm01(inner, outer, eps):
     return brentq(f, ks[i], ks[i+1])*c/(2*math.pi*math.sqrt(eps))
 
 
-@pytest.mark.parametrize('count,tolerance', [(8, 5e-3), (4, 1e-2)])
-def test_a3_first_cavity_resonance_is_the_annular_tm01(count, tolerance):
-    """A3: 8 mm shorted round board, via at the centre: first resonance vs the r_eq-wall annulus TM01."""
-    via = plane_pair_via(count=count, board=shorted_board())
+def test_a3_first_cavity_resonance_is_the_annular_tm01():
+    """A3, N 4: 8 mm shorted round board, via at the centre: first resonance vs the r_eq-wall annulus
+    TM01 within 1 %.
+
+    A3 for N 8 (within 0.5 %) is NOT MET: 9.6568 GHz against 9.3496 GHz, +3.3 %. It is recorded in
+    the documentation and not asserted here; see test_n8_first_resonance_against_scikit_fem (post hoc).
+    """
+    via = plane_pair_via(count=4, board=shorted_board())
     cavity, = via.analyze([1e9]).cavities
     r_eq = ground_ring_equivalent_radius(.25*MM, via.ground_vias).radius
-    assert cavity.resonances[0] == pytest.approx(_annulus_tm01(r_eq, 8*MM, 4.), rel=tolerance)
+    assert cavity.resonances[0] == pytest.approx(_annulus_tm01(r_eq, 8*MM, 4.), rel=1e-2)
+
+
+def _scikit_fem_first_resonance(count, rim=8*MM, eps=4.):
+    """First TM resonance [Hz] of the shorted round pair with the ground-via holes at V = 0, solved
+    with scikit-fem P2 on a meshine triangulation (barrel hole left with a natural edge)."""
+    skfem = require_tool('scikit-fem')
+    from scipy.sparse.linalg import eigsh
+    from skfem.helpers import dot, grad
+    from galerkin import from_mesher
+    from meshine import Circle, Domain, generate
+    a = b = .125*MM
+    ring = .6*MM
+    centres = [(ring*math.cos(2*math.pi*k/count), ring*math.sin(2*math.pi*k/count)) for k in range(count)]
+    domain = Domain(size=.25*MM)
+    domain.add_region('p', Circle((0., 0.), rim, 256),
+                      holes=[Circle((0., 0.), a, 64)]+[Circle(p, b, 64) for p in centres])
+
+    def size(x, y):
+        return np.minimum(.03*MM+.1*np.maximum(np.hypot(x, y)-.7*MM, 0), .25*MM)
+
+    mesh = from_mesher(generate(domain, lambda p: 'edge', size_fn=size, candidate_order='stable'))
+    tri = skfem.MeshTri(mesh.nodes.T.copy(), mesh.triangles.T.copy())
+    basis = skfem.Basis(tri, skfem.ElementTriP2())
+    stiffness = skfem.BilinearForm(lambda u, v, w: dot(grad(u), grad(v))).assemble(basis)
+    mass = skfem.BilinearForm(lambda u, v, w: u*v).assemble(basis)
+    facets = tri.boundary_facets()
+    radius = np.hypot(*tri.p[:, tri.facets[:, facets]].mean(axis=1))
+    fixed = basis.get_dofs(facets=facets[(radius > .99*rim) | ((radius > .4*MM) & (radius < .8*MM))]).all()
+    free = np.setdiff1d(np.arange(basis.N), fixed)
+    lam = eigsh(stiffness[free][:, free], k=1, M=mass[free][:, free], sigma=0, which='LM')[0]
+    return float(np.sqrt(lam[0])*c/(2*math.pi*math.sqrt(eps)))
+
+
+def test_n8_first_resonance_against_scikit_fem():
+    """Post hoc (added 2026-12-14 after A3 N 8 was not met; not a preregistered criterion): the first
+    resonance with eight ground vias against an independent scikit-fem P2 solve of the same 2D
+    eigenproblem, within 0.5 %. The r_eq annulus of A3 uses the barrel-side equivalent radius; the
+    outer mode sees the ring from outside (cage radius R (N b / R)^(1/N))."""
+    via = plane_pair_via(count=8, board=Board(circle((0., 0.), 8*MM), 'shorted', (0., 0.), 0.))
+    cavity, = via.analyze([1e9]).cavities
+    assert cavity.resonances[0] == pytest.approx(_scikit_fem_first_resonance(8), rel=5e-3)
 
 
 # ------------------------------------------------------------------ B5
