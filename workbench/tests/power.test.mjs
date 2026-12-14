@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {PDN_SCHEMA, defaultPowerState, pdnDocument, stateFromDocument, parseShape, parseHoles, shapeText, logGrid, reconcile,
-  workValues, pdnCost, targetOhms, violationRows, loadMagnitudes, diagnosticKind, DIAGNOSTIC_GUIDANCE, formatOhms, formatFrequency,
+  workValues, pdnCost, targetOhms, violationRows, loadMagnitudes, diagnosticKind, DIAGNOSTIC_GUIDANCE, formatOhms, formatFrequency, formatBand,
   MAX_WORK_VALUES, MAX_NETWORK_VALUES} from '../ui/power.js';
 import {costClass, handoffRequest, EngineSession, HandoffRequired} from '../ui/jobs.js';
 import {translate} from '../ui/i18n.js';
@@ -172,4 +172,10 @@ test('Korean for composed power messages', () => {
     ['2.1 wavelengths across at the highest frequency; 3 ports × up to 1201 frequencies = 10,809 values.', /가로 2.1파장/],
     ['Mounting L of port 2', /^포트 2의 실장 L$/],
   ]) assert.match(translate(english) ?? '', korean, english);
+});
+
+test('violation range labels preserve single samples and distinguish close endpoints', () => {
+  assert.equal(formatBand(1e5, 2e6), '100 kHz – 2 MHz');
+  assert.equal(formatBand(1e5, 1e5), '100 kHz');
+  assert.equal(formatBand(1e6, 1e6 + 5), '1 MHz – 1.000005 MHz');
 });
