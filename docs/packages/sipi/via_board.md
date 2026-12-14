@@ -185,14 +185,20 @@ this is a regression check, not blind validation): `|ΔS11|, |ΔS21| ≤ 0.05` a
 | structure | result |
 | --- | --- |
 | round board 8 mm, shorted rim, four ground vias | met: worst 0.030 and 1.74°; resonances 9.493 and 19.766 GHz against 9.50 and 19.77 GHz |
-| round board 6 mm, shorted rim, four ground vias | **NOT MET** at one point: 0.307 and −18° at 13.13 GHz, the top of a lossless resonance; its centre, 13.131 against 13.14 GHz, is within 0.07 % |
+| round board 6 mm, shorted rim, four ground vias | **NOT MET** at one point: 0.307 and −18° at 13.13 GHz; resonance centre met, 13.131 against 13.14 GHz |
 | the 8 mm board with tanδ 0.003 and 0.02 | met: worst 0.030 |
-| matched rim, ring radius 1.0 and 1.5 mm | S met (worst 0.011); low-frequency L **NOT MET**: −5.6 % and −14.2 %, about as `sipi.via/1` (−5.5 %, −13.9 %), so the large-ring warning stays |
+| matched rim, ring radius 1.0 and 1.5 mm | S met (worst 0.011); low-frequency L **NOT MET**: −5.6 % and −14.2 %; the large-ring warning stays |
 
 Three-ground-via boards were also compared outside the product rules (the
-four-via rule lifted, in the study only): one point of the 8 mm board failed at
-its lossless resonance (0.242 at 9.37 GHz, centre within 0.02 %), so the
-four-via rule stays. Blind structures (rectangular board with an off-centre
+four-via rule lifted, in the study only): the 8 mm board is **NOT MET** at one
+point (0.242 at 9.37 GHz; resonance centres met), so the four-via rule stays;
+with a matched rim its low-frequency L is **NOT MET** (−4.2 %).
+
+Post hoc (after the verdicts): both one-point misses sit on the top of a
+lossless resonance whose centre the model places within 0.07 %, where a narrow
+peak turns a small frequency offset into a large S difference. The ring L
+shortfall is about that of `sipi.via/1` on the same structures (−5.5 %,
+−13.9 %), so the cavity sheet is not its cause. Blind structures (rectangular board with an off-centre
 via, two cavities, a ring of 1.0 mm, a 1.0 mm cavity) are not reported here yet.
 
 ## Not modelled
