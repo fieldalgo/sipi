@@ -194,6 +194,7 @@ function projectControls() {
   if (!ws) return;
   const busy = session.state.phase !== 'idle';
   const current = activeDesign(ws), saved = savedDesignIds(ws);
+  $('project-current').textContent = ws.title;
   // Engine status changes redraw this bar; a field being typed in keeps its text until it is left.
   if (document.activeElement !== $('project-title')) $('project-title').value = ws.title;
   $('project-title').readOnly = Boolean(ws.project_text);
