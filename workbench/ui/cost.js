@@ -14,7 +14,7 @@ export const MODEL = {per_1e4_s: {analyze: 1.64, lossy: 3.86}, heap_base_mib: 14
 // Templates whose width search runs once more on a coarser mesh when the refined check of the
 // first search stops at the mesh point limit, and only without an explicit request mesh
 // (desktop/engine.py COARSER_ON_POINT_LIMIT, kept equal by tests/test_cost_table.py).
-export const RETRY_SEARCH_TEMPLATES = new Set(['coupled_coated_unbacked_coplanar']);
+export const RETRY_SEARCH_TEMPLATES = new Set(['coupled_coated_unbacked_coplanar', 'coupled_layered_grounded_coplanar']);
 export const tierOf = seconds => seconds < COST_TABLE.tiers.fast ? 'fast' : seconds < COST_TABLE.tiers.moderate ? 'moderate' : 'heavy';
 
 export function tableRow(template, operation) {
