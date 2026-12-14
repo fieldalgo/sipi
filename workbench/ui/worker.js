@@ -96,7 +96,7 @@ async function initialize(expectedManifest) {
     pyodide.FS.writeFile(target + '/' + name, new Uint8Array(checked.get(name)));
   }
   pyodide.globals.set('_sipi_source_manifest', manifestText);
-  pyodide.runPython(`import sys, json, time\nsys.path.insert(0, ${JSON.stringify(target)})\nfrom engine import execute\nfrom browser_recording import BrowserSourceRecorder\n_sipi_browser_record = BrowserSourceRecorder(_sipi_source_manifest)\nimport sipi, numpy, scipy`);
+  pyodide.runPython(`import sys, json, time\nsys.path.insert(0, ${JSON.stringify(target)})\nfrom engine import execute_interactive\nfrom browser_recording import BrowserSourceRecorder\n_sipi_browser_record = BrowserSourceRecorder(_sipi_source_manifest)\nimport sipi, numpy, scipy`);
   verifiedAssets.clear(); checked.clear();
   const identity = {sipi: pyodide.runPython('sipi.__version__'), engine_commit: manifest.engine_commit ?? null,
     shared_commit: manifest.shared_commit ?? null, pyodide: manifest.pyodide, manifest_sha256: manifestSha256};
@@ -123,9 +123,12 @@ self.onmessage = async event => {
     report({stage: 'calculating'});
     const started = performance.now();
     pyodide.globals.set('_sipi_request_json', JSON.stringify(input));
+    pyodide.globals.set('_sipi_mesh_event', json => report(JSON.parse(json)));
     const text = await pyodide.runPythonAsync(`
 try:
-    _sipi_result = {'status': 'complete', 'result': execute(json.loads(_sipi_request_json), record_provider=_sipi_browser_record)}
+    _sipi_result = {'status': 'complete', 'result': execute_interactive(json.loads(_sipi_request_json), lambda event: _sipi_mesh_event(json.dumps(event)), record_provider=_sipi_browser_record)}
+except MemoryError:
+    _sipi_result = {'status': 'error', 'message': 'The browser ran out of memory during calculation.', 'type': 'MemoryError'}
 except Exception as exc:
     _sipi_result = {'status': 'error', 'message': str(exc), 'type': type(exc).__name__}
     if isinstance(exc, sipi.GoalSeekError):
