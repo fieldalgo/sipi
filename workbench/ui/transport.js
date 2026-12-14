@@ -18,7 +18,7 @@ export class LocalTransport {
     if (!response.ok) throw new Error(value.message || 'The calculation service could not complete the request.');
     return value;
   }
-  async run(input) {
+  async run(input, {onProgress} = {}) {
     if (input && typeof input === 'object' && '_cost' in input) { const {_cost, ...request} = input; input = request; }  // page-side cost hint only
     if (this.stopping) await this.stopping;
     if (this.closed) throw new Error('The application is closed.');
@@ -33,6 +33,7 @@ export class LocalTransport {
       if (generation !== this.generation) break;
       const job = await this.request('/api/job');
       if (generation !== this.generation) break;
+      if (job.status === 'running' && job.progress) onProgress?.(job.progress);
       if (job.status === 'complete') return job.result;
       if (job.status === 'error') {
         const error = new Error(job.message);
