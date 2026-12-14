@@ -144,8 +144,8 @@ def test_automatic_search_mesh_is_coarser_only_for_the_six_static_templates():
     assert coarser==engine.COARSER_SEARCH_MESH=={'grounded_coplanar','layered_grounded_coplanar','coupled_layered_grounded_coplanar',
         'asymmetric_coupled_coated_grounded_coplanar','asymmetric_coupled_coated_unbacked_coplanar',
         'coated_microstrip'}
-    # The point-limit fallback starts from the earlier mesh, so it is among the unchanged ones.
-    assert engine.COARSER_ON_POINT_LIMIT=={'coupled_coated_unbacked_coplanar'} and not engine.COARSER_ON_POINT_LIMIT&coarser
+    # The layered grounded pair retries relative to its usual x2 mesh.
+    assert engine.COARSER_ON_POINT_LIMIT & coarser == {'coupled_layered_grounded_coplanar'}
 
 
 def test_new_width_search_uses_half_the_tolerance_and_reopened_one_keeps_its_own():

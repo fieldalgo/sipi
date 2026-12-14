@@ -82,6 +82,15 @@ export function stateFromReply(reply, entry, label = '') {
 }
 export function quantityLabel(quantity) { return QUANTITY[quantity] ?? quantity; }
 
+// Keep the engineering diagnostic available without repeating it above the form.
+export function meshLimitSummary(message, isSearch = false) {
+  const limit = /^(?:mesh point limit during (?:search|root|refinement): )?more than (\d+) points; check sizes \/ min_angle/i.exec(message);
+  if (!limit) return null;
+  const count = Number(limit[1]).toLocaleString('en-US');
+  return isSearch ? `The mesh exceeded ${count} points. No width was verified for this target.`
+    : `The mesh exceeded ${count} points. No impedance result is available.`;
+}
+
 const toSI = (entry, name, value) => LENGTH_KINDS.has(entry.parameters.find(p => p.name === name)?.kind) ? value * 1e-3 : value;
 const fromSI = (entry, name, value) => LENGTH_KINDS.has(entry.parameters.find(p => p.name === name)?.kind) ? Number((value * 1e3).toPrecision(10)) : value;
 // Searches and studies use the engine's resolved parameters (explicit boxes), so the
@@ -185,6 +194,7 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
             <p class="hint">Lengths in mm. “Automatic” leaves the engine's own default (for boxes, the version-2 rule recorded in the saved design). Starting values are examples, not a supplier stack-up.</p></details>
         </form>
         <p id="cat-status" class="status" role="status" aria-live="polite">Loading the template catalog from the engine…</p>
+        <details id="cat-error-details" hidden><summary>Engine details</summary><pre></pre></details>
       </section>
     </div>
     <p id="cat-tools-note" class="hint"></p>
@@ -219,7 +229,24 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
   const library = mountSectionLibrary(root, id => {
     const select = $('cat-template'); select.value = id; select.dispatchEvent(new Event('change'));
   });
-  const say = (text, tone = '') => { const s = $('cat-status'); s.textContent = text; s.classList.toggle('error', tone === 'error'); s.classList.toggle('busy', tone === 'busy'); s.classList.toggle('success', tone === 'success'); };
+  const say = (text, tone = '') => {
+    const status = $('cat-status');
+    status.textContent = text;
+    for (const name of ['error', 'busy', 'success']) status.classList.toggle(name, tone === name);
+    const details = $('cat-error-details');
+    details.hidden = true;
+    details.open = false;
+    details.querySelector('pre').textContent = '';
+  };
+  function reportError(error) {
+    const summary = meshLimitSummary(error.message);
+    say(summary ?? error.message, 'error');
+    if (summary) {
+      const details = $('cat-error-details');
+      details.querySelector('pre').textContent = error.message;
+      details.hidden = false;
+    }
+  }
   const entry = () => entries.get(state.template);
   function setStale(on) { const r = $('cat-result'); r.classList.toggle('stale', on); r.querySelector('.stale-note').hidden = !on; $('cat-export').disabled = on; }
   function lock(on) {
@@ -320,7 +347,7 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
       const reply = await transport.run(request);
       if (version !== generation) return;
       done(reply, request);
-    } catch (error) { if (version === generation) say(error.message, 'error'); }
+    } catch (error) { if (version === generation) reportError(error); }
     finally { if (version === generation) lock(false); else busy = false; }
   }
   function download(name, text) {
@@ -375,7 +402,11 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
     if (busy) return;
     const version = ++generation; let request;
     lock(true); say(kind === 'design' ? 'Searching, then checking a separate refined mesh…' : 'Running the study…', 'busy');
-    if (kind === 'design') $('cat-search-advice').hidden = true;
+    if (kind === 'design') {
+      searchResult = null;
+      $('cat-search-result').hidden = true;
+      $('cat-search-advice').hidden = true;
+    }
     try {
       request = build(await resolved());
       if (version !== generation) return;
@@ -385,8 +416,16 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
     } catch (error) {
       if (version !== generation) return;
       const history = Array.isArray(error.history) ? `\n${JSON.stringify(error.history, null, 2)}` : '';
-      say(error.message, 'error');
-      if (kind === 'design' && history) { $('cat-search-summary').textContent = `Not found: ${error.message}`; $('cat-search-history').textContent = history.trim(); $('cat-search-apply').hidden = true; $('cat-search-result').hidden = false; }
+      const summary = kind === 'design' && meshLimitSummary(error.message, true);
+      if (summary) say('The search stopped. See Find a value for details.', 'error');
+      else reportError(error);
+      if (kind === 'design' && (summary || history)) {
+        $('cat-search-summary').textContent = summary || `Not found: ${error.message}`;
+        $('cat-search-history').textContent = summary ? error.message + history : history.trim();
+        $('cat-search-history').parentElement.open = false;
+        $('cat-search-apply').hidden = true;
+        $('cat-search-result').hidden = false;
+      }
       // A failed refined check: the shift and the tolerance it needed, from the engine history.
       const advice = kind === 'design' ? refinementAdvice(error.history, request) : null;
       const variable = request?.design?.variable ?? 'width';
