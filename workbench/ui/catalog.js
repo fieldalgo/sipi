@@ -2,7 +2,8 @@
 // catalog of registered templates (adapter action `catalog`). Calculations and files use
 // the adapter's catalog-* actions; this file only builds requests and shows replies.
 import {attachNumberControl} from './number-control.js';
-import {mountSectionLibrary} from './section-library.js';
+import {dimensionDrawing, drawingSvg} from './dimension-drawing.js';
+import {describeSection, mountSectionLibrary} from './section-library.js';
 import {refinementAdvice, adviceText, retryNote} from './search-advice.js';
 
 export const LENGTH_KINDS = new Set(['length', 'signed_length']);
@@ -166,12 +167,15 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
         <div class="cat-view-heading"><h2 id="cat-structure" class="xs-current"></h2><p class="cat-classification"><span id="cat-arrangement"></span><span id="cat-variant"></span></p></div>
         <figure class="cat-figure">
           <div class="cat-sheet">
-            <div id="cat-topology" aria-hidden="true"></div>
+            <div id="cat-topology" role="img" aria-label="Cross-section dimensions" aria-describedby="cat-dimension-note"></div>
             <div id="cat-resolved" hidden><svg id="cat-drawing" class="cat-drawing" role="img" aria-label="Cross-section schematic"></svg></div>
           </div>
           <figcaption><span>Schematic · not to scale</span><button id="cat-view-toggle" type="button" hidden>Show resolved geometry</button>
             <div class="xs-legend"><span class="key-trace">Signal</span><span class="key-ground">Ground</span><span class="key-core">Dielectric</span><span class="key-mask" hidden>Coating</span></div>
           </figcaption>
+          <div id="cat-dimension-guide"><span id="cat-dimension-symbol" class="dim-badge" hidden></span>
+            <span id="cat-dimension-caption"></span><strong id="cat-dimension-value"></strong>
+            <span id="cat-dimension-note">Select an input to locate it on the drawing.</span></div>
         </figure>
         <div class="cat-output"><h3>Impedance result</h3><p id="cat-quantity" class="hint"></p>
           <div id="cat-result" hidden><p class="stale-note" role="note" hidden>Out of date: this result does not match the current inputs. Calculate again to update it; it cannot be exported.</p>
@@ -256,18 +260,56 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
     for (const el of root.querySelectorAll('button, input, select'))
       el.disabled = on || (el.id === 'cat-export' && $('cat-result').classList.contains('stale')) || (!validated && Boolean(el.closest('#cat-search-form, #cat-study-form')));
   }
+  let drawing, selectedDimension = '';
+  function selectDimension(name) {
+    const guide = drawing?.guides.get(name);
+    selectedDimension = guide ? name : '';
+    const sheet = $('cat-topology');
+    sheet.classList.toggle('has-selection', Boolean(guide));
+    sheet.classList.toggle('selected-coating', guide?.mark.axis === 'coating');
+    for (const layer of sheet.querySelectorAll('[data-material]')) layer.classList.toggle('dim-active-material', layer.dataset.material === guide?.mark.layer);
+    for (const mark of sheet.querySelectorAll('[data-dimension]')) mark.classList.toggle('selected', mark.dataset.dimension === name);
+    for (const field of $('cat-form').querySelectorAll('[data-parameter]')) field.classList.toggle('dim-selected', field.dataset.parameter === name);
+    const badge = $('cat-dimension-symbol');
+    badge.hidden = !guide;
+    badge.textContent = guide?.symbol ?? '';
+    $('cat-dimension-caption').textContent = guide ? (guide.caption ?? humanize(name)) : '';
+    $('cat-dimension-note').textContent = guide?.description ?? 'Select an input to locate it on the drawing.';
+    const val = guide ? state.values[name] : '';
+    const unit = guide && LENGTH_KINDS.has(entry().parameters.find(p => p.name === name).kind) ? ' mm' : '';
+    $('cat-dimension-value').textContent = val === null ? 'Automatic' : val ? val + unit : '';
+  }
+  $('cat-form').addEventListener('focusin', event => {
+    const field = event.target.closest('[data-parameter]');
+    if (field) { drawingMode(false); selectDimension(field.dataset.parameter); }
+  });
+  $('cat-topology').addEventListener('click', event => {
+    const name = event.target.closest('[data-dimension]')?.dataset.dimension;
+    if (!name || busy) return;
+    const input = $('cat-param-' + name);
+    if (input.closest('details')) input.closest('details').open = true;
+    (input.hidden ? input.closest('label').querySelector('input[type=checkbox]') : input).focus();
+  });
   function renderFields() {
     const e = entry(); $('cat-template').value = state.template; library.select(state.template, humanize(state.template)); renderTools();
     $('cat-summary').textContent = e.summary; $('cat-quantity').textContent = `Result: ${quantityLabel(e.quantity)}.`;
+    drawing = dimensionDrawing(describeSection(e.template), e.parameters);
+    $('cat-topology').innerHTML = drawingSvg(drawing);
     const fields = e.parameters.map(p => {
       const label = document.createElement('label'); label.dataset.parameter = p.name;
       const unit = LENGTH_KINDS.has(p.kind) ? ' · mm' : '';
       const input = Object.assign(document.createElement('input'), {type: 'number', step: 'any', required: p.required, name: p.name});
       input.value = state.values[p.name] ?? '';
-      const caption = humanize(p.name) + unit;
+      const guide = drawing.guides.get(p.name);
+      const caption = (guide?.caption ?? humanize(p.name)) + unit;
       input.id = 'cat-param-' + p.name;
       input.setAttribute('aria-label', caption);
-      label.append(document.createTextNode(caption), input);
+      const row = document.createElement('span'); row.className = 'dim-field-name';
+      if (guide) {
+        const badge = document.createElement('span'); badge.className = 'dim-badge';
+        badge.setAttribute('aria-hidden', 'true'); badge.textContent = guide.symbol; row.append(badge);
+      }
+      row.append(document.createTextNode(caption)); label.append(row, input);
       const increment = p.kind === 'loss_tangent' || p.name.includes('thickness') ? .001 : p.kind === 'relative_permittivity' ? .1 : .01;
       attachNumberControl(input, increment);
       if (p.nullable) {
@@ -277,11 +319,18 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
         auto.addEventListener('change', () => { mark(p.name); input.hidden = auto.checked; state.values[p.name] = auto.checked ? null : (input.value || starter({...p, nullable: false}, state.template)); input.value = state.values[p.name] ?? ''; edited(); });
       }
       input.addEventListener('input', () => { mark(p.name); state.values[p.name] = input.value; edited(); });
+      if (guide) {
+        const help = document.createElement('small');
+        help.className = 'dim-input-help'; help.id = input.id + '-help';
+        help.textContent = guide.description; label.append(help);
+        input.setAttribute('aria-describedby', help.id);
+      }
       return label;
     });
     const optional = fields.filter((_, i) => e.parameters[i].nullable);
     $('cat-fields').replaceChildren(...fields.filter((_, i) => !e.parameters[i].nullable));
     $('cat-optional-fields').replaceChildren(...optional);
+    selectDimension('');
     $('cat-optional').hidden = optional.length === 0;
     $('cat-optional').open = e.parameters.some(p => p.nullable && state.values[p.name] !== null);
   }
@@ -289,6 +338,7 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
   function drawingMode(resolved) {
     $('cat-topology').hidden = resolved;
     $('cat-resolved').hidden = !resolved;
+    $('cat-dimension-guide').hidden = resolved;
     $('cat-view-toggle').textContent = resolved ? 'Show structure diagram' : 'Show resolved geometry';
   }
   function resetDrawing() {
@@ -296,7 +346,7 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
     $('cat-view-toggle').hidden = true;
   }
   $('cat-view-toggle').addEventListener('click', () => drawingMode($('cat-resolved').hidden));
-  function edited() { resetDrawing(); ++generation; if (latest) { setStale(true); latest = null; } hideTools(); say('Inputs changed. Calculate to update the result.'); onEdit(); }
+  function edited() { resetDrawing(); if (selectedDimension) selectDimension(selectedDimension); ++generation; if (latest) { setStale(true); latest = null; } hideTools(); say('Inputs changed. Calculate to update the result.'); onEdit(); }
   // Search and study results describe the inputs they ran with; any edit removes them.
   let searchResult = null, studyResult = null, receiptResult = null;
   function hideTools() { searchResult = studyResult = null; $('cat-search-result').hidden = true; $('cat-study-result').hidden = true; }

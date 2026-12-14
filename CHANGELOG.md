@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Catalog inputs share dimension symbols with the cross-section. Focusing a field highlights its measurement or material, and clicking a dimension opens the matching input.
+  카탈로그에서 입력칸을 선택하면 같은 기호의 치수선이나 해당 재료층이 단면도에 강조됩니다. 도면의 치수 기호를 클릭하면 해당 입력칸으로 이동합니다.
+
 - Interactive impedance jobs show mesh points, search and verification progress, and cancellation. Crossing 300,000 points warns and continues at the requested resolution.
   대화형 임피던스 계산은 격자점 수와 선폭 탐색·검산 단계를 표시하며 취소할 수 있습니다. 30만 점을 넘으면 경고하고 요청한 해상도로 계산을 계속합니다.
 
