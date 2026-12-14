@@ -162,7 +162,6 @@ export const STRINGS = [
   ['None', '없음'],
   ['Calculate impedance', '임피던스 계산'],
   ['Cancel calculation', '계산 취소'],
-  ['Check geometry', '형상 확인'],
   ['Save design', '설계 저장'],
   ['Open design', '설계 열기'],
   ['Export calculation record', '계산 기록 내보내기'],
