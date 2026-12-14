@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Workbench: browse registered PCB cross-sections by family and signal arrangement. Select a schematic to edit its dimensions. Browsing preserves the current design.
+  워크벤치에서 PCB 단면을 구조 계열과 신호선 배치별로 찾아보고 그림을 눌러 치수를 편집할 수 있습니다. 구조를 둘러보는 동안 현재 설계값은 유지됩니다.
+
 - Fixed: the local workbench (`sipi gui`, `workbench/desktop/main.py`) no longer makes a reverse DNS lookup of 127.0.0.1 before printing its launch URL. Python's `HTTPServer` names the server with `socket.getfqdn`, which took 35 s on a macOS CI runner (0.01 s on Linux and Windows); the loopback server never uses that name. Requests, responses and the token are unchanged.
   수정: 로컬 작업대(`sipi gui`, `workbench/desktop/main.py`)가 시작 URL을 출력하기 전에 127.0.0.1의 역방향 DNS 조회를 하지 않습니다. Python `HTTPServer`는 `socket.getfqdn`으로 서버 이름을 정하는데, macOS CI 러너에서 35초가 걸렸습니다(Linux·Windows 0.01초). 루프백 서버는 그 이름을 쓰지 않습니다. 요청, 응답, 토큰은 바뀌지 않습니다.
 
