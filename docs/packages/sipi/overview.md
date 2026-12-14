@@ -295,6 +295,8 @@ The AC impedance of a power/ground plane pair is a separate, experimental
 module: [plane-pair impedance](plane_pair.md). Decoupling capacitors, a regulator
 and a target impedance on that pair are in the experimental
 [power distribution network](pdn.md) module and its saved document `sipi.pdn/1`.
+A relative electromigration indicator (Black's equation against a reference condition,
+not a lifetime prediction) on a plane result is in [`sipi.electromigration`](electromigration.md).
 
 ### Validation (`tests/sipi/test_sipi_plane.py`)
 
