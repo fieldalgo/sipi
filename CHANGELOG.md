@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Engine pin: OpenPhysics `4155d576` (from `7175a878`), which adds the simcase axisymmetric electromagnetic document kinds `em.tm0_axisymmetric` and `em.eddy_current_axisymmetric` (openphysics#719) used by `sipi.via_tm0`. C and L of a microstrip and a coupled microstrip, and S of the four-layer, stub and board vias of the via pages, are byte-identical to the previous pin. [Development](docs/development.md#axisymmetric-electromagnetic-documents-in-the-pinned-dependency).
+  엔진 고정: OpenPhysics `4155d576`(이전 `7175a878`). `sipi.via_tm0`가 쓰는 simcase 축대칭 전자기 문서 종류 `em.tm0_axisymmetric`와 `em.eddy_current_axisymmetric`(openphysics#719)를 더합니다. 마이크로스트립과 결합 마이크로스트립의 C, L, 비아 문서의 4층·스텁·보드 위 비아의 S는 이전 고정 리비전과 바이트 단위로 같습니다. [개발](docs/development.ko.md#고정한-의존-패키지의-축대칭-전자기-문서).
+
 - Browser notices include libf2c, the NumPy and SciPy component license texts and the hiwire source revision.
   브라우저 고지에 libf2c, NumPy·SciPy 구성 요소의 라이선스 전문과 hiwire 소스 위치를 추가했습니다.
 

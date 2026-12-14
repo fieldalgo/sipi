@@ -416,7 +416,7 @@ changes.
 
 ## Two-ground ground bands in the pinned dependency
 
-The pinned OpenPhysics `7175a878` adds the two-ground band solvers
+OpenPhysics `7175a878` (pinned before `4155d576`) added the two-ground band solvers
 (`solve_two_ground_rectangle_ground_bands` and
 `solve_two_ground_corner_rectangle_ground_bands`, openphysics#677) that version 2
 of the two-ground face panel lines uses. Its other galerkin change since
@@ -426,6 +426,16 @@ two-ground corner face panel line version 1 (single and pair), the bottom-ground
 corner face line version 1 (pair) and the constant-panel bottom-ground face line
 are byte-identical (SHA-256 of the four arrays), so no saved document or result
 changes.
+
+## Axisymmetric electromagnetic documents in the pinned dependency
+
+The pinned OpenPhysics `4155d576` adds the simcase document kinds `em.tm0_axisymmetric` and
+`em.eddy_current_axisymmetric` (openphysics#719), which `sipi.via_tm0` uses through `simcase.run`
+(simcase stays an integration-only dependency, imported when a TM0 via is solved). It also adds
+engine modules SIPI does not call and refuses a mesh control whose selector resolves to nothing.
+Against `7175a878`, C and L of a microstrip and of a coupled microstrip, and S of the four-layer via,
+the six-layer stub via and the board via of the via pages are byte-identical (SHA-256 of the arrays),
+so no saved document or result changes.
 
 ## Grounded corner solve time in the pinned dependency
 
