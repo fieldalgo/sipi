@@ -2,10 +2,10 @@
 
 [English](../../../../../packages/sipi/startup_waves_document_v10.md)
 
-명시한 `StartupPortWavesDocument(..., version=10)`이 중첩 입력에
-`sipi.multiconductor-debye-rlgc-startup/1`을 추가합니다. 최상위 키는
-`schema`, `startup`, `z_ref_ohm` 세 개입니다. 기본 버전1과 기존 버전1–9의
-허용 종류·정규 입력·결과를 유지하며 새 종류를 자동 승격하지 않고 거부합니다.
+명시한 `StartupPortWavesDocument(..., version=10)`는 지원하는 중첩 startup
+종류에 `sipi.multiconductor-debye-rlgc-startup/1`을 더합니다. 최상위 키는 정확히
+`schema`, `startup`, `z_ref_ohm`입니다. 기본 버전 1과 모든 버전 1–9는
+기존 허용 범위와 정규 출력을 유지하며, 이 새 중첩 종류는 승격하지 않고 거부합니다.
 
 ```python
 import numpy as np
@@ -28,13 +28,13 @@ assert request.to_dict()['schema'] == 'sipi.startup-port-waves/10'
 assert request.to_dict()['startup'] == startup.to_dict()
 ```
 
-중첩 입력의 명시한 `signals`는3 또는4이며 양의 유한 실수 기준 저항6개 또는
-8개가 필요합니다. 단자 순서는 near N개 뒤 far N개이고 양단 전류는 선로
-안으로 들어갑니다. 스칼라/복소 기준, 포트 수 추측, 재귀 파동 문서,
-중복/미지정 키와 비유한 값은 거부합니다.
-[물리 회로 저장](multiconductor_debye_startup_document.md)의14키·선언한1–2pole·
-SPD 또는0 강도·양의 저항 종단·cells1–64 계약을 유지합니다. 읽기/정규화는
-전파하지 않고 시간 표본·pole 순서·강도·기준 저항을 바꾸지 않습니다.
+중첩 입력에 명시한 `signals` 값은 3 또는 4이며, 양의 유한 실수 기준값이 6개 또는
+8개 필요합니다. 포트 순서는 near N개 다음 far N개이고, 양쪽 전류는 모두 선로 안으로
+들어가는 방향입니다. 스칼라 기준값, 복소 기준값, 포트 수 추측, 재귀 파동 문서,
+중복/미지정 키, 유한하지 않은 값은 거부합니다.
+[저장된 물리 회로](multiconductor_debye_startup_document.md)는 14개 키 계약, 선언한 1–2개 pole, SPD 또는 0인 강도,
+양의 저항 종단, cells 1–64를 그대로 유지합니다. 읽기/정규화는 전파 없이
+검증하며 시간 표본, pole 순서, 강도, 기준 저항을 바꾸지 않습니다.
 
 ```python
 from sipi import startup_port_waves
@@ -47,19 +47,19 @@ assert out['result']['source_kind'] == 'MulticonductorDebyeRLGCLadderResponse'
 assert len(out['result']['incident_sqrt_w'][0]) == 6
 ```
 
-해석은 물리 엔진과 [파동 변환](multiconductor_debye_startup_waves.md)을 각각
-한 번 호출합니다. 예산은 cell/신호 수와 별개인 실제 시간 행 수2–10000이며
-무손실 중첩 입력은 원래 지연 항 예산을 유지합니다. 부족한 예산은 전파 전에
-거부합니다. 기존 결과형·시간·V/I·기준 저항·단자 이름·source_kind·파동 배열
-형상 검사를 유지합니다. 원래 물리/파동 복원 실패를 클리핑하거나 재시도하지
-않습니다. 전체 단자 전력은 순간/분극 에너지 변화율과 직렬·병렬·완화 손실을
-포함합니다.
+해석은 물리 엔진을 한 번, [파동 변환](multiconductor_debye_startup_waves.md)을 한 번 실행합니다. 예산은 cell/신호
+수와 관계없이 실제 시간 행 수 2–10000을 셉니다. 무손실 중첩 입력은 원래의 지연 항
+예산을 유지합니다. 너무 작은 예산은 전파 전에 실패합니다. 기존의 출력 형식, 시간,
+V/I, 기준값, 포트 이름, source-kind, 파동 배열 형상 검사는 바뀌지 않습니다.
+원래의 물리 복원 실패와 파동 복원 실패는 clipping이나 재시도 없이 그대로
+전달됩니다. 전체 단자 전력은 순간/분극 에너지 변화율과 직렬, 병렬, 완화 손실을
+유지합니다.
 
-17소스 종류×ramp/pulse를 직접/저장/공통 실행으로 재생하며 허용되는 모든
-기존 버전의 결과를 보존합니다. 수정 전 정규 입력/전체 파동182건의 해시를
-소스·설치본에서 정확히 비교합니다. one/zero/순서변경pole·엔진/변환1회·
-엄격한 중첩 입력·예산·출력 identity 손상을 검사합니다. 공통 registry는
-80스키마·37단면 template이며 전체 스키마 fixture에 실제 버전10 문서를
-추가하고 정확한 집합 일치를 유지합니다. 수치 엔진/파동 식과 기존 수치 시험은
-변경하지 않습니다. 새 물리 모델·정확도 인증·TDR/FFT·앱·플랫폼 연결을
-추가하지 않습니다. [전체 저장 파동 버전](startup_waves_document.md)을 참고하세요.
+검증은 17개 소스 변형을 ramp 구동과 pulse 구동으로 직접 실행, 저장 실행,
+공통 실행을 통해 재생하며, 해당하는 모든 이전 버전은 결과를 유지합니다. 수정 전
+정규 입력/전체 파동 해시 182개를 소스 실행과 설치본 실행에서 정확히
+비교합니다. pole이 하나·없음·순서가 바뀐 경우, 엔진/변환 단일 호출, 엄격한 중첩
+입력, 예산, 출력 identity 손상을 다룹니다. 공통 레지스트리는 80개 스키마와 37개 단면 템플릿을 가지며, 전체 스키마 픽스처는 실제 버전 10 문서를 포함하고 정확한 집합 일치를 유지합니다.
+수치 엔진/파동 식과 기존 수치 시험은 바뀌지 않았습니다. 이 저장 어댑터는 물리
+모델, 정확도 인증, TDR/FFT, 응용 프로그램 또는 플랫폼 연동을 추가하지 않습니다.
+[모든 저장 파동 버전](startup_waves_document.md)을 참고하세요.
