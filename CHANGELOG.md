@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- The static calculator links to third-party notices and can offer a matching GEOS source archive from its footer.
+  정적 계산기 하단에서 제3자 고지를 열고 해당 버전의 GEOS 소스 자료를 받을 수 있습니다.
+
 - The static browser entry opens the illustrated cross-section library and accepts a Korean or English link. Reopening it retains existing designs.
   정적 브라우저 사이트에서 단면 그림 목록으로 바로 들어갈 수 있습니다. 한국어와 영어 링크를 지원하고 기존 설계를 유지합니다.
 

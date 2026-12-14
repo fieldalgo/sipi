@@ -106,6 +106,7 @@ export const STRINGS = [
   ['Local engineering preview ·', '로컬 엔지니어링 미리보기 ·'],
   ['Full workbench', '전체 워크벤치'],
   ['Third-party notices', '제3자 고지'],
+  ['GEOS source and build files', 'GEOS 소스 및 빌드 파일'],
   ['PCB TRANSMISSION LINES', 'PCB 전송선'],
   ['Differential pair', '차동 쌍'],
   ['Differential microstrip', '차동 마이크로스트립'],
