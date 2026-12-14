@@ -24,6 +24,7 @@ with any comparison or design study.
 ../packages/sipi/pdn
 ../packages/sipi/plane_pair
 ../packages/sipi/via
+../packages/sipi/via_board
 ../packages/sipi/via_pair
 ```
 

@@ -263,6 +263,7 @@
         "sipi.two-ground-sampled-forward-pair-study/1",
         "sipi.two-ground-sampled-forward-pair-yield/1",
         "sipi.via/1",
+        "sipi.via/2",
         "sipi.volume-grid-pair-capacitance/1",
         "sipi.volume-grid-strip-capacitance/1",
         "sipi.volume-line/1",
@@ -4118,6 +4119,21 @@
       },
       "then": {
         "$ref": "via/1.schema.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
+            "const": "sipi.via/2"
+          }
+        },
+        "required": [
+          "schema"
+        ]
+      },
+      "then": {
+        "$ref": "via/2.schema.json"
       }
     },
     {

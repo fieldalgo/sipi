@@ -53,6 +53,7 @@
 
 [Single signal via](via.md) gives a two-port network from a stackup, pads, antipads, backdrill and a ground-via ring, with a recorded upper frequency.
 [Differential via pairs](via_pair.md) give four-port and mixed-mode networks with odd/even section impedances.
+[A via on a board](via_board.md) (`sipi.via/2`) adds the board outline and rim, so the via's plane-pair cavity resonances are part of the network.
 
 [Passive lumped RLC branches](lumped_network.md) connect to saved circuit and assembly inputs.
 
@@ -336,8 +337,10 @@ alongside. It is a plain dictionary and adds no dependency. See [the adapters](h
   full-wave interconnect-transition model.
 - The [plane-pair impedance](plane_pair.md) and the experimental
   [power distribution network](pdn.md) modules cover one plane pair with
-  decoupling capacitors, a regulator and a target impedance. Coupling between
-  multiple plane pairs is outside those models.
+  decoupling capacitors, a regulator and a target impedance; a
+  [via on a board](via_board.md) solves each cavity it crosses separately.
+  Coupling between multiple plane pairs, and between a via and the capacitors
+  on its planes, is outside those models.
 - Layout import (Gerber, ODB++, IPC-2581) is not implemented. The cross-section
   geometry supports [simple polygons and local masks](polygon_sections.md) and
   [centred trapezoids and planar coatings](manufacturing_sections.md), not

@@ -413,24 +413,28 @@ class Via:
             for name, diameter in antipads.items():
                 if z[name] <= end and diameter <= self.backdrill.diameter:
                     raise ValueError(f'antipad on {name!r} must be larger than the backdrill diameter')
-        ring = self.ground_vias
         largest = max([*pads.values(), *antipads.values(),
                        *([self.backdrill.diameter] if self.backdrill else [])])/2
         self._check_ring_clearance(largest)
-        if ring.count < 4:
-            # Fewer than four return vias do not stop the plane-pair cavity the
-            # barrel enters from resonating with the board outline, which is not
-            # part of this input: an independent finite-element full-wave
-            # comparison on an 8 mm board found |dS21| 0.60 near 9.4 GHz with
-            # three vias, below f_max.
-            planes = [z[m.name] for m in metals if m.role == 'plane']
-            for upper in planes[:-1]:
-                if end < upper:
-                    raise ValueError(
-                        'the barrel enters a plane-pair cavity but fewer than four return (ground) vias '
-                        'surround it: with three or fewer, plane-pair cavity resonances set by the board '
-                        'outline (not part of this input) are not suppressed and govern the return path '
-                        'even below f_max; use at least four ground vias')
+        self._check_return_count([z[m.name] for m in metals if m.role == 'plane'], end)
+
+    def _check_return_count(self, planes, end):
+        """Reject fewer than four ground vias around a barrel that enters a plane-pair cavity.
+
+        Fewer than four return vias do not stop the plane-pair cavity the barrel
+        enters from resonating with the board outline, which is not part of this
+        input: an independent finite-element full-wave comparison on an 8 mm board
+        found |dS21| 0.60 near 9.4 GHz with three vias, below f_max.
+        """
+        if self.ground_vias.count >= 4:
+            return
+        for upper in planes[:-1]:
+            if end < upper:
+                raise ValueError(
+                    'the barrel enters a plane-pair cavity but fewer than four return (ground) vias '
+                    'surround it: with three or fewer, plane-pair cavity resonances set by the board '
+                    'outline (not part of this input) are not suppressed and govern the return path '
+                    'even below f_max; use at least four ground vias')
 
     def _check_ring_clearance(self, largest):
         ring = self.ground_vias
