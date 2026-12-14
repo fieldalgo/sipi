@@ -73,13 +73,25 @@ test('an unconstrained session runs heavy work, passes progress and keeps the id
   assert.equal(session.state.last.ok, true);
 });
 
-test('the local runtime calls run without options and reports calculating', async () => {
-  const transport = fakeTransport((input, options) => { assert.equal(options, undefined); return {engine: {sipi: '1'}}; });
-  const phases = [];
-  const session = new EngineSession(transport, {runtime: 'local', onState: s => phases.push(s.phase)});
-  await session.run({action: 'analyze'});
-  assert.deepEqual(phases, ['calculating', 'calculating', 'idle'], 'identity is recorded before the run ends');
-});
+for (const runtime of ['local', 'browser']) {
+  test(runtime + ' keeps the observed mesh peak through the solve and resets it for a new job', async () => {
+    const states = [];
+    const transport = fakeTransport((input, options) => {
+      options.onProgress({stage: 'meshing', points: 300010, iteration: 12, evaluation: 'refinement'});
+      options.onProgress({stage: 'field-solve', points: 299990, evaluation: 'refinement'});
+      return {};
+    });
+    const session = new EngineSession(transport, {runtime, onState: state => states.push(state)});
+    await session.run({action: 'design'});
+    assert.equal(states[1].phase, 'calculating');
+    assert.equal(states[2].peakPoints, 300010);
+    assert.equal(states[2].mesh.points, 299990);
+    assert.equal(states[3].phase, 'idle');
+    await session.run({action: 'analyze'});
+    assert.equal(states[4].peakPoints, 0);
+    assert.equal(states[4].mesh, null);
+  });
+}
 
 test('cancellation forgets the browser engine identity and records a cancelled run', async () => {
   const transport = fakeTransport(() => { throw new DOMException('Calculation cancelled.', 'AbortError'); });
