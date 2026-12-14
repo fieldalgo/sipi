@@ -4,7 +4,7 @@
 
 `TwoGroundForwardPairStudyDocument`는 엄격한
 `sipi.two-ground-forward-pair-study/1` 입력을 저장합니다. study/3 또는 /4의
-기하·재료 표본을 명시적인 두 접지면 선로 계산에 연결합니다. 한 번의 추출로
+기하·재료 표본을 명시적인 [두 접지면 선로](two_ground_panel_line.md) 계산에 연결합니다. 한 번의 추출로
 Ic=0, Id=0의 별도 여기 조건에서 차동·공통 순방향 특성 임피던스 대각 성분의
 실수부를 얻습니다. 독립 전파 모드의 임피던스를 뜻하지 않습니다.
 

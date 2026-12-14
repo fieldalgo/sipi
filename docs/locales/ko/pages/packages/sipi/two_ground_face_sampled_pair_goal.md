@@ -4,7 +4,7 @@
 
 `sipi.two_ground_face_sampled_pair_goal`의
 `seek_two_ground_face_sampled_forward_pair_impedances`는 기존 유한 주파수·유계 탐색을
-명시적인 면별 금속 두 접지면 선로에 연결합니다. 직접 Python API이며 callable을 직렬화하지
+명시적인 [면별 금속 두 접지면 선로](two_ground_face_panel_line.md)에 연결합니다. 직접 Python API이며 callable을 직렬화하지
 않습니다. 기존 [단일 주파수 목표](two_ground_face_pair_goal.md)와 저장 입력은 유지합니다.
 
 다음 예제는 장 계산 없이 선로와 `solve()` 함수를 준비합니다.

@@ -67,6 +67,7 @@ wheel/런타임 해시를 별도로 기록해야 합니다.
 | 단면 / 편집 가능한 템플릿 | 순서 있는 이름, C/C0/C_loss(F/m), L(H/m); 단일 신호의 z0(ohm), 유효 유전율, 지연(s/m) |
 | 원형/타원 개구 | 이름과 복소 C(F/m); 원형은 스칼라, 타원은 행렬 |
 | 공차 | quantity/unit, 모든 행의 index/parameters/document/value/error, 실패 개수와 summary |
+| 임피던스 수율 | 모든 행과 P/F/U 개수, 경계 포함 한계, 관측 비율 범위, 정확한 이항 미해결 포락선과 선택 목표 상태; [계약](yield.md) 참고 |
 | 목표 역산 | quantity/unit, parameter, 목표/결과/세분 결과, 두 잔차, 완료 이력과 결과 기하; 임피던스 재료 평가 보존 |
 | transmission/volume 선로 | 도체 이름, 주파수(Hz), R/L/G/C(ohm/m, H/m, S/m, F/m), 네트워크와 선택 진단 |
 | 도체별 금속 선로 | 추가 `conductor_boundaries`: 경계 이름·표피 깊이·거칠기 계수·복소 표면 임피던스·경계별 R 기여; [계약](boundary_conductor.md) 참조 |

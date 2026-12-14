@@ -92,7 +92,7 @@ mesh"), 이 예시에서 `edge_size` 20 um은 통과하지 못하고 5 um은 통
 - `[conductor]`: `kind`가 `perfect`이면 그것만, `surface`이면 `conductivity`,
   `relative_permeability`, `ground_thickness`, `roughness`(`smooth`, `roughness_rms`가
   필요한 `hammerstad`·`groiss`, `rz_10point`가 필요한 `cannonball-huray`). 표면 도체와
-  거칠기 모델의 적용 한계는 [거칠기](roughness.md)와 선로 JSON 문서를 따릅니다.
+  거칠기 모델의 적용 한계는 [거칠기](roughness.md)와 [선로 JSON](line_model.md) 문서를 따릅니다.
 - `[template]`: [단면 템플릿](design.md) 이름을 적은 `template` 줄, `box_rule` 줄, 그다음 매개변수마다
   한 줄. 길이 단위는 m로 바꾸고, 빈 칸이나 `-`는 저장된 SI 값 그대로입니다. 빈 값은
   `null`입니다.

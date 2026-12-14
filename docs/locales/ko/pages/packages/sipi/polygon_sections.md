@@ -129,5 +129,5 @@ OPENPHYSICS_REQUIRE_CROSSCHECK=1 OPENBLAS_NUM_THREADS=1 \
 [실행 예제](../../../../../../examples/sipi/polygon_mask.py)는 두 형상을 저장/복원하고
 메시 세분 비교를 출력합니다. SIPI가 Shapely(`>=2.0.2`)를 직접 의존성으로 선언하며
 이미 검토한 Python API를 사용합니다. 상류 코드/바이너리를 복사하지 않습니다.
-BSD 조건과 동적으로 로드되는 GEOS 구성 요소는 [라이선스 목록](https://github.com/fieldalgo/openphysics/blob/b8f7c0427b75362ed5e8298bc81682e7076abe4e/docs/locales/ko/pages/third-party.md)을
+BSD 조건과 동적으로 로드되는 GEOS 구성 요소는 [라이선스 목록](../../../../../third-party.ko.md)을
 참고하십시오.
