@@ -12,6 +12,7 @@
 .handoff{margin:12px 24px 0;padding:12px 16px;border:1px solid #d6a84a;background:#fff7e6;border-radius:8px}.handoff p{margin:0 0 8px}
 .placeholder{max-width:760px;margin:40px auto;padding:0 24px}.placeholder h1{font-size:26px}
 #routes>section[data-route=impedance]>.status{margin:24px}
+.statusbar a{color:inherit}
 .statusbar{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:4px 24px;justify-content:space-between;padding:8px 24px;background:var(--slate);color:#eef6f8;font-size:13px}
 @media(max-width:700px){.shell-bar{gap:10px}.shell-bar .badge{display:none}.engine-chip{max-width:48vw}.module-tabs{padding:0 8px}.module-tabs a{padding:10px 8px;font-size:14px}.handoff{margin:12px 16px 0}.statusbar{padding:8px 16px}.engine-panel{right:16px}}
 .project-bar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 16px;margin:12px 24px 0;padding:12px 16px;background:#fff;border:1px solid var(--line);border-radius:8px}
