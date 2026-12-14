@@ -1,4 +1,5 @@
 // The run list of workbench/tests/run-browser-drivers.mjs names every real-browser driver.
+import {spawnSync} from 'node:child_process';
 import {readdir, readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import test from 'node:test';
@@ -28,6 +29,22 @@ test('drivers start the static server without the reverse lookup, not http.serve
   for (const name of (await readdir(here)).filter(name => name.endsWith('.mjs') && name !== 'run-browser-drivers.mjs')) {
     const text = await readFile(join(here, name), 'utf8');
     assert.doesNotMatch(text, /'-m',\s*'http\.server'/, name);
+  }
+});
+
+test('the runner refuses a selection that names no run', () => {
+  const runner = join(here, 'run-browser-drivers.mjs');
+  // Placeholders only: every case is refused before any browser, Python or stage is used.
+  const env = {...process.env, CHROME: 'unused', SIPI_PYTHON: 'unused', SIPI_CONSOLE: 'unused'};
+  for (const [args, message] of [
+    [['--only', 'no-such-run'], /--only names runs not in browser-drivers\.json: no-such-run/],
+    [['--only', `${manifest.runs[0].id},no-such-run`], /not in browser-drivers\.json: no-such-run$/m],
+    [['--shard', '8/8'], /--shard must be I\/N/], [['--shard', 'x'], /--shard must be I\/N/],
+    [['--shard', '-1/8'], /--shard must be I\/N/], [['--shard', '0/0'], /--shard must be I\/N/],
+  ]) {
+    const done = spawnSync(process.execPath, [runner, '--staged', here, '--out', join(here, 'unused-out'), ...args], {env, encoding: 'utf8'});
+    assert.equal(done.status, 2, args.join(' '));
+    assert.match(done.stderr, message, args.join(' '));
   }
 });
 

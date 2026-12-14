@@ -8,7 +8,8 @@
 // under --out, its own time limit from the list, and the whole process tree is stopped when
 // the limit passes. The report (default OUT/report.json) is rewritten after every run with the
 // status (passed, failed or timed out), exit code, duration and the tail of the output; the
-// exit code is 1 when any run did not pass. The report also records, once, the start-up times of
+// exit code is 1 when any run did not pass, and 2, before any run, when the selection names no
+// run (an unknown --only id or a bad --shard). The report also records, once, the start-up times of
 // Chrome, Python and the static server that the drivers start, and after every run the TCP
 // sockets and browser, Python and Node processes left on the machine (and the same at the moment
 // a driver reports a failed network request). Run from the repository root.
@@ -31,7 +32,15 @@ for (const [name, value] of [['--staged', staged], ['CHROME', process.env.CHROME
   if (!value) { console.error(`${name} is required (see the header of this file)`); process.exit(2); }
 
 const manifest = JSON.parse(await readFile(join(root, 'workbench/tests/browser-drivers.json'), 'utf8'));
+// A selection that names no run would pass with no report, so it is refused: an --only id that
+// is not in the list, a shard that is not I/N with 0 <= I < N, or nothing selected.
+const unknown = only?.filter(id => !manifest.runs.some(run => run.id === id)) ?? [];
+if (unknown.length) { console.error(`--only names runs not in browser-drivers.json: ${unknown.join(', ')}`); process.exit(2); }
+if (!only && !(Number.isInteger(shardIndex) && Number.isInteger(shardCount) && shardIndex >= 0 && shardIndex < shardCount)) {
+  console.error(`--shard must be I/N with 0 <= I < N, not ${option('shard')}`); process.exit(2);
+}
 const runs = manifest.runs.filter((run, index) => (only ? only.includes(run.id) : index % shardCount === shardIndex));
+if (!runs.length) { console.error('No run selected.'); process.exit(2); }
 await mkdir(out, {recursive: true});
 
 // The browser version, from the DevTools endpoint (`chrome --version` prints nothing on Windows),

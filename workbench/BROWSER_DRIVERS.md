@@ -38,7 +38,8 @@ http.server` and the drivers' own `static_server.py` until each prints its addre
 same once before the runs in `environment.before_runs`, and the Windows dynamic TCP port range in
 `environment.dynamic_tcp_ports`), and the same at the moment a driver first writes a failed
 network request (`at_network_failure`, while the driver is still running). It exits with 1 when
-any run did not pass. It reports; it changes no driver, limit or tolerance.
+any run did not pass, and with 2 before any run when the selection names no run (an `--only` id
+not in the list, or a `--shard` that is not `I/N` with 0 ≤ I < N). It reports; it changes no driver, limit or tolerance.
 
 The manual workflow **Browser drivers** (`.github/workflows/browser-drivers.yml`) does the same
 on `ubuntu-latest`, `macos-15` and `windows-latest`, in eight parts per operating system, and
