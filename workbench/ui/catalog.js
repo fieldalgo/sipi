@@ -170,7 +170,7 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
             <div id="cat-topology" role="img" aria-label="Cross-section dimensions" aria-describedby="cat-dimension-note"></div>
             <div id="cat-resolved" hidden><svg id="cat-drawing" class="cat-drawing" role="img" aria-label="Cross-section schematic"></svg></div>
           </div>
-          <figcaption><span>Schematic · not to scale</span><button id="cat-view-toggle" type="button" hidden>Show resolved geometry</button>
+          <figcaption><span>Schematic · not to scale</span><button id="cat-view-toggle" type="button" aria-controls="cat-topology cat-resolved" disabled>Show resolved geometry</button>
             <div class="xs-legend"><span class="key-trace">Signal</span><span class="key-ground">Ground</span><span class="key-core">Dielectric</span><span class="key-mask" hidden>Coating</span></div>
           </figcaption>
           <div id="cat-dimension-guide"><span id="cat-dimension-symbol" class="dim-badge" hidden></span>
@@ -191,7 +191,7 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
           <select id="cat-template" aria-label="Cross-section" hidden></select>
           <div class="fields" id="cat-fields"></div>
           <details id="cat-optional"><summary>Optional dimensions</summary><div class="fields" id="cat-optional-fields"></div></details>
-          <div class="cat-actions"><button id="cat-calculate" class="primary" type="submit">Calculate impedance</button><button id="cat-preview" type="button">Check geometry</button></div>
+          <div class="cat-actions"><button id="cat-calculate" class="primary" type="submit">Calculate impedance</button></div>
           <details class="cat-design-files"><summary>Design files</summary>
             <div class="files"><button id="cat-save" type="button">Save design</button><button id="cat-open" type="button">Open design</button><input id="cat-file" type="file" accept=".json,application/json" hidden></div></details>
           <details class="cat-input-notes"><summary>Input conventions</summary><p class="hint" id="cat-summary"></p>
@@ -341,11 +341,22 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
     $('cat-resolved').hidden = !resolved;
     $('cat-view-toggle').textContent = resolved ? 'Show structure diagram' : 'Show resolved geometry';
   }
+  let geometryCurrent = false;
   function resetDrawing() {
+    geometryCurrent = false;
     drawingMode(false);
-    $('cat-view-toggle').hidden = true;
   }
-  $('cat-view-toggle').addEventListener('click', () => drawingMode($('cat-resolved').hidden));
+  $('cat-view-toggle').addEventListener('click', () => {
+    const toResolved = $('cat-resolved').hidden;
+    if (toResolved && !geometryCurrent) {
+      call('catalog-document', reply => {
+        show(reply, 'preview');
+        say('Geometry checked by the engine; no field solve.', 'success');
+      });
+    } else {
+      drawingMode(toResolved);
+    }
+  });
   function edited(name = selectedDimension) { resetDrawing(); if (name) selectDimension(name); ++generation; if (latest) { setStale(true); latest = null; } hideTools(); say('Inputs changed. Calculate to update the result.'); onEdit(); }
   // Search and study results describe the inputs they ran with; any edit removes them.
   let searchResult = null, studyResult = null, receiptResult = null;
@@ -373,7 +384,7 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
   }
   function show(reply, kind) {
     drawSection($('cat-drawing'), reply.document);
-    $('cat-view-toggle').hidden = false;
+    geometryCurrent = true;
     drawingMode(kind === 'preview' || !$('cat-resolved').hidden);
     if (kind !== 'analyze') return;
     const line = reply.line, e = entry(), rows = [];
@@ -407,7 +418,6 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
   }
   $('cat-template').addEventListener('change', () => { state = newState(entries.get($('cat-template').value), state.schema === 'sipi.template-section/1' ? 'sipi.template-section/2' : state.schema); latest = null; $('cat-result').hidden = true; renderFields(); edited(); });
   $('cat-form').addEventListener('submit', event => { event.preventDefault(); call('catalog-analyze', (reply, request) => { show(reply, 'analyze'); latest = {request, reply}; say('Impedance calculated for the current inputs.', 'success'); }); });
-  $('cat-preview').addEventListener('click', () => call('catalog-document', reply => { show(reply, 'preview'); say('Geometry checked by the engine; no field solve.', 'success'); }));
   $('cat-save').addEventListener('click', () => call('catalog-document', reply => { download('sipi-cross-section.json', reply.document_text); say(`Design saved as ${reply.schema}. It holds inputs and the resolved mesh, not a result.`, 'success'); }));
   $('cat-export').addEventListener('click', () => { if (latest) download('sipi-cross-section-calculation.json', JSON.stringify(latest, null, 2)); });
   $('cat-open').addEventListener('click', () => $('cat-file').click());
