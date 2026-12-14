@@ -41,10 +41,7 @@ provides the geometry and a complete calculate → change width → save/reopen 
 Length fields in this catalog are **mm**; the underlying Python API and JSON
 lengths are **metres**. Optional **Automatic** values use the engine's defaults.
 
-**Check geometry** validates the section without solving a field. Read its success
-status above the form. In the current local build, the catalog preview can stay
-hidden after that check; use the handbook's labeled diagram and input table for the
-first exercise. **Calculate impedance** solves the current inputs. After an edit, the previous result is marked **Out of date**;
+Select **Show resolved geometry** on the drawing to see the section built from your current inputs. After changing a dimension, select it again to see the updated geometry. **Calculate impedance** solves the current inputs. After an edit, the previous result is marked **Out of date**;
 calculate again before exporting it. The drawing is a schematic and may show only
 part of the calculation box. Moved conductor labels use leader lines; they do not
 change the geometry or saved dimensions.
