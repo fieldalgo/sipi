@@ -2,18 +2,36 @@
 
 [English](../../../../../packages/sipi/network_repair.md) · [Touchstone 2.0 파일](touchstone2.md) · [측정-모델 비교](network_comparison.md)
 
-측정 S-파라미터는 수동성·상반성이 조금씩 깨져 있거나 DC 표본이 없는 경우가 많습니다.
+측정 S-파라미터는 수동성·상반성이 조금씩 깨진 경우가 흔하고 DC 표본이 없을 수도 있습니다.
 `diagnose_network`는 이를 보고하고, `repair_network`는 요청한 방식으로만 네트워크를 바꾸며
-무엇을 얼마나 바꿨는지 기록합니다. 입력 네트워크는 바꾸지 않습니다. 예제는
-[영문 문서](../../../../../packages/sipi/network_repair.md)와 같습니다(1 GHz 표본 하나를 1.05배로
-키운 뒤 진단하고, DC 추가와 수동성 보정을 적용).
+무엇을 얼마나 바꿨는지 기록합니다. 입력 네트워크는 바꾸지 않습니다.
+
+```python
+import numpy as np
+from sipi import LineNetwork, diagnose_network, repair_network, rlgc_network
+
+f = [1e7, 5e8, 1e9, 2e9]
+line = rlgc_network(f, R=[[5.]], L=[[400e-9]], G=[[1e-3]], C=[[160e-12]],
+                    length=0.1, names=['s'])
+s = np.array(line.s); s[2] *= 1.05                    # a nonpassive sample at 1 GHz
+measured = LineNetwork(f, s, line.z_ref, line.port_names)
+
+report = diagnose_network(measured).to_dict()
+assert report['passivity']['violating_ranges_hz'] == [[1e9, 1e9]]
+
+fixed = repair_network(measured, passivity_limit=1.0, dc_method='real-even-quadratic')
+change = fixed.changes[1]                             # dc first, then passivity
+assert change['changed_frequency_hz'] == [1e9]
+assert fixed.after.to_dict()['passivity']['max_singular_value'] <= 1 + 1e-14
+```
 
 ## 진단
 
 `diagnose_network(network, *, passivity_tolerance=0.0)`는 원시 값을 돌려줍니다.
 
 - `passivity`: S의 최대 특이값과 그 주파수, 1 + `passivity_tolerance`를 넘는 표본 수와 그런
-  연속 구간의 주파수 범위(구간 첫·마지막 표본). 표본별 값은 반환 객체의 `max_singular_value`.
+  일이 생기는 주파수 범위(연속 구간마다 첫 표본과 마지막 표본). 표본별 `max_singular_value`는
+  반환 객체에 있습니다.
 - `reciprocity`: 최대 |S − Sᵀ|와 그 주파수.
 - `grid`: 표본 수, 처음·마지막 주파수, `has_dc`, 최소·최대 간격과 상대 퍼짐 (max − min)/max.
   균일성 문턱은 적용하지 않습니다.

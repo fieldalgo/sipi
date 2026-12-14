@@ -3,9 +3,43 @@
 [English](../../../../../packages/sipi/ibis.md) · [집중 소자 네트워크](lumped_network.md) · [네트워크 조립](network_assembly.md)
 
 `sipi.ibis`는 IBIS `.ibs` 파일의 기본(비-AMI) 내용을 읽어, 실무자가 이미 가진 값(에지 시간,
-출력 저항, 다이·패키지 용량과 인덕턴스)을 다시 쓸 수 있게 합니다. 실험용이며 읽기 전용입니다.
-버퍼 모델로 시뮬레이션하지 않고, 만든 초안은 검토한 뒤에 실행해야 합니다. 예제는
-[영문 문서](../../../../../packages/sipi/ibis.md)와 같습니다.
+출력 저항, 다이·패키지 정전용량과 인덕턴스)을 다시 쓸 수 있게 합니다. 실험용이며 읽기 전용입니다.
+버퍼 모델로 시뮬레이션하지 않고, 만든 초안은 검토한 뒤에 실행해야 합니다.
+
+```python
+from sipi.ibis import loads_ibis, edge_times, output_resistance, eye_tx_draft, package_draft
+
+text = """[IBIS Ver] 7.1
+[File Name] demo.ibs
+[Component] DEMO
+[Package]
+R_pkg 0.25 0.2 0.3
+L_pkg 2.0nH 1.5nH 2.5nH
+C_pkg 0.5pF 0.4pF 0.6pF
+[Pin] signal_name model_name R_pin L_pin C_pin
+1 DQ0 drv NA NA NA
+[Model] drv
+Model_type Output
+C_comp 1.5pF 1.2pF 1.8pF
+[Voltage Range] 1.8V 1.7V 1.9V
+[Pulldown]
+-0.5 -25mA -20mA -30mA
+ 0.0   0     0      0
+ 0.5  25mA  20mA   30mA
+[Ramp]
+dV/dt_r 1.08/0.12n 1.0/0.15n 1.2/0.1n
+dV/dt_f 1.08/0.11n 1.0/0.14n 1.2/0.1n
+R_load = 50
+[End]
+"""
+ibis = loads_ibis(text)
+model = ibis.models['drv']
+assert edge_times(model)['ramp']['rise'] == 0.12e-9
+assert abs(output_resistance(model, 'Pulldown') - 20.0) < 1e-12
+tx = eye_tx_draft(model)['tx']          # {'model': 'builtin', 'rise': {...}, 'ffe': None}
+package = package_draft(ibis, 'DEMO', [0.0, 1e9, 5e9], pin='1')
+assert package['status'] == 'draft-needs-review'
+```
 
 ## 읽는 것
 

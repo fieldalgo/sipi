@@ -3,11 +3,29 @@
 [English](../../../../../packages/sipi/touchstone2.md) · [Touchstone 입력](touchstone.md) · [측정-모델 비교](network_comparison.md) · [진단과 보정](network_repair.md)
 
 `sipi.touchstone`의 `read_touchstone`과 `dumps_touchstone`은 버전 1(옵션 줄 하나)과
-버전 2.0(키워드) S-파라미터 파일을 읽고 씁니다. `loads_touchstone`은 계약을 그대로 두고
-같은 판독기를 함께 씁니다. 혼합 모드·잡음 파일은 여전히 거절하며, 메시지에 필요한 명시적
-선택을 적습니다. 예제는 [영문 문서](../../../../../packages/sipi/touchstone2.md)와 같습니다
-(결합 쌍을 혼합 모드 파일로 쓰고, 혼합 모드 또는 단일 종단으로 다시 읽고, 버전 1 GHz 파일로
-왕복).
+버전 2.0(키워드) S-파라미터 파일을 읽고 씁니다. `loads_touchstone`은 계약을 그대로 지키면서
+이제 같은 판독기를 함께 씁니다. 혼합 모드·잡음 파일은 여전히 거절하며, 메시지에 필요한 명시적
+선택을 적습니다.
+
+```python
+import numpy as np
+from sipi import rlgc_network
+from sipi.touchstone import dumps_touchstone, read_touchstone
+
+L = [[400e-9, 80e-9], [80e-9, 400e-9]]
+C = [[160e-12, -20e-12], [-20e-12, 160e-12]]
+pair = rlgc_network([1e7, 1e9], R=[[3., .4], [.4, 3.]], L=L,
+                    G=[[0., 0.], [0., 0.]], C=C, length=0.05, names=['p', 'n'])
+
+text = dumps_touchstone(pair, mixed_mode_order=['D1,2', 'D3,4', 'C1,2', 'C3,4'])
+mixed = read_touchstone(text, mixed_mode='mixed-mode').network      # 100/25 ohm
+single = read_touchstone(text, mixed_mode='single-ended').network   # 50 ohm ports
+assert np.allclose(mixed.s, pair.mixed_mode().s, atol=1e-15)
+assert np.allclose(single.s, pair.s, atol=1e-15)
+
+v1 = dumps_touchstone(pair, version='1', frequency_unit='GHz')     # '# GHz S RI R 50'
+assert np.array_equal(read_touchstone(v1, ports=4).network.s, pair.s)
+```
 
 ## 읽기
 
@@ -16,7 +34,7 @@
 `two_port_order`, `mixed_mode_order`, `file_references`, `noise`)를 돌려줍니다. 여기서는
 S 파라미터만 읽고, Y/Z/H/G는 [전용 판독기](touchstone_parameters.md)를 씁니다.
 
-- 버전 2.0 키워드: `[Number of Ports]`(옵션 줄 바로 다음), `[Two-Port Data Order]`(2포트에만),
+- 버전 2.0 키워드: `[Number of Ports]`(옵션 줄 바로 다음), `[Two-Port Data Order]`(정확히 2포트일 때만),
   `[Number of Frequencies]`, `[Number of Noise Frequencies]`, 포트마다 값 하나인
   `[Reference]`(이어지는 줄 허용), `[Matrix Format]` Full/Lower/Upper, `[Mixed-Mode Order]`,
   `[Begin Information]`/`[End Information]`(건너뜀), `[Network Data]`, `[Noise Data]`,

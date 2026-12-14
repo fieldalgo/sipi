@@ -4,8 +4,27 @@
 
 `sipi.tdr`는 S 파라미터를 받으면 SI 실무에서 가장 먼저 보는 계단 응답을 줍니다. 포트의 반사
 ρ(t)와 임피던스 프로파일 Z(t) = Zref·(1 + ρ)/(1 − ρ)(TDR), 그리고 투과 계단(TDT)이며 차동·공통
-모드 항목도 됩니다. 예제는 [영문 문서](../../../../../packages/sipi/tdr.md)와 같습니다(50 Ω 선로
-뒤 75 Ω 선로, 끝 정합, 75 Ω 평탄부 확인).
+모드 항목도 됩니다.
+
+```python
+import numpy as np
+from sipi import rlgc_network
+from sipi.connection import cascade_networks
+from sipi.tdr import tdr
+
+v = 1.5e8                                     # m/s, for the lines below
+f = np.arange(0, 100e9 + 1, 0.1e9)
+def line(z0, delay):
+    return rlgc_network(f, R=[[0.]], L=[[z0/v]], G=[[0.]], C=[[1/(z0*v)]], length=delay*v,
+                        names=['s'])
+
+board = cascade_networks(line(50., 0.3e-9), line(75., 1e-9), port_names=('near', 'far'))
+board = board.renormalized([50., 75.])        # far end matched
+profile = tdr(board, 'near', t20_80=20e-12, dt=1e-12, duration=4e-9, velocity=v)
+late = profile.time > 1e-9
+assert np.allclose(profile.impedance[late & (profile.time < 2e-9)], 75.0)
+assert any(note.startswith('Z(t) is a first-order') for note in profile.notes)
+```
 
 ## 입력
 
@@ -26,10 +45,31 @@
 
 `TdrDocument`(`sipi.tdr_document`)는 TDR이나 TDT 하나를 저장해 `sipi.eye/1`처럼 검증·실행·다시
 열기를 할 수 있게 합니다. `sipi validate`, `sipi run`, `SavedExecutionRequest`가 받고 영수증에 결과가
-담깁니다. 예제는 [영문 문서](../../../../../packages/sipi/tdr.md)와 같습니다.
+담깁니다.
+
+```python
+import json
+import numpy as np
+from sipi.execution import execute_saved
+from sipi.tdr_document import TdrDocument
+
+v = 1.5e8
+line = dict(kind='rlgc', frequency_hz=(np.arange(0, 401)*0.1e9).tolist(), length_m=0.15,
+            reference_ohms=50.0, names=['s'], R=[[0.]], L=[[60/v]], G=[[0.]], C=[[1/(60*v)]])
+doc = TdrDocument(line,
+    measurement=dict(kind='tdr', basis='single-ended', port='near:s'),
+    rise=dict(kind='gaussian', t20_80_s=30e-12),
+    # duration = 1/(data spacing) = 10 ns, so the response does not wrap around
+    time_domain=dict(dt_s=2e-12, duration_s=10e-9, pre_time_s=0.2e-9, dc='given', band_taper=0.1),
+    distance=dict(velocity_m_per_s=v),
+    budgets=dict(max_waveform_samples=2**16, max_seconds=30.0))
+result = execute_saved(doc.dumps())['result']
+assert result['model'] == 'first-order-reflection'
+assert abs(result['impedance_ohms'][300] - 60.0) < 1e-6        # t = 0.4 ns, inside the 60 ohm line
+```
 
 - `network`: `sipi.eye/1`과 같은 `sipi.circuit/1` 네트워크 객체(RLGC, Touchstone, lumped, 선로 추출,
-  변환, 조립). 장 추출 주파수 수는 `max_evaluations`와 먼저 비교합니다.
+  변환, 조립). 필드 추출 주파수는 `max_evaluations`에 포함되며 가장 먼저 확인합니다.
 - `measurement`: `kind` `tdr`와 `port`, 또는 `tdt`와 `input_port`·`output_port`. `basis`는
   `single-ended` 또는 `mixed-mode`(이때 네트워크는 4포트이고 포트는 `d_near`, `d_far`, `c_near`,
   `c_far`).
@@ -66,8 +106,8 @@
   TDR 결과에 이 메모가 붙습니다.
 - **분해능**은 에지가 정합니다. 왕복 시간으로 상승 시간보다 가까운 특징은 합쳐지고, 느린 에지는
   L·C 피크도 낮춥니다.
-- **창 길이.** `duration`은 자료 주파수 간격의 역수 1/Δf 이상이어야 합니다. 짧으면 응답이 창을
-  돌아 겹치며(메모로 알림) 오차가 생깁니다. 측정: 60 Ω 선로, 100 MHz 자료, 30 ps 에지에서 4 ns
+- **창 길이.** `duration`은 자료 주파수 간격의 역수 1/Δf 이상이어야 합니다. 그렇지 않으면 응답이
+  창을 돌아 겹칩니다(메모로 알림). 측정: 60 Ω 선로, 100 MHz 자료, 30 ps 에지에서 4 ns
   창은 선로를 1.09 Ω 낮게 읽었고 10 ns(= 1/Δf)와 20 ns는 5e-6 Ω 안이었습니다. 10 MHz 자료의
   결합 쌍은 6 ns 창에서 0.0055 Ω, 100 ns에서 4e-6 Ω 차이였습니다.
 - 범위 밖(제안만): 손실 보정 프로파일. 벗겨내기(아래)는 다중 반사를 걷어내지만 무손실을 가정합니다.
@@ -78,8 +118,26 @@
 균일 층들의 무손실 선로 프로파일을 층마다 구합니다(Schur 재귀: 경계마다 k = b[0]/a[0], 무손실 전력파
 관계로 파를 건너보내고 반사파를 한 표본 앞당김). 1차 읽기에 남는 다중 반사와 앞 계단의 투과 손실을
 걷어냅니다. 첫 표본부터 `peel_until`까지, 최대 16384층(한 측정에서 0.39 s)이며 |k| ≥ 1인 층에서 메모와
-함께 멈춥니다. 모든 벗겨낸 결과에 손실을 임피던스 변화로 읽는다는 메모가 붙습니다. 예제는
-[영문 문서](../../../../../packages/sipi/tdr.md)와 같습니다.
+함께 멈춥니다. 모든 벗겨낸 결과에 손실을 임피던스 변화로 읽는다는 메모가 붙습니다.
+
+```python
+import numpy as np
+from sipi import rlgc_network
+from sipi.connection import cascade_networks
+from sipi.tdr import tdr
+
+v = 1.5e8
+f = np.arange(0, 150e9 + 1, 0.05e9)
+def line(z0, delay):
+    return rlgc_network(f, R=[[0.]], L=[[z0/v]], G=[[0.]], C=[[1/(z0*v)]], length=delay*v,
+                        names=['s'])
+
+board = cascade_networks(cascade_networks(line(50., 0.2e-9), line(75., 50e-12), port_names=('a', 'b')),
+                         line(50., 0.5e-9), port_names=('near', 'far'))
+r = tdr(board, 'near', t20_80=10e-12, dt=1e-12, duration=20e-9, peel_until=1.2e-9)
+behind = (r.time > 0.53e-9) & (r.time < 0.57e-9)
+print(r.impedance[behind].mean(), r.peeled_impedance[behind].mean())   # about 50.8 and 50.0
+```
 
 합성 무손실·손실 선로에서 잰 값(`tests/sipi/test_tdr.py`가 약 세 배 여유로 고정):
 
@@ -131,7 +189,7 @@ dt = 0.5 ps에서 5e-5 안, 2차 수렴, 느린 에지에서 피크 감소), 결
 ## scikit-rf와의 독립 비교
 
 `tests/sipi/test_tdr_crosscheck.py`는 계단 응답을 scikit-rf 2.2.0(`Network.step_response`, BSD-3-Clause,
-시험 전용 의존성)과 조건을 맞춰 비교합니다. 0 Hz부터 균일한 자료(100 MHz 간격, 19.9 GHz까지), 격자
+시험 전용 의존성)과 조건을 맞춰 비교합니다. 0 Hz부터 균일한 자료(100 MHz부터 19.9 GHz까지), 격자
 주파수가 자료 표본과 같도록 창 = 1/(자료 간격) = 10 ns, 대역 감쇠와 scikit-rf 창 없음, 양쪽 S 자료에
 같은 가우스 상승을 곱함, 같은 표본 수 n = 10000, 두 적분이 모두 −n/2·dt에서 시작하도록
 `pre_time` = 창의 절반.
@@ -159,6 +217,6 @@ dt = 0.5 ps에서 5e-5 안, 2차 수렴, 느린 에지에서 피크 감소), 결
   a + b f^2로 맞춥니다([자세히](eye_engine.md)). 0 Hz 표본을 뺀 60 Ω 선로(0.1 GHz부터, 반사 물결 주기
   0.5 GHz의 1/5)에서 DC 반사가 0.0303이 되었고(실제 0, 이전의 크기 선형 규칙 0.0425, scikit-rf 선형
   `extrapolate_to_dc` 4.6e-4), 계단 전체가 약 0.0303 옮겨졌습니다. 이렇게 거친 데이터에서는 어느 두 표본
-  규칙도 DC를 복원하지 못합니다. 표본 2·3의 DC가 0.133 떨어져 외삽을 믿을 수 없다는 메모가 나옵니다.
+  규칙도 DC를 복원하지 못합니다. 표본 2-3으로는 DC가 0.133 어긋나며, 외삽을 믿을 수 없다는 메모가 나옵니다.
   TDR에는 0 Hz 표본을 주십시오.
 
