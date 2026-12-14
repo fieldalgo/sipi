@@ -197,7 +197,7 @@ def main(argv=None):
         raise SystemExit('The staged manifest needs an engine commit and a Pyodide version.')
     if docs_report is not None and docs_report['source_revision'] != commit:
         raise SystemExit('Documentation source revision must match the staged SIPI engine commit.')
-    engine_id = f'{commit[:12]}-py{manifest["pyodide"]}'
+    engine_id = f'{commit[:12]}-py{manifest["pyodide"]}-{manifest_sha256[:16]}'
     listed = set(manifest['files'])
     kit = None
     if args.geos_source_kit:
