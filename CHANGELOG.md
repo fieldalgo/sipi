@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- PDN results show the target in mΩ and each load’s sampled frequency ranges above it. Selecting a range focuses and highlights it on the impedance graph.
+  전원망 결과에서 목표값(mΩ)과 부하별 초과 주파수 구간을 바로 확인하고, 구간을 선택하면 임피던스 그래프에서 해당 부분을 볼 수 있습니다.
+
 - The channel, eye and power workspaces show the model line, signaling levels and plane layout alongside the primary inputs. Secondary settings can be expanded as needed.
   채널·아이·전원 공급 화면에서 선로, 송신 신호 레벨, 전원면과 포트 배치를 입력값 옆에서 확인할 수 있습니다. 세부 설정은 펼쳐서 편집합니다.
 
