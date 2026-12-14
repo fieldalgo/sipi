@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {describeSection, sectionIllustration} from '../ui/section-library.js';
-import {humanize, family, groupTemplates, starter, newState, catalogRequest, stateFromReply, quantityLabel} from '../ui/catalog.js';
+import {humanize, family, groupTemplates, starter, newState, catalogRequest, stateFromReply, quantityLabel, meshLimitSummary} from '../ui/catalog.js';
 
 const entry = {template: 'coupled_microstrip', quantity: 'z_diff', summary: 'Two equal traces.', parameters: [
   {name: 'width', kind: 'length', required: true, default: null, nullable: false},
@@ -74,4 +74,12 @@ test('section drawings distinguish signal arrangement, reference planes, and coa
   assert.equal(shapes('coupled_conformal_coated_microstrip', 'mask'), 3);
   assert.equal(shapes('split_gap_broadside_stripline', 'trace'), 2);
   assert.equal(sectionIllustration(describeSection('future_topology')), '');
+});
+
+test('point-limit feedback keeps stage-specific width verification separate from calculation failures', () => {
+  const detail = 'more than 300000 points; check sizes / min_angle. SIPI: far_size 0.0004167 m';
+  const search = meshLimitSummary('mesh point limit during refinement: ' + detail, true);
+  assert.equal(search, 'The mesh exceeded 300,000 points. No width was verified for this target.');
+  assert.equal(meshLimitSummary(detail), 'The mesh exceeded 300,000 points. No impedance result is available.');
+  assert.equal(meshLimitSummary('target is not bracketed by the endpoint impedances', true), null);
 });
