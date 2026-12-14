@@ -126,7 +126,7 @@ function buildDocument(s) {
   const refinement = {max_added_frequencies: Math.round(num(s.max_added, 'the added-frequency limit')), tolerance: num(s.refine_tol, 'the refinement tolerance')};
   // Optional switches: written only when set, so opened documents keep their bytes.
   if (s.seeds !== 'absent') refinement.seed_resonances = s.seeds === 'on';
-  if (s.minima !== 'absent') refinement.minima = s.minima === 'on';
+  if (s.minima !== 'absent') refinement.minima = target !== null && s.minima === 'on';
   const sigma = optional(s.conductivity, 'the conductivity');
   return {
     schema: PDN_SCHEMA,
