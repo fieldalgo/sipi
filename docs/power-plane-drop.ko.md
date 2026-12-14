@@ -45,4 +45,6 @@ print("Copper loss:", round(result.power_loss, 3), "W")
 
 이 모델은 얇은 도체 평면 하나의 정상 상태 DC 전류를 계산합니다. 부하 전류는 접촉부 가장자리에 분포합니다. 국소 전류밀도의 최댓값은 메시 해상도에 민감하므로, 최댓값을 사용할 때는 접촉부 메시를 세분해 비교하세요. [전원 평면 모델과 기준 사례](locales/ko/pages/packages/sipi/overview.md#전원면-dc-전압강하ir-drop)에 이 조건들을 정리했습니다.
 
+전류밀도와 온도를 Black 식으로 기준 조건과 비교하려면 [전기 이동 상대 지표](locales/ko/pages/packages/sipi/electromigration.md)를 보세요. 평면의 영역 순위를 매기며 수명을 예측하지는 않습니다.
+
 주파수에 따라 부하에서 본 임피던스가 어떻게 달라지는지 보려면 실험 단계인 [평면 쌍 PDN 모델](locales/ko/pages/packages/sipi/pdn.md)로 이어가세요. 디커플링과 레귤레이터 임피던스를 더하고, 입력한 주파수 표본에서 목표를 만족하는지 확인합니다.

@@ -5,6 +5,8 @@
 DC 구리 평면의 전압 강하는 [DC 평면 전압 강하 안내](../power-plane-drop.ko.md)에서
 시작하세요. AC [PDN](../locales/ko/pages/packages/sipi/pdn.md)과 [평면 쌍](../locales/ko/pages/packages/sipi/plane_pair.md)은 실험 모델입니다. 각 모델이
 명시한 포트, 경계와 주파수 조건을 따라야 합니다.
+상대 [전기 이동 지표](../locales/ko/pages/packages/sipi/electromigration.md)는 DC 평면 결과의 영역을
+기준 상태와 비교해 순위를 매기며, 수명을 예측하지 않습니다.
 
 아래 3D 정전계 및 격자·개구 모델은 경계를 명시한 정적 문제를 풉니다. 결과는
 **총 정전용량 F**이며 단위 길이 RLGC, 귀환 전류 인덕턴스 또는 범용 full 3D PCB 해석이
@@ -16,6 +18,7 @@ DC 구리 평면의 전압 강하는 [DC 평면 전압 강하 안내](../power-p
 ```{toctree}
 :maxdepth: 1
 
+../packages/sipi/electromigration
 ../packages/sipi/pdn
 ../packages/sipi/plane_pair
 ../packages/sipi/via
