@@ -2,6 +2,8 @@
 
 [한국어](SHELL.ko.md)
 
+In **Loss & channel**, the line schematic follows the entered length. **Eye & signal quality** shows a signaling-level example for the selected modulation. **Power delivery** shows the entered plane outline, holes and ports. Select a port beneath the drawing to edit its table entry. Expand the settings beside each drawing for detailed inputs.
+
 `ui/sipi.html` is the start of the single SIPI application: one page with module
 tabs, one calculation engine and a status bar. The local server serves it at
 `/sipi.html` (after the origin in the printed launch URL, before `#token=…`), and
