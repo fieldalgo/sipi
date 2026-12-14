@@ -71,22 +71,30 @@ export class EngineSession {
       ...(runtime ? {engine_commit: runtime.engine_commit, pyodide: runtime.pyodide, manifest_sha256: runtime.manifest_sha256 ?? null,
         wasm_heap_bytes: runtime.wasm_heap_bytes} : {})}});
   }
-  progress = message => this.update({phase: message.stage === 'calculating' ? 'calculating' : 'loading', stage: message.stage,
-    loaded: message.loaded ?? null, total: message.total ?? null});
+  progress = message => {
+    if (message.stage === 'meshing' || message.stage === 'field-solve') {
+      this.update({phase: 'calculating', stage: message.stage, mesh: message,
+        peakPoints: Math.max(this.state.peakPoints ?? 0, message.points, message.peakPoints ?? 0)});
+    } else {
+      this.update({phase: message.stage === 'calculating' ? 'calculating' : 'loading', stage: message.stage,
+        loaded: message.loaded ?? null, total: message.total ?? null});
+    }
+  };
   async run(input) {
     // The expected time from the cost table; the page's `_cost` hint never reaches the engine.
     // The desktop application calculates natively: its status line shows the estimate for
     // this computer; the hand-off (a browser on a constrained device) keeps the browser time.
     const browser = requestEstimate(input);
-    const expected = this.runtime === 'browser' ? browser : computerEstimate(browser);
+    const estimate = this.runtime === 'browser' ? browser : computerEstimate(browser);
+    const expected = input?.action === 'design' && estimate?.retry ? {...estimate, retry: false} : estimate;
     const {_cost, ...request} = input && typeof input === 'object' ? input : {};
     if (this.constrained && costClass(input) === 'heavy') {
       const error = new HandoffRequired(input); this.update({handoff: input, expected: browser}); throw error;
     }
     const started = Date.now();
-    this.update({phase: this.runtime === 'browser' && !this.state.identity?.engine_commit ? 'loading' : 'calculating', stage: null, started, expected});
+    this.update({phase: this.runtime === 'browser' && !this.state.identity?.engine_commit ? 'loading' : 'calculating', stage: null, mesh: null, peakPoints: 0, started, expected, action: input?.action});
     try {
-      const result = await (this.runtime === 'browser' ? this.transport.run(request, {onProgress: this.progress}) : this.transport.run(request));
+      const result = await this.transport.run(request, {onProgress: this.progress});
       this.identityFrom(result);
       this.update({phase: 'idle', stage: null, last: {ok: true, ms: Date.now() - started, action: input?.action}});
       return result;
@@ -105,7 +113,7 @@ export class EngineSession {
   }
   async info() {
     if (!this.transport.info) return this.state.identity;
-    this.update({phase: 'loading', stage: null, started: Date.now()});
+    this.update({phase: 'loading', stage: null, action: null, mesh: null, peakPoints: 0, started: Date.now()});
     try {
       const identity = await this.transport.info({onProgress: this.progress});
       this.update({identity: {...this.state.identity, ...identity}});
