@@ -93,7 +93,9 @@ Against the via model (`Via.analyze`, refinement 0, `end_capacitance` removed at
 stackups: the four-layer stackup of the [via model's independent capacitance
 check](via.md#validation) (ring of 8 at 1.17 mm), the eight-layer stackup of that check with ports on
 L1 and L8 (ring of 8 at 1.51 mm), and the four-layer example of the [board-via page](via_board.md) without
-a board (ring of 4 at 0.6 mm, tanδ 0.01). TM0 at refinement 2, copper 35 µm, 21 frequencies up to f_max:
+a board (ring of 4 at 0.6 mm, tanδ 0.01). TM0 at refinement 2, copper 35 µm, 21 frequencies up to f_max.
+The S comparison below f_max/4 is a test defined only when `SIPI_VIA_TM0_V2=1` (18–98 min per case);
+the other rows were measured once and are not asserted:
 
 | Check | Criterion | Measured | |
 |---|---|---|---|
@@ -105,9 +107,9 @@ a board (ring of 4 at 0.6 mm, tanδ 0.01). TM0 at refinement 2, copper 35 µm, 2
 Not met, recorded with the criteria unchanged:
 - **Capacitance.** The TM0 capacitance lies between the via model with its end capacitance removed and
   with it kept (+4.8 %, +9.9 %, +4.2 % against the kept value). It falls with refinement (for example
-  +17.3, +15.4, +14.7 %) and with thinner copper (+7.9 % and +9.5 % at 10 µm, refinement 1). The TM0
-  port keeps the outer pad face's fringing field, which the comparison subtracts. The copper thickness
-  adds edge area that the zero-thickness via model does not have.
+  +17.3, +15.4, +14.7 %) and with thinner copper (+7.9 % and +9.5 % at 10 µm, refinement 1).
+  Hypothesis, not tested: the TM0 port keeps the outer pad face's fringing field, which the comparison
+  subtracts, and the copper thickness adds edge area that the zero-thickness via model does not have.
 - **Convergence.** The ratio is the same at every frequency, an observed order of about 1.4–1.5 instead
   of the 1.58 the criterion asks. The changes between refinements 1 and 2 are at most 2.3e-4 (four-layer
   cases) and 1.2e-3 (eight-layer case).
@@ -122,6 +124,11 @@ Above f_max/4 (reported only) the S differences grow to 0.027–0.050 at f_max.
 - The ground-via ring is an equivalent wall: board-outline cavity resonances, a ring that leaks
   plane-pair modes (above `return_loop`) and the ring's own inductance error (see the [via
   model's limits](via.md#limits)) are outside the model.
+- **Agreement with the via model is not full-band.** Below f_max/4 the S-parameters agree within 0.02;
+  above it they differ by up to 0.05 at f_max. The low-frequency total capacitance of this path is
+  15–20 % above the via model's capacitance minus its end capacitance (4–10 % above the via model's
+  full capacitance). The observed mesh-convergence order is about 1.4–1.5, short of the registered ratio
+  of 1/3 per refinement.
 - Perfect conductors (no conductor loss); dielectric loss tangent constant in frequency.
 - Run time and memory grow quickly with `refinement`: on 4 shared cores refinement 2 took 18–98 min for
   21 frequencies and up to about 5 GB; two such runs at once exceeded a 15 GB memory limit.

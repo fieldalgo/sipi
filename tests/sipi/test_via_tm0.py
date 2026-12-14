@@ -1,7 +1,10 @@
 # Copyright 2026 Yongha Kim (FieldAlgo)
 # SPDX-License-Identifier: Apache-2.0
 """Via as an axisymmetric TM0 document: identity with simcase (V1), consistency (V5), refusals."""
+import json
 import math
+import os
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -159,3 +162,53 @@ def test_every_mesh_control_selects_something():
         reduced = copy.deepcopy(doc)
         reduced['mesh']['controls'].pop(k)
         assert len(simcase.run(simcase.Document(reduced), verbose=False).mesh.nodes) != nodes
+
+
+# ------------------------------------------------------------------ V2 against the via model (heavy)
+
+def _v2_vias():
+    record = json.loads((Path(__file__).with_name('reference_values')/'scikit_fem'/'via_axisymmetric.json').read_text())
+    rows = {r['case']['name']: r['case'] for r in record['cases']}
+
+    def reference(case, pads, exit):
+        metals = [ViaMetal(n, 'plane' if n in case['antipads'] else 'signal') for n in case['metals']]
+        dielectrics = [ViaDielectric(t, e) for t, e in zip(case['thickness'], case['eps_r'])]
+        return Via(metals, dielectrics, case['drill_diameter'], pads, case['antipads'],
+                   GroundViaRing(8, 1.3*case['wall_radius'], .2*MM), 'L1', exit)
+    four, eight = rows['four_layer_pads'], rows['through_8layer_stub']
+    return {'four_layer_pads': reference(four, four['pads'], 'L4'),
+            'through_8layer_L1_L8': reference(eight, {'L1': .5*MM, 'L8': .5*MM}, 'L8'),
+            'board_example': Via([ViaMetal('L1', 'signal'), ViaMetal('L2', 'plane'), ViaMetal('L3', 'plane'),
+                                  ViaMetal('L4', 'signal')],
+                                 [ViaDielectric(.15*MM, 4., .01), ViaDielectric(.4*MM, 4., .01),
+                                  ViaDielectric(.15*MM, 4., .01)],
+                                 .25*MM, {'L1': .5*MM, 'L4': .5*MM}, {'L2': .7*MM, 'L3': .7*MM},
+                                 GroundViaRing(4, .6*MM, .25*MM), 'L1', 'L4')}
+
+
+def _without_end_capacitance(network, end, z_ref=50.):
+    """The via model's S with its end capacitance (top, bottom) removed as a shunt at each port."""
+    eye = np.eye(2)
+    w = 2*np.pi*network.frequency
+    out = []
+    for k, s in enumerate(network.s):
+        y = np.linalg.solve((eye+s).T, (eye-s).T).T/z_ref
+        y -= np.diag([1j*w[k]*end[0], 1j*w[k]*end[1]])
+        out.append(np.linalg.solve((eye+z_ref*y).T, (eye-z_ref*y).T).T)
+    return np.array(out)
+
+
+# Refinement 2 takes 18-98 minutes per case on four cores; defined only when asked for.
+if os.environ.get('SIPI_VIA_TM0_V2') == '1':
+    @pytest.mark.parametrize('name', ['four_layer_pads', 'through_8layer_L1_L8', 'board_example'])
+    def test_v2_matches_the_via_model_below_a_quarter_of_f_max(name):
+        via = _v2_vias()[name]
+        f_max = via.frequency_limit()[0]
+        f = np.linspace(f_max/40, f_max, 21)
+        f = f[f <= f_max/4*(1+1e-12)]
+        model = via.analyze(f)
+        reference = _without_end_capacitance(model.network, model.end_capacitance)
+        tm0 = analyze_via_tm0(via, f, metal_thickness=T, refinement=2).network.s
+        d21, d11 = abs(tm0[:, 1, 0]-reference[:, 1, 0]), abs(tm0[:, 0, 0]-reference[:, 0, 0])
+        print(name, 'max |dS21|', d21.max(), 'max |dS11|', d11.max())
+        assert d21.max() <= .02 and d11.max() <= .02
