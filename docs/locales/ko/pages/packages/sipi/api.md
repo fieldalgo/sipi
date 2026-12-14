@@ -9,7 +9,7 @@ docstring 원문은 [영문 페이지](../../../../../packages/sipi/api.md)에 �
 고치지 마세요. 개별 설명에서 별도 단위를 명시하지 않으면 길이는 미터이며
 모든 물리량은 SI 단위를 사용합니다.
 
-모듈 126개, 이름 336개.
+모듈 127개, 이름 342개.
 
 ## `sipi`
 
@@ -1669,7 +1669,7 @@ PeriodicTerminatedResponse(source_voltages: 'np.ndarray', termination_voltages: 
 circle(center, radius: 'float', n: 'int' = 32) -> 'Circle'
 ```
 
-함수. 설명: [overview](overview.md).
+함수. 설명: [plane_pair](plane_pair.md).
 
 ### `edge`
 
@@ -1718,6 +1718,56 @@ Source(name: 'str', shape: 'object', voltage: 'float') -> None
 ```
 
 클래스. 설명: [norton_startup](norton_startup.md).
+
+## `sipi.plane_pair`
+
+### `dielectric_kk_mismatch`
+
+```text
+dielectric_kk_mismatch(model, f_min: 'float', f_max: 'float', *, points_per_decade: 'int' = 60, margin_decades: 'float' = 8.0)
+```
+
+함수. 설명: [plane_pair](plane_pair.md).
+
+### `PlaneImpedance`
+
+```text
+PlaneImpedance(frequency: 'np.ndarray', z: 'np.ndarray', port_names: 'tuple', method: 'str', diagnostics: 'dict') -> None
+```
+
+클래스.
+
+### `PlaneModes`
+
+```text
+PlaneModes(wavenumber: 'np.ndarray', frequency: 'np.ndarray') -> None
+```
+
+클래스.
+
+### `PlanePair`
+
+```text
+PlanePair(outline, separation: 'float', dielectric, *, holes=(), ports=(), conductivity: 'float | None' = 58000000.0, thickness: 'float' = 3.5e-05, surface_impedance: 'str' = 'skin', rim: 'str' = 'open', shorts=())
+```
+
+클래스. 설명: [plane_pair](plane_pair.md).
+
+### `PlanePairWarning`
+
+```text
+PlanePairWarning(...)
+```
+
+클래스. 설명: [plane_pair](plane_pair.md).
+
+### `PlanePort`
+
+```text
+PlanePort(name: 'str', shape: 'object', contact: 'str' = 'patch') -> None
+```
+
+클래스. 설명: [plane_pair](plane_pair.md).
 
 ## `sipi.polygons`
 

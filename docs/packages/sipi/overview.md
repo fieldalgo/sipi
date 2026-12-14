@@ -291,8 +291,8 @@ prints this plane. The CPU drop is 13.2 mV and the plane loss 0.17 W.
 Not modelled: vias and several layers, temperature-dependent copper
 (galerkin has a [σ(T) Joule iteration](https://github.com/fieldalgo/openphysics/blob/b8f7c0427b75362ed5e8298bc81682e7076abe4e/docs/packages/galerkin/temperature_joule_heating.md)
 that this API does not use yet), current through the thickness, AC effects.
-The AC impedance of a power/ground plane pair is a separate, experimental
-module: [plane-pair impedance](plane_pair.md). Decoupling capacitors, a regulator
+The AC impedance of a power/ground plane pair is a separate module:
+[plane-pair impedance](plane_pair.md). Decoupling capacitors, a regulator
 and a target impedance on that pair are in the experimental
 [power distribution network](pdn.md) module and its saved document `sipi.pdn/1`.
 A relative electromigration indicator (Black's equation against a reference condition,
@@ -334,7 +334,7 @@ alongside. It is a plain dictionary and adds no dependency. See [the adapters](h
   quasi-static models with explicit upper frequencies. The
   [bounded 3D TEM-port primitive](ports3d.md) is not a general multimode
   full-wave interconnect-transition model.
-- The experimental [plane-pair impedance](plane_pair.md) and
+- The [plane-pair impedance](plane_pair.md) and the experimental
   [power distribution network](pdn.md) modules cover one plane pair with
   decoupling capacitors, a regulator and a target impedance. Coupling between
   multiple plane pairs is outside those models.
