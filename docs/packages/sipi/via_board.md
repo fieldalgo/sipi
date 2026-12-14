@@ -176,10 +176,24 @@ plane / 0.15 / L4 mm, εr 4, drill and ground drill 0.25 mm, ring radius 0.6 mm.
   scikit-fem P2 solve of the same eight-hole eigenproblem: −0.006 %
   (tolerance 0.5 %). It does not replace the registered criterion, which stays
   not met.
-- Comparisons against stored independent full-wave results (boards of 6 and
-  8 mm, three to four ground vias, lossy dielectrics, large rings) and blind
-  structures (rectangular board with an off-centre via, two cavities, a ring of
-  1.0 mm, a 1.0 mm cavity) are not reported here yet.
+
+Stored independent finite-element full-wave results (the plane-pair stackup
+above, ports at 50 Ω; these results were known when the model was designed, so
+this is a regression check, not blind validation): `|ΔS11|, |ΔS21| ≤ 0.05` and
+3° up to 17.23 GHz, resonance centres within 0.5 %, low-frequency L within 3 %.
+
+| structure | result |
+| --- | --- |
+| round board 8 mm, shorted rim, four ground vias | met: worst 0.030 and 1.74°; resonances 9.493 and 19.766 GHz against 9.50 and 19.77 GHz |
+| round board 6 mm, shorted rim, four ground vias | **NOT MET** at one point: 0.307 and −18° at 13.13 GHz, the top of a lossless resonance; its centre, 13.131 against 13.14 GHz, is within 0.07 % |
+| the 8 mm board with tanδ 0.003 and 0.02 | met: worst 0.030 |
+| matched rim, ring radius 1.0 and 1.5 mm | S met (worst 0.011); low-frequency L **NOT MET**: −5.6 % and −14.2 %, about as `sipi.via/1` (−5.5 %, −13.9 %), so the large-ring warning stays |
+
+Three-ground-via boards were also compared outside the product rules (the
+four-via rule lifted, in the study only): one point of the 8 mm board failed at
+its lossless resonance (0.242 at 9.37 GHz, centre within 0.02 %), so the
+four-via rule stays. Blind structures (rectangular board with an off-centre
+via, two cavities, a ring of 1.0 mm, a 1.0 mm cavity) are not reported here yet.
 
 ## Not modelled
 
