@@ -97,6 +97,7 @@ from .lumped import LumpedNetworkDocument
 from .assembly_document import NetworkAssemblyDocument
 from .via import ViaDocument
 from .via_pair import DifferentialViaDocument
+from .via_board import BoardViaDocument
 from .network_document import NetworkTransformDocument
 from .circuit_document import CircuitDocument
 from .modes import ModeTrackingError
@@ -326,6 +327,7 @@ _REGISTRY = {
     'sipi.network-assembly/8': NetworkAssemblyDocument,
     'sipi.network-assembly/9': NetworkAssemblyDocument,
     'sipi.via/1': ViaDocument,
+    'sipi.via/2': BoardViaDocument,
     'sipi.differential-via/1': DifferentialViaDocument,
     **{f'sipi.network-transforms/{v}': NetworkTransformDocument for v in (1, 2, 3, 4, 5, 6, 7, 8, 9)},
     'sipi.circuit/1': CircuitDocument,

@@ -485,6 +485,10 @@ def documents():
     via = ViaDocument(four_layer(), [0, 1e9])
     base.append(via)
     base.append(DifferentialViaDocument(pair(), [0, 1e9]))
+    from sipi import BoardViaDocument
+    from test_via_board import plane_pair_via, shorted_board
+    from sipi.via_board import PlaneConductor
+    base.append(BoardViaDocument(plane_pair_via(board=shorted_board(5e-3), conductor=PlaneConductor()), [0, 1e9]))
     base.append(NetworkAssemblyDocument(source(), connections=[dict(network=dict(kind='via', document=via.to_dict()),
         ports=[['far', 'entry']])], schema='sipi.network-assembly/4'))
     stored = lumped().analyze()

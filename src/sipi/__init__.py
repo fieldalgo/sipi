@@ -27,7 +27,8 @@ Bounded static 3D capacitance is available in ``sipi.capacitance3d``.
 Bounded homogeneous Maxwell fields with local TEM-admittance ports are
 available in ``sipi.ports3d``; this is not a full multimode port model.
 The impedance of one power/ground plane pair (open, shorted or matched rim, shorts
-and conductor ports) is ``PlanePair``. Decoupling capacitors, a regulator and a
+and conductor ports) is ``PlanePair``; a single via on a board with its plane-pair
+cavities is ``BoardVia`` (``sipi.via/2``). Decoupling capacitors, a regulator and a
 target impedance on a plane pair are in the experimental ``sipi.pdn`` (not exported
 here). Several coupled plane pairs and full 3D interconnect transitions are not
 implemented.
@@ -44,6 +45,7 @@ from .via_pair import (DifferentialVia, PairCapacitance, PairSection, Differenti
                        DifferentialViaDocument, pair_capacitance_2d)
 from .plane_pair import (PlanePair, PlanePort, PlaneImpedance, PlaneModes, PlanePairWarning,
                          dielectric_kk_mismatch)
+from .via_board import Board, PlaneConductor, BoardVia, Cavity, BoardViaResult, BoardViaDocument
 from .aperture_section import RoundConductor, EllipticalAperture, MeshedAperture, ApertureSectionDocument
 from .aperture_study import (ApertureStudyDocument, CapacitanceStudy, CapacitanceStudyRow,
                              ApertureDesignDocument, CapacitanceDesign, CapacitanceEvaluation, CapacitanceGoalError)
@@ -307,7 +309,8 @@ __all__ += ['dual_stripline', 'coupled_dual_stripline']
 from .templates import cutout_reference_microstrip
 __all__ += ['cutout_reference_microstrip']
 __all__ += ['PlanePair', 'PlanePort', 'PlaneImpedance', 'PlaneModes', 'PlanePairWarning',
-            'dielectric_kk_mismatch']
+            'dielectric_kk_mismatch', 'Board', 'PlaneConductor', 'BoardVia', 'Cavity', 'BoardViaResult',
+            'BoardViaDocument']
 
 from .templates import one_sided_grounded_coplanar
 __all__ += ['one_sided_grounded_coplanar']

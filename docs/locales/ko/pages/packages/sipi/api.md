@@ -9,7 +9,7 @@ docstring 원문은 [영문 페이지](../../../../../packages/sipi/api.md)에 �
 고치지 마세요. 개별 설명에서 별도 단위를 명시하지 않으면 길이는 미터이며
 모든 물리량은 SI 단위를 사용합니다.
 
-모듈 127개, 이름 342개.
+모듈 128개, 이름 348개.
 
 ## `sipi`
 
@@ -1669,7 +1669,7 @@ PeriodicTerminatedResponse(source_voltages: 'np.ndarray', termination_voltages: 
 circle(center, radius: 'float', n: 'int' = 32) -> 'Circle'
 ```
 
-함수. 설명: [plane_pair](plane_pair.md).
+함수. 설명: [overview](overview.md).
 
 ### `edge`
 
@@ -2862,6 +2862,56 @@ ViaSection(top: 'float', bottom: 'float', role: 'str', capacitance: 'float', ind
 ```
 
 클래스. 설명: [via](via.md).
+
+## `sipi.via_board`
+
+### `Board`
+
+```text
+Board(outline: 'object', rim: 'str', via_position: 'tuple', ground_start_angle_deg: 'float' = 0.0) -> None
+```
+
+클래스. 설명: [project_cli](project_cli.md).
+
+### `BoardVia`
+
+```text
+BoardVia(metals: 'tuple', dielectrics: 'tuple', drill_diameter: 'float', pads: 'Mapping', antipads: 'Mapping', ground_vias: 'GroundViaRing', entry: 'str', exit: 'str', backdrill: 'Backdrill | None' = None, board: 'Board | None' = None, plane_conductor: 'PlaneConductor | None' = None) -> None
+```
+
+클래스.
+
+### `BoardViaDocument`
+
+```text
+BoardViaDocument(via, frequency, *, z_ref=50.0, refinement=0)
+```
+
+클래스.
+
+### `BoardViaResult`
+
+```text
+BoardViaResult(network: 'LineNetwork', sections: 'tuple', capacitance: 'float', energy_capacitance: 'float', equivalent_radius: 'EquivalentRadius', inductance_per_length: 'float', f_max: 'float', f_max_basis: 'tuple', mesh_nodes: 'int', refinement: 'int', end_capacitance: 'tuple' = (0.0, 0.0), warnings: 'tuple' = (), cavities: 'tuple' = (), rim: 'str | None' = None) -> None
+```
+
+클래스.
+
+### `Cavity`
+
+```text
+Cavity(top_plane: 'str', bottom_plane: 'str', top: 'float', bottom: 'float', eps_eff: 'complex', sections: 'tuple', impedance: 'np.ndarray', resonances: 'tuple', mesh_nodes: 'int', solved_to_hz: 'float', warnings: 'tuple' = ()) -> None
+```
+
+클래스.
+
+### `PlaneConductor`
+
+```text
+PlaneConductor(conductivity: 'float' = 58000000.0, thickness: 'float' = 3.5e-05) -> None
+```
+
+클래스.
 
 ## `sipi.via_pair`
 

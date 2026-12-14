@@ -217,3 +217,5 @@ about; open rings in a cavity are rejected), and power planes at a potential
 other than ground.
 
 A coupled pair of signal vias is modelled by [`DifferentialVia`](via_pair.md).
+A via on a board outline, whose plane-pair cavity resonances are part of the
+network, is [`BoardVia`](via_board.md) (`sipi.via/2`).
