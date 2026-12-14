@@ -3,6 +3,7 @@
 export function dimensionDrawing(section, parameters) {
   const names = new Set(parameters.map(p => p.name));
   const {family, id} = section;
+  if (family === 'other') return {shapes:'', guides:new Map()};
   const buried = family.endsWith('stripline');
   const broadside = family === 'broadside_stripline';
   const unbacked = family === 'unbacked_coplanar';
@@ -136,7 +137,11 @@ function drawMark(guide) {
   const extensions = horizontal ? `M${a} ${face}V${at} M${b} ${face}V${at}`
     : `M${face} ${a}H${at} M${face} ${b}H${at}`;
   const x=horizontal?(a+b)/2:at+8, y=horizontal?at-8:(a+b)/2+4;
-  return `<path class="dim-ext" d="${extensions}"/><path class="dim-rule" d="${d}"/><text x="${x}" y="${y}" text-anchor="${horizontal?'middle':'start'}">${symbol}</text>`;
+  let boundary = '';
+  if (guide.name === 'box_width') boundary = `M${a} 17V${at} M${b} 17V${at}`;
+  if (guide.name === 'air_height') boundary = `M23 ${a}H536`;
+  if (guide.name === 'lower_air_height') boundary = `M23 ${b}H536`;
+  return `<path class="dim-ext" d="${boundary} ${extensions}"/><path class="dim-rule" d="${d}"/><text x="${x}" y="${y}" text-anchor="${horizontal?'middle':'start'}">${symbol}</text>`;
 }
 
 export function drawingSvg(drawing) {
