@@ -4,7 +4,7 @@
 
 <span id="third-party-software-data-and-references"></span>
 
-아래 목록은 SIPI를 분리한 당시의 OpenPhysics 소스와 함께 보관된 자료입니다. SIPI 문서와 로컬 Workbench가 배포하는 구성 요소는 [문서 고지](documentation.ko.md)와 [Workbench 제3자 고지](../workbench/THIRD_PARTY.ko.md)에서 확인하세요.
+이 목록은 SIPI를 분리해 낸 OpenPhysics 소스 스냅샷을 기록합니다. SIPI 문서와 로컬 Workbench가 함께 배포하는 구성 요소는 [문서 고지](documentation.ko.md#문서-빌드-소프트웨어)와 [Workbench 제3자 고지](../workbench/THIRD_PARTY.ko.md)에서 확인하세요.
 
 OpenPhysics의 코드와 문서는 Apache-2.0입니다([LICENSE](https://github.com/fieldalgo/openphysics/blob/b8f7c0427b75362ed5e8298bc81682e7076abe4e/LICENSE),
 [NOTICE](https://github.com/fieldalgo/openphysics/blob/b8f7c0427b75362ed5e8298bc81682e7076abe4e/NOTICE)). 이 문서는 저장소가 쓰는 제3자 구성 요소를 모두 나열하고,
@@ -130,7 +130,7 @@ Python 사이트, 고객 납품물)을 배포하기 전에는 재배포 체크�
 | `opentelemetry-api` | fastapi | Apache-2.0 |
 | `pyyaml` | `physmat[rii]` | MIT |
 | `meshio` | `simcase[export]`(`>=5.3,<6`) | MIT |
-| `rich`, `markdown-it-py`, `mdurl` (and `pygments`, BSD-2-Clause) | meshio | MIT |
+| `rich`, `markdown-it-py`, `mdurl`(그리고 `pygments`, BSD-2-Clause) | meshio | MIT |
 | `jax`, `jaxlib` | `galerkin[jax]`(`>=0.12.0.1`) | Apache-2.0 |
 | `ml-dtypes` | jax | Apache-2.0 |
 | `opt-einsum` | jax | MIT |
@@ -164,9 +164,9 @@ CI는 `torch`의 CPU 빌드를 `download.pytorch.org/whl/cpu`에서 설치하고
 | `colorama` | pytest, click(Windows만) | BSD-3-Clause | |
 | `httpx`, `httpcore` | `simcase[test]` | BSD-3-Clause | |
 | `certifi` | httpx, requests | MPL-2.0 | CA 묶음을 수정 없이 사용(certifi의 묶음 자체가 Mozilla 묶음에서 파생된 것). 시험·도구 전용 |
-| `scikit-rf` | `sipi[test]` (`==2.2.0`) | BSD-3-Clause | 네트워크·Touchstone 독립 검증 전용. wheel/sdist에 LICENSE.txt가 없어 정확 v2.2.0 tag 본문 확인. 배포·런타임 의존성 아님 |
-| `pandas` | scikit-rf, CI 3.0.3 | BSD-3-Clause | 시험 전용, 정확 sdist 라이선스 및 vendored 허용형 고지 확인; 배포하지 않음 |
-| `scikit-fem` | `galerkin[crosscheck]`(`>=12,<13`) | BSD-3-Clause | [솔버 비교](https://github.com/fieldalgo/openphysics/blob/b8f7c0427b75362ed5e8298bc81682e7076abe4e/docs/locales/ko/pages/reference-comparisons.md)용 레퍼런스 도구. 순수 Python이며 numpy와 scipy만 필요 |
+| `scikit-rf` | `sipi[test]` (`==2.2.0`) | BSD-3-Clause | 네트워크·Touchstone과 명시적 1D 전도도 프로파일 표면 기준 전용. wheel/sdist에 LICENSE.txt가 없어 정확한 v2.2.0 tag 본문을 확인함. 배포·런타임 의존성 아님 |
+| `pandas` | scikit-rf, CI 3.0.3 | BSD-3-Clause | 시험 전용. 정확한 sdist 라이선스와 vendored 허용형 고지를 확인함. 재배포하지 않음 |
+| `scikit-fem` | `sipi[test]` (`==12.0.2`); 상류 `galerkin[crosscheck]`(`>=12,<13`) | BSD-3-Clause | 정전계·확산 비교용 시험 전용 레퍼런스. 12.0.2 설치본의 LICENSE에 저작권 표시, 재배포 조건과 면책 조항이 남아 있음. 순수 Python이며 numpy/scipy가 필요함. SIPI runtime 휠에 묶지 않음 |
 | `symfem` | `galerkin[crosscheck]`(`==2025.12.0`) | MIT | [요소 비교](https://github.com/fieldalgo/openphysics/blob/b8f7c0427b75362ed5e8298bc81682e7076abe4e/docs/locales/ko/pages/reference-comparisons.md#요소-정의)용 정확한 요소 정의. 순수 Python. 휠 메타데이터에 라이선스 필드가 없고 MIT 본문이 라이선스 파일로 들어 있음 |
 | `sympy` | symfem | BSD-3-Clause AND MIT | 순수 Python. 메타데이터는 BSD라고만 적고, 라이선스 파일에 Diofant·multipledispatch·PyDy(BSD-3-Clause)와 latex2sympy(MIT)에서 온 코드가 추가로 적혀 있음 |
 | `mpmath` | sympy | BSD-3-Clause | 순수 Python |
@@ -345,7 +345,7 @@ NGSolve 항목은 stored 방식이며 아직 값 기록은 없습니다. 로더�
 
 <span id="reference-import-boundaries"></span>
 
-| 도구 | Mode | 범위 |
+| 도구 | 방식 | 범위 |
 |---|---|---|
 | `scikit-rf` | live | 주파수별 네트워크, Touchstone, 1D 전도도 프로파일; 필수 CI, [네트워크 범위/비용](locales/ko/pages/packages/sipi/network_validation.md), [프로파일 범위](locales/ko/pages/packages/sipi/conductivity_profile.md) |
 | `scikit-fem` | live | 기존 허용형 비교 시험; 필수 CI |
@@ -353,7 +353,7 @@ NGSolve 항목은 stored 방식이며 아직 값 기록은 없습니다. 로더�
 | `ngsolve` | stored | 별도 생성 환경; 아직 값 기록은 커밋되지 않음 |
 
 정적 구역 검사는 git 추적 Python 소스를 읽으며 실행하거나 import하지 않습니다.
-비허용형 레퍼런스는 목록에 등록된 시험 함수 안에서 늦게, 또는 등록된 생성기·연구에서만
+비허용형 레퍼런스는 목록에 등록된 시험 함수 안에서 필요할 때(lazy)만, 또는 등록된 생성기·연구에서만
 불러올 수 있습니다. 배포 코드·예제·conftest·공용 도우미에서는 불러올 수 없습니다.
 Gmsh는 별도 프로세스 백엔드이며 이 트리 어디에서도 import할 수 없습니다.
 목록 정책의 `external_process_allowlist` 예외는 `gmsh`뿐이며 항목 추가로 예외를 얻을 수 없습니다.

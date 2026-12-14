@@ -4,12 +4,12 @@
 
 먼저 어떤 시간 영역 문제를 풀려는지 정하세요.
 
-| 확인할 내용 | 경로 | 범위 |
+| 질문 | 경로 | 범위 |
 |---|---|---|
-| 반복 클록이 선로를 지난 뒤의 파형 | [주기 응답 예제](../locales/ko/pages/packages/sipi/tutorials/11-periodic-response.md) | DC와 지정 고조파를 쓰는 정상 상태 응답입니다. |
-| 초기 에너지가 없는 모델 선로의 시작 응답 | [시작 응답](../locales/ko/pages/packages/sipi/startup.md), [명시적 RLGC 시작 응답](../locales/ko/pages/packages/sipi/rlgc_startup.md) | 유한 사다리망 모델입니다. 신호 수, 재료 극점, 소스와 종단을 고릅니다. |
-| 주파수 자료가 나타내는 반사 | [TDR](../locales/ko/pages/packages/sipi/tdr.md) | 대역·시간창 가정이 있는 주파수 자료 경로입니다. |
-| 채널과 수신기 가정에 따른 아이 | [아이 저장 예제](../locales/ko/pages/packages/sipi/tutorials/16-saved-eye-documents.md) | `sipi.eye/1` 실행은 지원 경로이며 저수준 [아이 함수](../locales/ko/pages/packages/sipi/eye_engine.md)는 실험 상태입니다. |
+| 반복 클록은 선로를 지난 뒤 어떤 모양입니까? | [주기 응답 예제](../locales/ko/pages/packages/sipi/tutorials/11-periodic-response.md) | DC와 지정 고조파를 쓰는 정상 상태 응답입니다. |
+| 처음에 에너지가 없는 모델 선로는 어떻게 시작합니까? | [시작 응답](../locales/ko/pages/packages/sipi/startup.md), [명시적 RLGC 시작 응답](../locales/ko/pages/packages/sipi/rlgc_startup.md) | 유한 사다리망 모델입니다. 신호 수, 재료 극점, 소스와 종단을 고릅니다. |
+| 주파수 자료가 뜻하는 반사는 무엇입니까? | [TDR](../locales/ko/pages/packages/sipi/tdr.md) | 자체 대역과 창 가정이 있는 주파수 자료 경로입니다. |
+| 채널과 수신기 가정에서 어떤 아이가 나옵니까? | [아이 저장 예제](../locales/ko/pages/packages/sipi/tutorials/16-saved-eye-documents.md) | `sipi.eye/1` 실행은 지원 경로이며 저수준 [아이 함수](../locales/ko/pages/packages/sipi/eye_engine.md)는 실험 상태입니다. |
 
 시작 응답 모델은 범용 측정 채널 풀이가 아닙니다. 펄스·아이 결과를 해석하기 전에
 [펄스 진단](../locales/ko/pages/packages/sipi/tutorials/12-channel-pulse-response.md)과

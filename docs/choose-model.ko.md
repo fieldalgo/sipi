@@ -16,7 +16,7 @@
 | 실제 단면 | 시작할 문서 | 별도로 확인할 선택 |
 |---|---|---|
 | 연속 접지 평면 위의 표면 신호선 하나 | [마이크로스트립 예제](locales/ko/pages/packages/sipi/tutorials/01-first-microstrip.md) | 유한 구리 두께와 손실은 별도 입력입니다. |
-| 같은 치수의 두 선로에 차동 신호 인가 | [차동 쌍 예제](locales/ko/pages/packages/sipi/tutorials/02-differential-pair.md) | 비대칭 쌍에는 대칭 짝수·홀수 모드 공식 대신 [명시적 순방향 전류 목표](locales/ko/pages/packages/sipi/asymmetric_pair.md)가 필요합니다. |
+| 같은 치수의 두 선로에 차동 신호 인가 | [차동 쌍 예제](locales/ko/pages/packages/sipi/tutorials/02-differential-pair.md) | 같지 않은 쌍에는 대칭 even/odd 간편 계산 대신 [명시적 순방향 전류 목표](locales/ko/pages/packages/sipi/asymmetric_pair.md)가 필요합니다. |
 | 두 기판층 위의 표면 신호선 | [두 층 마이크로스트립](locales/ko/pages/packages/sipi/layered_microstrip.md) | 각 층의 높이와 재료를 독립적으로 유지합니다. |
 | 기준 평면 사이에 묻힌 신호선 | [스트립라인과 템플릿](locales/ko/pages/packages/sipi/design.md), [두 유전체 스트립라인](locales/ko/pages/packages/sipi/layered_stripline.md) | 신호선이 서로 다른 높이에 있으면 [수직 결합 형상](locales/ko/pages/packages/sipi/layered_broadside.md)을 선택합니다. |
 | 신호선 옆에 접지 구리가 있음 | [한쪽 접지 코플래너](locales/ko/pages/packages/sipi/one_sided_coplanar.md), [매립 코플래너](locales/ko/pages/packages/sipi/coplanar_stripline.md), [배면 접지 없는 코플래너](locales/ko/pages/packages/sipi/unbacked_coplanar.md) | 배면 평면과 유한 측면 접지는 서로 다른 도체입니다. 실제 존재하는 도체를 포함하세요. |
@@ -40,7 +40,7 @@
 | 확보한 자료 | 모델 선택 | 결과를 쓰기 전 확인 |
 |---|---|---|
 | 한 주파수의 Dk와 Df | 광대역 모델을 이용한 [인과 모델 대체](locales/ko/pages/packages/sipi/datasheet_dielectric.md) | 그 한 점을 맞춘 것이며, 측정된 광대역 근거가 생기는 것은 아닙니다. |
-| 여러 주파수의 Dk와 Df | [데이터시트 피팅](locales/ko/pages/packages/sipi/datasheet_dielectric.md) | `accepted`와 Dk/Df 오차를 확인합니다. 모델이 반환되어도 요청 오차를 만족하지 못할 수 있습니다. |
+| 여러 주파수의 Dk와 Df | [데이터시트 피팅](locales/ko/pages/packages/sipi/datasheet_dielectric.md) | `accepted`와 Dk/Df 오차를 확인합니다. 모델이 반환되어도 요청 허용오차를 만족하지 못할 수 있습니다. |
 | 촘촘하게 측정한 유전율 | [고정 극점 Debye 피팅](locales/ko/pages/packages/sipi/dielectric_fit.md) | 잔차와 주파수 범위를 확인합니다. 표 보간도 주파수 영역에서 쓸 수 있지만 인과성은 보장되지 않습니다. |
 | 방향별 재료 물성 | [주축 재료](locales/ko/pages/packages/sipi/principal_dielectrics.md) 또는 [텐서 Debye 모델](locales/ko/pages/packages/sipi/tensor_debye.md) | 값과 방향을 함께 지정합니다. 등방성 자료만으로 이방성을 정할 수는 없습니다. |
 
