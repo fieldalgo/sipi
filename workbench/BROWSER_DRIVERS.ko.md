@@ -32,7 +32,8 @@ CHROME=<chrome> SIPI_PYTHON=<python> SIPI_CONSOLE=<sipi> \
 `python -m http.server`와 드라이버 자체 `static_server.py`; `environment.chrome_launch_s`). 실행마다 끝난 뒤 기계에 남은 것을 기록한다(`left`: 상태별 TCP 소켓, Chrome·
 Python·Node·`sipi` 프로세스 수; 실행 전 한 번 `environment.before_runs`, Windows 동적 TCP 포트 범위는
 `environment.dynamic_tcp_ports`). 드라이버가 실패한 네트워크 요청을 처음 적는 순간에도 같은 것을
-기록한다(`at_network_failure`, 드라이버가 아직 실행 중일 때). 통과하지 않은 실행이 있으면 1로 끝난다.
+기록한다(`at_network_failure`, 드라이버가 아직 실행 중일 때). 통과하지 않은 실행이 있으면 1로 끝나고, 선택이 아무 실행도 가리키지 않으면(목록에 없는 `--only` id,
+또는 0 ≤ I < N인 `I/N`이 아닌 `--shard`) 실행 전에 2로 끝난다.
 보고만 하며 드라이버·한도·허용치는 바꾸지 않는다.
 
 수동 워크플로 **Browser drivers**(`.github/workflows/browser-drivers.yml`)는 같은 일을
