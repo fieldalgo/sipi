@@ -3449,7 +3449,7 @@ Via(metals: 'tuple', dielectrics: 'tuple', drill_diameter: 'float', pads: 'Mappi
 
 A signal via from `entry` to `exit` through metals (top to bottom).
 
-Class. Units named: metres. See [via](via.md).
+Class. Units named: metres. See [via_tm0](via_tm0.md).
 
 ### `ViaCapacitance`
 

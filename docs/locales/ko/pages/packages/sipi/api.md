@@ -2813,7 +2813,7 @@ GroundViaRing(count: 'int', ring_radius: 'float', drill_diameter: 'float') -> No
 Via(metals: 'tuple', dielectrics: 'tuple', drill_diameter: 'float', pads: 'Mapping', antipads: 'Mapping', ground_vias: 'GroundViaRing', entry: 'str', exit: 'str', backdrill: 'Backdrill | None' = None) -> None
 ```
 
-클래스. 설명: [via](via.md).
+클래스. 설명: [via_tm0](via_tm0.md).
 
 ### `ViaCapacitance`
 
