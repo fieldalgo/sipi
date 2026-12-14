@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Automatic width search for a coupled layered grounded coplanar pair retries once if its verification mesh exceeds the point budget. Both impedance checks must pass. The catalog keeps the full mesh diagnostic under details.
+  결합 다층 접지형 코플래너의 자동 선폭 탐색은 검산 격자가 점 한도를 넘으면 한 번 재시도합니다. 두 임피던스 검사 모두 허용오차를 만족해야 합니다. 카탈로그의 격자 오류 원문은 상세 정보에서 볼 수 있습니다.
+
 - The impedance calculator presents its illustrated library, cross-section and geometry inputs together. It keeps the library open when switching structures, shows results beside the edited design and uses field-specific decimal increments.
   임피던스 계산기에서 단면 라이브러리, 도면, 치수를 함께 보고 결과를 확인할 수 있습니다. 단면을 바꿔도 라이브러리가 열려 있습니다. 입력 화살표는 치수에 맞는 소수 단위로 움직입니다.
 
