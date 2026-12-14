@@ -7,10 +7,10 @@
 
 | 검사 | 필요 | 시간 | 확인 내용 |
 |---|---|---|---|
-| `python -m pytest -q workbench/tests/test_roundtrip.py` | SIPI import | 약 2 s | 웹 파일 각각(안내 쌍 v1/v2, 카탈로그 설계, 선폭 찾기, 연구, 모델 선로, 케스케이드, 프로젝트)을 `sipi validate`가 받아들임; 어댑터 파일은 이미 정규형 바이트; 어댑터가 CLI 출력을 그대로 다시 엶; Touchstone 케스케이드의 CLI 영수증이 일치하게 열리고 네트워크 보기와 같음 |
-| `python -m pytest -q workbench/tests/test_roundtrip_run.py -m "not slow"` | 전계 풀이 | 약 5 s | v1/v2 단면과 모델 선로의 `sipi run` 결과가 어댑터 결과와 같음(상대 1e-6, S는 1e-7 이내)과 일치하는 영수증 |
+| `python -m pytest -q workbench/tests/test_roundtrip.py` | SIPI를 import할 수 있음 | 약 2 s | 웹 파일 각각(안내 쌍 v1/v2, 카탈로그 설계, 선폭 찾기, 연구, 모델 선로, 케스케이드, 프로젝트)을 `sipi validate`가 받아들임; 어댑터 파일은 이미 정규형 바이트; 어댑터가 CLI 출력을 그대로 다시 엶; Touchstone 케스케이드의 CLI 영수증이 일치하게 열리고 네트워크 보기와 같음 |
+| `python -m pytest -q workbench/tests/test_roundtrip_run.py -m "not slow"` | 전계 풀이 | 약 5 s | v1/v2 단면과 모델 선로의 `sipi run`이 어댑터와 같은 결과(상대 1e-6, S는 1e-7 이내)와 일치하는 영수증을 냄 |
 | `… test_roundtrip_run.py -m slow` | 전계 풀이 | 약 2분 | 저장한 선폭 찾기의 `sipi run`이 어댑터와 같은 선폭·임피던스를 찾음 |
-| `node workbench/tests/roundtrip-browser.mjs STAGED_DIR` | 스테이징, Chrome | 약 1분 | 브라우저 엔진이 저장한 파일이 `sipi validate` 출력과 바이트 단위로 같음(모델 선로는 브라우저 엔진 자신의 정규형과 같음) |
+| `node workbench/tests/roundtrip-browser.mjs STAGED_DIR` | 스테이징한 작업 공간, Chrome | 약 1분 | 브라우저 엔진이 저장한 파일이 `sipi validate` 출력과 바이트 단위로 같음(모델 선로는 브라우저 엔진 자신의 정규형과 같음) |
 | `… roundtrip-browser.mjs STAGED_DIR --run` | 위와 같음, 전계 풀이 | 약 1분 추가 | `sipi run` 결과가 브라우저 계산과 네이티브/Worker 일치 기준 안에서 같음 |
 | `python -m pytest -q workbench/tests/test_compare_receipts.py` | Python | 1 s 미만 | 아래 영수증 비교가 마지막 자리 차이는 받아들이고 실제 차이는 보고함 |
 | `python workbench/packaging/compare_receipts.py BROWSER.json CLI.json` | 브라우저에서 내보낸 영수증과 같은 저장 파일의 `sipi run` 영수증 | 몇 초 | 선택 실엔진 검사: `request`가 바이트 단위로 같고 모든 수치가 상대 1e-9 또는 절대 1e-12 안에서 일치 |
@@ -24,7 +24,7 @@ CLI가 `python -m sipi`가 아니면(예: 설치된 `sipi` 명령) `SIPI_CLI`를
 
 영수증과 플랫폼: 브라우저에서 내보낸 영수증의 `request`는 같은 파일로 `sipi run`이 만드는 것과
 바이트 단위로 같다. 같은 플랫폼에서는 결과도 바이트 단위로 같다. 브라우저 엔진(WebAssembly)과
-네이티브 `sipi run` 사이에서는 수치 라이브러리의 마지막 자리가 달라, 41주파수 모델 선로를 거친 아이에서
-수치 10,891개 중 2,268개가 상대 최대 1.4e-11, 절대 최대 6.1e-15만큼 달랐으므로 두 파일은 바이트 단위로
+네이티브 `sipi run` 사이에서는 수치 라이브러리 때문에 마지막 자리가 다르다. 41주파수 모델 선로를 거친 아이에서
+수치 10,891개 중 2,268개가 상대 최대 1.4e-11, 절대 최대 6.1e-15만큼 달랐으므로, 두 파일은 바이트 단위로
 같지 않다. 영수증을 다시 열 때는 요청 식별자와 입력만 자기 자신과 대조하고 결과를 다시 계산하지 않으므로,
 이런 영수증은 어느 쪽에서 열어도 일치로 열린다.
