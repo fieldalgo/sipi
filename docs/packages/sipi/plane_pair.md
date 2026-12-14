@@ -6,7 +6,8 @@
 two parallel copper planes with a dielectric between them: the power
 distribution network's planes seen from the pads of devices, capacitors and the
 regulator. `PlanePair`, `PlanePort` and their results are exported from `sipi`;
-the plane pair has no saved document of its own. Decoupling capacitors, a
+the plane pair has no saved document of its own (a [board via](via_board.md)
+stores one per cavity through `sipi.via/2`). Decoupling capacitors, a
 regulator and the target impedance are connected by
 [`sipi.pdn`](pdn.md); this module gives the bare planes' Z and its
 S-parameter/Touchstone form.
