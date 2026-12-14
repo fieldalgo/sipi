@@ -32,6 +32,18 @@ def test_bundled_lists_are_hash_checked_and_complete():
     assert set(BUNDLED_LIST_PACKAGES) == set(EXPECTED)
 
 
+def test_browser_notice_includes_statically_linked_runtime_and_referenced_licenses():
+    notices, components = supplemental_notices('browser')
+    text = '\n'.join(notices)
+    for phrase in ('1990 - 1997 by AT&T, Lucent Technologies and Bellcore',
+                   'Copyright (c) 2014 Ryan Juckett', 'The Regents of the University of',
+                   'Ulf Adams and contributors', 'src/id_dist/doc/doc.tex',
+                   'SuperLU/License.txt', 'scipy/_lib/highs/LICENSE'):
+        assert phrase in text
+    hiwire = next(c for c in components if c['name'] == 'hiwire')
+    assert f'Source code: https://github.com/pyodide/hiwire/tree/{hiwire["version"]}' in text
+
+
 def test_staging_refuses_a_missing_or_stale_bundled_list():
     _, components = supplemental_notices('browser')
     versions = {c['bundled_in']: c['version'] for c in components if c.get('bundled_in')}

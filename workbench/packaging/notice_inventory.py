@@ -15,8 +15,9 @@ def supplemental_notices(scope):
         data = (root / item['file']).read_bytes()
         if hashlib.sha256(data).hexdigest() != item['sha256']:
             raise ValueError('Supplemental notice hash mismatch: ' + item['name'])
+        source_code = f'Source code: {item["source_code"]}\n' if 'source_code' in item else ''
         notices.append(f'\n--- {item["name"]} {item["version"]} ---\n'
-                       f'Source: {item["source"]}\n{data.decode("utf-8")}\n')
+                       f'Source: {item["source"]}\n{source_code}{data.decode("utf-8")}\n')
         components.append(item)
     return notices, components
 
