@@ -186,4 +186,5 @@ FR-4에서 접지 비아가 10 mm 떨어져 있으면 `f_max`는 수백 MHz이�
 
 결합된 신호 비아 쌍은 [`DifferentialVia`](via_pair.md)로 모델링합니다.
 보드 외곽 위에 놓여 평면 쌍 공동의 공진까지 네트워크에 넣는 비아는
-[`BoardVia`](via_board.md)(`sipi.via/2`)입니다.
+[`BoardVia`](via_board.md)(`sipi.via/2`)입니다. 같은 비아를 축대칭 전파 문제로 풀어 적층에서 이 모델을
+확인하려면 [`sipi.via_tm0`](via_tm0.md)를 쓰십시오.
