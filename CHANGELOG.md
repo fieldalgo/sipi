@@ -29,8 +29,8 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 - Offline workbench (`sipi gui`): the local HTTP host keeps connections open (HTTP/1.1), so the status checks during a calculation reuse one connection instead of opening a new one every 350 ms. Every response states its length; rejections and HTTP/1.0 requests close their connection, and an idle connection closes after 30 seconds. On Windows CI runners, about 2 % of browser-driver runs against this host lost one status check to `net::ERR_NO_BUFFER_SPACE`. Measured with five Windows browser-driver dispatches before and after, against a criterion fixed beforehand (0 failures = effective): 5 of 260 such runs failed this way before, 0 of 260 after. Why these connections failed is not established, and five dispatches each cannot rule out a rare recurrence. [Workbench](workbench/README.md).
   오프라인 워크벤치(`sipi gui`): 로컬 HTTP 호스트가 연결을 유지(HTTP/1.1)하므로 계산 중 상태 확인이 350 ms마다 새 연결을 열지 않고 한 연결을 다시 씁니다. 모든 응답은 길이를 밝히고, 거부 응답과 HTTP/1.0 요청은 연결을 닫으며, 유휴 연결은 30초 뒤 닫습니다. Windows CI 러너에서 이 호스트를 쓰는 브라우저 드라이버 실행의 약 2 %가 상태 확인 하나를 `net::ERR_NO_BUFFER_SPACE`로 잃었습니다. 미리 정한 기준(실패 0건이면 효과 있음)으로 변경 전후 Windows 브라우저 드라이버 dispatch 5회씩을 비교한 결과, 이 호스트를 쓰는 실행 260개 중 이렇게 실패한 것이 전 5개, 후 0개였습니다. 이 연결들이 왜 실패했는지는 밝히지 못했고, 5회씩이라 드물게 다시 나타날 가능성을 배제하지 못합니다. [워크벤치](workbench/README.ko.md).
 
-- The impedance calculator presents its illustrated library, cross-section and geometry inputs together. It shows results beside the edited design and uses field-specific decimal increments.
-  임피던스 계산기에서 단면 라이브러리, 도면, 치수를 함께 보고 결과를 확인할 수 있습니다. 입력 화살표는 치수에 맞는 소수 단위로 움직입니다.
+- The impedance calculator presents its illustrated library, cross-section and geometry inputs together. It keeps the library open when switching structures, shows results beside the edited design and uses field-specific decimal increments.
+  임피던스 계산기에서 단면 라이브러리, 도면, 치수를 함께 보고 결과를 확인할 수 있습니다. 단면을 바꿔도 라이브러리가 열려 있습니다. 입력 화살표는 치수에 맞는 소수 단위로 움직입니다.
 
 - Schema tests validate saved handbook examples with an input budget matching each serialized example.
   스키마 시험에서 핸드북의 저장 예제마다 직렬화한 바이트 수에 맞춰 입력 한도를 설정합니다.
