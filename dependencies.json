@@ -1,7 +1,7 @@
 {
   "development_source": {
     "repository": "fieldalgo/openphysics",
-    "commit": "7175a8786258f83f204b6c9665c18809871ac823"
+    "commit": "4b76665a21ef36a1f8c4ce5e2acb4c0164727191"
   },
   "packages": [
     "galerkin",

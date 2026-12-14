@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Engine pin: OpenPhysics `4b76665a` (from `7175a878`), whose `meshine.generate` reports refinement rounds to an optional callback and accepts `max_points=None` (openphysics#711). The 76 catalog templates at their starting values give byte-identical results. [Development](docs/development.md#refinement-progress-in-the-pinned-dependency).
+  엔진 고정: OpenPhysics `4b76665a`(이전 `7175a878`). `meshine.generate`가 선택 콜백으로 세분 단계를 알려 주고 `max_points=None`을 받습니다(openphysics#711). 카탈로그 템플릿 76종의 시작값 결과는 바이트 단위로 같습니다. [개발](docs/development.ko.md#고정한-의존-패키지의-세분-진행-보고).
+
 - Browser notices include libf2c, the NumPy and SciPy component license texts and the hiwire source revision.
   브라우저 고지에 libf2c, NumPy·SciPy 구성 요소의 라이선스 전문과 hiwire 소스 위치를 추가했습니다.
 

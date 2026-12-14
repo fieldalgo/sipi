@@ -427,6 +427,18 @@ corner face line version 1 (pair) and the constant-panel bottom-ground face line
 are byte-identical (SHA-256 of the four arrays), so no saved document or result
 changes.
 
+## Refinement progress in the pinned dependency
+
+The pinned OpenPhysics `4b76665a` (from `7175a878`, openphysics#711) lets
+`meshine.generate` report each refinement round and vertex count to an
+`on_progress` callback and accepts `max_points=None` to lift the point cap for one
+call; the defaults are unchanged. The web workbench uses both for an interactive
+cross-section calculation. The same range also makes `candidate_order="stable"`
+meshine's default and adds galerkin 3D solvers SIPI does not call; every SIPI mesh
+call names its candidate order. Against `7175a878`, the `catalog-analyze` results
+of the 76 catalog templates at the workbench's starting values are byte-identical
+(every line array, Linux, Python 3.13), so no saved document or result changes.
+
 ## Grounded corner solve time in the pinned dependency
 
 The shared revision OpenPhysics `45aaaaf9` (and the pinned `12c97b47`, whose two-level
