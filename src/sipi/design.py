@@ -12,6 +12,7 @@ from numbers import Real
 import numpy as np
 from meshine import MeshSizeLimitError
 
+from ._mesh_progress import mesh_evaluation
 from .crosssection import CrossSection
 from .document import CrossSectionDocument
 from .corner_document import CornerCrossSectionDocument
@@ -239,7 +240,8 @@ def _seek_impedance(factory, bounds, target, *, quantity='z0', tolerance=0.1,
     @contextmanager
     def preserve_mesh_failure(parameter, stage, document, evaluated_material):
         try:
-            yield
+            with mesh_evaluation(stage, parameter):
+                yield
         except MeshSizeLimitError as exc:
             section = document.section
             failed = document_factory(section,
