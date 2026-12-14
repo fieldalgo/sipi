@@ -9,7 +9,8 @@ switch the CodeQL rule off instead.
 1. The only trigger is workflow_dispatch.
 2. Every job has ``if: github.ref == 'refs/heads/main'``.
 3. permissions is exactly ``contents: read``; a job sets none or the same.
-4. No secrets.* reference, no actions/cache step, no ``cache`` input to a setup-* action.
+4. No reference to the secrets context (``secrets.NAME``, ``secrets['NAME']`` or ``secrets``
+   itself inside an expression), no actions/cache step, no ``cache`` input to a setup-* action.
 5. A checkout of another repository has ``persist-credentials: false`` and its ref is the output
    of an earlier step of the same job that reads dependencies.json.
 """
@@ -44,6 +45,13 @@ def expression(value):
     return match.group(1) if match else text
 
 
+def uses_secrets(text):
+    """Whether a workflow string reads the secrets context: ``secrets.NAME`` anywhere, or the
+    identifier ``secrets`` inside a ``${{ }}`` expression (``secrets['NAME']``, ``toJSON(secrets)``)."""
+    return 'secrets.' in text or any(re.search(r'(?<![\w.-])secrets(?![\w-])', inner)
+                                     for inner in re.findall(r'\$\{\{(.*?)\}\}', text, re.DOTALL))
+
+
 def violations(workflow):
     """The conditions a parsed workflow breaks, as short messages (empty when it keeps all)."""
     found = []
@@ -54,8 +62,8 @@ def violations(workflow):
         found.append(f'1: triggers {names}, not only workflow_dispatch')
     if workflow.get('permissions') != READ_ONLY:
         found.append(f"3: permissions {workflow.get('permissions')!r}")
-    if any('secrets.' in text for text in strings(workflow)):
-        found.append('4: a secrets.* reference')
+    if any(uses_secrets(text) for text in strings(workflow)):
+        found.append('4: a secrets reference')
     jobs = workflow.get('jobs') or {}
     if not jobs:
         found.append('2: no jobs')
@@ -130,6 +138,9 @@ def test_the_safe_example_passes():
      '      - uses: actions/checkout@v5\n      - uses: actions/cache@v4\n        with:\n          path: x\n          key: y\n'
      '      - uses: actions/setup-python'),
     ('4', '          import json\n', '          import json  # ${{ secrets.TOKEN }}\n'),
+    ('4', '          import json\n', "          import json  # ${{ secrets['TOKEN'] }}\n"),
+    ('4', '          import json\n', '          import json  # ${{ toJSON(secrets) }}\n'),
+    ('4', '    runs-on: ubuntu-latest\n', "    runs-on: ubuntu-latest\n    env:\n      T: ${{ secrets[format('{0}', 'TOKEN')] }}\n"),
     ('5', '          persist-credentials: false\n', ''),
     ('5', '          persist-credentials: false\n', '          persist-credentials: true\n'),
     ('5', '          ref: ${{ steps.shared.outputs.ref }}\n', '          ref: ${{ github.event.inputs.ref }}\n'),
@@ -147,3 +158,9 @@ def test_listed_workflow_keeps_the_conditions(name):
     path = ROOT / '.github' / 'workflows' / name
     assert path.is_file(), f'{name} is listed but missing'
     assert violations(yaml.safe_load(path.read_text(encoding='utf-8'))) == []
+
+
+@pytest.mark.parametrize('text', ['# keeps no secrets', "${{ inputs.secrets_note }}", "${{ env.my-secrets }}",
+                                  "${{ steps.secrets_check.outputs.ok }}"])
+def test_the_word_secrets_outside_the_context_is_not_a_reference(text):
+    assert not uses_secrets(text)
