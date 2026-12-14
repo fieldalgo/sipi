@@ -41,11 +41,12 @@ jobs:
           cache-dependency-path: requirements-docs.txt
       - name: Install documentation tools
         run: python -m pip install -r requirements-docs.txt pytest
-      - name: Check source links, language pairs and terminology
+      - name: Check source links, language pairs, pair structure and terminology
         run: |
           python tools/doc_relative_links.py --check
           python tools/doc_language_links.py --check
           python tools/doc_terms.py --check
+          python tools/doc_pairs.py --check
       - name: Test site assembly
         run: python -m pytest -q tools/tests/test_docs_site.py tools/tests/test_docs_deploy.py
       - name: Build both languages with warnings as errors

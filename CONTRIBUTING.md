@@ -10,6 +10,8 @@ independent analytical/reference comparisons and convergence studies. An unrun c
 is not a pass. Keep public code/examples English and usage/validation docs English/Korean.
 Korean pages use the standard terms of the [glossary](docs/packages/sipi/glossary.md);
 `python tools/doc_terms.py --check` reports variants and `--fix` replaces them.
+A Korean page is a full translation of its English page: `python tools/doc_pairs.py --check`
+reports pairs whose headings, code blocks or tables differ.
 After changing a public name, signature or docstring, run `python tools/api_reference.py --write`
 to regenerate the [API reference](docs/packages/sipi/api.md); `--gaps` lists public names
 without a docstring or without units.
