@@ -1,12 +1,11 @@
-# 전원/접지 평면 쌍 임피던스 (실험)
+# 전원/접지 평면 쌍 임피던스
 
 [English](../../../../../packages/sipi/plane_pair.md) · [개요](overview.md) · [유전체 모델](dielectrics.md)
 
 `sipi.plane_pair`는 유전체를 사이에 둔 평행한 두 구리 평면의 임피던스 행렬
 Z(포트 × 포트 × 주파수)를 구합니다. 전원 분배망의 평면을 소자·커패시터·
-레귤레이터의 패드에서 본 값입니다. **실험 기능**입니다. `sipi` 최상위에서
-내보내지 않고, 저장 문서가 아직 없으며, 이름과 기본값이 바뀔 수 있습니다.
-디커플링 커패시터, 레귤레이터, 목표 임피던스는 [`sipi.pdn`](pdn.md)이
+레귤레이터의 패드에서 본 값입니다. `PlanePair`, `PlanePort`와 그 결과는 `sipi`
+최상위에서 내보냅니다. 평면 쌍만의 저장 문서는 없습니다. 디커플링 커패시터, 레귤레이터, 목표 임피던스는 [`sipi.pdn`](pdn.md)이
 연결합니다. 이 모듈은 평면만의 Z와 그 S-파라미터/Touchstone 변환을 줍니다.
 
 ```python
@@ -51,11 +50,12 @@ pair.modes(3e9).frequency   # resonances up to 3 GHz
 - `dielectric`은 실수(무손실)이거나 `permittivity(frequency)`가
   `eps' - j eps''`을 돌려주는 모델입니다. 예: `WidebandDielectric`(인과적),
   `ConstantDielectric`(인과적이지 않음, 진단 참고).
-- 외곽과 `holes`의 가장자리는 열려 있어 전류가 건너지 않습니다. 가장자리의
-  방사와 프린지 전계는 다루지 않습니다.
+- `holes`의 가장자리는 열려 있어 전류가 건너지 않습니다. 외곽은 기본값이 열린
+  가장자리입니다. [가장자리, 단락, 도체 포트](#가장자리-단락-도체-포트)를 보세요.
+  가장자리의 방사와 프린지 전계는 다루지 않습니다.
 - `PlanePort`는 전류 밀도가 균일한 패치(다각형 또는 `circle`)이고, 포트 전압은
-  패치 평균입니다. 포트는 다각형 외곽의 변에 붙을 수 있습니다. 그 밖에는
-  포트, 구멍, 외곽이 서로 닿으면 안 됩니다.
+  패치 평균입니다. 패치 포트는 열린 다각형 외곽의 변에 붙을 수 있습니다. 그 밖에는
+  포트, 구멍, 단락, 외곽이 서로 닿으면 안 됩니다.
 
 평면 모양 위의 P1 유한요소(galerkin 강성 K, 질량 M)로
 `(K / Zs + Ys M) v = B i`, `Z = B^T (K / Zs + Ys M)^-1 B`를 얻습니다. 포트 패치는
@@ -194,15 +194,48 @@ tan delta 0.02, 구리 5.8e7 S/m, (10, 10), (40, 30), (25, 20) mm의 1 mm 정사
 | 같은 띠: FEM(far_size 0.25 mm) 대 선로 닫힌 식 | 계산 안 함 | Z11 8.4e-6~3.1e-5; Z21 3.7e-6~8.5e-6 |
 | 30 × 25 mm 모서리를 잘라낸 평면, 포트 1과 2, 60개 주파수: 모드 + 정적 보정 대 direct | 5, 20, 80모드: 4.2e-4, 1.9e-4, 2.4e-5 | 5, 20, 78모드(비 1.4, 3, 6.3; 22536절점): 3.9e-5, 3.3e-7, 3.1e-9 |
 
+## 가장자리, 단락, 도체 포트
+
+```python
+import numpy as np
+from sipi import PlanePair, PlanePort, circle
+
+mm = 1e-3
+pair = PlanePair(
+    circle((0, 0), 8*mm, n=128), separation=0.4*mm, dielectric=4.0, conductivity=None,
+    rim="shorted",                                                  # "open" (default), "shorted", "matched"
+    shorts=[circle((0.6*mm*np.cos(a), 0.6*mm*np.sin(a)), 0.125*mm)  # ground vias: V = 0
+            for a in np.pi/4 + np.pi/2*np.arange(4)],
+    ports=[PlanePort("barrel", circle((0, 0), 0.125*mm), contact="conductor")])
+pair.impedance([1e7, 5e9]).z[:, 0, 0]          # barrel impedance between the planes (ohm)
+pair.modes(10e9).frequency                      # resonances with the barrel open (Hz)
+```
+
+- `rim="open"`(기본값)은 위에서 말한 맨 가장자리입니다. `rim="shorted"`는 외곽을 V = 0으로
+  둡니다. 두 평면을 잇는 비아 울타리나 금속 벽입니다. 이때는 균일 모드가 없고, 낮은
+  주파수에서 임피던스가 유도성입니다. `rim="matched"`는 원형 외곽에서만 쓰며, 바깥으로
+  나가는 원통파를 내보냅니다. `dV/dn = −k H1(kR) / H0(kR) V`이고 `k = sqrt(−Zs Ys)`, H는
+  제2종 한켈 함수입니다. 원의 중심에 대해 축대칭인 장 성분에는 정확하므로, 중심 가까이의
+  원천을 둘러싼 무한 평면 쌍을 대신합니다. 이 조건은 주파수에 따라 바뀌므로 정합 가장자리는
+  `method="direct"`가 필요하고 모드가 없습니다.
+- `shorts`는 두 평면을 잇는 도체(접지 비아 등)입니다. 가장자리를 V = 0으로 둔 구멍입니다.
+- `PlanePort(name, shape, contact="conductor")`는 가장자리 전체가 한 전위(포트 전압)인
+  구멍이고, 포트 전류가 그 가장자리로 들어갑니다. 두 평면을 지나는 비아 배럴입니다. 같은
+  크기의 균일 전류 패치는 낮은 주파수 인덕턴스를 더 크게 읽습니다. 패치 평균이 약
+  `μ0 d / (8π)`를 더하기 때문입니다.
+- `method="cavity"`(닫힌 식 직사각형)는 단락 가장자리도 받습니다. 패치 포트만 있고
+  단락이 없어야 합니다.
+
 ## 한계
 
 - 균질한 유전체 하나를 둔 평면 쌍 하나. 비아, 다른 층, 구멍을 통한 다른
   평면 쌍과의 결합은 없습니다.
-- 프린지 전계와 방사가 없는 열린 가장자리, 전도도가 같은 두 평면, 표면
-  거칠기 없음.
+- 프린지 전계와 방사가 없는 가장자리(정합 가장자리는 바깥으로 나가는 축대칭 파만
+  정확히 다룸), 전도도가 같은 두 평면, 표면 거칠기 없음.
 - 기본 `sqrt(f)` 도체 손실은 표피 깊이가 구리 두께보다 작은 곳에서
   성립합니다(진단에서 알립니다). `surface_impedance="finite"`에는 이 한계가
   없습니다.
-- 주파수는 0보다 커야 합니다. 평면 쌍만으로는 DC에서 개방 회로입니다.
+- 주파수는 0보다 커야 합니다. 단락이나 단락 가장자리가 없으면 평면 쌍만으로는 DC에서
+  개방 회로입니다.
 - 디커플링 커패시터, 레귤레이터, 목표 임피던스, 저장 문서는
   [`sipi.pdn`](pdn.md)에 있습니다.

@@ -1,12 +1,12 @@
-# Power/ground plane pair impedance (experimental)
+# Power/ground plane pair impedance
 
 [한국어](../../locales/ko/pages/packages/sipi/plane_pair.md) · [Overview](overview.md) · [Dielectric models](dielectrics.md)
 
 `sipi.plane_pair` gives the impedance matrix Z (ports × ports × frequencies) of
 two parallel copper planes with a dielectric between them: the power
 distribution network's planes seen from the pads of devices, capacitors and the
-regulator. It is **experimental**: it is not exported from `sipi`, has no saved
-document yet, and its names and defaults may change. Decoupling capacitors, a
+regulator. `PlanePair`, `PlanePort` and their results are exported from `sipi`;
+the plane pair has no saved document of its own. Decoupling capacitors, a
 regulator and the target impedance are connected by
 [`sipi.pdn`](pdn.md); this module gives the bare planes' Z and its
 S-parameter/Touchstone form.
@@ -55,11 +55,13 @@ sheet current Js (A/m) and injected current density J (A/m²):
   `permittivity(frequency)` returning `eps' - j eps''`, for example
   `WidebandDielectric` (causal) or `ConstantDielectric` (not causal, see
   diagnostics).
-- The outline and the edges of `holes` are open: no current crosses them.
+- The edges of `holes` are open: no current crosses them. The outline is open
+  by default; see [rim, shorts and conductor ports](#rim-shorts-and-conductor-ports).
   Radiation and fringing at the edges are not modelled.
 - A `PlanePort` is a patch (polygon or `circle`) carrying uniform current
-  density; its voltage is the patch average. A port may lie along a polygon
-  outline's edge; otherwise ports, holes and the outline must not touch.
+  density; its voltage is the patch average. A patch port may lie along an open
+  polygon outline's edge; otherwise ports, holes, shorts and the outline must
+  not touch.
 
 P1 finite elements on the plane shape (galerkin stiffness K and mass M) give
 `(K / Zs + Ys M) v = B i` and `Z = B^T (K / Zs + Ys M)^-1 B`. Port patches are
@@ -208,14 +210,52 @@ measurements, not part of the test suite (2026-11-29).
 | The same strip: FEM (far_size 0.25 mm) against the closed-form line | not run | Z11 8.4e-6 to 3.1e-5; Z21 3.7e-6 to 8.5e-6 |
 | Plane with a 30 × 25 mm corner cut, ports 1 and 2, 60 frequencies: modes with static correction against direct | 5, 20, 80 modes: 4.2e-4, 1.9e-4, 2.4e-5 | 5, 20, 78 modes (ratio 1.4, 3, 6.3; 22536 nodes): 3.9e-5, 3.3e-7, 3.1e-9 |
 
+## Rim, shorts and conductor ports
+
+```python
+import numpy as np
+from sipi import PlanePair, PlanePort, circle
+
+mm = 1e-3
+pair = PlanePair(
+    circle((0, 0), 8*mm, n=128), separation=0.4*mm, dielectric=4.0, conductivity=None,
+    rim="shorted",                                                  # "open" (default), "shorted", "matched"
+    shorts=[circle((0.6*mm*np.cos(a), 0.6*mm*np.sin(a)), 0.125*mm)  # ground vias: V = 0
+            for a in np.pi/4 + np.pi/2*np.arange(4)],
+    ports=[PlanePort("barrel", circle((0, 0), 0.125*mm), contact="conductor")])
+pair.impedance([1e7, 5e9]).z[:, 0, 0]          # barrel impedance between the planes (ohm)
+pair.modes(10e9).frequency                      # resonances with the barrel open (Hz)
+```
+
+- `rim="open"` (default) is the bare edge above. `rim="shorted"` holds the
+  outline at V = 0: a via fence or a metal wall joining the planes. Then there
+  is no uniform mode, and the impedance is inductive at low frequency.
+  `rim="matched"` needs a circular outline and lets an outgoing cylindrical
+  wave leave: `dV/dn = −k H1(kR) / H0(kR) V` with `k = sqrt(−Zs Ys)` and the
+  Hankel functions of the second kind. That is exact for the part of the field
+  that is axisymmetric about the circle's centre, so it stands for an infinite
+  plane pair around sources near the centre. The condition depends on
+  frequency, so a matched rim needs `method="direct"` and has no modes.
+- `shorts` are conductors joining the two planes, such as ground vias: holes
+  whose edge is held at V = 0.
+- `PlanePort(name, shape, contact="conductor")` is a hole whose whole edge is
+  one potential, the port voltage, with the port current entering along it: a
+  via barrel passing through both planes. A uniform-current patch of the same
+  size reads a higher low-frequency inductance: the patch average adds about
+  `μ0 d / (8π)`.
+- `method="cavity"` (closed-form rectangle) accepts a shorted rim, with patch
+  ports only and no shorts.
+
 ## Limits
 
 - One plane pair with one homogeneous dielectric; no vias, no other layers, no
   coupling to another pair through holes.
-- Open edges without fringing or radiation; planes of equal conductivity; no
+- Edges without fringing or radiation (a matched rim takes only the
+  axisymmetric outgoing wave exactly); planes of equal conductivity; no
   surface roughness.
 - The default `sqrt(f)` conductor loss holds where the skin depth is below the
   copper thickness (reported); `surface_impedance="finite"` removes this limit.
-- Frequencies must be above zero: the bare pair is an open circuit at DC.
+- Frequencies must be above zero: without shorts or a shorted rim the bare pair
+  is an open circuit at DC.
 - Decoupling capacitors, a regulator, the target impedance and the saved
   document are in [`sipi.pdn`](pdn.md).
