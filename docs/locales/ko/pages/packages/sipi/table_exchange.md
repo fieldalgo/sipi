@@ -2,7 +2,7 @@
 
 [English](../../../../../packages/sipi/table_exchange.md)
 
-PCB·CCL 실무에서는 적층, 재료값, 결과를 스프레드시트 표로 주고받는 경우가 많습니다.
+PCB·적층판 실무에서는 적층, 재료값, 결과 표를 스프레드시트로 주고받는 경우가 많습니다.
 `sipi table`은 그런 표와 기존 버전 있는 JSON 문서 사이를 변환합니다. 표는 전달
 형식일 뿐입니다. 가져오기는 항상 기존 문서를 만들고, 그 문서의 엄격한 로더가 다시
 검사하며, 계산은 하지 않습니다. 기본값·메시 설정·허용오차는 문서의 것을 그대로
@@ -20,8 +20,8 @@ PCB·CCL 실무에서는 적층, 재료값, 결과를 스프레드시트 표로 
 `--output`, `--max-input-bytes`는 [저장 입력 명령](cli.md)과 같습니다. 이미 있는
 출력 경로는 덮어쓰지 않고(종료 코드 3), 거절된 표나 문서는 이유를 stderr에 쓰고
 종료 코드 2를 냅니다. `-`는 stdin/stdout입니다. `export`와 `results`의 `--bom`은
-파일 앞에 UTF-8 BOM을 붙입니다. 일부 스프레드시트 프로그램은 BOM이 있어야 한글
-이름을 바르게 보여 줍니다.
+파일 앞에 UTF-8 BOM을 붙입니다. 일부 스프레드시트 프로그램은 BOM이 있어야 ASCII가
+아닌 이름을 바르게 보여 줍니다.
 
 ```sh
 sipi table import stackup.csv --output line.json
@@ -44,7 +44,7 @@ Python 함수는 `sipi.table_exchange`에 있습니다: `stackup_table_to_json(t
   `#sipi-table,result/1`. 다른 버전은 거절합니다.
 - 그 뒤 첫 칸이 `#`로 시작하는 줄은 주석입니다. 빈 줄과 (스프레드시트가 쓰는)
   끝쪽 빈 칸은 무시합니다.
-- 한 줄에 `[이름]`만 있으면 구역이 시작됩니다. 다음 줄이 머리글이고, 그 뒤 줄들이
+- 한 줄에 `[name]`만 있으면 구역이 시작됩니다. 다음 줄이 머리글이고, 그 뒤 줄들이
   다음 구역 전까지 자료입니다. 같은 구역은 한 번만 쓸 수 있습니다.
 - 머리글 칸은 `name` 또는 `name[unit]`입니다. 수는 소수점 `.`, 천 단위 구분 없음,
   지수 표기(`1.5e-3`) 가능입니다. `nan`, `inf`, 소수점 쉼표는 거절합니다.
@@ -75,12 +75,74 @@ Python 함수는 `sipi.table_exchange`에 있습니다: `stackup_table_to_json(t
 단면에는 `[layers]`, `[traces]`, `[box]`가 필요하고 `[mesh]`는 선택입니다.
 `[line]`, `[frequencies]`, `[conductor]`를 모두 더하면 `sipi.transmission-line/2`가
 됩니다. 형상 구역 대신 `[template]`을 쓰면 필수인 `box_rule` 줄에 따라 `sipi.template-section/1` 또는 `/2`가 됩니다.
-전체 예시는 [영문 문서](../../../../../packages/sipi/table_exchange.md)의 CSV와 같습니다. 그 예시는
-그대로 실행됩니다. 표면 도체는 표면 전류 flux 오차가 5 %를 넘는 메시를 거절하므로("refine the
-mesh"), 이 예시에서 `edge_size` 20 um은 통과하지 못하고 5 um은 통과합니다.
+
+```csv
+#sipi-table,stackup/1
+[template]
+key,value,unit
+template,stripline
+box_rule,v2
+width,200,um
+plane_spacing,0.5,mm
+eps_r,3.7
+thickness,17.5,um
+tan_delta,0.01
+```
+
+```csv
+#sipi-table,stackup/1
+# 2-layer microstrip, values from the laminate datasheet
+
+[layers]
+name,thickness[um],eps_r,tan_delta
+air,500,1,0
+substrate,500,4,0.02
+
+[traces]
+name,x[mm],width[um],layer,face,thickness[um],ground
+signal,0,400,substrate,top,35,false
+
+[box]
+key,value,unit
+width,2,mm
+bottom,ground
+top,open
+sides,open
+layer_order,top-down
+
+[mesh]
+key,value,unit
+edge_size,5,um
+far_size,0.2,mm
+grade,0.1
+
+[line]
+key,value,unit
+length,1,in
+reference,50,ohm
+
+[frequencies]
+frequency[GHz]
+0.1
+2.5
+10
+
+[conductor]
+key,value,unit
+kind,surface
+conductivity,58,MS/m
+relative_permeability,1
+ground_thickness,35,um
+roughness,groiss
+roughness_rms,0.4,um
+```
+
+이 예시는 보이는 그대로 실행됩니다. 표면 도체는 표면 전류 선속 오차가 5 %를 넘는 메시를
+거절하므로("refine the mesh"), 여기서 `edge_size` 20 um은 이 검사를 통과하지 못하고 5 um은
+통과합니다.
 
 - `[layers]`: 유전층마다 `name`, `thickness`, `eps_r`, `tan_delta` 한 줄.
-  `[box]`의 `layer_order`는 필수이며 줄 순서가 `top-down`(제조사 표에서 흔한 위→아래)인지
+  `[box] layer_order`는 필수이며 줄 순서가 `top-down`(제조사 표에서 흔한 위→아래)인지
   `bottom-up`(JSON 순서)인지 밝힙니다.
 - `[traces]`: `name`, `x`(중심), `width`(아랫면 폭), `thickness`, `ground`
   (`true`/`false`), 선택 `top_width`, 그리고 `y`(아랫면) 또는 `layer`와 `face`(그 층의
@@ -116,7 +178,7 @@ mesh"), 이 예시에서 `edge_size` 20 um은 통과하지 못하고 5 um은 통
 |---|---|
 | cross-section, template-section/1–/2 | `[matrices]` row, column, C, C0, C_loss, L; `[modes]` mode, z, eps_eff, delay |
 | transmission-line/1–/7 | `[rlgc]` frequency, row, column, R, L, G, C; `[propagation]` frequency, mode, z_real, z_imag, eps_eff, delay, alpha, loss, conductor_loss, dielectric_loss |
-| impedance-study/1–/4 | `[study]` index, `parameter:<이름>`…, impedance, error_type, error; `[summary]` |
+| impedance-study/1–/4 | `[study]` index, `parameter:<name>`…, impedance, error_type, error; `[summary]` |
 | impedance-design/1–/4 | `[design]` quantity, 해의 매개변수 값, target, value, refined 값과 잔차; `[history]` |
 
 모드 줄은 새 해석 없이 기존 `rlgc_propagation` 계약으로 구합니다. 도체 하나면
@@ -128,7 +190,7 @@ Zeven/2)입니다. `delay`는 위상 지연 β/ω(s/m), `eps_eff`는 (c·β/ω)�
 비운 채 이유를 적은 `# omitted:` 주석을 붙입니다. 근사 대칭화는 하지 않습니다. DC 줄은
 `[propagation]`에서 뺍니다.
 
-`--section 이름`은 그 표 하나만, 버전 줄 없이 머리글 한 줄과 함께 씁니다. 스프레드시트나
+`--section NAME`은 그 표 하나만, 버전 줄 없이 머리글 한 줄과 함께 씁니다. 스프레드시트나
 그래프 도구에 바로 넣을 때 씁니다.
 
 ## 통합 문서 (.xlsx)
@@ -139,8 +201,18 @@ Zeven/2)입니다. `delay`는 위상 지연 β/ω(s/m), `eps_eff`는 (c·β/ω)�
 시트와 행을 밝힙니다. 수식 셀과 날짜 셀은 거절합니다(값으로 붙여 넣으십시오). Excel TRUE/FALSE는
 `true`/`false`로 읽습니다. 값은 유효숫자 15자리로 정확히 담기고 같은 글자로 다시 읽힐 때만
 스프레드시트 숫자로 쓰고, 아니면 글자 셀로 써서 반올림되는 값이 없습니다. 그래서 내보낸 표는
-CSV → .xlsx → CSV 뒤에도 같은 CSV 글자입니다. 예제는 [영문 문서](../../../../../packages/sipi/table_exchange.md)와
-같습니다.
+CSV → .xlsx → CSV 뒤에도 같은 CSV 글자입니다.
+
+```python
+from sipi import microstrip, CrossSectionDocument
+from sipi.stackup_formats import json_to_stackup_xlsx, stackup_xlsx_to_json, xlsx_to_table
+
+doc = CrossSectionDocument(microstrip(width=0.3e-3, substrate_height=0.17e-3, eps_r=4.1,
+                                      thickness=35e-6, air_height=1e-3, box_width=4e-3))
+book = json_to_stackup_xlsx(doc.dumps(), length_unit='um')   # bytes of a .xlsx file
+assert stackup_xlsx_to_json(book) == doc.dumps()
+assert xlsx_to_table(book).startswith('#sipi-table,stackup/1')
+```
 
 `.xlsx`에는 선택 extra `pip install 'sipi[xlsx]'`(openpyxl 3.1.5, MIT, et-xmlfile 2.0.0 MIT 포함)가
 필요합니다. 없으면 `.xlsx` 함수가 설치 방법을 적은 ImportError를 내고, CSV는 영향을 받지 않습니다.
@@ -154,16 +226,36 @@ CLI는 파일 확장자(`import`는 입력, 나머지는 출력)나 `--format xl
 revision B·C 문서의 적층을 읽어 `stackup/1` 초안을 씁니다. 읽는 범위(요소 로컬 이름, 이름공간
 무시): `CadHeader@units`(MILLIMETER, MICRON, INCH), `Spec`의 `Dielectric@type`
 DIELECTRIC_CONSTANT·LOSS_TANGENT와 `Conductor@type` CONDUCTIVITY(각각 `Property@value`),
-`Layer@name/@layerFunction/@side`, `Stackup/StackupGroup/StackupLayer@layerOrGroupRef/@thickness/
-@sequence`와 `SpecRef@id`. 층은 `sequence` 순서(위가 먼저)이고 두께는 머리말 단위에서 십진
-연산으로 바꿉니다.
+`Layer@name/@layerFunction/@side`,
+`Stackup/StackupGroup/StackupLayer@layerOrGroupRef/@thickness/@sequence`와 `SpecRef@id`.
+층은 `sequence` 순서(위가 먼저)이고 두께는 머리말 단위에서 십진 연산으로 바꿉니다.
 
 초안은 유전층을 Dk·Df와 함께 `[layers]`에 적고, 구리층마다 두께와 놓이는 층·면을 주석으로
 적습니다. 트레이스(어느 구리가 선로인지, x, 폭, 간격은 적층에 없음), 바깥층 위의 공기, 상자 폭과
 경계, 빠진 Dk/Df를 사용자가 넣기 전에는 일부러 가져오기가 되지 않습니다. 쓰지 않은 것은 조용히
 버리지 않고 모두 적습니다: 다른 요소(`Step`, `Bom`, `Content` …), 다른 `Spec` 항목(재료, 표면
 처리, 임피던스), 유전체도 도체도 아닌 층(솔더 마스크, 실크스크린 …). 초안의 `# not used:`,
-`# missing:` 주석과 표준 오류에 나옵니다. 예제는 영문 문서와 같습니다.
+`# missing:` 주석과 표준 오류에 나옵니다.
+
+```python
+from sipi.stackup_formats import read_ipc2581_stackup
+
+xml = """<IPC-2581 revision="C" xmlns="http://webstds.ipc.org/2581"><Ecad name="demo">
+<CadHeader units="MILLIMETER"><Spec name="PP"><Dielectric type="DIELECTRIC_CONSTANT">
+<Property value="3.8"/></Dielectric><Dielectric type="LOSS_TANGENT"><Property value="0.018"/>
+</Dielectric></Spec></CadHeader><CadData>
+<Layer name="TOP" layerFunction="SIGNAL" side="TOP"/>
+<Layer name="PP1" layerFunction="DIELPREG" side="INTERNAL"/>
+<Layer name="GND" layerFunction="PLANE" side="INTERNAL"/>
+<Stackup name="main"><StackupGroup name="all">
+<StackupLayer layerOrGroupRef="TOP" thickness="0.035" sequence="1"/>
+<StackupLayer layerOrGroupRef="PP1" thickness="0.1" sequence="2"><SpecRef id="PP"/></StackupLayer>
+<StackupLayer layerOrGroupRef="GND" thickness="0.0175" sequence="3"/>
+</StackupGroup></Stackup></CadData></Ecad></IPC-2581>"""
+stackup = read_ipc2581_stackup(xml)
+assert [layer['name'] for layer in stackup.layers] == ['TOP', 'PP1', 'GND']
+assert 'PP1,100,3.8,0.018' in stackup.to_table(length_unit='um')
+```
 
 표준 라이브러리 XML 판독기만 쓰며 DTD나 엔티티 선언이 있는 문서는 거절합니다. 판독기는 위 요소
 이름으로 만들고 시험용으로 직접 쓴 작은 합성 문서로 시험했으며, 설계 도구가 내보낸 파일로는 아직
