@@ -146,3 +146,16 @@ def test_swapped_ports_reverse_the_network(solved):
     assert np.array_equal(swapped.network.s, result.network.s[:, ::-1, ::-1])
     record = result.record()
     assert record['schema'] == 'sipi.via-tm0-result/1' and record['f_max_hz'] == result.f_max
+
+
+def test_every_mesh_control_selects_something():
+    # Post hoc (added after the comparisons above were run): a control whose selector resolves to
+    # nothing is accepted silently by the engine, so removing any one control must change the mesh.
+    import copy
+    import simcase
+    doc = via_tm0_document(four_layer(), [1e9], metal_thickness=T)
+    nodes = len(simcase.run(simcase.Document(doc), verbose=False).mesh.nodes)
+    for k in range(len(doc['mesh']['controls'])):
+        reduced = copy.deepcopy(doc)
+        reduced['mesh']['controls'].pop(k)
+        assert len(simcase.run(simcase.Document(reduced), verbose=False).mesh.nodes) != nodes

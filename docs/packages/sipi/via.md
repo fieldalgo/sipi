@@ -218,4 +218,5 @@ other than ground.
 
 A coupled pair of signal vias is modelled by [`DifferentialVia`](via_pair.md).
 A via on a board outline, whose plane-pair cavity resonances are part of the
-network, is [`BoardVia`](via_board.md) (`sipi.via/2`).
+network, is [`BoardVia`](via_board.md) (`sipi.via/2`). The same via solved as an axisymmetric
+full-wave problem, for checking this model on a stackup, is [`sipi.via_tm0`](via_tm0.md).
