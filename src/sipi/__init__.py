@@ -26,10 +26,11 @@ Finite-metal current diffusion is available in ``sipi.conductor_diffusion``.
 Bounded static 3D capacitance is available in ``sipi.capacitance3d``.
 Bounded homogeneous Maxwell fields with local TEM-admittance ports are
 available in ``sipi.ports3d``; this is not a full multimode port model.
-The impedance of one power/ground plane pair is in the experimental
-``sipi.plane_pair``, and decoupling capacitors, a regulator and a target impedance
-on it in the experimental ``sipi.pdn`` (neither exported here). Several plane
-pairs, vias and full 3D interconnect transitions are not implemented.
+The impedance of one power/ground plane pair (open, shorted or matched rim, shorts
+and conductor ports) is ``PlanePair``. Decoupling capacitors, a regulator and a
+target impedance on a plane pair are in the experimental ``sipi.pdn`` (not exported
+here). Several coupled plane pairs and full 3D interconnect transitions are not
+implemented.
 """
 
 from .volume_grid_strip import VolumeGridStripCell, VolumeGridStripCapacitance, volume_grid_strip_cell, extract_volume_grid_strip_capacitance
@@ -41,6 +42,8 @@ from .via import (ViaMetal, ViaDielectric, GroundViaRing, Backdrill, Via, ViaSec
                   ViaCapacitance, ViaResult, ViaDocument, ground_ring_equivalent_radius)
 from .via_pair import (DifferentialVia, PairCapacitance, PairSection, DifferentialViaResult,
                        DifferentialViaDocument, pair_capacitance_2d)
+from .plane_pair import (PlanePair, PlanePort, PlaneImpedance, PlaneModes, PlanePairWarning,
+                         dielectric_kk_mismatch)
 from .aperture_section import RoundConductor, EllipticalAperture, MeshedAperture, ApertureSectionDocument
 from .aperture_study import (ApertureStudyDocument, CapacitanceStudy, CapacitanceStudyRow,
                              ApertureDesignDocument, CapacitanceDesign, CapacitanceEvaluation, CapacitanceGoalError)
@@ -303,6 +306,8 @@ __all__ += ['dual_stripline', 'coupled_dual_stripline']
 
 from .templates import cutout_reference_microstrip
 __all__ += ['cutout_reference_microstrip']
+__all__ += ['PlanePair', 'PlanePort', 'PlaneImpedance', 'PlaneModes', 'PlanePairWarning',
+            'dielectric_kk_mismatch']
 
 from .templates import one_sided_grounded_coplanar
 __all__ += ['one_sided_grounded_coplanar']

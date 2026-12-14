@@ -245,7 +245,7 @@ CPU 강하는 13.2 mV, 판 손실은 0.17 W입니다.
 
 모델에 없는 것: 비아와 여러 층, 온도 의존 구리(galerkin에는 [σ(T) Joule 반복](https://github.com/fieldalgo/openphysics/blob/b8f7c0427b75362ed5e8298bc81682e7076abe4e/docs/locales/ko/pages/packages/galerkin/temperature_joule_heating.md)이
 있지만 이 API는 아직 쓰지 않음), 두께 방향 전류, 교류 효과.
-전원/접지 평면 쌍의 교류 임피던스는 별도의 실험 모듈인 [평면 쌍 임피던스](plane_pair.md)가 다룹니다.
+전원/접지 평면 쌍의 교류 임피던스는 별도 모듈인 [평면 쌍 임피던스](plane_pair.md)가 다룹니다.
 그 평면 쌍 위의 디커플링 커패시터, 레귤레이터, 목표 임피던스는 실험 모듈 [전원 분배망](pdn.md)과 저장 문서 `sipi.pdn/1`이 다룹니다.
 
 ### 검증 (`tests/sipi/test_sipi_plane.py`)
@@ -280,7 +280,7 @@ CPU 강하는 13.2 mV, 판 손실은 0.17 W입니다.
 - [신호 비아](via.md)와 [차동 비아 쌍](via_pair.md)은 상한 주파수가 명시된
   준정적 모델입니다. [유한 영역의 3D TEM 포트 기능](ports3d.md)은 일반적인
   다중 모드 전파 연결 구조 전이 모델이 아닙니다.
-- 실험 기능인 [평면 쌍 임피던스](plane_pair.md)와 [전원 분배망](pdn.md)은
+- [평면 쌍 임피던스](plane_pair.md)와 실험 기능인 [전원 분배망](pdn.md)은
   디커플링 커패시터, 레귤레이터, 목표 임피던스를 갖춘 평면 쌍 하나를 다룹니다.
   여러 평면 쌍 사이의 결합은 이 모델의 범위 밖입니다.
 - 레이아웃 가져오기(Gerber, ODB++, IPC-2581)는 구현하지 않았습니다. 단면 형상은
