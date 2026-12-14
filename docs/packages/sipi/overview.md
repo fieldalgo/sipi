@@ -54,6 +54,7 @@
 [Single signal via](via.md) gives a two-port network from a stackup, pads, antipads, backdrill and a ground-via ring, with a recorded upper frequency.
 [Differential via pairs](via_pair.md) give four-port and mixed-mode networks with odd/even section impedances.
 [A via on a board](via_board.md) (`sipi.via/2`) adds the board outline and rim, so the via's plane-pair cavity resonances are part of the network.
+[The via as an axisymmetric full-wave problem](via_tm0.md) (`sipi.via_tm0`, needs OpenPhysics simcase) checks the via model on a stackup with outer-layer ports.
 
 [Passive lumped RLC branches](lumped_network.md) connect to saved circuit and assembly inputs.
 
