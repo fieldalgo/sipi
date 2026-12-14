@@ -2033,7 +2033,7 @@ circle(center, radius: 'float', n: 'int' = 32) -> 'Circle'
 
 A circular pad or hole (meshine keeps refined nodes on the true circle).
 
-Function. Units named: m. See [overview](overview.md).
+Function. Units named: m. See [plane_pair](plane_pair.md).
 
 ### `edge`
 
@@ -3521,7 +3521,7 @@ Board(outline: 'object', rim: 'str', via_position: 'tuple', ground_start_angle_d
 
 Board outline (m), rim condition and the via's position on it.
 
-Class. Units named: m, degrees. See [project_cli](project_cli.md).
+Class. Units named: m, degrees. See [via_board](via_board.md).
 
 ### `BoardVia`
 
@@ -3531,7 +3531,7 @@ BoardVia(metals: 'tuple', dielectrics: 'tuple', drill_diameter: 'float', pads: '
 
 A ``Via`` with an optional ``Board`` and plane copper (see module docstring).
 
-Class.
+Class. See [via_board](via_board.md).
 
 ### `BoardViaDocument`
 
@@ -3541,7 +3541,7 @@ BoardViaDocument(via, frequency, *, z_ref=50.0, refinement=0)
 
 Strict sipi.via/2 input snapshot; results are not stored.
 
-Class. Units named: m, Hz, ohm, S, S/m.
+Class. Units named: m, Hz, ohm, S, S/m. See [via_board](via_board.md).
 
 ### `BoardViaResult`
 
@@ -3551,7 +3551,7 @@ BoardViaResult(network: 'LineNetwork', sections: 'tuple', capacitance: 'float', 
 
 ViaResult with the cavities a board puts in the model (empty without a board).
 
-Class. Units named: F, Hz, H, H/m, ohm.
+Class. Units named: F, Hz, H, H/m, ohm. See [via_board](via_board.md).
 
 ### `Cavity`
 
@@ -3561,7 +3561,7 @@ Cavity(top_plane: 'str', bottom_plane: 'str', top: 'float', bottom: 'float', eps
 
 One plane-pair cavity the barrel crosses: planes `top`, `bottom` (heights [m]).
 
-Class. Units named: m, ohm, Hz.
+Class. Units named: m, ohm, Hz. See [via_board](via_board.md).
 
 ### `PlaneConductor`
 
@@ -3571,7 +3571,7 @@ PlaneConductor(conductivity: 'float' = 58000000.0, thickness: 'float' = 3.5e-05)
 
 Plane copper: conductivity [S/m] and thickness [m] of each plane.
 
-Class. Units named: S, S/m, m.
+Class. Units named: S, S/m, m. See [via_board](via_board.md).
 
 ## `sipi.via_pair`
 

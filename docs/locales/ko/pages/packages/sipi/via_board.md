@@ -1,6 +1,6 @@
 # 보드 위의 단일 비아 (`sipi.via/2`)
 
-[English](../../../../packages/sipi/via_board.md) · [단일 비아 (`sipi.via/1`)](via.md) · [평면 쌍 임피던스](plane_pair.md)
+[English](../../../../../packages/sipi/via_board.md) · [단일 비아 (`sipi.via/1`)](via.md) · [평면 쌍 임피던스](plane_pair.md)
 
 `BoardVia`는 [단일 비아](via.md)에 선택 입력 `board`를 더한 것입니다. `board`는 보드 외곽, 그 가장자리 조건(`rim`),
 비아와 접지 비아가 보드 위 어디에 있는지를 정합니다. 보드가 있으면 배럴이 지나는 모든 평면 쌍 공동 구간에 그 공동의

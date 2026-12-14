@@ -1669,7 +1669,7 @@ PeriodicTerminatedResponse(source_voltages: 'np.ndarray', termination_voltages: 
 circle(center, radius: 'float', n: 'int' = 32) -> 'Circle'
 ```
 
-함수. 설명: [overview](overview.md).
+함수. 설명: [plane_pair](plane_pair.md).
 
 ### `edge`
 
@@ -2871,7 +2871,7 @@ ViaSection(top: 'float', bottom: 'float', role: 'str', capacitance: 'float', ind
 Board(outline: 'object', rim: 'str', via_position: 'tuple', ground_start_angle_deg: 'float' = 0.0) -> None
 ```
 
-클래스. 설명: [project_cli](project_cli.md).
+클래스. 설명: [via_board](via_board.md).
 
 ### `BoardVia`
 
@@ -2879,7 +2879,7 @@ Board(outline: 'object', rim: 'str', via_position: 'tuple', ground_start_angle_d
 BoardVia(metals: 'tuple', dielectrics: 'tuple', drill_diameter: 'float', pads: 'Mapping', antipads: 'Mapping', ground_vias: 'GroundViaRing', entry: 'str', exit: 'str', backdrill: 'Backdrill | None' = None, board: 'Board | None' = None, plane_conductor: 'PlaneConductor | None' = None) -> None
 ```
 
-클래스.
+클래스. 설명: [via_board](via_board.md).
 
 ### `BoardViaDocument`
 
@@ -2887,7 +2887,7 @@ BoardVia(metals: 'tuple', dielectrics: 'tuple', drill_diameter: 'float', pads: '
 BoardViaDocument(via, frequency, *, z_ref=50.0, refinement=0)
 ```
 
-클래스.
+클래스. 설명: [via_board](via_board.md).
 
 ### `BoardViaResult`
 
@@ -2895,7 +2895,7 @@ BoardViaDocument(via, frequency, *, z_ref=50.0, refinement=0)
 BoardViaResult(network: 'LineNetwork', sections: 'tuple', capacitance: 'float', energy_capacitance: 'float', equivalent_radius: 'EquivalentRadius', inductance_per_length: 'float', f_max: 'float', f_max_basis: 'tuple', mesh_nodes: 'int', refinement: 'int', end_capacitance: 'tuple' = (0.0, 0.0), warnings: 'tuple' = (), cavities: 'tuple' = (), rim: 'str | None' = None) -> None
 ```
 
-클래스.
+클래스. 설명: [via_board](via_board.md).
 
 ### `Cavity`
 
@@ -2903,7 +2903,7 @@ BoardViaResult(network: 'LineNetwork', sections: 'tuple', capacitance: 'float', 
 Cavity(top_plane: 'str', bottom_plane: 'str', top: 'float', bottom: 'float', eps_eff: 'complex', sections: 'tuple', impedance: 'np.ndarray', resonances: 'tuple', mesh_nodes: 'int', solved_to_hz: 'float', warnings: 'tuple' = ()) -> None
 ```
 
-클래스.
+클래스. 설명: [via_board](via_board.md).
 
 ### `PlaneConductor`
 
@@ -2911,7 +2911,7 @@ Cavity(top_plane: 'str', bottom_plane: 'str', top: 'float', bottom: 'float', eps
 PlaneConductor(conductivity: 'float' = 58000000.0, thickness: 'float' = 3.5e-05) -> None
 ```
 
-클래스.
+클래스. 설명: [via_board](via_board.md).
 
 ## `sipi.via_pair`
 
