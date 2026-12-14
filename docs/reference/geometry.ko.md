@@ -7,8 +7,8 @@
 아래 목록에서 세부 변형을 찾을 수 있습니다.
 
 첫 단면은 [마이크로스트립 예제](../locales/ko/pages/packages/sipi/tutorials/01-first-microstrip.md)로 시작하세요. 비대칭 쌍은
-대칭 짝수·홀수 모드 구성과 다른 [순방향 전류 임피던스 정의](../locales/ko/pages/packages/sipi/asymmetric_pair.md)를 확인해야
-합니다. Python 길이는 미터이며 높이에 구리 두께가 포함되는지 템플릿별로 확인하세요.
+[순방향 전류 임피던스 정의](../locales/ko/pages/packages/sipi/asymmetric_pair.md)를 읽으세요. 이는 대칭
+even/odd 모드 구성이 아닙니다. Python 길이는 미터이며 높이에 구리 두께가 포함되는지 템플릿별로 확인하세요.
 유한 3D 격자와 개구 모델은 [전원·정전계 장](power.ko.md)에 있습니다.
 
 ## 단면과 편집 가능한 입력에서 시작
