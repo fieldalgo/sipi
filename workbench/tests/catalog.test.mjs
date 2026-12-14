@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {describeSection, sectionIllustration} from '../ui/section-library.js';
 import {humanize, family, groupTemplates, starter, newState, catalogRequest, stateFromReply, quantityLabel} from '../ui/catalog.js';
 
 const entry = {template: 'coupled_microstrip', quantity: 'z_diff', summary: 'Two equal traces.', parameters: [
@@ -55,4 +56,22 @@ test('opened replies become states with exact values shown in mm and their versi
   assert.equal(edited.parameters.width, 0.2 * 1e-3); assert.equal(edited.parameters.box_width, 0.016);
   assert.equal(back.schema, 'sipi.template-section/1');
   assert.equal(quantityLabel('z_diff_forward'), 'Forward differential impedance (Ic = 0)');
+});
+
+test('section drawings distinguish signal arrangement, reference planes, and coatings', () => {
+  function shapes(id, role) {
+    return sectionIllustration(describeSection(id)).split('class="xs-' + role + '"').length - 1;
+  }
+  assert.equal(describeSection('coupled_layered_coplanar_stripline').family, 'coplanar_stripline');
+  assert.equal(describeSection('split_gap_broadside_stripline').arrangement, 'Independent widths');
+  assert.equal(shapes('coupled_dual_stripline', 'trace'), 2);
+  assert.equal(shapes('dual_stripline', 'trace'), 1);
+  assert.equal(shapes('unbacked_coplanar', 'ground'), 2);
+  assert.equal(shapes('grounded_coplanar', 'ground'), 3);
+  assert.equal(shapes('one_sided_grounded_coplanar', 'ground'), 2);
+  assert.equal(shapes('cutout_reference_microstrip', 'ground'), 3);
+  assert.equal(shapes('coated_microstrip', 'mask'), 1);
+  assert.equal(shapes('coupled_conformal_coated_microstrip', 'mask'), 3);
+  assert.equal(shapes('split_gap_broadside_stripline', 'trace'), 2);
+  assert.equal(sectionIllustration(describeSection('future_topology')), '');
 });
