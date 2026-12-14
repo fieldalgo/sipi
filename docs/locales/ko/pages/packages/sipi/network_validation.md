@@ -24,11 +24,13 @@ test-only scikit-rf 2.2.0과 대조하며 최대 절대 S 차이 기준은 1e-10
 | 정합 alpha*length=4000 | 유한 출력, S 절대값 <=1e-10 |
 | scikit-rf DistributedCircuit 단일선·odd/even·se2gmm | S 절대 차이 <=1e-10 |
 | Touchstone 2.0 독립 읽기, 의도적 비상호 2/4포트 데이터 | 절대 1e-14·주파수 완전 일치 |
+| 기준 변경: 복소 부하, 이상적 통과, 개방/단락, 항등·왕복, 상호성·수동성 | 절대 오차/초과 <=1e-12 |
+| 기준 변경과 scikit-rf 2.2.0 비교, 1/2/4포트, 스칼라/포트별 기준, 비상호 데이터와 손실 선로 | S 절대 차이 <=1e-10 |
 
 `tests/sipi/test_line_network.py`는 해석식·실제 손실 stripline 연결·입력 거부·snapshot을 검사합니다.
 `tests/sipi/test_crosscheck_skrf_network.py`는 `sipi[test]`의 scikit-rf **2.2.0**을 시험 시에만
 불러옵니다. 필수 CI에서는 없으면 실패합니다. SIPI가 import하거나 번들하지 않습니다.
-[라이선스 목록](https://github.com/fieldalgo/openphysics/blob/b8f7c0427b75362ed5e8298bc81682e7076abe4e/docs/locales/ko/pages/third-party.md)에 정확 버전·소스 라이선스·시험 전용 의존성을 기록합니다.
+[라이선스 목록](../../../../../third-party.ko.md)에 정확 버전·소스 라이선스·시험 전용 의존성을 기록합니다.
 
 로컬 Linux 관측(2026-10-30): Python3.12.14, NumPy2.5.4, SciPy1.18.1, scikit-rf2.2.0,
 pandas3.0.3. 네트워크 36시험 통과. 최대 차이: 단일선 S 1.53e-11, odd/even S 1.83e-14,

@@ -123,6 +123,8 @@ Python 사이트, 고객 납품물)을 배포하기 전에는 재배포 체크�
 | `uvicorn` | `simcase[studio]`(`>=0.20`) | BSD-3-Clause |
 | `starlette`, `idna` | fastapi | BSD-3-Clause |
 | `click` | uvicorn | BSD-3-Clause |
+| `openpyxl` | `sipi[xlsx]`(`==3.1.5`), `sipi[test]`에도 포함 | MIT |
+| `et-xmlfile` | openpyxl(2.0.0) | MIT |
 | `pydantic`, `pydantic-core`, `annotated-types`, `annotated-doc`, `typing-inspection`, `anyio`, `h11` | fastapi, uvicorn | MIT |
 | `typing-extensions` | fastapi, pydantic | PSF-2.0 |
 | `opentelemetry-api` | fastapi | Apache-2.0 |
@@ -137,6 +139,11 @@ Python 사이트, 고객 납품물)을 배포하기 전에는 재배포 체크�
 | `networkx`, `jinja2`, `fsspec` | torch | BSD-3-Clause |
 | `markupsafe` | jinja2 | BSD-3-Clause |
 | `sympy`, `mpmath` | torch | [시험](#시험) 참고 |
+
+`openpyxl`은 `.xlsx` 적층·결과 표에만 쓰며, 순수 Python `py2.py3-none-any` 휠(251 KB)이고
+필요할 때만 import합니다. 없으면 `.xlsx` 사용은 설치 안내와 함께 실패하고 CSV는 영향을 받지 않습니다.
+`et-xmlfile`은 순수 Python(18 KB)이며, 포함한 Python 표준 라이브러리 코드에 대한 `LICENCE.python`(PSF
+라이선스, 허용형)도 함께 들어 있습니다.
 
 `pydantic-core`는 MIT, Apache-2.0, Unlicense OR MIT, Unicode-3.0(icu_normalizer) 조건의 Rust
 crate를 정적으로 링크하며, 휠에는 자기 MIT 라이선스만 들어 있습니다. `pyyaml`은 libyaml(MIT)을
@@ -340,7 +347,7 @@ NGSolve 항목은 stored 방식이며 아직 값 기록은 없습니다. 로더�
 
 | 도구 | Mode | 범위 |
 |---|---|---|
-| `scikit-rf` | live | 주파수별 네트워크 및 Touchstone; 필수 CI, [범위/측정](https://github.com/fieldalgo/openphysics/blob/b8f7c0427b75362ed5e8298bc81682e7076abe4e/docs/locales/ko/pages/packages/sipi/network_validation.md) |
+| `scikit-rf` | live | 주파수별 네트워크, Touchstone, 1D 전도도 프로파일; 필수 CI, [네트워크 범위/비용](locales/ko/pages/packages/sipi/network_validation.md), [프로파일 범위](locales/ko/pages/packages/sipi/conductivity_profile.md) |
 | `scikit-fem` | live | 기존 허용형 비교 시험; 필수 CI |
 | `symfem` | live | 기존 허용형 요소 비교; 필수 CI |
 | `ngsolve` | stored | 별도 생성 환경; 아직 값 기록은 커밋되지 않음 |

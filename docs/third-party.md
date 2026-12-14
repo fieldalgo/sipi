@@ -134,8 +134,8 @@ Version ranges are the package requirements; the exact CI versions are pinned in
 | `uvicorn` | `simcase[studio]` (`>=0.20`) | BSD-3-Clause |
 | `starlette`, `idna` | fastapi | BSD-3-Clause |
 | `click` | uvicorn | BSD-3-Clause |
-| `openpyxl` | `sipi[xlsx]` (`==3.1.5`), also `sipi[test]` | MIT | Only for `.xlsx` stackup/result tables; pure Python `py2.py3-none-any` wheel (251 KB). Imported lazily; without it `.xlsx` use fails with an install hint and CSV is unaffected |
-| `et-xmlfile` | openpyxl (2.0.0) | MIT | Pure Python (18 KB); also ships `LICENCE.python` for Python standard-library code it includes (PSF license, permissive) |
+| `openpyxl` | `sipi[xlsx]` (`==3.1.5`), also `sipi[test]` | MIT |
+| `et-xmlfile` | openpyxl (2.0.0) | MIT |
 | `pydantic`, `pydantic-core`, `annotated-types`, `annotated-doc`, `typing-inspection`, `anyio`, `h11` | fastapi, uvicorn | MIT |
 | `typing-extensions` | fastapi, pydantic | PSF-2.0 |
 | `opentelemetry-api` | fastapi | Apache-2.0 |
@@ -150,6 +150,12 @@ Version ranges are the package requirements; the exact CI versions are pinned in
 | `networkx`, `jinja2`, `fsspec` | torch | BSD-3-Clause |
 | `markupsafe` | jinja2 | BSD-3-Clause |
 | `sympy`, `mpmath` | torch | see [Test](#test) |
+
+`openpyxl` is used only for `.xlsx` stackup/result tables; it is a pure Python
+`py2.py3-none-any` wheel (251 KB), imported lazily, and without it `.xlsx` use
+fails with an install hint while CSV is unaffected. `et-xmlfile` is pure Python
+(18 KB) and also ships `LICENCE.python` for Python standard-library code it
+includes (PSF license, permissive).
 
 `pydantic-core` statically links Rust crates under MIT, Apache-2.0,
 Unlicense OR MIT and Unicode-3.0 (icu_normalizer); its wheel carries only its

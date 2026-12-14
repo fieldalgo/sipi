@@ -4,7 +4,7 @@
 
 `CornerFEMShapeLineQuantityDesignDocument`는
 `sipi.corner-fem-shape-line-quantity-design/1`의 `schema`, `design`,
-`corner_size` 세 키를 저장합니다. 내부의 기존 FEM 목표는 양수 범위의 변수
+`corner_size` 세 키를 저장합니다. 내부의 기존 [FEM 목표](fem_shape_goal_document.md)는 양수 범위의 변수
 하나, count=2 sweep, 물리량, 목표값, 허용오차와 평가 예산을 유지합니다.
 별도 모서리 크기는 미터 단위의 유한 양수이며 nominal 해석 edge 크기보다
 클 수 없습니다. 입력 정규화는 장을 풀지 않습니다.
@@ -39,7 +39,7 @@ assert normalize_saved(saved.dumps()) == saved.dumps()
 고정 피치·높이와 경계 금속의 의미를 유지하며 원본 study 표본을 먼저 풀지
 않습니다. factory 결과는 길이 0, 주파수 하나의 명시적 corner FEM 선로입니다.
 
-직접 corner 목표 API가 세분 평가 한 번을 예약합니다. 선택한 물리 입력을
+[직접 corner 목표 API](corner_fem_goal.md)가 세분 평가 한 번을 예약합니다. 선택한 물리 입력을
 동결하고 edge, far, grade, corner를 절반으로 줄입니다. 기존 절대 목표 오차와
 0.005 상대 메시 변화 기준을 모두 적용합니다. 단일 선로의 실수 임피던스·감쇠,
 쌍 선로의 차동·공통 순방향 실수 임피던스는 기존 입사 조건을 유지합니다.

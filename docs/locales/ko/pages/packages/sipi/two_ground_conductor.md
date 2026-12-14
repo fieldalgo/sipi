@@ -7,6 +7,23 @@
 대체 계산 없이 RuntimeError를 반환한다. 기존 추출 기본값은 그대로다. 공유 패키지를
 고정 리비전에서 빌드해야 하며 같은 버전 번호만으로 호환 wheel을 식별할 수 없다.
 
+```python
+from sipi import CrossSection, Layer, Trace
+from sipi.boundary_conductor import SurfaceMetal
+from sipi.face_conductor import ReferenceSurfaceMetals
+from sipi.two_ground_conductor import two_ground_conductor_loss
+
+section = CrossSection([Layer("uniform", .002, 4.)],
+    [Trace("signal", 0., .0007, .0006, .00005)], .008, top="ground")
+loss = two_ground_conductor_loss(section, [2e9, 5e9],
+    conductors={"signal": SurfaceMetal(58e6)},
+    reference=ReferenceSurfaceMetals(
+        bottom=SurfaceMetal(58e6), top=SurfaceMetal(21e6),
+        sides=None, conductors={}),
+    ground_thickness=35e-6, panels_per_edge=64)
+assert loss.boundary_labels == ("signal:signal", "reference:bottom", "reference:top")
+```
+
 `two_ground_current_factors`는 아래·위 접지, 열린 측면, 유한 두께의 볼록 신호 및
 접지 도체를 가진 CrossSection을 받는다. 열린 측면은 유한 전기 쌍대 문제에서
 법선 전속 0이며 무한 방사 경계가 아니다. 길이·폭·높이·두께는 m이다. 표면 순서는

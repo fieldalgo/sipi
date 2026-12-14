@@ -4,7 +4,7 @@
 
 `TwoGroundSampledForwardPairStudyDocument`는
 `sipi.two-ground-sampled-forward-pair-study/1` 입력을 저장합니다. 같은 기하·재료
-표본을 증가하는 양의 주파수 2~64개에서 계산합니다. 한 표본 안에서는 한 번의
+표본을 [두 접지면 선로](two_ground_panel_line.md)에서 증가하는 양의 주파수 2~64개에서 계산합니다. 한 표본 안에서는 한 번의
 전류 추출과 유전체 메시를 전체 주파수에 공유합니다. 주파수별 결과는 Ic=0과
 Id=0의 별도 순방향 여기에서 얻은 Re(Zdd), Re(Zcc)입니다. 독립 전파 모드의
 임피던스를 뜻하지 않습니다.
