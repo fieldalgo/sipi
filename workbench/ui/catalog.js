@@ -339,7 +339,6 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
   function drawingMode(resolved) {
     $('cat-topology').hidden = resolved;
     $('cat-resolved').hidden = !resolved;
-    $('cat-dimension-guide').hidden = resolved;
     $('cat-view-toggle').textContent = resolved ? 'Show structure diagram' : 'Show resolved geometry';
   }
   function resetDrawing() {
