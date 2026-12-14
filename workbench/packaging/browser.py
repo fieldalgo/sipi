@@ -119,7 +119,11 @@ def main():
         for dependency in lock['packages'][name]['depends']:
             include(dependency)
     include('numpy'); include('scipy'); include('shapely')
-    notices = [f'SIPI browser preview\nPyodide {VERSION}, MPL-2.0, unmodified separate files.\nSource: {manifest["source"]}\n']
+    notices = ['SIPI browser calculator\n'
+               'This browser package includes GEOS under the GNU Lesser General Public License, version 2.1. '
+               'Shapely loads the GEOS shared libraries. The GEOS license follows below. '
+               'You may modify your own copy and reverse engineer it to debug your modifications.\n'
+               f'Pyodide {VERSION}, MPL-2.0, unmodified separate files.\nSource: {manifest["source"]}\n']
     license_url, license_hash = PYODIDE_LICENSE
     license_data = fetch(license_url, license_hash)
     put('runtime/LICENSE-PYODIDE.txt', license_data, license_url)

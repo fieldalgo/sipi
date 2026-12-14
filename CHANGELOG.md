@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Browser notices include libf2c, the NumPy and SciPy component license texts and the hiwire source revision.
+  브라우저 고지에 libf2c, NumPy·SciPy 구성 요소의 라이선스 전문과 hiwire 소스 위치를 추가했습니다.
+
 - The static calculator links to third-party notices and can offer a matching GEOS source archive from its footer.
   정적 계산기 하단에서 제3자 고지를 열고 해당 버전의 GEOS 소스 자료를 받을 수 있습니다.
 
