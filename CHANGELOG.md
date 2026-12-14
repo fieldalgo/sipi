@@ -8,6 +8,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 - Offline workbench (`sipi gui`): the local HTTP host keeps connections open (HTTP/1.1), so the status checks during a calculation reuse one connection instead of opening a new one every 350 ms. Every response states its length; rejections and HTTP/1.0 requests close their connection, and an idle connection closes after 30 seconds. On Windows CI runners, about 2 % of browser-driver runs against this host lost one status check to `net::ERR_NO_BUFFER_SPACE`; whether this change removes that is being measured. [Workbench](workbench/README.md).
   오프라인 워크벤치(`sipi gui`): 로컬 HTTP 호스트가 연결을 유지(HTTP/1.1)하므로 계산 중 상태 확인이 350 ms마다 새 연결을 열지 않고 한 연결을 다시 씁니다. 모든 응답은 길이를 밝히고, 거부 응답과 HTTP/1.0 요청은 연결을 닫으며, 유휴 연결은 30초 뒤 닫습니다. Windows CI 러너에서 이 호스트를 쓰는 브라우저 드라이버 실행의 약 2 %가 상태 확인 하나를 `net::ERR_NO_BUFFER_SPACE`로 잃었습니다. 이 변경으로 없어지는지는 측정 중입니다. [워크벤치](workbench/README.ko.md).
 
+- The channel, eye and power workspaces show the model line, signaling levels and plane layout alongside the primary inputs. Secondary settings can be expanded as needed.
+  채널·아이·전원 공급 화면에서 선로, 송신 신호 레벨, 전원면과 포트 배치를 입력값 옆에서 확인할 수 있습니다. 세부 설정은 펼쳐서 편집합니다.
+
 - Open the resolved cross-section directly from the catalog drawing at startup or after changing dimensions.
   카탈로그를 열거나 치수를 바꾼 뒤 도면의 **계산 형상 보기**를 누르면 현재 입력값의 형상이 바로 표시됩니다.
 

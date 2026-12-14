@@ -14,6 +14,23 @@ export const STORAGE_KEY = 'sipi-lang';
 
 // [English, Korean]. The English text is the key, exactly as the modules write it.
 export const STRINGS = [
+  ['Model line', '선로 모델'],
+  ['Near end', '입력단'],
+  ['Far end', '출력단'],
+  ['Conductor and frequency settings', '도체 및 주파수 세부 설정'],
+  ['Network comparison', '네트워크 비교'],
+  ['Signaling levels', '송신 신호 레벨'],
+  ['Symbol sequence · schematic', '심볼 배열 예시'],
+  ['Bit rate', '비트 전송률'],
+  ['Open Loss & channel', '손실 & 채널 열기'],
+  ['Ports and low-frequency data', '포트 및 저주파 데이터'],
+  ['Pattern and sampling', '패턴 및 샘플링'],
+  ['Plane and port layout', '전원면과 포트 배치'],
+  ['Plane outline and material', '전원면 형상과 재료'],
+  ['Target frequency band', '목표 주파수 대역'],
+  ['Check the outline and port coordinates.', '전원면 외곽과 포트 좌표를 확인하세요.'],
+  ['Analysis files', '분석 파일'],
+  ['Choose a channel in Loss & channel', '손실 & 채널에서 채널 선택'],
   // Application shell
   ['SIPI · FieldAlgo', 'SIPI · FieldAlgo'],
   ['by FieldAlgo', 'by FieldAlgo'],
