@@ -2,16 +2,16 @@
 
 [English](../../../../../packages/sipi/line_study.md)
 
-[유손실 iid 수율](line_yield.md)은 무작위 표본의 미확정 행을 보존한 신뢰구간을 제공합니다.
+[유손실 선로 iid 수율](line_yield.md)은 미확정 무작위 표본을 보존하면서 신뢰 경계를 더합니다.
 
-[명시적 /2 차동 공차](differential_line_study.md)는 비대칭 쌍의 순방향 입력 물리량을 추가합니다. 기본 /1과 아래 단일 선로 계약은 유지합니다.
+[명시적 /2 쌍 연구](differential_line_study.md)는 비대칭 순방향 입력 물리량을 더합니다. 기본 /1과 아래의 스칼라 계약은 바뀌지 않습니다.
 
-[Source sampling](study.md) · [유손실 목표](line_goal_document.md)
+[원본 표집](study.md) · [유손실 목표](line_goal_document.md)
 
-`LineQuantityStudyDocument`는 기하·재료 표본마다 전체 유손실 R/L/G/C를 추출합니다.
-물리량은 `impedance_real`(Re(Zc), ohm) 또는 `attenuation`(Re(gamma), Np/m)입니다.
-단일 신호 순방향 진행파 물리량이며 abs(Zc), 유한 선로 삽입 손실, 차동 모드 목표와
-구별합니다.
+`LineQuantityStudyDocument`는 기하/재료 표본마다 추출한 유손실 R/L/G/C 전체를
+평가합니다. 물리량은 `impedance_real`(Re(Zc), ohm) 또는 `attenuation`(Re(gamma), Np/m)입니다.
+이것들은 스칼라 순방향 진행파 물리량이며, abs(Zc), 유한 선로 삽입 손실, 쌍 모드 목표가
+아닙니다.
 
 ```python
 from sipi.study import ImpedanceStudyDocument
@@ -36,16 +36,16 @@ assert report['result']['summary']['minimum'] > 0
 ```
 
 저장 필드는 정확히 `schema='sipi.line-quantity-study/1'`, `study`, `conductor`,
-`quantity`입니다. source는 /3 또는 /4, scalar z0 template, 양수 고정 material
-평가 주파수 하나여야 합니다. 중첩 z0는 source 계약을 선택하며 유손실 계산값이
-아닙니다. source study 자체 분석은 하지 않습니다. 기존 sweep/corners/uniform/
-correlated-normal, seed, 숫자 재료 leaf, 전체 기준면 간격 고정 조건을 그대로
-재사용하며 여러 기하·재료 변수를 함께 바꿀 수 있습니다.
+`quantity`입니다. 원본 연구는 /3 또는 /4이고, 스칼라 z0 템플릿이며, 고정된 양수 재료 평가
+주파수 하나를 가져야 합니다. 그 z0는 원본 계약을 고를 뿐 계산되는 유손실 값이 아닙니다.
+원본 연구는 해석하지 않습니다. 기존 sweep/corners/uniform/correlated-normal 표본, seed,
+숫자 재료 leaf 바인딩, 고정된 전체 평면 간격은 정의를 바꾸지 않고 재사용합니다. 여러
+기하/재료 변수를 함께 쓸 수 있습니다.
 
-도체는 명시적인 접지 면을 포함하는 고정된 strict line/6 record입니다. 후보는
-길이 0, reference 50Ω의 line/6이며 이 reference가 Zc나 gamma를 정하지 않습니다.
-nominal 메시 설정을 재사용하지만 기하마다 다시 메시를 만듭니다. 모든 표본의 수렴을
-보장하지 않으므로 실제 범위에서 물리적 유효성과 메시·외곽 수렴을 따로 확인하세요.
+도체는 고정된 엄격한 line/6 기록이며, 있는 경우 명시적인 접지 면도 포함합니다. 각 후보는
+50-ohm 기준의 길이 0 line/6이며, 이 기준이 Zc나 gamma를 정의하지는 않습니다. 공칭 메시
+설정은 재사용하지만 기하는 표본마다 다시 메시를 만듭니다. 이것이 모든 표본의 수렴을
+증명하지는 않습니다. 해당 범위에서 물리적 타당성과 메시/외곽 영역 수렴을 확인하세요.
 
 ```python
 import json
@@ -66,36 +66,36 @@ assert result.summary['minimum'] == 0
 json.dumps(result.to_dict(), allow_nan=False)
 ```
 
-정규화는 기존 source의 유한 endpoint 기하·재료 사전 검사와 nominal 도체 검사를
-메시 없이 수행합니다. Normal 표본은 무한 범위이므로 물리적으로 잘못된 표본도
-실패 행으로 남습니다. 잘라내거나 다시 뽑지 않습니다. 표본 생성 overflow는 유한
-입력으로 재생 기록을 만들 수 없으므로 field 계산 전에 예외로 전달합니다.
+정규화는 원본의 범위 양끝 기하/재료 사전 검사를 유지하며, 메시 없이 공칭 도체 검사를
+수행합니다. normal 표집은 범위가 없으므로, 물리적으로 잘못된 표본은 실패 행으로 남습니다.
+생성된 표본은 잘라내거나 대체하지 않습니다. 표집 overflow는 장 계산 전에 예외를 냅니다.
+유한하지 않은 표본 입력으로는 유효한 재생 보고서를 만들 수 없기 때문입니다.
 
-호출자 `max_evaluations`(2~10000 정수, 기본128)는 field 전에 전체 표본 수를
-감당해야 합니다. 앞서 실패했어도 생성된 모든 표본을 순서대로 시도합니다. 행은
-index, 순서 있는 `sample_values`, 가능한 template 매개변수·실제 표본 재료·정규
-선로 입력과 값 또는 오류 타입·메시지·단계를 보존합니다. 벡터 순서는
-`variable_names`가 정합니다. 파생 입력을 유한 JSON으로 표현할 수 없으면 해당
-snapshot은 null이며 원래 표본과 실패는 남깁니다. 단계는 parameters, materials,
-input, extraction, diagnostic, complete입니다. Python 행에는 가능한 전체 선로
-결과도 남고 공통 출력은 객체를 빼되 정확한 선로 입력으로 성공한 field를 재생합니다.
+호출자의 `max_evaluations`(정수 2–10000, 기본값 128)는 장 계산이 시작되기 전에 모든 표본을
+감당해야 합니다. 생성된 모든 표본은 실패가 있은 뒤에도 순서대로 시도합니다. 행은 index,
+순서 있는 `sample_values`, 얻을 수 있었던 템플릿 매개변수, 실제 표집된 재료 입력, 정규 선로
+입력과 함께, 스칼라 값 또는 오류 타입/메시지와 단계를 보존합니다. `variable_names`가 벡터
+순서를 정합니다. 파생 입력을 유한 JSON으로 나타낼 수 없으면 그 스냅숏은 null이 되며, 원래
+표본과 실패는 남습니다. 단계는 parameters, materials, input, extraction, diagnostic,
+complete입니다. Python 행에는 얻을 수 있었던 전체 선로 결과도 남습니다. 공유 출력은 그
+객체를 빼지만, 성공한 장은 정확한 선로 입력으로 재생할 수 있습니다.
 
-공통 실행은 실패 행이 있으면 `incomplete`, summary는 null로 반환하며 모든 행을
-보존합니다. 성공한 일부만으로 통계를 만들지 않습니다. 모두 성공하면 최소·최대·
-평균·표본 표준편차(ddof=1)·선형 보간 p05/p95를 계산합니다. 비음수 값을 스케일해
-불필요한 중간 overflow를 피하고 감쇠 0도 유효합니다. 이는 주어진 표본의 기술통계이며
-생산 수율·신뢰구간·분포 보정·최악치 증명이 아닙니다. 입력·표본 예산은 메모리·시간·
-메시 복잡도 상한이 아닙니다.
+공유 실행은 실패한 행이 하나라도 있으면 `incomplete`를 쓰고, summary를 null로 둔 채 모든
+행을 유지합니다. 성공한 행만으로 부분 통계를 계산하지 않습니다. 모두 성공하면 summary에
+최소, 최대, 평균, 표본 표준편차(ddof=1), 선형 보간한 p05/p95가 들어갑니다. 음이 아닌 값을
+비례 조정해 불필요한 중간 overflow를 피합니다. 감쇠 0도 유효합니다. 이것들은 명시한 표본에
+대한 기술 통계이며, 생산 수율, 신뢰구간, 분포 보정, 최악 경우 증명을 추론하지 않습니다.
+입력/표본 예산은 메모리, 경과 시간, 메시 복잡도를 제한하지 않습니다.
 
-직접 선로 입력/RLGC/값은 1e−10, 균일 PEC 감쇠 표본의 폐형식은 1e−10,
-동일 추출 RLGC의 독립 scikit-rf Zc/gamma는 1e−10 이내인지 검사합니다. 독립적인
-안정적 통계·수동 percentile 보간과 1e−12 이내 일치해야 하며 0·극단적 유한 수·
-subnormal도 포함합니다. 상관 normal 실패·후속 시도·기하/재료 결합 표본·고정 높이·
-접지 면을 검사하고 공통 source 생성 분리 후 기존 저장 목표도 재검증합니다.
-엔진 계약의 검증이며 실측 제조 정확도·앱·Windows 수락을 뜻하지 않습니다.
+시험은 직접 선로 입력/RLGC/값을 1e-10 이내로, 균질 PEC 감쇠 표본을 그 닫힌 형식과 1e-10
+이내로, 같은 추출 RLGC를 사용한 scikit-rf Zc/gamma를 1e-10 이내로 비교합니다. 독립적인
+안정 통계와 수동 백분위 보간은 0, 극단적인 유한 값, subnormal 입력을 포함해 1e-12 이내로
+일치합니다. 시험은 correlated-normal 실패, 이후 시도, 기하/재료 결합 표본, 고정 높이, 접지
+면 법칙을 유지합니다. 원본 생성을 공유하도록 바꾼 뒤의 저장 목표 재생도 확인합니다.
+이것들은 엔진 계약이며, 실측 제조, 앱, Windows 수락이 아닙니다.
 
 ```sh
 python -m pytest -q tests/sipi/test_line_study.py tests/sipi/test_line_goal_document.py tests/sipi/test_execution.py tests/sipi/test_material_variables.py
 ```
 
-[고정 도금 재료 공차](layered_study.md)는 명시 study/4와 yield/3을 사용합니다.
+[고정 다층 금속 연구](layered_study.md)는 명시적 study/4와 yield/3을 사용합니다.
