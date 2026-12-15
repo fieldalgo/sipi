@@ -90,12 +90,12 @@ try {
   await s.evaluate(`const label = document.getElementById('design-label'); label.value = 'Saved pair'; label.dispatchEvent(new Event('change'))`);
   await until(() => s.evaluate(`(async () => (await (await (await import('./workspace.js')).openStore()).load())?.designs[0].label === 'Saved pair')()`), 'pair persisted');
   await s.call('Page.navigate', {url: s.origin + '?lang=ko'});
-  await until(() => s.evaluate(`document.documentElement.lang === 'ko' && document.querySelector('.section-library')?.open && document.querySelector('#cat-template')?.options.length === 76 && !document.querySelector('#project-bar').hidden`), 'Korean catalog entry');
+  await until(() => s.evaluate(`document.documentElement?.lang === 'ko' && document.querySelector('.section-library')?.open && document.querySelector('#cat-template')?.options.length === 76 && document.querySelector('#project-bar')?.hidden === false`), 'Korean catalog entry');
   assert.deepEqual(await s.evaluate(`Array.from(document.querySelector('#design-select').options, o => o.textContent)`), ['Saved pair', 'Design 2']);
   await s.evaluate(`document.querySelector('#design-label').value = 'Catalog board'; document.querySelector('#design-label').dispatchEvent(new Event('change'))`);
   await until(() => s.evaluate(`(async () => (await (await (await import('./workspace.js')).openStore()).load())?.designs[1]?.label === 'Catalog board')()`), 'catalog persisted');
   await s.call('Page.navigate', {url: s.origin + '?lang=en'});
-  await until(() => s.evaluate(`document.documentElement.lang === 'en' && document.querySelector('#design-label')?.value === 'Catalog board' && document.querySelector('.section-library')?.open`), 'English catalog revisit');
+  await until(() => s.evaluate(`document.documentElement?.lang === 'en' && document.querySelector('#design-label')?.value === 'Catalog board' && document.querySelector('.section-library')?.open`), 'English catalog revisit');
   assert.equal(await s.evaluate(`document.querySelector('#design-select').options.length`), 2);
 
   // 5a. A script that fails its integrity does not run: the shell never mounts.
