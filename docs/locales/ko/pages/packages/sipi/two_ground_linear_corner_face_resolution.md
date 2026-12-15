@@ -5,7 +5,8 @@
 `sipi.two_ground_linear_corner_face_resolution`의
 `assess_two_ground_linear_corner_face_line_resolution`은 저장된
 `TwoGroundLinearCornerFacePanelTransmissionLineDocument`를 대상으로 전류 밀도와
-유전체 메시를 별도 축으로 세분합니다. 기존 저장 스키마의 방법은 바뀌지 않습니다.
+유전체 메시를 별도 축으로 세분합니다. 기존 저장 스키마의 방법은 바뀌지 않으며
+이 함수가 기존 엔진을 선택하거나 대체하지 않습니다.
 
 `refined_panel_options` 세 항목과 하나 이상의 `outer_documents`를 명시합니다.
 물리 도체·접지 위치·재료·주파수·길이·포트는 같아야 하며 측면 폭만 넓힐 수 있습니다.

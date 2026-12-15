@@ -40,7 +40,7 @@ assert TwoGroundLineQuantityYieldDocument.loads(assessment.dumps()).dumps() == a
 
 uniform/normal iid 표본만 허용하며 같은 행 안의 변수 상관은 허용합니다.
 sweep/corners는 거부합니다. 한 개 이상의 한계가 필요하고 신뢰수준은 (0,1),
-선택적인 최소 만족 확률은 [0,1] 범위입니다. 표본을 자르거나 재추출하지 않습니다.
+선택적인 최소 만족 확률은 [0,1] 범위입니다. 표본을 자르거나 재추출하거나 버리지 않습니다.
 
 `assess_two_ground_line_yield(study_result, minimum=..., maximum=...)`는 이미
 계산한 행을 풀이 없이 평가합니다. 물리량, 변수 이름, 재생성한 원 표본 벡터,

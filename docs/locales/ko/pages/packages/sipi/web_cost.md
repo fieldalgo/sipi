@@ -118,6 +118,11 @@ WebAssembly 힙은 늘기만 합니다. 가장 무거운 손실 선로는 1.4 Gi
 
 명령은 [영문 문서](../../../../../packages/sipi/web_cost.md#reproduce)와 같습니다.
 
+느린 선폭 찾기(`coupled_coated_unbacked_coplanar`의 100, 101, 140 Ω, 스테이징한 앱과 그 Worker를 거침)의
+브라우저 시간은 `tools/web_cost/browser_search_timing.mjs`로 잽니다. 로컬에서, 또는 수동 workflow
+**Browser search timing**으로 macOS·Windows·Linux runner에서 잴 수 있습니다. `workbench/COST.ko.md`의
+"다른 시스템에서 찾기 시간 재기"를 참고하세요.
+
 ## 템플릿별
 
 네이티브 단일 코어 시간 · 가장 큰 메시(천 점) · 예상 브라우저 시간의 등급. 선폭 찾기(웹 기본값, 0.5 Ω)는

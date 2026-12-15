@@ -5,7 +5,7 @@
 `sipi.two_ground_harmonic_three_active_corner_face_resolution`의
 `assess_two_ground_harmonic_three_active_corner_face_line_resolution`에
 [세 도체 선로 입력](two_ground_harmonic_three_active_corner_face_panel_line.md)을
-전달합니다. 두 물리 접지면 사이에 있는 세 개의 직사각형 또는 테이퍼 Trace에
+전달합니다. 두 물리 접지면 사이에 있는 정확히 세 개의 유한 직사각형 또는 테이퍼 Trace에
 대해 전류 밀도와 유전체 메시의 세분 영향을 따로 비교합니다. 직접 호출하는
 Python 기능이며, 평가용 저장 스키마를 추가하거나 기존 입력의 계산법을
 바꾸지 않습니다.

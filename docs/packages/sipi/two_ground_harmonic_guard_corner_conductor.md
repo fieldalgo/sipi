@@ -26,8 +26,8 @@ coupling terms are not discarded. C0 and inverse-C0 external inductance retain
 the existing vacuum magnetic-exterior contract. Dielectric metadata does not
 alter this extraction; nonuniform electric fields are a separate calculation.
 
-All four functions use explicit `panels_per_edge=32`, `ground_modes=256` and
-`interpolation_degree=24`. The compact two-mode method permits even subdivisions
+All four functions take keyword controls that default to `panels_per_edge=32`,
+`ground_modes=256` and `interpolation_degree=24`. The compact two-mode method permits even subdivisions
 10..512 and even modes64..4096, with at most512 physical panels and1024 density
 modes. Three quadrilaterals use312 physical panels at32 subdivisions and504 at48.
 A control within the integer range can still exceed the total budget or fail

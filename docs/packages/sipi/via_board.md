@@ -46,7 +46,7 @@ Every `sipi.via/1` input (see [Input](via.md#input)), plus:
     two planes all along the outline), `'open'` (a bare board edge) or
     `'matched'` (no reflection from the outline, as on an infinite plane pair;
     only a circle centred on the via). A shorted and an open rim move the
-    first resonance of an 8 mm round board from 9.5 GHz to about 3 GHz, so the
+    first resonance of a round board of 8 mm radius from 9.5 GHz to about 3 GHz, so the
     choice is the user's.
   - The ground vias sit on the ring around `via_position`, the first at
     `ground_start_angle_deg` from +x, the others at equal steps
@@ -148,8 +148,8 @@ loading unchanged. Network containers (`sipi.network-assembly`, circuits) accept
 
 ## Validation (`tests/sipi/test_via_board.py`, `tests/sipi/test_plane_pair_rims.py`)
 
-The criteria below were registered before the model was written. Board: 8 mm
-round, shorted, via at the centre; stackup L1 / 0.15 / L2 plane / 0.4 / L3
+The criteria below were registered before the model was written. Board: round,
+8 mm radius, shorted, via at the centre; stackup L1 / 0.15 / L2 plane / 0.4 / L3
 plane / 0.15 / L4 mm, εr 4, drill and ground drill 0.25 mm, ring radius 0.6 mm.
 
 | check | criterion | result |

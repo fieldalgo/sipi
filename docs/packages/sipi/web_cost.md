@@ -180,7 +180,8 @@ with the manual workflow **Browser search timing**; see
 
 Native one-core seconds · largest mesh (thousand points) · tier from the
 estimated browser time. Searches (web defaults, 0.5 Ω) show evaluations; a failed
-search shows why. "–": not offered.
+search shows why (refine miss: the refined mesh misses the target; point limit:
+the mesh point limit). "–": not offered.
 
 | Template | Analyze | Lossy line (11 f) | Width search |
 |---|---|---|---|
