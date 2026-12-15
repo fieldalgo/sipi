@@ -1682,7 +1682,7 @@ edge(p0, p1) -> '_Edge'
 ### `IRDropResult`
 
 ```text
-IRDropResult(mesh: 'Mesh', potential: 'np.ndarray', current_density: 'np.ndarray', sheet_current: 'np.ndarray', power_loss: 'float', terminals: 'dict', thickness: 'float') -> None
+IRDropResult(mesh: 'Mesh', potential: 'np.ndarray', current_density: 'np.ndarray', sheet_current: 'np.ndarray', power_loss: 'float', terminals: 'dict', thickness: 'float', temperature: 'np.ndarray | None' = None, element_conductivity: 'np.ndarray | None' = None, thermal: 'object' = None) -> None
 ```
 
 클래스.
@@ -1690,7 +1690,7 @@ IRDropResult(mesh: 'Mesh', potential: 'np.ndarray', current_density: 'np.ndarray
 ### `PowerPlane`
 
 ```text
-PowerPlane(outline, thickness: 'float', *, conductivity: 'float' = 58000000.0, holes=(), sources=(), sinks=())
+PowerPlane(outline, thickness: 'float', *, conductivity: 'float' = 58000000.0, holes=(), sources=(), sinks=(), thermal=None)
 ```
 
 클래스. 설명: [overview](overview.md).
