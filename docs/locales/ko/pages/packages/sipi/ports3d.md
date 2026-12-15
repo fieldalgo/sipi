@@ -58,6 +58,10 @@ assert abs(result.network.s[1, 0, 0]) < .02
 q번 입사는 `2j beta Bq e_q`, PEC edge 자유도는 0입니다. 국소 경계는 연속적인
 균일 TEM 파동에는 정확하지만, 고차 모드마다 다른 전파 어드미턴스를 부여하는
 완전한 도파관 포트 조건은 아닙니다.
+이 계의 조립과 풀이는 galerkin의 모드 포트 풀이
+(`galerkin.maxwell3d.solve_modal_ports_3d`)가 합니다. 이 풀이는 `exp(-i omega t)`를 쓰고,
+curl-curl 및 질량 행렬을 모든 주파수에 한 번 조립하며, 주파수마다 한 번 인수분해합니다.
+SIPI는 포트 모드 `e_p`를 주고, 장과 S의 켤레 복소수를 취하며(eps_r는 실수), 아래 진단을 계산합니다.
 
 ## 결과와 적용 한계
 
@@ -70,7 +74,7 @@ q번 입사는 `2j beta Bq e_q`, PEC edge 자유도는 0입니다. 국소 경계
 
 | 항목 | 주파수별 의미 |
 |---|---|
-| `linear_residual` | 자유도 선형 잔차의 Frobenius 노름 / 우변 노름 |
+| `linear_residual` | 엔진 풀이에서 두 입사 각각의 자유도 선형 상대 잔차 중 최댓값 |
 | `power_balance` | 전체 경계의 출사/입사 전력비와 1의 최대 절대 차이 |
 | `reciprocity` | `S-S.T` 원소의 최대 절댓값 |
 | `projected_unitarity` | `S.conj().T@S-I` 원소의 최대 절댓값 |

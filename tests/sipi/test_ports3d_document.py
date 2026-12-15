@@ -48,7 +48,7 @@ def test_normalize_and_constructor_do_not_solve_any_port_or_volume(monkeypatch):
     data = document().to_dict()
     import sipi.ports3d as core
     def forbidden(*args, **kw): pytest.fail('normalization performed a field solve')
-    for key in ('splu', '_port_mode', 'assemble_curlcurl_3d', 'assemble_edge_mass_3d'):
+    for key in ('splu', '_port_mode', 'solve_modal_ports_3d', 'tangential_face_mass_3d'):
         monkeypatch.setattr(core, key, forbidden)
     doc = TEMPorts3DDocument.from_dict(data)
     assert doc.dumps() == normalize_saved(json.dumps(data)) == TEMPorts3DDocument.loads(doc.dumps()).dumps()

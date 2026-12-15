@@ -4,6 +4,8 @@
 
 Explicit conforming tetrahedra, planar annular ports and PEC remaining walls;
 exp(+j omega t). This boundary model is not a multimode radiation condition.
+The field solve is galerkin.maxwell3d's modal-port solver (exp(-i omega t));
+this module builds the port modes, conjugates and checks the result.
 """
 from __future__ import annotations
 
@@ -14,8 +16,9 @@ from scipy.sparse import coo_array
 from scipy.sparse.csgraph import connected_components
 from scipy.sparse.linalg import splu
 from galerkin.edge3d import EdgeSpace3D
-from galerkin.kernels import assemble_curlcurl_3d, assemble_edge_mass_3d
 from galerkin.core.spaces import edge_ids
+from galerkin.maxwell3d import solve_modal_ports_3d, tangential_face_mass_3d
+from galerkin.mesh3d import Mesh3D
 
 from .capacitance3d import _snapshot, _node_set, _readonly
 from .constants import epsilon_0, mu_0
@@ -136,18 +139,22 @@ def _port_mode(space, data):
     electric = np.zeros(space.num_edges)
     electric[edge_ids(space, edges)] = (potential[np.searchsorted(nodes, edges[:, 0])]
                                       - potential[np.searchsorted(nodes, edges[:, 1])])
-    local = [(0, 1), (0, 2), (1, 2)]
-    mass = np.empty((len(faces), 3, 3))
-    for e, (i, j) in enumerate(local):
-        for f, (k, l) in enumerate(local):
-            def dot(a, b):
-                return np.einsum('ti,ti->t', grad[:, a], grad[:, b])
-            mass[:, e, f] = area/12*((1+(i == k))*dot(j, l)-(1+(i == l))*dot(j, k)
-                -(1+(j == k))*dot(i, l)+(1+(j == l))*dot(i, k))
-    ids = edge_ids(space, faces[:, np.array(local)].reshape(-1, 2)).reshape(-1, 3)
-    boundary = coo_array((mass.ravel(), (np.repeat(ids, 3, axis=1).ravel(),
-        np.tile(ids, (1, 3)).ravel())), shape=(space.num_edges, space.num_edges)).tocsr()
-    return electric, boundary
+    return electric
+
+
+def _tagged_mesh(mesh, prepared):
+    """The volume mesh with its outward exterior faces tagged 'port-0', 'port-1' and 'walls'."""
+    plain = Mesh3D(mesh.nodes.copy(), mesh.tets.copy())
+    outward = plain.outward_boundary_faces()
+    owner = np.full(len(outward), 2)
+    keys = {tuple(face): n for n, face in enumerate(np.sort(outward, axis=1))}
+    for p, data in enumerate(prepared):
+        owner[[keys[tuple(face)] for face in data[0]]] = p
+    tags = {name: outward[owner == n] for n, name in enumerate(_TAGS)}
+    return Mesh3D(plain.nodes, plain.tets, tagged_faces=tags)
+
+
+_TAGS = ('port-0', 'port-1', 'walls')
 
 
 def _prepare_tem_inputs(mesh, ports, frequency, eps_r):
@@ -188,39 +195,35 @@ def solve_tem_ports_3d(mesh, *, ports, frequency, eps_r=1.):
     disjoint planar annular TEMPort3D objects; all other exterior faces PEC.
     The caller supplies conforming geometry. No overlap/hanging-node search,
     meshing, material loss, full multimode ports or radiation model is provided.
+    The field solve is galerkin.maxwell3d.solve_modal_ports_3d; ``linear_residual``
+    is its largest per-drive relative residual.
     Numerical consistency gates do not establish physical mesh/port accuracy.
     """
-    mesh, relative, frequencies, ports, prepared, wall_edges = _prepare_tem_inputs(
+    mesh, relative, frequencies, ports, prepared, _ = _prepare_tem_inputs(
         mesh, ports, frequency, eps_r)
-    space = EdgeSpace3D(mesh)
-    pec = edge_ids(space, wall_edges)
-    free = np.setdiff1d(np.arange(space.num_edges), pec)
     try:
-        modes, boundaries = zip(*[_port_mode(space, data) for data in prepared])
+        tagged = _tagged_mesh(mesh, prepared)
+        space = EdgeSpace3D(tagged)
+        modes = [_port_mode(space, data) for data in prepared]
+        boundaries = [tangential_face_mass_3d(tagged, [tag]) for tag in _TAGS[:2]]
         norms = np.array([float(e@b@e) for e, b in zip(modes, boundaries)])
-        stiffness, mass = assemble_curlcurl_3d(space), assemble_edge_mass_3d(space)
     except (RuntimeError, np.linalg.LinAlgError) as exc:
         raise ValueError('volume or port operator could not be assembled/solved') from exc
     if (not np.isfinite(norms).all() or np.any(norms <= 0)
-            or not all(np.isfinite(m.data).all() for m in (stiffness, mass, *boundaries))):
+            or not all(np.isfinite(m.data).all() for m in boundaries)):
         raise ValueError('mesh and ports produced a nonfinite operator or invalid mode norm')
-    drives = np.column_stack([b@e for b, e in zip(boundaries, modes)])
+    try:
+        with np.errstate(over='raise', invalid='raise'):
+            solved = solve_modal_ports_3d(tagged, frequency=frequencies, relative_permittivity=relative,
+                                          port_faces=list(_TAGS[:2]), modes=np.array(modes))
+    except (ValueError, RuntimeError, ArithmeticError, np.linalg.LinAlgError) as exc:
+        raise ValueError(f'Maxwell system could not be solved: {exc}') from exc
     results = []; residuals = []; balances = []; reciprocities = []; defects = []; unprojected = []
-    for f in frequencies:
-        beta = 2*np.pi*f*np.sqrt(mu_0*epsilon_0*relative)
-        system = stiffness-beta**2*mass+1j*beta*(boundaries[0]+boundaries[1])
-        rhs = 2j*beta*drives
-        if not np.isfinite(system.data).all() or not np.isfinite(rhs).all():
-            raise ValueError('frequency and mesh produced a nonfinite Maxwell system')
-        try:
-            fields = np.zeros((space.num_edges, 2), complex)
-            fields[free] = splu(system[free][:, free].tocsc()).solve(rhs[free])
-        except (RuntimeError, ValueError) as exc:
-            raise ValueError(f'Maxwell system could not be solved at {f:g} Hz') from exc
-        s = np.array([[modes[p]@(boundaries[p]@fields[:, q])/norms[p]-(p == q)
-                       for q in range(2)] for p in range(2)])
-        s *= np.sqrt(norms[:, None]/norms[None, :])
-        residual = float(np.linalg.norm((system@fields-rhs)[free])/np.linalg.norm(rhs[free]))
+    for n, f in enumerate(frequencies):
+        # The engine uses exp(-i omega t); with real eps_r the exp(+j omega t) field is the conjugate.
+        fields = np.conj(solved.electric_field_line_integral[n])
+        s = np.conj(solved.scattering_parameter[n])
+        residual = float(solved.relative_residual[n].max())
         powers = []
         for q in range(2):
             total = 0.
