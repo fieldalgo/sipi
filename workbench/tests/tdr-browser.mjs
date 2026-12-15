@@ -148,6 +148,8 @@ try {
 
   // 7b. Keyboard focus: Enter on the run button moves focus to Cancel while the task runs and back
   // to the run button afterwards (real key presses through CDP; focus asserted before the key).
+  // TDR sits in a disclosure of the channel workspace: open it as a user does.
+  await cdp.evaluate(`(() => { const box = document.getElementById('tdr-run').closest('details'); if (box && !box.open) box.querySelector('summary').click(); return true; })()`);
   await cdp.evaluate(`document.getElementById('tdr-run').focus() || true`);
   assert.equal(await cdp.evaluate(`document.activeElement.id`), 'tdr-run', 'run button has focus');
   for (const type of ['keyDown', 'keyUp']) await cdp.call('Input.dispatchKeyEvent', {type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13, ...(type === 'keyDown' ? {text: '\r'} : {})});
