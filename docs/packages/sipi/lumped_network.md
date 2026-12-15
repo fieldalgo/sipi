@@ -33,6 +33,18 @@ reduced = NetworkTransformDocument(
 
 The series capacitor blocks DC, so the output voltage at the first frequency (0 Hz) is zero.
 
+The function `lumped_network` builds the same two-port directly, without a saved
+document. Here one shunt capacitor, an open branch at DC, passes the wave unchanged:
+
+```python
+import numpy as np
+from sipi import lumped_network
+
+shunt = lumped_network([0, 1e9], capacitance=1e-12, placement='shunt')
+assert shunt.port_names == ('near', 'far')
+assert np.allclose(shunt.s[0], [[0, 1], [1, 0]])  # DC: the capacitor is an open branch
+```
+
 ## Contract and saved input
 
 At positive frequency, `Z = R + j 2 pi f L + 1/(j 2 pi f C)`.

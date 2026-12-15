@@ -169,6 +169,25 @@ range are also raised as `PlanePairWarning` and listed in
   over the shortest wavelength. For `"cavity"`, `static_change_from_half` is
   the relative change of the static sum when both mode counts are halved.
 
+`dielectric_kk_mismatch` takes any model with `permittivity(f)`. A constant loss
+tangent gives the formula above; `WidebandDielectric` is causal:
+
+```python
+import numpy as np
+from sipi import dielectric_kk_mismatch
+from sipi.dielectric import WidebandDielectric
+
+
+class ConstantLoss:
+    def permittivity(self, f):
+        return np.full(np.shape(f), 4.2*(1 - 0.02j))
+
+
+assert dielectric_kk_mismatch(WidebandDielectric(4.2, 0.02, 1e9), 1e6, 1e10) < 1e-13
+mismatch = dielectric_kk_mismatch(ConstantLoss(), 1e3, 1e9)  # six decades
+assert abs(mismatch - 2/np.pi*np.log(10)*0.02*6) < 1e-6
+```
+
 ## Validation (`tests/sipi/test_plane_pair.py`)
 
 Measured on 2026-11-29, Linux, Python 3.12, pinned engine. Rectangle: 100 × 80 mm,
