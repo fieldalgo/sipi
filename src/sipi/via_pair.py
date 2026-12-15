@@ -72,7 +72,12 @@ class PairSection:
 
 @dataclass(frozen=True)
 class DifferentialViaResult:
-    """Four-port network (entry_p, entry_n, exit_p, exit_n) and recorded model quantities."""
+    """Four-port network (entry_p, entry_n, exit_p, exit_n) and recorded model quantities.
+
+    Units: single_capacitance (from nodal charge) and single_energy_capacitance (from
+    the field energy) of one barrel and end_capacitance (top, bottom) in F; f_max in
+    Hz, with f_max_basis listing each rule; mesh_nodes and refinement are counts.
+    """
     network: LineNetwork
     sections: tuple
     pair_capacitance: PairCapacitance
@@ -297,7 +302,11 @@ def _assemble(f, sections, upper, lower, z_ref):
 
 
 class DifferentialViaDocument(ViaDocument):
-    """Strict sipi.differential-via/1 input: sipi.via/1 fields plus pitch."""
+    """Strict sipi.differential-via/1 input: sipi.via/1 fields plus pitch.
+
+    Units: as ViaDocument, with pitch (centre to centre) in m: frequency in Hz,
+    z_ref in ohm, every via length in m.
+    """
     _schema = _SCHEMA
     _via_type = DifferentialVia
     _extra = ('pitch',)

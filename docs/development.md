@@ -73,7 +73,12 @@ validation tools. They include
 `test_json_schemas.py`, which fails until `schemas/` matches
 `PYTHONPATH=src python tools/json_schemas.py` (see
 [JSON Schemas for saved documents](packages/sipi/json_schemas.md)); regenerate after
-adding or changing a saved document version. After installing
+adding or changing a saved document version. `test_api_reference.py` fails until the
+generated [API reference](packages/sipi/api.md) is current, and `test_api_docstrings.py`
+fails when a public name has no docstring or no units for a physical parameter, when a
+default its docstring states (`x defaults to 3`, `x (default 3)`) is not the signature's
+default, or when its docstring names a misspelled parameter; intended differences are
+listed in its `EXCEPTIONS`. After installing
 exact first-party wheels, run `python tools/check_installed.py --wheels WHEEL_DIRECTORY`.
 The directory must contain exactly one wheel each for sipi, galerkin, meshine and
 simcase. The last package is used only for geometry contract integration tests.
