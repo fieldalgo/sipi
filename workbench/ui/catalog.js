@@ -173,7 +173,7 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
           <figcaption><span>Schematic · not to scale</span><button id="cat-view-toggle" type="button" aria-controls="cat-topology cat-resolved" disabled>Show resolved geometry</button>
             <div class="xs-legend"><span class="key-trace">Signal</span><span class="key-ground">Ground</span><span class="key-core">Dielectric</span><span class="key-mask" hidden>Coating</span></div>
           </figcaption>
-          <div id="cat-dimension-guide"><span id="cat-dimension-symbol" class="dim-badge" hidden></span>
+          <div id="cat-dimension-guide"><span id="cat-dimension-symbol" class="dim-badge" data-i18n-skip hidden></span>
             <span id="cat-dimension-caption"></span><strong id="cat-dimension-value"></strong>
             <span id="cat-dimension-note">Select an input to locate it on the drawing.</span></div>
         </figure>
@@ -308,7 +308,7 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
       const row = document.createElement('span'); row.className = 'dim-field-name';
       if (guide) {
         const badge = document.createElement('span'); badge.className = 'dim-badge';
-        badge.setAttribute('aria-hidden', 'true'); badge.textContent = guide.symbol; row.append(badge);
+        badge.setAttribute('aria-hidden', 'true'); badge.dataset.i18nSkip = ''; badge.textContent = guide.symbol; row.append(badge);
       }
       row.append(document.createTextNode(caption)); label.append(row, input);
       const increment = p.kind === 'loss_tangent' || p.name.includes('thickness') ? .001 : p.kind === 'relative_permittivity' ? .1 : .01;
