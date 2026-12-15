@@ -5,7 +5,8 @@
 `sipi.two_ground_harmonic_guard_corner_face_resolution`의
 `assess_two_ground_harmonic_guard_corner_face_line_resolution`에
 [고정 전위 가드 선로 입력](two_ground_harmonic_guard_corner_face_panel_line.md)을
-전달합니다. 두 물리 접지면 사이의 활성 Trace 두 개와 고정 전위 가드 하나에
+전달합니다. 두 물리 접지면 사이의 유한 직사각형 또는 사다리꼴 활성 Trace 정확히 두 개와
+유한 고정 전위 가드 하나에
 대해 전류 밀도와 유전체 메시의 세분 영향을 따로 비교합니다. 직접 호출하는
 Python 기능이며, 평가용 저장 스키마를 추가하거나 기존 입력의 계산법을
 바꾸지 않습니다.
