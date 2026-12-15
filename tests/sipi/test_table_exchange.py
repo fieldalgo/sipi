@@ -340,3 +340,43 @@ def test_cli_table_commands_keep_the_existing_io_contract(tmp_path, capsys):
     assert cli.main(['table', 'results', str(source)]) == 2
     with pytest.raises(SystemExit):
         cli.main(['table'])
+
+
+MORE_BAD = [
+    (hand().replace('air,500,1,0', '"air"x,500,1,0'), 'malformed CSV:'),
+    (hand().replace('[layers]\n', '[layers],x\n'), 'line 3: a section row must contain only [name]'),
+    (hand(mesh='[mesh]\n'), 'section [mesh] has no header row'),
+    (hand().replace('thickness[um],eps_r', 'thickness[um,eps_r'), "invalid column header 'thickness[um'"),
+    (hand().replace('name,thickness[um]', 'name[mm],thickness[um]'), "[layers] column 'name' takes no unit"),
+    (hand().replace('eps_r,tan_delta\n', 'eps_r,tan_delta,eps_r\n'), '[layers] has a duplicate column'),
+    (hand(traces='[traces]\nname,x[mm],width[um],y[um],thickness[um],ground\n'), '[traces] has no data rows'),
+    (hand().replace('[box]\nkey,value,unit', '[box]\nkey,val'), '[box] header must be key,value,unit'),
+    (hand().replace('width,2,mm', 'width,2,mm,wide'), '[box] rows are key,value[,unit]'),
+    (hand().replace('bottom,ground', 'bottom,ground,mm'), '[box] bottom takes no unit'),
+    (hand().replace('air,500,1,0', 'air,,1,0'), '[layers] row is missing thickness'),
+    (hand().replace('signal,0,400,500,100,false', 'signal,0,,500,100,false'), '[traces] row is missing width'),
+    (hand(traces='[traces]\nname,x[mm],width[um],layer,face,thickness[um],ground\n'
+                 'signal,0,400,substrate,side,100,false\n'), '[traces] face must be bottom or top'),
+    (hand().replace('signal,0,400,500,100,false', 'signal,0,-400,500,100,false'),
+     "[traces] trace 'signal': width must be > 0"),
+    (hand(mesh='[mesh]\nkey,value,unit\nedge_size,0.3,mm\nfar_size,0.2,mm\n'),
+     'cross-section document rejected: need 0 < edge_size <= far_size'),
+    (hand() + '[line]\nkey,value,unit\nlength,1,in\nreference,50,ohm\n[frequencies]\nfrequency[GHz]\n1\n'
+     '[conductor]\nkey,value,unit\nkind,volume\n', '[conductor] kind must be perfect or surface'),
+    ('#sipi-table,stackup/1\n[template]\nkey,value,unit\nbox_rule,v2\n',
+     '[template] needs a template row naming the section template'),
+    ('#sipi-table,stackup/1\n[template]\nkey,value,unit\ntemplate,stripline,mm\nbox_rule,v2\n',
+     '[template] template takes no unit'),
+]
+
+
+@pytest.mark.parametrize('text,message', MORE_BAD)
+def test_more_rejections_name_the_problem(text, message):
+    with pytest.raises(TableError) as info:
+        stackup_table_to_json(text)
+    assert message in str(info.value)
+
+
+def test_table_text_must_be_str():
+    with pytest.raises(TypeError, match='table text must be str'):
+        stackup_table_to_json(hand().encode())
