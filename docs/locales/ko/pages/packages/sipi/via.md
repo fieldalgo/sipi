@@ -83,7 +83,16 @@ antipad가 필요합니다.
 
 `Via.capacitance(wall_radius)`는 주어진 벽에 대한 2단계(총·구간·에너지 정전용량,
 손실 탄젠트)만, `ground_ring_equivalent_radius(drill_diameter, ring)`는 1단계만
-제공합니다.
+제공합니다. 접지 비아가 하나이면 정확한 식을 쓰고 메시를 만들지 않습니다:
+
+```python
+from sipi import GroundViaRing, ground_ring_equivalent_radius
+
+ring = GroundViaRing(count=1, ring_radius=1e-3, drill_diameter=0.25e-3)
+wall = ground_ring_equivalent_radius(0.25e-3, ring)
+assert wall.method == 'acosh' and wall.mesh_nodes == 0  # one ground via: exact, no mesh
+print(wall.radius)  # m
+```
 
 ## 패드와 안티패드
 

@@ -92,7 +92,17 @@ reverses the two ports exactly.
 
 `Via.capacitance(wall_radius)` exposes step 2 alone (total, per-section and
 energy capacitance, loss tangents) for a given wall, and
-`ground_ring_equivalent_radius(drill_diameter, ring)` exposes step 1.
+`ground_ring_equivalent_radius(drill_diameter, ring)` exposes step 1. With one
+ground via it uses the exact formula and builds no mesh:
+
+```python
+from sipi import GroundViaRing, ground_ring_equivalent_radius
+
+ring = GroundViaRing(count=1, ring_radius=1e-3, drill_diameter=0.25e-3)
+wall = ground_ring_equivalent_radius(0.25e-3, ring)
+assert wall.method == 'acosh' and wall.mesh_nodes == 0  # one ground via: exact, no mesh
+print(wall.radius)  # m
+```
 
 ## Pads and antipads
 
