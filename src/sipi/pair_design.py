@@ -52,7 +52,15 @@ class PairImpedanceEvaluation:
 
 
 class PairImpedanceGoalError(RuntimeError):
-    """Completed rows, attempted evaluations and original failure context."""
+    """Completed rows, attempted evaluations and original failure context.
+
+    Arguments: message is the error text; history holds the completed
+    PairImpedanceEvaluation rows; attempts counts the attempts made; stage names the
+    failed step: 'budget', 'optimizer', 'convergence', 'refinement/target' or '<search
+    or refinement>/<phase>' for a failed evaluation; failed_parameters, cause_type
+    (the original exception type), input_json and material_evaluation_json describe
+    the failed attempt when available (None otherwise).
+    """
     def __init__(self, message, history, *, attempts, stage, failed_parameters=None,
                  cause_type=None, input_json=None, material_evaluation_json=None):
         super().__init__(message)
