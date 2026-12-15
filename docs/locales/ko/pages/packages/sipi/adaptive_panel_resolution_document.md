@@ -11,7 +11,7 @@ R_ohm_per_m, L_internal_h_per_m, L_external_h_per_m, C_f_per_m,
 G_s_per_m, C0_f_per_m 중 선택하며 relative와 absolute를 명시합니다.
 알 수 없는 키·빠진 키·중복 키·비유한 JSON 숫자를 거부합니다.
 
-정규화는 전체 계획을 전계 계산 없이 검증합니다. 직접 API의 두 세분 축,
+문서 해석은 전체 계획을 전계 계산 없이 검증합니다. 직접 API의 두 세분 축,
 두 연속 수락, 물리 입력 보존, 독립 외곽 검사와 유한 차이의 한계를 유지합니다.
 호출 예산이 7+외곽 개수보다 작으면 계산 전에 거부하고, 그 외에는 저장 예산과
 호출 예산 중 작은 값을 사용합니다. 계획·메시·허용차를 암묵적으로 수정하지
@@ -19,7 +19,7 @@ G_s_per_m, C0_f_per_m 중 선택하며 relative와 absolute를 명시합니다.
 
 execute_saved는 완료한 입력·결과·비교를 모두 보존합니다. 전계 실패는 failed와
 정확한 오류·부분 결과를, 예산 소진은 failed와 ResolutionBudgetExceeded·부분 결과를
-반환합니다. 계산 완료·수치 미수락은 complete/error null/accepted false입니다.
+반환합니다. 계산은 완료했지만 해상도·외곽 검사를 수락하지 못하면 complete/error null/accepted false입니다.
 수락된 결과만 selected_evaluation_index를 가집니다. refinement_levels, stop_reason,
 outer_completed로 종료 상태를 구분합니다. 사용자 중단은 전파하며, 결과에는 수락
 대상으로 선택하지 않은 양도 포함해 지원하는 모든 SI 행렬을 보존합니다.

@@ -72,8 +72,8 @@ NEXT/FEXT를 계산합니다. 시간영역 최대 누화나 실측 쿠폰 정확
 
 `terminations`는 포트 이름→유한 수동 임피던스 Ω의 맵으로 빈 맵도 가능합니다.
 미지정 포트는 각자의 기준 임피던스, 미지정 소스는 0입니다. 임피던스 0은
-지원하지만 개방/무한대, 음의 저항, 결합 부하 행렬, 비선형 구동기, 물리적
-포트 위치 추론은 미지원입니다.
+지원하지만 개방/무한대, 음의 저항, 결합 부하 행렬, 비선형 구동기, 자동 물리
+쌍 지정은 미지원입니다.
 
 각 값은 유한 실수 스칼라/길이 F 배열 또는 `{"real":..., "imag":...}`입니다.
 후자의 두 성분은 모두 스칼라 또는 같은 길이 F 배열이어야 합니다.
@@ -180,6 +180,6 @@ DC 표면 입력은 메시 생성 전에 거부해야 합니다.
 
 명시적 `sipi.circuit/8`는 중첩 [`sipi.transmission-line/14`](default_line.md#버전-14-아래-접지면의-금속-구간)
 (그리고 이 컨테이너가 중첩하는 경우 그것을 담은 `sipi.network-assembly/9`나
-`sipi.network-transforms/9`)도 받는 `sipi.circuit/7`이며, 그대로 돌린다. 버전 1 – 7는 계속
+`sipi.network-transforms/9`)도 받는 `sipi.circuit/7`이며, 선로는 그대로 실행됩니다. 버전 1 – 7은 계속
 `nested transmission-line/14 requires circuit/8, network-assembly/9, network-transforms/9,
-network-band/8 or line-length-design/8`로 /14를 거절하므로 저장된 문서와 결과가 바뀌지 않는다.
+network-band/8 or line-length-design/8`로 /14를 거절하므로 저장된 문서와 결과가 바뀌지 않습니다.
