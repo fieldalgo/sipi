@@ -4,7 +4,7 @@
 
 `extract_partitioned_capacitance_3d(mesh, *, eps_r=1., conductors, ground)`는
 명시적으로 분리된 유전체 영역에서 기존 `Capacitance3D` 전체 Maxwell C[F] 결과를
-반환합니다. 유한 두께 도체가 위아래 유전체를 나누면 바깥 영역이 신호 전극에만
+반환합니다. 유한 도체가 위아래 유전체를 나누면 바깥 영역이 신호 전극에만
 접할 수 있습니다. 이 영역도 지정 전압으로 장이 정해집니다. 새 API는 전체 전극
 연결에 전역 접지 기준이 있을 때 이를 지원합니다.
 

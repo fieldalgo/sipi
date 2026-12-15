@@ -58,7 +58,7 @@ json.dumps(out, allow_nan=False)
 제한해야 합니다. 격자를 자동으로 줄이지 않습니다.
 
 기존 원본 규칙에 따라 각 기하 항목을 한 번 추출합니다. 공통 helper가 주파수·포트·
-기준값·기저 일치를 확인한 뒤 혼합 모드로 바꿉니다. Python 결과는 정규 `input_json`,
+기준값·기저 일치를 확인한 뒤 요청한 경우에만 혼합 모드로 바꿉니다. Python 결과는 정규 `input_json`,
 `source_network`, 최종 `network`, `extraction`, `solution`을 보존합니다.
 마지막 값은 원래 조화파 회로 진단을 가진 `PeriodicTerminatedResponse`입니다.
 
