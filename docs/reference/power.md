@@ -8,6 +8,8 @@ The AC [PDN](../packages/sipi/pdn.md) and [plane-pair](../packages/sipi/plane_pa
 use their stated ports, boundaries and frequency assumptions.
 The relative [electromigration indicator](../packages/sipi/electromigration.md) ranks the regions
 of a DC plane result against a reference state; it does not predict a lifetime.
+The optional [plane temperature](../packages/sipi/plane_thermal.md) model feeds Joule heating back
+into the copper conductivity and returns the temperature that indicator can use.
 
 The 3D electrostatic and grid/aperture families below solve explicitly bounded
 static problems. They return **total capacitance in F**, not per-length RLGC,
@@ -21,6 +23,7 @@ with any comparison or design study.
 :maxdepth: 1
 
 ../packages/sipi/electromigration
+../packages/sipi/plane_thermal
 ../packages/sipi/pdn
 ../packages/sipi/plane_pair
 ../packages/sipi/via

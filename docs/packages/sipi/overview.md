@@ -290,9 +290,11 @@ prints this plane. The CPU drop is 13.2 mV and the plane loss 0.17 W.
     sets the default `edge_size`; outline and hole vertices closer than the
     merge distance are named in the refusal and are not moved.
 
-Not modelled: vias and several layers, temperature-dependent copper
-(galerkin has a [σ(T) Joule iteration](https://github.com/fieldalgo/openphysics/blob/b8f7c0427b75362ed5e8298bc81682e7076abe4e/docs/packages/galerkin/temperature_joule_heating.md)
-that this API does not use yet), current through the thickness, AC effects.
+Not modelled: vias and several layers, current through the thickness, AC effects.
+Temperature-dependent copper is optional: `PowerPlane(..., thermal=PlaneThermal(...))`
+adds Joule heating, a layer-averaged heat solve with cooling per unit area and the
+σ(T) feedback, and returns the plane temperature; see
+[power plane temperature](plane_thermal.md).
 The AC impedance of a power/ground plane pair is a separate module:
 [plane-pair impedance](plane_pair.md). Decoupling capacitors, a regulator
 and a target impedance on that pair are in the experimental

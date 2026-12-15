@@ -45,6 +45,8 @@ With the same currents, increasing the copper thickness reduces the drop. Try ch
 
 This model solves for steady DC current in one thin conducting plane. The currents at the loads are spread along their contact edges. Local peak current density depends on mesh resolution; refine the contact mesh before interpreting a peak. The [plane model and its reference cases](packages/sipi/overview.md#power-planes-dc-voltage-drop-ir-drop) document these conditions.
 
+A large current heats the copper and raises its resistance. To include that, give the plane a thermal model: `PowerPlane(..., thermal=PlaneThermal(...))` returns the plane temperature with the drop. See [power plane temperature](packages/sipi/plane_thermal.md) for the model and its limits.
+
 To compare current density and temperature against a reference condition with Black's equation, see the [relative electromigration indicator](packages/sipi/electromigration.md). It ranks regions of the plane; it does not predict a lifetime.
 
 For the impedance a load sees as frequency changes, use the experimental [plane-pair PDN model](packages/sipi/pdn.md). It adds decoupling and a regulator impedance and checks the target at the frequencies you supply.

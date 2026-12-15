@@ -154,6 +154,10 @@ class IRDropResult:
     terminals:       {name: {"mean", "min", "max": edge voltage (V),
                              "current": current into the plane (A)}}
                      Sources inject positive current; sinks report -current.
+
+    With a thermal model (``PowerPlane(..., thermal=...)``, see sipi.plane_thermal),
+    also: temperature (N,) nodal K, element_conductivity (T,) S/m used for the
+    electric solution, and thermal, a PlaneThermalReport. Without one these are None.
     """
 
     mesh: Mesh
@@ -163,6 +167,9 @@ class IRDropResult:
     power_loss: float
     terminals: dict
     thickness: float
+    temperature: np.ndarray | None = None
+    element_conductivity: np.ndarray | None = None
+    thermal: object = None
 
     def drop(self, sink: str, source: str | None = None) -> float:
         """Source voltage minus the mean voltage on ``sink``'s edge (V)."""
@@ -192,10 +199,13 @@ class PowerPlane:
     conductivity: S/m, default annealed copper at 20 °C
     holes:        cutouts (polygons or circles), insulated
     sources, sinks: terminals; each is a hole whose edge is the contact
+    thermal:      optional ``sipi.plane_thermal.PlaneThermal``: Joule heating, a
+                  layer-averaged heat solve and conductivity(T) feedback; conductivity
+                  is then the value at the model's reference temperature
     """
 
     def __init__(self, outline, thickness: float, *, conductivity: float = COPPER_CONDUCTIVITY,
-                 holes=(), sources=(), sinks=()):
+                 holes=(), sources=(), sinks=(), thermal=None):
         self.outline = outline if isinstance(outline, Circle) else np.asarray(outline, dtype=float)
         if not isinstance(self.outline, Circle) and (
                 self.outline.ndim != 2 or self.outline.shape[1] != 2 or len(self.outline) < 3):
@@ -222,6 +232,14 @@ class PowerPlane:
         for s in self.sinks:
             if not (np.isfinite(s.current) and s.current > 0):
                 raise ValueError(f"sink {s.name!r}: current must be > 0 (A drawn from the plane)")
+        if thermal is not None:
+            from .plane_thermal import PlaneThermal
+            if not isinstance(thermal, PlaneThermal):
+                raise TypeError("thermal must be a sipi.plane_thermal.PlaneThermal or None")
+            unknown = sorted(set(thermal.terminal_temperatures) - set(names))
+            if unknown:
+                raise ValueError(f"terminal_temperatures name no terminal: {unknown}")
+        self.thermal = thermal
 
     def _outline_name(self):
         """The terminal that uses the whole outline as its contact, else 'outline'."""
@@ -361,8 +379,14 @@ class PowerPlane:
         # current is positive).
         outward = {s.name: s.current / (edge_length(s.name) * t) for s in self.sinks}
         inward = {name: 0.0 - g for name, g in outward.items()}
-        r = solve_steady_electric(mesh, electrical_conductivity=self.conductivity,
-                                  prescribed_electric_potential=dirichlet, inward_current_density=inward)
+        if self.thermal is not None:
+            from .plane_thermal import solve_thermal
+            r, sigma, temperature, report = solve_thermal(self, mesh, dirichlet, inward)
+            thermal = dict(temperature=temperature, element_conductivity=sigma, thermal=report)
+        else:
+            thermal = {}
+            r = solve_steady_electric(mesh, electrical_conductivity=self.conductivity,
+                                      prescribed_electric_potential=dirichlet, inward_current_density=inward)
 
         terminals = {}
         for kind, group in (("source", self.sources), ("sink", self.sinks)):
@@ -380,4 +404,4 @@ class PowerPlane:
         return IRDropResult(mesh=r.mesh, potential=r.electric_potential, current_density=r.current_density,
                             sheet_current=r.current_density * t,
                             power_loss=float(r.joule_power_per_depth * t),
-                            terminals=terminals, thickness=t)
+                            terminals=terminals, thickness=t, **thermal)

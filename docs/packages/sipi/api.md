@@ -2048,17 +2048,17 @@ Function. See [tdr](tdr.md).
 ### `IRDropResult`
 
 ```text
-IRDropResult(mesh: 'Mesh', potential: 'np.ndarray', current_density: 'np.ndarray', sheet_current: 'np.ndarray', power_loss: 'float', terminals: 'dict', thickness: 'float') -> None
+IRDropResult(mesh: 'Mesh', potential: 'np.ndarray', current_density: 'np.ndarray', sheet_current: 'np.ndarray', power_loss: 'float', terminals: 'dict', thickness: 'float', temperature: 'np.ndarray | None' = None, element_conductivity: 'np.ndarray | None' = None, thermal: 'object' = None) -> None
 ```
 
 Solution of a PowerPlane.
 
-Class. Units named: metres, V, W, A.
+Class. Units named: metres, V, W, A, S/m.
 
 ### `PowerPlane`
 
 ```text
-PowerPlane(outline, thickness: 'float', *, conductivity: 'float' = 58000000.0, holes=(), sources=(), sinks=())
+PowerPlane(outline, thickness: 'float', *, conductivity: 'float' = 58000000.0, holes=(), sources=(), sinks=(), thermal=None)
 ```
 
 A copper plane with an outline, holes and terminals (see module docstring).

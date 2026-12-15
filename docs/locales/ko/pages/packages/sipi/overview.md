@@ -245,8 +245,9 @@ CPU 강하는 13.2 mV, 판 손실은 0.17 W입니다.
   - meshine의 300,000점 한도를 넘으면 메시지가 기본 `edge_size`를 정한 단자를 밝힙니다. 병합 거리보다
     가까운 외곽·구멍 꼭짓점은 거절 메시지에 밝히며 옮기지 않습니다.
 
-모델에 없는 것: 비아와 여러 층, 온도 의존 구리(galerkin에는 [σ(T) Joule 반복](https://github.com/fieldalgo/openphysics/blob/b8f7c0427b75362ed5e8298bc81682e7076abe4e/docs/locales/ko/pages/packages/galerkin/temperature_joule_heating.md)이
-있지만 이 API는 아직 쓰지 않음), 두께 방향 전류, 교류 효과.
+모델에 없는 것: 비아와 여러 층, 두께 방향 전류, 교류 효과.
+온도 의존 구리는 선택입니다. `PowerPlane(..., thermal=PlaneThermal(...))`은 줄 열, 면적당 냉각이 있는 층 평균 열 풀이,
+σ(T) 되먹임을 더하고 평면 온도를 돌려줍니다. [전원면 온도](plane_thermal.md)를 보세요.
 전원/접지 평면 쌍의 교류 임피던스는 별도 모듈인 [평면 쌍 임피던스](plane_pair.md)가 다룹니다.
 그 평면 쌍 위의 디커플링 커패시터, 레귤레이터, 목표 임피던스는 실험 모듈 [전원 분배망](pdn.md)과 저장 문서 `sipi.pdn/1`이 다룹니다.
 평면 결과에 대한 전기 이동(electromigration) 상대 지표(기준 조건 대비 Black 식, 수명 예측 아님)는
