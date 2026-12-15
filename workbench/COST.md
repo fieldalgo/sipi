@@ -35,9 +35,10 @@ request, the status line adds `· may reach the fifteen-minute limit` (or `five-
 the hand-off line adds `It may reach the fifteen-minute limit.`; in the table that is one
 lossy-line row (no search row since the search rows were measured again with the web
 defaults: the largest upper time is 653 s). A width search of `coupled_coated_unbacked_coplanar`
-without an explicit mesh, which can run twice (see [below](#width-search-defaults)), also
-adds `(the search runs again if its first try stops at the mesh point limit)`, whatever
-its upper time.
+without an explicit mesh, which can run twice (see [below](#width-search-defaults)), adds
+`(the search runs again if its first try stops at the mesh point limit)` with the limit note
+to the hand-off line, whatever its upper time. A search run in the app has no mesh point
+limit and runs once, so its status line shows neither note for that search.
 
 ## In the desktop application
 
@@ -53,13 +54,12 @@ native upper value could be derived. The measurement ran on one core of an Intel
 slower computer or other running work takes longer.
 
 The limit note compares that time with the request's limit (`· may reach the
-fifteen-minute limit` or `five-minute`, and the retry note of the search that can run twice,
-as in the browser). With the current table no measured row reaches its limit natively (the
+fifteen-minute limit` or `five-minute`). With the current table no measured row reaches its limit natively (the
 slowest: a lossy line of `coupled_layered_conformal_coated_grounded_coplanar` about 80 s of
 five minutes, the `coupled_coated_unbacked_coplanar` search about 155 s of fifteen), so
-on the desktop the note appears for the search of `coupled_coated_unbacked_coplanar`
-(retry note, about 155 s expected) and for estimates from
-an edited mesh. For that search the real-engine runs [below](#width-search-defaults) took
+on the desktop the note appears only for estimates from an edited mesh (a search in the app
+runs once, without the retry note). For the `coupled_coated_unbacked_coplanar` search the
+real-engine runs [below](#width-search-defaults) took
 245–273 s without a retry and up to 296 s with one. The hand-off for a computer is a browser
 feature and keeps the browser time.
 
