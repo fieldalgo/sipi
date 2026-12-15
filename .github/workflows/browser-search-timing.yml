@@ -35,10 +35,12 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.13.17'
-      # The DevTools client uses the built-in WebSocket of Node 22.
+      # The DevTools client uses the built-in WebSocket of Node 22. No cache: setup-node v5 and
+      # later cache on their own once package.json names a package manager.
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '22'
+          package-manager-cache: false
       - id: shared
         shell: python
         run: |

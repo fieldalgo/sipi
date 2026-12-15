@@ -252,10 +252,15 @@ following conditions:
 - `workflow_dispatch` is its only trigger;
 - every job runs on `main` only;
 - `permissions` is `contents: read`;
-- it uses no secrets and no cache;
-- the other checkout has no persisted credentials and its ref comes from that pin.
+- it uses no secrets and no cache (every `actions/setup-node` step sets
+  `package-manager-cache: false`), and no local action or reusable workflow;
+- the other checkout has no persisted credentials and its ref is the output of the pin step,
+  whose script is exactly the one in that test.
 
-Add a new workflow of this kind to that list in the same pull request.
+Action names are compared without regard to case. Add a new workflow of this kind to that list
+in the same pull request: the test fails on any workflow whose only trigger is
+`workflow_dispatch` and that is in neither that list nor its exemptions (each with a reason; an
+exempt workflow checks out no other repository).
 
 The separate `Numerical platform checks` workflow runs a focused installed-wheel
 suite on Linux, macOS and Windows when its selected development-branch paths

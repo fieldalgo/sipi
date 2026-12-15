@@ -204,10 +204,14 @@ drivers`, `Browser search timing`)는 `tools/tests/test_dispatch_workflows.py`�
 - 트리거는 `workflow_dispatch`뿐입니다;
 - 모든 작업은 `main`에서만 돕니다;
 - `permissions`는 `contents: read`입니다;
-- secret과 캐시를 쓰지 않습니다;
-- 다른 저장소 checkout은 자격 증명을 남기지 않고, ref는 그 고정값에서 옵니다.
+- secret과 캐시를 쓰지 않고(`actions/setup-node` 단계는 모두 `package-manager-cache: false`),
+  로컬 action이나 재사용 워크플로를 부르지 않습니다;
+- 다른 저장소 checkout은 자격 증명을 남기지 않고, ref는 고정값 단계의 출력입니다. 그 단계의
+  스크립트는 시험에 적힌 것과 글자까지 같아야 합니다.
 
-이런 새 워크플로는 같은 PR에서 그 목록에 추가합니다.
+action 이름은 대소문자를 가리지 않고 비교합니다. 이런 새 워크플로는 같은 PR에서 그 목록에
+추가합니다. 트리거가 `workflow_dispatch`뿐인데 목록에도 예외 목록(각각 이유를 적고, 예외
+워크플로는 다른 저장소를 checkout하지 않음)에도 없는 워크플로가 있으면 시험이 실패합니다.
 
 별도 `Numerical platform checks` 워크플로는 지정된 개발 브랜치 경로가 바뀌면
 Linux·macOS·Windows의 설치 wheel에서 집중 검증을 실행합니다. 자체 패키지 4개의
