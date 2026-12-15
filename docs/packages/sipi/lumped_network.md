@@ -31,6 +31,8 @@ reduced = NetworkTransformDocument(
 ).analyze().network
 ```
 
+The series capacitor blocks DC, so the output voltage at the first frequency (0 Hz) is zero.
+
 ## Contract and saved input
 
 At positive frequency, `Z = R + j 2 pi f L + 1/(j 2 pi f C)`.

@@ -105,6 +105,8 @@ saved.to_dict()['current_method']   # 'panel', with the default panel controls s
 result = saved.analyze()
 ```
 
+The saved document records `current_method: "panel"` together with the default panel controls.
+
 ## What is refused
 
 A refusal never falls back to the P1 method. Each panel refusal says that
@@ -244,6 +246,8 @@ result = saved.analyze()
 result.conductor.boundary_labels    # signal faces, then reference:bottom and reference:top
 ```
 
+`boundary_labels` lists the signal faces first, then `reference:bottom` and `reference:top`.
+
 Containers admit /10 in new versions only: `sipi.circuit/3`,
 `sipi.network-assembly/3`, `sipi.network-transforms/4`, `sipi.network-band/3`
 and `sipi.line-length-design/4` run a nested /10 unchanged. Their earlier
@@ -289,6 +293,8 @@ result = faces.analyze()
 parts = result.conductor.factors.parts[:4, 0, 0]
 shares = parts/parts.sum()                        # bottom, top, left, right
 ```
+
+`shares` lists the bottom, top, left and right faces in that order.
 
 For this microstrip (0.3 mm × 35 µm, 0.2 mm above the ground, 64 panels per
 edge) the bottom face carries 46.9 % of the signal-face current Gram, the top

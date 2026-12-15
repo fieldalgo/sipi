@@ -26,6 +26,8 @@ result = NetworkTransformDocument.loads(loaded.dumps()).analyze()
 # result.network: input/output ports with a 1 cm open shunt stub.
 ```
 
+결과는 1 cm 개방 병렬 스텁이 달린 네트워크이며 포트는 `input`과 `output`입니다.
+
 ## 계약
 
 `sipi.network-assembly/1` 스키마의 필드는 schema·network·connections뿐입니다.

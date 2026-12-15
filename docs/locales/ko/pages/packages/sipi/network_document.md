@@ -22,6 +22,8 @@ result = NetworkTransformDocument.loads(plan.dumps()).analyze()
 # result.network has one port, near:trace, referenced to 75 ohms.
 ```
 
+결과에는 기준 임피던스가 75 Ω인 포트 `near:trace` 하나가 남습니다.
+
 엄격 스키마
 `sipi.network-transforms/1`의 필드는 schema·network·operations뿐입니다.
 원본은 기존 [회로 네트워크 입력](circuit_document.md)의 rlgc·인라인 touchstone·

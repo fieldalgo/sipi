@@ -22,6 +22,9 @@ mixed.z_characteristic      # Full (F,2,2) impedance, including coupling.
 mixed.voltage_transfer(.01) # Forward voltage transfer over 1 cm, not finite-line S21.
 ```
 
+`z_characteristic` is the full (F,2,2) characteristic impedance, including the coupling terms.
+`voltage_transfer(.01)` is the forward voltage transfer over 1 cm, not the S21 of a finite line.
+
 The voltage and forward-current definitions are:
 
 ```

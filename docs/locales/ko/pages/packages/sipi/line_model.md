@@ -38,6 +38,8 @@ result.network.s, result.network.mixed_mode().s
 touchstone = result.network.touchstone()
 ```
 
+`dumps()`는 텍스트만 돌려주며, 파일로 쓸지는 호출자가 정합니다.
+
 실측 재료·구리 보정값이 아닌 사용 예입니다. 실행 예제:
 [`frequency_line.py`](../../../../../../examples/sipi/frequency_line.py).
 

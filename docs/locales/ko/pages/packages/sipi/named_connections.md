@@ -37,6 +37,8 @@ result = terminate_ports(joined, {'far:stub': 'open'})
 touchstone_text = result.touchstone()
 ```
 
+결과의 포트는 `input`과 `output` 두 개입니다.
+
 여기서 선로 속도는 2e8 m/s이며, 1 cm 개방 스텁은 5 GHz에서
 병렬 단락, 10 GHz에서 병렬 개방이 됩니다. 종단을 `'short'`로 바꾸면 극한이
 반대가 됩니다. 유한 수동 복소 부하는 기존 `terminate_ports` 계약을 사용합니다.

@@ -42,6 +42,8 @@ result.network.s, result.network.mixed_mode().s
 touchstone = result.network.touchstone()
 ```
 
+`dumps()` returns text; writing a file is the caller's decision.
+
 The example is illustrative, not a measured material/copper fit. A runnable
 version is [`frequency_line.py`](../../../examples/sipi/frequency_line.py).
 
