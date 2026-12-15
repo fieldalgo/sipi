@@ -167,6 +167,13 @@ def volume_grid_strip_cell(*, pitch, grid_width, trace_width, height, top_cleara
     0..h,h..h+u,h+u..h+u+a. Both trace top and clearance must be representable.
     Uncut node100000/tet500000 budgets apply before allocation. Remove both PEC
     volumes and unused nodes, retaining explicit electrode surfaces. No field solve.
+
+    Arguments: pitch (p), grid_width (g), trace_width (w), height (h), top_clearance
+    (a), backside_depth (d), ground_thickness (t) and trace_thickness (u) are in m;
+    eps_substrate (0..h), eps_above (above h) and eps_below (below 0) are relative
+    permittivities; transverse_periods is M and cells_per_pitch is n; cells_below,
+    cells_grid, cells_substrate, cells_trace and cells_above count the cells of
+    -d..-t, -t..0, 0..h, h..h+u and h+u..h+u+a.
     """
     values = _volume_grid_strip_input(pitch=pitch, grid_width=grid_width, trace_width=trace_width, height=height,
         top_clearance=top_clearance, backside_depth=backside_depth,
@@ -241,6 +248,13 @@ def extract_volume_grid_strip_capacitance(*, pitch, grid_width, trace_width, hei
     energy/charge/Maxwell gates. Refine mesh, transverse extent, top and bottom
     separately. This does not infer line impedance, return-current inductance,
     propagation, frequency validity, radiation or measured accuracy.
+
+    Arguments: pitch (p), grid_width (g), trace_width (w), height (h), top_clearance
+    (a), backside_depth (d), ground_thickness (t) and trace_thickness (u) are in m;
+    eps_substrate (0..h), eps_above (above h) and eps_below (below 0) are relative
+    permittivities; transverse_periods is M and cells_per_pitch is n; cells_below,
+    cells_grid, cells_substrate, cells_trace and cells_above count the cells of
+    -d..-t, -t..0, 0..h, h..h+u and h+u..h+u+a.
     """
     cell = volume_grid_strip_cell(pitch=pitch, grid_width=grid_width, trace_width=trace_width, height=height,
         top_clearance=top_clearance, backside_depth=backside_depth,
