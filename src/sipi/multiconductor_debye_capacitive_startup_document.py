@@ -28,6 +28,15 @@ class MulticonductorDebyeCapacitiveLadderDocument:
     External load capacitance is in F; line and total storage remain separate.
     max_evaluations counts actual time rows, separately from the physical
     1..64 cell and 1..2 pole limits. It is not a convergence/runtime guarantee.
+
+    Arguments, as in the matching ladder response function: time [s] holds the uniform
+    samples starting at 0; source_voltages [V] the drive, shaped (times, signals) with
+    a zero first row; signals is the signal count, 3 or 4; R [ohm/m], L [H/m], G [S/m]
+    and C_inf [F/m] are the signals-by-signals per-length matrices; delta_C is the
+    sequence of signals-by-signals Debye strengths [F/m] and relaxation_hz their poles
+    [Hz]; length [m] is the line length and cells the number of cells;
+    source_resistance and load_resistance [ohm] give one finite positive value per
+    signal; load_capacitance [F] is the signals-by-signals far-end capacitor.
     """
     def __init__(self, time, source_voltages, *, signals, R, L, G, C_inf, delta_C,
                  relaxation_hz, length, cells, source_resistance, load_resistance, load_capacitance):
