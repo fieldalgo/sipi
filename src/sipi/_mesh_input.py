@@ -14,12 +14,90 @@ the original exception; the original text comes first.
 from __future__ import annotations
 
 from contextlib import contextmanager
+from contextvars import ContextVar
+from numbers import Integral
+import warnings
 
 import numpy as np
 from meshine import MeshInputError, MeshSizeLimitError
 
 __all__ = ['MERGE_EPS', 'merge_distance', 'snap', 'close_coordinates',
-           'close_vertices', 'coincidence_message', 'explained']
+           'close_vertices', 'coincidence_message', 'explained',
+           'DEFAULT_MAX_POINTS', 'MeshPointLimitWarning', 'INHERIT',
+           'check_max_points', 'point_limit', 'max_points_option']
+
+#: meshine's default point limit, which SIPI keeps unless a caller passes max_points.
+DEFAULT_MAX_POINTS = 300_000
+
+
+class _Inherit:
+    """Default of ``max_points`` arguments: the limit of the enclosing call, else meshine's."""
+    __slots__ = ()
+
+    def __repr__(self):
+        return 'INHERIT'
+
+
+#: Sentinel default of ``max_points``: no explicit limit at this call.
+INHERIT = _Inherit()
+
+# Limit set by an enclosing Python call (estimate_accuracy, seek_impedance,
+# execute_saved); INHERIT leaves meshine's own default in force.
+_MAX_POINTS = ContextVar('sipi_max_points', default=INHERIT)
+
+
+class MeshPointLimitWarning(UserWarning):
+    """A cross-section mesh may pass the default 300,000-point limit (max_points None or larger)."""
+
+
+MeshPointLimitWarning.__module__ = 'sipi'   # public as sipi.MeshPointLimitWarning
+
+
+def check_max_points(value):
+    """Validate a ``max_points`` argument and return it.
+
+    An integer >= 1 or None (no limit). A value above DEFAULT_MAX_POINTS or None
+    issues MeshPointLimitWarning, because memory and time grow with the point
+    count. INHERIT is returned unchanged.
+    """
+    if value is INHERIT:
+        return value
+    if value is not None:
+        if isinstance(value, bool) or not isinstance(value, Integral):
+            raise TypeError('max_points must be an integer >= 1 or None')
+        value = int(value)
+        if value < 1:
+            raise ValueError('max_points must be an integer >= 1 or None')
+        if value <= DEFAULT_MAX_POINTS:
+            return value
+    shown = 'None (no limit)' if value is None else f'{value:,}'
+    warnings.warn(
+        f'max_points={shown} lets a cross-section mesh pass the default '
+        f'{DEFAULT_MAX_POINTS:,}-point limit; memory and time grow with the point count. '
+        'In a 2026-12-15 comparison of the templates (catalog v1 boxes), meshes refined with '
+        'edge_size, far_size and grade divided by 4 reached up to 1.55 million points, '
+        '367 s and 4.3 GiB in one Linux process; larger boxes need more.',
+        MeshPointLimitWarning, stacklevel=3)
+    return value
+
+
+@contextmanager
+def point_limit(value):
+    """Use ``value`` (already checked) for cross-section meshes inside the block."""
+    if value is INHERIT:
+        yield
+        return
+    token = _MAX_POINTS.set(value)
+    try:
+        yield
+    finally:
+        _MAX_POINTS.reset(token)
+
+
+def max_points_option(explicit=INHERIT) -> dict:
+    """Keyword for meshine.generate: {} keeps meshine's default call unchanged."""
+    value = _MAX_POINTS.get() if explicit is INHERIT else explicit
+    return {} if value is INHERIT else {'max_points': value}
 
 #: meshine's dimensionless vertex merge distance (a fraction of the input diagonal).
 MERGE_EPS = 1e-9

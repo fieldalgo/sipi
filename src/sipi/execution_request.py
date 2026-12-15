@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 import hashlib
 import json
 
+from ._mesh_input import INHERIT
 from ._validation import _integer
 from sipi.execution import (
     _load, execute_saved, CrossSectionDocument, TemplateSectionDocument,
@@ -79,15 +80,18 @@ class SavedExecutionRequest:
                     input_sha256=self.input_sha256, input=json.loads(self.input_json),
                     controls=self.controls)
 
-    def run(self):
+    def run(self, *, max_points=INHERIT):
         """Execute frozen inputs; preserve existing output and original exceptions.
 
         Receipts identify semantic requests, not unique runs. Hosts must compare
         their own run token as well when the same request is started repeatedly.
+        max_points is the cross-section point limit of this run (execute_saved);
+        it is not an execution control: a mesh that fits is the same under any
+        limit, so the request identity and controls do not include it.
         """
         output = execute_saved(self.source_text, max_input_bytes=self.max_input_bytes,
                                max_evaluations=self.max_evaluations,
-                               diagnostics=self.diagnostics)
+                               diagnostics=self.diagnostics, max_points=max_points)
         if output['input'] != json.loads(self.input_json):
             raise RuntimeError('execution input differs from the frozen request')
         return dict(schema='sipi.execution-receipt/1', request=self.to_dict(), execution=output)

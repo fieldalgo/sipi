@@ -12,6 +12,7 @@ import json
 
 import numpy as np
 
+from ._mesh_input import INHERIT, check_max_points, point_limit
 from ._validation import _unique_object, _integer, _reject_number, _float, _json_loads
 from .document import CrossSectionDocument
 from .template_document import TemplateSectionDocument
@@ -659,7 +660,7 @@ def _cross_section_result(result):
     return out
 
 
-def _execute_accuracy(doc):
+def _execute_accuracy(doc, max_points=INHERIT):
     """Plain cross-section execution plus the accuracy report, solving the base once.
 
     The base mesh is the document's own (as in ``doc.analyze()``), so the record
@@ -675,13 +676,14 @@ def _execute_accuracy(doc):
     out = dict(schema='sipi.execution/1', input=doc.to_dict(), status='complete',
                result=_cross_section_result(base), error=None)
     try:
-        out['result']['accuracy'] = _estimate(doc, settings, base_meshed, base)
+        out['result']['accuracy'] = _estimate(doc, settings, base_meshed, base, max_points=max_points)
     except (MeshSizeLimitError, ValueError) as exc:
         out['result']['accuracy'] = dict(status='failed', error=dict(type=type(exc).__name__, message=str(exc)))
     return json.loads(json.dumps(out, ensure_ascii=False, allow_nan=False))
 
 
-def execute_saved(text, *, max_input_bytes=262144, max_evaluations=128, diagnostics=()):
+def execute_saved(text, *, max_input_bytes=262144, max_evaluations=128, diagnostics=(),
+                  max_points=INHERIT):
     """Run a strict saved document and return a finite sipi.execution/1 dict.
 
     Study sample counts and saved goal budgets must not exceed max_evaluations
@@ -712,7 +714,19 @@ def execute_saved(text, *, max_input_bytes=262144, max_evaluations=128, diagnost
     mesh point limits also retain failed-input context; malformed input and
     other solver failures raise their original exceptions. Study failures
     remain rows with status='incomplete', without a partial summary.
+    max_points sets the point limit of every cross-section mesh of this run: an
+    integer >= 1, or None for no limit. Without it meshine's 300,000 points
+    apply (see CrossSection.mesh).
+    It is not part of the saved input or the output, except that an accuracy
+    report records it when given: a mesh that fits is the same under any limit.
     """
+    max_points = check_max_points(max_points)
+    with point_limit(max_points):
+        return _execute_saved(text, max_input_bytes, max_evaluations, diagnostics, max_points)
+
+
+def _execute_saved(text, max_input_bytes, max_evaluations, diagnostics, max_points):
+    """execute_saved inside its point-limit scope."""
     budget = _integer('max_evaluations', max_evaluations, 2, 10000)
     if (not isinstance(diagnostics, (tuple, list))
             or any(not isinstance(x, str) or x not in ('characteristic', 'modes', 'accuracy') for x in diagnostics)
@@ -722,7 +736,7 @@ def execute_saved(text, *, max_input_bytes=262144, max_evaluations=128, diagnost
     if 'accuracy' in diagnostics:
         if not isinstance(doc, (CrossSectionDocument, TemplateSectionDocument)) or len(diagnostics) != 1:
             raise ValueError('the accuracy diagnostic requires a top-level cross-section or template section, alone')
-        return _execute_accuracy(doc)
+        return _execute_accuracy(doc, max_points)
     data = doc.to_dict()
     if isinstance(doc, TEMPorts3DDocument) and len(data['frequency_hz']) > budget:
         raise ValueError('saved 3D frequency count exceeds max_evaluations before any field solve')

@@ -31,7 +31,8 @@ import numpy as np
 from galerkin import Mesh, from_mesher
 from meshine import Domain, generate, rectangle
 
-from ._mesh_input import close_coordinates, coincidence_message, explained, merge_distance, snap
+from ._mesh_input import (INHERIT, check_max_points, close_coordinates, coincidence_message, explained,
+                          max_points_option, merge_distance, snap)
 from .polygons import PolygonTrace, DielectricRegion, trace_shape, check_regions, polygon_domain
 from .quasistatic import LineParameters, line_parameters
 
@@ -460,7 +461,7 @@ class CrossSection:
 
     def mesh(self, *, edge_size: float | None = None, far_size: float | None = None,
              grade: float = 0.15, min_angle: float = 28.0,
-             corner_size: float | None = None) -> MeshedCrossSection:
+             corner_size: float | None = None, max_points=INHERIT) -> MeshedCrossSection:
         """Mesh the dielectric with refinement toward the trace edges.
 
         edge_size: target edge length at trace corners (default: the smallest
@@ -484,7 +485,16 @@ class CrossSection:
         gave -0.06 to -0.22 % for a median 1.27 times the nodes and 1.6
         times the run time; it is an option, not the default.
         Halve edge_size, grade and far_size together to check convergence.
+
+        max_points: the mesher's point limit, an integer >= 1 or None (no
+                    limit). The default (INHERIT) keeps the limit of an
+                    enclosing estimate_accuracy, seek_impedance or execute_saved
+                    call, else meshine's 300,000 points. A mesh that fits is the
+                    same under any limit; the limit only decides when
+                    MeshSizeLimitError stops a larger one. None or a value above
+                    300,000 issues MeshPointLimitWarning (docs: default-mesh).
         """
+        max_points = check_max_points(max_points)
         edge_size_given = edge_size is not None
         settings = self.mesh_settings(edge_size=edge_size, far_size=far_size,
                                       grade=grade, min_angle=min_angle, corner_size=corner_size)
@@ -532,7 +542,7 @@ class CrossSection:
         with explained(self._coincidence_hint,
                        lambda: self._point_limit_hint(settings, edge_size_given)):
             tm = generate(domain, "outer", min_angle=min_angle, size_fn=size_fn,
-                          candidate_order="stable")
+                          candidate_order="stable", **max_points_option(max_points))
         mesh = from_mesher(tm)
 
         names = mesh.region_names

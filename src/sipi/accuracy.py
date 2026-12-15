@@ -18,6 +18,7 @@ import math
 
 import numpy as np
 
+from ._mesh_input import INHERIT, check_max_points, point_limit
 from .document import CrossSectionDocument
 
 __all__ = ['estimate_accuracy', 'ASSUMED_ORDER', 'SAFETY_FACTORS', 'SAFETY_FACTOR',
@@ -173,7 +174,7 @@ def _default_box(data, rule):
     return saved == CrossSectionDocument(factory(**defaults)).dumps()
 
 
-def estimate_accuracy(document, *, assumed_order=ASSUMED_ORDER):
+def estimate_accuracy(document, *, assumed_order=ASSUMED_ORDER, max_points=INHERIT):
     """Return a JSON-ready accuracy report for a cross-section or template document.
 
     The base result is solved on the document's own mesh (deterministic, so it
@@ -187,17 +188,23 @@ def estimate_accuracy(document, *, assumed_order=ASSUMED_ORDER):
     the largest entry change relative to the largest entry. Box truncation is a
     recorded one-sided bound for default template boxes, or says why it is not
     available. Raises MeshSizeLimitError when the refined mesh passes the mesher
-    limit; the caller decides how to report it.
+    limit; the caller decides how to report it. max_points sets that limit for
+    both meshes: an integer >= 1, or None for no limit. Without it meshine's
+    300,000 points apply (see CrossSection.mesh); when given, the report records
+    it under discretization.mesh.max_points.
     """
     if not (isinstance(assumed_order, (int, float)) and math.isfinite(assumed_order) and assumed_order > 0):
         raise ValueError('assumed_order must be a positive finite number')
+    max_points = check_max_points(max_points)
     cross = document.cross_section if hasattr(document, 'cross_section') else document
-    settings = cross.section.mesh_settings(**cross.mesh_options)
-    base_meshed = cross.section.mesh(**settings)
-    return _estimate(document, settings, base_meshed, base_meshed.line_parameters(), assumed_order)
+    with point_limit(max_points):
+        settings = cross.section.mesh_settings(**cross.mesh_options)
+        base_meshed = cross.section.mesh(**settings)
+        return _estimate(document, settings, base_meshed, base_meshed.line_parameters(), assumed_order,
+                         max_points=max_points)
 
 
-def _estimate(document, settings, base_meshed, base, assumed_order=ASSUMED_ORDER):
+def _estimate(document, settings, base_meshed, base, assumed_order=ASSUMED_ORDER, max_points=INHERIT):
     """Report from a base already solved on ``settings``; adds the refined solve."""
     cross = document.cross_section if hasattr(document, 'cross_section') else document
     section = cross.section
@@ -236,7 +243,8 @@ def _estimate(document, settings, base_meshed, base, assumed_order=ASSUMED_ORDER
                   'default mesh was low in Z0 in every case'),
             mesh=dict(base=settings, refined=refined_settings,
                       base_nodes=int(base_meshed.mesh.num_nodes),
-                      refined_nodes=int(refined_meshed.mesh.num_nodes)),
+                      refined_nodes=int(refined_meshed.mesh.num_nodes),
+                      **({} if max_points is INHERIT else dict(max_points=max_points))),
             quantities=quantities,
             matrices=dict(C=_matrix_change(base.C, refined.C), L=_matrix_change(base.L, refined.L))),
         box_truncation=_box_truncation(document, quantities))
