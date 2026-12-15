@@ -5,7 +5,7 @@
 `asymmetric_coupled_coated_grounded_coplanar`는 바닥 접지 평면 위에 서로 다른
 신호 두 개와 유한 직사각형 접지 두 개를 놓습니다. 모든 금속 바닥은
 `substrate_height`에 있습니다. 전폭 평면 코팅도 여기서 시작하며
-`coating_height`는 모든 신호·접지 금속 두께보다 커야 합니다.
+`coating_height`는 모든 금속을 포함하며 가장 두꺼운 신호·접지 금속 두께보다 커야 합니다.
 `air_height`는 **코팅 위** 높이이므로 금속 두께보다 작은 값도 가능합니다.
 상단·측면은 절연입니다. 균일 2D 단면이며 conformal film·meniscus 모델이 아닙니다.
 

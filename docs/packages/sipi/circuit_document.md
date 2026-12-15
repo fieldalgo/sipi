@@ -29,6 +29,10 @@ result = restored.analyze()
 # result.response.network_power[0] = 0.000390625 W
 ```
 
+At DC this is a 1 V source in a 160 Ω series circuit. The terminal voltages are
+`[0.6875, 0.625]` V, the currents into the network are `[0.00625, -0.00625]` A,
+and `network_power[0]` is 0.000390625 W.
+
 ## Schema
 
 The top-level object has exactly `schema`, `network`, `excitation`, `terminations`.

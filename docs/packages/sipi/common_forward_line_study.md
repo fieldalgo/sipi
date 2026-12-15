@@ -85,7 +85,7 @@ Validation replays widths.6/.7/.8mm against direct lines and independent
 balanced2N telegrapher eigenspaces within1e-10, and independent statistics
 within1e-12. Each of these three samples separately halves edge/far/grade;
 requested/refined relative changes must be<=.005. With the frozen refined
-mesh controls, box/air24/10mm→36/15mm→48/20mm must remain within.005 of
+mesh controls, box/air24/10mm→36/15mm→48/20mm must remain within relative .005 of
 the refined base and successive absolute differences must decrease.
 These finite-domain checks are not infinite-domain error bounds or guarantees
 for every possible sampled input. General sampling does not refine every row.

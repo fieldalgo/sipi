@@ -82,7 +82,7 @@ coplanar)에 있었고, 가장 나쁜 것은 두께 0 마이크로스트립 `eps
 
 | 상태 | 조건 |
 |---|---|
-| `recorded-bound` | 상자가 그 상자 규칙의 기본값(/1: v1, /2: v2)이고 연구한 계열인 템플릿 단면. 양마다 `bound_percent`, Z0·`eps_eff`·공통/짝수 모드는 높은 쪽 |
+| `recorded-bound` | 상자가 그 상자 규칙의 기본값(/1: v1, /2: v2)이고 연구한 계열인 템플릿 단면. 양마다 `bound_percent`, Z0·`eps_eff`·공통/even 모드는 높은 쪽 |
 | `not-applicable` | 일반 단면이거나 기본값이 아닌 상자의 템플릿. 상자를 키워 확인하세요 |
 | `not-studied` | offset, broadside, 적층, coplanar 스트립라인 템플릿 |
 

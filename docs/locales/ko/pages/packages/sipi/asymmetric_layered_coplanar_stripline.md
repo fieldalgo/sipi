@@ -17,8 +17,8 @@ S=wL+wR+gap를 중심에 놓고 신호 중심은 `-(gap+wR)/2`, `(gap+wL)/2`,
 외곽·평면 침범은 기존 기하 검증이 거부합니다.
 
 `lower_eps_r`, `upper_eps_r`, `lower_tan_delta`, `upper_tan_delta`는 `lower`와
-`upper` 영역을 별도로 정의합니다. 두 신호가 같고 접지 두께도 같으면 기존
-`coupled_layered_coplanar_stripline`의 정규 기하 JSON과 정확히 일치합니다.
+`upper` 영역을 별도로 정의합니다. 두 신호가 같고 접지 두께도 같으면 기본 외곽 폭을 포함해 기존
+`coupled_layered_coplanar_stripline`의 정규 기하와 정확히 일치합니다.
 전체 높이 H일 때 기본 외곽 폭은 `max(12*H,4*S,S+2*ground_gap+2*ground_width+4*H)`입니다.
 접지 폭은 물리 치수이고 외곽 폭은 별도 절단 영역입니다. 균일한 2D 단면 모델입니다.
 
@@ -54,7 +54,7 @@ for row in result.rows:
 이동해 바깥 간격을 유지합니다. 전체 적층 두께 고정은 정확히 한 층 높이를
 표집하고 나머지를 유도합니다. 두 제약을 동시에 사용할 수 있습니다.
 유한 범위의 잘못된 기하는 계산 전에 거부하고 정규분포의 실패 행은
-클리핑·재표집 없이 남깁니다. 재료 study/3·/4는 `lower`·`upper`에 각각
+클리핑·재표집 없이 남깁니다. 재료 study/3·/4는 독립 재료 변수를 포함해 `lower`·`upper`에 각각
 연결하며 iid 수율·폭 목표·유손실 쌍 line study/2를 재사용합니다.
 
 `z_diff_forward`는 공통 전류 0의 명시 차동 전류 입사값입니다. 대칭 odd mode나

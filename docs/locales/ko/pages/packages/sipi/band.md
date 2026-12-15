@@ -39,7 +39,7 @@ assert result.to_dict()['coverage'] == 'frequency-samples-only'
 | `name` | 중복 없는 비어 있지 않은 한 줄 이름 |
 | `input_port`, `output_port` | 선택한 기준의 기존 포트 이름 |
 | `frequency_hz` | 입력 주파수 배열에 정확히 존재하는 오름차순 양 끝점 |
-| `minimum`, `maximum` | 유한한 0 이상 선형 크기 제한 또는 null |
+| `minimum`, `maximum` | 경계값을 포함하는 유한한 0 이상 선형 크기 제한 또는 null |
 
 한쪽 이상의 제한이 필요하며 둘 다 있으면 minimum <= maximum이어야 합니다.
 외부 네트워크용으로 1을 넘는 제한도 허용하지만 수동성을 인정한다는 뜻은 아닙니다.
@@ -68,7 +68,7 @@ magnitude-minimum 또는 maximum-magnitude이고, 양쪽 제한이면 그중 작
 25Ω 직렬저항(50Ω 기준 S21=.8, S11=.2), 방향이 다른 S 항, 0과 경계값,
 명시 혼합 모드, 조립·변환·Touchstone 재생, 실제 필드 입력 연결을 검증합니다.
 정합 무왜곡 선로는 exp(-alpha*length) 및 독립 scikit-rf 2.2.0
-`DefinedGammaZ0`와 1e−10 기준으로 대조합니다. 새 필드 이산화는 없으며 기존
+`DefinedGammaZ0`와 1e-10 기준으로 대조합니다. 새 필드 이산화는 없으며 기존
 메시·외곽·재료·실측 유효범위 제한이 유지됩니다.
 
 ```sh
@@ -112,6 +112,6 @@ python -m pytest -q tests/sipi/test_band.py tests/sipi/test_network_document.py 
 
 명시적 `sipi.network-band/8`는 중첩 [`sipi.transmission-line/14`](default_line.md#버전-14-아래-접지면의-금속-구간)
 (그리고 이 컨테이너가 중첩하는 경우 그것을 담은 `sipi.network-assembly/9`나
-`sipi.network-transforms/9`)도 받는 `sipi.network-band/7`이며, 그대로 돌린다. 버전 1 – 7는 계속
+`sipi.network-transforms/9`)도 받는 `sipi.network-band/7`이며, 선로는 그대로 실행됩니다. 버전 1 – 7은 계속
 `nested transmission-line/14 requires circuit/8, network-assembly/9, network-transforms/9,
-network-band/8 or line-length-design/8`로 /14를 거절하므로 저장된 문서와 결과가 바뀌지 않는다.
+network-band/8 or line-length-design/8`로 /14를 거절하므로 저장된 문서와 결과가 바뀌지 않습니다.

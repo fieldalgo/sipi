@@ -6,7 +6,7 @@
 [서로 구분되는 모드 추적](modes.md)은 선택적으로 전력 정규화 기저와 모드별 손실 기여를 제공합니다.
 
 `rlgc_characteristic(frequency, R=..., L=..., G=..., C=..., names=None)`는 **원래
-도체 전압·전류 좌표**에서 전방파 행렬을 계산합니다. 짝/홀 쌍으로 투영하지 않고
+도체 전압·전류 좌표**에서 전방파 행렬을 계산합니다. even/odd 쌍으로 투영하지 않고
 비대칭 상호 다도체 RLGC를 지원합니다. 입력은 `rlgc_network`와 같은 실수 대칭
 양의 준정부호 R/G, 양의 정부호 L/C이며 `(N,N)` 또는 `(F,N,N)` 형태입니다.
 주파수는 엄격히 증가하는 양수여야 하고 DC는 제외합니다. SI 단위와 `exp(+jωt)`를 사용합니다.
@@ -96,7 +96,7 @@ python -m pytest -q -s tests/sipi/test_characteristic_matrix.py tests/sipi/test_
 독립 scikit-rf 2.2.0 `DistributedCircuit` 스칼라 해를 알려진 비직교 실수 T로
 변환해 비대칭 3도체 문제를 구성합니다. `Z=T diag(z) T^T`,
 `Y=T^-T diag(y) T^-1`이면 정확한 결과는 `Gamma=T diag(gamma) T^-1`,
-`Zc=T diag(zc) T^T`입니다. 손실·무손실 모두 Gamma·Zc·전압 전달의 최대 노름 기준
+`Zc=T diag(zc) T^T`입니다. 손실·무손실 모두 Gamma·Zc·전압 전달의 노름 기준
 상대 차이가 `1e-10` 이내여야 합니다.
 
 단일 및 차동/공통 정규화, 중복/근접 근, 독립 SPD 형식, 전력 보존/소산, 전체 블록
