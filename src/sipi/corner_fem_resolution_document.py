@@ -15,7 +15,15 @@ _SCHEMA = 'sipi.corner-fem-shape-resolution/1'
 
 
 class CornerFEMShapeResolutionDocument:
-    """Explicit finite comparisons; preserving nonacceptance is part of the contract."""
+    """Explicit finite comparisons; preserving nonacceptance is part of the contract.
+
+    Arguments: line is the CornerFEMShapeTransmissionLineDocument; outer_documents
+    lists the explicit larger-domain CornerFEMShapeTransmissionLineDocuments;
+    tolerances maps each selected quantity to a ResolutionTolerance in its SI units;
+    refinement_factor, below one, multiplies the corner, edge and far sizes and grade;
+    max_solves bounds the complete line evaluations, as in
+    assess_corner_fem_shape_line_resolution.
+    """
     def __init__(self,line,*,outer_documents,tolerances,refinement_factor=.5,max_solves=4):
         models,stages=_corner_fem_resolution_inputs(line,outer_documents,tolerances,refinement_factor,max_solves)
         self._data=dict(schema=_SCHEMA,line=stages[0][1].to_dict(),

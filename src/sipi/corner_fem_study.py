@@ -35,6 +35,9 @@ class CornerFEMShapeLineQuantityStudyDocument:
     original current checks; samples do not certify convergence or yield.
 
     Units: corner_size is a mesh length in m; the nested document keeps its own units.
+
+    Arguments: study is the FEMShapeLineQuantityStudyDocument whose samples are solved
+    with the corner target.
     """
     _data_json: str = field(repr=False)
 

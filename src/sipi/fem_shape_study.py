@@ -108,6 +108,10 @@ class FEMShapeLineQuantityStudyDocument:
     rows to succeed, without clipping, resampling or weighting. The same nominal
     mesh controls do not reuse one mesh or certify each row's convergence.
     Budgets count line attempts, not internal capacitance or scalar solves.
+
+    Arguments: conductors maps each signal name to its surface metal and reference is
+    the common reference metal; ground_thickness [m] is the physical ground-plane
+    metal thickness the reference skin-depth check uses (saved as ground_thickness_m).
     """
     def __init__(self, study, *, conductors, reference, ground_thickness, quantity):
         if isinstance(study, ImpedanceStudyDocument): study = study.to_dict()

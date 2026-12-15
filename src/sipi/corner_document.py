@@ -30,6 +30,9 @@ class CornerCrossSectionDocument:
     Existing cross-section schemas remain strict. This standalone snapshot
     does not implicitly enable the option in saved studies or line goals.
     Construction and decoding validate without generating a mesh.
+
+    Arguments: cross_section is the original CrossSectionDocument; corner_size [m] is
+    the corner mesh target.
     """
     _data_json: str = field(repr=False)
 

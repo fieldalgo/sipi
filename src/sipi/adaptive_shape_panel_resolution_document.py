@@ -17,7 +17,14 @@ __all__ = ['AdaptiveShapePanelResolutionDocument']
 
 
 class AdaptiveShapePanelResolutionDocument:
-    """Explicit finite comparisons and budgets, not a numerical error certificate."""
+    """Explicit finite comparisons and budgets, not a numerical error certificate.
+
+    Arguments: line is the ShapePanelTransmissionLineDocument; refinements lists two
+    to four ShapePanelResolutionRefinement steps; tolerances maps each selected
+    quantity to a ResolutionTolerance in its SI units; refinement_factor, below one,
+    multiplies edge_size, far_size and grade; max_solves, 8 to 32, bounds the complete
+    line evaluations, as in refine_shape_panel_line_resolution.
+    """
     def __init__(self, line, *, refinements, tolerances, refinement_factor=.5, max_solves=16):
         if not isinstance(line, ShapePanelTransmissionLineDocument):
             raise TypeError('line must be a ShapePanelTransmissionLineDocument')
