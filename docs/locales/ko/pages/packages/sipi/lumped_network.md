@@ -31,6 +31,18 @@ reduced = NetworkTransformDocument(
 ).analyze().network
 ```
 
+함수 `lumped_network`는 저장 문서 없이 같은 2포트를 바로 만듭니다. 다음은 DC에서
+열린 가지인 병렬 커패시터 하나가 파동을 그대로 통과시키는 예입니다:
+
+```python
+import numpy as np
+from sipi import lumped_network
+
+shunt = lumped_network([0, 1e9], capacitance=1e-12, placement='shunt')
+assert shunt.port_names == ('near', 'far')
+assert np.allclose(shunt.s[0], [[0, 1], [1, 0]])  # DC: the capacitor is an open branch
+```
+
 ## 계약과 저장 입력
 
 양의 주파수에서 `Z = R + j 2 pi f L + 1/(j 2 pi f C)`입니다.

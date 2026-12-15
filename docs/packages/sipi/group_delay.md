@@ -17,6 +17,9 @@ line = rlgc_network(f, R=[[0.]], L=[[400e-9]], G=[[0.]], C=[[160e-12]],
                     length=0.25, names=['s'])          # 50 ohm, 8 ns/m
 delay = line.group_delay('far:s', 'near:s')
 assert np.allclose(delay.group_delay_s, 0.25*8e-9, rtol=1e-10)
+
+from sipi import group_delay
+assert np.array_equal(group_delay(line, 'far:s', 'near:s').group_delay_s, delay.group_delay_s)
 ```
 
 `delay` is a `GroupDelay`: `frequency` [Hz], `group_delay_s` [s] (NaN where

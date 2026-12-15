@@ -155,6 +155,25 @@ f에 맞춥니다. 같은 메시와 같은 `max_frequency`의 호출은 모드�
   `"cavity"`의 `static_change_from_half`는 두 방향 모드 수를 절반으로 줄일 때
   정적 합의 상대 변화입니다.
 
+`dielectric_kk_mismatch`는 `permittivity(f)`를 가진 어떤 모델이든 받습니다. 상수 손실
+탄젠트는 위의 식을 주고, `WidebandDielectric`은 인과적입니다:
+
+```python
+import numpy as np
+from sipi import dielectric_kk_mismatch
+from sipi.dielectric import WidebandDielectric
+
+
+class ConstantLoss:
+    def permittivity(self, f):
+        return np.full(np.shape(f), 4.2*(1 - 0.02j))
+
+
+assert dielectric_kk_mismatch(WidebandDielectric(4.2, 0.02, 1e9), 1e6, 1e10) < 1e-13
+mismatch = dielectric_kk_mismatch(ConstantLoss(), 1e3, 1e9)  # six decades
+assert abs(mismatch - 2/np.pi*np.log(10)*0.02*6) < 1e-6
+```
+
 ## 검증 (`tests/sipi/test_plane_pair.py`)
 
 2026-11-29, Linux, Python 3.12, 고정한 엔진에서 측정했습니다. 직사각형:
