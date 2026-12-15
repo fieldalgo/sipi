@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Offline workbench (`sipi gui`): the local HTTP host keeps connections open (HTTP/1.1), so the status checks during a calculation reuse one connection instead of opening a new one every 350 ms. Every response states its length; rejections and HTTP/1.0 requests close their connection, and an idle connection closes after 30 seconds. On Windows CI runners, about 2 % of browser-driver runs against this host lost one status check to `net::ERR_NO_BUFFER_SPACE`; whether this change removes that is being measured. [Workbench](workbench/README.md).
+  오프라인 워크벤치(`sipi gui`): 로컬 HTTP 호스트가 연결을 유지(HTTP/1.1)하므로 계산 중 상태 확인이 350 ms마다 새 연결을 열지 않고 한 연결을 다시 씁니다. 모든 응답은 길이를 밝히고, 거부 응답과 HTTP/1.0 요청은 연결을 닫으며, 유휴 연결은 30초 뒤 닫습니다. Windows CI 러너에서 이 호스트를 쓰는 브라우저 드라이버 실행의 약 2 %가 상태 확인 하나를 `net::ERR_NO_BUFFER_SPACE`로 잃었습니다. 이 변경으로 없어지는지는 측정 중입니다. [워크벤치](workbench/README.ko.md).
+
 - Engine pin: OpenPhysics `4155d576` (from `7175a878`), which adds the simcase axisymmetric electromagnetic document kinds `em.tm0_axisymmetric` and `em.eddy_current_axisymmetric` (openphysics#719) used by `sipi.via_tm0`. C and L of a microstrip and a coupled microstrip, and S of the four-layer, stub and board vias of the via pages, are byte-identical to the previous pin. [Development](docs/development.md#axisymmetric-electromagnetic-documents-in-the-pinned-dependency).
   엔진 고정: OpenPhysics `4155d576`(이전 `7175a878`). `sipi.via_tm0`가 쓰는 simcase 축대칭 전자기 문서 종류 `em.tm0_axisymmetric`와 `em.eddy_current_axisymmetric`(openphysics#719)를 더합니다. 마이크로스트립과 결합 마이크로스트립의 C, L, 비아 문서의 4층·스텁·보드 위 비아의 S는 이전 고정 리비전과 바이트 단위로 같습니다. [개발](docs/development.ko.md#고정한-의존-패키지의-축대칭-전자기-문서).
 

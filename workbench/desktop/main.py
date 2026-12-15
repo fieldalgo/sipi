@@ -29,6 +29,8 @@ LIMIT_SECONDS = 300
 LONG_LIMIT_SECONDS = 900
 LONG_ACTIONS = frozenset(('design', 'study'))
 SAVED_ACTIONS = frozenset(('saved-analyze', 'saved-receipt', 'saved-record'))
+# An idle kept-alive connection closes after this many seconds without a request.
+IDLE_SECONDS = 30
 LONG_SCHEMA = re.compile(r'sipi\.[a-z0-9-]*(?:design|study|yield)/\d+')
 
 
@@ -152,12 +154,29 @@ class Server(ThreadingHTTPServer):
 
 
 class Handler(BaseHTTPRequestHandler):
+    # HTTP/1.1 keeps a connection open between requests, so the page's status polling (one
+    # request every 350 ms during a calculation) reuses one connection instead of opening a
+    # new one each time. Every response carries Content-Length (respond, headers_out; the
+    # standard send_error sets it and closes). A response that leaves request bytes unread
+    # closes the connection. An HTTP/1.0 request is answered as HTTP/1.0 and closed.
+    protocol_version = 'HTTP/1.1'
+    # Seconds an idle connection may wait for its next request before the handler closes it.
+    timeout = IDLE_SECONDS
+
+    def parse_request(self):
+        parsed = super().parse_request()
+        if parsed and self.request_version == 'HTTP/1.0':
+            self.protocol_version = 'HTTP/1.0'
+            self.close_connection = True
+        return parsed
+
     def finish(self):
         try:
             super().finish()
         finally:
-            # HTTP/1.0 closes after each response. Closing with an unread request
-            # body can reset TCP before the client receives a rejection. Send EOF
+            # The connection closes after its last response (an HTTP/1.0 request, a
+            # rejection, the client closing or the idle limit). Closing with an unread
+            # request body can reset TCP before the client receives a rejection. Send EOF
             # first, then discard only bounded bytes/time without parsing input.
             deadline = time.monotonic() + 1.0
             remaining = 4 * MAX_BODY
@@ -180,7 +199,12 @@ class Handler(BaseHTTPRequestHandler):
 
     def respond(self, value, status=200):
         body = json.dumps(value, allow_nan=False).encode('utf-8')
+        if status >= 400:
+            # A rejection may leave the request body unread, so the connection ends here.
+            self.close_connection = True
         self.send_response(status)
+        if self.close_connection:
+            self.send_header('Connection', 'close')
         self.headers_out('application/json', len(body))
         self.wfile.write(body)
 
@@ -208,6 +232,8 @@ class Handler(BaseHTTPRequestHandler):
         return True
 
     def do_GET(self):
+        if self.headers.get('Transfer-Encoding') is not None or self.headers.get('Content-Length', '0') != '0':
+            self.close_connection = True  # a GET body is never read
         path = urlsplit(self.path).path
         if not self.allowed(api=path.startswith('/api/')):
             return
@@ -221,6 +247,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/notices.txt' and not target.is_file():
             body = b'Development checkout. The Windows build collects exact dependency licenses and notices into this page. See workbench/THIRD_PARTY.md for the source inventory.\n'
             self.send_response(200)
+            if self.close_connection:
+                self.send_header('Connection', 'close')
             self.headers_out('text/plain; charset=utf-8', len(body))
             self.wfile.write(body)
             return
@@ -229,6 +257,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         body = target.read_bytes()
         self.send_response(200)
+        if self.close_connection:
+            self.send_header('Connection', 'close')
         content_type = 'text/javascript' if target.suffix == '.js' else mimetypes.guess_type(target.name)[0]
         self.headers_out(content_type or 'application/octet-stream', len(body))
         self.wfile.write(body)
@@ -260,6 +290,8 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, TimeoutError) as exc:
             self.respond({'message': str(exc)}, 400)
             return
+        finally:
+            self.connection.settimeout(self.timeout)  # back to the idle limit between requests
         path = urlsplit(self.path).path
         if path == '/api/job':
             try:
