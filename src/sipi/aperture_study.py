@@ -233,7 +233,11 @@ class CapacitanceDesign:
 
 
 class CapacitanceGoalError(RuntimeError):
-    """Failed bounded goal, preserving completed evaluations and failed parameter."""
+    """Failed bounded goal, preserving completed evaluations and failed parameter.
+
+    Arguments: message is the error text; history holds the completed
+    CapacitanceEvaluation rows; parameter is the failed parameter, when there was one.
+    """
     def __init__(self, message, history, *, parameter=None):
         super().__init__(message)
         self.history = tuple(history)
