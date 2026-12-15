@@ -31,6 +31,8 @@ class MulticonductorDebyeReactiveLadderResponse:
     load_branch_energy_rate and load_branch_resistor_loss in W; polarization_charge in
     C; power_balance_relative_error and total_power_balance_relative_error are
     dimensionless.
+
+    Input: input_json is the JSON text of the validated inputs; inputs parses it.
     """
     input_json: str
     time: np.ndarray

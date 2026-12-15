@@ -1517,7 +1517,7 @@ NortonMulticonductorDebyeReactiveLadderResponse(input_json: str, time: numpy.nda
 
 Separate internal polarization, external capacitor and series RL branch.
 
-Class. Units named: amperes. See [multiconductor_debye_norton_startup_waves](multiconductor_debye_norton_startup_waves.md).
+Class. Units named: amperes, s, A, V, J, W, dimensionless. See [multiconductor_debye_norton_startup_waves](multiconductor_debye_norton_startup_waves.md).
 
 ### `psd_multiconductor_debye_norton_reactive_ladder_response`
 

@@ -24,6 +24,8 @@ class CoupledRLGCLadderResponse(RLGCLadderResponse):
     node_voltage and voltage in V; segment_current and current in A; energy in J;
     energy_rate, series_loss, shunt_loss, line_power, source_power, source_resistor_loss
     and load_resistor_loss in W; power_balance_relative_error is dimensionless.
+
+    Input: input_json is the JSON text of the validated inputs; inputs parses it.
     """
     @property
     def port_names(self):

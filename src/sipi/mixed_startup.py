@@ -28,6 +28,8 @@ class MixedSourceRLGCLadderResponse:
     load_branch_energy_rate and load_branch_resistor_loss in W; source_values are in V
     or A per column, as source_units says; power_balance_relative_error and
     total_power_balance_relative_error are dimensionless.
+
+    Input: input_json is the JSON text of the validated inputs; inputs parses it.
     """
     input_json: str
     time: np.ndarray
