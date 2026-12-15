@@ -137,6 +137,11 @@ def grid_plate_cell(*, pitch, width, height, backside_depth, eps_r,
     reject off-grid geometry. Node/tetrahedron budgets apply before allocation.
     The shared box connectivity is retained with a two-part vertical grid.
     No field solve, line impedance, return-current model or frequency is inferred.
+
+    Arguments: pitch, width (of each grid strip), height (of the plate) and
+    backside_depth are in m; eps_r is the relative permittivity; cells_xy counts the
+    lateral cells per pitch; cells_below and cells_above count the cells of
+    -backside_depth..0 and 0..height.
     """
     p, w, h, d, eps, n, na, nb, edge, expected_volume = _grid_plate_input(
         pitch=pitch, width=width, height=height, backside_depth=backside_depth,
@@ -176,6 +181,11 @@ def extract_grid_plate_capacitance(*, pitch, width, height, backside_depth, eps_
     must be refined independently of the mesh. Cell counts and conservation
     checks do not establish physical accuracy or an open-space boundary.
     This excludes finite sheet/trace thickness, RLGC, wave ports and radiation.
+
+    Arguments: pitch, width (of each grid strip), height (of the plate) and
+    backside_depth are in m; eps_r is the relative permittivity; cells_xy counts the
+    lateral cells per pitch; cells_below and cells_above count the cells of
+    -backside_depth..0 and 0..height.
     """
     cell = grid_plate_cell(pitch=pitch, width=width, height=height,
         backside_depth=backside_depth, eps_r=eps_r, cells_xy=cells_xy,
