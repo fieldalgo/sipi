@@ -128,8 +128,8 @@ export function dimensionDrawing(section, parameters) {
 
 function drawMark(guide) {
   const {mark:m,symbol} = guide;
-  if (m.axis === 'coating') return `<path class="dim-rule" d="M388 85L407 ${m.y}"/><text x="391" y="85">${symbol}</text>`;
-  if (m.axis === 'area') return `<rect class="dim-area" x="${m.x}" y="${m.y}" width="${m.w}" height="${m.h}"/><text x="${m.x+24}" y="${m.y+m.h/2+5}">${symbol}</text>`;
+  if (m.axis === 'coating') return `<path class="dim-rule" d="M388 85L407 ${m.y}"/><text x="391" y="85" data-i18n-skip>${symbol}</text>`;
+  if (m.axis === 'area') return `<rect class="dim-area" x="${m.x}" y="${m.y}" width="${m.w}" height="${m.h}"/><text x="${m.x+24}" y="${m.y+m.h/2+5}" data-i18n-skip>${symbol}</text>`;
   const {a,b,face,at} = m;
   const horizontal = m.axis === 'h';
   const d = horizontal ? `M${a} ${at}H${b} M${a} ${at-5}v10 M${b} ${at-5}v10`
@@ -141,7 +141,7 @@ function drawMark(guide) {
   if (guide.name === 'box_width') boundary = `M${a} 17V${at} M${b} 17V${at}`;
   if (guide.name === 'air_height') boundary = `M23 ${a}H536`;
   if (guide.name === 'lower_air_height') boundary = `M23 ${b}H536`;
-  return `<path class="dim-ext" d="${boundary} ${extensions}"/><path class="dim-rule" d="${d}"/><text x="${x}" y="${y}" text-anchor="${horizontal?'middle':'start'}">${symbol}</text>`;
+  return `<path class="dim-ext" d="${boundary} ${extensions}"/><path class="dim-rule" d="${d}"/><text x="${x}" y="${y}" text-anchor="${horizontal?'middle':'start'}" data-i18n-skip>${symbol}</text>`;
 }
 
 export function drawingSvg(drawing) {
