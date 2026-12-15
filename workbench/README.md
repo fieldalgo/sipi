@@ -615,7 +615,12 @@ to five minutes (fifteen for width searches, parameter studies and yield, live o
 saved). These are not a complete memory/output-size quota. Cancelling
 stops the calculation process or Worker.
 
-The local HTTP host sends its response before closing the sending side, then
+The local HTTP host speaks HTTP/1.1 and keeps a connection open between requests,
+so the page's status checks during a calculation (one every 350 ms) reuse one
+connection instead of opening a new one each time. Every response states its
+length; a rejection closes its connection, an HTTP/1.0 request is answered as
+HTTP/1.0 and closed, and a connection idle for 30 seconds is closed. When it
+closes a connection, the local HTTP host sends its last response before closing the sending side, then
 spends at most one second discarding at most 1 MiB of unread socket data. This
 keeps ordinary oversized requests from losing their rejection to a connection
 reset, without raising the 256 KiB accepted-input limit or waiting indefinitely
