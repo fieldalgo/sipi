@@ -47,12 +47,6 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 - The impedance calculator presents its illustrated library, cross-section and geometry inputs together. It keeps the library open when switching structures, shows results beside the edited design and uses field-specific decimal increments.
   임피던스 계산기에서 단면 라이브러리, 도면, 치수를 함께 보고 결과를 확인할 수 있습니다. 단면을 바꿔도 라이브러리가 열려 있습니다. 입력 화살표는 치수에 맞는 소수 단위로 움직입니다.
 
-- Schema tests validate saved handbook examples with an input budget matching each serialized example.
-  스키마 시험에서 핸드북의 저장 예제마다 직렬화한 바이트 수에 맞춰 입력 한도를 설정합니다.
-
-- Engine pin: OpenPhysics `4b76665a` (from `7175a878`), whose `meshine.generate` reports refinement rounds to an optional callback and accepts `max_points=None` (openphysics#711). The 76 catalog templates at their starting values give byte-identical results. [Development](docs/development.md#refinement-progress-in-the-pinned-dependency).
-  엔진 고정: OpenPhysics `4b76665a`(이전 `7175a878`). `meshine.generate`가 선택 콜백으로 세분 단계를 알려 주고 `max_points=None`을 받습니다(openphysics#711). 카탈로그 템플릿 76종의 시작값 결과는 바이트 단위로 같습니다. [개발](docs/development.ko.md#고정한-의존-패키지의-세분-진행-보고).
-
 - Engine pin: OpenPhysics `4155d576` (from `7175a878`), which adds the simcase axisymmetric electromagnetic document kinds `em.tm0_axisymmetric` and `em.eddy_current_axisymmetric` (openphysics#719) used by `sipi.via_tm0`. C and L of a microstrip and a coupled microstrip, and S of the four-layer, stub and board vias of the via pages, are byte-identical to the previous pin. [Development](docs/development.md#axisymmetric-electromagnetic-documents-in-the-pinned-dependency).
   엔진 고정: OpenPhysics `4155d576`(이전 `7175a878`). `sipi.via_tm0`가 쓰는 simcase 축대칭 전자기 문서 종류 `em.tm0_axisymmetric`와 `em.eddy_current_axisymmetric`(openphysics#719)를 더합니다. 마이크로스트립과 결합 마이크로스트립의 C, L, 비아 문서의 4층·스텁·보드 위 비아의 S는 이전 고정 리비전과 바이트 단위로 같습니다. [개발](docs/development.ko.md#고정한-의존-패키지의-축대칭-전자기-문서).
 
