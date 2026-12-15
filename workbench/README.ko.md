@@ -586,7 +586,9 @@ C0 norm 차이가 약 1.03e-5였습니다. CODATA 2022 고정 이후 동일 메�
   `wasm_heap_bytes`로 답한다. 다른 종류는 엔진을 멈추지 않고 거부한다.
 - `progress: true`이면 응답 전에 `{id, type: 'progress', stage}` 메시지를 보낸다.
   엔진 적재 중에는 `manifest`, `verify`(`loaded`/`total` 바이트), `runtime`,
-  `packages`, `engine`, 그다음 `calculating`이다. 없으면 진행 메시지를 보내지 않아
+  `packages`, `engine`, 그다음 `calculating`이다. 이어서 단면 계산은 세분 단계마다
+  `meshing`(`points`, `iteration` 포함)을, 그 뒤 `field-solve`(`points`는 메시 절점
+  수)를 보내며 둘 다 `evaluation`과 `parameter`를 담는다. 없으면 진행 메시지를 보내지 않아
   기존 호출자는 달라지지 않는다.
 - `manifest_sha256`는 `runtime-manifest.json`의 기대 SHA-256이다. 다르면 목록의
   파일을 하나도 받기 전에 거부하고 Worker를 멈춘다. 형식이 틀린 값도 거부한다.
