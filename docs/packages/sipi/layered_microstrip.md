@@ -65,7 +65,8 @@ Use quantity `z0` for the single line and `z_diff` or `z_diff_forward` for the
 equal pair. A paired width study or goal can use `fixed_pitch_m`; the saved
 request requires nominal width + gap to match pitch and derives each sampled
 gap without moving the conductor centres. `fixed_plane_spacing_m` remains a
-two-ground stripline contract and is rejected for these surface lines.
+two-ground stripline contract and is rejected for these surface lines; it is
+not reinterpreted as a total substrate-height constraint.
 
 Each substrate's height, permittivity and loss tangent remains independent.
 Sweep, corner, uniform and correlated-normal inputs use the existing sampling

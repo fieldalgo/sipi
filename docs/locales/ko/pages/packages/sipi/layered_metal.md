@@ -29,7 +29,8 @@ print(result.impedance)  # ohm/square at the outer metal surface
 바탕에서 외부 표면으로 `eta*(Zback+eta*tanh(k*d))/(eta+Zback*tanh(k*d))`를
 재귀 계산합니다. `k=(1+j)/delta`, `eta=(1+j)*sqrt(pi*f*mu/sigma)`입니다.
 임피던스를 스케일링하여 전달 행렬의 overflow를 피합니다. `d/delta >= 350`에서는
-tanh가 부동소수 정밀도로 1이며 뒤쪽 영향은 지수적으로 작습니다. 잘못된 입력이나
+tanh가 부동소수 정밀도로 1이며, 지수적으로 억제된 뒤쪽 면은 표현 가능한 영향을
+주지 않습니다. 잘못된 입력이나
 표현할 수 없는 결과는 유효 모델로 반환하지 않고 예외로 전달합니다.
 
 기준면은 **금속의 외부 표면**이며 외부 공기 인덕턴스를 더하지 않습니다. 이 API는

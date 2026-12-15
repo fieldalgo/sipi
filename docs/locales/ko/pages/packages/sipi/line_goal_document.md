@@ -47,7 +47,7 @@ abs(Zc)나 유한 선로 삽입 손실 목표가 아닙니다.
 재료 모델의 숫자 leaf 하나를 연결할 수 있으며 지원하는 단일 신호 적층 template의
 전체 기준면 간격 고정 조건도 유지합니다.
 
-고정 conductor는 접지 면별 법칙을 포함하는 엄격한 line/6 record입니다. 후보는
+고정 conductor는 엄격한 line/6 record이며, 접지 면별 법칙이 있으면 그것도 포함합니다. 후보는
 길이 0, 50Ω power-wave reference의 line/6을 사용합니다. 이 reference가
 특성 임피던스 목표를 정하지 않으며 평가 주파수는 고정됩니다.
 

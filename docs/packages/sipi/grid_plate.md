@@ -81,7 +81,8 @@ For the specific pitch1mm/width.25mm/height.5mm/eps3.8 fixture, lateral
 from about1.93% to1.07%, with the final change below1.5%. This is not an error
 bound. Increasing the backside from one to two pitches at fixed spacing
 changes C by less than1e-3 relative. Three additional independent fixtures,
-including unequal vertical spacing, exercise other permitted shapes.
+including unequal vertical spacing, exercise other permitted shapes against
+the same independent weak form.
 Strict scalar/count/alignment/budget/copy/result-identity and original-failure
 tests accompany the numerical checks. Input-specific refinement remains required.
 

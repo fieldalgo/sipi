@@ -5,7 +5,7 @@
 `GroundedFacePanelTransmissionLineDocument`는 아래 접지면 하나에 윗면·옆면이 열린 단면(단일
 또는 결합 마이크로스트립, 접지 coplanar 선로)에서 도체의 면마다 다른 표면 금속을 쓰는 선로를
 저장합니다. 명시적 스키마는 `sipi.grounded-face-panel-transmission-line/1`입니다.
-[두 접지면 면별 panel 선로](two_ground_face_panel_line.md)의 아래 접지판이며, 기존
+[두 접지면 면별 panel 선로](two_ground_face_panel_line.md)에 대응하는, 아래 접지면만 있는 문서이며, 기존
 [전체 표면 panel 선로](panel_line.md)의 스키마와 의미는 그대로입니다.
 [버전 11 저장 선로](default_line.md#버전-11-마이크로스트립의-면별-거칠기)는 도체가
 `surface-faces`일 때 이 문서를 실행합니다.
