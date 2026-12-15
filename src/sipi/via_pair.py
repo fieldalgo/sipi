@@ -41,7 +41,11 @@ _PORTS = ('entry_p', 'entry_n', 'exit_p', 'exit_n')
 
 @dataclass(frozen=True)
 class PairCapacitance:
-    """Vacuum 2D Maxwell C' [F/m] (symmetrized) and the solve's raw p/n asymmetry."""
+    """Vacuum 2D Maxwell C' [F/m] (symmetrized) and the solve's raw p/n asymmetry.
+
+    Fields: matrix is the symmetrized 2x2 C' [F/m] and mesh_nodes counts the 2D mesh
+    nodes.
+    """
     matrix: np.ndarray
     asymmetry: float
     mesh_nodes: int
@@ -54,7 +58,14 @@ class PairCapacitance:
 
 @dataclass(frozen=True)
 class PairSection:
-    """One coupled section: C [F] (2x2), per-length L' [H/m] (2x2), modal impedances [ohm]."""
+    """One coupled section: C [F] (2x2), per-length L' [H/m] (2x2), modal impedances [ohm].
+
+    Fields: top and bottom are heights [m] above the bottom metal; role is 'through'
+    or 'stub'; capacitance and inductance_per_length are the 2x2 matrices;
+    loss_tangent is the field-energy-weighted tan_delta, excess_capacitance [F] the
+    single-barrel excess on each diagonal entry, and odd_impedance and even_impedance
+    [ohm] the modal impedances.
+    """
     top: float
     bottom: float
     role: str
@@ -77,6 +88,10 @@ class DifferentialViaResult:
     Units: single_capacitance (from nodal charge) and single_energy_capacitance (from
     the field energy) of one barrel and end_capacitance (top, bottom) in F; f_max in
     Hz, with f_max_basis listing each rule; mesh_nodes and refinement are counts.
+
+    Fields: sections holds one PairSection per barrel section; pair_capacitance is the
+    PairCapacitance and self_radius the EquivalentRadius (method 'pair2d') derived
+    from it; warnings lists the model warnings as text.
     """
     network: LineNetwork
     sections: tuple
@@ -178,6 +193,9 @@ class DifferentialVia(Via):
     exit). ring_radius is measured from the pair centre. Circular antipads
     must not overlap: pitch must exceed every pad, antipad and backdrill
     diameter.
+
+    Fields: metals, dielectrics, drill_diameter, ground_vias and the other Via fields
+    describe both barrels as in Via.
     """
     pitch: float
 
@@ -309,6 +327,8 @@ class DifferentialViaDocument(ViaDocument):
 
     Units: as ViaDocument, with pitch (centre to centre) in m: frequency in Hz,
     z_ref in ohm, every via length in m.
+
+    Fields: refinement is the integer mesh level, 0 to 3.
     """
     _schema = _SCHEMA
     _via_type = DifferentialVia
