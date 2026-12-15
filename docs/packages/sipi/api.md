@@ -3469,7 +3469,7 @@ ViaDielectric(thickness: 'float', eps_r: 'float', tan_delta: 'float' = 0.0) -> N
 
 Homogeneous dielectric between two adjacent metal layers, thickness in m.
 
-Class. Units named: m. See [via](via.md).
+Class. Units named: m, dimensionless. See [via](via.md).
 
 ### `ViaDocument`
 
@@ -3499,7 +3499,7 @@ ViaResult(network: 'LineNetwork', sections: 'tuple', capacitance: 'float', energ
 
 Two-port network (entry, exit) and the recorded model quantities.
 
-Class. Units named: F, W, Hz. See [via](via.md).
+Class. Units named: F, W, Hz, H, H/m. See [via](via.md).
 
 ### `ViaSection`
 
@@ -3509,7 +3509,7 @@ ViaSection(top: 'float', bottom: 'float', role: 'str', capacitance: 'float', ind
 
 One TEM section of the barrel, top/bottom heights [m] above the bottom metal.
 
-Class. Units named: m. See [via](via.md).
+Class. Units named: m, F, H. See [via](via.md).
 
 ## `sipi.via_board`
 
@@ -3633,7 +3633,7 @@ PairSection(top: 'float', bottom: 'float', role: 'str', capacitance: 'np.ndarray
 
 One coupled section: C [F] (2x2), per-length L' [H/m] (2x2), modal impedances [ohm].
 
-Class. Units named: F, H, H/m, ohm. See [via_pair](via_pair.md).
+Class. Units named: F, H, H/m, ohm, m. See [via_pair](via_pair.md).
 
 ## `sipi.volume_grid_pair`
 
