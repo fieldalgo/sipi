@@ -26,6 +26,8 @@ class MixedBoundaryMulticonductorRLGCLadderResponse:
     energy_rate, series_loss, shunt_loss, line_power, source_power, source_resistor_loss
     and load_resistor_loss in W; power_balance_relative_error and
     total_power_balance_relative_error are dimensionless.
+
+    Input: input_json is the JSON text of the validated inputs; inputs parses it.
     """
     input_json: str
     time: np.ndarray

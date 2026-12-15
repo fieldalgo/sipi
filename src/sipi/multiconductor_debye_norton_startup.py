@@ -23,6 +23,19 @@ class NortonMulticonductorDebyeReactiveLadderResponse:
     source_currents are injected amperes; source_shunt_resistor_loss is the
     near parallel conductance loss, not a Thevenin series resistor loss.
     This independent response does not implicitly enter existing wave APIs.
+
+    Units of the fields: time in s; source_currents in A;
+    node_voltage, voltage and polarization_voltage in V; segment_current, current,
+    polarization_current, load_capacitor_current and load_branch_current in A; energy,
+    polarization_energy, load_capacitor_energy and load_branch_energy in J;
+    energy_rate, series_loss, shunt_loss, line_power, source_power,
+    source_shunt_resistor_loss, load_resistor_loss, polarization_energy_rate,
+    relaxation_loss, load_capacitor_power, load_branch_energy_rate and
+    load_branch_resistor_loss in W; polarization_charge in C;
+    power_balance_relative_error and total_power_balance_relative_error are
+    dimensionless.
+
+    Input: input_json is the JSON text of the validated inputs; inputs parses it.
     """
     input_json: str
     time: np.ndarray
