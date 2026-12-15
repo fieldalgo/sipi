@@ -18,7 +18,7 @@ under the trace and the next plane (L3) becomes the reference.
   tangents; the trace has `thickness` and an optional centred `top_width`.
 
 The top and sides are open. The default box is the `layered_microstrip` box
-widened to `cutout_width + 2 plane_width + 4 h` (h = both heights), and both
+widened to `cutout_width + 2 plane_width + 4 h` (h = the sum of both heights), and both
 terms are ×4 under box rule v2 with the air. `plane_width` is a physical
 truncation of L2 and, like the open box, needs its own convergence check.
 

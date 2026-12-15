@@ -28,7 +28,7 @@ Loading and normalizing validate inputs without a field solve. Accessors return
 detached snapshots. Solving calls [the explicit corner goal](corner_goal.md):
 it retains the selected input and halves edge, far, grade and corner controls
 for the mandatory refinement check. Both requested and refined residuals must
-meet their original tolerances. This is a bounded one-variable search.
+meet their original tolerances. This is a bounded one-variable search, not a global optimization.
 
 The common saved executor, request, execution record and project accept this
 schema. The host evaluation budget is checked before solving. A complete result

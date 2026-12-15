@@ -51,7 +51,7 @@
 변 하나당 패널을 64에서 128로 늘리면 C0는 최대 1.5e-6, 전류 Gram 행렬은 각 최대 원소의
 최대 5.2e-3만큼 바뀌었고, panel 시간 중앙값은 P1 기본 메시 시간의 1.05배였습니다. 사다리꼴
 (식각) 도체가 가장 느리게 수렴하며, 64 패널에서 남은 Gram 오차는 약 1–2%로 추정됩니다.
-정밀 계산에는 `panels_per_edge: 128`을 명시하세요. 시간은 약 2배, Gram 변화는 약 2.5배 줄어듭니다. 이 측정은 v1 템플릿 상자로
+정밀 계산에는 `panels_per_edge: 128`을 명시하세요. 시간은 약 2배 걸리고 Gram 변화는 약 2.5배 줄어듭니다. 이 측정은 v1 템플릿 상자로
 했습니다. 기본 v2 상자에서 위가 열린 템플릿 54개를 다시 재어 같은 제어값이 맞음을 확인했습니다(패널
 64→128에서 C0 변화 1.49e-6 이하, 전류 부분 4.0e-3 이하, `ground_modes` 512→1024 비트 동일, v2/v1 시간
 중앙값 0.97). 위아래 접지 사이의 적층 coplanar stripline은 보간 상자 37개가 필요해 패널 수와
@@ -81,7 +81,7 @@ conductor = dict(kind='surface', conductivity=58e6, ground_thickness=35e-6,
                  relative_permeability=1., roughness=dict(kind='smooth'))
 saved = DefaultPanelTransmissionLineDocument(geometry, [1e9, 5e9], materials={}, length=.02,
     conductor=conductor)
-saved.to_dict()['current_method']   # 'panel'. 기본 panel 제어값도 저장됨
+saved.to_dict()['current_method']   # 'panel', with the default panel controls saved
 result = saved.analyze()
 ```
 
@@ -201,7 +201,7 @@ saved = DefaultPanelTransmissionLineDocument(stripline_geometry, [1e9, 1e10], ma
     schema='sipi.transmission-line/10')
 saved.to_dict()['current_method']   # 'panel'
 result = saved.analyze()
-result.conductor.boundary_labels    # 신호 면들, 그다음 reference:bottom과 reference:top
+result.conductor.boundary_labels    # signal faces, then reference:bottom and reference:top
 ```
 
 컨테이너는 새 버전에서만 /10을 받습니다. `sipi.circuit/3`, `sipi.network-assembly/3`,
@@ -242,7 +242,7 @@ faces.to_dict()['current_method']                 # 'panel'
 faces.equivalent_document().to_dict()['schema']   # 'sipi.grounded-face-panel-transmission-line/1'
 result = faces.analyze()
 parts = result.conductor.factors.parts[:4, 0, 0]
-shares = parts/parts.sum()                        # 아랫면, 윗면, 왼쪽, 오른쪽
+shares = parts/parts.sum()                        # bottom, top, left, right
 ```
 
 이 마이크로스트립(0.3 mm × 35 µm, 접지면 위 0.2 mm, 변당 64패널)에서 아랫면은 신호 면 전류
@@ -353,9 +353,9 @@ C와 G는 두 버전 모두 같은 저장 유전체 메시에서 오므로 바�
 
 `sipi.transmission-line/14`(같은 클래스, `schema='sipi.transmission-line/14'`)는 버전 13의
 필드와 기본값에 선택 필드 `ground_bands` 하나를 더하고 `sipi.method-transmission-line/7`에
-맡긴다. `ground_bands`가 없으면 버전 13과 정확히 같은 것을 돌린다. `ground_bands`는 아래 접지,
+맡깁니다. `ground_bands`가 없으면 버전 13과 정확히 같은 것을 실행합니다. `ground_bands`는 아래 접지,
 위·옆 열림에서 `panel` 방법을 쓰는 `surface-faces` 도체에만 받고, 다른 곳에서는 무시하지 않고
-거절한다. 안쪽부터 바깥쪽 순서로 최대 16개 구간의 목록이다.
+거절합니다. 안쪽부터 바깥쪽 순서로 최대 16개 구간의 목록입니다.
 
 ```json
 "ground_bands": [
@@ -365,15 +365,15 @@ C와 G는 두 버전 모두 같은 저장 유전체 메시에서 오므로 바�
 ```
 
 구간 k는 신호 도체들의 중심(가장 왼쪽과 가장 오른쪽 x의 가운데)에서 거리가 앞 구간의 반폭(첫
-구간은 0)보다 크고 자기 반폭 이하인 아래 접지면이며, 양쪽 모두 그 구간의 표면 법칙을 쓴다.
-마지막 반폭 바깥은 도체의 `reference.bottom` 금속을 그대로 쓴다. 선로는
+구간은 0)보다 크고 자기 반폭 이하인 아래 접지면이며, 양쪽 모두 그 구간의 표면 법칙을 씁니다.
+마지막 반폭 바깥은 도체의 `reference.bottom` 금속을 그대로 씁니다. 선로는
 [`sipi.grounded-corner-face-panel-transmission-line/3`](grounded_corner_face_panel_line.md#버전-3-아래-접지면의-금속-구간)으로
-돈다. 구간 경계는 모두 상자 안에 있어야 한다(정규화 때 검사). /14를 받는 컨테이너는 새 버전뿐이다:
+실행합니다. 구간 경계는 모두 상자 안에 있어야 합니다(정규화 때 검사). /14를 받는 컨테이너는 새 버전뿐입니다:
 `sipi.circuit/8`, `sipi.network-assembly/9`, `sipi.network-transforms/9`, `sipi.network-band/8`,
-`sipi.line-length-design/8`. 이전 버전은 계속 거절한다.
+`sipi.line-length-design/8`. 이전 버전은 계속 거절합니다.
 
 위의 0.3 mm 마이크로스트립(2 mm 상자, 기본값)에서 모든 구간 금속을 아래 접지면 금속과 같게 두면
-R은 버전 13과 가장 큰 항목의 1.6e-16만큼 다르고 L은 같다. 해석 세 번은 Linux x86_64 컨테이너
+R은 버전 13과 가장 큰 항목의 1.6e-16만큼 다르고 L은 같습니다. 해석 세 번은 Linux x86_64 컨테이너
 한 대에서 3.7 – 5.0초(버전 13), 4.0 – 4.8초(버전 14, 구간 셋)였으므로 나누는 데 잴 만한 시간은
-들지 않는다. `tests/sipi/test_ground_bands_line.py`가 필드, 거절, 구간이 없을 때 버전 13과의
-동일성, 컨테이너 관문을 검사한다.
+들지 않습니다. `tests/sipi/test_ground_bands_line.py`가 필드, 거절, 구간이 없을 때 버전 13과의
+동일성, 컨테이너 관문을 검사합니다.
