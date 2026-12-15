@@ -16,7 +16,15 @@ _SCHEMA = 'sipi.fem-shape-adaptive-resolution/1'
 
 
 class FEMShapeAdaptiveResolutionDocument:
-    """Saved two-pass refinement with preserved budget and failure observations."""
+    """Saved two-pass refinement with preserved budget and failure observations.
+
+    Arguments: line is the FEMShapeTransmissionLineDocument; outer_documents lists the
+    explicit larger-domain FEMShapeTransmissionLineDocuments; tolerances maps each
+    selected quantity to a ResolutionTolerance in its SI units; refinement_factor,
+    below one, multiplies edge_size, far_size and grade at each level; max_solves
+    bounds the complete line evaluations (4 to 16); max_levels, 2 to 8, bounds the
+    finer meshes attempted, as in refine_fem_shape_line_resolution.
+    """
     def __init__(self,line,*,outer_documents,tolerances,refinement_factor=.5,max_levels=4,max_solves=8):
         levels,limit,models,stages=_adaptive_inputs(line,outer_documents,tolerances,refinement_factor,max_levels,max_solves,
             document_type=FEMShapeTransmissionLineDocument)
