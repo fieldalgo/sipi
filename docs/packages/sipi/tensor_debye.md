@@ -16,7 +16,8 @@ counterclockwise from global transverse x. In the `exp(+j omega t)` convention,
 
 `eps_inf` has two finite real entries at least one. `strengths` has 1–64 pairs
 of finite nonnegative entries, `relaxation_hz` has one strictly positive finite
-pole per pair, and `angles_rad` has the same length. `eps_inf_angle_rad` is a
+pole per pair, and `angles_rad` has the same length of finite real angles.
+`eps_inf_angle_rad` is a
 finite real scalar, default zero. Booleans and complex inputs are rejected.
 The conservative static bound `max(eps_inf) + sum(max(strengths_k))` must be
 finite. Inputs become immutable tuples; returned arrays and records are detached.

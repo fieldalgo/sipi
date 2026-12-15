@@ -4,7 +4,7 @@
 
 이 명시적 소비자는 `dependencies.json`의 정확한 공유 개발 리비전이 제공하는
 `galerkin.panel_electrostatics.solve_two_ground_rectangle`를 사용한다. 기능이 없으면
-대체 계산 없이 RuntimeError를 반환한다. 기존 추출 기본값은 그대로다. 공유 패키지를
+대체 계산 없이 RuntimeError를 일으킨다. 기존 추출 기본값은 그대로다. 공유 패키지를
 고정 리비전에서 빌드해야 하며 같은 버전 번호만으로 호환 wheel을 식별할 수 없다.
 
 ```python
@@ -24,11 +24,11 @@ loss = two_ground_conductor_loss(section, [2e9, 5e9],
 assert loss.boundary_labels == ("signal:signal", "reference:bottom", "reference:top")
 ```
 
-`two_ground_current_factors`는 아래·위 접지, 열린 측면, 유한 두께의 볼록 신호 및
-접지 도체를 가진 CrossSection을 받는다. 열린 측면은 유한 전기 쌍대 문제에서
+`two_ground_current_factors`는 아래·위 접지, 열린 측면, 유한한 볼록 신호 및
+접지 도체 경계를 가진 CrossSection을 받는다. 열린 측면은 유한 전기 쌍대 문제에서
 법선 전속 0이며 무한 방사 경계가 아니다. 길이·폭·높이·두께는 m이다. 표면 순서는
 입력 순서의 신호, 아래 접지, 위 접지, 입력 순서의 접지 도체다. 접지 도체는 전위
-0이며 부유 도체로 처리하지 않는다. 신호 정전용량 주부분을 선택하고 전체 경계
+0이며 부유 도체로 처리하지 않는다. 접지 도체의 진공 정전용량은 신호 주블록으로 선택하고 전체 경계
 전류 기저를 변환한 뒤 묶는다. 부호가 있는 전류 합은 0이다. `parts`는 기존 공통
 귀환 그룹 형식을 유지하며 개별 표면 행렬도 따로 보존한다.
 

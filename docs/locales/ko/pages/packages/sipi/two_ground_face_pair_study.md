@@ -46,7 +46,7 @@ assert study.samples().shape == (4, 2)  # Two-variable corners source.
 # Explicit field work: result = study.analyze(max_evaluations=4)
 ```
 
-검증은 독립 모드 해/통계·상관된 무효 표본·재료 연결·행별 원래 오류·CLI/프로젝트
+검증은 독립 모드 해/통계·상관된 무효 표본·재료 연결·행별 typed 실패·CLI/프로젝트
 복원을 포함한다. 등록 물리 모서리는 폭 0.43/0.44 mm×간격 0.28/0.30 mm,
 8×2 mm 상자, epsilon_r 4/tan_delta 0.003, 2 GHz다. 각 모서리를 패널 64/128/256에서
 R/L/C0 상대 변화 0.01과 독립 행렬 제곱근 전방 행렬 1e-10으로 검사한다. 대각선 양끝

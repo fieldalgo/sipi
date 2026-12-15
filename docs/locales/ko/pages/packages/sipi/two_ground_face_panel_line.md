@@ -54,7 +54,7 @@ result = restored.analyze()
 보존하며 전류 계산 방법을 다른 장 방식으로 자동 전환하지 않는다.
 
 `result.current_record()`는 `kind: "two-ground-rectangle-face-panels"`이고
-면 라벨·부호 전류·전류 Gram 및 원래 `whole_current` 기록을 포함한다.
+면 라벨·부호 전류·전류 Gram 및 내장된 `whole_current` 기록을 포함한다.
 `result.mesh_record()`는 실제 유전체 메시 관측을 반환한다. 둘 다 분리된
 SI 딕셔너리이다.
 
@@ -102,7 +102,7 @@ banded = TwoGroundFacePanelTransmissionLineDocument.from_dict(dict(
     doc.to_dict(), schema="sipi.two-ground-face-panel-transmission-line/2",
     ground_bands=[{"half_width_m": 0.3e-3, "bottom": dict(metal, conductivity=20e6),
                    "top": dict(metal, conductivity=30e6)}]))
-banded.to_dict()["ground_bands"][0]["half_width_m"]   # 0.0003; analyze()가 두 면을 나눔
+banded.to_dict()["ground_bands"][0]["half_width_m"]   # 0.0003; analyze() splits both planes
 ```
 
 시험이 확인하는 것(`tests/sipi/test_two_ground_face_panel_ground_bands.py`):
