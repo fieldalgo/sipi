@@ -60,8 +60,8 @@ board/
 
 `project.json`에는 정확히 `schema`(`sipi.project-bundle/1`), `project_sha256`과
 `project_bytes`(정규 `sipi.project/2` 텍스트의 SHA-256과 길이), `attachments`(각각 `sha256`과
-`bytes`, 해시 순), `project`가 있습니다. `project`는 `sipi.project/2` 내용에서 정규 JSON이
-65536 UTF-8 바이트 이상인 문자열과, 어느 깊이에도 객체가 없는 배열을 다음으로 바꾼 것입니다.
+`bytes`, 해시 순), `project`가 있습니다. `project`는 `sipi.project/2` 내용에서 모든 문자열과 어느 깊이에도 객체가 없는
+모든 배열 가운데 정규 JSON이 65536 UTF-8 바이트 이상인 것을 다음으로 바꾼 것입니다.
 
 ```json
 {"$attachment": {"sha256": "<64 hex>", "bytes": 1386866}}

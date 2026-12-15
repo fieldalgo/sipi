@@ -77,7 +77,7 @@ graph = ProjectGraph({
     'circuit': dict(circuit_document, network={'kind': 'transmission-line',
         'document': {'$ref': {'node': 'line', 'mode': 'definition'}}}),
 })
-request = graph.request('circuit')          # 중첩 회로와 같은 request ID
+request = graph.request('circuit')          # same request ID as the nested circuit
 graph.plan(['circuit'], results, artifacts=engine)
 ```
 
@@ -245,5 +245,5 @@ request ID·입력·영수증이 그 `network-result`를 손으로 넣은 같은
 `network-result`가 이전 회로의 `touchstone` 입력과 같은 실행 결과를 주며, 넘겨진 S가 상류의
 것과 같습니다. 결과 참조가 놓일 수 있는 자리, current 상류 기다리기, 바이트가 다른 다른 실행,
 바이트가 같은 새 엔진, 상류 편집과 되돌리기, 거절되는 주파수 격자, 이 종류를 읽는 컨테이너 버전,
-펼친 정의를 거치는 계획과 펼침 횟수도 확인합니다. 0단계의 엄격한 문법, 한도, 해시 불변도
+펼친 정의를 거치는 계획과 펼침 횟수도 확인합니다. 0단계의 문법, 한도, 해시 불변도
 그대로입니다. 푸는 것은 lumped network와 작은 마이크로스트립 하나뿐입니다.
