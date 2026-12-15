@@ -24,6 +24,11 @@ async function until(fn, label, timeout = 180000) {
   while (Date.now() < end) { const v = await fn(); if (v) return v; await pause(150); }
   throw new Error('Timed out: ' + label);
 }
+// A poll right after Page.navigate can reach the old document as it is torn down; that counts as "not yet".
+const afterNavigation = poll => poll().catch(e => {
+  if (/Inspected target navigated or closed/.test(e.message)) return false;
+  throw e;
+});
 const chrome = process.env.CHROME || spawnSync('which', ['chromium', 'google-chrome', 'chromium-browser'], {encoding: 'utf8'}).stdout?.trim().split('\n')[0];
 assert.ok(chrome, 'Chrome/Chromium is required (set CHROME)');
 
@@ -90,12 +95,12 @@ try {
   await s.evaluate(`const label = document.getElementById('design-label'); label.value = 'Saved pair'; label.dispatchEvent(new Event('change'))`);
   await until(() => s.evaluate(`(async () => (await (await (await import('./workspace.js')).openStore()).load())?.designs[0].label === 'Saved pair')()`), 'pair persisted');
   await s.call('Page.navigate', {url: s.origin + '?lang=ko'});
-  await until(() => s.evaluate(`document.documentElement.lang === 'ko' && document.querySelector('.section-library')?.open && document.querySelector('#cat-template')?.options.length === 76 && !document.querySelector('#project-bar').hidden`), 'Korean catalog entry');
+  await until(() => afterNavigation(() => s.evaluate(`document.documentElement?.lang === 'ko' && document.querySelector('.section-library')?.open && document.querySelector('#cat-template')?.options.length === 76 && document.querySelector('#project-bar')?.hidden === false`)), 'Korean catalog entry');
   assert.deepEqual(await s.evaluate(`Array.from(document.querySelector('#design-select').options, o => o.textContent)`), ['Saved pair', 'Design 2']);
   await s.evaluate(`document.querySelector('#design-label').value = 'Catalog board'; document.querySelector('#design-label').dispatchEvent(new Event('change'))`);
   await until(() => s.evaluate(`(async () => (await (await (await import('./workspace.js')).openStore()).load())?.designs[1]?.label === 'Catalog board')()`), 'catalog persisted');
   await s.call('Page.navigate', {url: s.origin + '?lang=en'});
-  await until(() => s.evaluate(`document.documentElement.lang === 'en' && document.querySelector('#design-label')?.value === 'Catalog board' && document.querySelector('.section-library')?.open`), 'English catalog revisit');
+  await until(() => afterNavigation(() => s.evaluate(`document.documentElement?.lang === 'en' && document.querySelector('#design-label')?.value === 'Catalog board' && document.querySelector('.section-library')?.open`)), 'English catalog revisit');
   assert.equal(await s.evaluate(`document.querySelector('#design-select').options.length`), 2);
 
   // 5a. A script that fails its integrity does not run: the shell never mounts.
