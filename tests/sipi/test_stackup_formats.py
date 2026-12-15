@@ -4,6 +4,7 @@
 import io
 import json
 import os
+import re
 import sys
 
 import pytest
@@ -228,3 +229,43 @@ def test_ipc2581_named_stackup_inch_units_and_cli(tmp_path, capsys):
     err = capsys.readouterr().err
     assert 'sipi: ipc2581: missing: CORE1: tan_delta' in err and 'not used: CadData/Step' in err
     assert target.read_text(encoding='utf-8').startswith('#sipi-table,stackup/1')
+
+
+@pytest.mark.parametrize('text,message', [
+    (IPC.replace('<Ecad name="synthetic">', '<Ecad name="other"/><Ecad name="synthetic">'),
+     'expected exactly one Ecad element'),
+    (IPC.replace('<CadData>', '<CadHeader units="MILLIMETER"/><CadData>'),
+     'expected one CadHeader and one CadData in Ecad'),
+    (IPC.replace('value="3.8"', 'value="inf"'), "Spec 'PREPREG_1080' DIELECTRIC_CONSTANT: value must be finite"),
+    (IPC.replace('<StackupGroup name="all" thickness="0.3875">', '<StackupGroup name="all">')
+        .replace(re.search(r'<StackupGroup name="all" thickness="0.3875">(.*?)</StackupGroup>', IPC, re.S).group(1), ''),
+     'the Stackup has no StackupLayer elements'),
+    (IPC.replace('layerOrGroupRef="SMT"', 'layerOrGroupRef=""'), 'StackupLayer needs layerOrGroupRef'),
+    (IPC.replace('thickness="0.1"', 'thickness="0,1"'), "layer 'PP1': thickness '0,1' is not a number"),
+])
+def test_ipc2581_more_rejections(text, message):
+    with pytest.raises(ValueError, match=message):
+        read_ipc2581_stackup(text)
+
+
+def test_ipc2581_reports_what_it_did_not_use_or_find():
+    # Each change is reported and the rest of the stackup is still read.
+    text = (IPC.replace('revision="C"', 'revision="A"')
+            .replace('<CadData>', '<CadData><Profile/>')
+            .replace('<CadHeader units="MILLIMETER">', '<CadHeader units="MILLIMETER"><Color/>')
+            .replace('</CadHeader>', '</CadHeader><Bom/>')
+            .replace('<StackupGroup name="all"', '<StackupImpedance/><StackupGroup name="all"')
+            .replace('<StackupLayer layerOrGroupRef="SMT"', '<Drill/><StackupLayer layerOrGroupRef="SMT"')
+            .replace('<Layer name="CORE1" layerFunction="DIELCORE" side="INTERNAL" polarity="POSITIVE"/>', '')
+            .replace('<SpecRef id="PREPREG_1080"/>', '<SpecRef id="PREPREG_2116"/>'))
+    stackup = read_ipc2581_stackup(text.encode('utf-8'))
+    assert {"revision 'A' (read as B/C)", 'CadHeader/Color', 'Ecad/Bom', 'CadData/Profile',
+            'Stackup/StackupImpedance', 'StackupGroup/Drill',
+            "layer 'CORE1' with layerFunction ? (not a dielectric or conductor)"} <= set(stackup.unsupported)
+    assert {'CORE1: Layer layerFunction', "PP1: Spec 'PREPREG_2116'", 'PP1: eps_r',
+            'PP1: tan_delta'} <= set(stackup.missing)
+    assert [layer['name'] for layer in stackup.layers] == ['TOP', 'PP1', 'GND', 'BOT']
+    with pytest.raises(TypeError, match='IPC-2581 input must be text or UTF-8 bytes'):
+        read_ipc2581_stackup(None)
+    with pytest.raises(ValueError, match='length_unit must be one of'):
+        stackup.to_table(length_unit='furlong')
