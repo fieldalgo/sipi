@@ -26,6 +26,8 @@ result = NetworkTransformDocument.loads(loaded.dumps()).analyze()
 # result.network: input/output ports with a 1 cm open shunt stub.
 ```
 
+The result is a network with the ports `input` and `output` and a 1 cm open shunt stub.
+
 ## Contract
 
 The schema is `sipi.network-assembly/1`, with exactly `schema`, `network` and

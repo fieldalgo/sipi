@@ -21,6 +21,9 @@ mixed.z_characteristic      # Full (F,2,2) impedance, including coupling.
 mixed.voltage_transfer(.01) # Forward voltage transfer over 1 cm, not finite-line S21.
 ```
 
+`z_characteristic`은 결합 항을 포함한 전체 (F,2,2) 특성 임피던스입니다.
+`voltage_transfer(.01)`은 1 cm에 걸친 전방 전압 전달이며 유한 선로의 S21이 아닙니다.
+
 전압과 +z 방향 전류의 정의는 다음과 같습니다.
 
 ```

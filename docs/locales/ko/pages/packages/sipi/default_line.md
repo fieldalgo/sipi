@@ -85,6 +85,8 @@ saved.to_dict()['current_method']   # 'panel', with the default panel controls s
 result = saved.analyze()
 ```
 
+저장 문서에는 `current_method: "panel"`이 기본 panel 제어값과 함께 기록됩니다.
+
 ## 거절하는 것
 
 거절해도 P1 방법으로 바꾸지 않습니다. panel 거절 메시지는 `current_method: "volume-p1"`로
@@ -204,6 +206,8 @@ result = saved.analyze()
 result.conductor.boundary_labels    # signal faces, then reference:bottom and reference:top
 ```
 
+`boundary_labels`는 신호 면을 먼저 나열하고, 그다음 `reference:bottom`과 `reference:top`을 나열합니다.
+
 컨테이너는 새 버전에서만 /10을 받습니다. `sipi.circuit/3`, `sipi.network-assembly/3`,
 `sipi.network-transforms/4`, `sipi.network-band/3`, `sipi.line-length-design/4`가 중첩 /10을
 그대로 실행하고, 이전 버전은 계속 거절합니다.
@@ -244,6 +248,8 @@ result = faces.analyze()
 parts = result.conductor.factors.parts[:4, 0, 0]
 shares = parts/parts.sum()                        # bottom, top, left, right
 ```
+
+`shares`는 아랫면, 윗면, 왼쪽 면, 오른쪽 면 순서입니다.
 
 이 마이크로스트립(0.3 mm × 35 µm, 접지면 위 0.2 mm, 변당 64패널)에서 아랫면은 신호 면 전류
 Gram의 46.9 %, 윗면은 17.3 %, 옆면은 각각 17.9 %를 가집니다. 그래서 거친 아랫면은 같은 거칠기의

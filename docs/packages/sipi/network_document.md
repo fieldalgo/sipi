@@ -22,6 +22,8 @@ result = NetworkTransformDocument.loads(plan.dumps()).analyze()
 # result.network has one port, near:trace, referenced to 75 ohms.
 ```
 
+The result has one port, `near:trace`, referenced to 75 Ω.
+
 The strict schema `sipi.network-transforms/1` has exactly `schema`, `network`
 and `operations`. The base network uses the existing [circuit network input
 contracts](circuit_document.md): `rlgc`, inline `touchstone`,

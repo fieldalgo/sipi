@@ -25,6 +25,9 @@ result.alpha_db_per_m   # attenuation in dB/m
 result.residual_beta    # pair scatter, rad/m (needs three or more lines)
 ```
 
+`eps_eff` is (beta c / omega)^2 at each frequency, `alpha_db_per_m` is the attenuation in dB/m, and
+`residual_beta` is the scatter between line pairs in rad/m, which needs three or more lines.
+
 ## Method
 
 Each measurement is the cascade A·T(L)·B of a launch A, the line and a launch B,

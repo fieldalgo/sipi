@@ -39,6 +39,8 @@ result = terminate_ports(joined, {'far:stub': 'open'})
 touchstone_text = result.touchstone()
 ```
 
+The result has two ports, `input` and `output`.
+
 Here the line velocity is 2e8 m/s: the open 1 cm stub presents a shunt short at
 5 GHz and a shunt open at 10 GHz. Changing the termination to `'short'` reverses
 these limits. Finite passive complex impedances use the existing

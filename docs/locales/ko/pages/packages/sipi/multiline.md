@@ -27,6 +27,9 @@ result.alpha_db_per_m   # attenuation in dB/m
 result.residual_beta    # pair scatter, rad/m (needs three or more lines)
 ```
 
+`eps_eff`는 주파수별 (beta c / omega)^2이고, `alpha_db_per_m`은 dB/m 단위 감쇠이며,
+`residual_beta`는 선로 쌍 사이의 산포(rad/m)로 선로가 세 개 이상이어야 합니다.
+
 ## 방법
 
 각 측정은 접속부 A, 선로, 접속부 B의 종속(T) 행렬 곱 A·T(L)·B입니다. 선로 i < j에 대해 다음이 성립합니다.

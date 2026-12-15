@@ -31,6 +31,8 @@ reduced = NetworkTransformDocument(
 ).analyze().network
 ```
 
+직렬 커패시터가 DC를 막으므로 첫 주파수(0 Hz)에서 출력 전압은 0입니다.
+
 ## 계약과 저장 입력
 
 양의 주파수에서 `Z = R + j 2 pi f L + 1/(j 2 pi f C)`입니다.
