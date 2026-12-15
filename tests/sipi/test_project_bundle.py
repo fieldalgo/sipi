@@ -324,3 +324,76 @@ def test_attachments_reused_many_times_are_bounded_by_the_rebuilt_size(saved, la
     assert read_bundle(saved, max_project_bytes=size).project.dumps() == large.dumps()
     with pytest.raises(ValueError):
         read_bundle(saved, max_index_bytes=64 * 1024 * 1024 + 1)
+
+
+@pytest.mark.parametrize('edit, message', [
+    (lambda i: i.update(project_sha256='A'*64), 'project_sha256 must be 64 lowercase hex characters'),
+    (lambda i: i.update(project_bytes=0), 'project_bytes must be a positive integer'),
+    (lambda i: i.update(project_bytes=True), 'project_bytes must be a positive integer'),
+    (lambda i: i.update(attachments={}), 'attachments must be a list'),
+    (lambda i: i['attachments'][0].update(note='x'), 'an attachment entry must have exactly sha256 and bytes'),
+])
+def test_more_index_edits_are_refused(saved, edit, message):
+    index = _index(saved)
+    edit(index)
+    _write_index(saved, index)
+    with pytest.raises(ValueError, match=message):
+        read_bundle(saved)
+
+
+def test_attachment_sizes_are_checked_against_the_limit_and_each_other(saved):
+    index = _index(saved)
+    total = sum(row['bytes'] for row in index['attachments'])
+    # Every row fits the limit and so does the project, but not the sum of the rows.
+    index['project_bytes'] = total - 1
+    _write_index(saved, index)
+    with pytest.raises(ValueError, match='attachments exceed max_project_bytes'):
+        read_bundle(saved, max_project_bytes=total - 1)
+    # The same attachment referenced twice with two sizes.
+    index = _index(saved)
+    seen = {}
+    for ref in _references(index['project']):
+        digest = ref['$attachment']['sha256']
+        if digest in seen:
+            ref['$attachment']['bytes'] += 1
+            break
+        seen[digest] = ref
+    else:
+        raise AssertionError('no attachment is referenced twice')
+    _write_index(saved, index)
+    with pytest.raises(ValueError, match=f'attachment {digest} is recorded with two sizes'):
+        read_bundle(saved)
+
+
+def test_missing_attachments_directory_is_refused(saved):
+    store = saved / 'attachments'
+    for name in os.listdir(store):
+        (store / name).unlink()
+    store.rmdir()
+    with pytest.raises(BundleAttachmentError, match='attachments directory is missing'):
+        read_bundle(saved)
+
+
+def test_bundle_paths_and_arguments_are_checked(tmp_path):
+    with pytest.raises(ValueError, match='bundle path must be a nonempty text path'):
+        read_bundle('')
+    with pytest.raises(ValueError, match='bundle path must name a directory'):
+        read_bundle(tmp_path / '..')
+    with pytest.raises(FileNotFoundError, match='bundle directory not found'):
+        read_bundle(tmp_path / 'absent')
+    (tmp_path / 'plain').write_text('not a directory', encoding='utf-8')
+    with pytest.raises(ValueError, match='plain must be a directory, not a symlink or file'):
+        read_bundle(tmp_path / 'plain')
+    with pytest.raises(ValueError, match=r'project must be a SavedGraphProject \(sipi.project/2\)'):
+        save_bundle(tmp_path / 'b', _small().dumps())
+    with pytest.raises(ValueError, match='expected_sha256 must be null or 64 lowercase hex characters'):
+        save_bundle(tmp_path / 'b', _small(), expected_sha256='F'*64)
+    with pytest.raises(FileNotFoundError, match='bundle directory not found'):
+        save_bundle(tmp_path / 'b', _small(), expected_sha256='f'*64)
+    with pytest.raises(ValueError, match='expected_sha256 must be 64 lowercase hex characters'):
+        remove_unreferenced(tmp_path / 'b', expected_sha256=None)
+    with pytest.raises(FileNotFoundError, match='bundle directory not found'):
+        remove_unreferenced(tmp_path / 'b', expected_sha256='f'*64)
+    # A small project has no attachments directory; removal finds nothing to remove.
+    receipt = save_bundle(tmp_path / 'b', _small())
+    assert remove_unreferenced(tmp_path / 'b', expected_sha256=receipt.index_sha256) == ()
