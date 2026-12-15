@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- `Ipc2581Stackup.to_table`: a `StackupLayer` without `thickness`, already listed under `# missing:`, no longer stops the draft with "cannot write a nonfinite or nonnumeric value". The dielectric row leaves the thickness cell empty, as it does for a missing Dk or Df, and a copper comment says `thickness missing`. Importing still refuses the row until the thickness is filled in. [Table exchange](docs/packages/sipi/table_exchange.md).
+  `Ipc2581Stackup.to_table`: `thickness`가 없는 `StackupLayer`(이미 `# missing:`에 적힘) 때문에 초안이 "cannot write a nonfinite or nonnumeric value"로 멈추지 않습니다. 유전층 행은 빠진 Dk·Df처럼 두께 칸을 비워 두고, 구리 주석은 `thickness missing`이라고 적습니다. 두께를 채우기 전에는 가져오기가 여전히 그 행을 거부합니다. [표 교환](docs/locales/ko/pages/packages/sipi/table_exchange.md).
+
 - Offline workbench (`sipi gui`): the local HTTP host keeps connections open (HTTP/1.1), so the status checks during a calculation reuse one connection instead of opening a new one every 350 ms. Every response states its length; rejections and HTTP/1.0 requests close their connection, and an idle connection closes after 30 seconds. On Windows CI runners, about 2 % of browser-driver runs against this host lost one status check to `net::ERR_NO_BUFFER_SPACE`; whether this change removes that is being measured. [Workbench](workbench/README.md).
   오프라인 워크벤치(`sipi gui`): 로컬 HTTP 호스트가 연결을 유지(HTTP/1.1)하므로 계산 중 상태 확인이 350 ms마다 새 연결을 열지 않고 한 연결을 다시 씁니다. 모든 응답은 길이를 밝히고, 거부 응답과 HTTP/1.0 요청은 연결을 닫으며, 유휴 연결은 30초 뒤 닫습니다. Windows CI 러너에서 이 호스트를 쓰는 브라우저 드라이버 실행의 약 2 %가 상태 확인 하나를 `net::ERR_NO_BUFFER_SPACE`로 잃었습니다. 이 변경으로 없어지는지는 측정 중입니다. [워크벤치](workbench/README.ko.md).
 
