@@ -32,6 +32,18 @@ class NortonMulticonductorDebyeReactiveLadderDocument:
     Line and total storage, parallel and branch resistor losses remain separate.
     max_evaluations counts actual time rows, separately from the physical
     1..64 cell and 1..2 pole limits. It is not a convergence/runtime guarantee.
+
+    Arguments, as in the matching ladder response function: source_currents [A] is the
+    injected drive, shaped (times, signals) with a zero first row;
+    source_shunt_conductance [S] gives one finite nonnegative value per signal (0: an
+    ideal current source); signals is the signal count, 3 or 4; R [ohm/m], L [H/m], G
+    [S/m] and C_inf [F/m] are the signals-by-signals per-length matrices; delta_C is
+    the sequence of signals-by-signals Debye strengths [F/m] and relaxation_hz their
+    poles [Hz]; length [m] is the line length and cells the number of cells;
+    load_resistance [ohm] gives one finite positive value per signal; load_capacitance
+    [F] is the signals-by-signals far-end capacitor; load_branch_resistance [ohm] and
+    load_branch_inductance [H] are the signals-by-signals matrices of the series RL
+    branch.
     """
     def __init__(self, time, source_currents, *, signals, R, L, G, C_inf, delta_C,
                  relaxation_hz, length, cells, source_shunt_conductance, load_resistance, load_capacitance,
