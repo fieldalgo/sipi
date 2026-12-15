@@ -19,9 +19,10 @@ plan = NetworkTransformDocument(source, operations=[
     dict(kind='terminate-ports', loads={'far:trace': 'open'}),
 ])
 result = NetworkTransformDocument.loads(plan.dumps()).analyze()
+# result.network has one port, near:trace, referenced to 75 ohms.
 ```
 
-결과는 기준 75Ω의 near:trace 포트 하나입니다. 엄격 스키마
+엄격 스키마
 `sipi.network-transforms/1`의 필드는 schema·network·operations뿐입니다.
 원본은 기존 [회로 네트워크 입력](circuit_document.md)의 rlgc·인라인 touchstone·
 transmission-line·volume-line·[lumped-network](lumped_network.md)·[network-assembly](network_assembly.md) 중 하나이며
@@ -43,7 +44,7 @@ operations는 실행 순서대로 1–32개 객체를 담습니다.
 기준 배열 크기를 검사하며 자동 재정렬·보간·모델 선택·포트 대응은 없습니다.
 
 미등록·누락 필드, 중복 JSON 키, 비유한 값, bool 수치, 미지원 버전과 잘못된
-중간 포트 선택은 오류입니다. 입력·접근자 결과는 복사하며 frequency는 읽기 전용,
+중간 포트 선택은 오류입니다. 입력·접근자 결과는 복사하며 frequency와 최종 z_ref는 읽기 전용,
 port_names는 최종 포트의 tuple입니다. to_dict는 새 맵을 반환합니다. parsing은
 기하 메시 없이 입력 메타데이터를 검사합니다. 명시 RLGC·Touchstone의 기존 입력
 검사는 수치 네트워크를 구성할 수 있습니다.
@@ -103,6 +104,6 @@ fixture는 [`sipi.transmission-line/8`](default_line.md) 문서도 받고, 기�
 
 명시적 `sipi.network-transforms/9`는 중첩 [`sipi.transmission-line/14`](default_line.md#버전-14-아래-접지면의-금속-구간)
 (그리고 이 컨테이너가 중첩하는 경우 그것을 담은 `sipi.network-assembly/9`나
-`sipi.network-transforms/9`)도 받는 `sipi.network-transforms/8`이며, 그대로 돌린다. 버전 1 – 8는 계속
+`sipi.network-transforms/9`)도 받는 `sipi.network-transforms/8`이며, 그대로 실행합니다. 버전 1~8은 계속
 `nested transmission-line/14 requires circuit/8, network-assembly/9, network-transforms/9,
-network-band/8 or line-length-design/8`로 /14를 거절하므로 저장된 문서와 결과가 바뀌지 않는다.
+network-band/8 or line-length-design/8`로 /14를 거절하므로 저장된 문서와 결과가 바뀌지 않습니다.

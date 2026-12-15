@@ -122,7 +122,7 @@ the Simpson integral of the no-branch capacitive circuit's far-end voltage.
 Three/four signals, ramp/pulse inputs and explicit 1e6, 1e7 and 1e8 H branches
 with zero branch resistance and load capacitance exercise the numerical scale.
 The reference uses 241 and 481 time samples and requires relative change at
-most 1e-5; flux and the predicted 1/L stored energy must each meet 1e-5.
+most 1e-5; flux and the predicted 1/L stored energy must each meet relative 1e-5.
 Existing KCL, power, permutation, waveform and saved-input gates remain in
 force. These extreme values test numerical conditioning, not PCB component
 recommendations or measured-board accuracy.

@@ -72,7 +72,7 @@ Common execution retains canonical input and returns:
   `shunt_admittance_s`, `incident_sqrt_w`, `reflected_sqrt_w`, `voltage_v`,
   `current_a`; unused source/load columns are zero;
 - real `condition_number` [F], `boundary_residual` [F,P], `wave_residual` [F];
-- `frequency_power_w` arrays for `network`, `terminations`, `sources`.
+- `frequency_power_w` arrays for `network`, `terminations`, `sources` [W].
 
 KVL and KCL residuals retain the API's separate per-port units and
 pre-cancellation wave scales. Powers follow each port's actual source topology.

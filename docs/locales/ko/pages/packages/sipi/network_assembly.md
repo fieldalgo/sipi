@@ -23,22 +23,21 @@ loaded = NetworkTransformDocument(
     operations=[dict(kind='terminate-ports', loads={'far:stub': 'open'})],
 )
 result = NetworkTransformDocument.loads(loaded.dumps()).analyze()
+# result.network: input/output ports with a 1 cm open shunt stub.
 ```
-
-결과는 1 cm 개방 병렬 스텁이 연결된 input/output 네트워크입니다.
 
 ## 계약
 
 `sipi.network-assembly/1` 스키마의 필드는 schema·network·connections뿐입니다.
 구성 요소는 기존 rlgc·인라인 touchstone·transmission-line·volume-line·[lumped-network](lumped_network.md)
 [네트워크 입력](circuit_document.md), 또는 ideal-junction입니다. 분기점의 필드는
-kind·frequency_hz·port_names·reference_ohms이며 두 개 이상의 고유 이름 배열이
+정확히 kind·frequency_hz·port_names·reference_ohms이며 두 개 이상의 고유 이름 배열이
 필요합니다. 양의 실수 기준은 scalar 또는 포트별 배열이고 전체 배열로 저장합니다.
 구성 요소 안에 조립이나 변환을 다시 넣지 못합니다. 파일 경로·URL·표현식·자동
 기하 추정·재귀 계획은 없습니다.
 
 connections는 1–32개 객체입니다. 각각 새 구성 요소 network와 비어 있지 않은
-ports 배열을 요구합니다. 각 쌍은 `[현재_포트, 새_구성요소_포트]`입니다. 선택 필드
+ports 배열을 요구합니다. 각 쌍은 `[current_port, new_component_port]`입니다. 선택 필드
 port_names는 남은 출력 **전체**의 이름을 지정합니다. 포트를 두 쌍에서 재사용할
 수 없고 매 연결 후 외부 포트가 하나 이상 남아야 합니다. 현재 포트는 앞선 모든
 연결의 출력이므로 이미 소비한 이름을 재사용할 수 없습니다.
@@ -114,7 +113,7 @@ channel = NetworkAssemblyDocument(line_near, schema='sipi.network-assembly/4', c
 ## 검증과 한계
 
 저장형 개방/단락 스텁의 구동 전압·전류를 DC·1/4파장·1/2파장 해석해와 절대
-1e-12로 비교합니다. 유한 복소 부하를 단 두 스텁 회로는 scikit-rf 2.2.0의 독립
+1e-12로 비교합니다. 유한 복소 부하를 단 두 스텁 회로는 scikit-rf 2.2.0의
 이상 선로·연결과 최대 절대 S 오차 1e-10으로 비교합니다. 교차 Touchstone 연결,
 이름 지정, 사본, 32/33회 제한, 잘못된 메타데이터, 특이 해석, 정확 JSON 재현도
 검사합니다. 두 기하 입력 종류 모두 parsing 메시 0번, 해석 시 구성 요소마다
@@ -143,6 +142,6 @@ channel = NetworkAssemblyDocument(line_near, schema='sipi.network-assembly/4', c
 
 명시적 `sipi.network-assembly/9`는 중첩 [`sipi.transmission-line/14`](default_line.md#버전-14-아래-접지면의-금속-구간)
 (그리고 이 컨테이너가 중첩하는 경우 그것을 담은 `sipi.network-assembly/9`나
-`sipi.network-transforms/9`)도 받는 `sipi.network-assembly/8`이며, 그대로 돌린다. 버전 1 – 8는 계속
+`sipi.network-transforms/9`)도 받는 `sipi.network-assembly/8`이며, 그대로 실행합니다. 버전 1~8은 계속
 `nested transmission-line/14 requires circuit/8, network-assembly/9, network-transforms/9,
-network-band/8 or line-length-design/8`로 /14를 거절하므로 저장된 문서와 결과가 바뀌지 않는다.
+network-band/8 or line-length-design/8`로 /14를 거절하므로 저장된 문서와 결과가 바뀌지 않습니다.

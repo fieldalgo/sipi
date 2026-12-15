@@ -24,7 +24,7 @@ current = result.current[-1, :, 0]
 assert abs(.5*np.vdot(voltage, current).real-1) < 1e-10
 ```
 
-입력은 특성 API의 실수 대칭 PSD R/G·PD L/C와 양수 증가 주파수를 따릅니다.
+입력은 특성 API의 실수 대칭 PSD R/G·PD L/C와 엄격히 증가하는 양의 주파수를 따릅니다.
 SI·peak phasor·`exp(+jωt)` 규약입니다. `TransmissionLineResult.modes()`와
 `VolumeLineResult.modes()`는 추출 RLGC를 재사용하며 장을 다시 풀지 않습니다.
 기하·재료·선로 JSON은 바뀌지 않습니다.

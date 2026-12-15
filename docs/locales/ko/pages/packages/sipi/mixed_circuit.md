@@ -12,7 +12,7 @@
 임피던스의 `mixed-mode`입니다. `boundaries`에는 최종 basis의 모든 포트를
 정확히 한 번 명시하며 키 삽입 순서가 포트 순서를 바꾸지 않습니다.
 
-각 경계의 필드는 다음 중 하나입니다.
+각 경계의 필드는 정확히 다음 중 하나입니다.
 
 - `kind='thevenin'`, `source_voltage`[V], `impedance`[ohm];
 - `kind='norton'`, `source_current`[A], `admittance`[S].
@@ -53,7 +53,7 @@ json.dumps(out, allow_nan=False)
 예산과 비교한 뒤 장 추출·종단 피드백을 실행합니다. 바이트·포트 수·장 실행 시간·
 출력 크기는 별도로 제한해야 합니다. 주파수 격자를 줄여 맞추지 않습니다.
 
-기존 추출 helper는 혼합 모드 변환 전에 주파수·포트 순서·기준 임피던스·
+기존 추출 helper는 원본 메타데이터를 보존하고, 선택적 혼합 모드 변환 전에 주파수·포트 순서·기준 임피던스·
 single-ended 원본 basis를 정확히 확인합니다. 기존 입력 규칙에 따라 기하 발생을
 한 번 추출합니다. `MixedCircuitResult`는 정규 `input_json`, `source_network`,
 최종 `network`, `extraction`, `response`(`MixedTerminatedNetwork`)를 보존합니다.
