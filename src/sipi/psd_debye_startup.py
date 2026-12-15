@@ -99,6 +99,13 @@ def psd_coupled_debye_rlgc_ladder_response(time, source_voltages, *, R, L, G,
     Existing strict-SPD API and its saved contracts retain their restrictions.
     This API does not imply extraction, arbitrary fitting, general dispersive
     boundaries, wave/saved integration, or measured-board accuracy.
+
+    Arguments: time [s] holds the uniform samples starting at 0; source_voltages [V]
+    the drive, shaped (times, 2) with a zero first row; R [ohm/m], L [H/m], G [S/m]
+    and C_inf [F/m] are the 2x2 per-length matrices; delta_C is the sequence of 2x2
+    Debye strengths [F/m] and relaxation_hz their poles [Hz]; length [m] is the line
+    length and cells the number of cells; source_resistance and load_resistance [ohm]
+    give two finite positive values.
     """
     from scipy.signal import lsim
     data = _psd_debye_input(time, source_voltages, R=R, L=L, G=G, C_inf=C_inf,

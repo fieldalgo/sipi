@@ -150,6 +150,11 @@ def debye_rlgc_ladder_response(time, source_voltages, *, R, L, G, C_inf, delta_C
     No automatic material/geometry extraction, arbitrary dispersion fitting,
     skin effect, coupled conductors, reactive external loads, saved request
     or port-wave adaptation is inferred. Check time/source/space convergence.
+
+    Arguments: time [s] holds the uniform samples starting at 0; source_voltages [V]
+    the drive at those samples; delta_C holds the Debye strengths [F/m] and
+    relaxation_hz their poles [Hz]; length [m] is the line length and cells the number
+    of cells; source_resistance and load_resistance [ohm] are the end resistances.
     """
     from scipy.signal import lsim
     time, drive, r, l, g, c, length, n, rs, rl, delta, poles = _debye_input(

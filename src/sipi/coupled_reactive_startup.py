@@ -102,6 +102,15 @@ def coupled_reactive_ladder_response(time, source_voltages, *, R, L, G, C,
     both line and combined RHS power balances must pass relative1e-10.
     Finite circuit only, with input-specific spatial/source/time convergence;
     no arbitrary RLC topology, frequency dispersion or Maxwell time solver.
+
+    Arguments: time [s] holds the uniform samples starting at 0; source_voltages [V]
+    the drive, shaped (times, 2) with a zero first row; R [ohm/m], L [H/m], G [S/m]
+    and C [F/m] are the 2x2 per-length matrices; length [m] is the line length and
+    cells the number of cells; source_resistance [ohm] gives two values, each finite
+    >= 0 (0 is an ideal source), and load_resistance two values, each finite >= 0 (0
+    is a short) or None (open), as in coupled_boundary_ladder_response;
+    load_capacitance [F] is the 2x2 far-end capacitor; load_branch_resistance [ohm]
+    and load_branch_inductance [H] are the 2x2 matrices of the series RL branch.
     """
     cap, rb, lb = _branch_input(load_capacitance, load_branch_resistance, load_branch_inductance)
     line, ci, ce, cp, error, bi, be, br, bl = _coupled_boundary_response(time, source_voltages,

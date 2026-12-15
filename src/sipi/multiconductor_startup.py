@@ -114,6 +114,12 @@ def multiconductor_rlgc_ladder_response(time, source_voltages, *, signals,
     continuous-line accuracy guarantee. Check input-specific time/source/space
     convergence. Dispersion, reactive/current/ideal/open/short ends and general
     singular PSD R/G require separate models. No saved/wave adapter is inferred.
+
+    Arguments: time [s] holds the uniform samples starting at 0; source_voltages [V]
+    the drive, shaped (times, signals) with a zero first row; R [ohm/m], L [H/m], G
+    [S/m] and C [F/m] are the signals-by-signals per-length matrices; length [m] is
+    the line length and cells the number of cells; source_resistance and
+    load_resistance [ohm] give one finite positive value per signal.
     """
     from scipy.signal import lsim
     time, drive, signals, r, l, g, c, length, n, rs, rl = _multiconductor_input(
