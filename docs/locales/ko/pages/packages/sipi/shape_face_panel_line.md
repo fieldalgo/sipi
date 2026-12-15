@@ -54,6 +54,11 @@ assert ShapeFacePanelTransmissionLineDocument.loads(saved).dumps() == saved
 # result = document.analyze()  # Starts fields; result retains R/L/G/C and S.
 ```
 
+`analyze()`는 `ShapeFacePanelTransmissionLineResult`를 돌려줍니다.
+`TransmissionLineResult`의 R/L/G/C 행렬[ohm/m, H/m, S/m, F/m]과 S 파라미터
+`network`에 `input_json`, `mesh_settings`, `panel_settings`, 면별
+`current_factors`를 더합니다.
+
 공통 실행은 R/L/G/C, 네트워크, 요청 진단과 명시 `conductor_boundaries`를 반환합니다.
 경계 이름·표피 깊이·거칠기·복소 Zs·각 저항 기여·대응 에너지 행렬을 보존합니다.
 `current_solver`의 kind는 `grounded-rectangle-face-capacitance-shape`이며 원래 패턴 순서,

@@ -29,6 +29,12 @@ record = r.to_dict(include_states=True)
 assert record['scope'] == 'finite-passive-two-signal-rlgc-ladder-startup'
 ```
 
+The call returns a `CoupledRLGCLadderResponse`. Its arrays are copied and
+read-only; node and segment arrays end with a two-conductor axis, port arrays use
+the order near0, near1, far0, far1, and the energy and power records sum both
+conductors. `to_dict()` writes time in s, voltages in V, currents in A, energy in J
+and powers in W.
+
 ## Passive input and bounds
 
 R [ohm/m], L [H/m], G [S/m], C [F/m] are finite real exactly symmetric 2x2

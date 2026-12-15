@@ -30,6 +30,11 @@ print("Source current:", round(result.terminals["vrm"]["current"], 3), "A")
 print("Copper loss:", round(result.power_loss, 3), "W")
 ```
 
+`solve()`는 `IRDropResult`를 돌려줍니다. 구리 `mesh`[m], 절점 `potential`[V],
+요소 `current_density`[A/m^2]와 `sheet_current`[A/m], `power_loss`[W], 단자별
+`terminals` 기록, 그리고 `drop(sink)`[V], `resistance(sink)`[ohm],
+`max_current_density`[A/m^2]를 제공합니다.
+
 ## 부하 전압 비교하기
 
 | 부하 | 소비 전류 | 접촉부 평균 전압 | 1.000 V 기준 전압 강하 |

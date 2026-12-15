@@ -167,7 +167,7 @@ CapacitanceDesign(parameter: 'float', target: 'float', capacitance: 'float', ref
 
 An aperture section whose selected capacitance meets the target on the requested and on the refined mesh.
 
-Class. Units named: dimensionless, F, F/m.
+Class. Units named: dimensionless, F, F/m. See [aperture_studies](aperture_studies.md).
 
 ### `CapacitanceEvaluation`
 
@@ -177,7 +177,7 @@ CapacitanceEvaluation(parameter: 'float', capacitance: 'float', stage: 'str') ->
 
 One solve of an aperture capacitance goal: parameter in the searched variable's units (m for lengths, dimensionless for eps_r), capacitance in F/m and stage 'search' or 'refinement'.
 
-Class. Units named: dimensionless, F, F/m.
+Class. Units named: dimensionless, F, F/m. See [aperture_studies](aperture_studies.md).
 
 ### `CapacitanceGoalError`
 
@@ -197,7 +197,7 @@ CapacitanceStudy(input_json: 'str', quantity: 'str', rows: 'tuple[CapacitanceStu
 
 All rows of an aperture capacitance study and their descriptive statistics.
 
-Class. Units named: F, F/m.
+Class. Units named: F, F/m. See [aperture_studies](aperture_studies.md).
 
 ### `CapacitanceStudyRow`
 
@@ -207,7 +207,7 @@ CapacitanceStudyRow(index: 'int', parameters: 'object', document: 'ApertureSecti
 
 One sample of an aperture capacitance study, kept whether or not it solved.
 
-Class. Units named: m, dimensionless, F, F/m.
+Class. Units named: m, dimensionless, F, F/m. See [aperture_studies](aperture_studies.md).
 
 ## `sipi.assembly_document`
 
@@ -229,7 +229,7 @@ NetworkAssemblyResult(network: 'LineNetwork', input_json: 'str', source_networks
 
 Assembled S, exact input and component networks/extractions in input order.
 
-Class.
+Class. See [network_assembly](network_assembly.md).
 
 ## `sipi.asymmetric_volume_grid_pair`
 
@@ -317,7 +317,7 @@ ConductivityProfileResult(profile: 'GaussianConductivityProfile', frequency: 'np
 
 Read-only frequency/impedance samples and their explicit exterior plane.
 
-Class. Units named: Hz, ohm, dimensionless.
+Class. Units named: Hz, ohm, dimensionless. See [conductivity_profile](conductivity_profile.md).
 
 ### `GaussianConductivityProfile`
 
@@ -669,7 +669,7 @@ CoupledRLGCLadderResponse(input_json: str, time: numpy.ndarray, source_voltages:
 
 Two-signal states, copied/read-only; port order near0,near1,far0,far1.
 
-Class. Units named: s, V, A, J, W, dimensionless.
+Class. Units named: s, V, A, J, W, dimensionless. See [coupled_startup](coupled_startup.md).
 
 ## `sipi.coupled_startup_document`
 
@@ -837,7 +837,7 @@ DesignEvaluation(parameter: 'float', impedance: 'float', stage: 'str') -> None
 
 One solve of an impedance search: parameter in the units of the caller's factory, impedance in ohms and stage 'search' or 'refinement'.
 
-Class. Units named: ohms.
+Class. Units named: ohms. See [design](design.md).
 
 ### `GoalMeshSizeLimitError`
 
@@ -925,7 +925,7 @@ FEMShapeAdaptiveResolution(tolerances: collections.abc.Mapping, evaluations: tup
 
 Bounded adaptive mesh refinement history of a FEM-shape line; finite agreement, not an absolute error estimate.
 
-Class.
+Class. See [fem_shape_adaptive_resolution](fem_shape_adaptive_resolution.md).
 
 ### `refine_fem_shape_line_resolution`
 
@@ -977,7 +977,7 @@ FEMShapeSample(extension: int, group: int, level: int, sign: int, displacement_m
 
 One vacuum matrix at a fixed-connectivity geometry perturbation.
 
-Class. Units named: m, F, F/m, dimensionless.
+Class. Units named: m, F, F/m, dimensionless. See [fem_shape_conductor](fem_shape_conductor.md).
 
 ## `sipi.fem_shape_goal`
 
@@ -1053,7 +1053,7 @@ FEMShapeTransmissionLineResult(dielectric: 'DielectricSweep', conductor: 'Conduc
 
 A FEM-shape transmission line solved on one shared mesh, with its current-solver record.
 
-Class. Units named: SI, ohm, H/m, S/m, F/m, Hz.
+Class. Units named: SI, ohm, H/m, S/m, F/m, Hz. See [fem_shape_line](fem_shape_line.md).
 
 ## `sipi.fem_shape_loss`
 
@@ -1087,7 +1087,7 @@ FEMShapeResolutionAssessment(tolerances: collections.abc.Mapping, evaluations: t
 
 Finite mesh and outer-domain agreement of a FEM-shape line for the selected quantities only; not an absolute error estimate.
 
-Class.
+Class. See [fem_shape_resolution](fem_shape_resolution.md).
 
 ### `FEMShapeResolutionFailure`
 
@@ -1097,7 +1097,7 @@ FEMShapeResolutionFailure(stage: str, input_json: str, kind: str, message: str, 
 
 The failed step of a FEM-shape resolution assessment: stage, the exact input, the error kind and message, and details_json with the FEM-shape solver's own failure record when it gave one.
 
-Class.
+Class. See [fem_shape_resolution](fem_shape_resolution.md).
 
 ## `sipi.fem_shape_resolution_document`
 
@@ -1121,7 +1121,7 @@ FEMShapeLineQuantityStudy(input_json: str, quantity: str, variable_names: tuple[
 
 All rows of a FEM-shape line quantity study and their descriptive statistics.
 
-Class. Units named: ohms.
+Class. Units named: ohms. See [fem_shape_study](fem_shape_study.md).
 
 ### `FEMShapeLineQuantityStudyDocument`
 
@@ -1141,7 +1141,7 @@ FEMShapeLineQuantityStudyRow(index: int, sample_values: tuple[float, ...], param
 
 One sample of a FEM-shape line quantity study, kept whether or not it solved.
 
-Class. Units named: dimensionless, ohms.
+Class. Units named: dimensionless, ohms. See [fem_shape_study](fem_shape_study.md).
 
 ## `sipi.grid_plate`
 
@@ -1217,7 +1217,7 @@ GroupDelay(frequency: 'np.ndarray', group_delay_s: 'np.ndarray', valid: 'np.ndar
 
 Group delay in seconds at the network frequencies; NaN where undefined.
 
-Class. Units named: seconds.
+Class. Units named: seconds. See [group_delay](group_delay.md).
 
 ## `sipi.hybrid_parameters`
 
@@ -1261,7 +1261,7 @@ LayeredSurfaceImpedance(frequency: numpy.ndarray, impedance: numpy.ndarray, skin
 
 E/H at the outer finished surface, exp(+j omega t), ohm/square.
 
-Class. Units named: ohm.
+Class. Units named: ohm. See [layered_metal](layered_metal.md).
 
 ### `MetalLayer`
 
@@ -1293,7 +1293,7 @@ ShuntLossInference(propagation: sipi.propagation.LinePropagation, alpha_input: n
 
 Sampled candidate, including constrained mismatches below G=0 loss.
 
-Class. Units named: Hz, ohm, H, H/m, F, F/m, S, S/m, dimensionless.
+Class. Units named: Hz, ohm, H, H/m, F, F/m, S, S/m, dimensionless. See [loss_inference](loss_inference.md).
 
 ## `sipi.lumped`
 
@@ -1717,7 +1717,7 @@ NetworkDiagnosis(frequency: 'np.ndarray', max_singular_value: 'np.ndarray', reci
 
 Raw diagnostic values; booleans compare exactly against the stated limits.
 
-Class. Units named: Hz, dimensionless.
+Class. Units named: Hz, dimensionless. See [network_repair](network_repair.md).
 
 ### `NetworkRepair`
 
@@ -1727,7 +1727,7 @@ NetworkRepair(original: 'LineNetwork', repaired: 'LineNetwork', changes: 'tuple'
 
 The untouched original, the repaired network and one record per repair.
 
-Class.
+Class. See [network_repair](network_repair.md).
 
 ### `repair_network`
 
@@ -2115,7 +2115,7 @@ PlaneImpedance(frequency: 'np.ndarray', z: 'np.ndarray', port_names: 'tuple', me
 
 Port impedance of a plane pair.
 
-Class. Units named: Hz, ohm.
+Class. Units named: Hz, ohm. See [plane_pair](plane_pair.md).
 
 ### `PlaneModes`
 
@@ -2125,7 +2125,7 @@ PlaneModes(wavenumber: 'np.ndarray', frequency: 'np.ndarray') -> None
 
 Eigenmodes of a plane shape with its rim, shorts and open-circuited ports.
 
-Class. Units named: rad, Hz.
+Class. Units named: rad, Hz. See [plane_pair](plane_pair.md).
 
 ### `PlanePair`
 
@@ -2189,7 +2189,7 @@ LinePropagation(frequency: numpy.ndarray, modes: tuple[str, ...], gamma: numpy.n
 
 Samples shaped (frequency, mode); gamma in 1/m and impedance in ohms.
 
-Class. Units named: 1/m, ohms.
+Class. Units named: 1/m, ohms. See [propagation](propagation.md).
 
 ### `rlgc_propagation`
 
@@ -2441,7 +2441,7 @@ ShapeFacePanelTransmissionLineResult(dielectric: 'DielectricSweep', conductor: '
 
 Matched RLGC and retained face/whole current records on the same basis.
 
-Class. Units named: ohm, H/m, S/m, F/m, Hz.
+Class. Units named: ohm, H/m, S/m, F/m, Hz. See [shape_face_panel_line](shape_face_panel_line.md).
 
 ## `sipi.shape_reference_conductor`
 
@@ -3419,7 +3419,7 @@ EquivalentRadius(radius: 'float', method: 'str', mesh_nodes: 'int' = 0) -> None
 
 Coaxial wall radius [m] with the same 2D vacuum C' as the ground-via ring.
 
-Class. Units named: m.
+Class. Units named: m. See [via](via.md).
 
 ### `ground_ring_equivalent_radius`
 
@@ -3613,7 +3613,7 @@ pair_capacitance_2d(drill_diameter, pitch, ring, *, refinement=0)
 
 Vacuum Maxwell C' [F/m] of two barrels at x = -/+pitch/2 in a ground-via ring.
 
-Function. Units named: F, F/m, m.
+Function. Units named: F, F/m, m. See [via_pair](via_pair.md).
 
 ### `PairCapacitance`
 
@@ -3623,7 +3623,7 @@ PairCapacitance(matrix: 'np.ndarray', asymmetry: 'float', mesh_nodes: 'int') -> 
 
 Vacuum 2D Maxwell C' [F/m] (symmetrized) and the solve's raw p/n asymmetry.
 
-Class. Units named: F, F/m.
+Class. Units named: F, F/m. See [via_pair](via_pair.md).
 
 ### `PairSection`
 
@@ -3633,7 +3633,7 @@ PairSection(top: 'float', bottom: 'float', role: 'str', capacitance: 'np.ndarray
 
 One coupled section: C [F] (2x2), per-length L' [H/m] (2x2), modal impedances [ohm].
 
-Class. Units named: F, H, H/m, ohm.
+Class. Units named: F, H, H/m, ohm. See [via_pair](via_pair.md).
 
 ## `sipi.volume_grid_pair`
 

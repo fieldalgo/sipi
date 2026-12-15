@@ -28,6 +28,10 @@ result = NetworkTransformDocument.loads(loaded.dumps()).analyze()
 
 결과는 1 cm 개방 병렬 스텁이 달린 네트워크이며 포트는 `input`과 `output`입니다.
 
+`NetworkAssemblyDocument.analyze()`는 `NetworkAssemblyResult`를 돌려줍니다.
+조립한 `network`, 정확한 `input_json`, 입력 순서의 구성 요소 `source_networks`와
+`extractions`를 담습니다.
+
 ## 계약
 
 `sipi.network-assembly/1` 스키마의 필드는 schema·network·connections뿐입니다.

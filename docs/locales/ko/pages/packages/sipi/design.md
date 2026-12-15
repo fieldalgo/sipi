@@ -211,6 +211,10 @@ result = seek_impedance(
 print(result.parameter, result.impedance, result.refined_impedance)
 ```
 
+`result.history`는 풀이마다 `DesignEvaluation` 하나를 담습니다. 팩토리 단위의
+`parameter`, `impedance`[ohm], `stage`(`'search'` 또는 `'refinement'`, `'root'`
+세분 정책에서는 `'root'` 또는 `'root-search'`)입니다.
+
 `factory(parameter)`는 유효한 `CrossSection`을 반환합니다. 범위는 매개변수 단위의
 양수이며 유한하고 증가해야 합니다. `quantity="z0"`은 단일
 신호선을, `"z_diff"`는 대칭 검사를 포함한 `even_odd()`로 대칭 쌍을

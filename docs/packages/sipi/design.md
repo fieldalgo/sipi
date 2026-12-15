@@ -222,6 +222,10 @@ result = seek_impedance(
 print(result.parameter, result.impedance, result.refined_impedance)
 ```
 
+`result.history` lists one `DesignEvaluation` per solve: `parameter` in the
+factory's units, `impedance` [ohm] and `stage` (`'search'` or `'refinement'`, and
+`'root'` or `'root-search'` with the `'root'` refinement policy).
+
 `factory(parameter)` returns a valid `CrossSection`. Bounds must be positive,
 finite and increasing, in the parameter's units. `quantity="z0"` selects a
 single signal; `"z_diff"` selects a symmetric pair through `even_odd()`, including

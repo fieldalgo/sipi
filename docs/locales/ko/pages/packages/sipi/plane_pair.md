@@ -30,6 +30,11 @@ result.touchstone(50.0)     # Touchstone 2.0 text; no file is written
 pair.modes(3e9).frequency   # resonances up to 3 GHz
 ```
 
+`impedance`는 `PlaneImpedance`를 돌려줍니다. `frequency`[Hz], `port_names` 순서의
+대칭 `z`[ohm], 사용한 `method`와 그 `diagnostics`를 담고, `network(z_ref)`와
+`touchstone(z_ref)`로 변환합니다. `modes`는 오름차순 `wavenumber`[rad/m]와 공진
+`frequency`[Hz]를 담은 `PlaneModes`를 돌려줍니다.
+
 `modes(f, method="cavity")`는 직사각형 외곽의 닫힌 식 공진을 메시 없이 줍니다.
 
 [`examples/sipi/plane_pair_impedance.py`](../../../../../../examples/sipi/plane_pair_impedance.py)가

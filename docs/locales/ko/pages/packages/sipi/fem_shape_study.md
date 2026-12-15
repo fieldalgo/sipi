@@ -28,6 +28,12 @@ assert FEMShapeLineQuantityStudyDocument.loads(document.dumps()).dumps() == docu
 # print(result.to_dict())
 ```
 
+`analyze()`는 `FEMShapeLineQuantityStudy`를 돌려줍니다. `input_json`, `quantity`,
+`variable_names`, 표본마다 하나인 `FEMShapeLineQuantityStudyRow`의
+`rows`(`sample_values`, ohm 또는 Np/m 단위의 선택한 `value` 또는 None, 도달한
+`phase`, 실패 기록, 보존한 경우 풀이한 `result`), 완료된 값의 `summary` 통계를
+담습니다.
+
 엄격한 6키 `sipi.fem-shape-line-quantity-study/1`은 `schema`, `study`,
 `conductors`, `reference`, `ground_thickness_m`, `quantity`를 저장합니다.
 각 신호에 하나의 고정된 전체 경계 금속 법칙을 적용하고 모든 접지는 공통 기준

@@ -39,6 +39,11 @@ tolerances = {key: ResolutionTolerance(relative=.01, absolute=0.)
 # saved_observations = report.to_dict()
 assert len(outer) == 2
 ```
+
+`report`는 `AdaptiveLineResolution`의 필드 `tolerances`, `evaluations`,
+`comparisons`, `mesh_levels`, `expected_outer_evaluations`, `stop_reason`,
+`failure`를 가진 `FEMShapeAdaptiveResolution`입니다.
+
 SI 허용값과 입력 규칙은 [유한 분해능 API](fem_shape_resolution.md)와 같습니다. 외곽 입력은 첫 세분
 메시 설정을 쓰는 고정된 확장 영역을 나타냅니다. 선택 단계에서는 그 메시 설정만 현재 세분값으로
 교체하며 기하·금속·재료·주파수·길이·포트는 그대로 유지합니다. 모든 입력 템플릿과, 최소 두 번의

@@ -22,6 +22,11 @@ assert not result.frequency.flags.writeable
 assert np.all(result.skin_depth > 0)
 ```
 
+`analyze`는 `ConductivityProfileResult`를 돌려줍니다. 읽기 전용 `frequency`[Hz]와
+`impedance`(외부 평면에서의 E/H, ohm per square) 표본, `profile`,
+`cutoff_rms`(`rms_m`의 배수), 외부 평면 위치 `reference_plane_m`[m]와 양도체
+벌크 `skin_depth`[m]를 담습니다.
+
 ## 물리·수치 계약
 
 입력은 SI 단위입니다. 전도도는 S/m, RMS 높이 `rms_m`는 m, 주파수는 Hz이며

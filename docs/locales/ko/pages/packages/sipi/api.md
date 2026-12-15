@@ -141,7 +141,7 @@ ApertureStudyDocument(document: 'ApertureSectionDocument', *, sampling, quantity
 CapacitanceDesign(parameter: 'float', target: 'float', capacitance: 'float', refined_capacitance: 'float', quantity: 'str', document: 'ApertureSectionDocument', history: 'tuple[CapacitanceEvaluation, ...]', input_json: 'str') -> None
 ```
 
-클래스.
+클래스. 설명: [aperture_studies](aperture_studies.md).
 
 ### `CapacitanceEvaluation`
 
@@ -149,7 +149,7 @@ CapacitanceDesign(parameter: 'float', target: 'float', capacitance: 'float', ref
 CapacitanceEvaluation(parameter: 'float', capacitance: 'float', stage: 'str') -> None
 ```
 
-클래스.
+클래스. 설명: [aperture_studies](aperture_studies.md).
 
 ### `CapacitanceGoalError`
 
@@ -165,7 +165,7 @@ CapacitanceGoalError(message, history, *, parameter=None)
 CapacitanceStudy(input_json: 'str', quantity: 'str', rows: 'tuple[CapacitanceStudyRow, ...]', summary: 'object | None') -> None
 ```
 
-클래스.
+클래스. 설명: [aperture_studies](aperture_studies.md).
 
 ### `CapacitanceStudyRow`
 
@@ -173,7 +173,7 @@ CapacitanceStudy(input_json: 'str', quantity: 'str', rows: 'tuple[CapacitanceStu
 CapacitanceStudyRow(index: 'int', parameters: 'object', document: 'ApertureSectionDocument | None', capacitance: 'float | None', error_type: 'str | None', error: 'str | None') -> None
 ```
 
-클래스.
+클래스. 설명: [aperture_studies](aperture_studies.md).
 
 ## `sipi.assembly_document`
 
@@ -191,7 +191,7 @@ NetworkAssemblyDocument(network, *, connections, schema='sipi.network-assembly/1
 NetworkAssemblyResult(network: 'LineNetwork', input_json: 'str', source_networks: 'tuple[LineNetwork, ...]', extractions: 'tuple[object | None, ...]') -> None
 ```
 
-클래스.
+클래스. 설명: [network_assembly](network_assembly.md).
 
 ## `sipi.asymmetric_volume_grid_pair`
 
@@ -263,7 +263,7 @@ rlgc_characteristic(frequency, *, R, L, G, C, names=None)
 ConductivityProfileResult(profile: 'GaussianConductivityProfile', frequency: 'np.ndarray', impedance: 'np.ndarray', cutoff_rms: 'float' = 8.0) -> None
 ```
 
-클래스.
+클래스. 설명: [conductivity_profile](conductivity_profile.md).
 
 ### `GaussianConductivityProfile`
 
@@ -553,7 +553,7 @@ coupled_rlgc_ladder_response(time, source_voltages, *, R, L, G, C, length, cells
 CoupledRLGCLadderResponse(input_json: str, time: numpy.ndarray, source_voltages: numpy.ndarray, node_voltage: numpy.ndarray, segment_current: numpy.ndarray, voltage: numpy.ndarray, current: numpy.ndarray, energy: numpy.ndarray, energy_rate: numpy.ndarray, series_loss: numpy.ndarray, shunt_loss: numpy.ndarray, line_power: numpy.ndarray, source_power: numpy.ndarray, source_resistor_loss: numpy.ndarray, load_resistor_loss: numpy.ndarray, power_balance_relative_error: float) -> None
 ```
 
-클래스.
+클래스. 설명: [coupled_startup](coupled_startup.md).
 
 ## `sipi.coupled_startup_document`
 
@@ -691,7 +691,7 @@ DebyeRLGCLadderDocument(time, source_voltages, *, R, L, G, C_inf, delta_C, relax
 DesignEvaluation(parameter: 'float', impedance: 'float', stage: 'str') -> None
 ```
 
-클래스.
+클래스. 설명: [design](design.md).
 
 ### `GoalMeshSizeLimitError`
 
@@ -763,7 +763,7 @@ FEMShapeAdaptiveResolutionDocument(line, *, outer_documents, tolerances, refinem
 FEMShapeAdaptiveResolution(tolerances: collections.abc.Mapping, evaluations: tuple, comparisons: tuple, mesh_levels: int, expected_outer_evaluations: int, stop_reason: str, failure: sipi.line_resolution.ResolutionFailure | None = None) -> None
 ```
 
-클래스.
+클래스. 설명: [fem_shape_adaptive_resolution](fem_shape_adaptive_resolution.md).
 
 ### `refine_fem_shape_line_resolution`
 
@@ -805,7 +805,7 @@ FEMShapeCurrentFactors(base: sipi.conductor.SurfaceCurrentFactors, extension_par
 FEMShapeSample(extension: int, group: int, level: int, sign: int, displacement_m: float, capacitance_per_permittivity: numpy.ndarray) -> None
 ```
 
-클래스.
+클래스. 설명: [fem_shape_conductor](fem_shape_conductor.md).
 
 ## `sipi.fem_shape_goal`
 
@@ -867,7 +867,7 @@ FEMShapeTransmissionLineDocument(cross_section, frequency, *, materials, conduct
 FEMShapeTransmissionLineResult(dielectric: 'DielectricSweep', conductor: 'ConductorLoss | BoundaryConductorLoss | FaceConductorLoss | None', network: 'LineNetwork', input_json: 'str', mesh_settings: 'Mapping', current_factors: sipi.fem_shape_conductor.FEMShapeCurrentFactors, mesh_json: str) -> None
 ```
 
-클래스.
+클래스. 설명: [fem_shape_line](fem_shape_line.md).
 
 ## `sipi.fem_shape_loss`
 
@@ -895,7 +895,7 @@ assess_fem_shape_line_resolution(line, *, outer_documents, tolerances, refinemen
 FEMShapeResolutionAssessment(tolerances: collections.abc.Mapping, evaluations: tuple, comparisons: tuple, expected_evaluations: int, failure: sipi.line_resolution.ResolutionFailure | None = None) -> None
 ```
 
-클래스.
+클래스. 설명: [fem_shape_resolution](fem_shape_resolution.md).
 
 ### `FEMShapeResolutionFailure`
 
@@ -903,7 +903,7 @@ FEMShapeResolutionAssessment(tolerances: collections.abc.Mapping, evaluations: t
 FEMShapeResolutionFailure(stage: str, input_json: str, kind: str, message: str, details_json: str | None = None) -> None
 ```
 
-클래스.
+클래스. 설명: [fem_shape_resolution](fem_shape_resolution.md).
 
 ## `sipi.fem_shape_resolution_document`
 
@@ -923,7 +923,7 @@ FEMShapeResolutionDocument(line, *, outer_documents, tolerances, refinement_fact
 FEMShapeLineQuantityStudy(input_json: str, quantity: str, variable_names: tuple[str, ...], rows: tuple[sipi.line_study.LineQuantityStudyRow, ...], summary: object | None) -> None
 ```
 
-클래스.
+클래스. 설명: [fem_shape_study](fem_shape_study.md).
 
 ### `FEMShapeLineQuantityStudyDocument`
 
@@ -939,7 +939,7 @@ FEMShapeLineQuantityStudyDocument(study, *, conductors, reference, ground_thickn
 FEMShapeLineQuantityStudyRow(index: int, sample_values: tuple[float, ...], parameters_json: str | None, material_evaluation_json: str | None, input_json: str | None, value: float | None, phase: str, error_type: str | None, error: str | None, result: object | None = None, cause_details_json: str | None = None) -> None
 ```
 
-클래스.
+클래스. 설명: [fem_shape_study](fem_shape_study.md).
 
 ## `sipi.grid_plate`
 
@@ -1001,7 +1001,7 @@ group_delay(network, output_port, input_port, *, magnitude_floor=0.0, reference_
 GroupDelay(frequency: 'np.ndarray', group_delay_s: 'np.ndarray', valid: 'np.ndarray', unwrapped_phase_rad: 'np.ndarray', output_port: 'str', input_port: 'str', magnitude_floor: 'float', reference_delay_s: 'float') -> None
 ```
 
-클래스.
+클래스. 설명: [group_delay](group_delay.md).
 
 ## `sipi.hybrid_parameters`
 
@@ -1037,7 +1037,7 @@ layered_surface_impedance(frequency, *, conductivity, relative_permeability=1.0,
 LayeredSurfaceImpedance(frequency: numpy.ndarray, impedance: numpy.ndarray, skin_depth: numpy.ndarray, layers: tuple[sipi.layered_metal.MetalLayer, ...], conductivity: float, relative_permeability: float) -> None
 ```
 
-클래스.
+클래스. 설명: [layered_metal](layered_metal.md).
 
 ### `MetalLayer`
 
@@ -1063,7 +1063,7 @@ infer_shunt_loss(frequency, *, alpha, R, L, C, max_error_np_per_m)
 ShuntLossInference(propagation: sipi.propagation.LinePropagation, alpha_input: numpy.ndarray, resistance: numpy.ndarray, inductance: numpy.ndarray, capacitance: numpy.ndarray, conductance: numpy.ndarray, alpha_zero_shunt: numpy.ndarray, evaluations: numpy.ndarray, error_limit_np_per_m: float) -> None
 ```
 
-클래스.
+클래스. 설명: [loss_inference](loss_inference.md).
 
 ## `sipi.lumped`
 
@@ -1411,7 +1411,7 @@ diagnose_network(network, *, passivity_tolerance=0.0)
 NetworkDiagnosis(frequency: 'np.ndarray', max_singular_value: 'np.ndarray', reciprocity_residual: 'np.ndarray', passivity_tolerance: 'float', record: 'dict') -> None
 ```
 
-클래스.
+클래스. 설명: [network_repair](network_repair.md).
 
 ### `NetworkRepair`
 
@@ -1419,7 +1419,7 @@ NetworkDiagnosis(frequency: 'np.ndarray', max_singular_value: 'np.ndarray', reci
 NetworkRepair(original: 'LineNetwork', repaired: 'LineNetwork', changes: 'tuple', before: 'NetworkDiagnosis', after: 'NetworkDiagnosis') -> None
 ```
 
-클래스.
+클래스. 설명: [network_repair](network_repair.md).
 
 ### `repair_network`
 
@@ -1735,7 +1735,7 @@ dielectric_kk_mismatch(model, f_min: 'float', f_max: 'float', *, points_per_deca
 PlaneImpedance(frequency: 'np.ndarray', z: 'np.ndarray', port_names: 'tuple', method: 'str', diagnostics: 'dict') -> None
 ```
 
-클래스.
+클래스. 설명: [plane_pair](plane_pair.md).
 
 ### `PlaneModes`
 
@@ -1743,7 +1743,7 @@ PlaneImpedance(frequency: 'np.ndarray', z: 'np.ndarray', port_names: 'tuple', me
 PlaneModes(wavenumber: 'np.ndarray', frequency: 'np.ndarray') -> None
 ```
 
-클래스.
+클래스. 설명: [plane_pair](plane_pair.md).
 
 ### `PlanePair`
 
@@ -1795,7 +1795,7 @@ PolygonTrace(name: str, vertices: tuple, ground: bool = False) -> None
 LinePropagation(frequency: numpy.ndarray, modes: tuple[str, ...], gamma: numpy.ndarray, z_characteristic: numpy.ndarray, alpha_conductor: numpy.ndarray, alpha_dielectric: numpy.ndarray) -> None
 ```
 
-클래스.
+클래스. 설명: [propagation](propagation.md).
 
 ### `rlgc_propagation`
 
@@ -2001,7 +2001,7 @@ ShapeFacePanelTransmissionLineDocument(cross_section, frequency, *, materials, c
 ShapeFacePanelTransmissionLineResult(dielectric: 'DielectricSweep', conductor: 'ConductorLoss | BoundaryConductorLoss | FaceConductorLoss | None', network: 'LineNetwork', input_json: 'str', mesh_settings: 'Mapping', current_factors: sipi.panel_shape_face_conductor.PanelShapeFaceCurrentFactors, panel_settings: object) -> None
 ```
 
-클래스.
+클래스. 설명: [shape_face_panel_line](shape_face_panel_line.md).
 
 ## `sipi.shape_reference_conductor`
 
@@ -2789,7 +2789,7 @@ Backdrill(depth: 'float', diameter: 'float') -> None
 EquivalentRadius(radius: 'float', method: 'str', mesh_nodes: 'int' = 0) -> None
 ```
 
-클래스.
+클래스. 설명: [via](via.md).
 
 ### `ground_ring_equivalent_radius`
 
@@ -2945,7 +2945,7 @@ DifferentialViaResult(network: 'LineNetwork', sections: 'tuple', pair_capacitanc
 pair_capacitance_2d(drill_diameter, pitch, ring, *, refinement=0)
 ```
 
-함수.
+함수. 설명: [via_pair](via_pair.md).
 
 ### `PairCapacitance`
 
@@ -2953,7 +2953,7 @@ pair_capacitance_2d(drill_diameter, pitch, ring, *, refinement=0)
 PairCapacitance(matrix: 'np.ndarray', asymmetry: 'float', mesh_nodes: 'int') -> None
 ```
 
-클래스.
+클래스. 설명: [via_pair](via_pair.md).
 
 ### `PairSection`
 
@@ -2961,7 +2961,7 @@ PairCapacitance(matrix: 'np.ndarray', asymmetry: 'float', mesh_nodes: 'int') -> 
 PairSection(top: 'float', bottom: 'float', role: 'str', capacitance: 'np.ndarray', inductance_per_length: 'np.ndarray', loss_tangent: 'float', excess_capacitance: 'float', odd_impedance: 'float', even_impedance: 'float') -> None
 ```
 
-클래스.
+클래스. 설명: [via_pair](via_pair.md).
 
 ## `sipi.volume_grid_pair`
 

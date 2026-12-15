@@ -29,6 +29,12 @@ assert FEMShapeLineQuantityStudyDocument.loads(document.dumps()).dumps() == docu
 # print(result.to_dict())
 ```
 
+`analyze()` returns a `FEMShapeLineQuantityStudy`: `input_json`, `quantity`,
+`variable_names`, one `FEMShapeLineQuantityStudyRow` per sample in `rows`
+(`sample_values`, the selected `value` in ohm or Np/m or None, the `phase`
+reached, failure records and the solved `result` when kept) and the `summary`
+statistics of the completed values.
+
 The strict six-key `sipi.fem-shape-line-quantity-study/1` contract contains
 `schema`, `study`, `conductors`, `reference`, `ground_thickness_m` and `quantity`.
 Each signal has one fixed whole-boundary surface metal; all grounded metals share

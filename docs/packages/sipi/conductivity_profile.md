@@ -23,6 +23,11 @@ assert not result.frequency.flags.writeable
 assert np.all(result.skin_depth > 0)
 ```
 
+`analyze` returns a `ConductivityProfileResult`: read-only `frequency` [Hz] and
+`impedance` (E/H at the exterior plane, ohm per square) samples, the `profile`,
+`cutoff_rms` (a multiple of `rms_m`), the exterior plane position
+`reference_plane_m` [m] and the bulk good-conductor `skin_depth` [m].
+
 ## Physical and numerical contract
 
 All inputs use SI units: conductivity in S/m, RMS height `rms_m` in metres,
