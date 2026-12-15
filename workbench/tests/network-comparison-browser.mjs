@@ -177,6 +177,8 @@ try {
   await until(() => q('#ch-status', el => el.classList.contains('busy')), 'line running', 20000);
   await click('#cmp-run');
   await until(() => q('#cmp-status', el => el.classList.contains('busy')), 'comparison running', 20000);
+  // The comparison sits in a disclosure of the channel workspace: open it as a user does.
+  await cdp.evaluate(`(() => { const box = document.getElementById('cmp-notes').closest('details'); if (box && !box.open) box.querySelector('summary').click(); return true; })()`);
   await cdp.evaluate(`(() => { const e = document.getElementById('cmp-notes'); e.focus(); e.setSelectionRange(e.value.length, e.value.length); return true; })()`);
   assert.equal(await cdp.evaluate(`document.activeElement.id`), 'cmp-notes', 'notes editable while the comparison runs');
   await cdp.call('Input.insertText', {text: ' typed during the run'});
