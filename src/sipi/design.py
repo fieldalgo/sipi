@@ -42,6 +42,11 @@ class ImpedanceDesign:
     one. This is a numerical check, not a certified manufacturing tolerance.
     material_evaluation_json, when present, stores the fixed frequency/models
     and must accompany document to reproduce the impedance.
+
+    Fields: refined_impedance [ohm] is the impedance on the refined mesh; quantity is
+    'z0', 'z_diff' or 'z_diff_forward'; history lists every DesignEvaluation; basis is
+    'refined' and search_parameter the search-mesh root only when the 'root'
+    refinement policy corrected the parameter (None otherwise).
     """
     parameter: float
     target: float
@@ -70,7 +75,11 @@ class ImpedanceDesign:
 
 
 class GoalSeekError(RuntimeError):
-    """A bounded search failed; history contains completed evaluations only."""
+    """A bounded search failed; history contains completed evaluations only.
+
+    Arguments: message is the error text; history holds the completed DesignEvaluation
+    rows.
+    """
     def __init__(self, message, history):
         super().__init__(message)
         self.history = tuple(history)
@@ -82,6 +91,11 @@ class GoalMeshSizeLimitError(GoalSeekError, MeshSizeLimitError):
     Catchable as either original exception family. parameter has the factory's
     units; stage is search or refinement. input_json contains the failed
     geometry with resolved mesh settings, without attempting another solve.
+
+    Arguments: message is the error text; history holds the completed DesignEvaluation
+    rows (attempts is its length plus one); cause_type names the original exception
+    type; material_evaluation_json is the fixed frequency/model snapshot of the failed
+    point, when one was used.
     """
     def __init__(self, message, history, *, parameter, stage, cause_type,
                  input_json, material_evaluation_json=None):
