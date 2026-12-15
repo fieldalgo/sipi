@@ -1921,12 +1921,68 @@ def _unbacked_scale(factory):
 for _name in __all__:
     if 'lower_air_height' in signature(globals()[_name]).parameters:
         globals()[_name] = _unbacked_scale(globals()[_name])
-# A names paragraph for each surface factory (the microstrip and coplanar families): it
-# names every geometry argument the factory takes, so that help() and the API reference
-# say which argument is which. The texts follow the constructions above.
-def _surface_names(name, parameters):
+# A names paragraph for each template factory (the microstrip, coplanar, stripline and
+# broadside families): it names every geometry argument the factory takes, so that help() and
+# the API reference say which argument is which. The texts follow the constructions above;
+# tests/sipi/test_template_names.py checks them.
+def _broadside_names(parameters):
+    texts = {
+        'width': 'width is the width of both conductors',
+        'lower_width': 'lower_width and upper_width are the bottom-face widths of the lower '
+                       '(positive) and upper (negative) conductors',
+        'lower_top_width': 'lower_top_width and upper_top_width are their top-face widths',
+        'thickness': 'thickness is the copper thickness of both conductors',
+        'lower_thickness': 'lower_thickness and upper_thickness are their copper thicknesses',
+        'gap': "gap is the spacing between the conductors' facing faces",
+        'gap_lower_height': ("gap_lower_height is the height of the interface inside the gap above "
+                             "the lower conductor's top face"),
+        'offset': ('offset is the signed horizontal offset: the lower conductor is centred at '
+                   '-offset/2 and the upper at +offset/2'),
+        'plane_spacing': 'plane_spacing is the full distance between the two ground planes, '
+                         'including copper',
+        'lower_height': ("lower_height and upper_height are the clearances from each conductor's "
+                         "outer face to its ground plane, excluding copper"),
+        'lower_eps_r': ('lower_eps_r, upper_eps_r, lower_tan_delta and upper_tan_delta belong to '
+                        'the dielectrics outside the lower and upper conductors'),
+        'gap_eps_r': 'gap_eps_r and gap_tan_delta belong to the dielectric in the gap',
+        'gap_lower_eps_r': ('gap_lower_eps_r, gap_upper_eps_r, gap_lower_tan_delta and '
+                            'gap_upper_tan_delta belong to the gap dielectrics below and above '
+                            'that interface'),
+    }
+    found = [text for key, text in texts.items() if key in parameters]
+    return 'Names: ' + '; '.join(found) + '.' if found else ''
+
+
+def _geometry_names(name, parameters):
     pair = 'coupled' in name
+    buried = 'stripline' in name
     signal = 'each signal' if pair else 'the signal'
+    one_sided = name == 'one_sided_grounded_coplanar'
+    if 'broadside' in name:
+        return _broadside_names(parameters)
+    if 'middle_height' in parameters:
+        heights = ('lower_height is the distance from the bottom plane to the copper bottom face; '
+                   'middle_height runs from there to the middle/upper interface and includes the '
+                   'copper; upper_height runs from that interface to the top plane')
+        materials = ('lower_eps_r, middle_eps_r, upper_eps_r, lower_tan_delta, middle_tan_delta '
+                     'and upper_tan_delta belong to those three dielectrics')
+    elif name == 'cutout_reference_microstrip':
+        heights = ("lower_height is the distance from the bottom reference plane to the inner "
+                   "plane's bottom face and upper_height the distance from there to the trace "
+                   "bottom face, including the plane copper")
+        materials = ("lower_eps_r, upper_eps_r, lower_tan_delta and upper_tan_delta belong to the "
+                     "dielectrics below and above the inner plane's bottom face")
+    elif buried:
+        heights = ('lower_height is the distance from the bottom plane to the copper bottom face '
+                   'and upper_height the distance from there to the top plane, including the '
+                   'copper')
+        materials = ('lower_eps_r, upper_eps_r, lower_tan_delta and upper_tan_delta belong to the '
+                     'dielectrics below and above the copper bottom face')
+    else:
+        heights = ('lower_height and upper_height are the lower and upper substrate thicknesses, '
+                   'excluding copper, and the copper sits on the upper one')
+        materials = ('lower_eps_r, upper_eps_r, lower_tan_delta and upper_tan_delta belong to '
+                     'those two substrates')
     texts = {
         'width': f'width is the bottom-face width of {signal}',
         'left_width': 'left_width and right_width are the bottom-face widths of the left (positive) '
@@ -1935,21 +1991,28 @@ def _surface_names(name, parameters):
         'left_top_width': 'left_top_width and right_top_width are their optional top-face widths '
                           '(None: a rectangle)',
         'thickness': 'thickness is the copper thickness' + (
-            ', shared by the finite grounds' if 'ground_width' in parameters
+            (', shared by the finite ground' if one_sided else ', shared by the finite grounds')
+            if 'ground_width' in parameters
             and 'ground_thickness' not in parameters else ''),
         'left_thickness': 'left_thickness and right_thickness are the copper thicknesses of the left '
                           'and right signals',
         'ground_thickness': 'ground_thickness is the copper thickness of the finite grounds',
         'gap': ("gap is the spacing between the two signals' bottom edges" if pair else
-                "gap is the spacing between the signal's and each ground's bottom edges"),
+                "gap is the spacing between the signal's and the ground's bottom edges" if one_sided
+                else "gap is the spacing between the signal's and each ground's bottom edges"),
         'ground_gap': 'ground_gap is the spacing between each outer signal bottom edge and '
                       'its ground',
-        'ground_width': 'ground_width is the width of each finite side ground',
+        'ground_width': ('ground_width is the width of the single finite ground on the right'
+                         if one_sided else 'ground_width is the width of each finite side ground'),
+        'plane_spacing': 'plane_spacing is the full distance between the two ground planes, '
+                         'including copper',
+        'trace_height': 'trace_height is the height of the copper bottom face above the bottom '
+                        'plane' + (' (None: centred between the planes)'
+                                   if 'trace_height' in parameters
+                                   and parameters['trace_height'].default is None else ''),
         'substrate_height': 'substrate_height is the substrate thickness below the copper',
-        'lower_height': 'lower_height and upper_height are the lower and upper substrate '
-                        'thicknesses, excluding copper, and the copper sits on the upper one',
-        'lower_eps_r': 'lower_eps_r, upper_eps_r, lower_tan_delta and upper_tan_delta belong to '
-                       'those two substrates',
+        'lower_height': heights,
+        'lower_eps_r': materials,
         'coating_height': 'coating_height is the flat film thickness from the substrate surface, '
                           'including all copper',
         'coating_thickness': 'coating_thickness is the film thickness normal to the substrate and '
@@ -1961,9 +2024,8 @@ def _surface_names(name, parameters):
 
 
 for _name in __all__:
-    if (('microstrip' in _name or 'coplanar' in _name) and 'stripline' not in _name
-            and _name not in ('cutout_reference_microstrip', 'one_sided_grounded_coplanar')):
-        _text = _surface_names(_name, signature(globals()[_name]).parameters)
+    if 'microstrip' in _name or 'coplanar' in _name or 'stripline' in _name:
+        _text = _geometry_names(_name, signature(globals()[_name]).parameters)
         if _text:
             globals()[_name].__doc__ = (cleandoc(globals()[_name].__doc__ or '') + '\n\n'
                                         + textwrap.fill(_text, 80))
