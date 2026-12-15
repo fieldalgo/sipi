@@ -250,7 +250,8 @@ The draft lists the dielectric layers in `[layers]` with their Dk and Df, and
 every copper layer as a comment with its thickness and the layer/face it sits
 on. It deliberately does not import until you add the traces (which copper
 forms the line, x, width and spacing are not in the stackup), the air above an
-outer layer, the box width and boundaries, and any missing Dk/Df. Everything
+outer layer, the box width and boundaries, and any missing thickness, Dk or Df
+(left as empty cells). Everything
 the reader does not use is listed, never dropped silently: other elements
 (`Step`, `Bom`, `Content`, ...), other `Spec` items (materials, finishes,
 impedance), layers that are neither dielectric nor conductor (solder mask,

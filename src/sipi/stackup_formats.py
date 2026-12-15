@@ -235,7 +235,7 @@ class Ipc2581Stackup:
         w.writerows([[], ['[layers]'], ['name', f'thickness[{length_unit}]', 'eps_r', 'tan_delta']])
         dielectrics = [layer for layer in self.layers if layer['kind'] == 'dielectric']
         for layer in dielectrics:
-            w.writerow([layer['name'], L(layer['thickness_m']),
+            w.writerow([layer['name'], '' if layer['thickness_m'] is None else L(layer['thickness_m']),
                         '' if layer['eps_r'] is None else repr(layer['eps_r']),
                         '' if layer['tan_delta'] is None else repr(layer['tan_delta'])])
         w.writerows([[], ['[traces]'],
@@ -248,8 +248,10 @@ class Ipc2581Stackup:
             above = next((d for d in reversed(self.layers[:index]) if d['kind'] == 'dielectric'), None)
             place = (f'layer={below["name"]}, face=top' if below is not None else
                      f'layer={above["name"]}, face=bottom' if above is not None else 'no dielectric neighbour')
+            thickness = ('missing' if layer['thickness_m'] is None else
+                         f'{L(layer["thickness_m"])} {length_unit}')
             w.writerow([f'# copper {layer["name"]} ({layer["function"]}), thickness '
-                        f'{L(layer["thickness_m"])} {length_unit}: {place}; set x and width'])
+                        f'{thickness}: {place}; set x and width'])
         w.writerows([[], ['[box]'], ['key', 'value', 'unit'],
                      ['# set width, and bottom/top/sides to ground or open (planes as ground)'],
                      ['layer_order', 'top-down']])

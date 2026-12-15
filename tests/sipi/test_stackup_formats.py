@@ -269,3 +269,20 @@ def test_ipc2581_reports_what_it_did_not_use_or_find():
         read_ipc2581_stackup(None)
     with pytest.raises(ValueError, match='length_unit must be one of'):
         stackup.to_table(length_unit='furlong')
+
+
+def test_ipc2581_draft_leaves_a_missing_thickness_empty():
+    # The reader reports a StackupLayer without thickness in `missing`; the
+    # draft then leaves the cell empty, as it does for a missing Dk or Df,
+    # instead of failing to write. Import refuses the row until it is filled.
+    no_dielectric = read_ipc2581_stackup(IPC.replace(' thickness="0.1" sequence="3"', ' sequence="3"'))
+    assert "layer 'PP1': thickness" in no_dielectric.missing
+    draft = no_dielectric.to_table(length_unit='um')
+    assert 'PP1,,3.8,0.018\r\n' in draft and "# missing: layer 'PP1': thickness" in draft
+    with pytest.raises(TableError, match=r'\[layers\] row is missing thickness'):
+        stackup_table_to_json(draft.replace('CORE1,200,4.2,', 'CORE1,200,4.2,0.02')
+                              .replace('layer_order,top-down', 'width,3000,um\r\nbottom,ground\r\n'
+                                       'top,open\r\nsides,open\r\nlayer_order,top-down'))
+    no_copper = read_ipc2581_stackup(IPC.replace(' thickness="0.035" sequence="2"', ' sequence="2"'))
+    draft = no_copper.to_table(length_unit='um')
+    assert '# copper TOP (SIGNAL), thickness missing: layer=PP1, face=top; set x and width' in draft
