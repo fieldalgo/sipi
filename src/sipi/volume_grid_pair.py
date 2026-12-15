@@ -170,6 +170,14 @@ def volume_grid_pair_cell(*, pitch, grid_width, trace_width, height, top_clearan
     Half widths and half gap align within relative1e-12 roundoff. Five vertical
     counts1..128 and uncut100000node/500000tet budgets apply before allocation.
     Metal volumes and unused nodes are removed; no field solve or mirror repair.
+
+    Arguments: pitch (p), grid_width (g), trace_width (w), trace_gap (the gap between
+    the inner edges), height (h), top_clearance (a), backside_depth (d),
+    ground_thickness (t) and trace_thickness (u) are in m; eps_substrate (0..h),
+    eps_above (above h) and eps_below (below 0) are relative permittivities;
+    transverse_periods is M and cells_per_pitch is n; cells_below, cells_grid,
+    cells_substrate, cells_trace and cells_above count the cells of -d..-t, -t..0,
+    0..h, h..h+u and h+u..h+u+a.
     """
     values = _volume_grid_pair_input(pitch=pitch, grid_width=grid_width, trace_width=trace_width, height=height,
         top_clearance=top_clearance, backside_depth=backside_depth,
@@ -245,6 +253,14 @@ def extract_volume_grid_pair_capacitance(*, pitch, grid_width, trace_width, heig
     Check mesh and each exterior separately. Finite-mesh mirror symmetry is
     not imposed. No return-current inductance, line impedance/RLGC, propagation,
     frequency validity or measured accuracy is inferred from this static cell.
+
+    Arguments: pitch (p), grid_width (g), trace_width (w), trace_gap (the gap between
+    the inner edges), height (h), top_clearance (a), backside_depth (d),
+    ground_thickness (t) and trace_thickness (u) are in m; eps_substrate (0..h),
+    eps_above (above h) and eps_below (below 0) are relative permittivities;
+    transverse_periods is M and cells_per_pitch is n; cells_below, cells_grid,
+    cells_substrate, cells_trace and cells_above count the cells of -d..-t, -t..0,
+    0..h, h..h+u and h+u..h+u+a.
     """
     cell = volume_grid_pair_cell(pitch=pitch, grid_width=grid_width, trace_width=trace_width, height=height,
         top_clearance=top_clearance, backside_depth=backside_depth,

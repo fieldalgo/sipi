@@ -161,6 +161,12 @@ def thick_grid_strip_cell(*, pitch, grid_width, trace_width, height, top_clearan
     Uncut node100000/tet500000 budgets apply before allocation. Remove all PEC
     volume tetrahedra and unused nodes, retaining explicit surface ground nodes.
     This prepares geometry only, without finite trace thickness or a field solve.
+
+    Arguments: pitch (p), grid_width (g), trace_width (w), height (h), top_clearance
+    (a), backside_depth (d) and ground_thickness (t) are in m; eps_substrate (0..h),
+    eps_above (above h) and eps_below (below 0) are relative permittivities;
+    transverse_periods is M and cells_per_pitch is n; cells_below, cells_grid,
+    cells_substrate and cells_above count the cells of -d..-t, -t..0, 0..h and h..h+a.
     """
     values = _thick_grid_strip_input(pitch=pitch, grid_width=grid_width, trace_width=trace_width, height=height,
         top_clearance=top_clearance, backside_depth=backside_depth,
@@ -227,6 +233,12 @@ def extract_thick_grid_strip_capacitance(*, pitch, grid_width, trace_width, heig
     energy/charge/Maxwell gates. Refine mesh, transverse extent, top and bottom
     separately. This does not infer line impedance, return-current inductance,
     propagation, frequency validity, radiation or measured accuracy.
+
+    Arguments: pitch (p), grid_width (g), trace_width (w), height (h), top_clearance
+    (a), backside_depth (d) and ground_thickness (t) are in m; eps_substrate (0..h),
+    eps_above (above h) and eps_below (below 0) are relative permittivities;
+    transverse_periods is M and cells_per_pitch is n; cells_below, cells_grid,
+    cells_substrate and cells_above count the cells of -d..-t, -t..0, 0..h and h..h+a.
     """
     cell = thick_grid_strip_cell(pitch=pitch, grid_width=grid_width, trace_width=trace_width, height=height,
         top_clearance=top_clearance, backside_depth=backside_depth,
