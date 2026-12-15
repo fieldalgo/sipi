@@ -57,7 +57,7 @@ try {
     await until(async () => await visibleRoute() === route, 'route ' + route, 5000);
     assert.equal(await current(), route);
     // Modules 2, 3 and 4 are working screens.
-    assert.match(await cdp.callFunction(function (route) { return document.querySelector('section[data-route=' + route + ']').textContent; }, route), {channel: /Networks and S-parameters/, eye: /NRZ and PAM4 eye analysis/, power: /Power delivery network/}[route]);
+    assert.match(await cdp.callFunction(function (route) { return document.querySelector('section[data-route=' + route + ']').textContent; }, route), {channel: /Model line/, eye: /NRZ and PAM4 eye analysis/, power: /Power delivery network/}[route]);
   }
   await cdp.evaluate('history.back()');
   await until(async () => await visibleRoute() === 'eye', 'history back', 5000);
