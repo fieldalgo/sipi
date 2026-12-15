@@ -127,6 +127,14 @@ def psd_multiconductor_debye_rlgc_ladder_response(time, source_voltages, *, sign
     open/short/reactive/current ends, field extraction, arbitrary material
     fit, wave/saved admission or measured accuracy is inferred. Counts are
     resource bounds, not accuracy guarantees; check time/source/space limits.
+
+    Arguments: time [s] holds the uniform samples starting at 0; source_voltages [V]
+    the drive, shaped (times, signals) with a zero first row; R [ohm/m], L [H/m], G
+    [S/m] and C_inf [F/m] are the signals-by-signals per-length matrices; delta_C is
+    the sequence of signals-by-signals Debye strengths [F/m] and relaxation_hz their
+    poles [Hz]; length [m] is the line length and cells the number of cells;
+    source_resistance and load_resistance [ohm] give one finite positive value per
+    signal.
     """
     from scipy.signal import lsim
     data, signals = _psd_multiconductor_debye_input(time, source_voltages,

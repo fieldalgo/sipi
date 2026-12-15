@@ -142,6 +142,13 @@ def coupled_norton_reactive_ladder_response(time, source_currents, *, R, L, G, C
     line and combined RHS balances require relative1e-10. Finite circuit only;
     no mixed voltage/current source kinds, arbitrary dispersion, initial stored
     energy, automatic horizon extension, or general time-domain accuracy claim.
+
+    Arguments: R [ohm/m], L [H/m], G [S/m] and C [F/m] are the 2x2 per-length
+    matrices; length [m] is the line length and cells the number of cells;
+    load_resistance [ohm] gives two values, each finite >= 0 (0 is a short) or None
+    (open), as in coupled_reactive_ladder_response; load_capacitance [F] is the 2x2
+    far-end capacitor; load_branch_resistance [ohm] and load_branch_inductance [H] are
+    the 2x2 matrices of the series RL branch.
     """
     cap, rb, lb = _branch_input(load_capacitance, load_branch_resistance, load_branch_inductance)
     line, ci, ce, cp, error, bi, be, br, bl = _coupled_boundary_response(time, source_currents,
