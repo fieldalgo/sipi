@@ -42,7 +42,7 @@ R=0은 완전도체를 명시적으로 가정합니다. 직접 비교에는 동�
 
 | 모델 | 입력과 동작 |
 |---|---|
-| `ConstantDielectric(eps_r, tan_delta=0)` | εr=eps_r(1−j tan_delta). 기존 상수 손실 탄젠트 계약을 보존합니다. 비영 상수 tanδ에 광대역 인과성을 주장하지 않습니다. |
+| `ConstantDielectric(eps_r, tan_delta=0)` | εr=eps_r(1−j tan_delta). 기존 상수 손실 탄젠트 모델을 보존합니다. 0이 아닌 상수 tanδ는 인과적인 광대역 모델이 아닙니다. |
 | `DebyeDielectric(eps_inf, strengths, relaxation_hz)` | εr=eps_inf+Σ strength_k/(1+j f/f_k). 비어 있지 않은 동일 길이 배열, strength>=0, f_k>0, eps_inf>=1. DC는 eps_inf+Σstrength, 무한주파수 극한은 eps_inf입니다. |
 | `WidebandDielectric(eps_ref, tan_delta_ref, reference_hz, low_hz=1e3, high_hz=1e12)` | 유한 완화 대역의 로그 모델. 기준점에서 ε′·tanδ를 재현합니다. low<high, low<=reference<=high이며 교정 결과 eps_inf>=1이어야 합니다. 손실 0이면 상수 유전체입니다. |
 | `TabulatedDielectric(frequency, eps_r, tan_delta)` | 최소 두 개의 양수·증가 주파수와 동일 길이 값 배열. log(f)에 대해 ε′와 ε″=eps_r·tan_delta를 각각 선형 보간하고 끝점을 포함합니다. 외삽·DC 평가는 거부합니다. 표본 수동성이 인과성을 보장하지 않습니다. |
@@ -58,7 +58,7 @@ R=0은 완전도체를 명시적으로 가정합니다. 직접 비교에는 동�
 
 ## 엄격한 재료 JSON
 
-`dielectric_to_dict(model)`과 `dielectric_from_dict(value)`는 정확히 다음 구조를 씁니다.
+스칼라 모델에서 `dielectric_to_dict(model)`과 `dielectric_from_dict(value)`는 정확히 다음 구조를 씁니다.
 
 ```json
 {
@@ -111,11 +111,13 @@ layer_permittivity 표본을 기록합니다. C는 실수부(F/m),
 python -m pytest -q -s tests/sipi/test_dielectric.py
 ```
 
+시험은 다음의 서로 다른 기준을 유지합니다.
+
 - 단일/다중 Debye 해석값·DC/고주파 극한·광대역 기준점·표 끝점/보간·입력/스키마
   거부 기준: 1e-12.
 - 기존 상수 C/L/G 재현과 균일 재료 `C_complex=εr(f)*C0`: 상대 1e-10.
   균일 복소TEM의 독립 스칼라 ABCD, 상호성·수동성: 절대 1e-10.
-- scikit-rf 2.2.0의 `MLine.analyse_dielectric`와 복소 유전율 비교: 상대 1e-12,
+- 독립 scikit-rf 2.2.0의 `MLine.analyse_dielectric`와 복소 유전율 비교: 상대 1e-12,
   DC와 1 Hz~1 PHz 표본에서 관측 최대 1.82e-16. 수식 비교이며 이 범위 전체에
   PCB 준TEM의 물리적 유효성을 주장하지 않습니다.
 - scikit-fem 12.0.2의 독립 복소 P1 조립/풀이: 동일 메시의 층별 비대칭 두 도체,
@@ -127,8 +129,8 @@ python -m pytest -q -s tests/sipi/test_dielectric.py
 
 기준 도구는 시험 전용이며 제품이 import하거나 번들하지 않습니다.
 `openphysics.crosscheck/1` 기록은 `OPENPHYSICS_CROSSCHECK_DIR`로 저장할 수
-있습니다. 기존 기준·골든은 바꾸지 않았습니다. 추가 극한 시험에서 hypot overflow를
-발견했고 제곱 전 정규화·로그 크기 분해로 동일 기준을 통과했습니다. Windows/macOS와
+있습니다. 기존 기준·골든은 바꾸지 않았습니다. 초기 극한 주파수 시험에서 hypot overflow를
+발견했고 제곱 전 정규화·로그 크기 직접 평가로 기준을 완화하지 않고 통과했습니다. Windows/macOS와
 설치 휠 지원은 해당 정확 버전의 필수 CI를 통과해야 확정됩니다.
 
 출처: C. Svensson, G. E. Dermer, *Time domain modeling of lossy interconnects*,

@@ -33,7 +33,7 @@ assert ledger['resolved_network']['length_m'] == 0.
 ```
 
 예제는 완전도체와 유전체 손실을 사용합니다. 표면·경계별·면별 금속 및 체적 도체
-입력은 원래의 표피 깊이·재료·메시·전류 보존·지원 주파수 조건을 유지합니다.
+입력은 원래의 표피 깊이·재료·메시·flux·지원 주파수 조건을 유지합니다.
 정규화는 필드를 풀지 않습니다. 주파수 순서·도체/포트 이름·공통 실수 기준
 임피던스를 보존하며 각 길이의 네트워크를 만든 뒤 필요하면 혼합 모드로 변환합니다.
 
@@ -105,6 +105,6 @@ python -m pytest -q tests/sipi/test_default_line_containers.py
 
 명시적 `sipi.line-length-design/8`는 중첩 [`sipi.transmission-line/14`](default_line.md#버전-14-아래-접지면의-금속-구간)
 (그리고 이 컨테이너가 중첩하는 경우 그것을 담은 `sipi.network-assembly/9`나
-`sipi.network-transforms/9`)도 받는 `sipi.line-length-design/7`이며, 그대로 돌린다. 버전 1 – 7는 계속
+`sipi.network-transforms/9`)도 받는 `sipi.line-length-design/7`이며, 그 선로는 그대로 실행됩니다. 버전 1 – 7는 계속
 `nested transmission-line/14 requires circuit/8, network-assembly/9, network-transforms/9,
-network-band/8 or line-length-design/8`로 /14를 거절하므로 저장된 문서와 결과가 바뀌지 않는다.
+network-band/8 or line-length-design/8`로 /14를 거절하므로 저장된 문서와 결과가 바뀌지 않습니다.

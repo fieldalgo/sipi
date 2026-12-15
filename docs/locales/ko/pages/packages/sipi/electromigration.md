@@ -65,7 +65,7 @@ em = plane_electromigration(result, black, reference, temperature=358.15)
 print(em.mean_relative_rate, em.area_quantile(0.01), em.worst)
 print(em.ranking(5))
 
-# 선로와 도금 비아 배럴의 닫힌 꼴 전류밀도
+# closed-form current densities of a trace and a plated via barrel
 j_trace = trace_current_density(1.0, width=0.2e-3, thickness=35e-6)
 j_via = via_barrel_current_density(1.0, drill_diameter=0.3e-3, plating_thickness=25e-6)
 print(relative_mttf([j_trace, j_via], 358.15, black, reference))

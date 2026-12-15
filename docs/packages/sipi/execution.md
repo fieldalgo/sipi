@@ -152,7 +152,7 @@ replace the numerical reference and convergence tests of each engine.
 
 [Saved periodic response](periodic_document.md) requires explicit incident samples at every final-basis port and checks the N time-sample budget before field/FFT work. Results are periodic steady-state V/I, power waves and optional discrete impulse weights, not a transient or causality certificate.
 
-[Saved periodic circuits](periodic_circuit.md) explicitly name every Thevenin source/load and retain time responses, DC/peak harmonic diagnostics, per-frequency powers and their mean-power sums.
+[Saved periodic circuits](periodic_circuit.md) explicitly specify the Thevenin voltage and finite load at every port and retain time responses, DC/peak harmonic diagnostics, per-frequency powers and their mean-power sums.
 
 [Saved current-source startup](norton_startup_document.md) preserves ampere samples and separate source-shunt loss.
 
