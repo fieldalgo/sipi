@@ -209,6 +209,52 @@ is too much:
 - Either way the answer is still low; these are observations on the listed
   sections, not an error bound. Check refinement on new geometries.
 
+### Point limit on refined meshes
+
+meshine refuses a mesh of more than 300,000 points (`MeshSizeLimitError`).
+SIPI has no option to raise this limit, and the default is unchanged. A
+refined mesh that passes it gives no refined answer:
+
+- `CrossSection.mesh` raises `MeshSizeLimitError` with SIPI's explanation of
+  the settings ([model](overview.md#model)).
+- The optional accuracy estimate returns `status: failed` and keeps the base
+  result ([checks and cost](accuracy.md#checks-and-cost)).
+- An impedance goal fails with `GoalMeshSizeLimitError`
+  ([failure and budgets](execution.md#failure-and-budgets)).
+
+A comparison on 2026-12-15 measured how often this happens and what the
+refined answer would have been. It covered all 76 templates with typical
+inputs, 35 µm and zero-thickness conductors, and the catalog (v1) boxes closed
+with ground walls. The reference was NGSolve 6.2.2608, run in a separate
+environment and converged to 2e-5. SIPI was refined with `edge_size`,
+`far_size` and `grade` divided by 4; a section that passed the limit was
+divided by 2 instead.
+
+| Refined meshes | Within the limit | Limit lifted in a separate research process |
+|---|---|---|
+| Sections with a refined answer at /4 | 73 of 147 | 147 of 147 |
+| Sections with no refined answer | 12 (conformal-coated coplanar, 35 µm) | 0 |
+| Quantities within 0.1 % of the reference | 441 of 484 | 484 of 484 |
+| Largest refined − reference | 0.111 % (at /2) | 0.085 % |
+| Largest refined mesh | 300,000 points | 1.55 million points, 367 s, 4.3 GiB |
+
+- The 12 conformal-coated coplanar templates (single, coupled and asymmetric
+  coupled; with or without a lower ground and layered) have 86,000–102,000
+  points on the default mesh. Refined /4 with the limit lifted, they were
+  within 0.009 % of the reference.
+- The 3 quantities above 0.1 % were zero-thickness layered unbacked coplanar
+  lines refined only /2. Their error fell from about −0.29 % (default) to
+  −0.11 % (/2) and −0.04 % (/4) as the mesh was refined. The cause was the
+  coarser mesh, not the model.
+- These numbers come from a research run on Linux with 4 CPUs and 15 GB. The
+  limit was lifted only inside that process; SIPI itself still stops at
+  300,000 points. The larger v2 default boxes need more points than the v1
+  boxes used here.
+
+When a refined mesh passes the limit, refine one setting at a time as the
+error message suggests, or check the default mesh against a coarser
+refinement (/2) that fits.
+
 For new geometries, check mesh refinement and box truncation independently.
 The rule is not an adaptive error estimator and does not cover every clearance,
 material contrast or fabrication geometry.
