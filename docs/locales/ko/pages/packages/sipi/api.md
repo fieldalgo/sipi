@@ -35,7 +35,7 @@ COPPER_CONDUCTIVITY = 58000000.0
 MeshPointLimitWarning(...)
 ```
 
-클래스.
+클래스. 설명: [default-mesh](default-mesh.md).
 
 ## `sipi.adaptive_shape_panel_resolution`
 
