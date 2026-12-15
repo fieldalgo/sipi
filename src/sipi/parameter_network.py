@@ -82,6 +82,10 @@ def impedance_network(frequency, impedance, *, z_ref, names=None):
     Zero Z gives exact short ports; singular Z can still have valid S.
     Returned arrays are detached/read-only. Units are physical, not normalized
     Touchstone values; this function parses no file format.
+
+    Arguments: frequency in Hz; impedance the (F,N,N) Z array in ohm; z_ref in ohm,
+    one scalar or one per port; names the N port names (default None: 'port1' to
+    'portN').
     """
     return _parameter_network(frequency, impedance, z_ref, names, admittance=False)
 
@@ -94,5 +98,9 @@ def admittance_network(frequency, admittance, *, z_ref, names=None):
     S=(I-A)(I+A)^-1. No inverse of Y is taken; zero Y gives exact open ports
     and rank-deficient admittance matrices remain admissible when the wave
     denominator is well conditioned. No infinite impedances are fabricated.
+
+    Arguments: frequency in Hz; admittance the (F,N,N) Y array in S; z_ref in ohm,
+    one scalar or one per port; names the N port names (default None: 'port1' to
+    'portN').
     """
     return _parameter_network(frequency, admittance, z_ref, names, admittance=True)

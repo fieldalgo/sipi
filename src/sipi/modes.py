@@ -119,7 +119,8 @@ def rlgc_modes(frequency, *, R, L, G, C, names=None):
     condition >1e10, ambiguous assignment or overlap <0.7. No degeneracy basis,
     interpolation between samples or per-conductor modal impedance is inferred.
 
-    Units: frequency in Hz; R in ohm/m, L in H/m, G in S/m and C in F/m.
+    Units: frequency in Hz; R in ohm/m, L in H/m, G in S/m and C in F/m. names
+    gives one name per conductor, as in rlgc_characteristic.
     """
     characteristic = rlgc_characteristic(frequency, R=R, L=L, G=G, C=C, names=names)
     f, names = characteristic.frequency, characteristic.names

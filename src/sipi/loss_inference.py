@@ -113,6 +113,9 @@ def infer_shunt_loss(frequency, *, alpha, R, L, C, max_error_np_per_m):
     intermediates and solver failures raise. This is not insertion-loss
     deembedding, an S21 conversion, uncertainty estimation, multilayer loss
     attribution or a validation of the supplied field-derived RLC.
+
+    Units: frequency in Hz; R in ohm/m, L in H/m, C in F/m; the inferred G in S/m.
+    max_error_np_per_m is the accepted absolute alpha residual in Np/m.
     """
     from scipy.optimize import brentq
     f, a, r, l, c, limit = _inference_inputs(frequency, alpha, R, L, C, max_error_np_per_m)

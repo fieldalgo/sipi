@@ -157,6 +157,11 @@ def lossless_line_response(time, *, source_times, source_voltages, z0_ohm, delay
     Both currents point into the line. This API has explicit zero initial
     energy, no periodic extension, and no reactive load, loss, dispersion,
     multiconductor coupling or conversion from arbitrary frequency samples.
+
+    Arguments: time [s] is the output sample grid; source_times [s] and
+    source_voltages [V] the source knots; z0_ohm the characteristic impedance;
+    delay_s the one-way delay; source_resistance and load_resistance [ohm] the
+    end resistances.
     """
     data, coefficients, terms = _startup_input(time, source_times=source_times,
         source_voltages=source_voltages, z0_ohm=z0_ohm, delay_s=delay_s,

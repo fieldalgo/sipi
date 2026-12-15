@@ -100,6 +100,9 @@ def periodic_response(network: LineNetwork, incident) -> PeriodicResponse:
     the maximum frequency; DC S must be exactly real. Odd sample count avoids
     a Nyquist bin and preserves every supplied positive-frequency phase.
     No passivity, causality, between-sample or out-of-band behavior is inferred.
+
+    Arguments: network is the LineNetwork whose S is applied; incident is the real
+    incident power-wave array [sqrt(W)], one column per port.
     """
     count, period, dt, time = _grid(network)
     a = _real('incident', incident)
@@ -125,6 +128,8 @@ def periodic_impulse(network: LineNetwork) -> PeriodicImpulse:
     Output lags run from -(F-1)*dt to +(F-1)*dt. For circular convolution,
     unshift the weights with ifftshift(weights, axes=0). There is no window,
     zero padding, interpolation, extrapolation or amplitude renormalization.
+
+    Arguments: network is a LineNetwork on the grid periodic_response accepts.
     """
     count, period, dt, _ = _grid(network)
     with np.errstate(over='ignore', invalid='ignore', under='ignore'):

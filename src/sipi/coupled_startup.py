@@ -96,6 +96,11 @@ def coupled_rlgc_ladder_response(time, source_voltages, *, R, L, G, C, length,
     This excludes ideal/open/short/reactive ends, arbitrary material dispersion
     and general TDR inference. Input-specific spatial/source/time convergence
     remains necessary; bounded counts do not guarantee accuracy or runtime.
+
+    Arguments: time [s] is the sample grid; source_voltages [V] the (times, 2) drive;
+    R [ohm/m], L [H/m], G [S/m] and C [F/m] the 2x2 per-length matrices; length [m]
+    the line length; cells the cell count; source_resistance and load_resistance
+    [ohm] two resistances each.
     """
     from scipy.signal import lsim
     time, drive, r, l, g, c, length, n, rs, rl = _coupled_input(time, source_voltages,

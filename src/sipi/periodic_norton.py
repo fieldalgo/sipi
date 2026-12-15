@@ -45,6 +45,10 @@ def periodic_norton_response(network: LineNetwork, *, source_currents,
     condition/residual gates apply to every harmonic. No missing DC inference,
     interpolation, window, startup, causality or stability claim is added.
     Sources and loads apply in the actual network port basis.
+
+    Arguments: network is the LineNetwork; source_currents is a nonempty mapping from
+    port name to Is; termination_admittances maps port names to Y, and a port it
+    omits (every port when None, the default) has Y = 1/Zref.
     """
     count, period, dt, time = _grid(network)
     sources = _sources(network, source_currents, count, field='source_currents')

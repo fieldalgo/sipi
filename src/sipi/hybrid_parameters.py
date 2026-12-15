@@ -92,6 +92,10 @@ def hybrid_network(frequency, hybrid, *, z_ref, names=None):
     or pseudoinverse is used. Zero H means short port1/open port2.
     Returned LineNetwork arrays are detached/read-only. No passivity,
     reciprocity, causality, physical extraction or file parsing is inferred.
+
+    Arguments: frequency is the (F,) sample grid in Hz; hybrid the (F,2,2) H
+    array; z_ref the reference in ohm, one scalar or one per port; names the two
+    port names (default None: 'port1', 'port2').
     """
     return _hybrid_network(frequency, hybrid, z_ref=z_ref, names=names, inverse=False)
 
@@ -104,5 +108,9 @@ def inverse_hybrid_network(frequency, inverse_hybrid, *, z_ref, names=None):
     Form the G wave equations directly without inverting G or constructing H,
     Z or Y. Singular G can define a valid wave relation; zero G means open
     port1/short port2. Singularity of the wave denominator is still rejected.
+
+    Arguments: frequency in Hz; inverse_hybrid the (F,2,2) G array; z_ref in ohm,
+    one scalar or one per port; names the two port names (default None: 'port1',
+    'port2').
     """
     return _hybrid_network(frequency, inverse_hybrid, z_ref=z_ref, names=names, inverse=True)

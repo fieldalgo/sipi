@@ -293,6 +293,8 @@ def line_parameters(mesh: Mesh, eps_r, signals: dict, ground,
     the entire local tensor, not separate axis loss tangents. For a general
     complex tensor use capacitance_matrix explicitly. The vacuum problem uses
     eps_r = 1; the usual nonmagnetic quasi-TEM inductance approximation is retained.
+    signals maps each signal conductor name to its mesh node indices, in matrix
+    order; ground lists the node indices held at 0 V, as in capacitance_matrix.
 
     Units: eps_r and tan_delta are dimensionless. The returned C, C0 and C_loss are in
     F/m and L in H/m; a 2D capacitance per length does not depend on the length unit of
