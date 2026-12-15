@@ -567,7 +567,7 @@ coupled_capacitive_ladder_response(time, source_voltages, *, R, L, G, C, length,
 
 Explicit far-load C[F] in parallel with mixed resistive terminations.
 
-Function. Units named: F, farads, F/m. See [coupled_capacitive_startup](coupled_capacitive_startup.md).
+Function. Units named: F, farads, F/m, s, V, ohm, H, H/m, S, S/m, m. See [coupled_capacitive_startup](coupled_capacitive_startup.md).
 
 ## `sipi.coupled_capacitive_startup_document`
 
@@ -591,7 +591,7 @@ coupled_debye_rlgc_ladder_response(time, source_voltages, *, R, L, G, C_inf, del
 
 Propagate an explicit passive two-signal Debye circuit from zero state.
 
-Function. Units named: ohm, H/m, S/m, F/m, Hz. See [coupled_debye_startup](coupled_debye_startup.md).
+Function. Units named: ohm, H/m, S/m, F/m, Hz, s, V, H, S, F, m. See [coupled_debye_startup](coupled_debye_startup.md).
 
 ### `CoupledDebyeRLGCLadderResponse`
 
@@ -625,7 +625,7 @@ coupled_reactive_ladder_response(time, source_voltages, *, R, L, G, C, length, c
 
 Initially unenergized constant two-signal line with a passive RL branch.
 
-Function. Units named: F, ohm, H. See [coupled_reactive_startup](coupled_reactive_startup.md).
+Function. Units named: F, ohm, H, s, V, H/m, S, S/m, F/m, m. See [coupled_reactive_startup](coupled_reactive_startup.md).
 
 ### `ReactiveRLGCLadderResponse`
 
@@ -745,7 +745,7 @@ psd_coupled_debye_capacitive_ladder_response(time, source_voltages, *, R, L, G, 
 
 Zero-state PSD Debye line with an explicit parallel load capacitor.
 
-Function. Units named: F, ohm. See [debye_capacitive_startup](debye_capacitive_startup.md).
+Function. Units named: F, ohm, s, V, H, H/m, S, S/m, F/m, Hz, m. See [debye_capacitive_startup](debye_capacitive_startup.md).
 
 ## `sipi.debye_capacitive_startup_document`
 
@@ -779,7 +779,7 @@ psd_coupled_debye_reactive_ladder_response(time, source_voltages, *, R, L, G, C_
 
 Zero-state PSD Debye line with explicit parallel C and series RL load.
 
-Function. Units named: F, ohm, H. See [debye_reactive_startup](debye_reactive_startup.md).
+Function. Units named: F, ohm, H, s, V, H/m, S, S/m, F/m, Hz, m. See [debye_reactive_startup](debye_reactive_startup.md).
 
 ## `sipi.debye_reactive_startup_document`
 
@@ -803,7 +803,7 @@ debye_rlgc_ladder_response(time, source_voltages, *, R, L, G, C_inf, delta_C, re
 
 Propagate a zero-state scalar line with explicit passive Debye capacitance.
 
-Function. Units named: F, F/m, Hz, ohm, H, H/m, S, S/m, m. See [debye_startup](debye_startup.md).
+Function. Units named: F, F/m, Hz, ohm, H, H/m, S, S/m, m, s, V. See [debye_startup](debye_startup.md).
 
 ### `DebyeRLGCLadderResponse`
 
@@ -1459,7 +1459,7 @@ psd_multiconductor_debye_capacitive_ladder_response(time, source_voltages, *, si
 
 Zero-state three/four-signal PSD Debye line with an explicit parallel load capacitor.
 
-Function. Units named: F, ohm. See [multiconductor_debye_capacitive_startup](multiconductor_debye_capacitive_startup.md).
+Function. Units named: F, ohm, s, V, H, H/m, S, S/m, F/m, Hz, m. See [multiconductor_debye_capacitive_startup](multiconductor_debye_capacitive_startup.md).
 
 ## `sipi.multiconductor_debye_capacitive_startup_document`
 
@@ -1527,7 +1527,7 @@ psd_multiconductor_debye_norton_reactive_ladder_response(time, source_currents, 
 
 Zero-state three/four-signal PSD Debye line with explicit injected currents.
 
-Function. Units named: A, S, ohm, H/m, S/m, F/m, Hz. See [multiconductor_debye_norton_startup](multiconductor_debye_norton_startup.md).
+Function. Units named: A, S, ohm, H/m, S/m, F/m, Hz, H, F, m. See [multiconductor_debye_norton_startup](multiconductor_debye_norton_startup.md).
 
 ## `sipi.multiconductor_debye_norton_startup_document`
 
@@ -1561,7 +1561,7 @@ psd_multiconductor_debye_reactive_ladder_response(time, source_voltages, *, sign
 
 Zero-state three/four-signal PSD Debye line with explicit parallel C and series RL load.
 
-Function. Units named: F, ohm, H. See [multiconductor_debye_reactive_startup](multiconductor_debye_reactive_startup.md).
+Function. Units named: F, ohm, H, s, V, H/m, S, S/m, F/m, Hz, m. See [multiconductor_debye_reactive_startup](multiconductor_debye_reactive_startup.md).
 
 ## `sipi.multiconductor_debye_reactive_startup_document`
 
@@ -1585,7 +1585,7 @@ multiconductor_debye_rlgc_ladder_response(time, source_voltages, *, signals, R, 
 
 Propagate a zero-state three/four-signal positive-strength Debye circuit.
 
-Function. Units named: Hz, SI, ohm, H/m, S/m, F/m, ohms. See [multiconductor_debye_startup](multiconductor_debye_startup.md).
+Function. Units named: Hz, SI, ohm, H/m, S/m, F/m, ohms, s, V, H, S, F, m. See [multiconductor_debye_startup](multiconductor_debye_startup.md).
 
 ### `MulticonductorDebyeRLGCLadderResponse`
 
@@ -1619,7 +1619,7 @@ multiconductor_rlgc_ladder_response(time, source_voltages, *, signals, R, L, G, 
 
 Propagate an explicit three/four-signal finite uniform RLGC circuit.
 
-Function. Units named: SI, ohm, H, H/m, S, S/m, F, F/m. See [multiconductor_startup](multiconductor_startup.md).
+Function. Units named: SI, ohm, H, H/m, S, S/m, F, F/m, s, V, m. See [multiconductor_startup](multiconductor_startup.md).
 
 ### `MulticonductorRLGCLadderResponse`
 
@@ -1749,7 +1749,7 @@ coupled_norton_reactive_ladder_response(time, source_currents, *, R, L, G, C, le
 
 Propagate explicit Norton currents into a constant passive two-signal line.
 
-Function. Units named: amperes. See [norton_startup](norton_startup.md).
+Function. Units named: amperes, ohm, H, H/m, S, S/m, F, F/m, m. See [norton_startup](norton_startup.md).
 
 ### `NortonReactiveRLGCLadderResponse`
 
@@ -2211,7 +2211,7 @@ psd_coupled_debye_rlgc_ladder_response(time, source_voltages, *, R, L, G, C_inf,
 
 Propagate zero-state two-signal Debye circuits with explicit PSD strengths.
 
-Function. Units named: ohm, H/m, S/m, F/m, Hz, ohms. See [psd_debye_startup](psd_debye_startup.md).
+Function. Units named: ohm, H/m, S/m, F/m, Hz, ohms, s, V, H, S, F, m. See [psd_debye_startup](psd_debye_startup.md).
 
 ### `PSDCoupledDebyeRLGCLadderResponse`
 
@@ -2245,7 +2245,7 @@ psd_multiconductor_debye_rlgc_ladder_response(time, source_voltages, *, signals,
 
 Propagate a separate zero-state three/four-signal PSD Debye circuit.
 
-Function. Units named: Hz, ohm, H/m, S/m, F/m, ohms. See [psd_multiconductor_debye_startup](psd_multiconductor_debye_startup.md).
+Function. Units named: Hz, ohm, H/m, S/m, F/m, ohms, s, V, H, S, F, m. See [psd_multiconductor_debye_startup](psd_multiconductor_debye_startup.md).
 
 ### `PSDMulticonductorDebyeRLGCLadderResponse`
 

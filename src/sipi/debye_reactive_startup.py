@@ -128,6 +128,15 @@ def psd_coupled_debye_reactive_ladder_response(time, source_voltages, *, R, L, G
     Counts bound resources,not accuracy/runtime. No automatic horizon,
     ideal/open/short/current source,arbitrary RLC network,field extraction,
     saved/wave integration or measured accuracy is inferred.
+
+    Arguments: time [s] holds the uniform samples starting at 0; source_voltages [V]
+    the drive, shaped (times, 2) with a zero first row; R [ohm/m], L [H/m], G [S/m]
+    and C_inf [F/m] are the 2x2 per-length matrices; delta_C is the sequence of 2x2
+    Debye strengths [F/m] and relaxation_hz their poles [Hz]; length [m] is the line
+    length and cells the number of cells; source_resistance and load_resistance [ohm]
+    give two finite positive values; load_capacitance [F] is the 2x2 far-end
+    capacitor; load_branch_resistance [ohm] and load_branch_inductance [H] are the 2x2
+    matrices of the series RL branch.
     """
     from scipy.signal import lsim
     data, cap, rb, lb = _debye_reactive_input(time, source_voltages, R=R, L=L, G=G,

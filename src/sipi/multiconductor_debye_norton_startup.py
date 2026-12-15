@@ -159,6 +159,14 @@ def psd_multiconductor_debye_norton_reactive_ladder_response(time, source_curren
     Counts bound resources,not accuracy/runtime. No arbitrary transient
     accuracy,horizon inference,mixed sources,ideal shorts,general dispersion,
     field extraction,saved/wave admission or measured accuracy is inferred.
+
+    Arguments: R [ohm/m], L [H/m], G [S/m] and C_inf [F/m] are the signals-by-signals
+    per-length matrices; delta_C is the sequence of signals-by-signals Debye strengths
+    [F/m] and relaxation_hz their poles [Hz]; length [m] is the line length and cells
+    the number of cells; load_resistance [ohm] gives one finite positive value per
+    signal; load_capacitance [F] is the signals-by-signals far-end capacitor;
+    load_branch_resistance [ohm] and load_branch_inductance [H] are the
+    signals-by-signals matrices of the series RL branch.
     """
     from scipy.signal import lsim
     data, cap, rb, lb, signals, gs = _multiconductor_debye_norton_input(time, source_currents,
