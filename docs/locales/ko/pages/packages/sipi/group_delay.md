@@ -18,6 +18,11 @@ delay = line.group_delay('far:s', 'near:s')
 assert np.allclose(delay.group_delay_s, 0.25*8e-9, rtol=1e-10)
 ```
 
+`delay`는 `GroupDelay`입니다. `frequency`[Hz], `group_delay_s`[s](정의되지 않는
+곳은 NaN), `valid`(크기가 `magnitude_floor`보다 큰 곳에서 True),
+`reference_delay_s`를 뺀 `unwrapped_phase_rad`[rad], `output_port`와 `input_port`를
+담습니다.
+
 - **위상 펼침.** 저장된 표본을 따라 위상을 펼치므로 이웃 표본의 위상 차가 π보다 작아야
   합니다. `reference_delay_s`는 먼저 빼고(S·exp(jωτref)) 결과에 다시 더합니다. 펼침에만
   영향을 주므로, 지연을 가깝게 추정하면 한 칸에 π보다 큰 성긴 격자도 쓸 수 있습니다.

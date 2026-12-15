@@ -16,6 +16,11 @@ assert result.skin_depth.shape == (3, 3)
 print(result.impedance)  # ohm/square at the outer metal surface
 ```
 
+`layered_surface_impedance`는 `LayeredSurfaceImpedance`를 돌려줍니다.
+`frequency`[Hz], `impedance`[ohm/square], 바깥층부터 안쪽으로 층마다 한 열에 이어
+기저 금속 열이 오는 `skin_depth`[m], 계산에 쓴 `layers`, `conductivity`,
+`relative_permeability`를 담습니다.
+
 층 순서는 **바깥에서 안쪽**입니다. 함수의 conductivity·relative_permeability는
 반무한 바탕 금속을 지정합니다. 각 `MetalLayer`에는 두께[m], 전도도[S/m], 양의
 실수 상대 투자율을 명시합니다. 두께 0은 제거된 층이며 층이 없으면 기존 균일 금속

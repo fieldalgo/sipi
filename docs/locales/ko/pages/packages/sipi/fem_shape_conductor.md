@@ -24,6 +24,11 @@ np.testing.assert_allclose(current.parts[:, 0, 0], [500., 500.], rtol=1e-10)
 assert len(current.samples) == 16
 ```
 
+`current.samples`의 각 항목은 `FEMShapeSample`입니다. 연결을 고정한 섭동 하나의
+`extension`, `group`, `level`, `sign` 색인, 그 `displacement_m`[m],
+`capacitance_per_permittivity`(진공 정전용량 행렬을 epsilon_0으로 나눈 무차원 값)를
+담습니다.
+
 유전체 영역은 선택한 금속 묶음에서 바깥쪽 단위 법선 속도로, 다른 경계에서는 법선
 속도 0으로 움직입니다. 보통의 경계 꼭짓점에서는 대칭 법선 이등분선을 써서, 거의
 평행한 법선에 대한 계수(rank) 판정이 만들 수 있는 가짜 접선 운동을 피합니다. 경계는

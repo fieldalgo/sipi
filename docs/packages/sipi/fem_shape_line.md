@@ -34,6 +34,11 @@ document = FEMShapeTransmissionLineDocument(
 assert FEMShapeTransmissionLineDocument.loads(document.dumps()).dumps() == document.dumps()
 ```
 
+`document.analyze()` returns a `FEMShapeTransmissionLineResult`: the R/L/G/C
+matrices [ohm/m, H/m, S/m, F/m] and S-parameter `network` of a
+`TransmissionLineResult`, with `input_json`, `mesh_settings`, the FEM-shape
+`current_factors` and `mesh_json`, the actual mesh used.
+
 Call `document.analyze()` to solve. Normalization validates material/core/skin
 admission without meshing or fields. Analysis generates one mesh and shares it
 between the vacuum current basis and frequency-dependent dielectric C/G. The

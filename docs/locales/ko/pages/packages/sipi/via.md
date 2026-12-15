@@ -33,6 +33,10 @@ result.record()                               # JSON: C, 구간, r_eq, f_max, �
 saved = ViaDocument(via, np.linspace(0, 6e9, 61)).dumps()
 ```
 
+`ground_ring_equivalent_radius`와 `Via.equivalent_radius()`는 `EquivalentRadius`를
+돌려줍니다. 동축 벽 `radius`[m], 이를 구한 `method`(접지 비아 하나는 `'acosh'`,
+2D 풀이는 `'fem2d'`), 그 풀이의 `mesh_nodes`(`'acosh'`는 0)를 담습니다.
+
 ## 입력
 
 길이는 모두 미터입니다. `metals`는 금속층을 **위에서 아래로** 나열하며 각각

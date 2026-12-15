@@ -58,6 +58,11 @@ assert ShapeFacePanelTransmissionLineDocument.loads(saved).dumps() == saved
 # result = document.analyze()  # Starts fields; result retains R/L/G/C and S.
 ```
 
+`analyze()` returns a `ShapeFacePanelTransmissionLineResult`: the R/L/G/C
+matrices [ohm/m, H/m, S/m, F/m] and S-parameter `network` of a
+`TransmissionLineResult`, with `input_json`, `mesh_settings`, `panel_settings` and
+the face `current_factors`.
+
 Common execution reports R/L/G/C, network, requested diagnostics and explicit
 `conductor_boundaries`: labels, skin depth, roughness, complex Zs, each
 resistance contribution and its assigned energy matrix. `current_solver`

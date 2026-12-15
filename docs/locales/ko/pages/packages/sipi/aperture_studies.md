@@ -29,6 +29,16 @@ design = ApertureDesignDocument.loads(goal.dumps()).solve()
 print(design.parameter, design.residual, design.refined_residual)
 ```
 
+`ApertureStudyDocument.analyze()`는 `CapacitanceStudy`를 돌려줍니다. `input_json`,
+`quantity`, 표본마다 하나인 `CapacitanceStudyRow`의 `rows`(`index`,
+`parameters`, `document`, `capacitance`[F/m], 실패한 표본은 `error_type`과
+`error`), 완료된 행의 `summary` 통계[F/m]를 담습니다.
+`ApertureDesignDocument.solve()`는 `CapacitanceDesign`(`parameter`, `target`,
+`capacitance`와 `refined_capacitance`[F/m], `document`, `input_json`)을 돌려주며,
+그 `history`는 풀이마다 `CapacitanceEvaluation`(`parameter`, `capacitance`[F/m],
+`stage` `'search'` 또는 `'refinement'`) 하나를 담습니다. 목표를 맞추지 못하면
+`CapacitanceGoalError`가 발생합니다.
+
 ## 변수와 선택량
 
 변수는 `width`, `height`, `eps_r`, `tan_delta` 및 `conductor_0_diameter`,

@@ -40,6 +40,12 @@ tolerances = {key: ResolutionTolerance(relative=.01, absolute=0.)
 assert len(outer) == 2
 ```
 
+`report` is a `FEMShapeResolutionAssessment` with the fields of
+`LineResolutionAssessment` (`tolerances`, `evaluations`, `comparisons`,
+`expected_evaluations`, `failure`); a failed step is recorded as a
+`FEMShapeResolutionFailure` (`stage`, `input_json`, `kind`, `message` and the
+solver's `details_json`).
+
 The budget counts complete line attempts, including base, finer mesh and every
 outer input. Each line performs its original current, geometry derivative,
 finite-difference, material and flux checks. Internal capacitance and voltage

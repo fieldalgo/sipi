@@ -29,6 +29,14 @@ sdd = result.mixed_mode().s[:, :2, :2]      # differential reference 2 * z_ref
 saved = DifferentialViaDocument(pair, np.linspace(0, 4e9, 41)).dumps()
 ```
 
+`result.sections` holds one `PairSection` per section: `top` and `bottom` [m],
+`role` (`'through'` or `'stub'`), the 2x2 `capacitance` [F] and
+`inductance_per_length` [H/m], `loss_tangent`, `excess_capacitance` [F] and the
+`odd_impedance` and `even_impedance` [ohm]. `result.pair_capacitance` is the
+`PairCapacitance` that `pair_capacitance_2d` (or `DifferentialVia.pair_capacitance()`)
+returns: the symmetrized vacuum 2x2 `matrix` [F/m], the solve's raw p/n
+`asymmetry`, `mesh_nodes` and `coupling` = C'12/C'11.
+
 ## Geometry
 
 Every `Via` input applies to both barrels: stackup, drill, pads, antipads,

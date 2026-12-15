@@ -26,6 +26,10 @@ result = NetworkTransformDocument.loads(loaded.dumps()).analyze()
 # result.network: input/output ports with a 1 cm open shunt stub.
 ```
 
+`NetworkAssemblyDocument.analyze()` returns a `NetworkAssemblyResult`: the
+assembled `network`, the exact `input_json`, and the component `source_networks`
+and `extractions` in input order.
+
 ## Contract
 
 The schema is `sipi.network-assembly/1`, with exactly `schema`, `network` and

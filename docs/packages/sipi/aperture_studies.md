@@ -29,6 +29,16 @@ design = ApertureDesignDocument.loads(goal.dumps()).solve()
 print(design.parameter, design.residual, design.refined_residual)
 ```
 
+`ApertureStudyDocument.analyze()` returns a `CapacitanceStudy`: `input_json`,
+`quantity`, one `CapacitanceStudyRow` per sample in `rows` (`index`,
+`parameters`, `document` and `capacitance` [F/m], or `error_type` and `error` for
+a failed sample) and the `summary` statistics of the completed rows [F/m].
+`ApertureDesignDocument.solve()` returns a `CapacitanceDesign` (`parameter`,
+`target`, `capacitance` and `refined_capacitance` [F/m], `document`,
+`input_json`) whose `history` lists one `CapacitanceEvaluation` (`parameter`,
+`capacitance` [F/m], `stage` `'search'` or `'refinement'`) per solve; a goal that
+is not met raises `CapacitanceGoalError`.
+
 ## Variables and quantities
 
 Variables are `width`, `height`, `eps_r`, `tan_delta` and

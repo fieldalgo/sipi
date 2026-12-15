@@ -33,6 +33,11 @@ result.touchstone(50.0)     # Touchstone 2.0 text; no file is written
 pair.modes(3e9).frequency   # resonances up to 3 GHz
 ```
 
+`impedance` returns a `PlaneImpedance`: `frequency` [Hz], the symmetric `z`
+[ohm] in the order of `port_names`, the `method` used and its `diagnostics`;
+`network(z_ref)` and `touchstone(z_ref)` convert it. `modes` returns a
+`PlaneModes`: the ascending `wavenumber` [rad/m] and resonant `frequency` [Hz].
+
 `modes(f, method="cavity")` gives the closed-form resonances of a rectangular
 outline without a mesh.
 

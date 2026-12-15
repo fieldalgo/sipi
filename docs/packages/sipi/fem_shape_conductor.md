@@ -24,6 +24,11 @@ np.testing.assert_allclose(current.parts[:, 0, 0], [500., 500.], rtol=1e-10)
 assert len(current.samples) == 16
 ```
 
+Each entry of `current.samples` is a `FEMShapeSample`: the `extension`, `group`,
+`level` and `sign` indices of one fixed-connectivity perturbation, its
+`displacement_m` [m] and its `capacitance_per_permittivity` (the vacuum
+capacitance matrix divided by epsilon_0, dimensionless).
+
 The dielectric domain moves with unit outward normal velocity on the selected
 metal group and zero normal velocity on other boundaries. At an ordinary
 boundary vertex, a symmetric normal bisector avoids the spurious tangential

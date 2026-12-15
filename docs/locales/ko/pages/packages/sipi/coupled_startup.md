@@ -28,6 +28,11 @@ record = r.to_dict(include_states=True)
 assert record['scope'] == 'finite-passive-two-signal-rlgc-ladder-startup'
 ```
 
+호출 결과는 `CoupledRLGCLadderResponse`입니다. 배열은 복사된 읽기 전용이며,
+절점·구간 배열의 마지막 축은 두 도체이고, 포트 배열은 near0, near1, far0, far1
+순서이며, 에너지·전력 기록은 두 도체를 합한 값입니다. `to_dict()`는 시간을 s,
+전압을 V, 전류를 A, 에너지를 J, 전력을 W로 씁니다.
+
 ## 수동 입력과 상한
 
 R [ohm/m], L [H/m], G [S/m], C [F/m]는 정확히 대칭인 유한 실수 2x2 행렬입니다.

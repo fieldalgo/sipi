@@ -33,6 +33,11 @@ document = FEMShapeTransmissionLineDocument(
 assert FEMShapeTransmissionLineDocument.loads(document.dumps()).dumps() == document.dumps()
 ```
 
+`document.analyze()`는 `FEMShapeTransmissionLineResult`를 돌려줍니다.
+`TransmissionLineResult`의 R/L/G/C 행렬[ohm/m, H/m, S/m, F/m]과 S 파라미터
+`network`에 `input_json`, `mesh_settings`, FEM 형상 `current_factors`, 실제로 쓴
+메시 `mesh_json`을 더합니다.
+
 `document.analyze()`를 호출하면 계산합니다. 정규화 과정은 메시 생성이나 전계
 풀이 없이 재료·코어·표피 깊이를 검사합니다. 실제 계산에서는 하나의 메시를
 진공 전류 기저와 주파수별 유전체 C/G에 공유합니다. 동일 C0로 외부 L을 구하고,
