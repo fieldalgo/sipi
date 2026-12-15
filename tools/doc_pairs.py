@@ -37,7 +37,6 @@ COMPARED = {'python', 'py', 'sh', 'bash', 'shell', 'console', 'json', 'toml', 'y
 
 # English page -> why its Korean page still differs. Remove an entry when fixed.
 KNOWN = {
-    'docs/packages/sipi/web_cost.md': 'Korean page is being rebuilt on the codex/pdn-target-bands stack; translate after it lands',
     'tools/accuracy_order/README.md': 'Korean page is being rebuilt on the codex/pdn-target-bands stack; translate after it lands',
     'workbench/COST.md': 'Korean page is being rebuilt on the codex/pdn-target-bands stack; translate after it lands',
     'workbench/THIRD_PARTY.md': 'Korean page is being rebuilt on the codex/pdn-target-bands stack; translate after it lands',
