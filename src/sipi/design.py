@@ -12,6 +12,7 @@ from numbers import Real
 import numpy as np
 from meshine import MeshSizeLimitError
 
+from ._mesh_input import INHERIT, check_max_points, point_limit
 from .crosssection import CrossSection
 from .document import CrossSectionDocument
 from .corner_document import CornerCrossSectionDocument
@@ -145,7 +146,7 @@ def _positive(name, value):
 def seek_impedance(factory, bounds, target, *, quantity='z0', tolerance=0.1,
                    mesh=None, max_evaluations=40, frequency=None, materials=None,
                    material_factory=None, return_line=False, search_tolerance=None,
-                   refinement=None):
+                   refinement=None, max_points=INHERIT):
     """Bisect a positive parameter range, then check a refined mesh.
 
     factory(parameter) returns a CrossSection. quantity is z0 (one signal),
@@ -203,11 +204,17 @@ def seek_impedance(factory, bounds, target, *, quantity='z0', tolerance=0.1,
     still run at every point. Any document change replaces the one retained
     mesh; refinement builds its own mesh. History and max_evaluations count
     evaluated search/refinement points, not mesh builds or factorizations.
+
+    max_points sets the point limit of every mesh of the search and the
+    refinement (an integer >= 1, or None for no limit; default 300,000, see
+    CrossSection.mesh). A mesh that fits is the same under any limit.
     """
-    return _seek_impedance(factory, bounds, target, quantity=quantity, tolerance=tolerance,
-        mesh=mesh, max_evaluations=max_evaluations, frequency=frequency, materials=materials,
-        material_factory=material_factory, return_line=return_line, search_tolerance=search_tolerance,
-        refinement=refinement)
+    max_points = check_max_points(max_points)
+    with point_limit(max_points):
+        return _seek_impedance(factory, bounds, target, quantity=quantity, tolerance=tolerance,
+            mesh=mesh, max_evaluations=max_evaluations, frequency=frequency, materials=materials,
+            material_factory=material_factory, return_line=return_line, search_tolerance=search_tolerance,
+            refinement=refinement)
 
 
 def _seek_impedance(factory, bounds, target, *, quantity='z0', tolerance=0.1,

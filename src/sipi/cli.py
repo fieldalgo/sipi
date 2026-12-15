@@ -91,6 +91,9 @@ def _parser():
         if name == 'run':
             command.add_argument('--max-evaluations', type=int, default=128)
             command.add_argument('--diagnostic', action='append', default=[], choices=['characteristic', 'modes', 'accuracy'])
+            command.add_argument('--max-points', type=_max_points, default=None, metavar='N|none',
+                help='Point limit of cross-section meshes in this run: an integer >= 1, or none for no limit '
+                     '(default: the mesher limit, 300000). Not part of the receipt; a mesh that fits is the same.')
     from .project_cli import add_parser as add_project_parser
     add_project_parser(subcommands)
     table = subcommands.add_parser('table', help='Exchange stackup inputs and result tables as CSV or .xlsx.')
@@ -119,6 +122,19 @@ def _parser():
         if name == 'results':
             command.add_argument('--section', help='Write only this table as plain CSV, e.g. propagation.')
     return parser
+
+
+def _max_points(value):
+    """--max-points: 'none' (no limit) or an integer >= 1; returns (value,) to tell it from absent."""
+    if value.strip().lower() == 'none':
+        return (None,)
+    try:
+        number = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError('max points must be an integer >= 1 or none') from None
+    if number < 1:
+        raise argparse.ArgumentTypeError('max points must be an integer >= 1 or none')
+    return (number,)
 
 
 def _port(value):
@@ -209,7 +225,7 @@ def main(argv=None):
             return 2
         if args.command == 'run':
             try:
-                receipt = request.run()
+                receipt = request.run() if args.max_points is None else request.run(max_points=args.max_points[0])
                 output = json.dumps(receipt, sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False) + '\n'
                 status = 0 if receipt['execution']['status'] == 'complete' else 1
             except Exception as exc:
