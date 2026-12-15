@@ -16,6 +16,11 @@ print(p.z_characteristic, p.gamma)
 print(p.conductor_db_per_m, p.dielectric_db_per_m, p.attenuation_db_per_m)
 ```
 
+`rlgc_propagation`은 표본 모양이 (주파수, 모드)인 `LinePropagation`을 돌려줍니다.
+`gamma`[1/m], `z_characteristic`[ohm], 도체와 유전체 기여 `alpha_conductor`와
+`alpha_dielectric`[Np/m], 이로부터 계산한 `alpha`[Np/m], `beta`[rad/m],
+`phase_velocity`[m/s]와 위에서 출력한 dB/m 값을 담습니다.
+
 결과는 수정할 수 없는 `(frequency, mode)` 배열입니다. 모드는 `single` 또는
 `differential, common`입니다. 쌍은 Vd=V1−V2, Id=(I1−I2)/2,
 Vc=(V1+V2)/2, Ic=I1+I2로 정규화합니다. 차동 R/L은 odd 고유값의 두 배,

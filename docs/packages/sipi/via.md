@@ -34,6 +34,11 @@ result.record()                               # JSON-ready: C, sections, r_eq, f
 saved = ViaDocument(via, np.linspace(0, 6e9, 61)).dumps()
 ```
 
+`ground_ring_equivalent_radius` and `Via.equivalent_radius()` return an
+`EquivalentRadius`: the coaxial wall `radius` [m], the `method` that gave it
+(`'acosh'` for one ground via, `'fem2d'` for the 2D solve) and that solve's
+`mesh_nodes` (0 for `'acosh'`).
+
 ## Input
 
 All lengths are metres. `metals` lists the metal layers **top to bottom**,

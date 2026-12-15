@@ -28,6 +28,14 @@ sdd = result.mixed_mode().s[:, :2, :2]      # 차동 기준 임피던스 2 * z_r
 saved = DifferentialViaDocument(pair, np.linspace(0, 4e9, 41)).dumps()
 ```
 
+`result.sections`는 구간마다 `PairSection` 하나를 담습니다. `top`과 `bottom`[m],
+`role`(`'through'` 또는 `'stub'`), 2x2 `capacitance`[F]와
+`inductance_per_length`[H/m], `loss_tangent`, `excess_capacitance`[F],
+`odd_impedance`와 `even_impedance`[ohm]입니다. `result.pair_capacitance`는
+`pair_capacitance_2d`(또는 `DifferentialVia.pair_capacitance()`)가 돌려주는
+`PairCapacitance`입니다. 대칭화한 진공 2x2 `matrix`[F/m], 풀이의 원래 p/n
+`asymmetry`, `mesh_nodes`, `coupling` = C'12/C'11을 담습니다.
+
 ## 형상
 
 `Via` 입력(적층, 드릴, pad, antipad, 백드릴, entry, exit)은 두 배럴에 똑같이 적용됩니다.

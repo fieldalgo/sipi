@@ -22,6 +22,12 @@ print(result.effective_loss_tangent)
 record = result.to_dict()
 ```
 
+The result is a `ShuntLossInference`: the inferred `conductance` [S/m] with the
+supplied `resistance` [ohm/m], `inductance` [H/m] and `capacitance` [F/m], the
+`propagation` they give, `alpha_input` and `alpha_zero_shunt` [Np/m],
+`effective_loss_tangent`, `residual`, and `accepted` against
+`error_limit_np_per_m`.
+
 Use 1..10000 strictly increasing positive frequencies and a matching nonnegative
 alpha array. R may be zero; L and C must be positive. Each known coefficient
 may be scalar or a frequency array. The explicit positive error limit is in Np/m.

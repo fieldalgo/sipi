@@ -39,6 +39,12 @@ tolerances = {key: ResolutionTolerance(relative=.01, absolute=0.)
 assert len(outer) == 2
 ```
 
+`report`는 `LineResolutionAssessment`의 필드(`tolerances`, `evaluations`,
+`comparisons`, `expected_evaluations`, `failure`)를 가진
+`FEMShapeResolutionAssessment`입니다. 실패한 단계는
+`FEMShapeResolutionFailure`(`stage`, `input_json`, `kind`, `message`, 해석기의
+`details_json`)로 기록합니다.
+
 예산은 원본·세분·각 외곽의 전체 선로 시도를 셉니다. 내부 전류 미분·정전용량·
 전압 풀이 횟수는 이보다 많습니다. 모든 입력과 예산은 계산 전에 확인합니다.
 edge_size, far_size, grade를 명시해야 하며 세 인자만 (0,1) 비율로 줄입니다.

@@ -17,6 +17,11 @@ assert result.skin_depth.shape == (3, 3)
 print(result.impedance)  # ohm/square at the outer metal surface
 ```
 
+`layered_surface_impedance` returns a `LayeredSurfaceImpedance`: `frequency`
+[Hz], `impedance` [ohm/square], `skin_depth` [m] with one column per layer from
+the outside inward followed by the base, and the `layers`, `conductivity` and
+`relative_permeability` it used.
+
 Layers run **from outside inward**. `conductivity` and `relative_permeability`
 on the function describe the base half-space. Each `MetalLayer` gives thickness
 in meters, conductivity in S/m and positive real relative permeability. Zero

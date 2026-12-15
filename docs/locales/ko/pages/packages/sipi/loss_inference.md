@@ -21,6 +21,11 @@ print(result.effective_loss_tangent)
 record = result.to_dict()
 ```
 
+결과는 `ShuntLossInference`입니다. 추정한 `conductance`[S/m]와 주어진
+`resistance`[ohm/m], `inductance`[H/m], `capacitance`[F/m], 이들이 주는
+`propagation`, `alpha_input`과 `alpha_zero_shunt`[Np/m], `effective_loss_tangent`,
+`residual`, `error_limit_np_per_m`에 대한 `accepted`를 담습니다.
+
 주파수는 1..10000개의 엄격히 증가하는 양수이며 alpha는 같은 길이의 음이 아닌
 배열입니다. R은 0 이상, L/C는 양수입니다. 각 계수는 스칼라 또는 주파수별 배열입니다.
 양의 허용오차를 Np/m 단위로 명시해야 합니다. 입력은 복사하며 결과 배열은 읽기

@@ -19,6 +19,11 @@ delay = line.group_delay('far:s', 'near:s')
 assert np.allclose(delay.group_delay_s, 0.25*8e-9, rtol=1e-10)
 ```
 
+`delay` is a `GroupDelay`: `frequency` [Hz], `group_delay_s` [s] (NaN where
+undefined), `valid` (True where the magnitude exceeds `magnitude_floor`),
+`unwrapped_phase_rad` [rad] after removing `reference_delay_s`, and the
+`output_port` and `input_port`.
+
 - **Unwrapping.** The phase is unwrapped along the stored samples, so adjacent
   samples must differ by less than π. `reference_delay_s` is removed first
   (S·exp(jωτref)) and added back to the result; it changes only the unwrapping,

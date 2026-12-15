@@ -17,6 +17,12 @@ print(p.z_characteristic, p.gamma)
 print(p.conductor_db_per_m, p.dielectric_db_per_m, p.attenuation_db_per_m)
 ```
 
+`rlgc_propagation` returns a `LinePropagation` whose samples are shaped
+(frequency, mode): `gamma` [1/m], `z_characteristic` [ohm], the conductor and
+dielectric contributions `alpha_conductor` and `alpha_dielectric` [Np/m], and the
+derived `alpha` [Np/m], `beta` [rad/m], `phase_velocity` [m/s] and the dB/m forms
+printed above.
+
 Arrays are immutable `(frequency, mode)` samples. Modes are `single` or
 `differential, common`. For pairs, Vd=V1−V2 and Id=(I1−I2)/2; Vc=(V1+V2)/2 and
 Ic=I1+I2. Differential series R/L are twice the odd eigenvalues, shunt G/C half;

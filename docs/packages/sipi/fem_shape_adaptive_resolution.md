@@ -40,6 +40,11 @@ tolerances = {key: ResolutionTolerance(relative=.01, absolute=0.)
 # saved_observations = report.to_dict()
 assert len(outer) == 2
 ```
+
+`report` is a `FEMShapeAdaptiveResolution` with the fields of
+`AdaptiveLineResolution`: `tolerances`, `evaluations`, `comparisons`,
+`mesh_levels`, `expected_outer_evaluations`, `stop_reason` and `failure`.
+
 Input rules and SI tolerances are those of [finite resolution](fem_shape_resolution.md).
 Outer templates describe fixed expanded domains with the first finer mesh recipe.
 At selection, only those mesh settings are replaced by the candidate recipe;

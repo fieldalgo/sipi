@@ -25,6 +25,12 @@ assert change['changed_frequency_hz'] == [1e9]
 assert fixed.after.to_dict()['passivity']['max_singular_value'] <= 1 + 1e-14
 ```
 
+`diagnose_network`는 `NetworkDiagnosis`(`frequency`[Hz], 표본별
+`max_singular_value`와 `reciprocity_residual`, `passivity_tolerance`, `passive`,
+`to_dict()`)를 돌려줍니다. `repair_network`는 `NetworkRepair`를 돌려줍니다. 바꾸지
+않은 `original`, 보정한 `repaired` 네트워크, 보정마다 하나인 `changes` 기록,
+보정 전후 진단 `before`와 `after`를 담습니다.
+
 ## 진단
 
 `diagnose_network(network, *, passivity_tolerance=0.0)`는 원시 값을 돌려줍니다.

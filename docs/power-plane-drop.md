@@ -30,6 +30,11 @@ print("Source current:", round(result.terminals["vrm"]["current"], 3), "A")
 print("Copper loss:", round(result.power_loss, 3), "W")
 ```
 
+`solve()` returns an `IRDropResult`: the copper `mesh` [m], nodal `potential`
+[V], element `current_density` [A/m^2] and `sheet_current` [A/m], `power_loss`
+[W] and per-terminal `terminals` records, with `drop(sink)` [V],
+`resistance(sink)` [ohm] and `max_current_density` [A/m^2].
+
 ## Compare the contacts
 
 | Load | Current drawn | Mean contact voltage | Drop from 1.000 V |

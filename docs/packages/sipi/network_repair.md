@@ -26,6 +26,12 @@ assert change['changed_frequency_hz'] == [1e9]
 assert fixed.after.to_dict()['passivity']['max_singular_value'] <= 1 + 1e-14
 ```
 
+`diagnose_network` returns a `NetworkDiagnosis` (`frequency` [Hz], per-sample
+`max_singular_value` and `reciprocity_residual`, `passivity_tolerance`,
+`passive`, `to_dict()`). `repair_network` returns a `NetworkRepair`: the
+untouched `original`, the `repaired` network, one `changes` record per repair and
+the `before` and `after` diagnoses.
+
 ## Diagnosis
 
 `diagnose_network(network, *, passivity_tolerance=0.0)` returns raw values:
