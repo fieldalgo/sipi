@@ -79,8 +79,8 @@ V1e-10/I1e-12로, 별도의 비가환 전하 상태 node KCL DOP853을 V1e-8/I1e
 검사는 PWL/정착 오차를 따로 확인합니다. 지정 fixture의 기준이며 임의 대역이나
 보드 정확도 보장이 아닙니다. null/근영 강도·양의 강도 일치·pole/신호 순열·
 선형/시간/임피던스 스케일·느린/빠른 pole 한계·기존 strict API 거부·읽기 전용
-복사·원래 실패 검사를 포함합니다. 기존 전체 상태 응답64건은 소스/설치본에서
-정확한 해시를 유지합니다.
+복사·원래 실패 검사를 포함합니다. 기존 전체 상태 내보내기64건은 소스/설치본 실행에서
+정확히 그대로 유지됩니다.
 
 [명시 입력 저장](psd_multiconductor_debye_startup_document.md)이 이 API를
 보존합니다. [명시 단자 파동 변환](psd_multiconductor_debye_startup_waves.md)이

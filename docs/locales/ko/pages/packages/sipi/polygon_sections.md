@@ -4,7 +4,7 @@
 
 [개요](overview.md) · [템플릿과 JSON](design.md) · [사다리꼴 도체](manufacturing_sections.md)
 
-`PolygonTrace(name, vertices, ground=False)`는 단면의 미터 좌표로 유한 도체를
+`PolygonTrace(name, vertices, ground=False)`는 단면의 미터 좌표로 유한한 단순 다각형 도체를
 정의합니다. 시계/반시계 방향과 오목 다각형을 지원합니다. 마지막 닫힘 꼭짓점은
 생략합니다. 반복 꼭짓점·면적 0·자체 교차·도체 접촉/중첩은 거부하며, 등가
 직사각형으로 대체하지 않습니다. 도체 내부 구멍·곡선 경계·CAD 가져오기는 범위 밖입니다.
@@ -39,7 +39,7 @@ parameters = restored.analyze()
 |---|---|
 | `with_surface_mask(section, thickness, eps_r, tan_delta=0, gap_fill_height=0)` | 마스크 입력은 키워드 전용. 같은 높이의 유한 직사각형/사다리꼴 도체 위·옆을 코팅하며 코플래너 접지 도체도 포함 |
 | `offset_stripline` | `stripline` 입력에 필수 `trace_height` 추가. 아래 접지면부터 도체 밑면까지 높이 |
-| `coupled_stripline` | 필수 수평 밑면 간격 `gap`, 선택 `trace_height` 추가. 같은 폭의 positive/negative 신호 |
+| `coupled_stripline` | `stripline` 입력에 필수 수평 밑면 간격 `gap`, 선택 `trace_height` 추가. 같은 폭의 positive/negative 신호 |
 | `broadside_stripline` | 필수 `width`, 수직 금속 간격 `gap`, `plane_spacing`, `eps_r`, 양의 `thickness`. 선택 부호 있는 수평 `offset`, `tan_delta`, `box_width`. 아래/위 직사각형 신호 이름 positive/negative |
 
 새 스트립라인 템플릿은 두 접지면 사이의 균일 유전체를 사용합니다. 다른 층 적층,

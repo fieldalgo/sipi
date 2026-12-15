@@ -45,7 +45,7 @@ sipi project show board --json
 `status`, `plan`, `run`에는 결과가 묶이는 엔진 artifacts가 필요합니다. 기본은 설치된 `sipi`,
 `galerkin`, `meshine` 배포입니다. 각각 `kind: runtime`, 배포 버전, 설치된 모든 파일의 해시를 적은
 `RECORD` 파일의 SHA-256으로 된 항목 하나입니다. 배포가 설치되지 않은 소스 체크아웃은
-`pass --artifacts FILE`로 거절합니다. `--artifacts FILE`은 대신 JSON 항목 목록이나
+`pass --artifacts FILE`이라는 오류와 함께 거절합니다. `--artifacts FILE`은 대신 JSON 항목 목록이나
 `sipi.artifact-declaration/1` 객체 전체를 읽습니다. 모든 artifact 선언처럼 호스트가 선언한
 것입니다. 설치된 것을 식별할 뿐 실행된 것을 증명하지 않습니다. 다른 artifacts로 실행한 결과는
 이유 `engine-changed`로 `stale`입니다.
