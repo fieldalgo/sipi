@@ -130,3 +130,62 @@ def test_surface_conductor_detection():
     assert has_surface_conductor(surface_line())
     assert not has_surface_conductor(eye.network())
     assert 'volume-line' in SURFACE_DC_NOTE and '0 Hz sample' in SURFACE_DC_NOTE
+
+
+def _series(resistance, names=('near', 'far')):
+    # A saved series resistor between 50-ohm ports, without a 0 Hz sample.
+    from sipi import LumpedNetworkDocument
+    doc = LumpedNetworkDocument([1e6, 1e9, 10e9], resistance=resistance, port_names=names, z_ref=50)
+    return dict(kind='lumped-network', document=doc.to_dict())
+
+
+def _transform(operations):
+    return dict(kind='network-transform', document=dict(
+        schema='sipi.network-transforms/2', network=_series(7.), operations=operations))
+
+
+def test_transform_operations_get_the_dc_sample_and_match_the_series_resistance():
+    # Every nested model of a cascade and a removal gets 0 Hz first; at 0 Hz a
+    # series resistance R between 50-ohm ports has S11 = R/(R+100) and
+    # S21 = 100/(R+100) exactly (closed form, independent of the engine).
+    fixture = _series(100., ('outside', 'inside'))
+    cascade = _transform([dict(kind='cascade', side='left', network=fixture)])
+    out, decoded = with_dc_sample(cascade)
+    assert out['document']['operations'][0]['network']['document']['frequency_hz'][0] == 0
+    assert cascade['document']['operations'][0]['network']['document']['frequency_hz'][0] == 1e6
+    s = decoded[0].analyze().network.s[0]
+    np.testing.assert_allclose(s, [[107/207, 100/207], [100/207, 107/207]], rtol=1e-12)
+    # Cascading the fixture and removing it again leaves the device: 7 ohm.
+    removed = _transform([dict(kind='cascade', side='left', network=fixture),
+                          dict(kind='deembed', left=fixture, right=None)])
+    out, decoded = with_dc_sample(removed)
+    assert out['document']['operations'][1]['left']['document']['frequency_hz'][0] == 0
+    assert out['document']['operations'][1]['right'] is None
+    s = decoded[0].analyze().network.s[0]
+    np.testing.assert_allclose(s, [[7/107, 100/107], [100/107, 7/107]], rtol=1e-12)
+
+
+def test_transform_refusals_name_the_operation(monkeypatch):
+    monkeypatch.setattr(CrossSection, 'mesh', lambda *a, **k: pytest.fail('meshed'))
+    with pytest.raises(ValueError, match=r"operations\[0\].network.document.conductor: "
+                                         r"surface-impedance"):
+        with_dc_sample(_transform([dict(kind='cascade', side='left', network=surface_line())]))
+    with pytest.raises(ValueError, match=r"operations\[0\].right.document.conductor"):
+        with_dc_sample(_transform([dict(kind='deembed', left=None, right=surface_line())]))
+    with pytest.raises(ValueError, match=r"dc 'model': network.document.network: "
+                                         r"unsupported network kind 'mystery'"):
+        with_dc_sample(dict(kind='network-transform', document=dict(network=dict(kind='mystery'))))
+    with pytest.raises(ValueError, match=r"dc 'model': network: network must be an object"):
+        with_dc_sample([])
+    with pytest.raises(ValueError, match=r"dc 'model': network: frequency_hz must be a nonempty list"):
+        with_dc_sample(dict(eye.network(), frequency_hz=[]))
+    with pytest.raises(ValueError, match=r"dc 'model': network: document must be an object"):
+        with_dc_sample(dict(kind='transmission-line', document=None))
+
+
+def test_decoding_errors_after_the_walk_are_reported_as_dc_model_errors():
+    # The walk accepts the shape; the decoder then rejects the network, and the
+    # message keeps the dc 'model' prefix and the decoder's reason.
+    bad = dict(eye.network(), R=[[8.]])
+    with pytest.raises(ValueError, match=r"dc 'model': network: the model cannot be evaluated at 0 Hz: "):
+        with_dc_sample(bad)
