@@ -22,6 +22,10 @@ class FEMShapeLineQuantityDesignDocument:
     boundary metals and nominal mesh controls. Require count=2 and one variable;
     source samples are not analyzed before the bounded goal. Fixed pitch/height
     and dielectric numeric-leaf transformations retain their existing meanings.
+
+    Arguments: study is the FEMShapeLineQuantityStudyDocument; target and the absolute
+    tolerance are in the unit of its quantity (ohm, or Np/m for attenuation);
+    max_evaluations is the attempt budget, 3 to 10000.
     """
     def __init__(self, study, *, target, tolerance, max_evaluations=40):
         if not isinstance(study, FEMShapeLineQuantityStudyDocument):

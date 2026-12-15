@@ -71,7 +71,7 @@ AdaptiveShapePanelResolutionDocument(line, *, refinements, tolerances, refinemen
 
 Explicit finite comparisons and budgets, not a numerical error certificate.
 
-Class. See [adaptive_shape_panel_resolution_document](adaptive_shape_panel_resolution_document.md).
+Class. Units named: SI. See [adaptive_shape_panel_resolution_document](adaptive_shape_panel_resolution_document.md).
 
 ## `sipi.aperture`
 
@@ -393,7 +393,7 @@ CornerCrossSectionDocument(cross_section: sipi.document.CrossSectionDocument, co
 
 Store an original cross-section and an explicit corner target in metres.
 
-Class. Units named: metres. See [corner_document](corner_document.md).
+Class. Units named: metres, m. See [corner_document](corner_document.md).
 
 ## `sipi.corner_fem_goal`
 
@@ -463,7 +463,7 @@ CornerFEMShapeResolutionDocument(line, *, outer_documents, tolerances, refinemen
 
 Explicit finite comparisons; preserving nonacceptance is part of the contract.
 
-Class. See [corner_fem_resolution](corner_fem_resolution.md).
+Class. Units named: SI. See [corner_fem_resolution](corner_fem_resolution.md).
 
 ## `sipi.corner_fem_study`
 
@@ -913,7 +913,7 @@ FEMShapeAdaptiveResolutionDocument(line, *, outer_documents, tolerances, refinem
 
 Saved two-pass refinement with preserved budget and failure observations.
 
-Class. See [fem_shape_adaptive_document](fem_shape_adaptive_document.md).
+Class. Units named: SI. See [fem_shape_adaptive_document](fem_shape_adaptive_document.md).
 
 ## `sipi.fem_shape_adaptive_resolution`
 
@@ -1021,7 +1021,7 @@ FEMShapeLineQuantityDesignDocument(study, *, target, tolerance, max_evaluations=
 
 Strict saved factory using one positive-bounded study sweep variable.
 
-Class. See [fem_shape_goal_document](fem_shape_goal_document.md).
+Class. Units named: ohm. See [fem_shape_goal_document](fem_shape_goal_document.md).
 
 ## `sipi.fem_shape_line`
 
@@ -1109,7 +1109,7 @@ FEMShapeResolutionDocument(line, *, outer_documents, tolerances, refinement_fact
 
 Explicit finite comparisons; preserving nonacceptance is part of the contract.
 
-Class. See [fem_shape_resolution_document](fem_shape_resolution_document.md).
+Class. Units named: SI. See [fem_shape_resolution_document](fem_shape_resolution_document.md).
 
 ## `sipi.fem_shape_study`
 
@@ -1131,7 +1131,7 @@ FEMShapeLineQuantityStudyDocument(study, *, conductors, reference, ground_thickn
 
 Sample a scalar or launched pair quantity using explicit FEM currents.
 
-Class. Units named: ohm. See [fem_shape_study](fem_shape_study.md).
+Class. Units named: ohm, m. See [fem_shape_study](fem_shape_study.md).
 
 ### `FEMShapeLineQuantityStudyRow`
 
@@ -2487,7 +2487,7 @@ ShapeSampledPanelForwardPairDesignDocument(design, *, step_fraction=0.001)
 
 Save a finite grid, two bounded variables and an explicit derivative step.
 
-Class. See [shape_sampled_panel_pair_goal_document](shape_sampled_panel_pair_goal_document.md).
+Class. Units named: dimensionless. See [shape_sampled_panel_pair_goal_document](shape_sampled_panel_pair_goal_document.md).
 
 ## `sipi.startup`
 
