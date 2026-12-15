@@ -137,6 +137,8 @@ try {
   assert.equal(await cdp.evaluate(`document.getElementById('engine-load').hidden`), false, 'engine not loaded yet');
   await click('engine-load');
   await until(() => cdp.evaluate(`document.body.dataset.phase === 'loading'`), 'engine loading', 20000);
+  // The project bar is a disclosure in the drawing workspace: open it as a user does.
+  await cdp.evaluate(`(() => { const bar = document.getElementById('project-bar'); if (!bar.open) bar.querySelector('summary').click(); return bar.open; })()`);
   await cdp.evaluate(`(() => { const e = document.getElementById('project-title'); e.focus(); e.select(); return true; })()`);
   assert.equal(await cdp.evaluate(`document.activeElement.id`), 'project-title', 'title editable while the engine loads');
   await cdp.call('Input.insertText', {text: 'Typed while busy'});
