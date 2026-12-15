@@ -9,7 +9,7 @@ docstring 원문은 [영문 페이지](../../../../../packages/sipi/api.md)에 �
 고치지 마세요. 개별 설명에서 별도 단위를 명시하지 않으면 길이는 미터이며
 모든 물리량은 SI 단위를 사용합니다.
 
-모듈 128개, 이름 348개.
+모듈 128개, 이름 349개.
 
 ## `sipi`
 
@@ -28,6 +28,14 @@ COPPER_CONDUCTIVITY = 58000000.0
 ```
 
 상수. 설명: [overview](overview.md).
+
+### `MeshPointLimitWarning`
+
+```text
+MeshPointLimitWarning(...)
+```
+
+클래스.
 
 ## `sipi.adaptive_shape_panel_resolution`
 
@@ -720,7 +728,7 @@ ImpedanceDesign(parameter: 'float', target: 'float', impedance: 'float', refined
 ### `seek_impedance`
 
 ```text
-seek_impedance(factory, bounds, target, *, quantity='z0', tolerance=0.1, mesh=None, max_evaluations=40, frequency=None, materials=None, material_factory=None, return_line=False, search_tolerance=None, refinement=None)
+seek_impedance(factory, bounds, target, *, quantity='z0', tolerance=0.1, mesh=None, max_evaluations=40, frequency=None, materials=None, material_factory=None, return_line=False, search_tolerance=None, refinement=None, max_points=INHERIT)
 ```
 
 함수. 설명: [design](design.md).
