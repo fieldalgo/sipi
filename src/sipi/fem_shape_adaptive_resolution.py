@@ -49,6 +49,13 @@ def refine_fem_shape_line_resolution(line,*,outer_documents,tolerances,refinemen
     current observation, comparison and typed partial cause; propagate interrupts.
     A selected result exists only after two passes and all outer checks. This
     finite procedure is not an accuracy certificate and changes no default method.
+
+    Arguments: line is the FEMShapeTransmissionLineDocument; outer_documents lists the
+    explicit larger-domain FEMShapeTransmissionLineDocuments; tolerances maps each
+    selected quantity to a ResolutionTolerance in its SI units; refinement_factor,
+    below one, multiplies edge_size, far_size and grade at each level; max_solves,
+    4 to 16, bounds the complete line evaluations; max_levels, 2 to 8, bounds the
+    finer meshes attempted.
     """
     return _refine_line_resolution(line,outer_documents=outer_documents,tolerances=tolerances,
         refinement_factor=refinement_factor,max_levels=max_levels,max_solves=max_solves,
