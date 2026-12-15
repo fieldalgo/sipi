@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import math
+import textwrap
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import replace
@@ -1920,6 +1921,53 @@ def _unbacked_scale(factory):
 for _name in __all__:
     if 'lower_air_height' in signature(globals()[_name]).parameters:
         globals()[_name] = _unbacked_scale(globals()[_name])
+# A names paragraph for each surface factory (the microstrip and coplanar families): it
+# names every geometry argument the factory takes, so that help() and the API reference
+# say which argument is which. The texts follow the constructions above.
+def _surface_names(name, parameters):
+    pair = 'coupled' in name
+    signal = 'each signal' if pair else 'the signal'
+    texts = {
+        'width': f'width is the bottom-face width of {signal}',
+        'left_width': 'left_width and right_width are the bottom-face widths of the left (positive) '
+                      'and right (negative) signals',
+        'top_width': f'top_width is the optional top-face width of {signal} (None: a rectangle)',
+        'left_top_width': 'left_top_width and right_top_width are their optional top-face widths '
+                          '(None: a rectangle)',
+        'thickness': 'thickness is the copper thickness' + (
+            ', shared by the finite grounds' if 'ground_width' in parameters
+            and 'ground_thickness' not in parameters else ''),
+        'left_thickness': 'left_thickness and right_thickness are the copper thicknesses of the left '
+                          'and right signals',
+        'ground_thickness': 'ground_thickness is the copper thickness of the finite grounds',
+        'gap': ("gap is the spacing between the two signals' bottom edges" if pair else
+                "gap is the spacing between the signal's and each ground's bottom edges"),
+        'ground_gap': 'ground_gap is the spacing between each outer signal bottom edge and '
+                      'its ground',
+        'ground_width': 'ground_width is the width of each finite side ground',
+        'substrate_height': 'substrate_height is the substrate thickness below the copper',
+        'lower_height': 'lower_height and upper_height are the lower and upper substrate '
+                        'thicknesses, excluding copper, and the copper sits on the upper one',
+        'lower_eps_r': 'lower_eps_r, upper_eps_r, lower_tan_delta and upper_tan_delta belong to '
+                       'those two substrates',
+        'coating_height': 'coating_height is the flat film thickness from the substrate surface, '
+                          'including all copper',
+        'coating_thickness': 'coating_thickness is the film thickness normal to the substrate and '
+                             'copper surfaces',
+        'coating_eps_r': 'coating_eps_r and coating_tan_delta belong to the coating film',
+    }
+    found = [text for key, text in texts.items() if key in parameters]
+    return 'Names: ' + '; '.join(found) + '.' if found else ''
+
+
+for _name in __all__:
+    if (('microstrip' in _name or 'coplanar' in _name) and 'stripline' not in _name
+            and _name not in ('cutout_reference_microstrip', 'one_sided_grounded_coplanar')):
+        _text = _surface_names(_name, signature(globals()[_name]).parameters)
+        if _text:
+            globals()[_name].__doc__ = (cleandoc(globals()[_name].__doc__ or '') + '\n\n'
+                                        + textwrap.fill(_text, 80))
+del _text
 # One units paragraph, kept here, ends the docstring of every template factory so that
 # help() and the API reference show it.
 _UNITS = ('Units: every length argument (widths, gaps, heights, thicknesses, offsets\n'
