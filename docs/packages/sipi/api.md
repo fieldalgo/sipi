@@ -1471,7 +1471,7 @@ MulticonductorDebyeCapacitiveLadderDocument(time, source_voltages, *, signals, R
 
 Preserve declared poles and PWL samples; validate without propagation.
 
-Class. Units named: F. See [multiconductor_debye_capacitive_startup_document](multiconductor_debye_capacitive_startup_document.md).
+Class. Units named: F, s, V, ohm, H, H/m, S, S/m, F/m, Hz, m. See [multiconductor_debye_capacitive_startup_document](multiconductor_debye_capacitive_startup_document.md).
 
 ## `sipi.multiconductor_debye_mixed_startup`
 
@@ -1505,7 +1505,7 @@ MixedSourceMulticonductorDebyeReactiveLadderDocument(time, sources, *, signals, 
 
 Preserve declared poles and PWL samples; validate without propagation.
 
-Class. Units named: ohm, S, F, H. See [multiconductor_debye_mixed_startup_document](multiconductor_debye_mixed_startup_document.md).
+Class. Units named: ohm, S, F, H, H/m, S/m, F/m, Hz, m. See [multiconductor_debye_mixed_startup_document](multiconductor_debye_mixed_startup_document.md).
 
 ## `sipi.multiconductor_debye_norton_startup`
 
@@ -1539,7 +1539,7 @@ NortonMulticonductorDebyeReactiveLadderDocument(time, source_currents, *, signal
 
 Preserve declared poles and PWL samples; validate without propagation.
 
-Class. Units named: A, S, F, ohm, H. See [multiconductor_debye_norton_startup_document](multiconductor_debye_norton_startup_document.md).
+Class. Units named: A, S, F, ohm, H, H/m, S/m, F/m, Hz, m. See [multiconductor_debye_norton_startup_document](multiconductor_debye_norton_startup_document.md).
 
 ## `sipi.multiconductor_debye_reactive_startup`
 
@@ -1573,7 +1573,7 @@ MulticonductorDebyeReactiveLadderDocument(time, source_voltages, *, signals, R, 
 
 Preserve declared poles and PWL samples; validate without propagation.
 
-Class. Units named: F, ohm, H. See [multiconductor_debye_reactive_startup_document](multiconductor_debye_reactive_startup_document.md).
+Class. Units named: F, ohm, H, s, V, H/m, S, S/m, F/m, Hz, m. See [multiconductor_debye_reactive_startup_document](multiconductor_debye_reactive_startup_document.md).
 
 ## `sipi.multiconductor_debye_startup`
 
