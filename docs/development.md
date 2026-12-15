@@ -437,9 +437,19 @@ corner face line version 1 (pair) and the constant-panel bottom-ground face line
 are byte-identical (SHA-256 of the four arrays), so no saved document or result
 changes.
 
+## Modal ports and frequency sweeps in the pinned dependency
+
+The pinned OpenPhysics `668d7a53` adds to `galerkin.maxwell3d` the driven solve with caller-supplied
+TEM port modes (`solve_modal_ports_3d`, `tangential_face_mass_3d`) and reduced-model frequency sweeps
+(`sweep_scattering_3d`), which `sipi.ports3d` can use. Its other changes are engine modules SIPI does not
+call. Against `4155d576`, C and L of a microstrip and of a coupled microstrip, and S of the four-layer
+via (both the via model and `sipi.via_tm0`), the six-layer stub via and the board via of the via pages
+are byte-identical (SHA-256 of the arrays, Linux x86_64, Python 3.13, NumPy 2.5.5, SciPy 1.18.1), so no
+saved document or result changes.
+
 ## Axisymmetric electromagnetic documents in the pinned dependency
 
-The pinned OpenPhysics `4155d576` adds the simcase document kinds `em.tm0_axisymmetric` and
+OpenPhysics `4155d576` (pinned before `668d7a53`) adds the simcase document kinds `em.tm0_axisymmetric` and
 `em.eddy_current_axisymmetric` (openphysics#719), which `sipi.via_tm0` uses through `simcase.run`
 (simcase stays an integration-only dependency, imported when a TM0 via is solved). It also adds
 engine modules SIPI does not call and refuses a mesh control whose selector resolves to nothing.
