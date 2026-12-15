@@ -23,21 +23,21 @@ result = reloaded.analyze(max_evaluations=1)
 assert result.capacitance_f > 0
 ```
 
-루트는 정확히15키입니다. `schema`, `pitch_m`, `grid_width_m`, `trace_width_m`,
+루트는 정확히 15키입니다. `schema`, `pitch_m`, `grid_width_m`, `trace_width_m`,
 `height_m`, `top_clearance_m`, `backside_depth_m`, `eps_substrate`, `eps_above`,
 `eps_below`, `transverse_periods`, `cells_per_pitch`, `cells_substrate`,
 `cells_above`, `cells_below`입니다. SI 기하·양의 실수 상대 유전율·엄격한 정수 셀 수가
 필요합니다. 누락/추가 키·중복 JSON 키·미지원 버전·불리언·비유한 값·다른 단위·비정합
 폭은 거부합니다. 세 유전율과 세 수직 셀 수를 모두 명시해야 합니다.
 
-`from_dict`, `loads`, `dumps`, `to_dict`와 공통 정규화는 원래의 스칼라·정합·노드/
+`from_dict`, `loads`, `dumps`, `to_dict`와 공통 정규화는 원래의 스칼라·정합·절점/
 사면체 자원·유한 체적·위 여유 기준을 검사하지만 메시 생성이나 장 풀이는 하지 않습니다.
 사전은 새 사본으로 반환하며 canonical JSON은 키를 정렬하고 비유한 수를 제외합니다.
 기하·셀 수·재료를 반올림·축소·추론하지 않습니다.
 
-직접 `analyze(max_evaluations=1)`는1..10000의 정수 예산을 받으며 기하 자원 제한과
-별도로 실제 장을 한 번 풉니다. [공통 실행기](execution.md)는 기존2..10000 범위를
-유지하고2를 주어도 이 문서의 장 풀이는 한 번입니다. 예산은 반복 풀이·수렴 검사를
+직접 `analyze(max_evaluations=1)`는 1..10000의 정수 예산을 받으며 기하 자원 제한과
+별도로 실제 장을 한 번 풉니다. [공통 실행기](execution.md)는 기존 2..10000 범위를
+유지하고 2를 주어도 이 문서의 장 풀이는 한 번입니다. 예산은 반복 풀이·수렴 검사를
 요청하는 값이 아닙니다.
 
 ```python
@@ -52,7 +52,7 @@ assert output['result'] == result.to_dict()
 assert not output['result']['fields_included']
 ```
 
-재현 결과는 자료형·입력 일치, 계산된 노드/사면체/전극 개수, 실제 폭·edge index,
+재현 결과는 자료형·입력 일치, 계산된 절점/사면체/전극 개수, 실제 폭·edge index,
 재료·장 배열 크기를 검사합니다. 좌표 범위·인덱스 범위·전극 평면과 좌표에 따른 세
 유전체 영역도 확인합니다. 반환된 기하로 검사하므로 새 메시를 만들지 않습니다.
 원래 장 예외가 전달되며 수치 기준도 바꾸지 않습니다. 재현 성공이 물리 정확도나

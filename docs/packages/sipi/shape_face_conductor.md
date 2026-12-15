@@ -13,7 +13,7 @@ bottom/top/left/right order; left/right are sloping faces when tapered.
 A grounded trace accepts either a whole-perimeter `SurfaceMetal` or four
 `TraceFaceMetals`. Whole assignment sums the four face energies; it does not
 replace them with the separately differentiated whole-boundary matrix.
-The original entrywise 1e-4 face-to-whole agreement gate remains active.
+The original entrywise relative 1e-4 face-to-whole agreement gate remains active.
 
 Existing `SurfaceMetal` bulk/explicit roughness and `LayeredSurfaceMetal`
 planar coatings are reused. Every boundary's conductivity, permeability,

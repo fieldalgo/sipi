@@ -5,7 +5,7 @@
 `ShapePanelResolutionDocument`는 [분리 해상도 비교](shape_panel_resolution.md)를
 `sipi.shape-panel-resolution/1`로 저장합니다. 필수 키는 `schema`, `line`,
 `refined_panel`, `outer_lines`, `tolerances`, `refinement_factor`, `max_solves`의
-일곱 개입니다. 고정 코팅 금속을 포함하는 명시 형상전류 선로만 받습니다.
+일곱 개입니다. 명시 형상전류 선로 문서만 받으며 고정 코팅 금속도 받습니다.
 알 수 없는 키·누락·중복·비유한 JSON 값은 거부합니다.
 
 허용값 키는 SI 단위의 `R_ohm_per_m`, `L_internal_h_per_m`,

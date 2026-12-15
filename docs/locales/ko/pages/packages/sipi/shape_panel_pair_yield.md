@@ -43,6 +43,7 @@ assert ShapePanelForwardPairYieldDocument.loads(yield_document.dumps()).dumps() 
 두 개별 만족률의 곱이 아닙니다. 추출·진단 실패는 미해결 행으로 원래 분모에 남습니다.
 표본 비율의 하한은 통과수/전체수, 상한은 (통과수+미해결수)/전체수입니다.
 기존 Clopper–Pearson 구간은 미해결 행에 가능한 모든 판정을 포함합니다.
+신뢰수준과 목표 판정의 의미는 원래 쌍 수율 계약과 같습니다.
 단측 임피던스 경계도 허용합니다. 신뢰구간 하한이 목표 이상이면 pass, 상한이
 목표 미만이면 fail, 그 외는 undetermined이며 목표가 없으면 not-requested입니다.
 

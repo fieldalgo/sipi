@@ -39,10 +39,10 @@ without generating a mesh or solving a field. Returned dictionaries are fresh
 snapshots; canonical JSON uses sorted keys and excludes nonfinite numbers.
 No geometry, counts or materials are rounded, reduced or inferred.
 
-Direct `analyze(max_evaluations=1)` accepts integer budgets1..10000 and performs
+Direct `analyze(max_evaluations=1)` accepts integer budgets 1..10000 and performs
 one actual field evaluation, independently of the geometric resource limits.
-The [common executor](execution.md) retains its existing2..10000 budget range;
-passing2 still performs one field solve for this document. Budget values do not
+The [common executor](execution.md) retains its existing 2..10000 budget range;
+passing 2 still performs one field solve for this document. Budget values do not
 request repeated solutions or convergence checks.
 
 ```python

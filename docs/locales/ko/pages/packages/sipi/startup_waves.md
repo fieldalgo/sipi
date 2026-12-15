@@ -255,7 +255,8 @@ np.testing.assert_allclose(waves.port_power.sum(axis=1),
 내부 필터 전압을 별도의 파동·손실로 해석하지 않습니다.
 
 근단 합은 source_power−source_resistor_loss, 원단 합은 −load_resistor_loss이며
-전체는 total_energy_rate+series_loss+shunt_loss+relaxation_loss입니다.
+전체는 total_energy_rate+series_loss+shunt_loss+relaxation_loss이며
+관측 가능한 분극 저장과 손실만 포함합니다.
 
 ```python
 from sipi import psd_coupled_debye_rlgc_ladder_response, startup_port_waves
