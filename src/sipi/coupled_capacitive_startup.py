@@ -84,6 +84,13 @@ def coupled_capacitive_ladder_response(time, source_voltages, *, R, L, G, C,
     Resistive load loss uses V**2/R, not total capacitive port current squared.
     Both line and combined energy balances must pass relative1e-10. Cell/time/
     source convergence remains input-specific, not guaranteed by1..128cells.
+
+    Arguments: time [s] holds the uniform samples starting at 0; source_voltages [V]
+    the drive, shaped (times, 2) with a zero first row; R [ohm/m], L [H/m], G [S/m]
+    and C [F/m] are the 2x2 per-length matrices; length [m] is the line length and
+    cells the number of cells; source_resistance [ohm] gives two values, each finite
+    >= 0 (0 is an ideal source), and load_resistance two values, each finite >= 0 (0
+    is a short) or None (open), as in coupled_boundary_ladder_response.
     """
     cap = _passive_matrix('load_capacitance', load_capacitance)
     line, current, energy, power, error = _coupled_boundary_response(time, source_voltages,

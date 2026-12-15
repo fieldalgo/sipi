@@ -119,6 +119,14 @@ def psd_multiconductor_debye_capacitive_ladder_response(time, source_voltages, *
     numerical sign ambiguity. Counts bound resources, not accuracy/runtime. No automatic
     horizon,ideal/open/short/current source,inductive branch,field extraction,
     saved/wave integration or measured-board accuracy is inferred.
+
+    Arguments: time [s] holds the uniform samples starting at 0; source_voltages [V]
+    the drive, shaped (times, signals) with a zero first row; R [ohm/m], L [H/m], G
+    [S/m] and C_inf [F/m] are the signals-by-signals per-length matrices; delta_C is
+    the sequence of signals-by-signals Debye strengths [F/m] and relaxation_hz their
+    poles [Hz]; length [m] is the line length and cells the number of cells;
+    source_resistance and load_resistance [ohm] give one finite positive value per
+    signal; load_capacitance [F] is the signals-by-signals far-end capacitor.
     """
     from scipy.signal import lsim
     data, cap, signals = _multiconductor_debye_capacitive_input(time, source_voltages, signals=signals, R=R, L=L, G=G,
