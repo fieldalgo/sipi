@@ -241,7 +241,7 @@ asymmetric_volume_grid_pair_cell(*, pitch, grid_width, left_trace_width, right_t
 
 Prepare two finite PEC traces over a finite square ground-grid volume.
 
-Function. Units named: SI. See [asymmetric_volume_grid_pair](asymmetric_volume_grid_pair.md).
+Function. Units named: SI, m. See [asymmetric_volume_grid_pair](asymmetric_volume_grid_pair.md).
 
 ### `AsymmetricVolumeGridPairCapacitance`
 
@@ -271,7 +271,7 @@ extract_asymmetric_volume_grid_pair_capacitance(*, pitch, grid_width, left_trace
 
 Extract the bounded pair's2x2 Maxwell capacitance in left/right order.
 
-Function. Units named: V. See [asymmetric_volume_grid_pair](asymmetric_volume_grid_pair.md).
+Function. Units named: V, m. See [asymmetric_volume_grid_pair](asymmetric_volume_grid_pair.md).
 
 ## `sipi.asymmetric_volume_grid_pair_document`
 
@@ -1153,7 +1153,7 @@ extract_grid_plate_capacitance(*, pitch, width, height, backside_depth, eps_r, c
 
 Extract total C[F] for the declared bounded static grid/plate cell.
 
-Function. Units named: F, V. See [grid_plate](grid_plate.md).
+Function. Units named: F, V, m. See [grid_plate](grid_plate.md).
 
 ### `grid_plate_cell`
 
@@ -1163,7 +1163,7 @@ grid_plate_cell(*, pitch, width, height, backside_depth, eps_r, cells_xy, cells_
 
 Construct an explicitly bounded square thin-grid/plate static mesh.
 
-Function. Units named: SI. See [grid_plate](grid_plate.md).
+Function. Units named: SI, m. See [grid_plate](grid_plate.md).
 
 ### `GridPlateCapacitance`
 
@@ -2567,7 +2567,7 @@ extract_strip_grid_capacitance(*, pitch, grid_width, trace_width, height, top_cl
 
 Extract total C[F] of the explicit three-region bounded static cell.
 
-Function. Units named: F, V. See [strip_grid](strip_grid.md).
+Function. Units named: F, V, m. See [strip_grid](strip_grid.md).
 
 ### `strip_grid_cell`
 
@@ -2577,7 +2577,7 @@ strip_grid_cell(*, pitch, grid_width, trace_width, height, top_clearance, backsi
 
 Construct a bounded finite-width thin trace over a thin square grid.
 
-Function. Units named: SI. See [strip_grid](strip_grid.md).
+Function. Units named: SI, m. See [strip_grid](strip_grid.md).
 
 ### `StripGridCapacitance`
 
@@ -3355,7 +3355,7 @@ extract_thick_grid_strip_capacitance(*, pitch, grid_width, trace_width, height, 
 
 Extract total C[F] of the explicit three-region bounded static cell.
 
-Function. Units named: F, V. See [thick_grid_strip](thick_grid_strip.md).
+Function. Units named: F, V, m. See [thick_grid_strip](thick_grid_strip.md).
 
 ### `thick_grid_strip_cell`
 
@@ -3365,7 +3365,7 @@ thick_grid_strip_cell(*, pitch, grid_width, trace_width, height, top_clearance, 
 
 Prepare a thin trace above a finite-thickness PEC square ground grid.
 
-Function. Units named: SI. See [thick_grid_strip](thick_grid_strip.md).
+Function. Units named: SI, m. See [thick_grid_strip](thick_grid_strip.md).
 
 ### `ThickGridStripCapacitance`
 
@@ -3645,7 +3645,7 @@ extract_volume_grid_pair_capacitance(*, pitch, grid_width, trace_width, height, 
 
 Extract the bounded pair's2x2 Maxwell capacitance in left/right order.
 
-Function. Units named: V. See [volume_grid_pair](volume_grid_pair.md).
+Function. Units named: V, m. See [volume_grid_pair](volume_grid_pair.md).
 
 ### `volume_grid_pair_cell`
 
@@ -3655,7 +3655,7 @@ volume_grid_pair_cell(*, pitch, grid_width, trace_width, height, top_clearance, 
 
 Prepare two finite PEC traces over a finite square ground-grid volume.
 
-Function. Units named: SI. See [volume_grid_pair](volume_grid_pair.md).
+Function. Units named: SI, m. See [volume_grid_pair](volume_grid_pair.md).
 
 ### `VolumeGridPairCapacitance`
 
@@ -3699,7 +3699,7 @@ extract_volume_grid_strip_capacitance(*, pitch, grid_width, trace_width, height,
 
 Extract total C[F] of the explicit three-region bounded static cell.
 
-Function. Units named: F, V. See [volume_grid_strip](volume_grid_strip.md).
+Function. Units named: F, V, m. See [volume_grid_strip](volume_grid_strip.md).
 
 ### `volume_grid_strip_cell`
 
@@ -3709,7 +3709,7 @@ volume_grid_strip_cell(*, pitch, grid_width, trace_width, height, top_clearance,
 
 Prepare finite PEC trace and square ground-grid volumes in a bounded cell.
 
-Function. Units named: SI. See [volume_grid_strip](volume_grid_strip.md).
+Function. Units named: SI, m. See [volume_grid_strip](volume_grid_strip.md).
 
 ### `VolumeGridStripCapacitance`
 

@@ -151,6 +151,12 @@ def strip_grid_cell(*, pitch, grid_width, trace_width, height, top_clearance, ba
     Each vertical segment has explicit1..128 cells. Node100000/tet500000 limits
     apply before allocation. Requested/resolved widths are retained separately.
     This prepares geometry only; it excludes finite metal thickness and fields.
+
+    Arguments: pitch (p), grid_width (g), trace_width (w), height (h), top_clearance
+    (a) and backside_depth (d) are in m; eps_substrate (0..h), eps_above (above h) and
+    eps_below (below 0) are relative permittivities; transverse_periods is M and
+    cells_per_pitch is n; cells_below, cells_substrate and cells_above count the cells
+    of -d..0, 0..h and h..h+a.
     """
     values = _strip_grid_input(pitch=pitch, grid_width=grid_width, trace_width=trace_width, height=height,
         top_clearance=top_clearance, backside_depth=backside_depth,
@@ -198,6 +204,12 @@ def extract_strip_grid_capacitance(*, pitch, grid_width, trace_width, height, to
     energy/charge/Maxwell gates. Refine mesh, transverse extent, top and bottom
     separately. This does not infer line impedance, return-current inductance,
     propagation, frequency validity, radiation or measured accuracy.
+
+    Arguments: pitch (p), grid_width (g), trace_width (w), height (h), top_clearance
+    (a) and backside_depth (d) are in m; eps_substrate (0..h), eps_above (above h) and
+    eps_below (below 0) are relative permittivities; transverse_periods is M and
+    cells_per_pitch is n; cells_below, cells_substrate and cells_above count the cells
+    of -d..0, 0..h and h..h+a.
     """
     cell = strip_grid_cell(pitch=pitch, grid_width=grid_width, trace_width=trace_width, height=height,
         top_clearance=top_clearance, backside_depth=backside_depth,
