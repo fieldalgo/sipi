@@ -79,7 +79,10 @@ def _refinement(value):
 
 @dataclass(frozen=True)
 class ViaMetal:
-    """A zero-thickness metal layer: role 'signal' (pads, traces) or 'plane' (ground)."""
+    """A zero-thickness metal layer: role 'signal' (pads, traces) or 'plane' (ground).
+
+    Fields: name is the layer name that pads, antipads, entry and exit refer to.
+    """
     name: str
     role: str
 
@@ -91,7 +94,11 @@ class ViaMetal:
 
 @dataclass(frozen=True)
 class ViaDielectric:
-    """Homogeneous dielectric between two adjacent metal layers, thickness in m."""
+    """Homogeneous dielectric between two adjacent metal layers, thickness in m.
+
+    Fields: eps_r is the relative permittivity and tan_delta the loss tangent, both
+    dimensionless.
+    """
     thickness: float
     eps_r: float
     tan_delta: float = 0.
@@ -112,6 +119,8 @@ class GroundViaRing:
 
     The ground vias are equally spaced, run through the whole stackup and
     connect every plane. ring_radius is the centre-to-centre distance.
+
+    Fields: drill_diameter is each ground via's drill diameter.
     """
     count: int
     ring_radius: float
@@ -141,7 +150,12 @@ class Backdrill:
 
 @dataclass(frozen=True)
 class EquivalentRadius:
-    """Coaxial wall radius [m] with the same 2D vacuum C' as the ground-via ring."""
+    """Coaxial wall radius [m] with the same 2D vacuum C' as the ground-via ring.
+
+    Fields: method is 'acosh' (exact, one ground via), 'fem2d' (2D ring solve) or
+    'pair2d' (a DifferentialVia's self radius); mesh_nodes counts that solve's mesh
+    nodes (0 for 'acosh').
+    """
     radius: float
     method: str
     mesh_nodes: int = 0
@@ -149,7 +163,14 @@ class EquivalentRadius:
 
 @dataclass(frozen=True)
 class ViaSection:
-    """One TEM section of the barrel, top/bottom heights [m] above the bottom metal."""
+    """One TEM section of the barrel, top/bottom heights [m] above the bottom metal.
+
+    Fields: role is 'through' (between the ports) or 'stub'; capacitance is the
+    section's C [F] from nodal charge, inductance its series L [H] (the coaxial L'
+    times its length), loss_tangent its field-energy-weighted tan_delta and
+    excess_capacitance [F] what pads, antipads, barrel ends and the backdrill add to
+    its coaxial value.
+    """
     top: float
     bottom: float
     role: str
@@ -174,6 +195,10 @@ class ViaCapacitance:
     field beyond each barrel end carries: above the board at the top, below
     the barrel's bottom end (backdrill hole, deeper layers, air) at the bottom.
     It is already included in the end sections; see ViaResult.record().
+
+    Fields: capacitance [F] is the total from nodal charge and energy_capacitance [F]
+    the total from field energy; sections holds each section's C [F] and loss_tangents
+    its weighted tan_delta; mesh_nodes counts the axisymmetric mesh nodes.
     """
     capacitance: float
     energy_capacitance: float
@@ -195,6 +220,11 @@ class ViaResult:
     capacitance is the total barrel+pad capacitance [F] from nodal charge;
     energy_capacitance is 2W/V^2 from the field energy of the same solve.
     f_max [Hz] is the accepted upper frequency; f_max_basis lists each rule.
+
+    Fields: sections holds one ViaSection per barrel section; equivalent_radius is the
+    ring's EquivalentRadius and inductance_per_length [H/m] the coaxial L' it gives;
+    mesh_nodes and refinement describe the solve; end_capacitance (top, bottom) [F] is
+    the charge beyond each barrel end; warnings lists the model warnings as text.
     """
     network: LineNetwork
     sections: tuple
@@ -333,6 +363,9 @@ class Via:
     the plated barrel's outer diameter. pads maps signal layers to pad
     diameters (entry and exit need one); antipads maps every plane to its
     clearance diameter. Lengths are metres; metals have zero thickness.
+
+    Fields: ground_vias is the GroundViaRing; backdrill is an optional Backdrill
+    (None: no backdrill).
     """
     metals: tuple
     dielectrics: tuple

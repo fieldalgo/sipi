@@ -157,6 +157,12 @@ class Cavity:
     sections are the barrel section indices inside it; impedance is Z_c [ohm] at the
     analysis frequencies; resonances [Hz] are the pair's modes with the barrel
     open-circuited and the ground vias shorted (none for a matched rim).
+
+    Fields: top_plane and bottom_plane name the two planes; eps_eff is the complex
+    effective permittivity d / sum(t_i / eps_i) of the dielectrics between them;
+    mesh_nodes counts the plane-pair mesh nodes; solved_to_hz [Hz] is the highest
+    frequency the modes were solved to; warnings lists the plane-pair warnings as
+    text.
     """
     top_plane: str
     bottom_plane: str
@@ -181,6 +187,11 @@ class BoardViaResult(ViaResult):
 
     As ViaResult: capacitance [F], f_max [Hz], inductance_per_length [H/m]; each Cavity
     holds its impedance [ohm] at the analysis frequencies and its resonances [Hz].
+
+    Fields: network is the two-port (entry, exit) LineNetwork; sections,
+    energy_capacitance, equivalent_radius, f_max_basis, mesh_nodes, refinement,
+    end_capacitance and warnings are those of ViaResult, with each cavity's warnings
+    added; rim is the board's rim condition (None without a board).
     """
     cavities: tuple = ()
     rim: str | None = None
@@ -214,6 +225,9 @@ class BoardVia(Via):
 
     board None gives the sipi.via/1 model exactly. plane_conductor None treats the
     planes as lossless.
+
+    Fields: metals, dielectrics, drill_diameter, pads, antipads, ground_vias, entry,
+    exit and backdrill are those of Via.
     """
     board: Board | None = None
     plane_conductor: PlaneConductor | None = None
@@ -486,6 +500,8 @@ class BoardViaDocument(ViaDocument):
     and two optional objects: ``board`` {outline: {circle: {center, radius}} or
     {polygon: [[x, y], ...]}, rim, via_position} and ``plane_conductor``
     {conductivity, thickness}. Lengths in m, frequency in Hz, z_ref in ohm, conductivity in S/m.
+
+    Fields: refinement is the integer mesh level, 0 to 3.
     """
     _schema = _SCHEMA
 
