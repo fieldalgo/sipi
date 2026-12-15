@@ -21,6 +21,9 @@ class ShapeSampledPanelForwardPairDesignDocument:
 
     Admission checks nominal, initial/midpoint, corners and future refinements
     without solving fields. This retains finite-domain and finite-grid scope.
+
+    Arguments: design is the SampledPanelForwardPairDesignDocument; step_fraction is
+    the dimensionless relative shape step.
     """
     def __init__(self, design, *, step_fraction=1e-3):
         if not isinstance(design, SampledPanelForwardPairDesignDocument):

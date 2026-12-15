@@ -17,7 +17,12 @@ __all__ = ['ShapePanelResolutionRefinement','AdaptiveShapePanelResolution',
 
 @dataclass(frozen=True)
 class ShapePanelResolutionRefinement:
-    """Snapshot explicit next panel settings and outer inputs at that mesh level."""
+    """Snapshot explicit next panel settings and outer inputs at that mesh level.
+
+    Fields: panel_options holds the next level's three panel controls
+    (panels_per_edge, interpolation_degree and ground_modes); outer_documents lists
+    the larger-domain ShapePanelTransmissionLineDocuments checked at that level.
+    """
     panel_options: Mapping
     outer_documents: tuple
 
