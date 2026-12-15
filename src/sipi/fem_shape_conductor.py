@@ -208,6 +208,9 @@ def fem_shape_current_factors(mesh, signals, ground):
     gradient factors and flux diagnostics remain in base. Existing APIs and
     their numerical criteria are unchanged. No dielectric, skin or roughness
     law is applied by this vacuum-current function.
+
+    Arguments: mesh is the galerkin Mesh in m; signals maps each signal name to its
+    boundary node indices; ground lists the reference node indices held at 0 V.
     """
     fixed, prescribed, h, normal_error = _boundary_motion(mesh, signals, ground)
     n = len(signals); base = None; parts = None; fd = None; samples = []; request = None

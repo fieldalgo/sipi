@@ -148,6 +148,12 @@ def seek_sampled_impedance(factory, bounds, frequencies, targets, *, tolerances,
     probes and xtol=ftol=1e-4, gtol=1e-3. No continuous-band, global uniqueness,
     material identification or physical accuracy guarantee follows. Callbacks
     must be deterministic; inputs and per-batch model snapshots permit replay.
+
+    Arguments: factory(p0, p1) returns the CrossSection; bounds holds two (lower,
+    upper) pairs in the factory's units; frequencies [Hz] are the 2 to 64 samples;
+    targets and tolerances [ohm] give one value per frequency; initial is the (p0, p1)
+    start (default None: the middle of bounds); mesh holds the mesh options;
+    max_evaluations is the attempt budget, 2 to 10000.
     """
     from scipy.optimize import least_squares
     if not callable(factory):

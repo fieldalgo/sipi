@@ -29,6 +29,11 @@ def seek_corner_impedance(factory, bounds, target, *, corner_size, quantity='z0'
     Pass corner_size separately in metres, not inside mesh. It must be finite,
     positive and no larger than the resolved edge_size at each evaluation.
     The result and a typed mesh-limit failure retain the corner snapshot.
+
+    Arguments: factory, bounds, target, quantity, tolerance, mesh, max_evaluations,
+    frequency, materials, material_factory, return_line and search_tolerance are those
+    of seek_impedance: bounds in the factory's units, target, tolerance and
+    search_tolerance in ohm, frequency in Hz.
     """
     corner = _positive('corner_size', corner_size)
     options = {} if mesh is None else dict(mesh)

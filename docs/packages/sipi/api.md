@@ -415,7 +415,7 @@ seek_corner_fem_shape_line_quantity(factory, bounds, target, *, quantity, tolera
 
 Seek a scalar or launched paired quantity with explicit corner inputs.
 
-Function. See [corner_fem_goal](corner_fem_goal.md).
+Function. Units named: ohm. See [corner_fem_goal](corner_fem_goal.md).
 
 ## `sipi.corner_fem_goal_document`
 
@@ -487,7 +487,7 @@ seek_corner_impedance(factory, bounds, target, *, corner_size, quantity='z0', to
 
 Use the bounded impedance search with an explicit corner snapshot.
 
-Function. Units named: metres. See [corner_goal](corner_goal.md).
+Function. Units named: metres, ohm, Hz. See [corner_goal](corner_goal.md).
 
 ## `sipi.corner_goal_document`
 
@@ -935,7 +935,7 @@ refine_fem_shape_line_resolution(line, *, outer_documents, tolerances, refinemen
 
 Require two consecutive finer-mesh passes, then all explicit outer checks.
 
-Function. See [fem_shape_adaptive_resolution](fem_shape_adaptive_resolution.md).
+Function. Units named: SI. See [fem_shape_adaptive_resolution](fem_shape_adaptive_resolution.md).
 
 ## `sipi.fem_shape_conductor`
 
@@ -947,7 +947,7 @@ fem_shape_current_factors(mesh, signals, ground)
 
 Opt-in whole-boundary currents from a fixed-mesh vacuum energy derivative.
 
-Function. Units named: second. See [fem_shape_conductor](fem_shape_conductor.md).
+Function. Units named: second, m, V. See [fem_shape_conductor](fem_shape_conductor.md).
 
 ### `FEMShapeCurrentError`
 
@@ -1009,7 +1009,7 @@ seek_fem_shape_line_quantity(factory, bounds, target, *, quantity, tolerance, ma
 
 Seek Re(Zc), alpha, Re(Zdd) or Re(Zcc) with explicit FEM shape currents.
 
-Function. See [fem_shape_goal](fem_shape_goal.md).
+Function. Units named: ohm. See [fem_shape_goal](fem_shape_goal.md).
 
 ## `sipi.fem_shape_goal_document`
 
@@ -1859,7 +1859,7 @@ panel_shape_face_current_factors(section, *, panels_per_edge=32, ground_modes=51
 
 Opt-in finite-domain energy matrices for individual straight faces.
 
-Function. See [panel_shape_faces](panel_shape_faces.md).
+Function. Units named: dimensionless. See [panel_shape_faces](panel_shape_faces.md).
 
 ### `PanelShapeFaceCurrentError`
 
@@ -2375,7 +2375,7 @@ seek_sampled_impedance(factory, bounds, frequencies, targets, *, tolerances, qua
 
 Seek one real quasi-static quantity at 2..64 specified frequency samples.
 
-Function. Units named: ohms. See [sampled_design](sampled_design.md).
+Function. Units named: ohms, Hz, ohm. See [sampled_design](sampled_design.md).
 
 ## `sipi.sampled_design_document`
 

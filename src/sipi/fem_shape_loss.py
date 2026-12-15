@@ -26,6 +26,10 @@ def fem_shape_conductor_loss_by_boundary(section, frequency, *, conductors,
 
     Units: frequency in Hz; ground_thickness in m; mesh options in m (grade is
     dimensionless). The returned R is in ohm/m and L_internal in H/m.
+
+    Arguments: section is the CrossSection; conductors maps exactly every signal name
+    to its SurfaceMetal and reference is the common SurfaceMetal of all reference
+    conductors; mesh_options are passed to CrossSection.mesh.
     """
     if not isinstance(section, CrossSection):
         raise TypeError('section must be a CrossSection')
