@@ -67,6 +67,10 @@ def periodic_terminated_response(network: LineNetwork, *, source_voltages,
     Existing terminate_network condition/residual gates apply at every harmonic.
     No interpolation, missing DC, startup, causality or stability is inferred.
     Mixed-mode sources and loads apply in the network's actual port basis.
+
+    Arguments: network is the LineNetwork; source_voltages is a nonempty mapping from
+    port name to source voltage; terminations maps port names to load impedances,
+    and a port it omits (every port when None, the default) is loaded by its reference.
     """
     count, period, dt, time = _grid(network)
     sources = _sources(network, source_voltages, count)

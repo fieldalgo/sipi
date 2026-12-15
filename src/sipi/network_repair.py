@@ -62,6 +62,8 @@ def diagnose_network(network, *, passivity_tolerance=0.0):
     1 + passivity_tolerance (default 0: any value above one). The grid record
     gives the smallest and largest step and their relative spread
     (max - min)/max; no uniformity threshold is applied.
+
+    Arguments: network is the LineNetwork; passivity_tolerance is dimensionless.
     """
     if not isinstance(network, LineNetwork):
         raise TypeError('diagnose_network requires a LineNetwork')

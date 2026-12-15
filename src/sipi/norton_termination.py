@@ -101,6 +101,10 @@ def terminate_norton_network(network, *, source_currents, termination_admittance
     feedback, normalized KCL/wave residual >1e-10 and nonrepresentable numeric
     intermediates/results. No passivity, stability or causality of S is inferred.
     Power uses DC weight 1 and positive-frequency peak-phasor weight 1/2.
+
+    Arguments: source_currents is a nonempty mapping from port name to Is;
+    termination_admittances maps port names to Y, and a port it omits (every port
+    when None, the default) has Y = 1/Zref.
     """
     if not isinstance(network, LineNetwork):
         raise TypeError('network must be a LineNetwork')

@@ -53,7 +53,11 @@ def circle(center, radius: float, n: int = 32) -> Circle:
 
 
 def rectangle_outline(x0: float, y0: float, x1: float, y1: float) -> np.ndarray:
-    """Counter-clockwise rectangle vertices, for the outline or a hole."""
+    """Counter-clockwise rectangle vertices, for the outline or a hole.
+
+    (x0, y0) is the lower-left and (x1, y1) the upper-right corner, in m like every
+    power-plane coordinate; x1 > x0 and y1 > y0. Returns a (4, 2) array.
+    """
     if not (x1 > x0 and y1 > y0):
         raise ValueError("need x1 > x0 and y1 > y0")
     return np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], dtype=float)

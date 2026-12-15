@@ -305,7 +305,7 @@ rlgc_characteristic(frequency, *, R, L, G, C, names=None)
 
 Reciprocal passive full-matrix forward-wave propagation, positive Hz.
 
-Function. Units named: Hz. See [characteristic](characteristic.md).
+Function. Units named: Hz, ohm, H, H/m, S, S/m, F, F/m. See [characteristic](characteristic.md).
 
 ## `sipi.conductivity_profile`
 
@@ -659,7 +659,7 @@ coupled_rlgc_ladder_response(time, source_voltages, *, R, L, G, C, length, cells
 
 Propagate a finite uniform two-signal passive RLGC circuit from zero state.
 
-Function. Units named: SI. See [coupled_startup](coupled_startup.md).
+Function. Units named: SI, s, V, ohm, H, H/m, S, S/m, F, F/m, m. See [coupled_startup](coupled_startup.md).
 
 ### `CoupledRLGCLadderResponse`
 
@@ -1229,7 +1229,7 @@ hybrid_network(frequency, hybrid, *, z_ref, names=None)
 
 Convert explicit physical H samples satisfying[V1,I2]=H[I1,V2].
 
-Function. Units named: ohms, siemens, dimensionless, Hz. See [hybrid_parameters](hybrid_parameters.md).
+Function. Units named: ohms, siemens, dimensionless, Hz, ohm. See [hybrid_parameters](hybrid_parameters.md).
 
 ### `inverse_hybrid_network`
 
@@ -1239,7 +1239,7 @@ inverse_hybrid_network(frequency, inverse_hybrid, *, z_ref, names=None)
 
 Convert physical G samples satisfying[I1,V2]=G[V1,I2].
 
-Function. Units named: siemens, ohms, dimensionless. See [hybrid_parameters](hybrid_parameters.md).
+Function. Units named: siemens, ohms, dimensionless, Hz, ohm. See [hybrid_parameters](hybrid_parameters.md).
 
 ## `sipi.layered_metal`
 
@@ -1283,7 +1283,7 @@ infer_shunt_loss(frequency, *, alpha, R, L, C, max_error_np_per_m)
 
 Infer nonnegative G from propagation amplitude alpha [Np/m] and known RLC.
 
-Function. Units named: SI. See [loss_inference](loss_inference.md).
+Function. Units named: SI, Hz, ohm, H, H/m, F, F/m, S, S/m. See [loss_inference](loss_inference.md).
 
 ### `ShuntLossInference`
 
@@ -1707,7 +1707,7 @@ diagnose_network(network, *, passivity_tolerance=0.0)
 
 Return NetworkDiagnosis for a single-ended or mixed-mode LineNetwork.
 
-Function. See [network_repair](network_repair.md).
+Function. Units named: dimensionless. See [network_repair](network_repair.md).
 
 ### `NetworkDiagnosis`
 
@@ -1891,7 +1891,7 @@ admittance_network(frequency, admittance, *, z_ref, names=None)
 
 Convert explicit complex Y[siemens] samples to a single-ended LineNetwork.
 
-Function. Units named: siemens. See [parameter_network](parameter_network.md).
+Function. Units named: siemens, Hz, S, ohm. See [parameter_network](parameter_network.md).
 
 ### `impedance_network`
 
@@ -1935,7 +1935,7 @@ periodic_response(network: 'LineNetwork', incident) -> 'PeriodicResponse'
 
 Apply S to a real periodic power-wave array shaped (2*F-1, ports).
 
-Function. See [periodic](periodic.md).
+Function. Units named: sqrt(W), W. See [periodic](periodic.md).
 
 ### `PeriodicImpulse`
 
@@ -2073,7 +2073,7 @@ rectangle_outline(x0: 'float', y0: 'float', x1: 'float', y1: 'float') -> 'np.nda
 
 Counter-clockwise rectangle vertices, for the outline or a hole.
 
-Function. See [plane_pair](plane_pair.md).
+Function. Units named: m. See [plane_pair](plane_pair.md).
 
 ### `Sink`
 
@@ -2105,7 +2105,7 @@ dielectric_kk_mismatch(model, f_min: 'float', f_max: 'float', *, points_per_deca
 
 How far eps'(f) is from the Kramers-Kronig value of the model's own eps''(f).
 
-Function. Units named: s. See [plane_pair](plane_pair.md).
+Function. Units named: s, Hz. See [plane_pair](plane_pair.md).
 
 ### `PlaneImpedance`
 
@@ -2289,7 +2289,7 @@ line_parameters(mesh: 'Mesh', eps_r, signals: 'dict', ground, tan_delta=0.0) -> 
 
 Solve C, C0, L and C_loss on one mesh.
 
-Function. Units named: dimensionless, F, F/m, H, H/m. See [tensor_electrostatics](tensor_electrostatics.md).
+Function. Units named: V, dimensionless, F, F/m, H, H/m. See [tensor_electrostatics](tensor_electrostatics.md).
 
 ### `LineParameters`
 
@@ -2311,7 +2311,7 @@ rlgc_ladder_response(time, source_voltages, *, R, L, G, C, length, cells, source
 
 Propagate an explicit finite passive scalar line circuit from zero state.
 
-Function. Units named: SI, ohm, H, H/m, S, S/m, F, F/m, m. See [rlgc_startup](rlgc_startup.md).
+Function. Units named: SI, ohm, H, H/m, S, S/m, F, F/m, m, s, V. See [rlgc_startup](rlgc_startup.md).
 
 ### `RLGCLadderResponse`
 
@@ -2499,7 +2499,7 @@ lossless_line_response(time, *, source_times, source_voltages, z0_ohm, delay_s, 
 
 Exact finite delay sum for an initially unenergized scalar lossless line.
 
-Function. Units named: seconds, volts, ohms. See [startup](startup.md).
+Function. Units named: seconds, volts, ohms, s, V, ohm. See [startup](startup.md).
 
 ### `LosslessLineResponse`
 
@@ -3429,7 +3429,7 @@ ground_ring_equivalent_radius(drill_diameter, ring, *, refinement=0, method='aut
 
 Equivalent coaxial wall radius of a ground-via ring around a signal barrel.
 
-Function. See [via](via.md).
+Function. Units named: m. See [via](via.md).
 
 ### `GroundViaRing`
 
@@ -3613,7 +3613,7 @@ pair_capacitance_2d(drill_diameter, pitch, ring, *, refinement=0)
 
 Vacuum Maxwell C' [F/m] of two barrels at x = -/+pitch/2 in a ground-via ring.
 
-Function. Units named: F, F/m.
+Function. Units named: F, F/m, m.
 
 ### `PairCapacitance`
 

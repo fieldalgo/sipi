@@ -126,6 +126,9 @@ def terminate_mixed_network(network: LineNetwork, boundaries) -> MixedTerminated
     residual >1e-10. Per-port residual scales include incident/reflected V or I
     contributions before cancellation. DC power has weight 1, positive peak
     phasors weight 1/2. This does not certify supplied S passivity or causality.
+
+    Arguments: network is the LineNetwork; boundaries maps every port name, exactly
+    once, to its Thevenin or Norton entry.
     """
     if not isinstance(network, LineNetwork):
         raise TypeError('network must be a LineNetwork')

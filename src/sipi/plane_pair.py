@@ -221,6 +221,10 @@ def dielectric_kk_mismatch(model, f_min: float, f_max: float, *, points_per_deca
     smallest) of that difference over [f_min, f_max], divided by the mean eps': 0 for a
     causal model or a real constant. A constant loss tangent over D decades gives
     (2/pi) ln(10) tan_delta D, for example 0.176 for 0.02 over six decades.
+
+    model is any object with permittivity(f) returning the complex relative
+    permittivity; f_min and f_max are in Hz; points_per_decade sets the quadrature
+    step in u (ln(10)/points_per_decade) and margin_decades the extension.
     """
     if not (np.isfinite(f_min) and np.isfinite(f_max) and 0 < f_min <= f_max):
         raise ValueError("need 0 < f_min <= f_max")
