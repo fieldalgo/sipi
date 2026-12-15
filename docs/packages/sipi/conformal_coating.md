@@ -2,7 +2,7 @@
 
 [한국어](../../locales/ko/pages/packages/sipi/conformal_coating.md)
 
-[Coplanar normal-thickness films](conformal_coplanar.md) cover finite grounds with or without a backing plane.
+[Four coplanar normal-thickness film templates](conformal_coplanar.md) cover finite grounds with or without a backing plane.
 
 `conformal_coated_microstrip` and `coupled_conformal_coated_microstrip` add a
 dielectric film to a grounded substrate and one or two surface traces. The film
@@ -78,7 +78,7 @@ before implementation. They check independent film area/normal-distance
 identities, reflection, meeting films, zero-thickness and air-equivalent limits
 (0.5%), JSON replay, correlated geometry sampling, material overrides, volume
 extraction and invalid geometry. Same-mesh independent complex P1 assembly
-agrees within 1e-9 relative (observed maximum below 5e-15).
+agrees in complex C within 1e-9 relative (observed maximum below 5e-15).
 
 For the example geometry and its single-line counterpart, mesh refinement from
 edge 4 to 1 µm, far .25 to .125 mm and grade .2 to .1 changes complex C by
@@ -89,7 +89,8 @@ gate; these are separate numerical checks, not a measured accuracy guarantee.
 Saved rectangular-trace width goals at 60 Ω single / 100 Ω differential give
 widths .69375 / .553125 mm. Requested/refined residuals are
 (.2424, .3332) Ω and (−.3764, −.1519) Ω, each within the 1 Ω target tolerance.
-The tests also verify dielectric-increase monotonicity and positive loss.
+The tests also verify that C increases monotonically with dielectric permittivity and
+that loss is positive.
 
 Rounded corners, menisci, overhanging traces, trapped air and process-dependent
 film thickness are unsupported. Independently refine thin films, metal corners

@@ -69,10 +69,10 @@ include_states=True일 때만 포함합니다. 독립된 이 클래스는 기존
 기존 상수 결합 capacitive 회로를 회복합니다. 원단 Cload mass를 따로
 구성한 비가환 전하 KCL을 DOP853으로 적분해 단자1e-8V/1e-9A를 검사합니다.
 연속 modal ABCD의 부하는 Yload=1/Rload+j*omega*Cload입니다.100MHz/500MHz/
-1GHz 모두32/64/128셀에서 오차가 감소하고 마지막은1mV 이내입니다.
+1GHz 모두32/64/128셀에서 오차가 감소하고 마지막은1mV 미만입니다.
 100MHz는8주기·주기당1024표본,500MHz/1GHz는20주기·256표본입니다.
 100MHz256/512/1024표본의 유한π 오차도 감소하고7/8/9주기 phasor 차는
-1e-8V 이내입니다.
+1e-8V 미만입니다.
 
 0·rank-one·fullPSD 부하, ramp/pulse 방전, null 상태, 스케일·순열,
 엄격한 입력·복사·원래 예외를 검사합니다. 기존 SPD/PSD32사례의 전체

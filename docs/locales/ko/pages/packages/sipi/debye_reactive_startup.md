@@ -67,10 +67,10 @@ assert r.to_dict()['scope'] == 'finite-passive-two-signal-psd-debye-reactive-sta
 별도로 작성한 비가환 전하 KCL/DOP853 비교 기준은1e-8 V/1e-9 A입니다.
 독립 scikit-rf 연속 모드 ABCD는 부하 어드미턴스
 1/R+j*omega*C+1/(Rb+j*omega*Lb)를 사용합니다. 교환 대칭 입력에서
-32/64/128셀 오차는100MHz/500MHz/1GHz 모두 감소하고 최종1mV 이내입니다.
+32/64/128셀 오차는100MHz/500MHz/1GHz 모두 감소하고 최종1mV 미만입니다.
 100MHz는8주기/주기당1024표본, 고주파는20주기/256표본입니다.
 100MHz에서256/512/1024 시간 세분은 유한 pi 주파수 기준으로 수렴하고
-7/8/9주기 phasor 차는1e-8 V 이내입니다. 특정 입력의 근거이며 자동
+7/8/9주기 phasor 차는1e-8 V 미만입니다. 특정 입력의 근거이며 자동
 표본수·관측 길이 결정 규칙이 아닙니다.
 
 외부 PSD·가지 SPD 조건, pulse 저장/손실, 크기·시간·임피던스·순열·null,

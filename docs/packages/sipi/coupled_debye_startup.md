@@ -37,7 +37,7 @@ assert np.min(a.total_energy) >= 0.
 Each source/load resistance vector has two finite positive ohm values.
 Time has 2–10000 uniformly spaced samples starting at zero and source voltage
 shape (times,2), with first row zero. The linear interpolant is propagated
-with SciPy lsim. Explicit cells=1–128 and one/two poles are resource bounds,
+with SciPy lsim. Explicit cells=1–128 and one to four poles (one or two in saved documents) are resource bounds,
 not accuracy or execution-time guarantees. No poles, times or cells are inferred.
 
 Port order is near_0,near_1,far_0,far_1. All port currents enter the line;
