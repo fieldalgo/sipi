@@ -28,7 +28,7 @@ JSON 키는 `schema`, `line`, `refined_panel`, `outer_lines`,
 계획 입력을 남깁니다. 부분 결과를 포함하는 실패는
 `SavedExecutionRecord(..., schema='sipi.execution-record/2')`로 보존하며
 버전 1은 기존대로 비어 있지 않은 실패 결과를 거부합니다. 복원할 때 typed
-원인, 계획 횟수, 정확한 입력 순서와 실패 단계를 검사합니다.
+원인, 계획 횟수, 정확한 입력 접두부(prefix)와 실패 단계를 검사합니다.
 이 형식은 구조 검사이며 서명·선언한 파일의 실제 실행 증명·물리적 정확도
 검증을 대신하지 않습니다.
 

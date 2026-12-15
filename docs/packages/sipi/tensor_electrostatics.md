@@ -51,7 +51,8 @@ uses the original scalar layer materials. `Layer`, template `eps_r` and geometry
 JSON remain scalar. [Principal-axis material documents](principal_dielectrics.md)
 provide saved tensor overrides for frequency-line extraction. Arbitrary mesh
 tensor fields still require their coefficients and exact mesh/build identity to
-be stored separately. Returned `LineParameters` retains
+be stored separately; the low-level functions alone create no saved schema.
+Returned `LineParameters` retains
 the usual vacuum `C0` and nonmagnetic quasi-TEM `L=μ0 ε0 C0⁻¹` approximation.
 Do not infer exact even/odd modes for an asymmetric material/geometry pair.
 Tensor entries involving longitudinal z, nonreciprocity, magnetic anisotropy
@@ -64,7 +65,7 @@ Identity tensors reproduce scalar/per-triangle C, C0, L and C_loss within relati
 `C=ε0 W/(h1/eps_yy1+h2/eps_yy2)` and vacuum inductance agree within `1e-9`.
 
 An exact coordinate transform provides a rotated elliptic coax reference.
-For positive real A and `x=A^(1/2) ξ`, circular radii a,b in ξ become physical
+For positive-definite real A and `x=A^(1/2) ξ`, circular radii a,b in ξ become physical
 ellipses, and tensor `A(1−j tanδ)` gives
 `C=2π ε0 sqrt(det A)(1−j tanδ)/ln(b/a)`. Radial/angular refinement
 16/64 → 32/128 → 64/256 must decrease error with order at least 1.5 and final
