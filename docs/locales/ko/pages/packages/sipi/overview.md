@@ -10,13 +10,13 @@
 
 [요소 에너지 추출](element_energy.md)은 필드 해를 바꾸지 않고 P1 정전용량 적분의 상쇄 오차를 줄입니다.
 
-[대칭 쌍 모드 투영](modal_projection.md)은 대칭성 검사를 유지하면서 짝수·홀수 모드 계산의 중간 반올림 오차를 줄입니다.
+[대칭 쌍 모드 투영](modal_projection.md)은 대칭성 검사를 유지하면서 even/odd 모드 파라미터의 중간 반올림 오차를 줄입니다.
 
 [접지 도체의 면별 표면 법칙](ground_faces.md)은 Python API에서 유한 ground trace의 네 면을 분리합니다.
 
 [두 유전체 매립 coplanar 선로](layered_coplanar_stripline.md)는 층별 재료와 고정 pitch·전체 높이 공차를 함께 지원합니다.
 
-[매립 coplanar 단일·차동 선로](coplanar_stripline.md)는 두 접지면 사이의 유한 측면 접지와 공차·고정 pitch 역산을 지원합니다.
+[매립 coplanar 단일·차동 선로](coplanar_stripline.md)는 유한 측면 접지, 저장 공차 분석, 고정 pitch 임피던스 역산을 포함합니다.
 
 [저장 유전체 fitting](dielectric_fit_document.md)은 전체 요청과 별도의 오차 수락 판정을 보존합니다.
 
@@ -40,7 +40,7 @@
 
 [유한 영역의 3D TEM 포트](ports3d.md)는 명시적인 환형 포트와 PEC 벽에서 균일 Maxwell 전파를 풉니다. 고차 모드 방사 경계는 제공하지 않습니다.
 
-[도체별 표면 손실](boundary_conductor.md)은 각 신호와 공통 기준 도체의 표면 법칙·표피 깊이를 따로 검사합니다.
+[도체별 표면 손실](boundary_conductor.md)은 각 신호와 공통 기준 금속 하나에 표면 법칙을 따로 지정하고 표피 깊이를 각각 검사합니다.
 
 [임피던스 수율](yield.md)은 무작위 공차의 모든 행을 보존하고 미판정을 포함한 정확 이항 신뢰구간을 제공합니다.
 

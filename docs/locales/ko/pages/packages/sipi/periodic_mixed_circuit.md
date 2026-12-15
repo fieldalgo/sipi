@@ -52,7 +52,7 @@ json.dumps(out, allow_nan=False)
 `analyze`와 공통 실행은 장·FFT 전에 N을 `max_evaluations`(기본 128, 정수 2..10000)와
 비교하며 격자를 줄이지 않습니다. 바이트·포트 수·장 실행 시간·출력 크기는 별도로 제한합니다.
 
-기존 입력 규칙에 따라 기하 발생을 한 번 추출하고, 혼합 모드 변환 전에 주파수·
+기존 입력 규칙에 따라 기하 발생을 한 번 추출하고, 선택적인 혼합 모드 변환 전에 주파수·
 포트·기준 임피던스·원 basis를 정확히 확인합니다. `PeriodicMixedCircuitResult`는
 정규 `input_json`, `source_network`, 최종 `network`, `extraction`,
 `solution`(`PeriodicMixedResponse`)을 보존합니다. 중첩 장 객체는 Python으로 확인합니다.
@@ -79,7 +79,7 @@ json.dumps(out, allow_nan=False)
 `complete`는 계산 성공만 뜻합니다. 보간·창·누락 DC·인과적 시작 과도를 추론하지 않습니다.
 
 7종 장 해석 없는 정규화, 5종 정확 API/JSON 재실행, 실제 PEC 단일·차동 혼합 모드의
-한 번 추출과 절대 1e−12 일치, 이상 전압원·개방 선로의 주기 해석 합성,
+한 번 추출과 절대 1e-12 일치, 이상 전압원·개방 선로의 주기 해석 합성,
 시간/고조파 전력·종류별 열, 엄격한 입력·예산·메타데이터·오류 전달을 검증합니다.
 volume 호출 수는 통제된 시험이며 새 물리 검증이 아닙니다. SciPy·scikit-rf
 주기 혼합 기준과 기존 일반 혼합 직렬화도 관련 회귀에 유지합니다. 46번째 스키마가
