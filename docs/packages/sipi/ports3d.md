@@ -61,6 +61,11 @@ and `Bp` is the exact tangential edge mass on port p. Excitation q is
 `2j beta Bq e_q`. PEC edge degrees of freedom are zero. This local boundary is
 exact for a continuous uniform TEM wave; it does **not** impose each higher
 mode's propagation-dependent admittance as a full waveguide port would.
+The system is assembled and solved by galerkin's modal-port solver
+(`galerkin.maxwell3d.solve_modal_ports_3d`, which uses `exp(-i omega t)`, assembles
+the curl-curl and mass matrices once for all frequencies and factorizes once per
+frequency). SIPI supplies the port modes `e_p`, takes the complex conjugate of the
+fields and S (eps_r is real), and computes the diagnostics below.
 
 ## Returned values and limits
 
@@ -75,7 +80,7 @@ All result arrays are read-only snapshots. Per frequency:
 
 | Field | Meaning |
 |---|---|
-| `linear_residual` | Frobenius norm of the free-system residual divided by RHS norm |
+| `linear_residual` | Largest relative residual of the two drives over the free system, from the engine solve |
 | `power_balance` | Maximum absolute full outgoing/incident boundary power minus one |
 | `reciprocity` | Maximum absolute entry of `S-S.T` |
 | `projected_unitarity` | Maximum absolute entry of `S.conj().T@S-I` |
