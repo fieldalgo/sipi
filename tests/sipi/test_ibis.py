@@ -196,3 +196,76 @@ def test_line_length_limit_can_be_lifted_and_old_versions_are_reported():
     assert loads_ibis(long, max_line_length=None).header['file rev'] == 'x'*200
     old = loads_ibis(synthetic().replace('7.1', '4.2', 1))
     assert ('IBIS Ver 4.2', 1, 1) in old.unsupported
+
+
+@pytest.mark.parametrize('change,message', [
+    (lambda t: t.replace('R_pkg        0.25 ', 'R_pkg        1e999 '), 'is not finite'),
+    (lambda t: t.replace('R_pkg        0.25 ', 'R_pkg        NA '), 'the typ column cannot be NA'),
+    (lambda t: t.replace('[Package]', '[Package'), 'malformed keyword'),
+    (lambda t: '[Comment Char] |\n' + t, r'\[Comment Char\] needs <char>_char'),
+    (lambda t: 'preamble\n' + t, r'line 1: content before \[IBIS Ver\]'),
+    (lambda t: t.replace('[Component]  SYNTH', '[Component]'), 'needs a component name'),
+    (lambda t: t.replace('R_pkg        0.25', 'Z_pkg        0.25'), r'\[Package\] accepts R_pkg, L_pkg and C_pkg'),
+    (lambda t: t.replace('[Pin]  signal_name  model_name', '[Pin]  model_name  signal_name'),
+     'header must be signal_name model_name'),
+    (lambda t: t.replace('[Model]  drv', '[Model]'), 'needs a model name'),
+    (lambda t: t.replace('-1.0  -50mA  -40mA  -60mA', '-1.0  -50mA  -40mA'), 'V-I rows need voltage and typ, min, max'),
+    (lambda t: t.replace('-1.0  -50mA  -40mA  -60mA', 'NA  -50mA  -40mA  -60mA'), 'voltage cannot be NA'),
+    (lambda t: t.replace('-1.0  -50mA  -40mA  -60mA\n', ''), 'at least two rows with increasing voltage'),
+    (lambda t: t.replace('[POWER Clamp]', '[GND Clamp]'), 'duplicate table'),
+    (lambda t: t.replace('dV/dt_r   1.98/0.6n   1.8/0.8n   2.1/0.5n', 'dV/dt_r   1.98/0.6n   1.8/0.8n'),
+     'dV/dt_r needs typ, min, max'),
+    (lambda t: t.replace('1.8/0.8n', '1.8/0'), 'ramp needs a positive dt'),
+    (lambda t: t.replace('dV/dt_r   1.98/0.6n', 'dV/dt_r   NA'), 'the typ ramp cannot be NA'),
+    (lambda t: t.replace('R_load = 50', 'C_load = 5p'), r'\[Ramp\] accepts dV/dt_r, dV/dt_f and R_load'),
+    (lambda t: t.replace('1.0n    0.0   0.0   0.0', '1.0n    0.0   0.0'), 'waveform rows need time and typ, min, max'),
+])
+def test_more_malformed_files_are_refused_with_the_line(change, message):
+    with pytest.raises(ValueError, match=message):
+        loads_ibis(change(synthetic()))
+
+
+def test_non_text_input_is_a_type_error():
+    with pytest.raises(TypeError, match='IBIS input must be text'):
+        loads_ibis(synthetic().encode())
+
+
+def test_edge_time_crossings_on_samples_and_flat_waveforms():
+    # 0 -> 5 V through samples 1 V and 4 V: the 20 % (1 V) and 80 % (4 V)
+    # levels are samples themselves, so t20_80 is their time difference exactly.
+    hit = synthetic().replace('0.0     3.3   3.3   3.3\n1.0n    0.0   0.0   0.0',
+                              '0.0  0.0 0.0 0.0\n1.0n  1.0 1.0 1.0\n2.0n  4.0 4.0 4.0\n3.0n  5.0 5.0 5.0')
+    falling = [w for w in edge_times(loads_ibis(hit).models['drv'])['waveforms'] if w['kind'] == 'falling']
+    assert falling[0]['t20_80_s'] == 1e-9
+    flat = synthetic().replace('1.0n    0.0   0.0   0.0', '1.0n    3.3   3.3   3.3')
+    with pytest.raises(ValueError, match='falling waveform has no swing in the typ column'):
+        edge_times(loads_ibis(flat).models['drv'])
+    with pytest.raises(ValueError, match='corner must be typ, min or max'):
+        edge_times(loads_ibis(synthetic()).models['drv'], 'nominal')
+
+
+def test_output_resistance_refuses_na_and_flat_tables():
+    na = synthetic().replace('-1.0   50mA   40mA   60mA', '-1.0   50mA   NA   60mA')
+    with pytest.raises(ValueError, match=r'\[POWER Clamp\] min column has NA values'):
+        output_resistance(loads_ibis(na).models['drv'], 'POWER Clamp', corner='min')
+    flat = synthetic().replace('-1.0   50mA   40mA   60mA', '-1.0   0   0   0')
+    with pytest.raises(ValueError, match='V-I table is flat at the operating point'):
+        output_resistance(loads_ibis(flat).models['drv'], 'POWER Clamp', at_v=-.5)
+
+
+def test_draft_refusals():
+    ibis = loads_ibis(synthetic())
+    model = ibis.models['drv']
+    with pytest.raises(ValueError, match='source must be ramp or waveform'):
+        eye_tx_draft(model, source='table')
+    with pytest.raises(ValueError, match="model 'drv' has no min fall edge from ramp"):
+        eye_tx_draft(model, corner='min', edge='fall')
+    with pytest.raises(ValueError, match="no component 'OTHER'"):
+        package_draft(ibis, 'OTHER', [0., 1e9])
+    with pytest.raises(ValueError, match="component 'SYNTH' has no pin '9'"):
+        package_draft(ibis, 'SYNTH', [0., 1e9], pin='9')
+    with pytest.raises(ValueError, match="no model 'GND'"):
+        package_draft(ibis, 'SYNTH', [0., 1e9], pin='2')      # VSS points at a model not in the file
+    only_r = synthetic().replace('L_pkg        2.0nH   1.5nH   NA\n', '').replace('C_pkg        0.5pF   0.4pF   0.6pF\n', '')
+    with pytest.raises(ValueError, match='fewer than two package elements are given'):
+        package_draft(loads_ibis(only_r), 'SYNTH', [0., 1e9])
