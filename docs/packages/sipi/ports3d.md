@@ -108,6 +108,35 @@ algebraic residual alone is insufficient. Application support is separate
 from this Python API. Runtime dependencies remain the pinned
 external galerkin/meshine and NumPy/SciPy; scikit-fem is test-only.
 
+## Frequency sweeps
+
+`sweep_tem_ports_3d(mesh, *, ports, frequency, eps_r=1., relative_tolerance=1e-8, iteration_limit=30)`
+takes the inputs of `solve_tem_ports_3d` and returns a `TEMSweep3D` over many frequencies from a
+reduced model. `frequency` needs at least three strictly increasing positive values. The checks,
+port modes, reference impedances and port names are those of `solve_tem_ports_3d`; the field solve is
+the engine's `galerkin.maxwell3d.sweep_scattering_3d`, which factorizes the full system at a few
+greedily chosen frequencies and projects onto those solutions and their frequency derivatives. S is
+conjugated to exp(+j omega t) and returned only if it is finite and reciprocal to `1e-8`.
+
+| Field | Meaning |
+|---|---|
+| `network` | `LineNetwork` with the S, reference impedances and port names of the per-frequency solve |
+| `relative_residual` | Per frequency, the engine's residual estimate of the reduced solution (an estimate, not a bound) |
+| `sample_frequency` | Frequencies of the full solves, in the order they were added |
+| `basis_size`, `converged` | Reduced basis size; whether the largest residual reached `relative_tolerance` |
+| `reciprocity`, `projected_unitarity` | As for `solve_tem_ports_3d`, computed from S |
+
+The sweep keeps no fields, so `power_balance` and `unprojected_port_power` are not available; solve
+single frequencies with `solve_tem_ports_3d` to get them. `converged = False` (the iteration limit
+stopped the greedy) is reported, not raised.
+
+Validation against the per-frequency solve, PEC coax as above (`tests/sipi/test_ports3d_sweep.py` and a
+recorded study): meshes `(2,24,4)` and `(4,48,8)`, eps_r 4 and 1, up to 401 frequencies over
+0.1–30 GHz (below the first higher coaxial mode), the rotated, scaled and reordered input: S agrees within
+9.1e-11, reference impedances, frequencies and port names are byte-identical, `|S-S.T| <= 4.8e-14`;
+each case converged after four full solves. The error of S21 against `exp(-j beta length)` is the same
+for both within 1.3e-14, so the sweep adds no error at the level of the mesh error.
+
 ## Saved input and shared execution
 
 `sipi.ports3d_document.TEMPorts3DDocument` stores `sipi.tem-ports-3d/1`.

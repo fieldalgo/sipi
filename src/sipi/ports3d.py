@@ -17,14 +17,14 @@ from scipy.sparse.csgraph import connected_components
 from scipy.sparse.linalg import splu
 from galerkin.edge3d import EdgeSpace3D
 from galerkin.core.spaces import edge_ids
-from galerkin.maxwell3d import solve_modal_ports_3d, tangential_face_mass_3d
+from galerkin.maxwell3d import solve_modal_ports_3d, sweep_scattering_3d, tangential_face_mass_3d
 from galerkin.mesh3d import Mesh3D
 
 from .capacitance3d import _snapshot, _node_set, _readonly
 from .constants import epsilon_0, mu_0
 from .network import LineNetwork, _frequencies, _scalar
 
-__all__ = ['TEMPort3D', 'TEMNetwork3D', 'solve_tem_ports_3d']
+__all__ = ['TEMPort3D', 'TEMNetwork3D', 'TEMSweep3D', 'solve_tem_ports_3d', 'sweep_tem_ports_3d']
 
 
 @dataclass(frozen=True)
@@ -64,6 +64,30 @@ class TEMNetwork3D:
     reciprocity: np.ndarray
     projected_unitarity: np.ndarray
     unprojected_port_power: np.ndarray
+    num_tets: int
+    num_edges: int
+
+
+@dataclass(frozen=True)
+class TEMSweep3D:
+    """Power-normalized TEM projection over a band from a reduced model (exp(+j omega t)).
+
+    ``network`` has the S, reference impedances and port names that
+    ``solve_tem_ports_3d`` gives on the same input. ``relative_residual[f]``
+    is the engine's residual estimate of the reduced solution, not a bound;
+    ``sample_frequency`` lists the full solves in the order the greedy added
+    them; ``converged`` is False when ``iteration_limit`` stopped the greedy
+    before ``relative_tolerance``. ``reciprocity`` and ``projected_unitarity``
+    are computed from S alone; the sweep keeps no fields, so the field-based
+    power diagnostics of ``TEMNetwork3D`` are not available.
+    """
+    network: LineNetwork
+    relative_residual: np.ndarray
+    sample_frequency: np.ndarray
+    basis_size: int
+    converged: bool
+    reciprocity: np.ndarray
+    projected_unitarity: np.ndarray
     num_tets: int
     num_edges: int
 
@@ -188,17 +212,8 @@ def _prepare_tem_inputs(mesh, ports, frequency, eps_r):
     return mesh, relative, frequencies, ports, prepared, wall_edges
 
 
-def solve_tem_ports_3d(mesh, *, ports, frequency, eps_r=1.):
-    """Solve the explicit bounded two-port local-admittance Maxwell problem.
-
-    Uniform positive real eps_r, mu_r=1, positive increasing Hz. Exactly two
-    disjoint planar annular TEMPort3D objects; all other exterior faces PEC.
-    The caller supplies conforming geometry. No overlap/hanging-node search,
-    meshing, material loss, full multimode ports or radiation model is provided.
-    The field solve is galerkin.maxwell3d.solve_modal_ports_3d; ``linear_residual``
-    is its largest per-drive relative residual.
-    Numerical consistency gates do not establish physical mesh/port accuracy.
-    """
+def _tem_operators(mesh, ports, frequency, eps_r):
+    """Checked inputs, tagged mesh, edge space, port modes, port face masses and mode norms."""
     mesh, relative, frequencies, ports, prepared, _ = _prepare_tem_inputs(
         mesh, ports, frequency, eps_r)
     try:
@@ -212,6 +227,22 @@ def solve_tem_ports_3d(mesh, *, ports, frequency, eps_r=1.):
     if (not np.isfinite(norms).all() or np.any(norms <= 0)
             or not all(np.isfinite(m.data).all() for m in boundaries)):
         raise ValueError('mesh and ports produced a nonfinite operator or invalid mode norm')
+    return mesh, relative, frequencies, ports, tagged, space, modes, boundaries, norms
+
+
+def solve_tem_ports_3d(mesh, *, ports, frequency, eps_r=1.):
+    """Solve the explicit bounded two-port local-admittance Maxwell problem.
+
+    Uniform positive real eps_r, mu_r=1, positive increasing Hz. Exactly two
+    disjoint planar annular TEMPort3D objects; all other exterior faces PEC.
+    The caller supplies conforming geometry. No overlap/hanging-node search,
+    meshing, material loss, full multimode ports or radiation model is provided.
+    The field solve is galerkin.maxwell3d.solve_modal_ports_3d; ``linear_residual``
+    is its largest per-drive relative residual.
+    Numerical consistency gates do not establish physical mesh/port accuracy.
+    """
+    mesh, relative, frequencies, ports, tagged, space, modes, boundaries, norms = _tem_operators(
+        mesh, ports, frequency, eps_r)
     try:
         with np.errstate(over='raise', invalid='raise'):
             solved = solve_modal_ports_3d(tagged, frequency=frequencies, relative_permittivity=relative,
@@ -246,3 +277,42 @@ def solve_tem_ports_3d(mesh, *, ports, frequency, eps_r=1.):
                           tuple(port.name for port in ports))
     return TEMNetwork3D(network, *map(_readonly, (norms, residuals, balances, reciprocities,
         defects, unprojected)), len(mesh.tets), space.num_edges)
+
+
+def sweep_tem_ports_3d(mesh, *, ports, frequency, eps_r=1., relative_tolerance=1e-8, iteration_limit=30):
+    """Sweep the bounded two-port problem of ``solve_tem_ports_3d`` over a band with a reduced model.
+
+    Same inputs, checks and port modes as ``solve_tem_ports_3d``; ``frequency``
+    needs at least three strictly increasing positive values. The engine's
+    galerkin.maxwell3d.sweep_scattering_3d solves the full problem at a few
+    greedily chosen frequencies and projects onto their solutions. S is
+    conjugated to exp(+j omega t) and returned only if it is finite and
+    reciprocal to 1e-8. ``relative_residual`` is an estimate, not a bound;
+    ``converged`` says whether it reached ``relative_tolerance``. No fields are
+    kept, so there is no power balance or unprojected port power.
+    """
+    mesh, relative, frequencies, ports, tagged, space, modes, boundaries, norms = _tem_operators(
+        mesh, ports, frequency, eps_r)
+    if len(frequencies) < 3:
+        raise ValueError('a sweep needs at least three frequencies')
+    try:
+        with np.errstate(over='raise', invalid='raise'):
+            swept = sweep_scattering_3d(tagged, frequency=frequencies, relative_permittivity=relative,
+                                        port_faces=list(_TAGS[:2]), modes=np.array(modes),
+                                        relative_tolerance=relative_tolerance,
+                                        iteration_limit=iteration_limit)
+    except (ValueError, RuntimeError, ArithmeticError, np.linalg.LinAlgError) as exc:
+        raise ValueError(f'Maxwell sweep could not be solved: {exc}') from exc
+    # The engine uses exp(-i omega t); with real eps_r the exp(+j omega t) S is the conjugate.
+    s = np.conj(np.asarray(swept.scattering_parameter))
+    residual = np.asarray(swept.relative_residual, dtype=float)
+    reciprocity = np.max(abs(s-np.swapaxes(s, 1, 2)), axis=(1, 2))
+    defect = np.array([np.max(abs(x.conj().T@x-np.eye(2))) for x in s])
+    if (not np.isfinite(s).all() or not np.isfinite(residual).all()
+            or not np.isfinite(defect).all() or reciprocity.max() > 1e-8):
+        raise ValueError('Maxwell sweep failed finiteness or reciprocity checks')
+    network = LineNetwork(frequencies, list(s), np.sqrt(mu_0/(epsilon_0*relative))/norms,
+                          tuple(port.name for port in ports))
+    return TEMSweep3D(network, _readonly(residual), _readonly(np.asarray(swept.sample_frequency, dtype=float)),
+                      int(swept.basis_size), bool(swept.converged), _readonly(reciprocity), _readonly(defect),
+                      len(mesh.tets), space.num_edges)

@@ -99,6 +99,32 @@ TEM 투영 S만으로는 유니터리하지 않을 수 있습니다. TEM에 직�
 별도입니다. 실행 의존성은 고정된 외부 galerkin/meshine과 NumPy/SciPy를
 유지하며 scikit-fem은 시험에서만 사용합니다.
 
+## 주파수 스윕
+
+`sweep_tem_ports_3d(mesh, *, ports, frequency, eps_r=1., relative_tolerance=1e-8, iteration_limit=30)`는
+`solve_tem_ports_3d`의 입력을 받아 축소 모델로 여러 주파수의 `TEMSweep3D`를 돌려줍니다. `frequency`는 엄격히
+증가하는 양수 세 개 이상이어야 합니다. 입력 검사, 포트 모드, 기준 임피던스, 포트 이름은 `solve_tem_ports_3d`와
+같고, 장 풀이는 엔진의 `galerkin.maxwell3d.sweep_scattering_3d`입니다. 탐욕적으로 고른 몇 주파수에서 전체 계를
+분해하고, 그 해와 주파수 미분에 투영합니다. S는 exp(+j omega t)로 켤레를 취하며, 유한하고 상호성이 `1e-8`
+이하일 때만 돌려줍니다.
+
+| 항목 | 의미 |
+|---|---|
+| `network` | 주파수별 풀이와 같은 S·기준 임피던스·포트 이름의 `LineNetwork` |
+| `relative_residual` | 주파수별 축소 해의 엔진 잔차 추정값(한계가 아닌 추정) |
+| `sample_frequency` | 전체 풀이를 한 주파수, 더한 순서대로 |
+| `basis_size`, `converged` | 축소 기저 크기, 최대 잔차가 `relative_tolerance`에 도달했는지 |
+| `reciprocity`, `projected_unitarity` | `solve_tem_ports_3d`와 같은 정의, S에서 계산 |
+
+스윕은 장을 보관하지 않으므로 `power_balance`와 `unprojected_port_power`가 없습니다. 필요하면 단일 주파수를
+`solve_tem_ports_3d`로 푸십시오. `converged = False`(반복 한도로 탐욕 선택이 멈춤)는 예외가 아니라 보고값입니다.
+
+주파수별 풀이와의 검증, 위와 같은 PEC 동축(`tests/sipi/test_ports3d_sweep.py`와 기록된 연구): 메시 `(2,24,4)`·
+`(4,48,8)`, eps_r 4와 1, 0.1–30 GHz(첫 고차 동축 모드 아래)에서 최대 401개 주파수, 회전·배율·순서를 바꾼 입력에서
+S 차이 9.1e-11 이내, 기준 임피던스·주파수·포트 이름 바이트 동일, `|S-S.T| <= 4.8e-14`이며, 모든 사례가 전체 풀이
+네 번으로 수렴했습니다. `exp(-j beta length)` 대비 S21 오차는 두 풀이가 1.3e-14 이내로 같아, 스윕이 메시 오차 수준에서
+오차를 더하지 않습니다.
+
 ## 저장 입력과 공통 실행
 
 `sipi.ports3d_document.TEMPorts3DDocument`가 `sipi.tem-ports-3d/1`을 저장합니다.
