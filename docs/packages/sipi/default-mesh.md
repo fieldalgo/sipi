@@ -274,10 +274,11 @@ error message suggests, check the default mesh against a coarser refinement
 (/2) that fits, or raise the limit from Python or the command line:
 
 ```python
+from sipi import CrossSectionDocument
 from sipi.accuracy import estimate_accuracy
 
 meshed = section.mesh(**dict(settings, grade=0.075), max_points=2_000_000)
-report = estimate_accuracy(document, max_points=None)   # a section document; None: no limit
+report = estimate_accuracy(CrossSectionDocument(section), max_points=None)   # None: no limit
 ```
 
 ```sh
