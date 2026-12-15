@@ -25,6 +25,8 @@ class CapacitiveRLGCLadderResponse(MixedBoundaryRLGCLadderResponse):
     line_power, source_power, source_resistor_loss, load_resistor_loss and
     load_capacitor_power in W; power_balance_relative_error and
     total_power_balance_relative_error are dimensionless.
+
+    Input: input_json is the JSON text of the validated inputs; inputs parses it.
     """
     load_capacitor_current: np.ndarray
     load_capacitor_energy: np.ndarray
