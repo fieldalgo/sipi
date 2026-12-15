@@ -3,7 +3,7 @@
 [English](../../../../../packages/sipi/named_connections.md)
 
 `connect_networks(left, right, connections)`는 두 single-ended `LineNetwork`의
-포트를 명시적으로 연결합니다. 각 쌍은 `(왼쪽_이름, 오른쪽_이름)`이고 포트마다
+포트를 명시적으로 연결합니다. 각 쌍은 `(left_name, right_name)`이고 포트마다
 한 번만 연결할 수 있습니다. 연결 한 개 이상과 외부 포트 한 개 이상이 필요합니다.
 이름이나 near/far 순서에서 배선을 추정하지 않습니다.
 
@@ -33,10 +33,11 @@ stub = rlgc_network(
 )
 joined = connect_networks(junction, stub, [('branch', 'near:stub')])
 result = terminate_ports(joined, {'far:stub': 'open'})
+# result.port_names == ('input', 'output')
 touchstone_text = result.touchstone()
 ```
 
-출력 포트는 `input`, `output`입니다. 속도 2e8 m/s인 1 cm 개방 스텁은 5 GHz에서
+여기서 선로 속도는 2e8 m/s이며, 1 cm 개방 스텁은 5 GHz에서
 병렬 단락, 10 GHz에서 병렬 개방이 됩니다. 종단을 `'short'`로 바꾸면 극한이
 반대가 됩니다. 유한 수동 복소 부하는 기존 `terminate_ports` 계약을 사용합니다.
 스텁 끝을 먼저 종단 처리한 뒤 연결해도 같은 회로입니다.

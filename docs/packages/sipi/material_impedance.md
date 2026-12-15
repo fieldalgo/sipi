@@ -125,7 +125,7 @@ assert np.isclose(replayed_z0, row.impedance, rtol=1e-10, atol=0)
 Run `python -m pytest -q -s tests/sipi/test_material_impedance.py` together with
 the existing study, constraint, design and material suites. Independent scikit-fem
 12.0.2 complex/vacuum solves check single and paired sampled impedances at relative
-`1e-9`. Homogeneous materials obey `Z=Z_vac/sqrt(Re eps)` within `1e-10`.
+`1e-9`. Homogeneous materials obey `Z=Z_vac/sqrt(Re eps)` within relative `1e-10`.
 An independent Cohn stripline expression checks a dispersive width goal within 1%,
 with both mesh residuals within 0.25 Ω. Tensor width goals require both residuals
 within 1 Ω. The underlying tensor mesh/outer convergence tests remain required.

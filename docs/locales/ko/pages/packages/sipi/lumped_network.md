@@ -24,7 +24,7 @@ circuit = CircuitDocument(
     terminations={'input': 37, 'output': 83},
 )
 response = circuit.analyze().response
-assert abs(response.voltage[0, 1]) < 1e-12
+assert abs(response.voltage[0, 1]) < 1e-12  # Series capacitor blocks DC.
 reduced = NetworkTransformDocument(
     dict(kind='lumped-network', document=restored.to_dict()),
     operations=[dict(kind='terminate-ports', loads={'output': 83})],
@@ -34,7 +34,7 @@ reduced = NetworkTransformDocument(
 ## 계약과 저장 입력
 
 양의 주파수에서 `Z = R + j 2 pi f L + 1/(j 2 pi f C)`입니다.
-`resistance`(Ω)와 `inductance`(H)는 유한한 비음수 상수이며 기본값은 0입니다.
+`resistance`(Ω)와 `inductance`(H)는 유한한 비음수 스칼라 상수이며 기본값은 0입니다.
 `capacitance`(F)는 유한한 양수 또는 `None`입니다. `None`은 커패시터의
 **생략**이지 0 F나 개방 가지가 아닙니다. 병렬 RLC 조합을 자동으로 만들지 않습니다.
 
@@ -86,7 +86,7 @@ ABCD를 직접 구성합니다. 최대 절대 S·KCL/KVL·스케일을 맞춘 �
 만족해야 하며, 높은 임피던스의 1 kHz는 스케일을 맞춘 법칙으로 검사합니다.
 100자리 Decimal 독립식으로 최소 양의 float부터 `1e300`까지 pure-R 2,000조합을
 검사합니다. 절대 S 오차와 subnormal을 넘는 전송값의 상대 오차는 각각 `1e-12`
-이하입니다. 이는 2,000개의 별도 시험 함수가 아닌 매개변수 조합 수입니다.
+미만입니다. 이는 2,000개의 별도 시험 함수가 아닌 매개변수 조합 수입니다.
 DC 극한·LC 공진·수동성/유니터리성·상반성·기준/임피던스 스케일·해석적 Thevenin
 V/I와 전력·JSON 재생·기하/회로 연결도 검사합니다.
 

@@ -108,7 +108,7 @@ result = saved.analyze()
 제어값으로 `sipi.two-ground-face-panel-transmission-line/1`
 ([두 접지 면별 panel 선로](two_ground_face_panel_line.md))로 실행합니다. 신호의 각 면, 각
 평면, 각 접지 트레이스가 자기 금속과 거칠기 모델을 가지며, panel 풀이 한 번의 전류 Gram 중
-그 면의 몫에 적용됩니다. 기준 금속이 하나면 두 평면과 모든 접지 트레이스에 쓰고,
+그 면의 몫에 적용됩니다. 두 평면과 모든 접지 트레이스에는 기준 금속 하나를 쓰고,
 `kind: "surfaces"`는 그대로 넘깁니다. 버전 1·2는 panel 방법의 `surface-faces`를 계속
 거절하고, 다른 경계는 버전 3에서도 거절합니다. 그 공유 panel 풀이는 도체 전체 전류만 돌려주기
 때문입니다. `FACE_PANEL_SCHEMAS`에 이를 받는 버전이 있습니다.
@@ -124,7 +124,7 @@ result = saved.analyze()
 ([마이크로스트립 면별 panel 선로](grounded_face_panel_line.md))로 실행합니다. 신호의 각 면, 아래
 평면, 각 접지 트레이스가 자기 금속과 거칠기 모델을 가지며, 아래 접지 panel 풀이 한 번의 전류
 Gram 중 그 면의 몫에 적용됩니다. 그 풀이의 도체 전체 결과는 전체 표면 panel 선로가 쓰는 결과와
-비트 단위로 같습니다. 기준 금속이 하나면 평면과 모든 접지 트레이스에 쓰고, `kind: "surfaces"`는
+비트 단위로 같습니다. 평면과 모든 접지 트레이스에는 기준 금속 하나를 쓰고, `kind: "surfaces"`는
 그대로 넘깁니다. 버전 3은 이 조합을 예전 메시지로 계속 거절하고, 열린 상자(접지 평면 없음)는
 여전히 panel 방법의 `surface-faces`를 거절합니다. `FACE_PANEL_BOUNDARIES`는 이런 버전마다 받는
 경계(아래, 위, 옆)를 담습니다.
@@ -155,7 +155,7 @@ Gram 중 그 면의 몫에 적용됩니다. 그 풀이의 도체 전체 결과�
 
 `sipi.method-transmission-line/7`은 버전 6이 받고 돌리는 것을 그대로 받고 돌리며, 코너 멱 면 조합
 (아래 접지, 위·옆 열림에서 `panel` 방법을 쓰는 `surface-faces` 도체)에만 선택 목록
-`ground_bands`를 더 받는다. 있으면 선로는
+`ground_bands`를 더 받습니다. 있으면 선로는
 [`sipi.grounded-corner-face-panel-transmission-line/3`](grounded_corner_face_panel_line.md#버전-3-아래-접지면의-금속-구간)으로,
 아래 접지면을 신호 둘레의 금속 구간으로 나눠 돌고, 없으면 버전 7 문서는 버전 6과 정확히 같은 것을
-돌린다. [transmission-line/14](default_line.md#버전-14-아래-접지면의-금속-구간)가 이 버전에 맡긴다.
+돌립니다. [transmission-line/14](default_line.md#버전-14-아래-접지면의-금속-구간)가 이 버전에 맡깁니다.

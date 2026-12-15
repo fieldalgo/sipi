@@ -17,8 +17,8 @@ line = rlgc_characteristic([1e6, 1e9],
 mixed = line.mixed_mode()
 assert mixed.basis == 'mixed-mode'
 assert mixed.names == ('differential', 'common')
-mixed.z_characteristic
-mixed.voltage_transfer(.01)
+mixed.z_characteristic      # Full (F,2,2) impedance, including coupling.
+mixed.voltage_transfer(.01) # Forward voltage transfer over 1 cm, not finite-line S21.
 ```
 
 전압과 +z 방향 전류의 정의는 다음과 같습니다.
@@ -33,7 +33,6 @@ Vc = (V1 + V2)/2      Ic = I1 + I2
 `Z_m=A Zc A^T`, `Y_m=B Yc B^T`입니다. 차동·공통 순서에서
 `dV_m/dz=-Gamma_m V_m`, `I_m=Y_m V_m`, `V_m=Z_m I_m`을 만족합니다.
 단위·양의 주파수 조건·+z 전류·`exp(+j omega t)` 규약은 그대로입니다.
-voltage_transfer는 순수 전방파 전압 전달이며 유한 선로의 S21이 아닙니다.
 
 이는 **좌표 변환**이지 고유모드 추출·추적이 아닙니다. 비대칭 쌍에서는 Z/Y/Gamma의
 비대각 항이 0이 아닐 수 있습니다. 차동 전류만 입력해도 공통 전압이 생기고

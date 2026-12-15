@@ -22,9 +22,9 @@ from sipi.multiline import extract_multiline
 files = ["line_25mm.s2p", "line_75mm.s2p", "line_150mm.s2p"]
 nets = [loads_touchstone(Path(p).read_text(encoding="ascii"), ports=2) for p in files]
 result = extract_multiline(nets, [0.025, 0.075, 0.150])
-result.eps_eff          # 주파수별 (beta c / omega)^2
-result.alpha_db_per_m   # 감쇠 dB/m
-result.residual_beta    # 쌍 사이 산포, rad/m (선로 3개 이상 필요)
+result.eps_eff          # (beta c / omega)^2 per frequency
+result.alpha_db_per_m   # attenuation in dB/m
+result.residual_beta    # pair scatter, rad/m (needs three or more lines)
 ```
 
 ## 방법

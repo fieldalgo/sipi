@@ -45,7 +45,7 @@ assert np.all(response.source_shunt_resistor_loss == 0.)
 필수 키는 `schema`, `time_s`, `sources`, `R_ohm_per_m`, `L_h_per_m`, `G_s_per_m`,
 `C_f_per_m`, `length_m`, `cells`, `load_resistance_ohm`, `load_capacitance_f`,
 `load_branch_resistance_ohm`, `load_branch_inductance_h`입니다. 추가/누락/중복 키·미지원
-버전·비유한 JSON 수를 거부합니다. `sources`는 명시적 dictionary2개를 담습니다.
+버전·비유한 JSON 수를 거부합니다. `sources`는 명시적 dictionary를 정확히2개 담습니다.
 
 | kind | 필수 파형 | 필수 저항 |
 |---|---|---|
