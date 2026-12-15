@@ -60,7 +60,16 @@ class SampledImpedanceEvaluation:
 
 
 class SampledImpedanceGoalError(RuntimeError):
-    """Completed batches and available inputs at the actual failed attempt."""
+    """Completed batches and available inputs at the actual failed attempt.
+
+    Arguments: message is the error text; history holds the completed
+    SampledImpedanceEvaluation rows; quantity and frequencies [Hz] are those of the
+    search; attempts counts the attempts made; stage names the failed step: 'budget',
+    'optimizer', 'convergence', 'refinement/target' or '<search or
+    refinement>/<phase>' for a failed evaluation; failed_parameters, cause_type (the
+    original exception type), input_json and material_sweep_json describe the failed
+    attempt when available (None otherwise).
+    """
     def __init__(self, message, history, *, quantity, frequencies, attempts, stage,
                  failed_parameters=None, cause_type=None, input_json=None, material_sweep_json=None):
         super().__init__(message)
@@ -85,6 +94,8 @@ class SampledImpedanceDesign:
     per frequency; input_json and refined_input_json are the solved cross-sections and
     material_sweep_json the material values at the samples; history keeps every
     evaluation.
+
+    Fields: quantity is 'z0', 'z_diff' or 'z_common'.
     """
     parameters: tuple[float, float]
     quantity: str

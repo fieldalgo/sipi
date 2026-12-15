@@ -867,7 +867,7 @@ ImpedanceDesign(parameter: 'float', target: 'float', impedance: 'float', refined
 
 Successful target on both requested and refined meshes.
 
-Class. Units named: ohms. See [design](design.md).
+Class. Units named: ohms, ohm. See [design](design.md).
 
 ### `seek_impedance`
 
@@ -2365,7 +2365,7 @@ SampledImpedanceGoalError(message, history, *, quantity, frequencies, attempts, 
 
 Completed batches and available inputs at the actual failed attempt.
 
-Class. See [sampled_design](sampled_design.md).
+Class. Units named: Hz. See [sampled_design](sampled_design.md).
 
 ### `seek_sampled_impedance`
 
