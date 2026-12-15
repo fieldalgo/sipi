@@ -25,6 +25,19 @@ class AsymmetricVolumeGridPairCell:
     Independent-width traces occupy height..height+trace_thickness. Their
     inner edges are separated by trace_gap about the box midline. Ground bars occupy -ground_thickness..0. Other
     exterior faces are insulating. Inputs use SI dimensions and positive eps.
+
+    Fields: input_json is the JSON text of the validated inputs (inputs parses it);
+    resolved_grid_width is the grid bar width the mesh resolves [m];
+    resolved_left_trace_width and resolved_right_trace_width the trace widths it
+    resolves [m]; resolved_trace_gap the gap it resolves [m]; grid_edge_cells,
+    left_trace_edge_cells, right_trace_edge_cells and gap_edge_cells count the mesh
+    cells across each half width; nodes are the (N, 3) node coordinates [m] and tets
+    the (T, 4) tetrahedra; left_nodes, right_nodes and ground_nodes are the node
+    indices of the electrodes; relative_permittivity is the relative permittivity of
+    each tetrahedron; mesh_volume_relative_error the relative difference between the
+    mesh and the geometric dielectric volume; uncut_num_nodes and uncut_num_tets count
+    the box mesh before the metal is removed; ground_metal_volume, trace_metal_volume
+    (both traces) and dielectric_volume are volumes [m^3].
     """
     input_json: str
     resolved_grid_width: float
@@ -95,7 +108,10 @@ class AsymmetricVolumeGridPairCell:
 
 @dataclass(frozen=True)
 class AsymmetricVolumeGridPairCapacitance:
-    """Total bounded-cell2x2 Maxwell C[F] in left/right electrode order."""
+    """Total bounded-cell2x2 Maxwell C[F] in left/right electrode order.
+
+    Fields: cell is the meshed cell and field the Capacitance3D solve on it.
+    """
     cell: AsymmetricVolumeGridPairCell
     field: Capacitance3D
 
