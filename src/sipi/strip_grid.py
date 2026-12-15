@@ -24,6 +24,15 @@ class StripGridCell:
     Thin grid0V lies at z=0; thin finite-width trace1V at z=height. Other
     exterior faces are insulating. Inputs use metres and relative permittivity.
     Direct construction does not replace the factory's geometric validation.
+
+    Fields: input_json is the JSON text of the validated inputs (inputs parses it);
+    resolved_grid_width is the grid bar width the mesh resolves [m];
+    resolved_trace_width the trace width it resolves [m]; grid_edge_cells and
+    trace_edge_cells count the mesh cells across each half width; nodes are the (N, 3)
+    node coordinates [m] and tets the (T, 4) tetrahedra; trace_nodes and ground_nodes
+    are the node indices of the electrodes; relative_permittivity is the relative
+    permittivity of each tetrahedron; mesh_volume_relative_error the relative
+    difference between the mesh and the geometric dielectric volume.
     """
     input_json: str
     resolved_grid_width: float

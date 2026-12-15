@@ -261,7 +261,7 @@ AsymmetricVolumeGridPairCell(input_json: str, resolved_grid_width: float, resolv
 
 Detached bounded pair geometry with explicit left/right/ground surfaces.
 
-Class. Units named: SI. See [asymmetric_volume_grid_pair](asymmetric_volume_grid_pair.md).
+Class. Units named: SI, m. See [asymmetric_volume_grid_pair](asymmetric_volume_grid_pair.md).
 
 ### `extract_asymmetric_volume_grid_pair_capacitance`
 
@@ -1183,7 +1183,7 @@ GridPlateCell(input_json: str, resolved_width: float, edge_cells: int, nodes: nu
 
 Detached mesh and prescribed electrode nodes for one explicit static cell.
 
-Class. Units named: metres. See [grid_plate](grid_plate.md).
+Class. Units named: metres, m. See [grid_plate](grid_plate.md).
 
 ## `sipi.grid_plate_document`
 
@@ -2597,7 +2597,7 @@ StripGridCell(input_json: str, resolved_grid_width: float, resolved_trace_width:
 
 Detached explicitly bounded geometry and piecewise dielectric values.
 
-Class. Units named: V, metres. See [strip_grid](strip_grid.md).
+Class. Units named: V, metres, m. See [strip_grid](strip_grid.md).
 
 ## `sipi.strip_grid_document`
 
@@ -3385,7 +3385,7 @@ ThickGridStripCell(input_json: str, resolved_grid_width: float, resolved_trace_w
 
 Detached explicitly bounded geometry and piecewise dielectric values.
 
-Class. Units named: V, metres. See [thick_grid_strip](thick_grid_strip.md).
+Class. Units named: V, metres, m. See [thick_grid_strip](thick_grid_strip.md).
 
 ## `sipi.thick_grid_strip_document`
 
@@ -3675,7 +3675,7 @@ VolumeGridPairCell(input_json: str, resolved_grid_width: float, resolved_trace_w
 
 Detached bounded pair geometry with explicit left/right/ground surfaces.
 
-Class. Units named: SI. See [volume_grid_pair](volume_grid_pair.md).
+Class. Units named: SI, m. See [volume_grid_pair](volume_grid_pair.md).
 
 ## `sipi.volume_grid_pair_document`
 
@@ -3729,7 +3729,7 @@ VolumeGridStripCell(input_json: str, resolved_grid_width: float, resolved_trace_
 
 Detached explicitly bounded geometry and piecewise dielectric values.
 
-Class. Units named: V, metres. See [volume_grid_strip](volume_grid_strip.md).
+Class. Units named: V, metres, m. See [volume_grid_strip](volume_grid_strip.md).
 
 ## `sipi.volume_grid_strip_document`
 
