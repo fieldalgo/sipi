@@ -51,10 +51,10 @@ assert report['result']['goal_status'] == 'undetermined'
 assert len(report['result']['rows']) == 3
 ```
 
-저장 객체 필드는 schema, study, minimum, maximum, confidence, minimum_yield
+저장 객체 필드는 정확히 schema, study, minimum, maximum, confidence, minimum_yield
 입니다. 유한한 0 이상 경계가 하나 이상 필요하며 null인 쪽은 제한하지 않습니다.
 양쪽 경계가 있으면 minimum <= maximum이고 같은 값도 허용합니다. confidence는
-부동소수점 정밀도에서 0과 1 사이여야 합니다. 선택적 minimum_yield는 [0,1]입니다.
+부동소수점 정밀도에서 0과 1 사이(양 끝 제외)여야 합니다. 선택적 minimum_yield는 [0,1]입니다.
 알 수 없는/누락 필드·중복 키·비유한 숫자를 거부합니다. caller 전체 표본 예산은
 field 전에 검사하며 줄여서 실행하지 않습니다. 이 요청은 설계를 선택하거나
 적응적으로 바꾸지 않습니다.

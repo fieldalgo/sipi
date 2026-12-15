@@ -29,7 +29,7 @@ section = layered_coated_microstrip(
 text = CrossSectionDocument(section).dumps()
 ```
 
-쌍의 `gap`은 구리 바닥 모서리 사이이며 전체 바닥 폭의 중앙을 원점에 둡니다.
+쌍의 `gap`은 구리 바닥 모서리 사이이며 전체 바닥 폭을 가운데에 둡니다.
 단일 `z0`, 대칭쌍의 even/odd 진단과 비대칭쌍의 Icommon=0 조건에서 구하는
 실수 `z_diff_forward`는 기존 정의를 유지합니다. 비대칭쌍에 독립 대칭 모드를
 가정하지 않습니다. Python 직접 호출과 기하 JSON, 이름 있는 편집 입력,

@@ -31,7 +31,7 @@ model = TransmissionLineDocument(
     conductor=dict(kind='surface', conductivity=58e6, ground_thickness=35e-6,
                    relative_permeability=1, roughness_rms=1e-6),
     length=.03, z_ref=50)
-saved = model.dumps()
+saved = model.dumps()  # text; writing a file is the caller's decision
 result = TransmissionLineDocument.loads(saved).analyze()
 result.R, result.L, result.G, result.C
 result.network.s, result.network.mixed_mode().s
@@ -40,7 +40,6 @@ touchstone = result.network.touchstone()
 
 실측 재료·구리 보정값이 아닌 사용 예입니다. 실행 예제:
 [`frequency_line.py`](../../../../../../examples/sipi/frequency_line.py).
-파일 쓰기는 호출자가 결정하며 `dumps()`는 문자열만 반환합니다.
 
 ## 도체 전류 방법 고르기
 
@@ -111,6 +110,11 @@ transmission-line/9는 복원 P1 전류 `current_method: "volume-p1-recovered"`�
 [거칠기 입력 계약](roughness.md#버전-있는-선로-입력)에 정확한 필드를 정의합니다.
 버전 1과 생성자 기본값은 유지하고 저장한 버전도 보존합니다.
 
+버전 3(`sipi.transmission-line/3`)은 엄격한
+[`surface-boundaries` 도체 기록](boundary_conductor.md#같은-메시를-쓰는-저장-선로)도 받습니다.
+신호마다 금속/거칠기 법칙 하나와 공통 기준 금속 하나를 지정합니다. 메시와 C0 풀이를 하나로
+공유하면서 각 금속의 표피 깊이를 해당 기하에 대해 검사합니다. 버전 1/2와 기본값은 유지합니다.
+
 ## 결과
 
 `TransmissionLineResult`에는 `.input_json`, 읽기 전용 `.mesh_settings`, `.dielectric`,
@@ -160,9 +164,5 @@ OPENPHYSICS_REQUIRE_CROSSCHECK=1 python -m pytest -q tests/sipi/test_line_model.
 [저장 reference 표면 선로](reference_line.md)는 line/5로 같은 추출 구성을 확장합니다.
 
 [저장 신호 면별 선로](face_line.md)는 transmission-line/4의 엄격한 면 배정과 한 메시/C0를 사용합니다.
-
-버전 3 (`sipi.transmission-line/3`)은 [도체별 surface-boundaries 입력](boundary_conductor.md)을
-지원합니다. 신호별 금속/거칠기와 하나의 공통 기준 금속을 지정하고 메시·C0 풀이를
-공유합니다. 각 금속의 표피 깊이를 해당 기하에 검사하며 버전 1/2 및 기본 버전은 유지합니다.
 
 [형상 JSON](design.md) · [유전체](dielectrics.md) · [도체 손실](conductor.md) · [네트워크](network.md)

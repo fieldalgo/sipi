@@ -29,7 +29,7 @@ request = LineResolutionDocument(line,
 assert normalize_saved(request.dumps()) == request.dumps()
 ```
 
-JSON 키는 `schema`, `line`, `outer_lines`, `refinement_factor`, `max_solves`,
+JSON 키는 정확히 `schema`, `line`, `outer_lines`, `refinement_factor`, `max_solves`,
 `tolerances`입니다. 허용차 키에는 단위를 명시합니다: `R_ohm_per_m`,
 `L_internal_h_per_m`, `L_external_h_per_m`, `C_f_per_m`, `C0_f_per_m`,
 `G_s_per_m`. 하나 이상을 선택하고 각각 `relative`와 `absolute`를 넣습니다.

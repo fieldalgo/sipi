@@ -100,7 +100,7 @@ P1 조립을 C/C_loss/C0 정규화 오차 1e−10으로 대조합니다. 동일 
 계면에 놓인 두께 0 도체와 멀리 있는 접지면·접지 끝의 해석 반공간 극한은
 `eps_eff=(lower_eps_r+upper_eps_r)/2`,
 `eps_loss_eff=(lower_eps_r*lower_tan_delta+upper_eps_r*upper_tan_delta)/2`입니다.
-[CPW 타원적분 식](coplanar_stripline.md)에서 실효 실수 유전율로 C와 Z, 실효 손실로
+[CPW 타원적분 식](coplanar_stripline.md)에서 `eps_eff`로 C와 Z, `eps_loss_eff`로
 C_loss를 얻습니다. 세 값 모두 2% 이내이고 메시 세분 시 각각 오차가 감소해야 합니다.
 이는 독립 해석 검증용이며 두 재료의 실제 전계 계산을 대체하지 않습니다.
 

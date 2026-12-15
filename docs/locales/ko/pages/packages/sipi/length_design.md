@@ -52,7 +52,8 @@ mixed-mode 규칙을 따릅니다. 하한은 모든 제한을 만족하고 상�
 `failed_length_m`, `cause_type`도 남깁니다. 인터럽트는 정상 완료로 바꾸지 않습니다.
 
 결과는 두 길이 경계와 양쪽의 전체 대역 판정, 계산 이력, 정규 입력 JSON을
-보존합니다. `to_dict()`의 scope는 `sampled-band-bracket-boundary`입니다. 공통
+보존합니다. `to_dict()`는 유한한 값들을 scope
+`sampled-band-bracket-boundary`로 내보냅니다. 공통
 실행은 같은 결과 또는 오류/이력이 있는 `status='failed'`를 내보내며 탐색 전에
 호출자의 예산도 검사합니다. 기존 앱 엔진 pin은 새 계약과 별도로 유지됩니다.
 
