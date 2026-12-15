@@ -2431,7 +2431,7 @@ ShapeFacePanelTransmissionLineDocument(cross_section, frequency, *, materials, c
 
 Explicit SI input; open top/sides, finite rectangular/tapered traces, bottom ground.
 
-Class. Units named: SI. See [shape_face_panel_line](shape_face_panel_line.md).
+Class. Units named: SI, Hz, m, ohm, dimensionless. See [shape_face_panel_line](shape_face_panel_line.md).
 
 ### `ShapeFacePanelTransmissionLineResult`
 
@@ -2475,7 +2475,7 @@ ShapeReferencePanelTransmissionLineDocument(cross_section, frequency, *, materia
 
 Explicit SI input; open top/sides, finite convex conductors, bottom ground.
 
-Class. Units named: SI. See [shape_reference_panel_line](shape_reference_panel_line.md).
+Class. Units named: SI, Hz, m, ohm, dimensionless. See [shape_reference_panel_line](shape_reference_panel_line.md).
 
 ## `sipi.shape_sampled_panel_pair_goal_document`
 

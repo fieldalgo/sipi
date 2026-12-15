@@ -117,6 +117,11 @@ class FEMShapeTransmissionLineDocument:
     Units: frequency in Hz; ground_thickness and length in m; z_ref in ohm;
     cross-section lengths in m and material values as in the transmission-line
     documents.
+
+    Arguments: cross_section is the CrossSectionDocument; materials maps existing
+    layer and local-region names to dielectric models (other layers stay constant);
+    conductors maps each signal name to its whole-boundary surface metal and reference
+    is the common reference metal.
     """
     def __init__(self, cross_section, frequency, *, materials, conductors, reference,
                  ground_thickness, length, z_ref=50.):
