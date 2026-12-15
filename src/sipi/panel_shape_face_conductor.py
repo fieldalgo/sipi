@@ -120,6 +120,10 @@ def panel_shape_face_current_factors(section,*,panels_per_edge=32,ground_modes=5
     denominator floor. Reciprocity/PSD use 1e-10. No PSD projection, flux-based
     correction, fallback or existing default change is performed. These checks
     are not a panel/outer convergence or absolute/small-entry accuracy bound.
+
+    Arguments: section is the CrossSection; panels_per_edge, ground_modes and
+    interpolation_degree are counts; step_fraction is the dimensionless relative shape
+    step.
     """
     checked,h,requests=_prepare_faces(section,panels_per_edge,ground_modes,interpolation_degree,step_fraction)
     base=panel_shape_current_factors(checked,panels_per_edge=panels_per_edge,ground_modes=ground_modes,

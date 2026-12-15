@@ -64,6 +64,12 @@ def assess_fem_shape_line_resolution(line,*,outer_documents,tolerances,refinemen
     previous work and its exact input/stage, including typed current evidence,
     then stops; interruption propagates. Finite accepted observations are not
     absolute accuracy, asymptotic convergence or empirical-validity certificates.
+
+    Arguments: line is the FEMShapeTransmissionLineDocument; outer_documents lists the
+    explicit larger-domain FEMShapeTransmissionLineDocuments; tolerances maps each
+    selected quantity to a ResolutionTolerance in its SI units; refinement_factor,
+    below one, multiplies edge_size, far_size and grade; max_solves bounds the
+    complete line evaluations.
     """
     tolerances,stages=_fem_resolution_inputs(line,outer_documents,tolerances,refinement_factor,max_solves)
     return _assess_fem_shape_resolution(tolerances, stages)

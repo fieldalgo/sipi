@@ -89,6 +89,12 @@ def seek_fem_shape_line_quantity(factory, bounds, target, *, quantity, tolerance
     Typed partial fields and complete diagnostic fields survive errors;
     interrupts propagate. This does not certify outer-domain sufficiency,
     continuity, uniqueness, global optimality or empirical accuracy.
+
+    Arguments: factory(parameter) returns the FEMShapeTransmissionLineDocument; bounds
+    holds the positive (lower, upper) search interval in the factory's units; quantity
+    is impedance_real, attenuation, differential_forward_impedance_real or
+    common_forward_impedance_real; target and the absolute tolerance are in ohm, or
+    Np/m for attenuation; max_evaluations is the attempt budget, 3 to 10000.
     """
     result = _seek_line_quantity(factory, bounds, target, quantity=quantity,
         tolerance=tolerance, max_evaluations=max_evaluations,

@@ -147,6 +147,8 @@ def seek_pair_impedances(factory, bounds, targets, *, tolerances, initial=None,
     still requires refinement. The budget does not bound internal field solves,
     memory or elapsed time. Control errors precede factory calls; subsequent
     failures retain history and context in PairImpedanceGoalError.
+
+    Arguments: max_evaluations is the attempt budget, 2 to 10000.
     """
     from scipy.optimize import least_squares
     if not callable(factory):
