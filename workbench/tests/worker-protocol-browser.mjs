@@ -68,7 +68,13 @@ try {
   assert.equal(hello.result.manifest_sha256, manifestHash);
   assert.equal(typeof hello.result.sipi, 'string');
   assert.ok(hello.result.engine_commit && hello.result.pyodide && hello.result.wasm_heap_bytes > 0);
-  assert.deepEqual(pinned.calc.filter(m => m.type === 'progress').map(m => m.stage), ['calculating'], 'loaded engine: calculation stage only');
+  // A loaded engine sends no loading stages: `calculating`, then the cross-section's meshing rounds and field solve.
+  const calcProgress = pinned.calc.filter(m => m.type === 'progress');
+  assert.equal(calcProgress[0]?.stage, 'calculating', 'calculation stage first');
+  assert.deepEqual([...new Set(calcProgress.map(m => m.stage))], ['calculating', 'meshing', 'field-solve'], 'loaded engine: calculation and mesh stages only');
+  const rounds = calcProgress.filter(m => m.stage === 'meshing');
+  assert.ok(rounds.every((m, i) => Number.isInteger(m.points) && m.points > 0 && m.iteration === i + 1), 'meshing rounds count up with their point counts');
+  assert.ok(calcProgress.filter(m => m.stage === 'field-solve').every(m => Number.isInteger(m.points) && m.points > 0), 'field solve reports its node count');
   assert.equal(pinned.calc.at(-1).status, 'complete');
   assert.match(pinned.unknown[0].message, /Unknown Worker message type/);
   assert.ok(!pinned.unknown[0].fatal);
@@ -87,7 +93,7 @@ try {
     try { const info = await t.info(); const result = await t.run(request); return {info, stages, ok: !!result.runtime}; } finally { await t.close(); } }, request, manifestHash);
   assert.equal(viaTransport.info.manifest_sha256, manifestHash);
   assert.ok(viaTransport.ok);
-  assert.deepEqual([...new Set(viaTransport.stages)], [...order, 'calculating']);
+  assert.deepEqual([...new Set(viaTransport.stages)], [...order, 'calculating', 'meshing', 'field-solve']);
   assert.deepEqual(errors, [], 'no uncaught page or Worker exceptions');
   console.log(JSON.stringify({staged, manifest_sha256: manifestHash, sipi: hello.result.sipi, stages: order, checks: 5}));
 } finally {
