@@ -146,6 +146,9 @@ def rlgc_characteristic(frequency, *, R, L, G, C, names=None):
     relative equation/reciprocity residuals above 1e-10. No pseudoinverse,
     diagonal projection or implicit mode normalization/tracking is performed.
     This is uniform-line RLGC algebra, not a new field or full-wave solver.
+
+    Units: frequency in Hz; R in ohm/m, L in H/m, G in S/m and C in F/m. names
+    gives one name per conductor (default None: '1' to 'N').
     """
     f = _frequencies(frequency)
     if np.any(f <= 0):

@@ -125,6 +125,9 @@ def rlgc_ladder_response(time, source_voltages, *, R, L, G, C, length, cells,
     This solves the finite circuit, not the exact continuous distributed line.
     Constant RLGC do not represent arbitrary material dispersion, skin effect,
     coupled lines, reactive/nonlinear external loads or general TDR inference.
+
+    Arguments: time [s] is the sample grid; source_voltages [V] the drive at those
+    samples; source_resistance and load_resistance [ohm] the end resistances.
     """
     from scipy.signal import lsim
     time, drive, r, l, g, c, length, n, rs, rl = _ladder_input(time, source_voltages,

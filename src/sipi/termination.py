@@ -54,6 +54,9 @@ def terminate_ports(network, loads):
     positive real references and basis; no geometry or topology is inferred.
     Reject singular feedback, condition number >1e12 or residual >1e-10.
     This returns a reduced LineNetwork, not a driven terminal solution.
+
+    Arguments: network is the LineNetwork; loads is a nonempty mapping from port
+    name to its load, and must leave at least one port unloaded.
     """
     if not isinstance(network, LineNetwork):
         raise TypeError('network must be a LineNetwork')

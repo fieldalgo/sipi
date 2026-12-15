@@ -17,7 +17,8 @@ def ideal_junction(frequency, *, port_names, z_ref=50.0):
     positive real reference impedances may differ. No parasitic inductance,
     capacitance, delay or physical junction geometry is inferred.
 
-    Units: frequency in Hz; z_ref in ohm.
+    Units: frequency in Hz; z_ref in ohm, one scalar or one per port. port_names lists
+    the two or more port names.
     """
     if not isinstance(port_names, (tuple, list)) or len(port_names) < 2:
         raise ValueError('port_names must list at least two junction ports')
@@ -72,6 +73,10 @@ def connect_networks(left, right, connections, *, port_names=None):
     Connected outgoing waves become the partner's incident waves. Reject a
     feedback condition number above 1e12, normalized residual above 1e-10,
     singular loops and nonfinite results, without regularization.
+
+    Arguments: connections is a nonempty list of (left port name, right port name)
+    pairs; port_names gives one unique name per external port (default None: the
+    retained port names).
     """
     for label, network in (('left', left), ('right', right)):
         if not isinstance(network, LineNetwork):
@@ -204,6 +209,10 @@ def deembed_network(measured, *, left=None, right=None, port_names=None):
     2-norm condition <= 1e12. This numerical guard is not an accuracy bound;
     attenuation and measurement uncertainty can make a result unusable even
     below the limit. Deeply attenuated/singular networks are rejected.
+
+    Arguments: measured, left and right are LineNetworks; port_names replaces the
+    output names (default None: the left fixture's inner names, or measured's near
+    names, then the right fixture's inner names, or measured's far names).
     """
     n = _network(measured, 'measured')
     if left is None and right is None:

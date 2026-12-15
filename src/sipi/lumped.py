@@ -54,6 +54,11 @@ def lumped_network(frequency, *, resistance=0., inductance=0., capacitance=None,
     exact open branch, without one Z=R. Subnormal/nonfinite positive-frequency
     reactances are rejected; pure resistance supports subnormal values.
     This is an ideal lumped circuit, not a geometric or distributed extraction.
+
+    Arguments: resistance [ohm], inductance [H] and capacitance [F] are R, L and C;
+    placement is 'series' (the branch between the two ports) or 'shunt' (from the
+    through node to ground); z_ref [ohm] is one scalar or one per port; port_names
+    names the two ports.
     """
     f, r, l, c, placement, refs, names = _parameters(
         frequency, resistance, inductance, capacitance, placement, z_ref, port_names)

@@ -126,6 +126,9 @@ def pair_capacitance_2d(drill_diameter, pitch, ring, *, refinement=0):
     Same discretization rules as the single-via ring solve: polygons of
     64*2**refinement sides, size growing 0.1/2**refinement with distance from
     the nearest circle, insulated far circle at 40 times (ring radius + b).
+
+    drill_diameter and pitch are in m; ring is the GroundViaRing; refinement is the
+    integer mesh level, 0 to 3.
     """
     from meshine import Circle, Domain, generate
     from galerkin import from_mesher
