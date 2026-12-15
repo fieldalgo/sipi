@@ -25,7 +25,7 @@ Independent checks integrate three affine fields over uniform and two-region
 rectangles with scalar and tensor coefficients, including complex fields that
 distinguish bilinear from Hermitian energy. They require relative agreement
 within `1e-13` and exact invariance under triangle-order permutation. Six
-parallel-plate cases compare against `epsilon_0*width*eps/height` within `1e-10`.
+parallel-plate cases compare against `epsilon_0*width*eps/height` within relative `1e-10`.
 Existing analytical, independent FEM, material, asymmetric-line and impedance
 search checks retain their original tolerances. These are bounded numerical
 checks, not a guarantee of identical arithmetic on every platform or of physical

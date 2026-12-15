@@ -56,7 +56,7 @@ workbench 요청 본문에도 적용하며, workbench는 HTTP 400으로 응답�
 ## 결과 계약
 
 `execute_saved`는 schema `sipi.execution/1`, 정규 `input`, `status`, `result`,
-`error`를 가진 독립 사전을 반환합니다. 복소 스칼라/배열은 같은 모양의
+`error`를 가진 독립 사전을 반환합니다. 유한 복소 스칼라/배열은 같은 모양의
 `{"real": ..., "imag": ...}`, 실수 배열은 리스트로 표현합니다. NaN/Infinity는
 출력하지 않습니다. 기하·재료·단위·유효범위 해석에는 원래 입력이 필요합니다.
 개발 빌드는 버전 번호만으로 식별할 수 없으므로 앱은 정확한 엔진 커밋과
@@ -78,7 +78,7 @@ wheel/런타임 해시를 별도로 기록해야 합니다.
 
 네트워크는 `frequency_hz`, 순서 있는 `port_names`, `basis`, 양의 실수
 `reference_ohms`, 복소 `s`를 포함합니다. S 모양은 (주파수, 출력 포트, 입력 포트)입니다.
-회로 전압/전류는 V/A, 부하는 ohm, 전력파 `a/b`는 sqrt(W), `network_power`는 W,
+회로 전압/전류는 V/A, 종단은 ohm, 전력파 `a/b`는 sqrt(W), `network_power`는 W,
 잔차/조건수는 무차원입니다. AC는 peak phasor, DC는 기존 정적 전력 규칙입니다.
 NEXT/FEXT는 복소 전압비이며 시간 영역 피크나 dB가 아닙니다. 로그를 취하지
 않으므로 0도 그대로 저장합니다.
@@ -92,7 +92,7 @@ NEXT/FEXT는 복소 전압비이며 시간 영역 피크나 dB가 아닙니다. 
 
 - `complete`: 기본 계산이 반환됨. 물리 정확도 인증이 아니며 선택 진단 상태는 별도입니다.
 - `incomplete`: 공차에 실패 표본이 있음. 모든 행과 오류를 순서대로 보존하고 summary는 null입니다. 재표본이나 부분 수율을 만들지 않습니다.
-  수율 평가도 미판정 행을 남기고 `incomplete`로 반환하며, 실패를 제외하는 대신 명시적인 표본 비율·신뢰구간 범위를 제공합니다.
+  수율 평가도 미판정 행을 남기고 `incomplete`로 반환하며, 실패를 제외하는 대신 명시적이고 보수적인 표본 비율·신뢰구간 범위를 제공합니다.
 - `failed`: 목표의 bracket·예산·세분 메시 조건 실패. result는 null이며 error에 타입/메시지·값 단위·완료 이력과 원래 API가 제공하는 실패 parameter를 보존합니다.
 
 임피던스 목표의 `GoalMeshSizeLimitError`는 error에 `stage`, `attempts`,
@@ -124,7 +124,7 @@ complete/failed가 있어 DC 거부·모드 불확정이 기본 RLGC/S를 지우
 보존도 확인합니다. 이는 연결부 검증이며 각 엔진의 독립 수치 기준과 수렴 시험을
 대체하지 않습니다.
 
-[고정 후보 수율 설계](yield_design.md)의 `sipi.yield-design/1`도 지원합니다. 모든 후보의 계획 표본수 합을 풀이 전에 예산 검사하며, 한 행이라도 미완이면 실행은 `incomplete`입니다. 목표에 따른 후보 선택 상태와 계산 완료 상태는 별개입니다.
+[고정 후보 수율 설계](yield_design.md)는 모든 후보와 비용, 동시 신뢰도와 선택 상태를 보존합니다. 모든 계획 표본 수의 합은 풀이 전에 예산 안에 들어야 합니다. 미판정 행이 하나라도 있으면 실행은 `incomplete`이며, 계산 완료와 후보 선택은 별개입니다.
 
 [저장 면별 선로](face_line.md)는 `conductor_boundaries`에 Q·면별/전체 도체 적분전류·기존 전류 flux 진단을 추가로 보존합니다.
 
