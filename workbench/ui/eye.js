@@ -300,7 +300,7 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
           <g id="eye-symbols" fill="none" class="art-wire"></g>
           <text class="art-label" x="282" y="207">Symbol sequence · schematic</text>
         </svg></div>
-        <div class="analysis-readouts"><div><span>Modulation</span><strong id="eye-scheme"></strong></div><div><span>Bit rate</span><strong id="eye-rate-mark"></strong></div></div>
+        <div class="analysis-readouts"><div><span>Modulation</span><strong id="eye-scheme" data-i18n-skip></strong></div><div><span>Bit rate</span><strong id="eye-rate-mark" data-i18n-skip></strong></div></div>
         <p id="eye-status" class="status" role="status" aria-live="polite">Calculate a line, open a Touchstone file or build a cascade in Loss &amp; channel, then choose it here.</p>
         <a href="#/channel" id="eye-channel-link" class="analysis-link">Open Loss &amp; channel</a>
       </section>
