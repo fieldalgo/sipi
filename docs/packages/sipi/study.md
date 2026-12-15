@@ -47,6 +47,8 @@ result = restored.analyze()
 # Each row preserves width, derived gap, saved cross-section, Zdiff or its error.
 ```
 
+Each row preserves the width, derived gap, saved cross-section, and Zdiff or its error.
+
 ## Saved plan and sampling contract
 
 The strict `sipi.impedance-study/1` object has exactly `schema`, `template`,
