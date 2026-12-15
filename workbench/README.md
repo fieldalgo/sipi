@@ -673,8 +673,11 @@ before. Two optional fields and one message type extend it:
   refused without stopping the engine.
 - `progress: true` sends `{id, type: 'progress', stage}` messages before the
   reply: `manifest`, `verify` (with `loaded`/`total` bytes), `runtime`,
-  `packages`, `engine` while the engine loads, then `calculating`. Without it
-  no progress message is sent, so existing callers see no change.
+  `packages`, `engine` while the engine loads, then `calculating`. A
+  cross-section calculation then sends `meshing` once per refinement round
+  (with `points` and `iteration`) and `field-solve` (with `points`, the mesh
+  node count), both with `evaluation` and `parameter`. Without it no progress
+  message is sent, so existing callers see no change.
 - `manifest_sha256` is the expected SHA-256 of `runtime-manifest.json`. A
   mismatch is refused before any listed file is fetched and stops the Worker;
   a malformed value is refused. Calculation results add the manifest hash to
