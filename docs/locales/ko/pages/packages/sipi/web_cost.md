@@ -116,7 +116,26 @@ WebAssembly 힙은 늘기만 합니다. 가장 무거운 손실 선로는 1.4 Gi
 
 ## 재현
 
-명령은 [영문 문서](../../../../../packages/sipi/web_cost.md#reproduce)와 같습니다.
+```sh
+# engine sources as in dependencies.json; the web adapter from the web branch
+git show aaa036f:workbench/desktop/engine.py > engine_web.py
+PYTHONPATH=src:<openphysics>/packages/galerkin/src:<openphysics>/packages/meshine/src \
+  python tools/web_cost/measure.py --adapter engine_web.py --jobs 3 --out native.json
+npm install pyodide@0.29.5      # in a scratch directory
+node tools/web_cost/pyodide_measure.mjs --pyodide node_modules/pyodide --sipi src \
+  --galerkin <...>/galerkin/src --meshine <...>/meshine/src --adapter engine_web.py \
+  --out pyodide.json stripline:analyze stripline:lossy stripline:search
+python tools/web_cost/summarize.py --native native.json --pyodide pyodide.json \
+  --out cost-table.json --markdown table.md
+# the committed table: the search rows measured with --operations search
+# --tolerance 0.5 and the main adapter replace those of the first runs
+python tools/web_cost/summarize.py --native results/native-main.json \
+  results/native-batch-1d0b647.json --pyodide results/pyodide.json \
+  --replace-search results/native-search-web-defaults-part-a.json \
+  results/native-search-web-defaults-part-b.json \
+  results/native-search-refined-root.json --out results/cost-table.json
+# a later --replace-search file replaces an earlier one's record of the same template
+```
 
 느린 선폭 찾기(`coupled_coated_unbacked_coplanar`의 100, 101, 140 Ω, 스테이징한 앱과 그 Worker를 거침)의
 브라우저 시간은 `tools/web_cost/browser_search_timing.mjs`로 잽니다. 로컬에서, 또는 수동 workflow
