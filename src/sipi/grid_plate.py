@@ -22,6 +22,13 @@ class GridPlateCell:
     Coordinates are metres. The ground sheet is at z=0; the top plate is at
     z=height. Unprescribed exterior faces are insulating. Inputs and resolved
     width are both retained; there is no inferred open or wave boundary.
+
+    Fields: input_json is the JSON text of the validated inputs (inputs parses it);
+    resolved_width is the strip width the mesh resolves [m] and edge_cells the mesh
+    cells across its half width; nodes are the (N, 3) node coordinates [m] and tets
+    the (T, 4) tetrahedra; plate_nodes and ground_nodes are the node indices of the
+    electrodes; mesh_volume_relative_error is the relative difference between the mesh
+    and the geometric volume.
     """
     input_json: str
     resolved_width: float
