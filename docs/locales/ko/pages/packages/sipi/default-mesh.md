@@ -174,8 +174,8 @@ conformal coated 템플릿 12개가 300,000점 메시 한도를 넘었습니다.
 
 ### 세분 메시의 점 한도
 
-meshine은 300,000점을 넘는 메시를 거절합니다(`MeshSizeLimitError`). SIPI에는 이 한도를 올리는 옵션이
-없고 기본값도 그대로입니다. 세분 메시가 한도를 넘으면 세분 답이 나오지 않습니다:
+meshine은 300,000점을 넘는 메시를 거절합니다(`MeshSizeLimitError`). 이것이 SIPI의 기본 한도입니다.
+세분 메시가 한도를 넘으면 세분 답이 나오지 않습니다:
 
 - `CrossSection.mesh`는 설정을 설명하는 SIPI 메시지와 함께 `MeshSizeLimitError`를 냅니다
   ([모델](overview.md#모델)).
@@ -206,8 +206,46 @@ meshine은 300,000점을 넘는 메시를 거절합니다(`MeshSizeLimitError`).
   SIPI 자체는 여전히 300,000점에서 멈춥니다. 더 큰 v2 기본 상자는 여기서 쓴 v1 상자보다 점이 더
   필요합니다.
 
+웹 앱이 새 설계를 만들 때처럼 카탈로그 시작값과 v2 기본 상자로, `tools/point_limit/measure.py`가 기본 메시와
+정확도 추정의 세분(`edge_size`·`far_size`·`grade` 절반)을 한도를 풀고 측정했습니다(2026-12-15, Linux,
+BLAS 스레드 1개, 결과는 `tools/point_limit/results/`):
+
+| 템플릿 | 기본 메시, 점 | 세분(/2), 점 | 세분, s | 최대 메모리 |
+|---|---:|---:|---:|---:|
+| 나머지 63개 | 2,800–59,000 | 11,000–223,000 | 0.7–51 | 0.1–0.6 GiB |
+| conformal coated 코플래너 12개 | 114,000–134,000 | 441,000–512,000 | 61–101 | 0.9–1.2 GiB |
+
+- 기본 메시가 한도를 넘은 경우는 없었습니다. 세분은 정확히 conformal coated 코플래너 템플릿 12개에서
+  한도를 넘었고, 한도를 풀면 최대 101 s, 1.2 GiB 안에 끝났습니다.
+- `cutout_reference_microstrip`은 메시 전에 거절되었습니다. 카탈로그 시작값이 두 면을 메시 생성기가 구별할
+  수 없을 만큼 가깝게 둡니다([웹 비용](web_cost.md) 측정과 같음).
+
 세분 메시가 한도를 넘으면 오류 메시지가 제안하는 대로 설정을 하나씩 세분하거나, 한도 안에 드는 더
-거친 세분(/2)과 기본 메시를 비교하세요.
+거친 세분(/2)과 기본 메시를 비교하거나, Python이나 명령줄에서 한도를 올리세요:
+
+```python
+from sipi.accuracy import estimate_accuracy
+
+meshed = section.mesh(**dict(settings, grade=0.075), max_points=2_000_000)
+report = estimate_accuracy(document, max_points=None)   # a section document; None: no limit
+```
+
+```sh
+sipi run input.json --diagnostic accuracy --max-points none
+```
+
+- `max_points`는 1 이상의 정수이거나 `None`(한도 없음)입니다. `CrossSection.mesh`,
+  `estimate_accuracy`, `seek_impedance`, `execute_saved`, `SavedExecutionRequest.run`과
+  `sipi run --max-points N|none`이 받습니다. 주지 않으면 모든 호출이 전과 같습니다.
+- 단면 메시에 적용됩니다. `estimate_accuracy`, `seek_impedance`, `execute_saved` 안에서는 그 호출의
+  모든 단면 메시에 적용됩니다.
+- 한도 안에 드는 메시는 한도와 관계없이 같습니다. 한도는 더 큰 메시를 언제 거절할지만 정합니다.
+  그래서 저장 입력, 요청 식별자, 실행 영수증의 제어값에 들어가지 않습니다. 정확도 보고서는 값이
+  주어졌을 때 `discretization.mesh.max_points`에 기록합니다.
+- `None`이나 300,000보다 큰 값은 `MeshPointLimitWarning`을 냅니다. 메모리와 시간은 점 수와 함께
+  늘어납니다. 위 표들의 크기를 기준으로 잡고, 상자가 크거나 설정이 더 촘촘하면 더 필요합니다.
+- 브라우저 계산기와 로컬 UI는 300,000점 한도를 유지합니다. 브라우저는 최대 4 GiB의 WebAssembly
+  메모리에서 실행되고, 162,000점 손실 선로가 이미 그 안에서 1.4 GiB를 썼습니다([웹 비용](web_cost.md)).
 
 새 형상에서는 메시 세분과 상자 절단을 별도로 확인해야 합니다. 이 규칙은 적응형 오차 추정기가 아니며
 모든 간격·물성 대비·제조 형상을 포괄하지 않습니다.

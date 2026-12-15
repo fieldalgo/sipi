@@ -37,7 +37,7 @@ MeshPointLimitWarning(...)
 
 A cross-section mesh may pass the default 300,000-point limit (max_points None or larger).
 
-Class.
+Class. See [default-mesh](default-mesh.md).
 
 ## `sipi.adaptive_shape_panel_resolution`
 

@@ -212,8 +212,8 @@ is too much:
 ### Point limit on refined meshes
 
 meshine refuses a mesh of more than 300,000 points (`MeshSizeLimitError`).
-SIPI has no option to raise this limit, and the default is unchanged. A
-refined mesh that passes it gives no refined answer:
+That is SIPI's default limit. A refined mesh that passes it gives no refined
+answer:
 
 - `CrossSection.mesh` raises `MeshSizeLimitError` with SIPI's explanation of
   the settings ([model](overview.md#model)).
@@ -251,9 +251,56 @@ divided by 2 instead.
   300,000 points. The larger v2 default boxes need more points than the v1
   boxes used here.
 
+With the catalog's starting values and the v2 default boxes, as the web app
+builds a new design, `tools/point_limit/measure.py` measured the default mesh
+and the accuracy estimate's refinement (`edge_size`, `far_size` and `grade`
+halved) with the limit lifted (2026-12-15, Linux, one BLAS thread, results in
+`tools/point_limit/results/`):
+
+| Templates | Default mesh, points | Refined (/2), points | Refined, s | Peak memory |
+|---|---:|---:|---:|---:|
+| 63 others | 2,800–59,000 | 11,000–223,000 | 0.7–51 | 0.1–0.6 GiB |
+| 12 conformal-coated coplanar | 114,000–134,000 | 441,000–512,000 | 61–101 | 0.9–1.2 GiB |
+
+- No default mesh passed the limit. The refinement passed it on exactly the 12
+  conformal-coated coplanar templates; with the limit lifted they finished in
+  at most 101 s and 1.2 GiB.
+- `cutout_reference_microstrip` was refused before meshing: its catalog
+  starting values put two faces closer than the mesher can separate (as in
+  the [web cost](web_cost.md) measurement).
+
 When a refined mesh passes the limit, refine one setting at a time as the
-error message suggests, or check the default mesh against a coarser
-refinement (/2) that fits.
+error message suggests, check the default mesh against a coarser refinement
+(/2) that fits, or raise the limit from Python or the command line:
+
+```python
+from sipi.accuracy import estimate_accuracy
+
+meshed = section.mesh(**dict(settings, grade=0.075), max_points=2_000_000)
+report = estimate_accuracy(document, max_points=None)   # a section document; None: no limit
+```
+
+```sh
+sipi run input.json --diagnostic accuracy --max-points none
+```
+
+- `max_points` is an integer of at least 1, or `None` (no limit). It is
+  accepted by `CrossSection.mesh`, `estimate_accuracy`, `seek_impedance`,
+  `execute_saved` and `SavedExecutionRequest.run`, and by `sipi run
+  --max-points N|none`. Without it, every call is the same as before.
+- It applies to cross-section meshes. Inside `estimate_accuracy`,
+  `seek_impedance` and `execute_saved` it applies to every cross-section mesh
+  of that call.
+- A mesh that fits is the same under any limit; the limit only decides when a
+  larger mesh is refused. It is therefore not part of a saved input, a request
+  identity or a receipt's controls. An accuracy report records it under
+  `discretization.mesh.max_points` when it was given.
+- `None` or a value above 300,000 issues `MeshPointLimitWarning`. Memory and
+  time grow with the point count: plan for the sizes in the tables above, and
+  more for larger boxes or finer settings.
+- The browser calculator and the local UI keep the 300,000-point limit. The
+  browser runs in WebAssembly memory of at most 4 GiB, and a 162,000-point
+  lossy line already used 1.4 GiB there ([web cost](web_cost.md)).
 
 For new geometries, check mesh refinement and box truncation independently.
 The rule is not an adaptive error estimator and does not cover every clearance,
