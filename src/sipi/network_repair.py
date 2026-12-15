@@ -35,7 +35,12 @@ def _runs(frequency, mask):
 
 @dataclass(frozen=True)
 class NetworkDiagnosis:
-    """Raw diagnostic values; booleans compare exactly against the stated limits."""
+    """Raw diagnostic values; booleans compare exactly against the stated limits.
+
+    Units: frequency in Hz. max_singular_value (the largest singular value of S at each
+    sample), reciprocity_residual (max |S - S^T| at each sample) and passivity_tolerance
+    are dimensionless. record is the JSON-ready summary that to_dict() returns.
+    """
     frequency: np.ndarray
     max_singular_value: np.ndarray
     reciprocity_residual: np.ndarray

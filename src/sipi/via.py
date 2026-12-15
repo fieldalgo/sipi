@@ -741,7 +741,12 @@ def _check_band(via, f):
 # ---------------------------------------------------------------- document
 
 class ViaDocument:
-    """Strict sipi.via/1 input snapshot; results are not stored."""
+    """Strict sipi.via/1 input snapshot; results are not stored.
+
+    Units: frequency in Hz (saved as frequency_hz); z_ref in ohm (saved as
+    reference_ohms); every via length in m. refinement is the integer mesh level,
+    0 to 3.
+    """
     _schema = _SCHEMA
     _via_type = None    # Via; set after the class body
     _extra = ()

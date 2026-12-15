@@ -1717,7 +1717,7 @@ NetworkDiagnosis(frequency: 'np.ndarray', max_singular_value: 'np.ndarray', reci
 
 Raw diagnostic values; booleans compare exactly against the stated limits.
 
-Class.
+Class. Units named: Hz, dimensionless.
 
 ### `NetworkRepair`
 
@@ -3479,7 +3479,7 @@ ViaDocument(via, frequency, *, z_ref=50.0, refinement=0)
 
 Strict sipi.via/1 input snapshot; results are not stored.
 
-Class. See [via](via.md).
+Class. Units named: Hz, ohm, m. See [via](via.md).
 
 ### `ViaMetal`
 
@@ -3593,7 +3593,7 @@ DifferentialViaDocument(via, frequency, *, z_ref=50.0, refinement=0)
 
 Strict sipi.differential-via/1 input: sipi.via/1 fields plus pitch.
 
-Class. See [via_pair](via_pair.md).
+Class. Units named: m, Hz, ohm. See [via_pair](via_pair.md).
 
 ### `DifferentialViaResult`
 
@@ -3603,7 +3603,7 @@ DifferentialViaResult(network: 'LineNetwork', sections: 'tuple', pair_capacitanc
 
 Four-port network (entry_p, entry_n, exit_p, exit_n) and recorded model quantities.
 
-Class. See [network_assembly](network_assembly.md).
+Class. Units named: F, Hz. See [network_assembly](network_assembly.md).
 
 ### `pair_capacitance_2d`
 
