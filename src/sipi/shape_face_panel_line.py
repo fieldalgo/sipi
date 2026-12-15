@@ -93,6 +93,16 @@ class ShapeFacePanelTransmissionLineDocument:
     metal/core and shape-offset admission precedes fields.
     The existing current solver supplies C0/L_external, while one saved volume
     mesh supplies C/G. This input does not certify outer-domain convergence.
+
+    Arguments: cross_section is the CrossSectionDocument; frequency holds the analysis
+    frequencies [Hz]; materials maps existing layer and local-region names to
+    dielectric models (other layers stay constant); conductors maps each signal name
+    to its four face laws and reference gives the bottom plane and each grounded
+    trace's whole or face law; ground_thickness [m] is the physical ground-plane metal
+    thickness the reference skin-depth check uses; length [m] is the line length and
+    z_ref [ohm] the port reference; panels_per_edge, ground_modes and
+    interpolation_degree are the panel current-solver counts and step_fraction the
+    dimensionless relative shape step.
     """
     def __init__(self,cross_section,frequency,*,materials,conductors,reference,
                  ground_thickness,length,z_ref=50.,panels_per_edge=32,
