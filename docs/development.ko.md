@@ -365,9 +365,18 @@ openphysics#677)를 더한다. `ee736650` 이후 그 밖의 galerkin 변경은 3
 1(단일·쌍), 아래 접지 코너 면 선로 버전 1(쌍), 상수 패널 아래 접지 면 선로의 R, L, G, C가 바이트
 단위로 같으므로(네 배열의 SHA-256) 저장된 문서와 결과는 바뀌지 않는다.
 
+## 고정한 의존 패키지의 모드 포트와 주파수 스윕
+
+고정한 OpenPhysics `668d7a53`은 `galerkin.maxwell3d`에 호출자가 준 TEM 포트 모드로 구동하는 풀이
+(`solve_modal_ports_3d`, `tangential_face_mass_3d`)와 축소 모델 주파수 스윕(`sweep_scattering_3d`)을 더하며,
+`sipi.ports3d`가 이를 쓸 수 있습니다. 다른 변경은 SIPI가 부르지 않는 엔진 모듈입니다. `4155d576` 대비
+마이크로스트립과 결합 마이크로스트립의 C, L, 비아 문서의 4층 비아(비아 모델과 `sipi.via_tm0` 둘 다)·6층 스텁
+비아·보드 위 비아의 S가 바이트 단위로 같습니다(배열 SHA-256, Linux x86_64, Python 3.13, NumPy 2.5.5,
+SciPy 1.18.1). 저장 문서나 결과는 바뀌지 않습니다.
+
 ## 고정한 의존 패키지의 축대칭 전자기 문서
 
-고정한 OpenPhysics `4155d576`은 `sipi.via_tm0`가 `simcase.run`으로 쓰는 simcase 문서 종류
+OpenPhysics `4155d576`(`668d7a53` 전의 고정 리비전)은 `sipi.via_tm0`가 `simcase.run`으로 쓰는 simcase 문서 종류
 `em.tm0_axisymmetric`와 `em.eddy_current_axisymmetric`(openphysics#719)를 더한다(simcase는 통합 전용
 의존 패키지로 남고, TM0 비아를 풀 때만 가져온다). SIPI가 부르지 않는 엔진 모듈도 더하며, 선택자가 아무것도
 가리키지 않는 메시 제어를 거부한다. `7175a878`과 비교해 마이크로스트립과 결합 마이크로스트립의 C, L, 비아
