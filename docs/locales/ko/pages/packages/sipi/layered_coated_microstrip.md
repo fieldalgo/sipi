@@ -29,6 +29,37 @@ section = layered_coated_microstrip(
 text = CrossSectionDocument(section).dumps()
 ```
 
+이 페이지의 팩토리는 메시나 풀이 없이 CrossSection을 만듭니다. 아래 블록은 `coupled_layered_coated_microstrip`,
+`asymmetric_coupled_layered_coated_microstrip`를 밀리미터 크기 값으로 만들고, 돌려받은 신호·접지 도체와 쌍이면 두 신호
+바닥 모서리 사이 간격을 확인합니다:
+
+```python
+from sipi import (
+    coupled_layered_coated_microstrip,
+    asymmetric_coupled_layered_coated_microstrip,
+)
+
+mm = 1e-3
+
+section = coupled_layered_coated_microstrip(
+    width=0.2*mm, gap=0.15*mm, lower_height=0.1*mm, upper_height=0.12*mm,
+    lower_eps_r=3.6, upper_eps_r=4.2, thickness=0.035*mm, coating_height=0.08*mm,
+    coating_eps_r=3.3)
+assert [t.name for t in section.traces if not t.ground] == ['positive', 'negative']
+assert [t.name for t in section.traces if t.ground] == []
+left, right = sorted((t for t in section.traces if not t.ground), key=lambda t: t.x)
+assert abs((right.x - right.width/2) - (left.x + left.width/2) - 0.15*mm) < 1e-12
+
+section = asymmetric_coupled_layered_coated_microstrip(
+    left_width=0.2*mm, right_width=0.25*mm, gap=0.15*mm, lower_height=0.1*mm,
+    upper_height=0.12*mm, lower_eps_r=3.6, upper_eps_r=4.2, left_thickness=0.035*mm,
+    right_thickness=0.035*mm, coating_height=0.08*mm, coating_eps_r=3.3)
+assert [t.name for t in section.traces if not t.ground] == ['positive', 'negative']
+assert [t.name for t in section.traces if t.ground] == []
+left, right = sorted((t for t in section.traces if not t.ground), key=lambda t: t.x)
+assert abs((right.x - right.width/2) - (left.x + left.width/2) - 0.15*mm) < 1e-12
+```
+
 쌍의 `gap`은 구리 바닥 모서리 사이이며 전체 바닥 폭을 가운데에 둡니다.
 단일 `z0`, 대칭쌍의 even/odd 진단과 비대칭쌍의 Icommon=0 조건에서 구하는
 실수 `z_diff_forward`는 기존 정의를 유지합니다. 비대칭쌍에 독립 대칭 모드를

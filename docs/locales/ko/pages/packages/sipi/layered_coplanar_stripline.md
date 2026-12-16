@@ -21,6 +21,21 @@ assert CrossSectionDocument.loads(document.dumps()).dumps() == document.dumps()
 assert document.analyze().z_diff_forward > 0
 ```
 
+이 페이지의 팩토리는 메시나 풀이 없이 CrossSection을 만듭니다. 아래 블록은 `layered_coplanar_stripline`를 밀리미터 크기
+값으로 만들고, 돌려받은 신호·접지 도체와 쌍이면 두 신호 바닥 모서리 사이 간격을 확인합니다:
+
+```python
+from sipi import layered_coplanar_stripline
+
+mm = 1e-3
+
+section = layered_coplanar_stripline(
+    width=0.2*mm, gap=0.15*mm, ground_width=0.5*mm, lower_height=0.1*mm,
+    upper_height=0.12*mm, lower_eps_r=3.6, upper_eps_r=4.2, thickness=0.035*mm)
+assert [t.name for t in section.traces if not t.ground] == ['signal']
+assert [t.name for t in section.traces if t.ground] == ['ground_left', 'ground_right']
+```
+
 길이 단위는 m입니다. `lower_height`는 아래 접지면에서 유전체 계면까지의 높이이며
 모든 도체의 **아래면**이 이 계면에 놓입니다. `upper_height`는 계면에서 위 접지면까지의
 높이이고 **구리 두께를 포함**합니다. 전체 높이는 `lower_height+upper_height`,

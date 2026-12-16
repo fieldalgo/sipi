@@ -29,6 +29,41 @@ line = restored.analyze()
 assert line.C.shape == (2, 2)
 ```
 
+이 페이지의 팩토리는 메시나 풀이 없이 CrossSection을 만듭니다. 아래 블록은 `conformal_coated_grounded_coplanar`,
+`coupled_conformal_coated_grounded_coplanar`, `conformal_coated_unbacked_coplanar`를 밀리미터
+크기 값으로 만들고, 돌려받은 신호·접지 도체와 쌍이면 두 신호 바닥 모서리 사이 간격을 확인합니다:
+
+```python
+from sipi import (
+    conformal_coated_grounded_coplanar,
+    coupled_conformal_coated_grounded_coplanar,
+    conformal_coated_unbacked_coplanar,
+)
+
+mm = 1e-3
+
+section = conformal_coated_grounded_coplanar(
+    width=0.2*mm, gap=0.15*mm, ground_width=0.5*mm, substrate_height=0.2*mm, eps_r=4.2,
+    thickness=0.035*mm, coating_thickness=0.025*mm, coating_eps_r=3.3)
+assert [t.name for t in section.traces if not t.ground] == ['signal']
+assert [t.name for t in section.traces if t.ground] == ['ground_left', 'ground_right']
+
+section = coupled_conformal_coated_grounded_coplanar(
+    width=0.2*mm, gap=0.15*mm, ground_gap=0.2*mm, ground_width=0.5*mm,
+    substrate_height=0.2*mm, eps_r=4.2, thickness=0.035*mm, coating_thickness=0.025*mm,
+    coating_eps_r=3.3)
+assert [t.name for t in section.traces if not t.ground] == ['positive', 'negative']
+assert [t.name for t in section.traces if t.ground] == ['ground_left', 'ground_right']
+left, right = sorted((t for t in section.traces if not t.ground), key=lambda t: t.x)
+assert abs((right.x - right.width/2) - (left.x + left.width/2) - 0.15*mm) < 1e-12
+
+section = conformal_coated_unbacked_coplanar(
+    width=0.2*mm, gap=0.15*mm, ground_width=0.5*mm, substrate_height=0.2*mm, eps_r=4.2,
+    thickness=0.035*mm, coating_thickness=0.025*mm, coating_eps_r=3.3)
+assert [t.name for t in section.traces if not t.ground] == ['signal']
+assert [t.name for t in section.traces if t.ground] == ['ground_left', 'ground_right']
+```
+
 길이 단위는 m입니다. 단일선 `gap`은 신호–접지 바닥 모서리 사이 간격입니다.
 쌍의 `gap`은 신호끼리, `ground_gap`은 외곽 신호–접지 사이 간격입니다.
 `ground_width`는 양쪽 접지의 실제 유한폭이며 무한 접지로 바꾸지 않습니다.

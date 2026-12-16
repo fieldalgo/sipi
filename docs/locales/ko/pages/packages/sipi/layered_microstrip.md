@@ -26,6 +26,23 @@ line = document.analyze()
 print(line.z0)
 ```
 
+이 페이지의 팩토리는 메시나 풀이 없이 CrossSection을 만듭니다. 아래 블록은 `coupled_layered_microstrip`를 밀리미터 크기
+값으로 만들고, 돌려받은 신호·접지 도체와 쌍이면 두 신호 바닥 모서리 사이 간격을 확인합니다:
+
+```python
+from sipi import coupled_layered_microstrip
+
+mm = 1e-3
+
+section = coupled_layered_microstrip(
+    width=0.2*mm, gap=0.15*mm, lower_height=0.1*mm, upper_height=0.12*mm,
+    lower_eps_r=3.6, upper_eps_r=4.2, thickness=0.035*mm)
+assert [t.name for t in section.traces if not t.ground] == ['positive', 'negative']
+assert [t.name for t in section.traces if t.ground] == []
+left, right = sorted((t for t in section.traces if not t.ground), key=lambda t: t.x)
+assert abs((right.x - right.width/2) - (left.x + left.width/2) - 0.15*mm) < 1e-12
+```
+
 길이는 모두 m입니다. 각 기판 높이는 양수, 상대 유전율은 1 이상,
 손실 탄젠트는 0 이상입니다. 도체 두께는 0도 가능하지만 서로 다른 윗폭을
 쓰려면 유한 두께가 필요합니다. 사다리꼴의 중심을 유지하고 아랫폭을 명시합니다.

@@ -24,6 +24,23 @@ line = restored.analyze()
 assert line.C.shape == (2, 2)
 ```
 
+Each factory on this page builds its CrossSection without meshing or solving. The block
+below builds `conformal_coated_microstrip` with millimetre-scale values and checks the
+signal and ground conductors it returns and, for a pair, the gap between the two
+signals' bottom edges:
+
+```python
+from sipi import conformal_coated_microstrip
+
+mm = 1e-3
+
+section = conformal_coated_microstrip(
+    width=0.2*mm, substrate_height=0.2*mm, eps_r=4.2, thickness=0.035*mm,
+    coating_thickness=0.025*mm, coating_eps_r=3.3)
+assert [t.name for t in section.traces if not t.ground] == ['signal']
+assert [t.name for t in section.traces if t.ground] == []
+```
+
 All lengths are metres. `coating_thickness=d` is positive and measured normal
 to the substrate plane, trace top and sloping sides. It differs from the
 existing planar `coating_height`, which includes copper height. Trace thickness

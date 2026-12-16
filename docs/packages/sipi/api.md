@@ -2741,7 +2741,7 @@ asymmetric_coupled_layered_conformal_coated_grounded_coplanar(*, coating_thickne
 
 Finite coplanar grounds and normal-thickness film above two substrates.
 
-Function. Units named: metres, dimensionless. See [web_cost](web_cost.md).
+Function. Units named: metres, dimensionless. See [layered_conformal_coplanar](layered_conformal_coplanar.md).
 
 ### `asymmetric_coupled_layered_conformal_coated_microstrip`
 
@@ -2761,7 +2761,7 @@ asymmetric_coupled_layered_conformal_coated_unbacked_coplanar(*, coating_thickne
 
 Finite coplanar grounds and normal-thickness film above two substrates.
 
-Function. Units named: metres, dimensionless. See [web_cost](web_cost.md).
+Function. Units named: metres, dimensionless. See [layered_conformal_coplanar](layered_conformal_coplanar.md).
 
 ### `asymmetric_coupled_layered_coplanar_stripline`
 
@@ -2951,7 +2951,7 @@ coupled_conformal_coated_grounded_coplanar(*, width, gap, ground_gap, ground_wid
 
 Coated equal signal pair between finite grounds above a backing plane.
 
-Function. Units named: metres, dimensionless. See [study](study.md).
+Function. Units named: metres, dimensionless. See [conformal_coplanar](conformal_coplanar.md).
 
 ### `coupled_conformal_coated_microstrip`
 
@@ -3041,7 +3041,7 @@ coupled_layered_conformal_coated_grounded_coplanar(*, coating_thickness, coating
 
 Finite coplanar grounds and normal-thickness film above two substrates.
 
-Function. Units named: metres, dimensionless. See [web_cost](web_cost.md).
+Function. Units named: metres, dimensionless. See [layered_conformal_coplanar](layered_conformal_coplanar.md).
 
 ### `coupled_layered_conformal_coated_microstrip`
 
@@ -3061,7 +3061,7 @@ coupled_layered_conformal_coated_unbacked_coplanar(*, coating_thickness, coating
 
 Finite coplanar grounds and normal-thickness film above two substrates.
 
-Function. Units named: metres, dimensionless. See [web_cost](web_cost.md).
+Function. Units named: metres, dimensionless. See [layered_conformal_coplanar](layered_conformal_coplanar.md).
 
 ### `coupled_layered_coplanar_stripline`
 
@@ -3081,7 +3081,7 @@ coupled_layered_grounded_coplanar(*, width, gap, ground_gap, ground_width, lower
 
 Equal surface pair between finite grounds above two substrate layers.
 
-Function. Units named: metres, dimensionless. See [web_cost](web_cost.md).
+Function. Units named: metres, dimensionless. See [layered_grounded_coplanar](layered_grounded_coplanar.md).
 
 ### `coupled_layered_microstrip`
 
@@ -3101,7 +3101,7 @@ coupled_layered_stripline(*, width, gap, lower_height, upper_height, lower_eps_r
 
 Equal-width edge-coupled pair at the layered_stripline dielectric interface.
 
-Function. Units named: metres, dimensionless. See [study](study.md).
+Function. Units named: metres, dimensionless. See [layered_stripline](layered_stripline.md).
 
 ### `coupled_layered_unbacked_coplanar`
 
@@ -3211,7 +3211,7 @@ layered_conformal_coated_grounded_coplanar(*, coating_thickness, coating_eps_r, 
 
 Finite coplanar grounds and normal-thickness film above two substrates.
 
-Function. Units named: metres, dimensionless. See [web_cost](web_cost.md).
+Function. Units named: metres, dimensionless. See [layered_conformal_coplanar](layered_conformal_coplanar.md).
 
 ### `layered_conformal_coated_microstrip`
 
@@ -3241,7 +3241,7 @@ layered_coplanar_stripline(*, width, gap, ground_width, lower_height, upper_heig
 
 Single buried coplanar signal at a two-dielectric interface.
 
-Function. Units named: metres, dimensionless. See [study](study.md).
+Function. Units named: metres, dimensionless. See [layered_coplanar_stripline](layered_coplanar_stripline.md).
 
 ### `layered_grounded_coplanar`
 

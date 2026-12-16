@@ -35,6 +35,39 @@ section = layered_unbacked_coplanar(
 text = CrossSectionDocument(section).dumps()
 ```
 
+Each factory on this page builds its CrossSection without meshing or solving. The block
+below builds `coupled_layered_unbacked_coplanar` and
+`asymmetric_coupled_layered_unbacked_coplanar` with millimetre-scale values and checks
+the signal and ground conductors it returns and, for a pair, the gap between the two
+signals' bottom edges:
+
+```python
+from sipi import (
+    coupled_layered_unbacked_coplanar,
+    asymmetric_coupled_layered_unbacked_coplanar,
+)
+
+mm = 1e-3
+
+section = coupled_layered_unbacked_coplanar(
+    width=0.2*mm, gap=0.15*mm, ground_gap=0.2*mm, ground_width=0.5*mm,
+    lower_height=0.1*mm, upper_height=0.12*mm, lower_eps_r=3.6, upper_eps_r=4.2,
+    thickness=0.035*mm)
+assert [t.name for t in section.traces if not t.ground] == ['positive', 'negative']
+assert [t.name for t in section.traces if t.ground] == ['ground_left', 'ground_right']
+left, right = sorted((t for t in section.traces if not t.ground), key=lambda t: t.x)
+assert abs((right.x - right.width/2) - (left.x + left.width/2) - 0.15*mm) < 1e-12
+
+section = asymmetric_coupled_layered_unbacked_coplanar(
+    left_width=0.2*mm, right_width=0.25*mm, gap=0.15*mm, ground_gap=0.2*mm,
+    ground_width=0.5*mm, lower_height=0.1*mm, upper_height=0.12*mm, lower_eps_r=3.6,
+    upper_eps_r=4.2, left_thickness=0.035*mm, right_thickness=0.035*mm)
+assert [t.name for t in section.traces if not t.ground] == ['positive', 'negative']
+assert [t.name for t in section.traces if t.ground] == ['ground_left', 'ground_right']
+left, right = sorted((t for t in section.traces if not t.ground), key=lambda t: t.x)
+assert abs((right.x - right.width/2) - (left.x + left.width/2) - 0.15*mm) < 1e-12
+```
+
 Single-line `z0`, equal-pair even/odd summaries and the unequal pair's real
 lossless `z_diff_forward` launch at Icommon=0 retain their existing meanings.
 Unequal signals do not imply independent symmetric modes. These API factories

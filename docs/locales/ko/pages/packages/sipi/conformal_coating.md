@@ -24,6 +24,21 @@ line = restored.analyze()
 assert line.C.shape == (2, 2)
 ```
 
+이 페이지의 팩토리는 메시나 풀이 없이 CrossSection을 만듭니다. 아래 블록은 `conformal_coated_microstrip`를 밀리미터 크기
+값으로 만들고, 돌려받은 신호·접지 도체와 쌍이면 두 신호 바닥 모서리 사이 간격을 확인합니다:
+
+```python
+from sipi import conformal_coated_microstrip
+
+mm = 1e-3
+
+section = conformal_coated_microstrip(
+    width=0.2*mm, substrate_height=0.2*mm, eps_r=4.2, thickness=0.035*mm,
+    coating_thickness=0.025*mm, coating_eps_r=3.3)
+assert [t.name for t in section.traces if not t.ground] == ['signal']
+assert [t.name for t in section.traces if t.ground] == []
+```
+
 길이 단위는 m입니다. 양의 `coating_thickness=d`는 기판 평면·도체 윗면·경사
 측면의 법선 막 두께입니다. 구리 높이를 포함하는 기존 평탄 `coating_height`와
 다릅니다. 도체 두께는 0 이상, `top_width`는 `width` 이하이며 위로 넓어지는

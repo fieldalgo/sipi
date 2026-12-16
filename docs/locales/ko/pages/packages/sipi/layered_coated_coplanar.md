@@ -41,6 +41,70 @@ section = layered_coated_unbacked_coplanar(
 text = CrossSectionDocument(section).dumps()
 ```
 
+이 페이지의 팩토리는 메시나 풀이 없이 CrossSection을 만듭니다. 아래 블록은 `layered_coated_grounded_coplanar`,
+`coupled_layered_coated_grounded_coplanar`,
+`asymmetric_coupled_layered_coated_grounded_coplanar`,
+`coupled_layered_coated_unbacked_coplanar`,
+`asymmetric_coupled_layered_coated_unbacked_coplanar`를 밀리미터 크기 값으로 만들고, 돌려받은 신호·접지 도체와
+쌍이면 두 신호 바닥 모서리 사이 간격을 확인합니다:
+
+```python
+from sipi import (
+    layered_coated_grounded_coplanar,
+    coupled_layered_coated_grounded_coplanar,
+    asymmetric_coupled_layered_coated_grounded_coplanar,
+    coupled_layered_coated_unbacked_coplanar,
+    asymmetric_coupled_layered_coated_unbacked_coplanar,
+)
+
+mm = 1e-3
+
+section = layered_coated_grounded_coplanar(
+    width=0.2*mm, gap=0.15*mm, ground_width=0.5*mm, lower_height=0.1*mm,
+    upper_height=0.12*mm, lower_eps_r=3.6, upper_eps_r=4.2, thickness=0.035*mm,
+    coating_height=0.08*mm, coating_eps_r=3.3)
+assert [t.name for t in section.traces if not t.ground] == ['signal']
+assert [t.name for t in section.traces if t.ground] == ['ground_left', 'ground_right']
+
+section = coupled_layered_coated_grounded_coplanar(
+    width=0.2*mm, gap=0.15*mm, ground_gap=0.2*mm, ground_width=0.5*mm,
+    lower_height=0.1*mm, upper_height=0.12*mm, lower_eps_r=3.6, upper_eps_r=4.2,
+    thickness=0.035*mm, coating_height=0.08*mm, coating_eps_r=3.3)
+assert [t.name for t in section.traces if not t.ground] == ['positive', 'negative']
+assert [t.name for t in section.traces if t.ground] == ['ground_left', 'ground_right']
+left, right = sorted((t for t in section.traces if not t.ground), key=lambda t: t.x)
+assert abs((right.x - right.width/2) - (left.x + left.width/2) - 0.15*mm) < 1e-12
+
+section = asymmetric_coupled_layered_coated_grounded_coplanar(
+    left_width=0.2*mm, right_width=0.25*mm, gap=0.15*mm, ground_gap=0.2*mm,
+    ground_width=0.5*mm, lower_height=0.1*mm, upper_height=0.12*mm, lower_eps_r=3.6,
+    upper_eps_r=4.2, left_thickness=0.035*mm, right_thickness=0.035*mm,
+    coating_height=0.08*mm, coating_eps_r=3.3)
+assert [t.name for t in section.traces if not t.ground] == ['positive', 'negative']
+assert [t.name for t in section.traces if t.ground] == ['ground_left', 'ground_right']
+left, right = sorted((t for t in section.traces if not t.ground), key=lambda t: t.x)
+assert abs((right.x - right.width/2) - (left.x + left.width/2) - 0.15*mm) < 1e-12
+
+section = coupled_layered_coated_unbacked_coplanar(
+    width=0.2*mm, gap=0.15*mm, ground_gap=0.2*mm, ground_width=0.5*mm,
+    lower_height=0.1*mm, upper_height=0.12*mm, lower_eps_r=3.6, upper_eps_r=4.2,
+    thickness=0.035*mm, coating_height=0.08*mm, coating_eps_r=3.3)
+assert [t.name for t in section.traces if not t.ground] == ['positive', 'negative']
+assert [t.name for t in section.traces if t.ground] == ['ground_left', 'ground_right']
+left, right = sorted((t for t in section.traces if not t.ground), key=lambda t: t.x)
+assert abs((right.x - right.width/2) - (left.x + left.width/2) - 0.15*mm) < 1e-12
+
+section = asymmetric_coupled_layered_coated_unbacked_coplanar(
+    left_width=0.2*mm, right_width=0.25*mm, gap=0.15*mm, ground_gap=0.2*mm,
+    ground_width=0.5*mm, lower_height=0.1*mm, upper_height=0.12*mm, lower_eps_r=3.6,
+    upper_eps_r=4.2, left_thickness=0.035*mm, right_thickness=0.035*mm,
+    coating_height=0.08*mm, coating_eps_r=3.3)
+assert [t.name for t in section.traces if not t.ground] == ['positive', 'negative']
+assert [t.name for t in section.traces if t.ground] == ['ground_left', 'ground_right']
+left, right = sorted((t for t in section.traces if not t.ground), key=lambda t: t.x)
+assert abs((right.x - right.width/2) - (left.x + left.width/2) - 0.15*mm) < 1e-12
+```
+
 Python 직접 호출·기하 JSON·이름 있는 입력·재현 가능한 공차·폭 역산을 지원합니다.
 전용 폼은 별도 연결 단계입니다. 단일 `z0`, 대칭쌍 even/odd 진단, 비대칭쌍의
 Icommon=0 조건에서 구하는 실수 `z_diff_forward`는 기존 정의를 유지합니다.

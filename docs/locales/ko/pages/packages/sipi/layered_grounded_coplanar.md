@@ -35,6 +35,37 @@ document = CrossSectionDocument(section,
 line = document.analyze()
 ```
 
+이 페이지의 팩토리는 메시나 풀이 없이 CrossSection을 만듭니다. 아래 블록은 `coupled_layered_grounded_coplanar`,
+`asymmetric_coupled_layered_grounded_coplanar`를 밀리미터 크기 값으로 만들고, 돌려받은 신호·접지 도체와 쌍이면 두 신호
+바닥 모서리 사이 간격을 확인합니다:
+
+```python
+from sipi import (
+    coupled_layered_grounded_coplanar,
+    asymmetric_coupled_layered_grounded_coplanar,
+)
+
+mm = 1e-3
+
+section = coupled_layered_grounded_coplanar(
+    width=0.2*mm, gap=0.15*mm, ground_gap=0.2*mm, ground_width=0.5*mm,
+    lower_height=0.1*mm, upper_height=0.12*mm, lower_eps_r=3.6, upper_eps_r=4.2,
+    thickness=0.035*mm)
+assert [t.name for t in section.traces if not t.ground] == ['positive', 'negative']
+assert [t.name for t in section.traces if t.ground] == ['ground_left', 'ground_right']
+left, right = sorted((t for t in section.traces if not t.ground), key=lambda t: t.x)
+assert abs((right.x - right.width/2) - (left.x + left.width/2) - 0.15*mm) < 1e-12
+
+section = asymmetric_coupled_layered_grounded_coplanar(
+    left_width=0.2*mm, right_width=0.25*mm, gap=0.15*mm, ground_gap=0.2*mm,
+    ground_width=0.5*mm, lower_height=0.1*mm, upper_height=0.12*mm, lower_eps_r=3.6,
+    upper_eps_r=4.2, left_thickness=0.035*mm, right_thickness=0.035*mm)
+assert [t.name for t in section.traces if not t.ground] == ['positive', 'negative']
+assert [t.name for t in section.traces if t.ground] == ['ground_left', 'ground_right']
+left, right = sorted((t for t in section.traces if not t.ground), key=lambda t: t.x)
+assert abs((right.x - right.width/2) - (left.x + left.width/2) - 0.15*mm) < 1e-12
+```
+
 이들은 기하 팩토리이며, 결과는 `CrossSectionDocument`로 저장합니다.
 이름 있는 팩토리는 TemplateSectionDocument, 임피던스 연구와 폭 목표 문서도
 지원합니다. 로컬 워크벤치는 세 기하 모두에 전용 폼을 제공하며, 저장된 제어값과

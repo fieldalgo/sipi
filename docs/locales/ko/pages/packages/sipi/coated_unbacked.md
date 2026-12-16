@@ -20,6 +20,21 @@ saved = CrossSectionDocument(section).dumps()
 restored = CrossSectionDocument.loads(saved)
 ```
 
+이 페이지의 팩토리는 메시나 풀이 없이 CrossSection을 만듭니다. 아래 블록은 `coated_unbacked_coplanar`를 밀리미터 크기 값으로
+만들고, 돌려받은 신호·접지 도체와 쌍이면 두 신호 바닥 모서리 사이 간격을 확인합니다:
+
+```python
+from sipi import coated_unbacked_coplanar
+
+mm = 1e-3
+
+section = coated_unbacked_coplanar(
+    width=0.2*mm, gap=0.15*mm, ground_width=0.5*mm, substrate_height=0.2*mm, eps_r=4.2,
+    thickness=0.035*mm, coating_height=0.08*mm, coating_eps_r=3.3)
+assert [t.name for t in section.traces if not t.ground] == ['signal']
+assert [t.name for t in section.traces if t.ground] == ['ground_left', 'ground_right']
+```
+
 길이 단위는 m입니다. 단일 선로의 gap은 신호-접지 간격, 차동선의 gap은 신호 간
 간격이며 ground_gap은 바깥쪽 접지까지의 간격입니다. 신호선 밑변을 기준으로
 측정합니다. 중앙 접지는 없고 접지는 신호선과 같은 두께의 직사각형입니다.
