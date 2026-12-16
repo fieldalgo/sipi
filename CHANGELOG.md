@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Catalog drawing: the **Show resolved geometry** / **Show structure diagram** button keeps the same width in both views, so the drawing workspace no longer shifts when a system font makes one label wider than the button's minimum width (seen on the Linux CI runner, 186.08 px against 181.58 px).
+  카탈로그 도면: **계산 형상 보기** / **구조 개략도 보기** 버튼이 두 보기에서 같은 너비를 유지합니다. 시스템 글꼴 때문에 한쪽 문구가 버튼 최소 너비보다 넓어져도(Linux CI 러너에서 186.08 px 대 181.58 px) 도면 작업 영역이 움직이지 않습니다.
+
 - Project and bundle saves on Windows: a lock that another writer has just released while a scanner or indexer still holds it open is pending deletion, and creating it again fails with `PermissionError`. `save_project` and `save_bundle` now raise `ProjectBusyError` for this, as for an existing lock. They used to fail with `ProjectSaveError` ("before publication"), seen once in the two-process save test on a Windows CI runner. Any other `PermissionError` is still a `ProjectSaveError`. The Windows condition is reproduced by an injected error; a real Windows file system is checked only by CI. [Project files](docs/packages/sipi/project_io.md).
   Windows의 프로젝트·묶음 저장: 다른 작성자가 방금 푼 잠금을 검사기나 색인기가 아직 열고 있으면 그 파일은 삭제 대기이고, 같은 이름을 다시 만들면 `PermissionError`로 실패합니다. 이제 `save_project`와 `save_bundle`은 이 경우에도 잠금이 있을 때처럼 `ProjectBusyError`를 냅니다. 전에는 `ProjectSaveError`("before publication")로 실패했고, Windows CI 러너의 두 프로세스 저장 시험에서 한 번 관찰됐습니다. 그 밖의 `PermissionError`는 여전히 `ProjectSaveError`입니다. Windows 조건은 주입한 오류로 재현하며, 실제 Windows 파일 시스템은 CI로만 확인합니다. [프로젝트 파일](docs/locales/ko/pages/packages/sipi/project_io.md).
 
