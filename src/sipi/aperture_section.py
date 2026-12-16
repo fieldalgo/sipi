@@ -24,7 +24,11 @@ __all__ = ['RoundConductor', 'EllipticalAperture', 'MeshedAperture', 'ApertureSe
 
 @dataclass(frozen=True)
 class RoundConductor:
-    """A named PEC circle, with diameter and centre coordinates in metres."""
+    """A named PEC circle, with diameter and centre coordinates in metres.
+
+    Fields: name labels the conductor (signal order follows the conductors tuple); x
+    and y [m] are its centre.
+    """
     name: str
     diameter: float
     x: float = 0.
@@ -43,7 +47,11 @@ class RoundConductor:
 
 @dataclass(frozen=True)
 class MeshedAperture:
-    """Inspectable shared mesh, ordered signal node sets and ground nodes."""
+    """Inspectable shared mesh, ordered signal node sets and ground nodes.
+
+    Fields: signals maps each conductor name to its boundary node indices, in
+    conductor order.
+    """
     mesh: object
     signals: dict
     ground: np.ndarray
@@ -57,6 +65,9 @@ class EllipticalAperture:
     C' is a local per-length electrostatic matrix, not a 3D transition model.
     Explicit mesh preflight checks disk containment against the inscribed
     outer polygon; insufficient angular resolution is rejected.
+
+    Fields: eps_r and tan_delta are the homogeneous dielectric's relative permittivity
+    and loss tangent.
     """
     width: float
     height: float
@@ -200,7 +211,11 @@ class EllipticalAperture:
 
 
 class ApertureSectionDocument:
-    """Strict sipi.aperture-section/1 snapshot, separate from circular-aperture/1."""
+    """Strict sipi.aperture-section/1 snapshot, separate from circular-aperture/1.
+
+    Arguments: mesh holds mesh_settings options (size [m] and angular_divisions; None:
+    the defaults).
+    """
     def __init__(self, section: EllipticalAperture, *, mesh=None):
         if not isinstance(section, EllipticalAperture):
             raise TypeError('section must be an EllipticalAperture')

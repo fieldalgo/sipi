@@ -40,6 +40,11 @@ class SampledImpedanceDesignDocument:
     Units: frequencies in Hz; targets and tolerances in ohm, one per frequency; bounds
     in the units of the searched template parameters (m for lengths, dimensionless for
     eps_r); fixed_pitch_m and fixed_plane_spacing_m in m; mesh sizes in m.
+
+    Arguments: max_evaluations is the batch-attempt budget, 2 to 10000; materials maps
+    layer and local-region names to dielectric models evaluated at the fixed
+    frequency; material_variables binds 1 to 8 alias names to numeric material-model
+    leaves (as in impedance studies).
     """
     def __init__(self, template, parameters, *, variables, bounds, frequencies, targets,
                  tolerances, quantity='z0', initial=None, max_evaluations=64, mesh=None,

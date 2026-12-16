@@ -103,7 +103,7 @@ CircularAperture(conductor_diameter: 'float', aperture_diameter: 'float', offset
 
 Round PEC conductor inside a circular grounded aperture.
 
-Class. Units named: metres. See [circular_aperture](circular_aperture.md).
+Class. Units named: metres, m. See [circular_aperture](circular_aperture.md).
 
 ## `sipi.aperture_section`
 
@@ -115,7 +115,7 @@ ApertureSectionDocument(section: 'EllipticalAperture', *, mesh=None)
 
 Strict sipi.aperture-section/1 snapshot, separate from circular-aperture/1.
 
-Class. See [elliptical_aperture](elliptical_aperture.md).
+Class. Units named: m. See [elliptical_aperture](elliptical_aperture.md).
 
 ### `EllipticalAperture`
 
@@ -145,7 +145,7 @@ RoundConductor(name: 'str', diameter: 'float', x: 'float' = 0.0, y: 'float' = 0.
 
 A named PEC circle, with diameter and centre coordinates in metres.
 
-Class. Units named: metres. See [elliptical_aperture](elliptical_aperture.md).
+Class. Units named: metres, m. See [elliptical_aperture](elliptical_aperture.md).
 
 ## `sipi.aperture_study`
 
@@ -1371,7 +1371,7 @@ MixedTerminatedNetwork(network: 'LineNetwork', kinds: 'tuple[str, ...]', source_
 
 Port-basis peak phasors; each terminal has its own explicit source kind.
 
-Class. Units named: F, dimensionless, V, A, sqrt(W), W. See [mixed_circuit](mixed_circuit.md).
+Class. Units named: F, dimensionless, V, A, sqrt(W), W, ohm, S. See [mixed_circuit](mixed_circuit.md).
 
 ### `terminate_mixed_network`
 
@@ -1793,7 +1793,7 @@ NortonTerminatedNetwork(network: 'LineNetwork', source_currents: 'np.ndarray', t
 
 Read-only peak-phasor solution of I + Y V = Is at every network port.
 
-Class. Units named: A, S. See [norton_termination](norton_termination.md).
+Class. Units named: A, S, sqrt(W), W, V, dimensionless. See [norton_termination](norton_termination.md).
 
 ### `terminate_norton_network`
 
@@ -1857,7 +1857,7 @@ PairImpedanceDesignDocument(template, parameters, *, variables, bounds, targets,
 
 Named template variables and two explicit modal targets, without code IO.
 
-Class. Units named: ohms. See [pair_design_document](pair_design_document.md).
+Class. Units named: ohms, m, Hz. See [pair_design_document](pair_design_document.md).
 
 ## `sipi.panel_shape_face_conductor`
 
@@ -1955,7 +1955,7 @@ PeriodicImpulse(lag: 'np.ndarray', period: 'float', dt: 'float', weights: 'np.nd
 
 Centered lag [s] and dimensionless discrete circular-convolution weights.
 
-Class. Units named: s, dimensionless. See [periodic](periodic.md).
+Class. Units named: s, dimensionless, ohm. See [periodic](periodic.md).
 
 ### `PeriodicResponse`
 
@@ -1965,7 +1965,7 @@ PeriodicResponse(time: 'np.ndarray', period: 'float', dt: 'float', incident: 'np
 
 One period of real power waves [sqrt(W)], voltage [V] and current [A].
 
-Class. Units named: sqrt(W), W, V, A, ohm. See [periodic_mixed](periodic_mixed.md).
+Class. Units named: sqrt(W), W, V, A, ohm, s. See [periodic_mixed](periodic_mixed.md).
 
 ## `sipi.periodic_mixed`
 
@@ -2553,7 +2553,7 @@ StartupPortWaves(time: numpy.ndarray, voltage: numpy.ndarray, current: numpy.nda
 
 Copied read-only real power waves [sqrt(W)], with currents into the line.
 
-Class. Units named: sqrt(W), W. See [startup_waves](startup_waves.md).
+Class. Units named: sqrt(W), W, V, A, ohm. See [startup_waves](startup_waves.md).
 
 ## `sipi.startup_waves_document`
 

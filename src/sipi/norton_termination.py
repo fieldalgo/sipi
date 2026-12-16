@@ -22,6 +22,11 @@ class NortonTerminatedNetwork:
     and power arrays. Currents point into the network. Source currents are A;
     shunt admittances are S. Y=0 is an ideal current source, or an open when
     its source current is also zero. No impedance infinity is stored.
+
+    Fields: source_currents [A] and termination_admittances [S] are the drive and
+    shunts; a and b [sqrt(W)] are the incident and outgoing power waves; voltage [V]
+    is the port voltage; condition_number, kcl_residual and wave_residual are the
+    per-frequency numerical diagnostics (dimensionless).
     """
     network: LineNetwork
     source_currents: np.ndarray

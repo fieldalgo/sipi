@@ -22,6 +22,10 @@ class PeriodicTerminatedResponse:
     Time arrays use (samples, ports); frequency_solution has DC means and
     positive-frequency peak phasors. Sum its per-frequency average powers to
     compare with time-average powers. Arrays returned by the API are read-only.
+
+    Fields: source_voltages [V] are the source waveforms and termination_voltages [V]
+    the drops across the terminations, (samples, ports); response is the
+    PeriodicResponse at the ports.
     """
     source_voltages: np.ndarray
     termination_voltages: np.ndarray

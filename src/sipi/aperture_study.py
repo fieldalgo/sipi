@@ -135,6 +135,13 @@ class ApertureStudyDocument(_SavedInput):
     Indices follow saved conductor order. Bounds are checked at every corner;
     this does not prove all intermediate configurations avoid conductor contact.
     Invalid samples remain failed rows, never resampled or omitted.
+
+    Arguments: document is the ApertureSectionDocument; sampling is the sampling
+    object, as for impedance studies: kind 'sweep', 'corners', 'uniform' or 'normal',
+    its variables, and count, seed and correlation as the kind needs; quantity is the
+    real capacitance per length [F/m] it targets: 'c11', or with two conductors also
+    'c22', 'mutual' (-C12), 'differential' ((C11+C22-2 C12)/4) or 'common' (C11+C22+2
+    C12).
     """
     def __init__(self, document: ApertureSectionDocument, *, sampling, quantity='c11'):
         if not isinstance(document, ApertureSectionDocument):
@@ -249,6 +256,11 @@ class ApertureDesignDocument(_SavedInput):
 
     Offset bounds may be negative. Success requires both requested and refined
     meshes to meet the target. This is not impedance or a physical yield model.
+
+    Arguments: document is the ApertureSectionDocument; quantity is the real
+    capacitance per length [F/m] it targets: 'c11', or with two conductors also 'c22',
+    'mutual' (-C12), 'differential' ((C11+C22-2 C12)/4) or 'common' (C11+C22+2 C12);
+    max_evaluations is the solve budget, 3 to 10000.
     """
     def __init__(self, document: ApertureSectionDocument, *, variable, bounds, target,
                  quantity='c11', tolerance=1e-13, max_evaluations=40):

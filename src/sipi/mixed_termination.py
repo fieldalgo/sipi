@@ -23,6 +23,11 @@ class MixedTerminatedNetwork:
     Unused source/load columns are zero. boundary_residual is dimensionless
     per port, normalizing KVL in V and KCL in A separately. All arrays are
     read-only snapshots. a/b are sqrt(W); currents point into the network.
+
+    Fields: kinds gives 'thevenin' or 'norton' per port; source_voltages [V] and
+    series_impedances [ohm] hold the Thevenin data, source_currents [A] and
+    shunt_admittances [S] the Norton data (zero in unused columns); voltage [V] and
+    current [A] are the port solution.
     """
     network: LineNetwork
     kinds: tuple[str, ...]

@@ -59,6 +59,9 @@ class LosslessLineResponse:
     Units of the fields, as written by to_dict(): time, source_times and delay_s in s;
     source_voltages, drive_voltage, voltage, forward_voltage and backward_voltage in V;
     z0_ohm, source_resistance and load_resistance in ohm; current in A.
+
+    Fields: max_terms is the term budget the call allowed and terms the forward
+    delay-series terms used.
     """
     time: np.ndarray
     source_times: np.ndarray

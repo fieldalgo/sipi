@@ -55,7 +55,11 @@ def _component(data, admit=()):
 
 @dataclass(frozen=True)
 class NetworkAssemblyResult:
-    """Assembled S, exact input and component networks/extractions in input order."""
+    """Assembled S, exact input and component networks/extractions in input order.
+
+    Fields: network is the assembled LineNetwork; input_json is the exact saved input;
+    source_networks holds each component's network in input order.
+    """
     network: LineNetwork
     input_json: str
     source_networks: tuple[LineNetwork, ...]
@@ -83,6 +87,11 @@ class NetworkAssemblyDocument:
     7 does plus transmission-line/13 components; versions 1-7 refuse them.
     Version 9 admits everything version 8 does plus transmission-line/14
     components; versions 1-8 refuse them.
+
+    Arguments: network is the starting component; connections lists the 1 to 32
+    ordered joins, each with the new component's network, the (current port, new port)
+    pairs in ports and optional output port_names; schema selects the version,
+    'sipi.network-assembly/1' (the default) or a later one.
     """
     def __init__(self, network, *, connections, schema='sipi.network-assembly/1'):
         self._assign(dict(schema=schema, network=network,

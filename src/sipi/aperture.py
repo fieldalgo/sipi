@@ -28,6 +28,10 @@ class CircularAperture:
     dielectric is homogeneous with eps_r*(1-j*tan_delta). This local 2D model
     returns capacitance per length, not total pad capacitance, inductance,
     impedance, a discrete-plane via model or a three-dimensional transition.
+
+    Fields: conductor_diameter and aperture_diameter [m] are the inner conductor's and
+    the grounded aperture's diameters; offset_x and offset_y [m] place the conductor
+    centre relative to the aperture centre.
     """
     conductor_diameter: float
     aperture_diameter: float
@@ -117,7 +121,11 @@ class CircularAperture:
 
 
 class ApertureDocument:
-    """Strict sipi.circular-aperture/1 input snapshot; outputs are not stored."""
+    """Strict sipi.circular-aperture/1 input snapshot; outputs are not stored.
+
+    Arguments: section is the CircularAperture; mesh holds mesh_settings options
+    (radial_divisions, angular_divisions; None: the defaults).
+    """
     def __init__(self, section: CircularAperture, *, mesh=None):
         if not isinstance(section, CircularAperture):
             raise TypeError('section must be a CircularAperture')

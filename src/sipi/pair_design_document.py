@@ -41,6 +41,14 @@ class PairImpedanceDesignDocument:
     with the v2 default boxes, through a sipi.impedance-study/5 plan;
     material_variables is present only when given. The default box_rule='v1'
     writes versions 1 and 2 exactly as before.
+
+    Arguments: parameters holds the template's nominal parameter values;
+    max_evaluations is the attempt budget, 2 to 10000; mesh holds the mesh options;
+    fixed_pitch_m and fixed_plane_spacing_m [m] hold those dimensions fixed as in
+    impedance studies; frequency [Hz] is the fixed frequency at which materials are
+    evaluated; materials maps layer and local-region names to dielectric models
+    evaluated; material_variables binds 1 to 8 alias names to numeric material-model
+    leaves (as in impedance studies).
     """
     def __init__(self, template, parameters, *, variables, bounds, targets,
                  tolerances, initial=None, max_evaluations=64, mesh=None,

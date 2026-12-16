@@ -42,6 +42,14 @@ class ImpedanceDesignDocument:
     tolerance_ohm, search_tolerance_ohm); bounds in the units of the searched template
     parameter (m for lengths, dimensionless for eps_r); fixed_pitch_m and
     fixed_plane_spacing_m in m; frequency in Hz; mesh sizes in m.
+
+    Arguments: quantity is the impedance study quantity the template allows ('z0' for
+    one signal, 'z_diff' or 'z_diff_forward' for a symmetric pair, 'z_diff_forward'
+    for an asymmetric or broadside pair); max_evaluations is the solve budget, 3 to
+    10000; materials maps layer and local-region names to dielectric models evaluated
+    at the fixed frequency; material_variables binds 1 to 8 alias names to numeric
+    material-model leaves (as in impedance studies); refinement is the refined-mesh
+    policy of seek_impedance (None or 'check', or {'policy': 'root', ...}).
     """
     def __init__(self, template, parameters, *, variable, bounds, target, quantity='z0',
                  tolerance=.1, max_evaluations=40, mesh=None, fixed_pitch_m=None,
