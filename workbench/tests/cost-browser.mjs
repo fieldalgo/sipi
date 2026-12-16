@@ -61,7 +61,10 @@ try {
   let loads = 0;
   const open = async () => {
     await cdp.call('Page.navigate', {url: origin + 'sipi.html?load=' + (++loads)});
-    await until(() => cdp.callFunction(function (loads) { return location.search === '?load=' + loads && document.getElementById('project-bar')?.hidden === false && Boolean(document.getElementById('tolerance')); }, loads), 'workspace ready', 120000);
+    // A reload with a stored design shows it only after the engine has loaded, so on a timeout the
+    // page state (address, loading stage, phase) says where it stopped (a record only).
+    try { await until(() => cdp.callFunction(function (loads) { return location.search === '?load=' + loads && document.getElementById('project-bar')?.hidden === false && Boolean(document.getElementById('tolerance')); }, loads), 'workspace ready', 120000); }
+    catch (error) { error.message += '; page: ' + JSON.stringify(await cdp.evaluate(`({address: location.href, document: document.readyState, projectBarHidden: document.getElementById('project-bar')?.hidden, tolerance: Boolean(document.getElementById('tolerance')), job: document.getElementById('job-status')?.textContent, phase: document.body?.dataset.phase, storage: document.getElementById('storage-note')?.textContent})`).catch(failure => String(failure))); throw error; }
     await cdp.evaluate(`(() => { window.downloads = []; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.downloads.push({name: this.download, href: this.href}); else click.call(this); }; return true; })()`);
     // Every job-status text, to see the expected time while a calculation runs.
     await cdp.evaluate(`(() => { window.statusLog = []; const s = document.getElementById('job-status'); new MutationObserver(() => window.statusLog.push(s.textContent)).observe(s, {childList: true, characterData: true, subtree: true}); return true; })()`);
