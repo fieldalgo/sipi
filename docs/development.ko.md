@@ -64,7 +64,8 @@ provenance.json은 최초 이전 스냅샷의 파일과 상류 SHA-256을 기록
 바꾸면 다시 생성하세요. `test_api_reference.py`는 생성된 [API 참조](locales/ko/pages/packages/sipi/api.md)가
 최신일 때까지 실패하고, `test_api_docstrings.py`는 공개 이름에 docstring이 없거나 물리량 매개변수의 단위가
 없을 때, docstring에 적은 기본값(`x defaults to 3`, `x (default 3)`)이 시그니처의 기본값과 다를 때,
-docstring이 철자가 틀린 매개변수 이름을 쓸 때 실패합니다. 의도한 차이는 그 시험의 `EXCEPTIONS`에 적습니다. 정확한 자체 패키지 휠을
+docstring이 철자가 틀린 매개변수 이름을 쓰거나 매개변수·필드 이름을 빠뜨릴 때, 공개 함수가 `tests/docs`가 실행하는
+어떤 예제에도 나오지 않을 때 실패합니다. 기본값의 의도한 차이는 그 시험의 `EXCEPTIONS`에 적습니다. 정확한 자체 패키지 휠을
 설치한 뒤 `python tools/check_installed.py --wheels WHEEL_DIRECTORY`를 실행합니다.
 이 폴더에는 sipi·galerkin·meshine·simcase 휠이 각각 하나 있어야 합니다. simcase는
 기하 계약 통합 시험용입니다. 체크아웃 밖 새 프로세스에서 PYTHONPATH를 제거하고

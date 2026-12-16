@@ -77,8 +77,9 @@ adding or changing a saved document version. `test_api_reference.py` fails until
 generated [API reference](packages/sipi/api.md) is current, and `test_api_docstrings.py`
 fails when a public name has no docstring or no units for a physical parameter, when a
 default its docstring states (`x defaults to 3`, `x (default 3)`) is not the signature's
-default, or when its docstring names a misspelled parameter; intended differences are
-listed in its `EXCEPTIONS`. After installing
+default, when its docstring names a misspelled parameter or leaves a parameter or field
+unnamed, or when a public function appears in no example that `tests/docs` runs; intended
+default differences are listed in its `EXCEPTIONS`. After installing
 exact first-party wheels, run `python tools/check_installed.py --wheels WHEEL_DIRECTORY`.
 The directory must contain exactly one wheel each for sipi, galerkin, meshine and
 simcase. The last package is used only for geometry contract integration tests.

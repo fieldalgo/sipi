@@ -29,6 +29,26 @@ recovered = deembed_network(
 끝과 같아야 합니다. 복원 기준은 fixture 안쪽 포트, fixture가 없는 쪽은
 측정 끝에서 가져옵니다. fixture 추정이나 측정 표준을 통한 교정은 아닙니다.
 
+구체적인 네트워크로 같은 과정을 밟으면 다음과 같습니다. 직렬 R-L 장치 양쪽에 짧은 손실 선로
+fixture를 두고, 두 fixture를 모두 제거하면 장치의 S가 반올림 오차 안에서 돌아옵니다:
+
+```python
+import numpy as np
+from sipi import cascade_networks, deembed_network, lumped_network, rlgc_network
+
+f = np.linspace(1e8, 5e9, 50)
+left_fixture = rlgc_network(f, R=[[2.]], L=[[300e-9]], G=[[0.]], C=[[120e-12]],
+                            length=0.02, names=['s'])
+right_fixture = rlgc_network(f, R=[[2.]], L=[[350e-9]], G=[[0.]], C=[[110e-12]],
+                             length=0.03, names=['s'])
+device = lumped_network(f, resistance=5., inductance=1e-9)
+measured = cascade_networks(cascade_networks(left_fixture, device), right_fixture)
+recovered = deembed_network(measured, left=left_fixture, right=right_fixture,
+                            port_names=device.port_names)
+assert recovered.port_names == ('near', 'far')
+assert np.max(abs(recovered.s - device.s)) < 1e-12
+```
+
 기본 이름은 연결 시 남은 바깥 포트, 제거 시 노출된 안쪽 포트에서 가져옵니다.
 중복되면 고유한 `port_names`를 지정합니다. 결과는 수정할 수 없는 배열 복사본이며
 입력은 바뀌지 않습니다. mixed-mode의 d-near/d-far/c-near/c-far는 near/far
