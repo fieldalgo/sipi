@@ -27,6 +27,38 @@ section = layered_conformal_coated_microstrip(
 text = CrossSectionDocument(section).dumps()
 ```
 
+이 페이지의 팩토리는 메시나 풀이 없이 CrossSection을 만듭니다. 아래 블록은
+`coupled_layered_conformal_coated_microstrip`,
+`asymmetric_coupled_layered_conformal_coated_microstrip`를 밀리미터 크기 값으로 만들고, 돌려받은 신호·접지
+도체와 쌍이면 두 신호 바닥 모서리 사이 간격을 확인합니다:
+
+```python
+from sipi import (
+    coupled_layered_conformal_coated_microstrip,
+    asymmetric_coupled_layered_conformal_coated_microstrip,
+)
+
+mm = 1e-3
+
+section = coupled_layered_conformal_coated_microstrip(
+    width=0.2*mm, gap=0.15*mm, lower_height=0.1*mm, upper_height=0.12*mm,
+    lower_eps_r=3.6, upper_eps_r=4.2, thickness=0.035*mm, coating_thickness=0.025*mm,
+    coating_eps_r=3.3)
+assert [t.name for t in section.traces if not t.ground] == ['positive', 'negative']
+assert [t.name for t in section.traces if t.ground] == []
+left, right = sorted((t for t in section.traces if not t.ground), key=lambda t: t.x)
+assert abs((right.x - right.width/2) - (left.x + left.width/2) - 0.15*mm) < 1e-12
+
+section = asymmetric_coupled_layered_conformal_coated_microstrip(
+    left_width=0.2*mm, right_width=0.25*mm, gap=0.15*mm, lower_height=0.1*mm,
+    upper_height=0.12*mm, lower_eps_r=3.6, upper_eps_r=4.2, left_thickness=0.035*mm,
+    right_thickness=0.035*mm, coating_thickness=0.025*mm, coating_eps_r=3.3)
+assert [t.name for t in section.traces if not t.ground] == ['positive', 'negative']
+assert [t.name for t in section.traces if t.ground] == []
+left, right = sorted((t for t in section.traces if not t.ground), key=lambda t: t.x)
+assert abs((right.x - right.width/2) - (left.x + left.width/2) - 0.15*mm) < 1e-12
+```
+
 Python 직접 호출·기하 JSON·이름 기반 단면·공차·폭 목표가 같은 단면 계약을
 사용합니다. 전용 입력 화면 연결은 별도 단계입니다. 단일선 `z0`, 대칭쌍 even/odd 진단, 비대칭쌍
 `z_diff_forward`의 의미를 유지하며 비대칭 신호의 독립 대칭 모드를 가정하지 않습니다.

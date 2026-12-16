@@ -27,6 +27,21 @@ assert CrossSectionDocument.loads(document.dumps()).dumps() == document.dumps()
 print(section.analyze(**mesh).z0)
 ```
 
+이 페이지의 팩토리는 메시나 풀이 없이 CrossSection을 만듭니다. 아래 블록은 `grounded_coplanar`를 밀리미터 크기 값으로 만들고,
+돌려받은 신호·접지 도체와 쌍이면 두 신호 바닥 모서리 사이 간격을 확인합니다:
+
+```python
+from sipi import grounded_coplanar
+
+mm = 1e-3
+
+section = grounded_coplanar(
+    width=0.2*mm, gap=0.15*mm, ground_width=0.5*mm, substrate_height=0.2*mm, eps_r=4.2,
+    thickness=0.035*mm)
+assert [t.name for t in section.traces if not t.ground] == ['signal']
+assert [t.name for t in section.traces if t.ground] == ['ground_left', 'ground_right']
+```
+
 이 템플릿은 템플릿 목록에 있습니다. `TemplateSectionDocument`(/1, /2), `z0`
 임피던스 연구와 설계 목표에서 쓸 수 있습니다.
 

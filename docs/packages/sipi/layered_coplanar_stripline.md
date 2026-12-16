@@ -22,6 +22,23 @@ assert CrossSectionDocument.loads(document.dumps()).dumps() == document.dumps()
 assert document.analyze().z_diff_forward > 0
 ```
 
+Each factory on this page builds its CrossSection without meshing or solving. The block
+below builds `layered_coplanar_stripline` with millimetre-scale values and checks the
+signal and ground conductors it returns and, for a pair, the gap between the two
+signals' bottom edges:
+
+```python
+from sipi import layered_coplanar_stripline
+
+mm = 1e-3
+
+section = layered_coplanar_stripline(
+    width=0.2*mm, gap=0.15*mm, ground_width=0.5*mm, lower_height=0.1*mm,
+    upper_height=0.12*mm, lower_eps_r=3.6, upper_eps_r=4.2, thickness=0.035*mm)
+assert [t.name for t in section.traces if not t.ground] == ['signal']
+assert [t.name for t in section.traces if t.ground] == ['ground_left', 'ground_right']
+```
+
 All lengths are metres. `lower_height` is the bottom-plane to dielectric-interface
 distance. Every trace's **bottom face** is at this interface. `upper_height` runs
 from the interface to the top plane and **includes copper**. Total plane spacing

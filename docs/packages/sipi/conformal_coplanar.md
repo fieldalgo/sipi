@@ -29,6 +29,43 @@ line = restored.analyze()
 assert line.C.shape == (2, 2)
 ```
 
+Each factory on this page builds its CrossSection without meshing or solving. The block
+below builds `conformal_coated_grounded_coplanar`,
+`coupled_conformal_coated_grounded_coplanar` and `conformal_coated_unbacked_coplanar`
+with millimetre-scale values and checks the signal and ground conductors it returns and,
+for a pair, the gap between the two signals' bottom edges:
+
+```python
+from sipi import (
+    conformal_coated_grounded_coplanar,
+    coupled_conformal_coated_grounded_coplanar,
+    conformal_coated_unbacked_coplanar,
+)
+
+mm = 1e-3
+
+section = conformal_coated_grounded_coplanar(
+    width=0.2*mm, gap=0.15*mm, ground_width=0.5*mm, substrate_height=0.2*mm, eps_r=4.2,
+    thickness=0.035*mm, coating_thickness=0.025*mm, coating_eps_r=3.3)
+assert [t.name for t in section.traces if not t.ground] == ['signal']
+assert [t.name for t in section.traces if t.ground] == ['ground_left', 'ground_right']
+
+section = coupled_conformal_coated_grounded_coplanar(
+    width=0.2*mm, gap=0.15*mm, ground_gap=0.2*mm, ground_width=0.5*mm,
+    substrate_height=0.2*mm, eps_r=4.2, thickness=0.035*mm, coating_thickness=0.025*mm,
+    coating_eps_r=3.3)
+assert [t.name for t in section.traces if not t.ground] == ['positive', 'negative']
+assert [t.name for t in section.traces if t.ground] == ['ground_left', 'ground_right']
+left, right = sorted((t for t in section.traces if not t.ground), key=lambda t: t.x)
+assert abs((right.x - right.width/2) - (left.x + left.width/2) - 0.15*mm) < 1e-12
+
+section = conformal_coated_unbacked_coplanar(
+    width=0.2*mm, gap=0.15*mm, ground_width=0.5*mm, substrate_height=0.2*mm, eps_r=4.2,
+    thickness=0.035*mm, coating_thickness=0.025*mm, coating_eps_r=3.3)
+assert [t.name for t in section.traces if not t.ground] == ['signal']
+assert [t.name for t in section.traces if t.ground] == ['ground_left', 'ground_right']
+```
+
 Lengths are metres. Single-line `gap` is signal-to-ground bottom-edge
 clearance. For pairs, `gap` separates the signals and `ground_gap` separates
 each outer signal edge from its ground. `ground_width` is the physical finite

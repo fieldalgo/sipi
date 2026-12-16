@@ -21,6 +21,23 @@ saved = CrossSectionDocument(section).dumps()
 restored = CrossSectionDocument.loads(saved)
 ```
 
+Each factory on this page builds its CrossSection without meshing or solving. The block
+below builds `coated_unbacked_coplanar` with millimetre-scale values and checks the
+signal and ground conductors it returns and, for a pair, the gap between the two
+signals' bottom edges:
+
+```python
+from sipi import coated_unbacked_coplanar
+
+mm = 1e-3
+
+section = coated_unbacked_coplanar(
+    width=0.2*mm, gap=0.15*mm, ground_width=0.5*mm, substrate_height=0.2*mm, eps_r=4.2,
+    thickness=0.035*mm, coating_height=0.08*mm, coating_eps_r=3.3)
+assert [t.name for t in section.traces if not t.ground] == ['signal']
+assert [t.name for t in section.traces if t.ground] == ['ground_left', 'ground_right']
+```
+
 Lengths are metres. Single-line `gap` is signal-to-ground clearance; paired
 `gap` is signal-to-signal clearance and `ground_gap` is the outer clearance.
 Dimensions use bottom signal edges. There is no central ground. Grounds are

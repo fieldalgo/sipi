@@ -33,6 +33,37 @@ section = layered_unbacked_coplanar(
 text = CrossSectionDocument(section).dumps()
 ```
 
+이 페이지의 팩토리는 메시나 풀이 없이 CrossSection을 만듭니다. 아래 블록은 `coupled_layered_unbacked_coplanar`,
+`asymmetric_coupled_layered_unbacked_coplanar`를 밀리미터 크기 값으로 만들고, 돌려받은 신호·접지 도체와 쌍이면 두 신호
+바닥 모서리 사이 간격을 확인합니다:
+
+```python
+from sipi import (
+    coupled_layered_unbacked_coplanar,
+    asymmetric_coupled_layered_unbacked_coplanar,
+)
+
+mm = 1e-3
+
+section = coupled_layered_unbacked_coplanar(
+    width=0.2*mm, gap=0.15*mm, ground_gap=0.2*mm, ground_width=0.5*mm,
+    lower_height=0.1*mm, upper_height=0.12*mm, lower_eps_r=3.6, upper_eps_r=4.2,
+    thickness=0.035*mm)
+assert [t.name for t in section.traces if not t.ground] == ['positive', 'negative']
+assert [t.name for t in section.traces if t.ground] == ['ground_left', 'ground_right']
+left, right = sorted((t for t in section.traces if not t.ground), key=lambda t: t.x)
+assert abs((right.x - right.width/2) - (left.x + left.width/2) - 0.15*mm) < 1e-12
+
+section = asymmetric_coupled_layered_unbacked_coplanar(
+    left_width=0.2*mm, right_width=0.25*mm, gap=0.15*mm, ground_gap=0.2*mm,
+    ground_width=0.5*mm, lower_height=0.1*mm, upper_height=0.12*mm, lower_eps_r=3.6,
+    upper_eps_r=4.2, left_thickness=0.035*mm, right_thickness=0.035*mm)
+assert [t.name for t in section.traces if not t.ground] == ['positive', 'negative']
+assert [t.name for t in section.traces if t.ground] == ['ground_left', 'ground_right']
+left, right = sorted((t for t in section.traces if not t.ground), key=lambda t: t.x)
+assert abs((right.x - right.width/2) - (left.x + left.width/2) - 0.15*mm) < 1e-12
+```
+
 단일선 `z0`, 같은 쌍의 even/odd 요약, 비대칭 쌍의 Icommon=0에서의 실수
 무손실 `z_diff_forward` 여기는 기존 의미를 유지합니다.
 신호선이 같지 않다고 해서 독립적인 대칭 모드가 있다는 뜻은 아닙니다. 이 API 팩토리는
