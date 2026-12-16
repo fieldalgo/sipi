@@ -44,7 +44,11 @@ _BOUNDARY = ("ground", "open")
 
 @dataclass(frozen=True)
 class Layer:
-    """A dielectric layer: thickness (m), relative permittivity, loss tangent."""
+    """A dielectric layer: thickness (m), relative permittivity, loss tangent.
+
+    Fields: name labels the layer (the key materials overrides use); eps_r is the
+    relative permittivity and tan_delta the loss tangent.
+    """
 
     name: str
     thickness: float
@@ -72,6 +76,9 @@ class Trace:
     thickness: 0 for an infinitely thin strip
     ground:    True for a reference conductor held at 0 V (e.g. coplanar ground)
     top_width: optional top-face width (m); None retains a rectangle
+
+    Fields: name is the conductor name (a signal name in the matrices unless ground is
+    True).
     """
 
     name: str
@@ -186,6 +193,11 @@ class CrossSection:
     Units: width (the box width) and every layer, trace and region length are in metres;
     eps_r and tan_delta values are dimensionless. analyze() returns per-metre matrices:
     C in F/m and L in H/m.
+
+    Fields: layers lists the Layer stack from the bottom up; traces lists the Trace
+    and PolygonTrace conductors; bottom, top and sides are each 'ground' or 'open'
+    (defaults: bottom 'ground', top and sides 'open'); dielectric_regions lists
+    optional DielectricRegion overrides.
     """
 
     def __init__(self, layers, traces, width: float, *, bottom: str = "ground",

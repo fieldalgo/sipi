@@ -27,6 +27,10 @@ class GroupDelay:
     """Group delay in seconds at the network frequencies; NaN where undefined.
 
     unwrapped_phase_rad is the phase after the reference delay was removed.
+
+    Fields: frequency [Hz]; group_delay_s [s]; valid is True where |S| exceeds
+    magnitude_floor; output_port and input_port name the S entry; magnitude_floor and
+    reference_delay_s [s] are the inputs.
     """
     frequency: np.ndarray
     group_delay_s: np.ndarray

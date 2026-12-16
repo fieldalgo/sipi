@@ -50,6 +50,8 @@ class LineCharacteristic:
     per-conductor scalar impedances or tracked modes. Arrays are snapshots.
     The default basis is single-ended; mixed-mode is differential/common for
     exactly two conductors, with power-dual voltage/current normalization.
+
+    Fields: frequency [Hz]; names gives one name per conductor coordinate.
     """
     frequency: np.ndarray
     names: tuple[str, ...]

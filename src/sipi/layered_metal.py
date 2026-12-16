@@ -17,6 +17,9 @@ class MetalLayer:
 
     Zero thickness is an explicit removable layer. No magnetic dispersion,
     hysteresis, surface roughness or interfacial contact resistance is inferred.
+
+    Fields: thickness_m is the layer thickness [m], conductivity its sigma [S/m] and
+    relative_permeability its real relative mu.
     """
     thickness_m: float
     conductivity: float
@@ -34,6 +37,11 @@ class LayeredSurfaceImpedance:
     Layers and skin-depth columns run from outside inward, followed by the
     half-space base. These are material penetration scales, not a certificate
     of curvature, finite-conductor thickness or a 2D line approximation.
+
+    Fields: frequency [Hz]; impedance [ohm/square], one per frequency; skin_depth [m],
+    one row per frequency and one column per layer from the outside inward, then the
+    base; layers, conductivity [S/m] and relative_permeability are the inputs (the
+    base metal's sigma and mu).
     """
     frequency: np.ndarray
     impedance: np.ndarray

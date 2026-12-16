@@ -127,6 +127,8 @@ class Source:
     shape: a hole (``circle`` or polygon) whose edge is the contact, a straight
     piece of the outline (``edge``), or the string "outline" to use the
     plane's whole outer edge.
+
+    Fields: name labels the terminal in the result's terminals.
     """
 
     name: str
@@ -139,6 +141,8 @@ class Sink:
     """A terminal drawing ``current`` (A) out of the plane, spread uniformly over its edge.
 
     shape: as for ``Source``.
+
+    Fields: name labels the terminal in the result's terminals.
     """
 
     name: str
@@ -162,6 +166,8 @@ class IRDropResult:
     With a thermal model (``PowerPlane(..., thermal=...)``, see sipi.plane_thermal),
     also: temperature (N,) nodal K, element_conductivity (T,) S/m used for the
     electric solution, and thermal, a PlaneThermalReport. Without one these are None.
+
+    Fields: thickness is the copper thickness (m).
     """
 
     mesh: Mesh
