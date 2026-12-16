@@ -12,13 +12,15 @@ each case runs in a fresh Python process with one BLAS thread:
 
 Each record keeps the point count, wall seconds of mesh plus line parameters,
 and peak resident memory of the process; a case that passes the address-space
-cap (--memory-gib, default 12) or the time cap (--timeout, default 1800 s) is
-recorded with its error. With --conductors thick, a conductor thickness that
+cap (--memory-gib, default 12; Linux only, 0 for none) or the time cap
+(--timeout, default 1800 s) is recorded with its error. Peak memory is
+ru_maxrss on Linux (KiB) and macOS (bytes) and the peak working set on Windows. With --conductors thick, a conductor thickness that
 starts at 0 is 35 um.
 
     PYTHONPATH=src:<galerkin>/src:<meshine>/src python tools/point_limit/measure.py \\
         --out lifted.json --jobs 2
     python tools/point_limit/measure.py --summary lifted.json
+    python tools/point_limit/measure.py --compare linux.json macos.json windows.json
 
 This is a measurement tool, not a test: it changes no engine code and is not
 part of the required checks.
@@ -27,7 +29,10 @@ import argparse
 import json
 import os
 import platform
-import resource
+try:
+    import resource
+except ImportError:  # Windows
+    resource = None
 import subprocess
 import sys
 import time
@@ -37,6 +42,32 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 ADAPTER = os.path.join(ROOT, 'workbench', 'desktop', 'engine.py')
 DEFAULT_LIMIT = 300_000
+
+
+def peak_rss_mib():
+    """Peak resident memory of this process in MiB."""
+    if resource is not None:
+        peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        return peak / 2 ** 20 if sys.platform == 'darwin' else peak / 1024   # bytes on macOS, KiB on Linux
+    import ctypes
+    from ctypes import wintypes
+
+    class Counters(ctypes.Structure):
+        _fields_ = [('cb', wintypes.DWORD), ('PageFaultCount', wintypes.DWORD),
+                    ('PeakWorkingSetSize', ctypes.c_size_t), ('WorkingSetSize', ctypes.c_size_t),
+                    ('QuotaPeakPagedPoolUsage', ctypes.c_size_t), ('QuotaPagedPoolUsage', ctypes.c_size_t),
+                    ('QuotaPeakNonPagedPoolUsage', ctypes.c_size_t), ('QuotaNonPagedPoolUsage', ctypes.c_size_t),
+                    ('PagefileUsage', ctypes.c_size_t), ('PeakPagefileUsage', ctypes.c_size_t)]
+    counters = Counters(cb=ctypes.sizeof(Counters))
+    process = ctypes.windll.kernel32.GetCurrentProcess()
+    if not ctypes.windll.psapi.GetProcessMemoryInfo(process, ctypes.byref(counters), counters.cb):
+        return None
+    return counters.PeakWorkingSetSize / 2 ** 20
+
+
+def capped(args):
+    """Whether the address-space cap applies: Linux only (macOS does not enforce RLIMIT_AS)."""
+    return args.memory_gib > 0 and sys.platform.startswith('linux')
 
 
 def _web_cost():
@@ -82,7 +113,7 @@ def run_case(template, thick):
             record[label] = dict(error=f'MemoryError: {exc}'[:200], seconds=time.perf_counter() - start)
         except Exception as exc:
             record[label] = dict(error=f'{type(exc).__name__}: {exc}'[:200], seconds=time.perf_counter() - start)
-        record[label]['peak_rss_mib'] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+        record[label]['peak_rss_mib'] = peak_rss_mib()
     print(json.dumps(record))
 
 
@@ -92,9 +123,9 @@ def spawn(template, args):
     command = [sys.executable, os.path.abspath(__file__), '--case', template]
     if args.conductors == 'thick':
         command.append('--thick')
+    limit = dict(preexec_fn=lambda: resource.setrlimit(resource.RLIMIT_AS, (cap, cap))) if capped(args) else {}
     try:
-        done = subprocess.run(command, env=env, capture_output=True, text=True, timeout=args.timeout,
-                              preexec_fn=lambda: resource.setrlimit(resource.RLIMIT_AS, (cap, cap)))
+        done = subprocess.run(command, env=env, capture_output=True, text=True, timeout=args.timeout, **limit)
     except subprocess.TimeoutExpired:
         return dict(template=template, error=f'timeout {args.timeout} s')
     if done.returncode != 0 or not done.stdout.strip():
@@ -115,6 +146,41 @@ def environment():
                 platform=platform.platform(), cpus=os.cpu_count())
 
 
+def _mib(record):
+    value = record.get('peak_rss_mib')
+    return '–' if value is None else '%.0f' % value
+
+
+def compare(paths):
+    """Point counts per template across result files (one per platform), and time/memory ranges."""
+    runs = []
+    for path in paths:
+        data = json.load(open(path, encoding='utf-8'))
+        runs.append((data['environment']['platform'], {r['template']: r for r in data['cases']}))
+    every = set().union(*(cases for _, cases in runs))
+    names = sorted(set.intersection(*(set(cases) for _, cases in runs)))
+    same, differ = 0, []
+    for name in names:
+        counts = [tuple(cases.get(name, {}).get(k, {}).get('points') for k in ('default', 'refined')) for _, cases in runs]
+        if len(set(counts)) == 1:
+            same += 1
+        else:
+            differ.append((name, counts))
+    lines = ['platforms: ' + '; '.join(p for p, _ in runs),
+             f'templates with the same default and refined point counts on every platform: {same} of {len(names)}'
+             + (f' (missing from some files: {len(every) - len(names)})' if len(every) > len(names) else '')]
+    for name, counts in differ:
+        lines.append(f'differ: {name} ' + ', '.join(f'{p.split("-")[0]} {c}' for (p, _), c in zip(runs, counts)))
+    for platform, cases in runs:
+        ok = [r['refined'] for r in cases.values() if 'points' in r.get('refined', {})]
+        over = [r for r in ok if r['points'] > DEFAULT_LIMIT]
+        mem = [r['peak_rss_mib'] for r in over if r.get('peak_rss_mib') is not None]
+        lines.append('%s: refined %d, above %d: %d, their seconds %.0f-%.0f, peak MiB %s' % (
+            platform, len(ok), DEFAULT_LIMIT, len(over), min((r['seconds'] for r in over), default=0),
+            max((r['seconds'] for r in over), default=0), '%.0f-%.0f' % (min(mem), max(mem)) if mem else '–'))
+    print('\n'.join(lines))
+
+
 def summary(path):
     data = json.load(open(path, encoding='utf-8'))
     rows = data['cases']
@@ -125,13 +191,13 @@ def summary(path):
              f"refined above {DEFAULT_LIMIT:,} points: {len(over)}"]
     if ok:
         top = max(ok, key=lambda r: r['refined']['points'])
-        lines.append('largest refined: %s %d points, %.0f s, %.0f MiB' % (
-            top['template'], top['refined']['points'], top['refined']['seconds'], top['refined']['peak_rss_mib']))
+        lines.append('largest refined: %s %d points, %.0f s, %s MiB' % (
+            top['template'], top['refined']['points'], top['refined']['seconds'], _mib(top['refined'])))
     lines.append('| template | default points | refined points | refined s | peak MiB |')
     lines.append('|---|---:|---:|---:|---:|')
     for r in sorted(over, key=lambda r: -r['refined']['points']):
-        lines.append('| %s | %d | %d | %.0f | %.0f |' % (r['template'], r['default']['points'], r['refined']['points'],
-                     r['refined']['seconds'], r['refined']['peak_rss_mib']))
+        lines.append('| %s | %d | %d | %.0f | %s |' % (r['template'], r['default']['points'], r['refined']['points'],
+                     r['refined']['seconds'], _mib(r['refined'])))
     for r in failed:
         lines.append('failed: %s %s' % (r['template'], r.get('error') or r.get('refined', {}).get('error')))
     print('\n'.join(lines))
@@ -147,18 +213,22 @@ def main(argv=None):
     parser.add_argument('--case')
     parser.add_argument('--thick', action='store_true')
     parser.add_argument('--summary')
+    parser.add_argument('--compare', nargs='+', metavar='RESULT')
     parser.add_argument('templates', nargs='*')
     args = parser.parse_args(argv)
     if args.case:
         return run_case(args.case, args.thick)
     if args.summary:
         return summary(args.summary)
+    if args.compare:
+        return compare(args.compare)
     from concurrent.futures import ThreadPoolExecutor
     from sipi._template_registry import _TEMPLATES
     names = args.templates or list(_TEMPLATES)
     with ThreadPoolExecutor(args.jobs) as pool:
         cases = list(pool.map(lambda t: spawn(t, args), names))
-    out = dict(schema='sipi.point-limit-measure/1', conductors=args.conductors, memory_gib=args.memory_gib,
+    out = dict(schema='sipi.point-limit-measure/1', conductors=args.conductors,
+               memory_gib=args.memory_gib if capped(args) else None,
                timeout_s=args.timeout, environment=environment(), cases=cases)
     with open(args.out, 'w', encoding='utf-8') as fh:
         json.dump(out, fh, indent=1)
