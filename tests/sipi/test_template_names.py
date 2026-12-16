@@ -8,7 +8,8 @@ paragraph is then checked against the CrossSection: trace widths, top widths and
 thicknesses, the signal and ground gaps measured between bottom edges (between facing
 faces for broadside pairs), the substrate or dielectric layers relative to the copper,
 the plane spacing and trace height, the broadside offset, and the coating layer or film.
-No field is solved.
+The Returns paragraph is checked too: each factory returns a CrossSection, and a
+relative permittivity below 1 raises ValueError. No field is solved.
 """
 import inspect
 import math
@@ -177,3 +178,17 @@ def test_names_describe_the_built_section(name):
         assert close(layers['coating'].thickness, 6e-5) and close(layers['coating'].eps_r, 3.5)
     if 'coating_thickness' in parameters:
         assert any(getattr(region, 'eps_r', None) == 3.5 for region in section.dielectric_regions)
+
+
+@pytest.mark.parametrize('name', NAMED)
+def test_returns_paragraph_holds(name):
+    # Returns a CrossSection; a permittivity below 1 raises ValueError.
+    from sipi import CrossSection
+    factory = getattr(templates, name)
+    assert 'Returns: a CrossSection, without meshing or solving.' in factory.__doc__
+    parameters, section = built(factory)
+    assert isinstance(section, CrossSection)
+    key = next(k for k in parameters if k.endswith('eps_r') and k in VALUES)
+    values = {k: v for k, v in VALUES.items() if k in parameters}
+    with pytest.raises(ValueError):
+        factory(**{**values, key: .5})
