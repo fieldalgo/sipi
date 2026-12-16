@@ -53,6 +53,23 @@ parameters.C, parameters.C0, parameters.L, parameters.G(1e9)
 even/odd 모드를 추정하지 마세요. 종방향 z 결합 성분·비상호성·자기 이방성·
 full-wave 전파는 이 2차원 계약 밖입니다.
 
+`capacitance_matrix`는 메시, 유전율, 각 신호 이름에서 그 절점 색인으로의 대응과 접지 절점 색인을 받아
+F/m 단위 Maxwell 행렬을 돌려줍니다. 옆면이 절연된 폭 10 mm, 간격 2 mm 두 평판 사이에서는 전기장이
+균일하고 수직이므로 텐서 `diag(2, 4)`는 yy 항만 작용하고, P1 요소는 정확한 평행판 값 `4 ε0 w/h`를
+재현합니다:
+
+```python
+from galerkin import rectangle_mesh
+from scipy.constants import epsilon_0
+from sipi import capacitance_matrix
+
+plates = rectangle_mesh(.01, .002, 16, 8)
+C = capacitance_matrix(plates, np.diag([2., 4.]), {'top': plates.boundary['top']},
+                       plates.boundary['bottom'])
+assert C.shape == (1, 1)
+assert abs(C[0, 0] - 4*epsilon_0*.01/.002) <= 1e-9*abs(C[0, 0])
+```
+
 ## 독립 검증
 
 단위행렬 텐서는 기존 scalar/삼각형별 C·C0·L·C_loss를 상대 1e-12로 재현합니다.
