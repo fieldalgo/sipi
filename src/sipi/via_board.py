@@ -167,6 +167,9 @@ class Cavity:
     mesh_nodes counts the plane-pair mesh nodes; solved_to_hz [Hz] is the highest
     frequency the modes were solved to; warnings lists the plane-pair warnings as
     text.
+
+    Example: docs/packages/sipi/via_board.md runs BoardVia.analyze; the cavities of
+    its result are these.
     """
     top_plane: str
     bottom_plane: str
@@ -196,6 +199,8 @@ class BoardViaResult(ViaResult):
     energy_capacitance, equivalent_radius, f_max_basis, mesh_nodes, refinement,
     end_capacitance and warnings are those of ViaResult, with each cavity's warnings
     added; rim is the board's rim condition (None without a board).
+
+    Example: docs/packages/sipi/via_board.md runs BoardVia.analyze, which returns it.
     """
     cavities: tuple = ()
     rim: str | None = None

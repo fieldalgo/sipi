@@ -30,6 +30,9 @@ class CapacitiveRLGCLadderResponse(MixedBoundaryRLGCLadderResponse):
 
     Errors: its own checks raise ValueError, for example "total stored energy must
     remain finite" or "load capacitor output must remain finite".
+
+    Example: docs/packages/sipi/coupled_capacitive_startup.md runs
+    coupled_capacitive_ladder_response, which returns it.
     """
     load_capacitor_current: np.ndarray
     load_capacitor_energy: np.ndarray

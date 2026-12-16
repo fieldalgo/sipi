@@ -29,6 +29,9 @@ __all__ = ['ImpedanceDesign', 'DesignEvaluation', 'GoalSeekError',
 class DesignEvaluation:
     """One solve of an impedance search: parameter in the units of the caller's factory,
     impedance in ohms and stage 'search' or 'refinement'.
+
+    Example: docs/packages/sipi/design.md runs seek_impedance; the history of its
+    result holds these rows.
     """
     parameter: float
     impedance: float
@@ -49,6 +52,8 @@ class ImpedanceDesign:
     'z0', 'z_diff' or 'z_diff_forward'; history lists every DesignEvaluation; basis is
     'refined' and search_parameter the search-mesh root only when the 'root'
     refinement policy corrected the parameter (None otherwise).
+
+    Example: docs/packages/sipi/design.md runs seek_impedance, which returns it.
     """
     parameter: float
     target: float
@@ -81,6 +86,9 @@ class GoalSeekError(RuntimeError):
 
     Arguments: message is the error text; history holds the completed DesignEvaluation
     rows.
+
+    Example: docs/packages/sipi/design.md runs seek_impedance, which raises it when a
+    step fails.
     """
     def __init__(self, message, history):
         super().__init__(message)
@@ -98,6 +106,9 @@ class GoalMeshSizeLimitError(GoalSeekError, MeshSizeLimitError):
     rows (attempts is its length plus one); cause_type names the original exception
     type; material_evaluation_json is the fixed frequency/model snapshot of the failed
     point, when one was used.
+
+    Example: docs/packages/sipi/design.md runs seek_impedance, which raises it when a
+    step fails.
     """
     def __init__(self, message, history, *, parameter, stage, cause_type,
                  input_json, material_evaluation_json=None):

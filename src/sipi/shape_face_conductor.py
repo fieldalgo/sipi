@@ -56,6 +56,10 @@ class ShapeFaceConductorLoss:
     for every ordered boundary", "boundary parts must preserve the assigned
     face-energy matrices" or "… has incorrect shape"; TypeError, for example "factors
     must retain explicit face shape-current evidence".
+
+    Example: docs/packages/sipi/shape_face_conductor.md documents
+    panel_shape_conductor_loss_by_face, which returns it; the page builds its inputs
+    but does not run the field solve.
     """
     frequency: np.ndarray
     R: np.ndarray

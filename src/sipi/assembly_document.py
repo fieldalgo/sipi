@@ -59,6 +59,10 @@ class NetworkAssemblyResult:
 
     Fields: network is the assembled LineNetwork; input_json is the exact saved input;
     source_networks holds each component's network in input order.
+
+    Example: docs/packages/sipi/network_assembly.md runs
+    NetworkTransformDocument.analyze on a network-assembly input, which builds it
+    through NetworkAssemblyDocument.analyze.
     """
     network: LineNetwork
     input_json: str

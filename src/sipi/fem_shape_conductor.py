@@ -28,6 +28,9 @@ class FEMShapeSample:
 
     Errors: its own checks raise ValueError, for example "invalid FEM shape sample
     address" or "FEM shape capacitance must be square".
+
+    Example: docs/packages/sipi/fem_shape_conductor.md runs fem_shape_current_factors;
+    the samples of its result are these.
     """
     extension: int
     group: int
@@ -61,6 +64,9 @@ class FEMShapeCurrentError(ValueError):
     extension_parts, finite_difference_parts and samples hold the completed work (None
     or empty when not reached); request is the failed capacitance request, when there
     was one; diagnostics maps the checked values reached.
+
+    Example: docs/packages/sipi/fem_shape_conductor.md runs fem_shape_current_factors,
+    which raises it when a step fails.
     """
     def __init__(self, message, *, stage, base=None, extension_parts=None,
                  finite_difference_parts=None, samples=(), request=None, diagnostics=None):
@@ -94,6 +100,9 @@ class FEMShapeCurrentFactors:
     dimensions or step", "all FEM shape samples are required" or "FEM shape samples
     must retain request order"; TypeError, for example "base must retain the original
     surface-current factors".
+
+    Example: docs/packages/sipi/fem_shape_conductor.md runs fem_shape_current_factors,
+    which returns it.
     """
     base: SurfaceCurrentFactors
     extension_parts: np.ndarray

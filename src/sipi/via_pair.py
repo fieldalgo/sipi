@@ -45,6 +45,9 @@ class PairCapacitance:
 
     Fields: matrix is the symmetrized 2x2 C' [F/m] and mesh_nodes counts the 2D mesh
     nodes.
+
+    Example: docs/packages/sipi/via_pair.md runs pair_capacitance_2d, which returns
+    it.
     """
     matrix: np.ndarray
     asymmetry: float
@@ -65,6 +68,9 @@ class PairSection:
     loss_tangent is the field-energy-weighted tan_delta, excess_capacitance [F] the
     single-barrel excess on each diagonal entry, and odd_impedance and even_impedance
     [ohm] the modal impedances.
+
+    Example: docs/packages/sipi/via_pair.md runs DifferentialVia.analyze; the sections
+    of its result are these.
     """
     top: float
     bottom: float
@@ -92,6 +98,9 @@ class DifferentialViaResult:
     Fields: sections holds one PairSection per barrel section; pair_capacitance is the
     PairCapacitance and self_radius the EquivalentRadius (method 'pair2d') derived
     from it; warnings lists the model warnings as text.
+
+    Example: docs/packages/sipi/via_pair.md runs DifferentialVia.analyze, which
+    returns it.
     """
     network: LineNetwork
     sections: tuple

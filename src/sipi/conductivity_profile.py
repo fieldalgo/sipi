@@ -138,6 +138,9 @@ class ConductivityProfileResult:
     Errors: its own checks raise ValueError, for example "impedance needs finite
     matching samples with positive real parts"; TypeError, for example "profile must
     be a GaussianConductivityProfile".
+
+    Example: docs/packages/sipi/conductivity_profile.md runs
+    GaussianConductivityProfile.analyze, which returns it.
     """
     profile: GaussianConductivityProfile
     frequency: np.ndarray

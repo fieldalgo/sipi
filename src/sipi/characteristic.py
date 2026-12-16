@@ -57,6 +57,9 @@ class LineCharacteristic:
     require positive frequency; DC is excluded", "basis must be single-ended, or
     mixed-mode for a two-conductor pair" or "conductor names must be unique nonempty
     single-line strings".
+
+    Example: docs/packages/sipi/characteristic.md runs rlgc_characteristic, which
+    returns it.
     """
     frequency: np.ndarray
     names: tuple[str, ...]

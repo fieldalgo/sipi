@@ -31,6 +31,9 @@ class MixedTerminatedNetwork:
 
     Errors: its own checks raise ValueError, for example "average power overflow;
     rescale the excitation".
+
+    Example: docs/packages/sipi/mixed_termination.md runs terminate_mixed_network,
+    which returns it.
     """
     network: LineNetwork
     kinds: tuple[str, ...]

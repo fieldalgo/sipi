@@ -22,6 +22,10 @@ class PanelShapeFaceCurrentError(ValueError):
     PanelShapeCurrentFactors; samples holds the completed face samples; request is the
     failed PanelShapeRequest and step_parts the completed face energies, when
     available (None otherwise).
+
+    Example: docs/packages/sipi/panel_shape_faces.md documents
+    panel_shape_face_current_factors, which raises it when a step fails; the page
+    builds its inputs but does not run the field solve.
     """
     def __init__(self,message,*,base,samples,request=None,step_parts=None):
         super().__init__(message)
@@ -46,6 +50,10 @@ class PanelShapeFaceCurrentFactors:
     original signal and ground order", "two complete face-energy observations are
     required" or "all face derivative samples must be retained"; TypeError, for
     example "base must retain whole shape-current evidence".
+
+    Example: docs/packages/sipi/panel_shape_faces.md documents
+    panel_shape_face_current_factors, which returns it; the page builds its inputs but
+    does not run the field solve.
     """
     base: PanelShapeCurrentFactors
     trace_names: tuple

@@ -20,6 +20,9 @@ class MixedBoundaryRLGCLadderResponse(CoupledRLGCLadderResponse):
     and load_resistor_loss in W; power_balance_relative_error is dimensionless.
 
     Input: input_json is the JSON text of the validated inputs; inputs parses it.
+
+    Example: docs/packages/sipi/coupled_boundary_startup.md runs
+    coupled_boundary_ladder_response, which returns it.
     """
     def to_dict(self, *, include_states=False):
         out = super().to_dict(include_states=include_states)

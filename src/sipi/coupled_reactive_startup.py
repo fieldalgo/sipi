@@ -44,6 +44,9 @@ class ReactiveRLGCLadderResponse(CapacitiveRLGCLadderResponse):
 
     Errors: its own checks raise ValueError, for example "total energy rate must
     remain finite" or "load branch output must remain finite".
+
+    Example: docs/packages/sipi/coupled_reactive_startup.md runs
+    coupled_reactive_ladder_response, which returns it.
     """
     load_branch_current: np.ndarray
     load_branch_energy: np.ndarray

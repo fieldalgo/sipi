@@ -32,6 +32,8 @@ class GridPlateCell:
 
     Errors: its own checks raise ValueError, for example "include_mesh must be a
     boolean".
+
+    Example: docs/packages/sipi/grid_plate.md runs grid_plate_cell, which returns it.
     """
     input_json: str
     resolved_width: float
@@ -80,6 +82,9 @@ class GridPlateCapacitance:
 
     Errors: its own checks raise ValueError, for example "include_fields must be a
     boolean".
+
+    Example: docs/packages/sipi/grid_plate.md runs extract_grid_plate_capacitance,
+    which returns it.
     """
     cell: GridPlateCell
     field: Capacitance3D

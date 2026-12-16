@@ -26,6 +26,9 @@ class CoupledRLGCLadderResponse(RLGCLadderResponse):
     and load_resistor_loss in W; power_balance_relative_error is dimensionless.
 
     Input: input_json is the JSON text of the validated inputs; inputs parses it.
+
+    Example: docs/packages/sipi/coupled_startup.md runs coupled_rlgc_ladder_response,
+    which returns it.
     """
     @property
     def port_names(self):

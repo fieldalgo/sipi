@@ -52,6 +52,10 @@ class AdaptiveShapePanelResolution(AdaptivePanelResolution):
     'accepted', 'resolution-unaccepted', 'outer-unaccepted', 'budget-exhausted' or
     'field-failed'; failure is the ResolutionFailure of a failed step (None
     otherwise).
+
+    Example: docs/packages/sipi/adaptive_shape_panel_resolution.md documents
+    refine_shape_panel_line_resolution, which returns it; the page builds its inputs
+    but does not run the field solve.
     """
     def to_dict(self):
         from .line_resolution_document import resolution_record

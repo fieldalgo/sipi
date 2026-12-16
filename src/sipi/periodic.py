@@ -67,6 +67,8 @@ class PeriodicResponse:
     Fields: time [s] holds one period's samples at step dt [s]; incident and reflected
     are the power waves, (samples, ports); z_ref [ohm] and port_names are the
     network's references and ports.
+
+    Example: docs/packages/sipi/periodic.md runs periodic_response, which returns it.
     """
     time: np.ndarray
     period: float
@@ -90,6 +92,8 @@ class PeriodicImpulse:
 
     Fields: period [s] and dt [s] are the period and sample step; z_ref [ohm],
     port_names and basis are the network's references, ports and basis.
+
+    Example: docs/packages/sipi/periodic.md runs periodic_impulse, which returns it.
     """
     lag: np.ndarray
     period: float

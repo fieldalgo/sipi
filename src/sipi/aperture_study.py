@@ -88,6 +88,9 @@ class CapacitanceStudyRow:
     (lengths in m, eps_r and tan_delta dimensionless); document is the sampled section;
     capacitance is the selected real capacitance per length in F/m, or None when
     error_type and error record a failure.
+
+    Example: docs/packages/sipi/aperture_studies.md runs
+    ApertureStudyDocument.analyze; the rows of its result are these.
     """
     index: int
     parameters: object
@@ -112,6 +115,9 @@ class CapacitanceStudy:
     keeps every sample, failed ones included; summary holds the minimum, maximum, mean,
     sample standard deviation and 5th/95th percentiles of the completed rows in F/m, or
     None when no row completed. These are sample statistics, not manufacturing bounds.
+
+    Example: docs/packages/sipi/aperture_studies.md runs
+    ApertureStudyDocument.analyze, which returns it.
     """
     input_json: str
     quantity: str
@@ -208,6 +214,9 @@ class CapacitanceEvaluation:
     """One solve of an aperture capacitance goal: parameter in the searched variable's
     units (m for lengths, dimensionless for eps_r), capacitance in F/m and stage
     'search' or 'refinement'.
+
+    Example: docs/packages/sipi/aperture_studies.md runs ApertureDesignDocument.solve;
+    the history of its result holds these rows.
     """
     parameter: float
     capacitance: float
@@ -224,6 +233,9 @@ class CapacitanceDesign:
     length in F/m; quantity names the selected capacitance; document is the found
     section on the requested mesh; history keeps every evaluation; input_json is the
     saved goal.
+
+    Example: docs/packages/sipi/aperture_studies.md runs ApertureDesignDocument.solve,
+    which returns it.
     """
     parameter: float
     target: float
@@ -248,6 +260,9 @@ class CapacitanceGoalError(RuntimeError):
 
     Arguments: message is the error text; history holds the completed
     CapacitanceEvaluation rows; parameter is the failed parameter, when there was one.
+
+    Example: docs/packages/sipi/aperture_studies.md runs ApertureDesignDocument.solve,
+    which raises it when a step fails.
     """
     def __init__(self, message, history, *, parameter=None):
         super().__init__(message)

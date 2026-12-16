@@ -36,6 +36,9 @@ class PairImpedanceEvaluation:
     (z_diff, z_common) in ohms; stage is 'search' or 'refinement'; input_json is the
     solved cross-section and material_evaluation_json the fixed-frequency material
     evaluation, when used.
+
+    Example: docs/packages/sipi/pair_design.md runs seek_pair_impedances; the history
+    of its result holds these rows.
     """
     parameters: tuple[float, float]
     impedances: tuple[float, float]
@@ -60,6 +63,9 @@ class PairImpedanceGoalError(RuntimeError):
     or refinement>/<phase>' for a failed evaluation; failed_parameters, cause_type
     (the original exception type), input_json and material_evaluation_json describe
     the failed attempt when available (None otherwise).
+
+    Example: docs/packages/sipi/pair_design.md runs seek_pair_impedances, which raises
+    it when a step fails.
     """
     def __init__(self, message, history, *, attempts, stage, failed_parameters=None,
                  cause_type=None, input_json=None, material_evaluation_json=None):
@@ -83,6 +89,9 @@ class PairImpedanceDesign:
     ohms; input_json and refined_input_json are the two solved cross-sections; history
     keeps every evaluation; material_evaluation_json is the fixed-frequency material
     evaluation, when used.
+
+    Example: docs/packages/sipi/pair_design.md runs seek_pair_impedances, which
+    returns it.
     """
     parameters: tuple[float, float]
     targets: tuple[float, float]

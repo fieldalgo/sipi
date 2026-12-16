@@ -17,6 +17,10 @@ class FEMShapeResolutionFailure(ResolutionFailure):
     record when it gave one.
 
     Fields: input_json is the exact input of the failed step.
+
+    Example: docs/packages/sipi/fem_shape_resolution.md documents
+    assess_fem_shape_line_resolution, which records a failed step as this; the page
+    builds its inputs but does not run the field solve.
     """
     details_json: str | None = None
 
@@ -35,6 +39,10 @@ class FEMShapeResolutionAssessment(LineResolutionAssessment):
 
     Fields: evaluations and comparisons keep every line evaluation and agreement
     check; expected_evaluations counts the planned evaluations.
+
+    Example: docs/packages/sipi/fem_shape_resolution.md documents
+    assess_fem_shape_line_resolution, which returns it; the page builds its inputs but
+    does not run the field solve.
     """
     def to_dict(self):
         from .line_resolution_document import resolution_record

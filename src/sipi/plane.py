@@ -179,6 +179,8 @@ class IRDropResult:
 
     Errors: its own checks raise ValueError, for example "name the source: the plane
     has several".
+
+    Example: docs/power-plane-drop.md runs PowerPlane.solve, which returns it.
     """
 
     mesh: Mesh

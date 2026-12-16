@@ -26,6 +26,9 @@ class PeriodicTerminatedResponse:
     Fields: source_voltages [V] are the source waveforms and termination_voltages [V]
     the drops across the terminations, (samples, ports); response is the
     PeriodicResponse at the ports.
+
+    Example: docs/packages/sipi/periodic_termination.md runs
+    periodic_terminated_response, which returns it.
     """
     source_voltages: np.ndarray
     termination_voltages: np.ndarray

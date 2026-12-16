@@ -66,6 +66,10 @@ class FEMShapeLineError(ValueError):
     input_json is the exact saved input; factors is the completed
     FEMShapeCurrentFactors (None if the currents failed); mesh_observation records the
     mesh that was built, when one was.
+
+    Example: docs/packages/sipi/fem_shape_line.md documents
+    FEMShapeTransmissionLineDocument.analyze, which raises it when a step fails; the
+    page builds its inputs but does not run the field solve.
     """
     def __init__(self, cause, *, stage, input_json, factors, mesh_observation):
         super().__init__(str(cause)); self.stage = stage; self.cause_type = type(cause).__name__
@@ -100,6 +104,10 @@ class FEMShapeTransmissionLineResult(TransmissionLineResult):
     is the conductor-loss result; network is the line's S-parameter LineNetwork;
     input_json is the exact saved input; mesh_settings holds the resolved mesh
     controls.
+
+    Example: docs/packages/sipi/fem_shape_line.md documents
+    FEMShapeTransmissionLineDocument.analyze, which returns it; the page builds its
+    inputs but does not run the field solve.
     """
     current_factors: FEMShapeCurrentFactors
     mesh_json: str
