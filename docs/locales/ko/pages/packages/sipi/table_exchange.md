@@ -229,7 +229,8 @@ revision B·C 문서의 적층을 읽어 `stackup/1` 초안을 씁니다. 읽는
 DIELECTRIC_CONSTANT·LOSS_TANGENT와 `Conductor@type` CONDUCTIVITY(각각 `Property@value`),
 `Layer@name/@layerFunction/@side`,
 `Stackup/StackupGroup/StackupLayer@layerOrGroupRef/@thickness/@sequence`와 `SpecRef@id`.
-층은 `sequence` 순서(위가 먼저)이고 두께는 머리말 단위에서 십진 연산으로 바꿉니다.
+층은 `sequence` 순서(위가 먼저)이며, 수가 아닌 `sequence`는 층 이름과 함께 거부합니다. 두께는
+머리말 단위에서 십진 연산으로 바꿉니다.
 
 초안은 유전층을 Dk·Df와 함께 `[layers]`에 적고, 구리층마다 두께와 놓이는 층·면을 주석으로
 적습니다. 트레이스(어느 구리가 선로인지, x, 폭, 간격은 적층에 없음), 바깥층 위의 공기, 상자 폭과

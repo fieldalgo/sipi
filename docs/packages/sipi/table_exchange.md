@@ -244,8 +244,9 @@ ignored): `CadHeader@units` (MILLIMETER, MICRON, INCH); `Spec` entries
 `Dielectric@type` DIELECTRIC_CONSTANT / LOSS_TANGENT and `Conductor@type`
 CONDUCTIVITY with `Property@value`; `Layer@name/@layerFunction/@side`; and
 `Stackup/StackupGroup/StackupLayer@layerOrGroupRef/@thickness/@sequence` with
-`SpecRef@id`. Layers are ordered by `sequence` (top first), thickness is
-converted decimally from the header unit.
+`SpecRef@id`. Layers are ordered by `sequence` (top first); a `sequence` that is
+not a number is refused with the layer name. Thickness is converted decimally from
+the header unit.
 
 The draft lists the dielectric layers in `[layers]` with their Dk and Df, and
 every copper layer as a comment with its thickness and the layer/face it sits

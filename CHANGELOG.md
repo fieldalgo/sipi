@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- `read_ipc2581_stackup`: a `StackupLayer@sequence` that is not a number is refused with the layer and the value, `StackupLayer 'GND': sequence 'x' is not a number`. It used to fail with Python's bare "could not convert string to float", and `nan` left the layer order undefined. Numeric sequences, `inf` included, order the layers as before. [Table exchange](docs/packages/sipi/table_exchange.md).
+  `read_ipc2581_stackup`: 수가 아닌 `StackupLayer@sequence`는 층과 값을 밝혀 `StackupLayer 'GND': sequence 'x' is not a number`로 거부합니다. 전에는 파이썬의 "could not convert string to float"만 나왔고, `nan`이면 층 순서가 정해지지 않았습니다. `inf`를 포함한 수 sequence는 전과 같이 층을 정렬합니다. [표 교환](docs/locales/ko/pages/packages/sipi/table_exchange.md).
+
 - Stackup tables: an error in a `[mesh]` row of a cross-section table is reported once with its own line, as `line N: [mesh] <key>: …`, like any other row error. It used to come back wrapped as "cross-section document rejected: line N: [mesh] …". Rejections by the cross-section document itself keep that prefix. [Table exchange](docs/packages/sipi/table_exchange.md).
   적층 표: 단면 표의 `[mesh]` 행 오류를 다른 행 오류처럼 자기 줄 번호와 함께 `line N: [mesh] <key>: …`로 한 번만 알립니다. 전에는 "cross-section document rejected: line N: [mesh] …"로 한 번 더 감싸졌습니다. 단면 문서 자체의 거부는 그 접두를 그대로 둡니다. [표 교환](docs/locales/ko/pages/packages/sipi/table_exchange.md).
 
