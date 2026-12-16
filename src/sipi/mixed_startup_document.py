@@ -33,6 +33,10 @@ class MixedSourceRLGCLadderDocument:
     length in m; load_resistance and load_branch_resistance in ohm; load_capacitance in
     F; load_branch_inductance in H; sources are in V for voltage sources and A for
     current sources; cells is a count.
+
+    Errors: its own checks raise ValueError, for example "unsupported
+    mixed-rlgc-startup schema", "nonfinite JSON number: …" or "RLGC time samples
+    exceed max_evaluations before state propagation".
     """
     def __init__(self, time, sources, *, R, L, G, C, length, cells,
                  load_resistance, load_capacitance, load_branch_resistance, load_branch_inductance):

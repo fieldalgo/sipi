@@ -39,6 +39,9 @@ class CornerFEMShapeLineQuantityDesignDocument:
     selected-input refinement, original budgets and typed failure history.
 
     Units: corner_size is a mesh length in m; the nested document keeps its own units.
+
+    Errors: its own checks raise ValueError, for example "nonfinite JSON number: …";
+    TypeError, for example "design must be an FEMShapeLineQuantityDesignDocument".
     """
     _data_json: str = field(repr=False)
 

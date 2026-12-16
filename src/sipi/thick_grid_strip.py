@@ -35,6 +35,9 @@ class ThickGridStripCell:
     difference between the mesh and the geometric dielectric volume; uncut_num_nodes
     and uncut_num_tets count the box mesh before the metal is removed; metal_volume
     (the grid) and dielectric_volume are volumes [m^3].
+
+    Errors: its own checks raise ValueError, for example "include_mesh must be a
+    boolean".
     """
     input_json: str
     resolved_grid_width: float
@@ -94,7 +97,11 @@ class ThickGridStripCell:
 
 @dataclass(frozen=True)
 class ThickGridStripCapacitance:
-    """Total bounded-cell C[F] and unit-voltage field, not a line RLGC model."""
+    """Total bounded-cell C[F] and unit-voltage field, not a line RLGC model.
+
+    Errors: its own checks raise ValueError, for example "include_fields must be a
+    boolean".
+    """
     cell: ThickGridStripCell
     field: Capacitance3D
 

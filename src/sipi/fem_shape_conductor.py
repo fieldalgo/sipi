@@ -25,6 +25,9 @@ class FEMShapeSample:
     Units: displacement_m in m; capacitance_per_permittivity is the vacuum capacitance
     matrix in F/m divided by epsilon_0, so it is dimensionless; extension, group, level
     and sign are indices.
+
+    Errors: its own checks raise ValueError, for example "invalid FEM shape sample
+    address" or "FEM shape capacitance must be square".
     """
     extension: int
     group: int
@@ -86,6 +89,11 @@ class FEMShapeCurrentFactors:
     N); step_m [m] is the larger displacement step (the second is half of it); samples
     keeps every FEMShapeSample in request order; diagnostics is a read-only mapping of
     the checked agreement values.
+
+    Errors: its own checks raise ValueError, for example "invalid FEM shape-current
+    dimensions or step", "all FEM shape samples are required" or "FEM shape samples
+    must retain request order"; TypeError, for example "base must retain the original
+    surface-current factors".
     """
     base: SurfaceCurrentFactors
     extension_parts: np.ndarray

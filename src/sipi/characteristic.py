@@ -52,6 +52,11 @@ class LineCharacteristic:
     exactly two conductors, with power-dual voltage/current normalization.
 
     Fields: frequency [Hz]; names gives one name per conductor coordinate.
+
+    Errors: its own checks raise ValueError, for example "characteristic matrices
+    require positive frequency; DC is excluded", "basis must be single-ended, or
+    mixed-mode for a two-conductor pair" or "conductor names must be unique nonempty
+    single-line strings".
     """
     frequency: np.ndarray
     names: tuple[str, ...]
@@ -151,6 +156,10 @@ def rlgc_characteristic(frequency, *, R, L, G, C, names=None):
 
     Units: frequency in Hz; R in ohm/m, L in H/m, G in S/m and C in F/m. names
     gives one name per conductor (default None: '1' to 'N').
+
+    Errors: its own checks raise ValueError, for example "characteristic matrices
+    require positive frequency; DC is excluded", "names must contain one name per
+    conductor" or "series impedance and shunt admittance must be representable".
     """
     f = _frequencies(frequency)
     if np.any(f <= 0):

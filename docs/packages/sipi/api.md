@@ -3541,7 +3541,7 @@ BoardVia(metals: 'tuple', dielectrics: 'tuple', drill_diameter: 'float', pads: '
 
 A ``Via`` with an optional ``Board`` and plane copper (see module docstring).
 
-Class. See [via_board](via_board.md).
+Class. Units named: Hz. See [via_board](via_board.md).
 
 ### `BoardViaDocument`
 

@@ -41,6 +41,11 @@ class PanelShapeFaceCurrentFactors:
     grounded ones; step_parts holds the face energy matrices at the two step sizes,
     shaped (2, 4 traces + 1, N, N); samples keeps every face derivative sample (16 per
     trace); diagnostics is a read-only mapping of the checked agreement values.
+
+    Errors: its own checks raise ValueError, for example "trace metadata must preserve
+    original signal and ground order", "two complete face-energy observations are
+    required" or "all face derivative samples must be retained"; TypeError, for
+    example "base must retain whole shape-current evidence".
     """
     base: PanelShapeCurrentFactors
     trace_names: tuple

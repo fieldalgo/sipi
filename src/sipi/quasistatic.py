@@ -130,6 +130,10 @@ def capacitance_matrix(mesh: Mesh, eps_r, signals: dict, ground) -> np.ndarray:
     signals: {name: node indices} for each signal conductor, in matrix order
     ground:  node indices held at 0 V (reference conductors). Mesh boundary
              nodes in neither set are insulated (zero normal D).
+
+    Errors: its own checks raise ValueError, for example "at least one signal
+    conductor is needed" or "conductor … shares mesh nodes with another conductor or
+    the ground; conductors must not touch".
     """
     if not signals:
         raise ValueError("at least one signal conductor is needed")
@@ -166,6 +170,11 @@ class LineParameters:
     C0:      capacitance matrix in vacuum (F/m)
     L:       inductance matrix (H/m)
     C_loss:  loss part of the complex capacitance (F/m); G = 2 pi f C_loss
+
+    Errors: its own checks raise ValueError, for example "this quantity is defined for
+    a single signal conductor; use modes() or even_odd() for coupled lines", "lossless
+    characteristic matrix has a non-negligible imaginary part" or "z_diff_forward
+    requires exactly two signal conductors".
     """
 
     names: tuple[str, ...]

@@ -62,6 +62,9 @@ class LosslessLineResponse:
 
     Fields: max_terms is the term budget the call allowed and terms the forward
     delay-series terms used.
+
+    Errors: its own checks raise ValueError, for example "startup output must remain
+    finite".
     """
     time: np.ndarray
     source_times: np.ndarray

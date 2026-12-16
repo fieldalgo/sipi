@@ -227,6 +227,8 @@ def dielectric_kk_mismatch(model, f_min: float, f_max: float, *, points_per_deca
     model is any object with permittivity(f) returning the complex relative
     permittivity; f_min and f_max are in Hz; points_per_decade sets the quadrature
     step in u (ln(10)/points_per_decade) and margin_decades the extension.
+
+    Errors: its own checks raise ValueError, for example "need 0 < f_min <= f_max".
     """
     if not (np.isfinite(f_min) and np.isfinite(f_max) and 0 < f_min <= f_max):
         raise ValueError("need 0 < f_min <= f_max")
@@ -489,6 +491,11 @@ class PlanePair:
     surface_impedance: "skin" (default) is the thick-copper sqrt(f) law, with ``thickness``
                   used only to report where the skin depth exceeds it; "finite" accounts
                   for ``thickness`` (module docstring)
+
+    Errors: its own checks raise ValueError, for example "outline must be a circle or
+    a polygon of >= 3 finite (x, y) vertices", "conductivity must be > 0, or None for
+    lossless planes" or "surface_impedance must be "skin" or "finite""; RuntimeError,
+    for example "the plane-pair impedance is not finite".
     """
 
     def __init__(self, outline, separation: float, dielectric, *, holes=(), ports=(),

@@ -37,6 +37,9 @@ class VolumeGridPairCell:
     mesh and the geometric dielectric volume; uncut_num_nodes and uncut_num_tets count
     the box mesh before the metal is removed; ground_metal_volume, trace_metal_volume
     (both traces) and dielectric_volume are volumes [m^3].
+
+    Errors: its own checks raise ValueError, for example "include_mesh must be a
+    boolean".
     """
     input_json: str
     resolved_grid_width: float
@@ -106,6 +109,9 @@ class VolumeGridPairCapacitance:
     """Total bounded-cell2x2 Maxwell C[F] in left/right electrode order.
 
     Fields: cell is the meshed cell and field the Capacitance3D solve on it.
+
+    Errors: its own checks raise ValueError, for example "include_fields must be a
+    boolean".
     """
     cell: VolumeGridPairCell
     field: Capacitance3D

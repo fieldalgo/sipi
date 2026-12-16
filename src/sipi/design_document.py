@@ -50,6 +50,10 @@ class ImpedanceDesignDocument:
     at the fixed frequency; material_variables binds 1 to 8 alias names to numeric
     material-model leaves (as in impedance studies); refinement is the refined-mesh
     policy of seek_impedance (None or 'check', or {'policy': 'root', ...}).
+
+    Errors: its own checks raise ValueError, for example "box_rule must be 'v1' or
+    'v2'", "unsupported impedance-design schema" or "sipi.impedance-design/6 records
+    box_rule 'v2'".
     """
     def __init__(self, template, parameters, *, variable, bounds, target, quantity='z0',
                  tolerance=.1, max_evaluations=40, mesh=None, fixed_pitch_m=None,

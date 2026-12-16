@@ -165,6 +165,14 @@ def seek_sampled_impedance(factory, bounds, frequencies, targets, *, tolerances,
     targets and tolerances [ohm] give one value per frequency; initial is the (p0, p1)
     start (default None: the middle of bounds); mesh holds the mesh options;
     max_evaluations is the attempt budget, 2 to 10000.
+
+    Errors: its own checks raise ValueError, for example "bounds must contain two
+    increasing positive finite pairs", "frequencies must contain 2 to 64 ordered
+    samples" or "quantity must be z0, z_diff or z_common"; TypeError, for example
+    "factory must be callable"; SampledImpedanceGoalError, for example "stationary
+    candidate misses sampled targets", "refined mesh misses sampled targets; tighten
+    mesh settings and rerun" or "evaluation budget exhausted before target
+    verification".
     """
     from scipy.optimize import least_squares
     if not callable(factory):

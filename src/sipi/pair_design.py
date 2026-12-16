@@ -157,6 +157,13 @@ def seek_pair_impedances(factory, bounds, targets, *, tolerances, initial=None,
     failures retain history and context in PairImpedanceGoalError.
 
     Arguments: max_evaluations is the attempt budget, 2 to 10000.
+
+    Errors: its own checks raise ValueError, for example "bounds must contain two
+    increasing positive finite pairs", "initial must contain two parameters inside
+    bounds" or "… must contain two positive finite numbers"; TypeError, for example
+    "factory must be callable"; PairImpedanceGoalError, for example "stationary
+    candidate misses one or both targets", "refined mesh misses target; tighten mesh
+    settings and rerun" or "evaluation budget exhausted before target verification".
     """
     from scipy.optimize import least_squares
     if not callable(factory):

@@ -42,6 +42,10 @@ class ShuntLossInference:
 
     Fields: propagation is the LinePropagation of the inferred line; evaluations
     counts the attenuation evaluations of the root search at each frequency.
+
+    Errors: its own checks raise ValueError, for example "inference requires scalar
+    line propagation", "… must be nonnegative and match frequency" or "evaluations
+    must be positive integers".
     """
     propagation: LinePropagation
     alpha_input: np.ndarray

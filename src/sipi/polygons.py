@@ -84,6 +84,8 @@ class PolygonTrace(_PolygonGeometry):
 
     Fields: name is the conductor name; vertices lists the (x, y) corners in m in the
     section frame; ground is True for a reference conductor held at 0 V.
+
+    Errors: its own checks raise ValueError, for example "ground must be boolean".
     """
     name: str
     vertices: tuple
@@ -108,6 +110,8 @@ class DielectricRegion(_PolygonGeometry):
     dimensionless.
 
     Fields: name labels the region (the key materials overrides use).
+
+    Errors: its own checks raise ValueError, for example "… must be finite and >= …".
     """
     name: str
     vertices: tuple

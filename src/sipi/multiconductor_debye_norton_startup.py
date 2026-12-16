@@ -36,6 +36,9 @@ class NortonMulticonductorDebyeReactiveLadderResponse:
     dimensionless.
 
     Input: input_json is the JSON text of the validated inputs; inputs parses it.
+
+    Errors: its own checks raise ValueError, for example "include_states must be a
+    boolean".
     """
     input_json: str
     time: np.ndarray

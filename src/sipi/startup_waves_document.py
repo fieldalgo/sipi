@@ -104,6 +104,10 @@ class StartupPortWavesDocument:
 
     Units: z_ref in ohm (saved as z_ref_ohm); the nested startup document keeps its own
     units.
+
+    Errors: its own checks raise ValueError, for example "startup must be a supported
+    startup document", "z_ref needs one explicit positive real value per startup port"
+    or "unsupported startup-port-waves schema".
     """
     def __init__(self, startup, *, z_ref, version=1):
         version = _integer(version, 1, 16)

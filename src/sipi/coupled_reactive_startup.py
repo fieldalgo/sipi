@@ -41,6 +41,9 @@ class ReactiveRLGCLadderResponse(CapacitiveRLGCLadderResponse):
     dimensionless.
 
     Input: input_json is the JSON text of the validated inputs; inputs parses it.
+
+    Errors: its own checks raise ValueError, for example "total energy rate must
+    remain finite" or "load branch output must remain finite".
     """
     load_branch_current: np.ndarray
     load_branch_energy: np.ndarray

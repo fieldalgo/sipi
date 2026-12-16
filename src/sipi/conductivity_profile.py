@@ -78,6 +78,10 @@ class GaussianConductivityProfile:
     throughout, including the metal. No Ra/Rz conversion or material fit.
 
     Units: conductivity in S/m; rms_m in m.
+
+    Errors: its own checks raise RuntimeError, for example "conductivity profile
+    produced an invalid passive-port impedance" or "conductivity profile integration
+    failed: …".
     """
     conductivity: float
     rms_m: float
@@ -130,6 +134,10 @@ class ConductivityProfileResult:
 
     Units: frequency in Hz; impedance is E/H at the exterior plane in ohm per square;
     cutoff_rms is a dimensionless multiple of the profile's rms_m.
+
+    Errors: its own checks raise ValueError, for example "impedance needs finite
+    matching samples with positive real parts"; TypeError, for example "profile must
+    be a GaussianConductivityProfile".
     """
     profile: GaussianConductivityProfile
     frequency: np.ndarray

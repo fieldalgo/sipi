@@ -28,6 +28,11 @@ class LinePropagation:
     Fields: modes names the mode columns; z_characteristic [ohm] is each mode's
     characteristic impedance; alpha_conductor and alpha_dielectric [Np/m] are the
     conductor and dielectric attenuation contributions.
+
+    Errors: its own checks raise ValueError, for example "propagation requires
+    positive frequency and supported modes", "gamma must have nonnegative attenuation
+    and positive phase constant" or "characteristic impedance must have positive real
+    part".
     """
     frequency: np.ndarray
     modes: tuple[str, ...]
@@ -103,6 +108,11 @@ def rlgc_propagation(frequency, *, R, L, G, C):
 
     Units: frequency in Hz; R in ohm/m, L in H/m, G in S/m and C in F/m. The result's
     alpha is in Np/m, beta in rad/m and characteristic impedance in ohm.
+
+    Errors: its own checks raise ValueError, for example "propagation requires
+    strictly positive frequency; DC is excluded", "propagation supports one conductor
+    or an exchange-symmetric pair" or "… must be exchange-symmetric; no approximate
+    mode projection".
     """
     f = _frequencies(frequency)
     if np.any(f <= 0):

@@ -40,6 +40,10 @@ class LineModes:
     columns; alpha_conductor and alpha_dielectric [Np/m] are each mode's attenuation
     contributions; assignment_gap is the margin of the chosen mode assignment over the
     best alternative at each frequency (1 at the first).
+
+    Errors: its own checks raise ValueError, for example "modes need positive
+    frequencies and unique single-line conductor names", "each mode must have one watt
+    of positive forward power" or "invalid modal loss or continuation diagnostics".
     """
     frequency: np.ndarray
     names: tuple[str, ...]
@@ -129,6 +133,10 @@ def rlgc_modes(frequency, *, R, L, G, C, names=None):
 
     Units: frequency in Hz; R in ohm/m, L in H/m, G in S/m and C in F/m. names
     gives one name per conductor, as in rlgc_characteristic.
+
+    Errors: its own checks raise ModeTrackingError, for example "repeated or
+    unresolved propagation roots", "ill-conditioned modal eigenvectors" or "modal
+    normalization or losses cannot be represented".
     """
     characteristic = rlgc_characteristic(frequency, R=R, L=L, G=G, C=C, names=names)
     f, names = characteristic.frequency, characteristic.names

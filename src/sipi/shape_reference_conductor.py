@@ -33,6 +33,12 @@ class ShapeReferenceConductorLoss:
     surface_impedance in ohm per square; roughness_factor is dimensionless.
 
     Fields: boundary_labels names each boundary in that order.
+
+    Errors: its own checks raise ValueError, for example "boundary labels must follow
+    signals, bottom plane and grounded traces", "one SurfaceMetal is required for
+    every ordered boundary" or "separate boundary parts must preserve original grouped
+    current factors"; TypeError, for example "factors must contain explicit shape
+    currents".
     """
     frequency: np.ndarray
     R: np.ndarray
@@ -128,6 +134,9 @@ def panel_shape_conductor_loss_with_reference_metals(section, frequency, *, cond
     in ohm/m, L_internal in H/m and skin depths in m.
 
     Arguments: section is the CrossSection.
+
+    Errors: its own checks raise ValueError, for example "shape extraction changed
+    boundary order".
     """
     names,metals,labels,f,depth,correction,zs=_shape_reference_samples(
         section,frequency,conductors,reference,ground_thickness)

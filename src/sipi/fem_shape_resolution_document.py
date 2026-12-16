@@ -22,6 +22,10 @@ class FEMShapeResolutionDocument:
     selected quantity to a ResolutionTolerance in its SI units; refinement_factor,
     below one, multiplies edge_size, far_size and grade; max_solves bounds the
     complete line evaluations, as in assess_fem_shape_line_resolution.
+
+    Errors: its own checks raise ValueError, for example "unsupported FEM resolution
+    schema", "outer_lines must be an explicit list" or "resolution tolerances require
+    explicit supported SI quantity names".
     """
     def __init__(self,line,*,outer_documents,tolerances,refinement_factor=.5,max_solves=4):
         models,stages=_fem_resolution_inputs(line,outer_documents,tolerances,refinement_factor,max_solves)

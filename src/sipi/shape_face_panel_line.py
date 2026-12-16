@@ -115,6 +115,11 @@ class ShapeFacePanelTransmissionLineDocument:
     z_ref [ohm] the port reference; panels_per_edge, ground_modes and
     interpolation_degree are the panel current-solver counts and step_fraction the
     dimensionless relative shape step.
+
+    Errors: its own checks raise ValueError, for example "unsupported
+    shape-face-panel-transmission-line schema", "materials must be an object" or
+    "nonfinite JSON number: …"; TypeError, for example "cross_section must be a
+    CrossSectionDocument"; ShapeFacePanelLineError.
     """
     def __init__(self,cross_section,frequency,*,materials,conductors,reference,
                  ground_thickness,length,z_ref=50.,panels_per_edge=32,

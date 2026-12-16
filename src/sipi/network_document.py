@@ -180,6 +180,10 @@ class NetworkTransformDocument:
     Arguments: network is the base input; operations lists the 1 to 32 ordered
     operations; schema selects the version, 'sipi.network-transforms/1' (the default)
     or a later one.
+
+    Errors: its own checks raise ValueError, for example "unsupported
+    network-transforms schema", "operations must contain 1..32 steps" or "nonfinite
+    JSON number: …".
     """
     def __init__(self, network, *, operations, schema='sipi.network-transforms/1'):
         self._assign(dict(schema=schema, network=network,

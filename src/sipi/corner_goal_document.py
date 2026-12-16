@@ -68,6 +68,9 @@ class CornerImpedanceDesignDocument:
     byte for byte.
 
     Units: corner_size is a mesh length in m; the nested document keeps its own units.
+
+    Errors: its own checks raise ValueError, for example "nonfinite JSON number: …";
+    TypeError, for example "design must be an ImpedanceDesignDocument".
     """
     _data_json: str = field(repr=False)
 

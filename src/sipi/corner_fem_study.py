@@ -38,6 +38,9 @@ class CornerFEMShapeLineQuantityStudyDocument:
 
     Arguments: study is the FEMShapeLineQuantityStudyDocument whose samples are solved
     with the corner target.
+
+    Errors: its own checks raise ValueError, for example "nonfinite JSON number: …";
+    TypeError, for example "study must be a FEMShapeLineQuantityStudyDocument".
     """
     _data_json: str = field(repr=False)
 

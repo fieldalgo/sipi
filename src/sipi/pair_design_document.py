@@ -49,6 +49,10 @@ class PairImpedanceDesignDocument:
     evaluated; materials maps layer and local-region names to dielectric models
     evaluated; material_variables binds 1 to 8 alias names to numeric material-model
     leaves (as in impedance studies).
+
+    Errors: its own checks raise ValueError, for example "box_rule must be 'v1' or
+    'v2'", "variables and bounds must each contain two entries" or "unsupported
+    pair-impedance-design schema".
     """
     def __init__(self, template, parameters, *, variables, bounds, targets,
                  tolerances, initial=None, max_evaluations=64, mesh=None,

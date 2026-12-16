@@ -30,6 +30,10 @@ class GridPlateCapacitanceDocument:
     Units: pitch, width, height and backside_depth are in m (saved as *_m keys); eps_r
     is a dimensionless relative permittivity; cells_xy, cells_above and cells_below are
     counts.
+
+    Errors: its own checks raise ValueError, for example "unsupported
+    grid-plate-capacitance schema", "nonfinite JSON number: …" or "grid-plate solve
+    changed saved input or result identity".
     """
     def __init__(self, *, pitch, width, height, backside_depth, eps_r,
                  cells_xy, cells_above, cells_below):

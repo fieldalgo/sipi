@@ -27,6 +27,9 @@ class NortonTerminatedNetwork:
     shunts; a and b [sqrt(W)] are the incident and outgoing power waves; voltage [V]
     is the port voltage; condition_number, kcl_residual and wave_residual are the
     per-frequency numerical diagnostics (dimensionless).
+
+    Errors: its own checks raise ValueError, for example "average power overflow;
+    rescale the excitation".
     """
     network: LineNetwork
     source_currents: np.ndarray

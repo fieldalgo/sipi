@@ -50,6 +50,9 @@ class StartupPortWaves:
     converted; voltage_reconstruction_relative_error,
     current_reconstruction_relative_error and power_balance_relative_error are the
     checked relative errors (each at most 1e-10).
+
+    Errors: its own checks raise ValueError, for example "startup wave output must
+    remain finite".
     """
     time: np.ndarray
     voltage: np.ndarray

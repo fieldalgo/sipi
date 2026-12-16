@@ -27,6 +27,11 @@ class ConductivityProfileDocument:
 
     Units: frequency in Hz (saved as frequency_hz); the profile's conductivity in S/m
     and rms_m in m; cutoff_rms is a dimensionless multiple of rms_m.
+
+    Errors: its own checks raise ValueError, for example "unsupported
+    conductivity-profile schema", "profile model must explicitly select
+    gaussian-conductivity" or "nonfinite JSON number: …"; TypeError, for example
+    "profile must be a GaussianConductivityProfile".
     """
     def __init__(self, profile, frequency, *, cutoff_rms=8.0):
         if not isinstance(profile, GaussianConductivityProfile):

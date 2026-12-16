@@ -142,6 +142,10 @@ class ApertureStudyDocument(_SavedInput):
     real capacitance per length [F/m] it targets: 'c11', or with two conductors also
     'c22', 'mutual' (-C12), 'differential' ((C11+C22-2 C12)/4) or 'common' (C11+C22+2
     C12).
+
+    Errors: its own checks raise ValueError, for example "unsupported aperture-study
+    schema" or "sample count exceeds max_evaluations before any solve"; TypeError, for
+    example "document must be an ApertureSectionDocument".
     """
     def __init__(self, document: ApertureSectionDocument, *, sampling, quantity='c11'):
         if not isinstance(document, ApertureSectionDocument):
@@ -261,6 +265,13 @@ class ApertureDesignDocument(_SavedInput):
     capacitance per length [F/m] it targets: 'c11', or with two conductors also 'c22',
     'mutual' (-C12), 'differential' ((C11+C22-2 C12)/4) or 'common' (C11+C22+2 C12);
     max_evaluations is the solve budget, 3 to 10000.
+
+    Errors: its own checks raise ValueError, for example "unsupported aperture-design
+    schema", "bounds must contain two finite numbers" or "lower bound must be below
+    upper bound"; TypeError, for example "document must be an
+    ApertureSectionDocument"; CapacitanceGoalError, for example "refined mesh misses
+    target; tighten mesh settings and rerun", "evaluation limit reached before
+    convergence" or "target is not bracketed by endpoint capacitances".
     """
     def __init__(self, document: ApertureSectionDocument, *, variable, bounds, target,
                  quantity='c11', tolerance=1e-13, max_evaluations=40):

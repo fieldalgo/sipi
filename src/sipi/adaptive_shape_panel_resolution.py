@@ -22,6 +22,10 @@ class ShapePanelResolutionRefinement:
     Fields: panel_options holds the next level's three panel controls
     (panels_per_edge, interpolation_degree and ground_modes); outer_documents lists
     the larger-domain ShapePanelTransmissionLineDocuments checked at that level.
+
+    Errors: its own checks raise ValueError, for example "panel_options must specify
+    all three controls" or "each refinement needs explicit shape-panel outer
+    documents".
     """
     panel_options: Mapping
     outer_documents: tuple

@@ -29,6 +29,9 @@ class GridPlateCell:
     the (T, 4) tetrahedra; plate_nodes and ground_nodes are the node indices of the
     electrodes; mesh_volume_relative_error is the relative difference between the mesh
     and the geometric volume.
+
+    Errors: its own checks raise ValueError, for example "include_mesh must be a
+    boolean".
     """
     input_json: str
     resolved_width: float
@@ -73,7 +76,11 @@ class GridPlateCell:
 
 @dataclass(frozen=True)
 class GridPlateCapacitance:
-    """Total cell C[F] and unit-voltage field; not a per-length line model."""
+    """Total cell C[F] and unit-voltage field; not a per-length line model.
+
+    Errors: its own checks raise ValueError, for example "include_fields must be a
+    boolean".
+    """
     cell: GridPlateCell
     field: Capacitance3D
 
@@ -149,6 +156,10 @@ def grid_plate_cell(*, pitch, width, height, backside_depth, eps_r,
     backside_depth are in m; eps_r is the relative permittivity; cells_xy counts the
     lateral cells per pitch; cells_below and cells_above count the cells of
     -backside_depth..0 and 0..height.
+
+    Errors: its own checks raise ValueError, for example "geometry exceeds finite
+    positive tetrahedron scales", "mesh volume does not match the explicit box" or
+    "electrodes changed their prescribed planes".
     """
     p, w, h, d, eps, n, na, nb, edge, expected_volume = _grid_plate_input(
         pitch=pitch, width=width, height=height, backside_depth=backside_depth,

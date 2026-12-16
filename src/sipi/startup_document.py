@@ -26,6 +26,10 @@ class LosslessStartupDocument:
 
     Units, as saved: time and source_times in s; source_voltages in V; z0_ohm,
     source_resistance and load_resistance in ohm; delay_s in s; max_terms is a count.
+
+    Errors: its own checks raise ValueError, for example "unsupported lossless-startup
+    schema", "nonfinite JSON number: …" or "required startup terms exceed
+    max_evaluations before waveform evaluation".
     """
     def __init__(self, time, *, source_times, source_voltages, z0_ohm, delay_s,
                  source_resistance, load_resistance, max_terms=10000):
