@@ -384,8 +384,9 @@ def stackup_table_to_json(text):
         return _template_document(sections)
     from .document import CrossSectionDocument
     section = _section(sections)
+    mesh = _mesh(sections)  # its row errors carry their own line, outside the document check
     try:
-        cross = CrossSectionDocument(section, mesh=_mesh(sections))
+        cross = CrossSectionDocument(section, mesh=mesh)
     except (TypeError, ValueError) as exc:
         _fail(None, f'cross-section document rejected: {exc}')
     header = [_column(c, sections['traces']['header'][0])[0] for c in sections['traces']['header'][1]]
