@@ -5,10 +5,17 @@ name: Platform fingerprint
 # NumPy results on fixed inputs, and the meshes and line results of one fixed analysis with each
 # of meshine's tie-ordering options; and every internal meshine step of that analysis with the
 # "stable" order (workbench/tests/meshine_probe.py). A record for comparing runners, not a check;
-# manual, on main only, never on push or pull requests.
+# manual, on main only, never on push or pull requests. With point_limit, it also measures every
+# template's refined mesh with the point limit lifted (tools/point_limit/measure.py; see
+# docs/packages/sipi/default-mesh.md, "Point limit on refined meshes").
 
 on:
   workflow_dispatch:
+    inputs:
+      point_limit:
+        description: Also measure refined meshes with the point limit lifted (about 30-60 minutes per runner)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -21,7 +28,8 @@ jobs:
   fingerprint:
     name: ${{ matrix.os }}
     if: github.ref == 'refs/heads/main'
-    timeout-minutes: 60
+    # The fingerprint takes minutes; the optional point-limit measurement up to about an hour.
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -73,6 +81,10 @@ jobs:
       # Every internal meshine step of the same case with the "stable" order, hashed and saved.
       - name: Record meshine steps
         run: python workbench/tests/meshine_probe.py .validation/meshine-probe-${{ runner.os }}
+      # 76 templates, one process per case, two at a time; points, seconds and peak memory.
+      - name: Measure refined meshes with the point limit lifted
+        if: inputs.point_limit
+        run: python tools/point_limit/measure.py --out .validation/point-limit-${{ runner.os }}.json --jobs 2
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:
@@ -84,3 +96,4 @@ jobs:
             .validation/platform-fingerprint-${{ runner.os }}.json
             .validation/meshine-probe-${{ runner.os }}.json
             .validation/meshine-probe-${{ runner.os }}.npz
+            .validation/point-limit-${{ runner.os }}.json
