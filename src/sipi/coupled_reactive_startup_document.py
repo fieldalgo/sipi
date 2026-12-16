@@ -33,6 +33,10 @@ class ReactiveRLGCLadderDocument:
     H/m; G in S/m; C in F/m; length in m; source_resistance, load_resistance and
     load_branch_resistance in ohm; load_capacitance in F; load_branch_inductance in H;
     cells is a count.
+
+    Errors: its own checks raise ValueError, for example "unsupported
+    coupled-rlgc-startup schema", "nonfinite JSON number: …" or "RLGC time samples
+    exceed max_evaluations before state propagation".
     """
     def __init__(self, time, source_voltages, *, R, L, G, C, length, cells,
                  source_resistance, load_resistance, load_capacitance,

@@ -42,6 +42,12 @@ class LayeredSurfaceImpedance:
     one row per frequency and one column per layer from the outside inward, then the
     base; layers, conductivity [S/m] and relative_permeability are the inputs (the
     base metal's sigma and mu).
+
+    Errors: its own checks raise ValueError, for example "layered surface needs
+    1..1024 positive frequencies and at most 32 layers", "layered impedance must have
+    matching finite positive real and imaginary parts" or "skin depths must match
+    frequency and layers followed by base"; TypeError, for example "layers must
+    contain MetalLayer objects from outside inward".
     """
     frequency: np.ndarray
     impedance: np.ndarray

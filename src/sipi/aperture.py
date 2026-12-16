@@ -32,6 +32,10 @@ class CircularAperture:
     Fields: conductor_diameter and aperture_diameter [m] are the inner conductor's and
     the grounded aperture's diameters; offset_x and offset_y [m] place the conductor
     centre relative to the aperture centre.
+
+    Errors: its own checks raise ValueError, for example "diameters must be positive",
+    "eps_r must be positive and tan_delta nonnegative" or "complex permittivity must
+    be finite".
     """
     conductor_diameter: float
     aperture_diameter: float
@@ -125,6 +129,10 @@ class ApertureDocument:
 
     Arguments: section is the CircularAperture; mesh holds mesh_settings options
     (radial_divisions, angular_divisions; None: the defaults).
+
+    Errors: its own checks raise ValueError, for example "unsupported aperture schema
+    or length unit" or "nonfinite JSON number: …"; TypeError, for example "section
+    must be a CircularAperture".
     """
     def __init__(self, section: CircularAperture, *, mesh=None):
         if not isinstance(section, CircularAperture):

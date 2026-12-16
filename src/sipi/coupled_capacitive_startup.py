@@ -27,6 +27,9 @@ class CapacitiveRLGCLadderResponse(MixedBoundaryRLGCLadderResponse):
     total_power_balance_relative_error are dimensionless.
 
     Input: input_json is the JSON text of the validated inputs; inputs parses it.
+
+    Errors: its own checks raise ValueError, for example "total stored energy must
+    remain finite" or "load capacitor output must remain finite".
     """
     load_capacitor_current: np.ndarray
     load_capacitor_energy: np.ndarray

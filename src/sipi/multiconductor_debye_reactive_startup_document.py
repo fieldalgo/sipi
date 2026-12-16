@@ -42,6 +42,10 @@ class MulticonductorDebyeReactiveLadderDocument:
     [F] is the signals-by-signals far-end capacitor; load_branch_resistance [ohm] and
     load_branch_inductance [H] are the signals-by-signals matrices of the series RL
     branch.
+
+    Errors: its own checks raise ValueError, for example "unsupported
+    multiconductor-debye-reactive-startup schema", "nonfinite JSON number: …" or
+    "Debye time samples exceed max_evaluations before state propagation".
     """
     def __init__(self, time, source_voltages, *, signals, R, L, G, C_inf, delta_C,
                  relaxation_hz, length, cells, source_resistance, load_resistance, load_capacitance,

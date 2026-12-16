@@ -28,6 +28,10 @@ class StripGridCapacitanceDocument:
     in m (saved as *_m keys); eps_substrate, eps_above and eps_below are dimensionless
     relative permittivities; transverse_periods, cells_per_pitch, cells_substrate,
     cells_above and cells_below are counts.
+
+    Errors: its own checks raise ValueError, for example "unsupported
+    strip-grid-capacitance schema", "nonfinite JSON number: …" or "strip-grid solve
+    changed saved input or result identity".
     """
     def __init__(self, *, pitch, grid_width, trace_width, height, top_clearance,
                  backside_depth, eps_substrate, eps_above, eps_below,

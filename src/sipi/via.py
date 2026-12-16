@@ -82,6 +82,9 @@ class ViaMetal:
     """A zero-thickness metal layer: role 'signal' (pads, traces) or 'plane' (ground).
 
     Fields: name is the layer name that pads, antipads, entry and exit refer to.
+
+    Errors: its own checks raise ValueError, for example "metal role must be 'signal'
+    or 'plane'".
     """
     name: str
     role: str
@@ -98,6 +101,9 @@ class ViaDielectric:
 
     Fields: eps_r is the relative permittivity and tan_delta the loss tangent, both
     dimensionless.
+
+    Errors: its own checks raise ValueError, for example "dielectric eps_r must be >=
+    1" or "dielectric tan_delta must be >= 0 and < 1".
     """
     thickness: float
     eps_r: float
@@ -121,6 +127,10 @@ class GroundViaRing:
     connect every plane. ring_radius is the centre-to-centre distance.
 
     Fields: drill_diameter is each ground via's drill diameter.
+
+    Errors: its own checks raise ValueError, for example "ground via count must be an
+    integer from 1 to 64" or "ground vias overlap: increase ring_radius or reduce
+    count or drill_diameter".
     """
     count: int
     ring_radius: float
@@ -368,6 +378,12 @@ class Via:
 
     Fields: ground_vias is the GroundViaRing; backdrill is an optional Backdrill
     (None: no backdrill).
+
+    Errors: its own checks raise ValueError, for example "metals must list at least
+    two ViaMetal layers, top to bottom", "metal names must be unique" or "dielectrics
+    must list one ViaDielectric between each pair of adjacent metals"; TypeError, for
+    example "ground_vias must be a GroundViaRing" or "backdrill must be a Backdrill or
+    None".
     """
     metals: tuple
     dielectrics: tuple
@@ -783,6 +799,10 @@ class ViaDocument:
     Units: frequency in Hz (saved as frequency_hz); z_ref in ohm (saved as
     reference_ohms); every via length in m. refinement is the integer mesh level,
     0 to 3.
+
+    Errors: its own checks raise ValueError, for example "unsupported via schema or
+    length unit", "nonfinite JSON number: …" or "via stackup … must be a list";
+    TypeError, for example "via must be a …".
     """
     _schema = _SCHEMA
     _via_type = None    # Via; set after the class body

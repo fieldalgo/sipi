@@ -81,6 +81,10 @@ class Board:
     of the signal via centre. ground_start_angle_deg: direction of the first
     ground via from the signal via, degrees from +x; the others follow at equal
     steps counter-clockwise.
+
+    Errors: its own checks raise ValueError, for example "board rim must be 'shorted',
+    'open' or 'matched' (no default)", "board via_position must be [x, y] in m" or
+    "board outline polygon needs at least three finite [x, y] vertices".
     """
     outline: object
     rim: str
@@ -228,6 +232,13 @@ class BoardVia(Via):
 
     Fields: metals, dielectrics, drill_diameter, pads, antipads, ground_vias, entry,
     exit and backdrill are those of Via.
+
+    Errors: its own checks raise ValueError, for example "frequency … Hz exceeds this
+    via model's f_max … Hz (…: …)", "a board needs the barrel to cross at least one
+    plane-pair cavity (two adjacent planes)" or "board: … (the barrel and ground-via
+    drill circles must lie strictly inside the outline)"; TypeError, for example
+    "board must be a Board or None" or "plane_conductor must be a PlaneConductor or
+    None".
     """
     board: Board | None = None
     plane_conductor: PlaneConductor | None = None
@@ -502,6 +513,11 @@ class BoardViaDocument(ViaDocument):
     {conductivity, thickness}. Lengths in m, frequency in Hz, z_ref in ohm, conductivity in S/m.
 
     Fields: refinement is the integer mesh level, 0 to 3.
+
+    Errors: its own checks raise ValueError, for example "unsupported via schema or
+    length unit", "via ground_vias start_angle_deg needs a board" or "frequency … Hz
+    exceeds this via model's f_max … Hz (…: …)"; TypeError, for example "via must be a
+    BoardVia".
     """
     _schema = _SCHEMA
 

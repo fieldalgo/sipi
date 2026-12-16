@@ -51,6 +51,11 @@ class ShapeFaceConductorLoss:
     Fields: metals gives each boundary's surface law; factors is the
     PanelShapeFaceCurrentFactors; boundary_labels names each boundary and
     boundary_parts holds its energy matrix, in the order above.
+
+    Errors: its own checks raise ValueError, for example "one SurfaceMetal is required
+    for every ordered boundary", "boundary parts must preserve the assigned
+    face-energy matrices" or "… has incorrect shape"; TypeError, for example "factors
+    must retain explicit face shape-current evidence".
     """
     frequency: np.ndarray
     R: np.ndarray
@@ -126,6 +131,9 @@ def panel_shape_conductor_loss_by_face(section,frequency,*,conductors,reference,
     in ohm/m, L_internal in H/m and skin depths in m.
 
     Arguments: section is the CrossSection.
+
+    Errors: its own checks raise ValueError, for example "shape extraction changed
+    trace order".
     """
     names,labels,f,metals,depth,correction,zs=_shape_face_samples(
         section,frequency,conductors,reference,ground_thickness)

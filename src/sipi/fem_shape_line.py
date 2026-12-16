@@ -133,6 +133,11 @@ class FEMShapeTransmissionLineDocument:
     layer and local-region names to dielectric models (other layers stay constant);
     conductors maps each signal name to its whole-boundary surface metal and reference
     is the common reference metal.
+
+    Errors: its own checks raise ValueError, for example "unsupported
+    fem-shape-transmission-line schema", "materials must be an object" or "FEM shape
+    line needs 1..4 signals"; TypeError, for example "cross_section must be a
+    CrossSectionDocument".
     """
     def __init__(self, cross_section, frequency, *, materials, conductors, reference,
                  ground_thickness, length, z_ref=50.):

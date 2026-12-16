@@ -24,6 +24,10 @@ class ShapeSampledPanelForwardPairDesignDocument:
 
     Arguments: design is the SampledPanelForwardPairDesignDocument; step_fraction is
     the dimensionless relative shape step.
+
+    Errors: its own checks raise ValueError, for example "unsupported
+    shape-sampled-panel-forward-pair-design schema" or "nonfinite JSON number: …";
+    TypeError, for example "design must be a SampledPanelForwardPairDesignDocument".
     """
     def __init__(self, design, *, step_fraction=1e-3):
         if not isinstance(design, SampledPanelForwardPairDesignDocument):

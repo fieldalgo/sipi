@@ -116,6 +116,10 @@ class FEMShapeLineQuantityStudyDocument:
     Arguments: conductors maps each signal name to its surface metal and reference is
     the common reference metal; ground_thickness [m] is the physical ground-plane
     metal thickness the reference skin-depth check uses (saved as ground_thickness_m).
+
+    Errors: its own checks raise ValueError, for example "unsupported FEM shape line
+    quantity study schema", "unsupported FEM shape line quantity" or "nonfinite JSON
+    number: …".
     """
     def __init__(self, study, *, conductors, reference, ground_thickness, quantity):
         if isinstance(study, ImpedanceStudyDocument): study = study.to_dict()

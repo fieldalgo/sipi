@@ -41,6 +41,11 @@ class CrossSectionDocument:
 
     Construction copies the section and mesh options; accessors return fresh
     values. Results are deliberately not stored in the input document.
+
+    Errors: its own checks raise ValueError, for example "document must be an object",
+    "unsupported schema or length_unit; expected sipi.cross-section/1, /2 or /3 and m"
+    or "nonfinite JSON number: …"; TypeError, for example "section must be a
+    CrossSection".
     """
 
     def __init__(self, section: CrossSection, *, mesh=None):

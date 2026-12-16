@@ -27,6 +27,9 @@ class RLGCLadderResponse:
     and load_resistor_loss in W; power_balance_relative_error is dimensionless.
 
     Input: input_json is the JSON text of the validated inputs; inputs parses it.
+
+    Errors: its own checks raise ValueError, for example "include_states must be a
+    boolean" or "ladder output must remain finite".
     """
     input_json: str
     time: np.ndarray
@@ -130,6 +133,10 @@ def rlgc_ladder_response(time, source_voltages, *, R, L, G, C, length, cells,
 
     Arguments: time [s] is the sample grid; source_voltages [V] the drive at those
     samples; source_resistance and load_resistance [ohm] the end resistances.
+
+    Errors: its own checks raise ValueError, for example "cell parameters or source
+    slopes exceed finite scales", "circuit coefficients exceed finite scales" or
+    "state propagation returned invalid shape or nonfinite values".
     """
     from scipy.signal import lsim
     time, drive, r, l, g, c, length, n, rs, rl = _ladder_input(time, source_voltages,

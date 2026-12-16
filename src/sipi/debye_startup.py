@@ -30,6 +30,10 @@ class DebyeRLGCLadderResponse:
     total_power_balance_relative_error are dimensionless.
 
     Input: input_json is the JSON text of the validated inputs; inputs parses it.
+
+    Errors: its own checks raise ValueError, for example "combined Debye startup
+    energy must remain finite", "include_states must be a boolean" or "Debye startup
+    output must remain finite".
     """
     input_json: str
     time: np.ndarray

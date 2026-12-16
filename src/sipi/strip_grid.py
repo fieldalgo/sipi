@@ -33,6 +33,9 @@ class StripGridCell:
     are the node indices of the electrodes; relative_permittivity is the relative
     permittivity of each tetrahedron; mesh_volume_relative_error the relative
     difference between the mesh and the geometric dielectric volume.
+
+    Errors: its own checks raise ValueError, for example "include_mesh must be a
+    boolean".
     """
     input_json: str
     resolved_grid_width: float
@@ -84,7 +87,11 @@ class StripGridCell:
 
 @dataclass(frozen=True)
 class StripGridCapacitance:
-    """Total bounded-cell C[F] and unit-voltage field, not a line RLGC model."""
+    """Total bounded-cell C[F] and unit-voltage field, not a line RLGC model.
+
+    Errors: its own checks raise ValueError, for example "include_fields must be a
+    boolean".
+    """
     cell: StripGridCell
     field: Capacitance3D
 

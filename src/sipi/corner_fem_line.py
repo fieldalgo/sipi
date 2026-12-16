@@ -33,6 +33,9 @@ class CornerFEMShapeTransmissionLineDocument:
     Both vacuum and material calculations use the same actual mesh.
 
     Units: corner_size is a mesh length in m; the nested document keeps its own units.
+
+    Errors: its own checks raise ValueError, for example "nonfinite JSON number: …";
+    TypeError, for example "line must be a FEMShapeTransmissionLineDocument".
     """
     _data_json: str = field(repr=False)
 

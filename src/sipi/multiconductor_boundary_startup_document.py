@@ -32,6 +32,10 @@ class MixedBoundaryMulticonductorRLGCLadderDocument:
     Units of the inputs, as saved: time in s; source_voltages in V; R in ohm/m; L in
     H/m; G in S/m; C in F/m; length in m; source_resistance and load_resistance in ohm;
     signals and cells are counts.
+
+    Errors: its own checks raise ValueError, for example "unsupported
+    multiconductor-boundary-startup schema", "nonfinite JSON number: …" or "RLGC time
+    samples exceed max_evaluations before state propagation".
     """
     def __init__(self, time, source_voltages, *, signals, R, L, G, C, length, cells,
                  source_resistance, load_resistance):

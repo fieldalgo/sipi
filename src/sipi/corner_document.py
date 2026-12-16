@@ -33,6 +33,9 @@ class CornerCrossSectionDocument:
 
     Arguments: cross_section is the original CrossSectionDocument; corner_size [m] is
     the corner mesh target.
+
+    Errors: its own checks raise ValueError, for example "nonfinite JSON number: …";
+    TypeError, for example "cross_section must be a CrossSectionDocument".
     """
     _data_json: str = field(repr=False)
 

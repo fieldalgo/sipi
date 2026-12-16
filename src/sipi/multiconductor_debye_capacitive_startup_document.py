@@ -37,6 +37,10 @@ class MulticonductorDebyeCapacitiveLadderDocument:
     [Hz]; length [m] is the line length and cells the number of cells;
     source_resistance and load_resistance [ohm] give one finite positive value per
     signal; load_capacitance [F] is the signals-by-signals far-end capacitor.
+
+    Errors: its own checks raise ValueError, for example "unsupported
+    multiconductor-debye-capacitive-startup schema", "nonfinite JSON number: …" or
+    "Debye time samples exceed max_evaluations before state propagation".
     """
     def __init__(self, time, source_voltages, *, signals, R, L, G, C_inf, delta_C,
                  relaxation_hz, length, cells, source_resistance, load_resistance, load_capacitance):

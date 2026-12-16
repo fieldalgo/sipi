@@ -26,6 +26,11 @@ class FEMShapeLineQuantityDesignDocument:
     Arguments: study is the FEMShapeLineQuantityStudyDocument; target and the absolute
     tolerance are in the unit of its quantity (ohm, or Np/m for attenuation);
     max_evaluations is the attempt budget, 3 to 10000.
+
+    Errors: its own checks raise ValueError, for example "unsupported FEM shape line
+    goal schema", "FEM goal study needs a sweep with count=2 and one variable" or
+    "lower parameter bound must be below upper"; TypeError, for example "study must be
+    a FEMShapeLineQuantityStudyDocument".
     """
     def __init__(self, study, *, target, tolerance, max_evaluations=40):
         if not isinstance(study, FEMShapeLineQuantityStudyDocument):

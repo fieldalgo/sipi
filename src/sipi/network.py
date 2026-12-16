@@ -80,6 +80,10 @@ class LineNetwork:
     is inferred for arbitrary externally constructed S arrays.
 
     Units: frequency in Hz; z_ref in ohm; s is dimensionless.
+
+    Errors: its own checks raise ValueError, for example "port_names must be unique
+    nonempty single-line strings", "s must be finite with shape
+    (frequencies,ports,ports)" or "unsupported port basis".
     """
     frequency: np.ndarray
     s: np.ndarray

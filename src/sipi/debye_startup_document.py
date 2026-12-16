@@ -30,6 +30,10 @@ class DebyeRLGCLadderDocument:
     Units of the inputs, as saved: time in s; source_voltages in V; R in ohm/m; L in
     H/m; G in S/m; C_inf and delta_C in F/m; relaxation_hz in Hz; length in m;
     source_resistance and load_resistance in ohm; cells is a count.
+
+    Errors: its own checks raise ValueError, for example "unsupported
+    debye-rlgc-startup schema", "nonfinite JSON number: …" or "Debye time samples
+    exceed max_evaluations before state propagation".
     """
     def __init__(self, time, source_voltages, *, R, L, G, C_inf, delta_C,
                  relaxation_hz, length, cells, source_resistance, load_resistance):

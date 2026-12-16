@@ -30,6 +30,10 @@ def fem_shape_conductor_loss_by_boundary(section, frequency, *, conductors,
     Arguments: section is the CrossSection; conductors maps exactly every signal name
     to its SurfaceMetal and reference is the common SurfaceMetal of all reference
     conductors; mesh_options are passed to CrossSection.mesh.
+
+    Errors: its own checks raise ValueError, for example "FEM shape currents need 1..4
+    named signals" or "FEM shape solve changed signal boundary order"; TypeError, for
+    example "section must be a CrossSection".
     """
     if not isinstance(section, CrossSection):
         raise TypeError('section must be a CrossSection')

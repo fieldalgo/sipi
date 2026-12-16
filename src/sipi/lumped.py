@@ -101,6 +101,9 @@ class LumpedNetworkDocument:
 
     Arguments: placement is 'series' or 'shunt' and port_names names the two ports, as
     in lumped_network.
+
+    Errors: its own checks raise ValueError, for example "unsupported lumped-network
+    schema" or "nonfinite JSON number: …".
     """
     def __init__(self, frequency, *, resistance=0., inductance=0., capacitance=None,
                  placement='series', z_ref=50., port_names=('near', 'far')):

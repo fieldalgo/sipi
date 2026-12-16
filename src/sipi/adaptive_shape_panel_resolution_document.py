@@ -24,6 +24,13 @@ class AdaptiveShapePanelResolutionDocument:
     quantity to a ResolutionTolerance in its SI units; refinement_factor, below one,
     multiplies edge_size, far_size and grade; max_solves, 8 to 32, bounds the complete
     line evaluations, as in refine_shape_panel_line_resolution.
+
+    Errors: its own checks raise ValueError, for example "tolerances must select named
+    quantities with ResolutionTolerance values", "unsupported
+    adaptive-shape-panel-resolution schema" or "refinements must explicitly list two
+    to four steps"; TypeError, for example "line must be a
+    ShapePanelTransmissionLineDocument" or "refinements must contain
+    ShapePanelResolutionRefinement steps".
     """
     def __init__(self, line, *, refinements, tolerances, refinement_factor=.5, max_solves=16):
         if not isinstance(line, ShapePanelTransmissionLineDocument):

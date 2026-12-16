@@ -176,6 +176,9 @@ class IRDropResult:
     electric solution, and thermal, a PlaneThermalReport. Without one these are None.
 
     Fields: thickness is the copper thickness (m).
+
+    Errors: its own checks raise ValueError, for example "name the source: the plane
+    has several".
     """
 
     mesh: Mesh
@@ -220,6 +223,12 @@ class PowerPlane:
     thermal:      optional ``sipi.plane_thermal.PlaneThermal``: Joule heating, a
                   layer-averaged heat solve and conductivity(T) feedback; conductivity
                   is then the value at the model's reference temperature
+
+    Errors: its own checks raise ValueError, for example "outline must be a circle or
+    a polygon of >= 3 (x, y) vertices", "thickness must be > 0" or "conductivity must
+    be > 0"; TypeError, for example "thermal must be a sipi.plane_thermal.PlaneThermal
+    or None"; RuntimeError, for example "terminal … received no boundary edges; check
+    that it lies inside the outline and does not overlap a hole".
     """
 
     def __init__(self, outline, thickness: float, *, conductivity: float = COPPER_CONDUCTIVITY,

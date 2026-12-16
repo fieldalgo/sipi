@@ -28,6 +28,10 @@ class RoundConductor:
 
     Fields: name labels the conductor (signal order follows the conductors tuple); x
     and y [m] are its centre.
+
+    Errors: its own checks raise ValueError, for example "conductor name must be a
+    nonempty single-line string", "ground is reserved for the aperture boundary" or
+    "conductor diameter must be positive".
     """
     name: str
     diameter: float
@@ -68,6 +72,10 @@ class EllipticalAperture:
 
     Fields: eps_r and tan_delta are the homogeneous dielectric's relative permittivity
     and loss tangent.
+
+    Errors: its own checks raise ValueError, for example "axis lengths and eps_r must
+    be positive; tan_delta nonnegative", "complex permittivity must remain finite" or
+    "conductors must contain one or two RoundConductor objects".
     """
     width: float
     height: float
@@ -215,6 +223,10 @@ class ApertureSectionDocument:
 
     Arguments: mesh holds mesh_settings options (size [m] and angular_divisions; None:
     the defaults).
+
+    Errors: its own checks raise ValueError, for example "unsupported aperture-section
+    schema or units", "conductors must be an array" or "nonfinite JSON number: …";
+    TypeError, for example "section must be an EllipticalAperture".
     """
     def __init__(self, section: EllipticalAperture, *, mesh=None):
         if not isinstance(section, EllipticalAperture):

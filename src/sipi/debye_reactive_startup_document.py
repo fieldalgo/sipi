@@ -32,6 +32,10 @@ class DebyeReactiveLadderDocument:
     H/m; G in S/m; C_inf and delta_C in F/m; relaxation_hz in Hz; length in m;
     source_resistance, load_resistance and load_branch_resistance in ohm;
     load_capacitance in F; load_branch_inductance in H; cells is a count.
+
+    Errors: its own checks raise ValueError, for example "unsupported
+    debye-reactive-startup schema", "nonfinite JSON number: …" or "Debye time samples
+    exceed max_evaluations before state propagation".
     """
     def __init__(self, time, source_voltages, *, R, L, G, C_inf, delta_C,
                  relaxation_hz, length, cells, source_resistance, load_resistance, load_capacitance,

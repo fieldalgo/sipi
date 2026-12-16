@@ -198,6 +198,11 @@ class DifferentialVia(Via):
 
     Fields: metals, dielectrics, drill_diameter, ground_vias and the other Via fields
     describe both barrels as in Via.
+
+    Errors: its own checks raise ValueError, for example "pitch must exceed every pad,
+    antipad and backdrill diameter (circular antipads of the two barrels must not
+    overlap)" or "ground vias must lie outside every pad, antipad and backdrill hole
+    of both barrels".
     """
     pitch: float
 

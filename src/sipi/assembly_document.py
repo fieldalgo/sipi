@@ -92,6 +92,9 @@ class NetworkAssemblyDocument:
     ordered joins, each with the new component's network, the (current port, new port)
     pairs in ports and optional output port_names; schema selects the version,
     'sipi.network-assembly/1' (the default) or a later one.
+
+    Errors: its own checks raise ValueError, for example "unsupported network-assembly
+    schema", "connections must contain 1..32 joins" or "nonfinite JSON number: …".
     """
     def __init__(self, network, *, connections, schema='sipi.network-assembly/1'):
         self._assign(dict(schema=schema, network=network,

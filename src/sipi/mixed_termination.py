@@ -28,6 +28,9 @@ class MixedTerminatedNetwork:
     series_impedances [ohm] hold the Thevenin data, source_currents [A] and
     shunt_admittances [S] the Norton data (zero in unused columns); voltage [V] and
     current [A] are the port solution.
+
+    Errors: its own checks raise ValueError, for example "average power overflow;
+    rescale the excitation".
     """
     network: LineNetwork
     kinds: tuple[str, ...]

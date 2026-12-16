@@ -48,6 +48,9 @@ class Layer:
 
     Fields: name labels the layer (the key materials overrides use); eps_r is the
     relative permittivity and tan_delta the loss tangent.
+
+    Errors: its own checks raise ValueError, for example "a layer needs a name",
+    "layer …: thickness must be > 0" or "layer …: eps_r must be >= 1".
     """
 
     name: str
@@ -79,6 +82,9 @@ class Trace:
 
     Fields: name is the conductor name (a signal name in the matrices unless ground is
     True).
+
+    Errors: its own checks raise ValueError, for example "a trace needs a name",
+    "trace …: width must be > 0" or "trace …: thickness must be >= 0".
     """
 
     name: str
@@ -198,6 +204,13 @@ class CrossSection:
     and PolygonTrace conductors; bottom, top and sides are each 'ground' or 'open'
     (defaults: bottom 'ground', top and sides 'open'); dielectric_regions lists
     optional DielectricRegion overrides.
+
+    Errors: its own checks raise ValueError, for example "at least one layer is
+    needed", "width must be > 0" or "layer names must be unique across all dielectric
+    materials"; TypeError, for example "layers must be Layer instances", "traces must
+    be Trace or PolygonTrace instances" or "dielectric_regions must be
+    DielectricRegion instances"; RuntimeError, for example "trace … received no mesh
+    nodes".
     """
 
     def __init__(self, layers, traces, width: float, *, bottom: str = "ground",
