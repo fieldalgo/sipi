@@ -147,7 +147,7 @@
 멈췄고 그 선폭의 세분 차이가 +0.32 Ω라 세분 결과가 +0.539 Ω 벗어났습니다. 범위를 좁히거나 점 한도 재시도의
 성긴 메시를 써도 확인이 보장되지 않고, 찾기 허용오차를 줄이면 모든 찾기의 평가가 늘어납니다. 보정은 확인이
 통과하면 비용이 없고, 빗나가면 단계마다 세분 풀이 한 번과 탐색 메시 풀이 한 번이 더해집니다. 같은 계열의
-세 템플릿(단일, 쌍, 비대칭 쌍)마다 다섯 사례(카탈로그 시작값, `test_catalog_search.py`의 검증 입력, 두 번째
+세 템플릿(적층 단일 선로, 결합 쌍, 비대칭 쌍)마다 다섯 사례(카탈로그 시작값, `test_catalog_search.py`의 검증 입력, 두 번째
 적층, 0.12·0.55 mm 선폭의 목표)를 실행 전에 정한 기준으로 네이티브로 쟀습니다. 15건 모두 세분 메시에서
 0.5 Ω 안에 끝났고, 점 한도 오류가 없었으며(가장 큰 메시 232,185점), 찾기 하나가 39–121 s였습니다(3개
 병렬). 보정을 쓴 것은 원래 실패하던 사례뿐이었습니다. 세분 단계 한 번으로 +0.539에서 +0.005 Ω(91 s).
@@ -211,7 +211,7 @@ WebAssembly 힙과 함께 OS, CPU, 브라우저, SIPI·엔진·공유 패키지 
 ```sh
 python workbench/packaging/browser.py --engine . --shared <openphysics> \
   --output .validation/sipi-web --allow-engine-ref "$(git rev-parse HEAD)"   # setuptools >= 77
-CHROME=<chrome 또는 chromium> node tools/web_cost/browser_search_timing.mjs .validation/sipi-web \
+CHROME=<chrome or chromium> node tools/web_cost/browser_search_timing.mjs .validation/sipi-web \
   --out timing.json
 ```
 
@@ -239,10 +239,10 @@ CHROME=<chrome 또는 chromium> node tools/web_cost/browser_search_timing.mjs .v
 ## 넓은 선로
 
 아래 접지가 있는 템플릿에서 선폭이 기판 높이의 약 10배(차동 쌍은 전체 폭 기준 약 5배, 두 접지는
-8배, 접지 없음은 해당 없음)를 넘으면 빠른 손실 경로를 쓸 수 없다: 엔진이
+8배, 접지 없음은 해당 없음)를 넘으면 빠른 손실 경로를 벗어납니다. 엔진은
 `box_size: width/height must lie in [0.25, 4]`로 거절하고 실패 메시지에 `current_method "volume-p1"`을
-적는다. 모듈 1과 모듈 2의 손실 계산은 이 메시지를 원문 그대로 보이고 안내 한 줄을 붙인다. 앱이
-체적 방법을 대신 고르지는 않는다(아직 그 선택 항목이 없다).
+적습니다. 모듈 1과 모듈 2의 손실 계산은 이 메시지를 원문 그대로 보여 주고 안내 한 줄을 붙입니다. 앱이
+체적 방법을 대신 고르지는 않습니다(아직 그 선택 항목이 없습니다).
 
 ## 시작값
 
@@ -260,9 +260,10 @@ CHROME=<chrome 또는 chromium> node tools/web_cost/browser_search_timing.mjs .v
   `node workbench/tests/cost-browser.mjs STAGED_DIR`(자동 메시에서 0.01 Ω로 한 안내 양식·카탈로그 찾기가 세분
   메시에서 보정되고 그 요약이 영어·한국어로 나옴, 다시 연 설계의 고정 메시 찾기 안내의 영어·한국어,
   계산 중 예상 시간, 390 px 휴대전화에서 무거운 카탈로그 템플릿을 컴퓨터로 넘기기, 15분보다 한참 짧은
-  찾기 중에는 한도 안내 없음, 두 번 찾을 수 있는 찾기가 도는 동안 상태줄의 15분 한도 안내(영어·한국어,
-  그 뒤 페이지를 떠나 찾기를 멈춤), 그 찾기를 넘길 때의 15분 한도 안내). 데스크톱 예상은
+  찾기 중에는 한도 안내 없음, 두 번 찾을 수 있는 찾기가 도는 동안 상태줄에 한도 안내와 재시도 안내
+  없음(영어·한국어, 그 뒤 페이지를 떠나 찾기를 멈춤), 그 찾기를 컴퓨터용으로 넘길 때의 15분 한도 안내와
+  재시도 안내). 데스크톱 예상은
   `tests/cost.test.mjs`가 두 실행 환경 모두 확인합니다. `tests/test_cost_table.py`가
   브라우저와 데스크톱의 한도를 같게 유지하고 `tests/test_desktop.py`가 데스크톱 작업이 제 한도에서 멈추는지 확인합니다. 안내 문장은 화면이
   보여 주는 탐색 이력(같은 응답)에서 시험이 따로 계산한 문장과 비교하므로 실엔진과 시험 하니스 모두에서
-  성립하며, 하니스 엔진이면 하니스의 고정 이력도 함께 확인한다.
+  성립하며, 하니스 엔진이 감지되면 하니스의 고정 이력도 함께 확인합니다.
