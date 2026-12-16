@@ -36,6 +36,21 @@ saved = DifferentialViaDocument(pair, np.linspace(0, 4e9, 41)).dumps()
 `PairCapacitance`입니다. 대칭화한 진공 2x2 `matrix`[F/m], 풀이의 원래 p/n
 `asymmetry`, `mesh_nodes`, `coupling` = C'12/C'11을 담습니다.
 
+`pair_capacitance_2d(drill_diameter, pitch, ring)`는 위와 같은 쌍과 고리에 대해 그 2D 진공 풀이만
+실행합니다. 행렬은 대칭이고, 모든 Maxwell 정전용량 행렬처럼 상호 항은 음수이며, `coupling`은
+상호 항을 대각 항으로 나눈 값입니다:
+
+```python
+from sipi import pair_capacitance_2d
+
+ring = GroundViaRing(count=6, ring_radius=1.4*mm, drill_diameter=0.25*mm)
+pair_c = pair_capacitance_2d(0.25*mm, 1.0*mm, ring)
+assert pair_c.matrix.shape == (2, 2)
+assert np.allclose(pair_c.matrix, pair_c.matrix.T)
+assert pair_c.matrix[0, 1] < 0 < pair_c.matrix[0, 0]
+assert pair_c.coupling == pair_c.matrix[0, 1]/pair_c.matrix[0, 0]
+```
+
 ## 형상
 
 `Via` 입력(적층, 드릴, pad, antipad, 백드릴, entry, exit)은 두 배럴에 똑같이 적용됩니다.

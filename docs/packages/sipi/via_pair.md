@@ -37,6 +37,22 @@ saved = DifferentialViaDocument(pair, np.linspace(0, 4e9, 41)).dumps()
 returns: the symmetrized vacuum 2x2 `matrix` [F/m], the solve's raw p/n
 `asymmetry`, `mesh_nodes` and `coupling` = C'12/C'11.
 
+`pair_capacitance_2d(drill_diameter, pitch, ring)` runs that 2D vacuum solve alone, for
+the same pair and ring as above. The matrix is symmetric, its mutual term is negative,
+as in any Maxwell capacitance matrix, and `coupling` is its mutual term over its
+diagonal term:
+
+```python
+from sipi import pair_capacitance_2d
+
+ring = GroundViaRing(count=6, ring_radius=1.4*mm, drill_diameter=0.25*mm)
+pair_c = pair_capacitance_2d(0.25*mm, 1.0*mm, ring)
+assert pair_c.matrix.shape == (2, 2)
+assert np.allclose(pair_c.matrix, pair_c.matrix.T)
+assert pair_c.matrix[0, 1] < 0 < pair_c.matrix[0, 0]
+assert pair_c.coupling == pair_c.matrix[0, 1]/pair_c.matrix[0, 0]
+```
+
 ## Geometry
 
 Every `Via` input applies to both barrels: stackup, drill, pads, antipads,

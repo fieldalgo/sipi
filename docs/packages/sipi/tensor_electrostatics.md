@@ -58,6 +58,24 @@ Do not infer exact even/odd modes for an asymmetric material/geometry pair.
 Tensor entries involving longitudinal z, nonreciprocity, magnetic anisotropy
 and full-wave propagation are outside this two-dimensional contract.
 
+`capacitance_matrix` takes the mesh, the permittivity, a mapping from each signal name
+to its node indices and the ground node indices, and returns the Maxwell matrix in F/m.
+Between two plates 10 mm wide and 2 mm apart, with insulated sides, the field is
+uniform and vertical, so a tensor `diag(2, 4)` acts through its yy entry only and P1
+elements reproduce the exact parallel-plate value `4 ε0 w/h`:
+
+```python
+from galerkin import rectangle_mesh
+from scipy.constants import epsilon_0
+from sipi import capacitance_matrix
+
+plates = rectangle_mesh(.01, .002, 16, 8)
+C = capacitance_matrix(plates, np.diag([2., 4.]), {'top': plates.boundary['top']},
+                       plates.boundary['bottom'])
+assert C.shape == (1, 1)
+assert abs(C[0, 0] - 4*epsilon_0*.01/.002) <= 1e-9*abs(C[0, 0])
+```
+
 ## Independent checks
 
 Identity tensors reproduce scalar/per-triangle C, C0, L and C_loss within relative
