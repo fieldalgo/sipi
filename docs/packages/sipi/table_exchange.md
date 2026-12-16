@@ -52,7 +52,8 @@ frequency_unit=, layer_order=)`, `receipt_to_result_table(text, section=)` and
   commas are rejected.
 - Key/value sections have the header `key,value,unit`; the unit cell may be empty
   for text values or dimensionless numbers (`-` is also accepted).
-- Error messages name the CSV line, the section and the column or key.
+- Error messages name the CSV line, the section and the column or key. A row
+  error, `[mesh]` rows included, is reported once with its own line.
 
 ### Units
 

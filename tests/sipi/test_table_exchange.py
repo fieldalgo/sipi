@@ -380,3 +380,14 @@ def test_more_rejections_name_the_problem(text, message):
 def test_table_text_must_be_str():
     with pytest.raises(TypeError, match='table text must be str'):
         stackup_table_to_json(hand().encode())
+
+
+def test_mesh_row_errors_keep_their_own_line_and_one_prefix():
+    # A [mesh] row error names its CSV line once, like every other row error;
+    # it is not wrapped again as a cross-section document rejection.
+    text = hand(mesh='[mesh]\nkey,value,unit\nmin_angle,40\n')
+    with pytest.raises(TableError) as info:
+        stackup_table_to_json(text)
+    message = str(info.value)
+    row = text.splitlines().index('min_angle,40') + 1
+    assert message == f"line {row}: [mesh] min_angle: unsupported unit '' for degree; allowed: deg"

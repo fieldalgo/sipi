@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Stackup tables: an error in a `[mesh]` row of a cross-section table is reported once with its own line, as `line N: [mesh] <key>: …`, like any other row error. It used to come back wrapped as "cross-section document rejected: line N: [mesh] …". Rejections by the cross-section document itself keep that prefix. [Table exchange](docs/packages/sipi/table_exchange.md).
+  적층 표: 단면 표의 `[mesh]` 행 오류를 다른 행 오류처럼 자기 줄 번호와 함께 `line N: [mesh] <key>: …`로 한 번만 알립니다. 전에는 "cross-section document rejected: line N: [mesh] …"로 한 번 더 감싸졌습니다. 단면 문서 자체의 거부는 그 접두를 그대로 둡니다. [표 교환](docs/locales/ko/pages/packages/sipi/table_exchange.md).
+
 - `sipi.ports3d.sweep_tem_ports_3d`: S of the bounded TEM two-port over many frequencies from a reduced model (`galerkin.maxwell3d.sweep_scattering_3d`), with the checks, port modes, reference impedances and port names of `solve_tem_ports_3d`. Returns `TEMSweep3D` (network, residual estimate, sample frequencies, `converged`, reciprocity, projected unitarity; no field diagnostics). On the coax validation cases, up to 401 frequencies, S agrees with the per-frequency solve within 9.1e-11. [3D TEM ports](docs/packages/sipi/ports3d.md#frequency-sweeps).
   `sipi.ports3d.sweep_tem_ports_3d`: 경계가 있는 TEM 2포트의 S를 축소 모델(`galerkin.maxwell3d.sweep_scattering_3d`)로 여러 주파수에서 구합니다. 입력 검사·포트 모드·기준 임피던스·포트 이름은 `solve_tem_ports_3d`와 같습니다. `TEMSweep3D`(네트워크, 잔차 추정, 표본 주파수, `converged`, 상호성, 투영 유니터리 결함; 장 진단 없음)를 돌려줍니다. 동축 검증 사례(최대 401개 주파수)에서 S는 주파수별 풀이와 9.1e-11 이내로 같습니다. [3D TEM 포트](docs/locales/ko/pages/packages/sipi/ports3d.md#주파수-스윕).
 
