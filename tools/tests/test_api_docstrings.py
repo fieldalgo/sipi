@@ -8,6 +8,8 @@ Checks every name of ``sipi.__all__``:
   physical quantity (the ``--gaps`` report of ``tools/api_reference.py`` is empty);
 - its docstring names every parameter of its signature (for a dataclass, every
   field), as a whole word, except ``self``, ``*args`` and ``**kwargs``;
+- a public name whose own source raises an exception (``raise Name(...)``) says so: its
+  docstring contains the word "raise" (or "raises"/"raised");
 - a public function appears in a code block that ``tests/docs/test_examples.py`` runs
   (a fenced ``python`` block of README.md or ``docs/`` not marked ``not run``, outside
   the generated API reference, or a script of ``examples/sipi``);
@@ -162,6 +164,27 @@ def functions_without_examples(objects, code):
             and not re.search(r'(?<![\w])' + re.escape(name) + r'(?!\w)', code)]
 
 
+RAISES = re.compile(r'\braise\s+[A-Za-z_][\w.]*\(')
+RAISE_WORD = re.compile(r'\brais(?:e|es|ed)\b', re.I)
+
+
+def undocumented_errors(objects):
+    """Names whose own source raises but whose docstring never says what raises."""
+    missing = []
+    for name, obj in objects:
+        try:
+            source = inspect.getsource(obj)
+        except (OSError, TypeError):
+            continue
+        if RAISES.search(source) and not RAISE_WORD.search(api.own_doc(obj)):
+            missing.append(name)
+    return missing
+
+
+def test_every_raising_name_states_its_errors():
+    assert undocumented_errors(_public()) == []
+
+
 def test_every_public_function_has_a_code_example():
     assert functions_without_examples(_public(), example_code()) == []
 
@@ -194,5 +217,14 @@ def test_the_checks_find_planted_mismatches():
     def bare(width, *args, height=1., **kwargs):
         """Only the width is described here; widths do not name the other one."""
     assert unnamed_parameters([('bare', bare)]) == [('bare', 'height')]
+    def strict(width):
+        """Checks the width."""
+        if width <= 0:
+            raise ValueError('width must be > 0')
+    def stated(width):
+        """Checks the width; a width <= 0 raises ValueError."""
+        if width <= 0:
+            raise ValueError('width must be > 0')
+    assert undocumented_errors([('strict', strict), ('stated', stated)]) == ['strict']
     assert functions_without_examples([('line', line), ('bare', bare)],
                                       'x = line(1.)\nbaref = 2') == ['bare']
