@@ -63,6 +63,10 @@ class PeriodicResponse:
     Computed arrays are read-only. Currents point into the network; all ports
     have the input network's order, basis and positive real references [ohm].
     This is periodic steady state, not the response to switching a source on.
+
+    Fields: time [s] holds one period's samples at step dt [s]; incident and reflected
+    are the power waves, (samples, ports); z_ref [ohm] and port_names are the
+    network's references and ports.
     """
     time: np.ndarray
     period: float
@@ -83,6 +87,9 @@ class PeriodicImpulse:
     ``weights[lag, output_port, input_port]`` uses the input network's order.
     Weights multiply discrete samples: they are not a continuous Dirac density.
     Negative lags represent wrapping, not evidence for or against causality.
+
+    Fields: period [s] and dt [s] are the period and sample step; z_ref [ohm],
+    port_names and basis are the network's references, ports and basis.
     """
     lag: np.ndarray
     period: float

@@ -43,6 +43,13 @@ class StartupPortWaves:
 
     Positive real port references are explicit, constant in time, single-ended
     and diagonal. They are not inferred characteristic/modal impedances.
+
+    Fields: voltage [V] and current [A] are the response's port samples, z_ref [ohm]
+    the references; incident and reflected [sqrt(W)] are the port waves and port_power
+    [W] is V*I; port_names gives the port order; source_kind names the response type
+    converted; voltage_reconstruction_relative_error,
+    current_reconstruction_relative_error and power_balance_relative_error are the
+    checked relative errors (each at most 1e-10).
     """
     time: np.ndarray
     voltage: np.ndarray

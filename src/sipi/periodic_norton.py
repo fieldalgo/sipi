@@ -23,6 +23,9 @@ class PeriodicNortonResponse:
     Time arrays have shape (samples, ports). frequency_solution retains DC means
     and positive-frequency peak phasors, admittances and original diagnostics.
     Sum its per-frequency powers to compare with the periodic time average.
+
+    Fields: source_currents [A] are the source waveforms and termination_currents [A]
+    the shunt currents, (samples, ports).
     """
     source_currents: np.ndarray
     termination_currents: np.ndarray

@@ -143,7 +143,13 @@ def _loads(value, frequency, ports):
 
 @dataclass(frozen=True)
 class NetworkTransformResult:
-    """Transformed S plus the original network, exact input and optional extraction."""
+    """Transformed S plus the original network, exact input and optional extraction.
+
+    Fields: source_network is the base network before the operations; input_json is
+    the exact saved input; fixture_networks and fixture_extractions hold the known
+    fixtures the operations removed, in order, with their extractions (None for an
+    explicit network).
+    """
     network: LineNetwork
     source_network: LineNetwork
     input_json: str
@@ -170,6 +176,10 @@ class NetworkTransformDocument:
     transmission-line/13 inputs and a network-assembly/8 source; v1 to v7
     refuse them. Explicit v9 also admits transmission-line/14 inputs and a
     network-assembly/9 source; v1 to v8 refuse them.
+
+    Arguments: network is the base input; operations lists the 1 to 32 ordered
+    operations; schema selects the version, 'sipi.network-transforms/1' (the default)
+    or a later one.
     """
     def __init__(self, network, *, operations, schema='sipi.network-transforms/1'):
         self._assign(dict(schema=schema, network=network,
