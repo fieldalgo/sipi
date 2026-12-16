@@ -115,6 +115,10 @@ main#routes{max-width:none;margin:0;padding:0}.pair-main{max-width:1800px;margin
 .cat-sheet :is(#cat-topology,#cat-resolved) svg {display:block; width:100%; height:clamp(150px,50cqw,330px); margin:0}
 .cat-sheet #cat-topology svg {overflow:visible}
 #cat-view-toggle {min-width:min(100%,11rem); min-height:30px; padding:4px 8px; color:#235c4f; font-size:12px}
+/* Both labels share one grid cell: the button is as wide as the longer one in either view. */
+#cat-view-toggle {display:inline-grid}
+#cat-view-toggle > span {grid-area:1/1}
+#cat-view-toggle.resolved > .to-resolved, #cat-view-toggle:not(.resolved) > .to-schematic {visibility:hidden}
 .cat-sheet .cat-drawing {background:transparent; border:0}
 .cat-sheet .cat-label {fill:#e2ede8}
 .cat-sheet .cat-air {fill:#243f44}

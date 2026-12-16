@@ -170,7 +170,7 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
             <div id="cat-topology" role="img" aria-label="Cross-section dimensions" aria-describedby="cat-dimension-note"></div>
             <div id="cat-resolved" hidden><svg id="cat-drawing" class="cat-drawing" role="img" aria-label="Cross-section schematic"></svg></div>
           </div>
-          <figcaption><span>Schematic · not to scale</span><button id="cat-view-toggle" type="button" aria-controls="cat-topology cat-resolved" disabled>Show resolved geometry</button>
+          <figcaption><span>Schematic · not to scale</span><button id="cat-view-toggle" type="button" aria-controls="cat-topology cat-resolved" disabled><span class="to-resolved">Show resolved geometry</span><span class="to-schematic">Show structure diagram</span></button>
             <div class="xs-legend"><span class="key-trace">Signal</span><span class="key-ground">Ground</span><span class="key-core">Dielectric</span><span class="key-mask" hidden>Coating</span></div>
           </figcaption>
           <div id="cat-dimension-guide"><span id="cat-dimension-symbol" class="dim-badge" data-i18n-skip hidden></span>
@@ -339,7 +339,8 @@ export function mountCatalog(root, {transport, onEdit = () => {}, catalog: given
   function drawingMode(resolved) {
     $('cat-topology').hidden = resolved;
     $('cat-resolved').hidden = !resolved;
-    $('cat-view-toggle').textContent = resolved ? 'Show structure diagram' : 'Show resolved geometry';
+    // Both labels stay in the button (one hidden), so its width does not change with the view.
+    $('cat-view-toggle').classList.toggle('resolved', resolved);
   }
   let geometryCurrent = false;
   function resetDrawing() {
