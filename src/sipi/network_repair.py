@@ -64,6 +64,9 @@ def diagnose_network(network, *, passivity_tolerance=0.0):
     (max - min)/max; no uniformity threshold is applied.
 
     Arguments: network is the LineNetwork; passivity_tolerance is dimensionless.
+
+    Errors: a network that is not a LineNetwork raises TypeError; a negative or
+    nonfinite passivity_tolerance raises ValueError.
     """
     if not isinstance(network, LineNetwork):
         raise TypeError('diagnose_network requires a LineNetwork')
@@ -161,6 +164,10 @@ def repair_network(network, *, dc_method=None, dc_value=None, symmetrize=False,
     passivity_limit (for example 1.0) replaces singular values above the limit
     by the limit, S = U min(Sigma, limit) V^H, only at samples that exceed it;
     a symmetric S stays symmetric. Order: DC, symmetrize, passivity.
+
+    Errors: a network that is not a LineNetwork raises TypeError; inconsistent options
+    (dc_method with a DC sample present, dc_value without dc_method, a non-boolean
+    symmetrize) raise ValueError.
     """
     if not isinstance(network, LineNetwork):
         raise TypeError('repair_network requires a LineNetwork')

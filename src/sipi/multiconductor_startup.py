@@ -122,6 +122,9 @@ def multiconductor_rlgc_ladder_response(time, source_voltages, *, signals,
     [S/m] and C [F/m] are the signals-by-signals per-length matrices; length [m] is
     the line length and cells the number of cells; source_resistance and
     load_resistance [ohm] give one finite positive value per signal.
+
+    Errors: a rejected input, nonrepresentable circuit coefficients, an invalid
+    propagated state or a failed energy check raises ValueError.
     """
     from scipy.signal import lsim
     time, drive, signals, r, l, g, c, length, n, rs, rl = _multiconductor_input(
