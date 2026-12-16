@@ -47,7 +47,13 @@ def shape_face_current_record(factors,settings):
 
 
 class ShapeFacePanelLineError(ValueError):
-    """Staged face-line failure, retaining completed and partial current work."""
+    """Staged face-line failure, retaining completed and partial current work.
+
+    Arguments: cause is the original exception (cause_type keeps its type name); stage
+    names the failed step; input_json is the exact saved input; factors is the
+    completed PanelShapeFaceCurrentFactors (None if the currents failed) and settings
+    the panel controls used to record it.
+    """
     def __init__(self,cause,*,stage,input_json,factors,settings):
         super().__init__(str(cause));self.stage=stage;self.cause_type=type(cause).__name__
         self.input_json=input_json;self.current_factors=factors
@@ -76,6 +82,12 @@ class ShapeFacePanelTransmissionLineResult(TransmissionLineResult):
 
     Units: as TransmissionLineResult, R/L/G/C are (F, N, N) matrices in ohm/m, H/m, S/m
     and F/m at the frequencies in Hz.
+
+    Fields: dielectric is the dielectric sweep (C and G of the volume mesh); conductor
+    is the conductor-loss result; network is the line's S-parameter LineNetwork;
+    input_json is the exact saved input; mesh_settings holds the resolved mesh
+    controls; current_factors is the PanelShapeFaceCurrentFactors and panel_settings
+    the panel solver controls.
     """
     current_factors: PanelShapeFaceCurrentFactors
     panel_settings: object

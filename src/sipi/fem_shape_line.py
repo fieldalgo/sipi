@@ -60,7 +60,13 @@ def _mesh_record(field):
 
 
 class FEMShapeLineError(ValueError):
-    """Staged failure retaining complete currents or typed partial observations."""
+    """Staged failure retaining complete currents or typed partial observations.
+
+    Arguments: cause is the original exception; stage names the failed step;
+    input_json is the exact saved input; factors is the completed
+    FEMShapeCurrentFactors (None if the currents failed); mesh_observation records the
+    mesh that was built, when one was.
+    """
     def __init__(self, cause, *, stage, input_json, factors, mesh_observation):
         super().__init__(str(cause)); self.stage = stage; self.cause_type = type(cause).__name__
         self.current_factors = factors; self.input_json = input_json
@@ -89,6 +95,11 @@ class FEMShapeTransmissionLineResult(TransmissionLineResult):
     (ohm/m, H/m, S/m, F/m) at the line's frequencies in Hz, and network is the line's
     S-parameter network. current_factors holds the FEM-shape surface-current factors and
     mesh_json the actual mesh used.
+
+    Fields: dielectric is the dielectric sweep (C and G of the volume mesh); conductor
+    is the conductor-loss result; network is the line's S-parameter LineNetwork;
+    input_json is the exact saved input; mesh_settings holds the resolved mesh
+    controls.
     """
     current_factors: FEMShapeCurrentFactors
     mesh_json: str

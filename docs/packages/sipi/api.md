@@ -977,7 +977,7 @@ FEMShapeCurrentFactors(base: sipi.conductor.SurfaceCurrentFactors, extension_par
 
 Whole-group energies in 1/m; original gradient flux is kept separately.
 
-Class. Units named: 1/m. See [fem_shape_loss](fem_shape_loss.md).
+Class. Units named: 1/m, m, second. See [fem_shape_loss](fem_shape_loss.md).
 
 ### `FEMShapeSample`
 

@@ -39,6 +39,9 @@ class ShuntLossInference:
     Units, as written by to_dict(): frequency in Hz; alpha_input, alpha_zero_shunt and
     error_limit_np_per_m in Np/m; resistance in ohm/m, inductance in H/m, capacitance in
     F/m and conductance in S/m; effective_loss_tangent is dimensionless.
+
+    Fields: propagation is the LinePropagation of the inferred line; evaluations
+    counts the attenuation evaluations of the root search at each frequency.
     """
     propagation: LinePropagation
     alpha_input: np.ndarray

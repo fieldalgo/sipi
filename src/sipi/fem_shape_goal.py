@@ -11,7 +11,13 @@ __all__ = ['FEMShapeLineQuantityDesign', 'FEMShapeLineQuantityGoalError',
 
 
 class FEMShapeLineQuantityGoalError(LineQuantityGoalError):
-    """Completed attempts plus typed line evidence or completed diagnostic fields."""
+    """Completed attempts plus typed line evidence or completed diagnostic fields.
+
+    Arguments: message is the error text; history holds the completed
+    LineQuantityEvaluation rows; quantity is the searched quantity; failed_parameter,
+    stage, cause_type (the original exception type) and input_json describe the failed
+    attempt when available (None otherwise).
+    """
     _details_json = None
     _current_json = None
 
@@ -56,6 +62,8 @@ class FEMShapeLineQuantityDesign(LineQuantityDesign):
     (impedance_real, differential_forward_impedance_real, common_forward_impedance_real)
     and in Np/m for attenuation; parameter has the units of the factory's argument.
     result and refined_result are the two solved lines; history keeps every evaluation.
+
+    Fields: refined_value is the quantity on the refined mesh.
     """
     @property
     def document(self): return FEMShapeTransmissionLineDocument.loads(self.result.input_json)
