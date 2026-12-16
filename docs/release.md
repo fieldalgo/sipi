@@ -29,7 +29,7 @@ an account or a third party.
 | Metadata | Done | PEP 639 `License-Expression: Apache-2.0`, `License-File` LICENSE and NOTICE, `Requires-Python >=3.12`, classifiers, `sipi` entry point, keywords, Documentation and Changelog URLs. `twine check --strict` passes for the sdist and the wheel. |
 | PyPI description | Done | README links are absolute, so they resolve on PyPI (`tools/check_release.py` refuses relative links). |
 | License and NOTICE | Done | Byte-identical LICENSE and NOTICE in the wheel (`dist-info/licenses/`) and at the sdist root; the wheel's `sipi/_workbench/ui/notices.txt` carries LICENSE, NOTICE and `workbench/PYTHON_NOTICES.md`. |
-| Wheel contents | Done | Pure `py3-none-any`, only `sipi/` and its `dist-info`: 365 files under `sipi/` (46 of them the local workbench; main `0c2a9eb`), no tests and no bytecode. |
+| Wheel contents | Done | Pure `py3-none-any`, only `sipi/` and its `dist-info`: 365 files under `sipi/` (46 of them the local workbench; main `a95a17b`), no tests and no bytecode. |
 | sdist contents | Done | `src/sipi`, the workbench files the wheel copies, 5 reference-data files under `tests/sipi/reference_data`, build files, LICENSE, NOTICE, README; no `.github`, `.validation` or `.git`. |
 | Installed check | Done | `tests/wheel/test_sipi_wheel.py` passes in a fresh environment outside the checkout with the wheel and engine wheels built from the pinned commit; `tools/check_installed.py` runs the full installed suite in Validate. |
 | Release rules | Done | `tools/check_release.py` (tests in `tools/tests/test_check_release.py`). |
@@ -227,10 +227,19 @@ and nothing is published.
   `sipi.__version__`, rename `## Unreleased` in the CHANGELOG to
   `## 0.0.3 - YYYY-MM-DD`, and point `workbench/packaging/engine-ref.txt` at the
   release commit (it names `b91ef33`, which is not on main).
-- **To fill in after the workspace stack lands (sipi#111).** The illustrated channel,
-  eye and power workspaces of the web calculator; the measured effect on the 76
-  templates of moving the hosted calculator from its current engine to the release
-  commit; and the redistribution review record of the bundle built from that commit.
+- **Web calculator.** The workspace stack has landed (sipi#108, sipi#111). The
+  impedance calculator is built around its illustrated cross-section library and
+  drawing: the resolved section opens from the drawing, and interactive jobs show
+  mesh points and progress and can be cancelled. The channel, eye and power
+  workspaces show the model line, signaling levels and plane layout beside the
+  primary inputs, and PDN target violations are listed by frequency with a link to
+  their graph. The [CHANGELOG](../CHANGELOG.md) entries give the details.
+- **Still to fill in before the release.** The measured effect on the 76 templates of
+  moving the hosted calculator from its current engine to the release commit, and
+  the redistribution review record of the bundle built from that commit. The
+  browser's 300,000-point limit with its retry and fifteen-minute notes is planned to
+  return before the release; this page and the [cost guide](../workbench/COST.md)
+  follow that change.
 
 ## Versions and the changelog
 

@@ -27,7 +27,7 @@ Pages를 배포할 수 있습니다. 위의 세 제품 배포판을 출시하는
 | 메타데이터 | 됨 | PEP 639 `License-Expression: Apache-2.0`, `License-File` LICENSE·NOTICE, `Requires-Python >=3.12`, 분류자, `sipi` 진입점, 키워드, Documentation·Changelog URL. sdist와 wheel 모두 `twine check --strict` 통과. |
 | PyPI 설명 | 됨 | README 링크를 절대 주소로 바꿔 PyPI에서도 열립니다(`tools/check_release.py`가 상대 링크를 거절). |
 | 라이선스·NOTICE | 됨 | wheel(`dist-info/licenses/`)과 sdist 최상위에 바이트 단위로 같은 LICENSE·NOTICE. wheel의 `sipi/_workbench/ui/notices.txt`에 LICENSE, NOTICE, `workbench/PYTHON_NOTICES.md`가 들어 있습니다. |
-| wheel 내용 | 됨 | 순수 `py3-none-any`, `sipi/`와 그 `dist-info`만: `sipi/` 아래 파일 365개(그중 46개가 로컬 workbench, main `0c2a9eb`), 시험·바이트코드 없음. |
+| wheel 내용 | 됨 | 순수 `py3-none-any`, `sipi/`와 그 `dist-info`만: `sipi/` 아래 파일 365개(그중 46개가 로컬 workbench, main `a95a17b`), 시험·바이트코드 없음. |
 | sdist 내용 | 됨 | `src/sipi`, wheel이 복사하는 workbench 파일, `tests/sipi/reference_data` 아래 기준 데이터 5개, 빌드 파일, LICENSE, NOTICE, README. `.github`·`.validation`·`.git` 없음. |
 | 설치본 검사 | 됨 | wheel과 고정 커밋으로 만든 엔진 wheel을 체크아웃 밖 새 환경에 설치해 `tests/wheel/test_sipi_wheel.py` 통과. 전체 설치본 시험은 Validate에서 `tools/check_installed.py`로 실행합니다. |
 | 출시 규칙 | 됨 | `tools/check_release.py`(시험은 `tools/tests/test_check_release.py`). |
@@ -215,9 +215,16 @@ license·copying·notice 파일이 `notices.txt`에 들어가는지를 확인합
   바꾸고, CHANGELOG의 `## Unreleased`를 `## 0.0.3 - YYYY-MM-DD`로 바꾸고,
   `workbench/packaging/engine-ref.txt`가 출시 커밋을 가리키게 합니다(지금은 main에
   없는 `b91ef33`을 가리킴).
-- **작업 화면 묶음(sipi#111) 착지 뒤 채울 것.** 웹 계산기의 그림이 있는 채널·아이·전원
-  작업 화면, 호스팅 계산기를 지금 엔진에서 출시 커밋으로 옮길 때 76개 템플릿에서 잰
-  영향, 그 커밋으로 만든 번들의 재배포 검토 기록.
+- **웹 계산기.** 작업 화면 묶음이 착지했습니다(sipi#108, sipi#111). 임피던스 계산기는
+  그림이 있는 단면 라이브러리와 도면을 중심으로 동작합니다. 도면에서 계산 형상을 바로
+  열고, 대화형 계산은 메시 점 수와 진행 상황을 보여 주며 취소할 수 있습니다. 채널·아이·전원
+  작업 화면은 주요 입력 옆에 모델 선로, 신호 레벨, 평면 배치를 보여 주고, PDN 목표 위반은
+  주파수별로 나열하며 해당 그래프로 연결합니다. 자세한 내용은 [CHANGELOG](../CHANGELOG.md)
+  항목에 있습니다.
+- **출시 전에 채울 것.** 호스팅 계산기를 지금 엔진에서 출시 커밋으로 옮길 때 76개 템플릿에서
+  잰 영향, 그 커밋으로 만든 번들의 재배포 검토 기록. 브라우저의 30만 점 한도와 재시도·15분
+  안내는 출시 전에 다시 넣을 예정이며, 이 문서와 [비용 안내](../workbench/COST.ko.md)도 그
+  변경에 맞춰 고칩니다.
 
 ## 버전과 변경기록
 
