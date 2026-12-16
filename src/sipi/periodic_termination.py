@@ -75,6 +75,8 @@ def periodic_terminated_response(network: LineNetwork, *, source_voltages,
     Arguments: network is the LineNetwork; source_voltages is a nonempty mapping from
     port name to source voltage; terminations maps port names to load impedances,
     and a port it omits (every port when None, the default) is loaded by its reference.
+
+    Returns: a PeriodicTerminatedResponse. A rejected input raises ValueError.
     """
     count, period, dt, time = _grid(network)
     sources = _sources(network, source_voltages, count)

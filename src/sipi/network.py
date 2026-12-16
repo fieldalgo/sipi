@@ -210,6 +210,9 @@ def rlgc_network(frequency, *, R, L, G, C, length, z_ref=50.0, names=None):
     avoiding exponentially growing transfer matrices for highly lossy lines.
     Frequency sampling does not establish causality, material validity or the
     quasi-TEM approximation. Supply the actual applicable RLGC model.
+
+    Returns: a single-ended 2N-port LineNetwork, all near ports then all far ports. A
+    rejected input raises ValueError.
     """
     f = _frequencies(frequency)
     length = _scalar('length', length, zero=True)
@@ -256,6 +259,9 @@ def quasistatic_network(parameters, frequency, *, length, R, z_ref=50.0):
 
     Units: frequency in Hz; length in m; R in ohm/m; z_ref in ohm. C and L come from
     parameters in F/m and H/m.
+
+    Returns: the rlgc_network LineNetwork of the extracted line. A rejected input
+    raises TypeError.
     """
     from .quasistatic import LineParameters
     if not isinstance(parameters, LineParameters):

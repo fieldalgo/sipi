@@ -110,6 +110,8 @@ def periodic_response(network: LineNetwork, incident) -> PeriodicResponse:
 
     Arguments: network is the LineNetwork whose S is applied; incident is the real
     incident power-wave array [sqrt(W)], one column per port.
+
+    Returns: a PeriodicResponse. A rejected input raises ValueError.
     """
     count, period, dt, time = _grid(network)
     a = _real('incident', incident)

@@ -59,6 +59,8 @@ def lumped_network(frequency, *, resistance=0., inductance=0., capacitance=None,
     placement is 'series' (the branch between the two ports) or 'shunt' (from the
     through node to ground); z_ref [ohm] is one scalar or one per port; port_names
     names the two ports.
+
+    Returns: a two-port LineNetwork.
     """
     f, r, l, c, placement, refs, names = _parameters(
         frequency, resistance, inductance, capacitance, placement, z_ref, port_names)

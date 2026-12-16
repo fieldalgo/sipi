@@ -46,6 +46,9 @@ def circle(center, radius: float, n: int = 32) -> Circle:
 
     Units: center and radius in m, like every power-plane coordinate; n is a count of
     polygon vertices.
+
+    Returns: a Circle shape for an outline hole, pad or contact. A rejected input
+    raises ValueError.
     """
     if not (np.isfinite(radius) and radius > 0):
         raise ValueError("radius must be > 0")
@@ -74,6 +77,9 @@ def edge(p0, p1) -> _Edge:
 
     Both points must be vertices of the outline polygon, and the piece must lie
     on one outline side, so that mesh edges between them follow it exactly.
+
+    Returns: an edge shape for Source or Sink contacts. A rejected input raises
+    ValueError.
     """
     a, b = np.asarray(p0, dtype=float), np.asarray(p1, dtype=float)
     if a.shape != (2,) or b.shape != (2,) or not np.all(np.isfinite([*a, *b])) or np.allclose(a, b):

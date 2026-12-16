@@ -39,6 +39,8 @@ def assess_corner_fem_shape_line_resolution(line, *, outer_documents, tolerances
     tolerances maps each selected quantity to a ResolutionTolerance in its SI units;
     refinement_factor, below one, multiplies the corner, edge and far sizes and grade;
     max_solves bounds the complete line evaluations.
+
+    Returns: a FEMShapeResolutionAssessment.
     """
     models, stages = _corner_fem_resolution_inputs(line, outer_documents, tolerances,
         refinement_factor, max_solves)

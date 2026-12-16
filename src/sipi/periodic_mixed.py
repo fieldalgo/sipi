@@ -45,6 +45,8 @@ def periodic_mixed_response(network: LineNetwork, boundaries) -> PeriodicMixedRe
     shunt currents are synthesized from Z(f)I(f) and Y(f)V(f), not pointwise
     time products. All periodic and mixed-feedback guards remain in force.
     No interpolation, window, missing-DC estimate or startup inference occurs.
+
+    Returns: a PeriodicMixedResponse. A rejected input raises ValueError.
     """
     count, period, dt, time = _grid(network)
     if not isinstance(boundaries, Mapping) or set(boundaries) != set(network.port_names):

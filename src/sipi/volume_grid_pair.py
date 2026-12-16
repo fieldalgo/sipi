@@ -193,6 +193,9 @@ def volume_grid_pair_cell(*, pitch, grid_width, trace_width, height, top_clearan
     transverse_periods is M and cells_per_pitch is n; cells_below, cells_grid,
     cells_substrate, cells_trace and cells_above count the cells of -d..-t, -t..0,
     0..h, h..h+u and h+u..h+u+a.
+
+    Returns: a VolumeGridPairCell (the meshed cell, no field solve). A rejected input
+    raises ValueError.
     """
     values = _volume_grid_pair_input(pitch=pitch, grid_width=grid_width, trace_width=trace_width, height=height,
         top_clearance=top_clearance, backside_depth=backside_depth,

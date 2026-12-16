@@ -193,6 +193,9 @@ def extract_grid_plate_capacitance(*, pitch, width, height, backside_depth, eps_
     backside_depth are in m; eps_r is the relative permittivity; cells_xy counts the
     lateral cells per pitch; cells_below and cells_above count the cells of
     -backside_depth..0 and 0..height.
+
+    Returns: a GridPlateCapacitance (the cell and its field solve). A rejected input
+    raises ValueError.
     """
     cell = grid_plate_cell(pitch=pitch, width=width, height=height,
         backside_depth=backside_depth, eps_r=eps_r, cells_xy=cells_xy,

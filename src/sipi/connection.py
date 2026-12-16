@@ -19,6 +19,9 @@ def ideal_junction(frequency, *, port_names, z_ref=50.0):
 
     Units: frequency in Hz; z_ref in ohm, one scalar or one per port. port_names lists
     the two or more port names.
+
+    Returns: the junction LineNetwork, one port per name. A rejected input raises
+    ValueError.
     """
     if not isinstance(port_names, (tuple, list)) or len(port_names) < 2:
         raise ValueError('port_names must list at least two junction ports')
@@ -177,6 +180,8 @@ def cascade_networks(left, right, *, port_names=None):
     No interpolation, renormalization or port-name matching is implicit.
     Output names default to left near + right far; supply unique port_names
     if those names collide. Singular feedback is rejected, not regularized.
+
+    Returns: the cascaded LineNetwork. A rejected input raises ValueError.
     """
     n = _network(left, 'left')
     _network(right, 'right')

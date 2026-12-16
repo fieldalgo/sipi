@@ -103,6 +103,8 @@ def coupled_rlgc_ladder_response(time, source_voltages, *, R, L, G, C, length,
     R [ohm/m], L [H/m], G [S/m] and C [F/m] the 2x2 per-length matrices; length [m]
     the line length; cells the cell count; source_resistance and load_resistance
     [ohm] two resistances each.
+
+    Returns: a CoupledRLGCLadderResponse. A rejected input raises ValueError.
     """
     from scipy.signal import lsim
     time, drive, r, l, g, c, length, n, rs, rl = _coupled_input(time, source_voltages,

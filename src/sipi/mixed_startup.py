@@ -162,6 +162,8 @@ def coupled_mixed_source_ladder_response(time, sources, *, R, L, G, C,
     length in m; load_resistance and load_branch_resistance in ohm; load_capacitance in
     F; load_branch_inductance in H; sources are in V for voltage sources and A for
     current sources; cells is a count.
+
+    Returns: a MixedSourceRLGCLadderResponse.
     """
     cap, rb, lb = _branch_input(load_capacitance, load_branch_resistance, load_branch_inductance)
     line, ci, ce, cp, error, bi, be, br, bl = _coupled_boundary_response(time, sources,

@@ -178,6 +178,9 @@ def thick_grid_strip_cell(*, pitch, grid_width, trace_width, height, top_clearan
     eps_above (above h) and eps_below (below 0) are relative permittivities;
     transverse_periods is M and cells_per_pitch is n; cells_below, cells_grid,
     cells_substrate and cells_above count the cells of -d..-t, -t..0, 0..h and h..h+a.
+
+    Returns: a ThickGridStripCell (the meshed cell, no field solve). A rejected input
+    raises ValueError.
     """
     values = _thick_grid_strip_input(pitch=pitch, grid_width=grid_width, trace_width=trace_width, height=height,
         top_clearance=top_clearance, backside_depth=backside_depth,
