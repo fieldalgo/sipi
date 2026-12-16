@@ -16,6 +16,9 @@ class ModeTrackingError(ValueError):
 
     Units: frequency is the failing sample in Hz; index is its position in the frequency
     array.
+
+    Arguments: message is the error text; index and frequency locate the failing
+    sample.
     """
     def __init__(self, message, *, index, frequency):
         super().__init__(f'{message} at frequency index {index} ({frequency:g} Hz)')
@@ -32,6 +35,11 @@ class LineModes:
     Names identify conductor coordinates, not the tracked mode indices.
     Overlap uses adjacent averaged Hermitian characteristic admittance.
     The first overlap/gap entries are one (no preceding assignment).
+
+    Fields: names gives the conductor coordinates; voltage and current are the modal
+    columns; alpha_conductor and alpha_dielectric [Np/m] are each mode's attenuation
+    contributions; assignment_gap is the margin of the chosen mode assignment over the
+    best alternative at each frequency (1 at the first).
     """
     frequency: np.ndarray
     names: tuple[str, ...]

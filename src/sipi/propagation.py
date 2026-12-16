@@ -24,6 +24,10 @@ class LinePropagation:
     not insertion losses of separate finite-length networks. No material or
     quasi-TEM validity is inferred. Differential/common normalization uses
     Vd=V1-V2, Id=(I1-I2)/2; Vc=(V1+V2)/2, Ic=I1+I2.
+
+    Fields: modes names the mode columns; z_characteristic [ohm] is each mode's
+    characteristic impedance; alpha_conductor and alpha_dielectric [Np/m] are the
+    conductor and dielectric attenuation contributions.
     """
     frequency: np.ndarray
     modes: tuple[str, ...]

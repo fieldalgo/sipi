@@ -122,6 +122,8 @@ class PlanePort:
     contact: ``"patch"`` (default): the patch carries a uniform current density and the
              port voltage is its average V. ``"conductor"``: the shape is a hole whose
              edge is one potential, the port voltage (a via barrel through both planes).
+
+    Fields: name labels the port in the impedance's port_names.
     """
 
     name: str

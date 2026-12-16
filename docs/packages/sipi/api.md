@@ -305,7 +305,7 @@ LineCharacteristic(frequency: numpy.ndarray, names: tuple[str, ...], gamma_volta
 
 Forward-wave matrices in explicit voltage/current coordinates, (F,N,N).
 
-Class. Units named: 1/m, ohms, siemens. See [mixed_characteristic](mixed_characteristic.md).
+Class. Units named: 1/m, ohms, siemens, Hz. See [mixed_characteristic](mixed_characteristic.md).
 
 ### `rlgc_characteristic`
 
@@ -1227,7 +1227,7 @@ GroupDelay(frequency: 'np.ndarray', group_delay_s: 'np.ndarray', valid: 'np.ndar
 
 Group delay in seconds at the network frequencies; NaN where undefined.
 
-Class. Units named: seconds. See [group_delay](group_delay.md).
+Class. Units named: seconds, Hz, s. See [group_delay](group_delay.md).
 
 ## `sipi.hybrid_parameters`
 
@@ -1271,7 +1271,7 @@ LayeredSurfaceImpedance(frequency: numpy.ndarray, impedance: numpy.ndarray, skin
 
 E/H at the outer finished surface, exp(+j omega t), ohm/square.
 
-Class. Units named: ohm. See [layered_metal](layered_metal.md).
+Class. Units named: ohm, Hz, m, S, S/m. See [layered_metal](layered_metal.md).
 
 ### `MetalLayer`
 
@@ -2063,7 +2063,7 @@ IRDropResult(mesh: 'Mesh', potential: 'np.ndarray', current_density: 'np.ndarray
 
 Solution of a PowerPlane.
 
-Class. Units named: metres, V, W, A, S/m.
+Class. Units named: metres, V, W, A, S/m, m.
 
 ### `PowerPlane`
 
@@ -2187,7 +2187,7 @@ PolygonTrace(name: str, vertices: tuple, ground: bool = False) -> None
 
 A finite simple conductor polygon; clockwise and concave loops are allowed.
 
-Class. See [polygon_sections](polygon_sections.md).
+Class. Units named: m, V. See [polygon_sections](polygon_sections.md).
 
 ## `sipi.propagation`
 
@@ -2199,7 +2199,7 @@ LinePropagation(frequency: numpy.ndarray, modes: tuple[str, ...], gamma: numpy.n
 
 Samples shaped (frequency, mode); gamma in 1/m and impedance in ohms.
 
-Class. Units named: 1/m, ohms. See [propagation](propagation.md).
+Class. Units named: 1/m, ohms, ohm. See [propagation](propagation.md).
 
 ### `rlgc_propagation`
 

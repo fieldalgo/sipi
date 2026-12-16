@@ -81,6 +81,9 @@ class PolygonTrace(_PolygonGeometry):
 
     The closing vertex is implicit. Holes, self intersections, touching or
     overlapping conductors are not allowed. Coordinates use the section frame.
+
+    Fields: name is the conductor name; vertices lists the (x, y) corners in m in the
+    section frame; ground is True for a reference conductor held at 0 V.
     """
     name: str
     vertices: tuple
@@ -103,6 +106,8 @@ class DielectricRegion(_PolygonGeometry):
 
     Units: vertices in m, in the cross-section's coordinates; eps_r and tan_delta are
     dimensionless.
+
+    Fields: name labels the region (the key materials overrides use).
     """
     name: str
     vertices: tuple

@@ -106,7 +106,12 @@ def _change(name, frequency, before, after, **extra):
 
 @dataclass(frozen=True)
 class NetworkRepair:
-    """The untouched original, the repaired network and one record per repair."""
+    """The untouched original, the repaired network and one record per repair.
+
+    Fields: changes holds one JSON-ready record per repair applied ('dc',
+    'symmetrize', 'passivity', in that order); before and after are the
+    NetworkDiagnosis of the original and repaired networks.
+    """
     original: LineNetwork
     repaired: LineNetwork
     changes: tuple
