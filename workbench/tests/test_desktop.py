@@ -96,6 +96,42 @@ def test_interactive_job_reports_the_requested_mesh_and_releases_its_policy(monk
     assert _mesh_progress.mesh_options() == {}
 
 
+def test_interactive_job_carries_its_point_limit(monkeypatch):
+    import engine
+    from sipi import _mesh_progress
+    seen = []
+
+    def evaluate(request, **kwargs):
+        seen.append(_mesh_progress.mesh_options()['max_points'])
+        return {}
+
+    monkeypatch.setattr(engine, 'execute', evaluate)
+    engine.execute_interactive({'action': 'design'}, lambda event: None)
+    engine.execute_interactive({'action': 'analyze'}, lambda event: None, max_points=300000)
+    assert seen == [None, 300000]
+    assert _mesh_progress.mesh_options() == {}
+
+
+def test_interactive_point_limit_reaches_the_mesher():
+    import engine
+    from meshine import MeshSizeLimitError
+    events = []
+    # The same request meshes without a limit and stops at a limit below its point count.
+    result = engine.execute_interactive(INPUT, events.append)
+    points = max(e['points'] for e in events if e['stage'] == 'field-solve')
+    assert result['line']
+    with pytest.raises(MeshSizeLimitError):
+        engine.execute_interactive(INPUT, lambda event: None, max_points=points // 2)
+
+
+def test_browser_worker_keeps_the_300000_point_limit():
+    # User decision 2026-12-15: interactive jobs in the browser keep meshine's limit;
+    # the desktop application runs them without it (execute_interactive's default).
+    worker = (UI / 'worker.js').read_text(encoding='utf-8')
+    assert worker.count('execute_interactive(') == 1
+    assert 'record_provider=_sipi_browser_record, max_points=300000)' in worker
+
+
 def test_local_assets_and_api_authorization(server):
     assert call(server, 'GET', '/', authenticated=False)[0] == 200
     for path in ('/api/job', '/api/cancel', '/api/shutdown'):

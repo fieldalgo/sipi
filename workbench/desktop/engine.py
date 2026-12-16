@@ -1090,11 +1090,17 @@ def execute(request, *, record_provider=None):
     return out
 
 
-def execute_interactive(request, report, *, record_provider=None):
-    """Continue interactive impedance jobs on the original mesh and report their progress."""
+def execute_interactive(request, report, *, record_provider=None, max_points=None):
+    """Run interactive impedance jobs with mesh progress reports.
+
+    ``max_points`` is the mesh point limit of the job: None (the desktop application)
+    lets the mesh grow past meshine's 300,000-point default; the browser Worker passes
+    300,000 (user decision, 2026-12-15), so a search there stops at the limit and the
+    fallback templates retry on their coarser mesh as before.
+    """
     if isinstance(request, dict) and request.get('action') in ('analyze', 'catalog-analyze', 'design', 'study'):
         from sipi._mesh_progress import interactive_mesh
-        with interactive_mesh(report):
+        with interactive_mesh(report, max_points):
             return execute(request, record_provider=record_provider)
     return execute(request, record_provider=record_provider)
 

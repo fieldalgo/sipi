@@ -126,7 +126,7 @@ self.onmessage = async event => {
     pyodide.globals.set('_sipi_mesh_event', json => report(JSON.parse(json)));
     const text = await pyodide.runPythonAsync(`
 try:
-    _sipi_result = {'status': 'complete', 'result': execute_interactive(json.loads(_sipi_request_json), lambda event: _sipi_mesh_event(json.dumps(event)), record_provider=_sipi_browser_record)}
+    _sipi_result = {'status': 'complete', 'result': execute_interactive(json.loads(_sipi_request_json), lambda event: _sipi_mesh_event(json.dumps(event)), record_provider=_sipi_browser_record, max_points=300000)}
 except MemoryError:
     _sipi_result = {'status': 'error', 'message': 'The browser ran out of memory during calculation.', 'type': 'MemoryError'}
 except Exception as exc:

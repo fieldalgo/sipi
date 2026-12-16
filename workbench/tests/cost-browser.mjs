@@ -167,24 +167,23 @@ try {
   await cdp.evaluate(`document.getElementById('lang-toggle').click()`); await pause(300);
   await idle();
 
-  // 5. The running note of a catalog search, in English and Korean. The template whose search
-  //    may run twice (no explicit mesh) carries the retry flag, but a search in the app has no
-  //    mesh point limit and runs once, so the running note leaves out the retry note; its row's
-  //    upper time (653 s) is below the fifteen-minute limit, so no limit note either (the
-  //    hand-off in step 7, a saved file run elsewhere, keeps both). The search is then stopped by
-  //    leaving the page (the shell closes its session on pagehide, which ends the Worker), so the
-  //    check stays short.
+  // 5. The limit note while a calculation runs, in English and Korean: the catalog search of the
+  //    template that may search twice (no explicit mesh) shows the fifteen-minute note and the
+  //    retry note whatever its row's times, so the check does not depend on the search rows
+  //    being re-measured. The browser keeps the 300,000-point limit for interactive jobs, so
+  //    this search can run twice here (the desktop application searches once, without it). The search is then stopped by leaving the page (the shell closes
+  //    its session on pagehide, which ends the Worker), so the check stays short.
   await set('#cat-template', 'coupled_coated_unbacked_coplanar', 'change');
   await until(() => q('#cat-search-run', el => !el.disabled), 'retry template ready');
   await cdp.evaluate('window.statusLog.length = 0');
   await click('#cat-search-run');
-  const runningNote = /^Calculating… \d+ s · expected about \d+ s, up to \d+ s$/;
-  const runningEn = await until(async () => (await cdp.evaluate('window.statusLog')).find(t => runningNote.test(t)), 'running note while searching', 120000);
+  const runningNote = /^Calculating… \d+ s · expected about \d+ s, up to \d+ s · may reach the fifteen-minute limit \(the search runs again if its first try stops at the mesh point limit\)$/;
+  const runningEn = await until(async () => (await cdp.evaluate('window.statusLog')).find(t => runningNote.test(t)), 'limit note while searching', 120000);
   assert.equal(await cdp.evaluate(`document.body.dataset.phase`), 'calculating', 'the search is running');
   await cdp.evaluate(`document.getElementById('lang-toggle').click()`);
-  const runningKoNote = /^계산 중… \d+초 · 예상 약 \d+초, 최대 \d+초$/;
+  const runningKoNote = /^계산 중… \d+초 · 예상 약 \d+초, 최대 \d+초 · 15분 한도에 닿을 수 있음\(첫 찾기가 메시 점 한도에서 멈추면 한 번 더 찾음\)$/;
   // The status line re-renders every second; the Korean text must hold on a later tick too.
-  const runningKo = await until(async () => { const t = await q('#job-status', el => el.textContent); return runningKoNote.test(t) && t; }, 'Korean running note while searching', 30000);
+  const runningKo = await until(async () => { const t = await q('#job-status', el => el.textContent); return runningKoNote.test(t) && t; }, 'Korean limit note while searching', 30000);
   await pause(1500);
   assert.match(await q('#job-status', el => el.textContent), runningKoNote);
   assert.equal(await cdp.evaluate(`document.body.dataset.phase`), 'calculating', 'the search is still running');

@@ -8,8 +8,9 @@ _evaluation = ContextVar('sipi_mesh_evaluation', default=('analysis', None))
 
 
 @contextmanager
-def interactive_mesh(report):
-    token = _job.set(report)
+def interactive_mesh(report, max_points=None):
+    """Report mesh progress of this job; ``max_points`` is its point limit (None: no limit)."""
+    token = _job.set((report, max_points))
     try:
         yield
     finally:
@@ -26,14 +27,16 @@ def mesh_evaluation(stage, parameter):
 
 
 def notify(stage, points, iteration=None):
-    report = _job.get()
-    if report is not None:
+    job = _job.get()
+    if job is not None:
+        report = job[0]
         evaluation, parameter = _evaluation.get()
         report(dict(stage=stage, points=points, iteration=iteration,
                     evaluation=evaluation, parameter=parameter))
 
 
 def mesh_options():
-    if _job.get() is None:
+    job = _job.get()
+    if job is None:
         return {}
-    return dict(max_points=None, on_progress=lambda iteration, points: notify('meshing', points, iteration))
+    return dict(max_points=job[1], on_progress=lambda iteration, points: notify('meshing', points, iteration))

@@ -86,7 +86,9 @@ export class EngineSession {
     // this computer; the hand-off (a browser on a constrained device) keeps the browser time.
     const browser = requestEstimate(input);
     const estimate = this.runtime === 'browser' ? browser : computerEstimate(browser);
-    const expected = input?.action === 'design' && estimate?.retry ? {...estimate, retry: false} : estimate;
+    // A search in the browser keeps the 300,000-point limit and can run again on the coarser
+    // mesh (retry note); the desktop application searches without the limit, so once.
+    const expected = this.runtime !== 'browser' && input?.action === 'design' && estimate?.retry ? {...estimate, retry: false} : estimate;
     const {_cost, ...request} = input && typeof input === 'object' ? input : {};
     if (this.constrained && costClass(input) === 'heavy') {
       const error = new HandoffRequired(input); this.update({handoff: input, expected: browser}); throw error;
