@@ -4,7 +4,7 @@
 
 SIPI의 출시 경로는 세 가지이며 같은 엔진과 같은 JSON 문서를 씁니다: PyPI의 `sipi`
 배포판(파이썬 패키지와 `sipi` 명령), `sipi.fieldalgo.com`용 정적 브라우저 번들,
-설치 없는 Windows x64 실행 파일입니다. **다음 SIPI 제품 출시 버전은 0.0.2로 정했습니다.**
+설치 없는 Windows x64 실행 파일입니다. **다음 SIPI 제품 출시 버전은 0.0.3입니다**([초안](#003-버전-초안)). 0.0.2는 게시되지 않았습니다.
 이 문서는 준비 상태의 근거, 남은 작업과
 유지보수자가 따를 절차를 적습니다. 아래의 패키지 게시,
 태그·릴리스 생성, 계산 앱 호스팅과 DNS 변경은 유지보수자가 직접 진행합니다.
@@ -27,7 +27,7 @@ Pages를 배포할 수 있습니다. 위의 세 제품 배포판을 출시하는
 | 메타데이터 | 됨 | PEP 639 `License-Expression: Apache-2.0`, `License-File` LICENSE·NOTICE, `Requires-Python >=3.12`, 분류자, `sipi` 진입점, 키워드, Documentation·Changelog URL. sdist와 wheel 모두 `twine check --strict` 통과. |
 | PyPI 설명 | 됨 | README 링크를 절대 주소로 바꿔 PyPI에서도 열립니다(`tools/check_release.py`가 상대 링크를 거절). |
 | 라이선스·NOTICE | 됨 | wheel(`dist-info/licenses/`)과 sdist 최상위에 바이트 단위로 같은 LICENSE·NOTICE. wheel의 `sipi/_workbench/ui/notices.txt`에 LICENSE, NOTICE, `workbench/PYTHON_NOTICES.md`가 들어 있습니다. |
-| wheel 내용 | 됨 | 순수 `py3-none-any`, `sipi/`와 그 `dist-info`만: `sipi/` 아래 파일 309개(그중 24개가 로컬 workbench), 시험·바이트코드 없음. |
+| wheel 내용 | 됨 | 순수 `py3-none-any`, `sipi/`와 그 `dist-info`만: `sipi/` 아래 파일 365개(그중 46개가 로컬 workbench, main `0c2a9eb`), 시험·바이트코드 없음. |
 | sdist 내용 | 됨 | `src/sipi`, wheel이 복사하는 workbench 파일, `tests/sipi/reference_data` 아래 기준 데이터 5개, 빌드 파일, LICENSE, NOTICE, README. `.github`·`.validation`·`.git` 없음. |
 | 설치본 검사 | 됨 | wheel과 고정 커밋으로 만든 엔진 wheel을 체크아웃 밖 새 환경에 설치해 `tests/wheel/test_sipi_wheel.py` 통과. 전체 설치본 시험은 Validate에서 `tools/check_installed.py`로 실행합니다. |
 | 출시 규칙 | 됨 | `tools/check_release.py`(시험은 `tools/tests/test_check_release.py`). |
@@ -35,7 +35,7 @@ Pages를 배포할 수 있습니다. 위의 세 제품 배포판을 출시하는
 | wheel 재현성 | 됨 | 같은 `SOURCE_DATE_EPOCH`로 두 번 빌드한 wheel의 SHA-256이 같았습니다. |
 | sdist 재현성 | 지금 고칠 수 있음 | 같은 트리의 sdist 두 개가 다릅니다(아카이브 시각). 올리는 sdist의 해시를 기록하며, 바이트 재현성은 주장하지 않습니다. |
 | 파이썬 버전 | 지금 고칠 수 있음 | Validate는 CPython 3.12만 실행하므로 3.12만 표기합니다. Validate가 3.13을 돌린 뒤 3.13 분류자를 더합니다. |
-| 엔진 요구 | 외부 | wheel은 아직 `galerkin>=0.0.2,<0.2`, `meshine>=0.0.2,<0.2`로, 고정 커밋으로 만든 개발 wheel에 맞춰져 있습니다. 출시에는 게시된 엔진 버전이 필요합니다. [엔진 요구](#엔진-요구) 참고. |
+| 엔진 요구 | 외부 | wheel은 아직 `galerkin>=0.0.2,<0.2`, `meshine>=0.0.2,<0.2`로, 고정 커밋으로 만든 개발 wheel에 맞춰져 있습니다. 출시에는 게시된 엔진 버전이 필요합니다. [엔진 요구](#엔진-요구) 참고. galerkin·meshine의 PyPI 게시는 미뤘으므로(2026-12-14 결정) SIPI의 PyPI 출시도 그때까지 기다립니다. |
 | 게시 엔진 회귀 | 외부 | 엔진 게시 후 Linux·macOS·Windows에서 게시 wheel로 전체 회귀가 통과해야 합니다. |
 | 게시 | 외부 | `fieldalgo/sipi`·`release.yml`용 PyPI trusted publisher, 필수 검토자가 있는 GitHub `pypi` 환경, 검토한 게시 액션의 커밋 고정, 2단계 인증을 켠 유지보수자 계정. |
 | 저자와 자리표시 | 외부 | PyPI에 표시할 저자·유지보수자(`pyproject.toml`은 Yongha Kim, 확보용 자리표시는 FieldAlgo), 0.0.1 자리표시 처리(유지 또는 yank). |
@@ -60,7 +60,7 @@ Pages를 배포할 수 있습니다. 위의 세 제품 배포판을 출시하는
 | --- | --- | --- |
 | 빌드 | 됨 | `workbench/packaging/windows.py`: CPython 3.13.17, Visual Studio 2022, `requirements-windows.txt`로 고정한 빌드 도구의 Nuitka onefile. 동결 전에 1차 wheel을 바이트 단위로 감사하고 inventory와 컴파일 보고서를 남깁니다. |
 | 스모크 | 됨 | `workbench/packaging/smoke.py`가 실제 실행 파일의 시작, 계산, 과대 요청 거절, 종료, 정리를 잽니다. |
-| CI | 됨 | `workbench-candidate.yml`이 `windows-2022`에서 빌드·스모크하고 보고서만 올립니다(실행 파일 없음). 이제 수동 실행도 있어 main을 확인할 수 있습니다. |
+| CI | 지금 고칠 수 있음 | `workbench-candidate.yml`이 `windows-2022`에서 빌드·스모크하고 보고서만 올리며(실행 파일 없음), 수동 실행도 있습니다. 이 워크플로는 `engine-ref.txt`의 커밋을 빌드하고, 그 커밋의 `dependencies.json`이 실행한 커밋의 openphysics 커밋을 고정하는지 확인합니다. `engine-ref.txt`는 `b91ef33`(고정 `e7526cd`)을 가리키고 main은 `668d7a5`를 고정하므로, `engine-ref.txt`가 현재 커밋을 가리키기 전까지 main에서 실행하면 실패합니다. |
 | 버전 리소스 | 됨 | 파일·제품 버전을 고정 문자열 대신 동결하는 sipi wheel에서 가져옵니다. `0.0.2` wheel은 `0.0.2.0`이 됩니다. |
 | 고지 | 됨 | CPython, Nuitka의 zstd, 런타임 wheel 고지와 보충 고지가 실행 파일 안 `ui/notices.txt`에 들어갑니다. |
 | 재현성 | 지금 고칠 수 있음 | 두 빌드를 비교한 적이 없습니다. 서명한 빌드의 실행 파일 해시를 기록하며, 바이트 재현성은 주장하지 않습니다. |
@@ -196,6 +196,29 @@ license·copying·notice 파일이 `notices.txt`에 들어가는지를 확인합
 5. 검토 완료는 누가 어디에 기록합니까(`redistribution_review` 필드는 `THIRD-PARTY.json`과
    `build-report.json`에 그대로 복사됩니다)?
 
+## 0.0.3 버전 (초안)
+
+이 절은 다음 출시를 위한 초안이며, 여기 적은 것은 아무것도 출시되지 않았습니다.
+`pyproject.toml`과 `sipi.__version__`의 버전은 아직 `0.0.2`이고, 태그도 없고 게시한
+것도 없습니다.
+
+- **버전 번호.** 유지보수자가 2026-12-14에 0.0.3으로 정했습니다. 0.0.2 이후 변경에는
+  기본값 변경(템플릿 상자 규칙 v2, 새 저장 단면의 `sipi.template-section/2`, 단면에서
+  정하는 `ground_modes`)이 있어 [버전과 변경기록](#버전과-변경기록)의 규칙대로라면
+  MINOR를 올려야 합니다. 0.0.3은 초기 단계에 대해 기록한 예외입니다. 0.0.2는 게시되지
+  않았고(PyPI에는 0.0.1 자리표시만 있으며 저장소에 태그나 GitHub Release가 없음),
+  0.0.2라는 이름은 호스팅 계산기와 패키징 기준선에만 쓰였습니다.
+- **순서.** 웹 계산기를 먼저 갱신합니다. galerkin·meshine의 PyPI 게시를 미뤘고, `sipi`
+  wheel에는 게시된 엔진 버전이 필요하므로([엔진 요구](#엔진-요구)) SIPI의 PyPI 출시도
+  함께 미룹니다. Windows 실행 파일은 코드 서명을 기다립니다.
+- **출시 커밋에서 할 일.** `pyproject.toml`과 `sipi.__version__`의 버전을 0.0.3으로
+  바꾸고, CHANGELOG의 `## Unreleased`를 `## 0.0.3 - YYYY-MM-DD`로 바꾸고,
+  `workbench/packaging/engine-ref.txt`가 출시 커밋을 가리키게 합니다(지금은 main에
+  없는 `b91ef33`을 가리킴).
+- **작업 화면 묶음(sipi#111) 착지 뒤 채울 것.** 웹 계산기의 그림이 있는 채널·아이·전원
+  작업 화면, 호스팅 계산기를 지금 엔진에서 출시 커밋으로 옮길 때 76개 템플릿에서 잰
+  영향, 그 커밋으로 만든 번들의 재배포 검토 기록.
+
 ## 버전과 변경기록
 
 - 출시마다 SIPI 버전 하나를 PyPI 배포판, 브라우저 번들, 실행 파일이 함께 씁니다.
@@ -203,7 +226,7 @@ license·copying·notice 파일이 `notices.txt`에 들어가는지를 확인합
   설치본 wheel 시험이 확인).
 - 버전은 PEP 440 `MAJOR.MINOR.PATCH`, 사전 출시는 `aN`·`bN`·`rcN`. 주 버전이 0인
   동안 기본 동작 변경, 공개 이름 제거, 저장 문서 거절이 있는 출시는 MINOR를,
-  나머지는 PATCH를 올립니다.
+  나머지는 PATCH를 올립니다. 0.0.3은 이 규칙의 기록된 예외입니다([0.0.3 버전](#003-버전-초안)).
 - 저장 JSON 스키마 버전(예: `sipi.template-section/2`)은 패키지 버전과 따로 움직이며
   문서 계약이 바뀔 때만 바뀝니다.
 - 출시 사이에는 다음 계획 버전을 유지합니다. 개발 빌드는 버전이 아니라 커밋과 wheel

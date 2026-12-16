@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Version (draft for the release, nothing released yet): the next release is 0.0.3, chosen on 2026-12-14. The changes below include changed defaults (template box rule v2, `sipi.template-section/2` for new saved sections, `ground_modes` chosen from the section), which would normally raise MINOR; 0.0.3 is a recorded exception because 0.0.2 was never published. Publishing on PyPI waits for published galerkin and meshine versions; the web calculator is updated first. The version in `pyproject.toml` stays 0.0.2 until the release commit. [Version 0.0.3](docs/release.md#version-003-draft).
+  버전(출시 초안, 아직 출시하지 않음): 다음 출시는 2026-12-14에 정한 0.0.3입니다. 아래 변경에는 기본값 변경(템플릿 상자 규칙 v2, 새 저장 단면의 `sipi.template-section/2`, 단면에서 정하는 `ground_modes`)이 있어 보통은 MINOR를 올리지만, 0.0.2를 게시한 적이 없어 0.0.3을 기록된 예외로 둡니다. PyPI 게시는 galerkin·meshine 버전이 게시된 뒤에 하고, 웹 계산기를 먼저 갱신합니다. `pyproject.toml`의 버전은 출시 커밋까지 0.0.2로 둡니다. [0.0.3 버전](docs/release.ko.md#003-버전-초안).
+
 - `sipi.ports3d.sweep_tem_ports_3d`: S of the bounded TEM two-port over many frequencies from a reduced model (`galerkin.maxwell3d.sweep_scattering_3d`), with the checks, port modes, reference impedances and port names of `solve_tem_ports_3d`. Returns `TEMSweep3D` (network, residual estimate, sample frequencies, `converged`, reciprocity, projected unitarity; no field diagnostics). On the coax validation cases, up to 401 frequencies, S agrees with the per-frequency solve within 9.1e-11. [3D TEM ports](docs/packages/sipi/ports3d.md#frequency-sweeps).
   `sipi.ports3d.sweep_tem_ports_3d`: 경계가 있는 TEM 2포트의 S를 축소 모델(`galerkin.maxwell3d.sweep_scattering_3d`)로 여러 주파수에서 구합니다. 입력 검사·포트 모드·기준 임피던스·포트 이름은 `solve_tem_ports_3d`와 같습니다. `TEMSweep3D`(네트워크, 잔차 추정, 표본 주파수, `converged`, 상호성, 투영 유니터리 결함; 장 진단 없음)를 돌려줍니다. 동축 검증 사례(최대 401개 주파수)에서 S는 주파수별 풀이와 9.1e-11 이내로 같습니다. [3D TEM 포트](docs/locales/ko/pages/packages/sipi/ports3d.md#주파수-스윕).
 
@@ -1179,8 +1182,6 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 - Add bounded single-material uniform sampling settings with explicit bounds,
   sample count, seed and frequency; preserve strict validation and saved records.
 
-
-## [Unreleased]
 
 - Add a separate saved corner-current line goal with field-free factory preflight and a typed failure route in common execution.
 
