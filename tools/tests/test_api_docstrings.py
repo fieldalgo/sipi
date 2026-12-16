@@ -13,11 +13,14 @@ Checks every name of ``sipi.__all__``:
 - a public function appears in a code block that ``tests/docs/test_examples.py`` runs
   (a fenced ``python`` block of README.md or ``docs/`` not marked ``not run``, outside
   the generated API reference, or a script of ``examples/sipi``);
+- a public class appears in that code too, or its docstring has an ``Example:`` paragraph
+  naming an existing documentation page that mentions the class or the producer the
+  paragraph names (for results of field solves too costly to run in the examples);
 - a default the docstring states (``x defaults to 3``, ``x (default 3)``, ``x (>= 0, default 3)``,
   ``default x=3``, ``x=3 (the default)``) is the default of parameter ``x``;
 - an identifier in the docstring that is close to one of its parameter names
   (a likely stale rename such as ``search_tolerence`` for ``search_tolerance``) is a parameter or
-  attribute of some public name, or a saved-document key of a parameter
+  attribute of some public name, a public name itself, or a saved-document key of a parameter
   (``frequency_hz`` for ``frequency``).
 
 A stated default is compared only when it is a Python literal (number, string, None,
@@ -101,7 +104,7 @@ def default_mismatches(objects):
 
 def stale_names(objects):
     """(name, identifier, closest parameter) for likely stale parameter names."""
-    known = set()
+    known = {name for name, _ in objects}
     for _, obj in objects:
         known |= set(_parameters(obj))
         if inspect.isclass(obj):
@@ -189,6 +192,31 @@ def test_every_public_function_has_a_code_example():
     assert functions_without_examples(_public(), example_code()) == []
 
 
+EXAMPLE = re.compile(r'Example:\s+((?:docs/)\S+?\.md)\s+(?:runs|documents|describes when)\s+([\w.]+)')
+
+
+def classes_without_examples(objects, code, root=ROOT):
+    """Classes in no run example and without an Example paragraph that points somewhere."""
+    missing = []
+    for name, obj in objects:
+        if not inspect.isclass(obj) or re.search(r'(?<![\w])' + re.escape(name) + r'(?!\w)', code):
+            continue
+        match = EXAMPLE.search(' '.join(api.own_doc(obj).split()))
+        page = None if match is None else root / match.group(1)
+        if page is None or not page.is_file():
+            missing.append(name)
+            continue
+        text = page.read_text(encoding='utf-8')
+        producer = match.group(2).rstrip('.,;').split('.')[-1]
+        if name not in text and producer not in text:
+            missing.append(name)
+    return missing
+
+
+def test_every_public_class_has_an_example():
+    assert classes_without_examples(_public(), example_code()) == []
+
+
 def test_stated_defaults_match_the_signature():
     found = {(name, key): (stated, actual) for name, key, stated, actual in default_mismatches(_public())}
     assert {k: v for k, v in found.items() if k not in EXCEPTIONS} == {}
@@ -226,5 +254,17 @@ def test_the_checks_find_planted_mismatches():
         if width <= 0:
             raise ValueError('width must be > 0')
     assert undocumented_errors([('strict', strict), ('stated', stated)]) == ['strict']
+
+    class Shown:
+        """Appears in the example code."""
+    class Linked:
+        """A result.
+
+        Example: docs/packages/sipi/group_delay.md runs group_delay, which returns it.
+        """
+    class Dangling:
+        """Example: docs/packages/sipi/no_such_page.md runs nothing, which returns it."""
+    assert classes_without_examples([('Shown', Shown), ('Linked', Linked), ('Dangling', Dangling)],
+                                    'x = Shown()') == ['Dangling']
     assert functions_without_examples([('line', line), ('bare', bare)],
                                       'x = line(1.)\nbaref = 2') == ['bare']
