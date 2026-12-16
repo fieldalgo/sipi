@@ -166,6 +166,9 @@ def strip_grid_cell(*, pitch, grid_width, trace_width, height, top_clearance, ba
     eps_below (below 0) are relative permittivities; transverse_periods is M and
     cells_per_pitch is n; cells_below, cells_substrate and cells_above count the cells
     of -d..0, 0..h and h..h+a.
+
+    Returns: a StripGridCell (the meshed cell, no field solve). A rejected input
+    raises ValueError.
     """
     values = _strip_grid_input(pitch=pitch, grid_width=grid_width, trace_width=trace_width, height=height,
         top_clearance=top_clearance, backside_depth=backside_depth,

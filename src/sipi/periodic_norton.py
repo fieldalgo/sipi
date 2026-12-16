@@ -52,6 +52,8 @@ def periodic_norton_response(network: LineNetwork, *, source_currents,
     Arguments: network is the LineNetwork; source_currents is a nonempty mapping from
     port name to Is; termination_admittances maps port names to Y, and a port it
     omits (every port when None, the default) has Y = 1/Zref.
+
+    Returns: a PeriodicNortonResponse. A rejected input raises ValueError.
     """
     count, period, dt, time = _grid(network)
     sources = _sources(network, source_currents, count, field='source_currents')

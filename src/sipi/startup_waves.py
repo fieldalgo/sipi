@@ -115,6 +115,8 @@ def startup_port_waves(response, *, z_ref):
     general TDR inversion. No b/a, V/I, delay alignment, gating or frequency-
     dependent impedance is inferred. Far-port incident/outgoing directions
     reverse the +z/-z traveling-wave convention of a lossless scalar line.
+
+    Returns: a StartupPortWaves. A rejected input raises ValueError.
     """
     if not isinstance(response, (LosslessLineResponse, RLGCLadderResponse, NortonReactiveRLGCLadderResponse, MixedSourceRLGCLadderResponse, DebyeRLGCLadderResponse, CoupledDebyeRLGCLadderResponse, PSDCoupledDebyeRLGCLadderResponse, DebyeCapacitiveLadderResponse, DebyeReactiveLadderResponse, MulticonductorRLGCLadderResponse, MulticonductorDebyeRLGCLadderResponse, PSDMulticonductorDebyeRLGCLadderResponse, MulticonductorDebyeCapacitiveLadderResponse, MulticonductorDebyeReactiveLadderResponse, NortonMulticonductorDebyeReactiveLadderResponse, MixedSourceMulticonductorDebyeReactiveLadderResponse, MixedBoundaryMulticonductorRLGCLadderResponse)):
         raise ValueError('response must be a lossless or RLGC startup response')

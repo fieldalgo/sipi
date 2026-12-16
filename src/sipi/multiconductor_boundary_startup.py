@@ -102,6 +102,9 @@ def multiconductor_boundary_ladder_response(time, source_voltages, *, signals,
     Units of the inputs, as saved: time in s; source_voltages in V; R in ohm/m; L in
     H/m; G in S/m; C in F/m; length in m; source_resistance and load_resistance in ohm;
     signals and cells are counts.
+
+    Returns: a MixedBoundaryMulticonductorRLGCLadderResponse. A rejected input raises
+    ValueError.
     """
     from scipy.signal import lsim
     time, drive, signals, r, l, g, c, length, n, rs, rl = _multiconductor_boundary_input(

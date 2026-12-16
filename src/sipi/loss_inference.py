@@ -119,6 +119,9 @@ def infer_shunt_loss(frequency, *, alpha, R, L, C, max_error_np_per_m):
 
     Units: frequency in Hz; R in ohm/m, L in H/m, C in F/m; the inferred G in S/m.
     max_error_np_per_m is the accepted absolute alpha residual in Np/m.
+
+    Returns: a ShuntLossInference. A rejected input or failed check raises ValueError,
+    or RuntimeError when the root bracket cannot be found in 64 expansions.
     """
     from scipy.optimize import brentq
     f, a, r, l, c, limit = _inference_inputs(frequency, alpha, R, L, C, max_error_np_per_m)

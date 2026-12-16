@@ -135,6 +135,9 @@ def panel_shape_face_current_factors(section,*,panels_per_edge=32,ground_modes=5
     Arguments: section is the CrossSection; panels_per_edge, ground_modes and
     interpolation_degree are counts; step_fraction is the dimensionless relative shape
     step.
+
+    Returns: a PanelShapeFaceCurrentFactors. A rejected input or failed check raises
+    PanelShapeFaceCurrentError, which keeps the completed work.
     """
     checked,h,requests=_prepare_faces(section,panels_per_edge,ground_modes,interpolation_degree,step_fraction)
     base=panel_shape_current_factors(checked,panels_per_edge=panels_per_edge,ground_modes=ground_modes,

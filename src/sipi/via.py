@@ -308,6 +308,8 @@ def ground_ring_equivalent_radius(drill_diameter, ring, *, refinement=0, method=
     'fem' forces the 2D solve, for checking it against the exact formula.
     drill_diameter (of the signal barrel) is in m; ring is the GroundViaRing;
     refinement is the integer mesh level, 0 to 3, of the 2D solve.
+
+    Returns: an EquivalentRadius. A rejected input raises ValueError or TypeError.
     """
     a = _positive(drill_diameter, 'drill_diameter')/2
     if not isinstance(ring, GroundViaRing):

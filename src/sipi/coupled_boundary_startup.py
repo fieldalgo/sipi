@@ -110,6 +110,8 @@ def coupled_boundary_ladder_response(time, source_voltages, *, R, L, G, C,
     Units of the inputs, as saved: time in s; source_voltages in V; R in ohm/m; L in
     H/m; G in S/m; C in F/m; length in m; source_resistance and load_resistance in ohm;
     cells is a count.
+
+    Returns: a MixedBoundaryRLGCLadderResponse.
     """
     return _coupled_boundary_response(time, source_voltages, R=R, L=L, G=G, C=C,
         length=length, cells=cells, source_resistance=source_resistance,

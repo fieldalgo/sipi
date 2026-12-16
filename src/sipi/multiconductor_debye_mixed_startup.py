@@ -204,6 +204,9 @@ def psd_multiconductor_debye_mixed_reactive_ladder_response(time, sources, *, si
     load_branch_resistance in ohm; load_capacitance in F; load_branch_inductance in H;
     sources are in V for voltage sources and A for current sources; signals and cells
     are counts.
+
+    Returns: a MixedSourceMulticonductorDebyeReactiveLadderResponse. A rejected input
+    raises ValueError.
     """
     from scipy.signal import lsim
     data, cap, rb, lb, signals, gs, values, vm, rs, sources = _multiconductor_debye_mixed_input(

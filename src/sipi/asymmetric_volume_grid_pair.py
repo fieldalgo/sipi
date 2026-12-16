@@ -199,6 +199,9 @@ def asymmetric_volume_grid_pair_cell(*, pitch, grid_width, left_trace_width, rig
     permittivities; transverse_periods is M and cells_per_pitch is n; cells_below,
     cells_grid, cells_substrate, cells_trace and cells_above count the cells of
     -d..-t, -t..0, 0..h, h..h+u and h+u..h+u+a.
+
+    Returns: an AsymmetricVolumeGridPairCell (the meshed cell, no field solve). A
+    rejected input raises ValueError.
     """
     values = _asymmetric_volume_grid_pair_input(pitch=pitch, grid_width=grid_width, left_trace_width=left_trace_width, right_trace_width=right_trace_width, height=height,
         top_clearance=top_clearance, backside_depth=backside_depth,

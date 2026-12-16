@@ -144,6 +144,8 @@ def pair_capacitance_2d(drill_diameter, pitch, ring, *, refinement=0):
 
     drill_diameter and pitch are in m; ring is the GroundViaRing; refinement is the
     integer mesh level, 0 to 3.
+
+    Returns: a PairCapacitance. A rejected input raises ValueError.
     """
     from meshine import Circle, Domain, generate
     from galerkin import from_mesher

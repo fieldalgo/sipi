@@ -110,6 +110,9 @@ def terminate_norton_network(network, *, source_currents, termination_admittance
     Arguments: source_currents is a nonempty mapping from port name to Is;
     termination_admittances maps port names to Y, and a port it omits (every port
     when None, the default) has Y = 1/Zref.
+
+    Returns: a NortonTerminatedNetwork. A rejected input raises ValueError or
+    TypeError.
     """
     if not isinstance(network, LineNetwork):
         raise TypeError('network must be a LineNetwork')

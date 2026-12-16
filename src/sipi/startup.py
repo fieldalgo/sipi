@@ -165,6 +165,8 @@ def lossless_line_response(time, *, source_times, source_voltages, z0_ohm, delay
     source_voltages [V] the source knots; z0_ohm the characteristic impedance;
     delay_s the one-way delay; source_resistance and load_resistance [ohm] the
     end resistances.
+
+    Returns: a LosslessLineResponse.
     """
     data, coefficients, terms = _startup_input(time, source_times=source_times,
         source_voltages=source_voltages, z0_ohm=z0_ohm, delay_s=delay_s,

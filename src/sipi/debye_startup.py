@@ -157,6 +157,8 @@ def debye_rlgc_ladder_response(time, source_voltages, *, R, L, G, C_inf, delta_C
     the drive at those samples; delta_C holds the Debye strengths [F/m] and
     relaxation_hz their poles [Hz]; length [m] is the line length and cells the number
     of cells; source_resistance and load_resistance [ohm] are the end resistances.
+
+    Returns: a DebyeRLGCLadderResponse. A rejected input raises ValueError.
     """
     from scipy.signal import lsim
     time, drive, r, l, g, c, length, n, rs, rl, delta, poles = _debye_input(

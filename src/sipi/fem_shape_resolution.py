@@ -75,6 +75,8 @@ def assess_fem_shape_line_resolution(line,*,outer_documents,tolerances,refinemen
     selected quantity to a ResolutionTolerance in its SI units; refinement_factor,
     below one, multiplies edge_size, far_size and grade; max_solves bounds the
     complete line evaluations.
+
+    Returns: a FEMShapeResolutionAssessment.
     """
     tolerances,stages=_fem_resolution_inputs(line,outer_documents,tolerances,refinement_factor,max_solves)
     return _assess_fem_shape_resolution(tolerances, stages)

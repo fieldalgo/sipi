@@ -100,6 +100,8 @@ def refine_shape_panel_line_resolution(line, *, refinements, tolerances,
     to four ShapePanelResolutionRefinement steps; tolerances maps each selected
     quantity to a ResolutionTolerance in its SI units; refinement_factor, below one,
     multiplies edge_size, far_size and grade.
+
+    Returns: an AdaptiveShapePanelResolution.
     """
     limit,checked,plans = _adaptive_shape_inputs(line,refinements,tolerances,
         refinement_factor,max_solves)

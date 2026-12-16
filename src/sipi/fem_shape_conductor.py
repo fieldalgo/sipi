@@ -224,6 +224,9 @@ def fem_shape_current_factors(mesh, signals, ground):
 
     Arguments: mesh is the galerkin Mesh in m; signals maps each signal name to its
     boundary node indices; ground lists the reference node indices held at 0 V.
+
+    Returns: a FEMShapeCurrentFactors. A rejected input or failed check raises
+    ValueError, or FEMShapeCurrentError, which keeps the completed work.
     """
     fixed, prescribed, h, normal_error = _boundary_motion(mesh, signals, ground)
     n = len(signals); base = None; parts = None; fd = None; samples = []; request = None

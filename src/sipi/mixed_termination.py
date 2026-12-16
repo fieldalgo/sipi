@@ -134,6 +134,9 @@ def terminate_mixed_network(network: LineNetwork, boundaries) -> MixedTerminated
 
     Arguments: network is the LineNetwork; boundaries maps every port name, exactly
     once, to its Thevenin or Norton entry.
+
+    Returns: a MixedTerminatedNetwork. A rejected input raises ValueError or
+    TypeError.
     """
     if not isinstance(network, LineNetwork):
         raise TypeError('network must be a LineNetwork')
