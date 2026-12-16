@@ -131,7 +131,8 @@ Sources: [Pyodide 0.29.5 source and license](https://github.com/pyodide/pyodide/
 the archive's `pyodide-lock.json` and the exact wheel notices.
 
 Supplemental exact-source notices and their SHA-256 values are checked into
-[`packaging/notices/manifest.json`](packaging/notices/manifest.json). They cover libffi
+[`packaging/notices/manifest.json`](packaging/notices/manifest.json); the Windows
+and browser builds verify those hashes when they collect the notices. They cover libffi
 `f08493d`, hiwire `6a1e672` (MPL-2.0, within the unchanged Pyodide runtime),
 Emscripten 4.0.9 and its musl/libc++/libc++abi/compiler-rt/MiniLZ4 copies,
 zlib 1.3.1, bzip2 1.0.6, CPython's Expat/HACL*/libmpdec copies, OpenBLAS 0.3.26
