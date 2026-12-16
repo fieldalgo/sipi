@@ -59,8 +59,11 @@ with TemporaryDirectory() as directory:
 
 The parent directory must already exist. Its resolved path and the normalized
 filename identify a sibling exclusive lock. An existing lock raises
-`ProjectBusyError`; its `lock_path` identifies the lock for the host. The save
-never waits, steals a lock or deletes another writer's lock. The final target
+`ProjectBusyError`; its `lock_path` identifies the lock for the host. On Windows
+a just-released lock that another process (a scanner, an indexer) still holds
+open stays pending deletion, and creating its name is refused with
+`PermissionError`; that is also `ProjectBusyError`. Any other permission
+failure is a `ProjectSaveError`. The save never waits, steals a lock or deletes another writer's lock. The final target
 must be a regular file, not a symlink, directory or special file. Reads are
 bounded before UTF-8 decoding and project validation.
 

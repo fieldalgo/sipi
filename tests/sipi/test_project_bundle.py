@@ -4,15 +4,18 @@
 import hashlib
 import json
 import os
+from pathlib import Path
 
 import numpy as np
 import pytest
 from sipi import LumpedNetworkDocument
 from sipi.execution_record import SavedExecutionRecord, _canonical
 from sipi.graph_project import SavedGraphProject
+from sipi import project_bundle
 from sipi.project_bundle import (ATTACHMENT_THRESHOLD, BundleAttachmentError, bundle_index, read_bundle,
                                  remove_unreferenced, save_bundle)
-from sipi.project_io import ProjectBusyError, ProjectConflictError
+from sipi.project_io import ProjectBusyError, ProjectConflictError, ProjectSaveError
+import sipi.project_io as io
 
 # Synthetic declaration for the fixture; no claim about an actual build.
 ENGINE = [dict(component='sipi', version='example-only', kind='wheel', sha256='1'*64)]
@@ -397,3 +400,26 @@ def test_bundle_paths_and_arguments_are_checked(tmp_path):
     # A small project has no attachments directory; removal finds nothing to remove.
     receipt = save_bundle(tmp_path / 'b', _small())
     assert remove_unreferenced(tmp_path / 'b', expected_sha256=receipt.index_sha256) == ()
+
+
+def test_windows_bundle_lock_pending_deletion_is_busy(tmp_path, monkeypatch):
+    # The bundle lock follows the project lock: on Windows a lock name still
+    # pending deletion refuses creation with PermissionError, which is busy.
+    bundle = tmp_path / 'b'
+    bundle.mkdir()
+    lock = bundle / project_bundle._LOCK
+    real_open = os.open
+
+    def fake_open(path, flags, *args, **kwargs):
+        if Path(path) == lock and flags & os.O_EXCL:
+            raise PermissionError(13, 'Access is denied', str(path))
+        return real_open(path, flags, *args, **kwargs)
+    monkeypatch.setattr(os, 'open', fake_open)
+    monkeypatch.setattr(io, '_WINDOWS', True, raising=False)
+    lock.write_bytes(b'')
+    with pytest.raises(ProjectBusyError):
+        save_bundle(bundle, _small())
+    lock.unlink()
+    with pytest.raises(ProjectSaveError) as exc:          # no lock name: a real permission failure
+        save_bundle(bundle, _small())
+    assert not exc.value.published and isinstance(exc.value.__cause__, PermissionError)

@@ -39,7 +39,7 @@ import tempfile
 from ._validation import _float, _integer, _reject_number, _unique_object
 from .execution_record import _canonical, _matches, _DIGEST
 from .graph_project import SavedGraphProject
-from .project_io import (ProjectBusyError, ProjectConflictError, ProjectSaveError, _read_raw,
+from .project_io import (ProjectBusyError, ProjectConflictError, ProjectSaveError, _create_lock, _read_raw,
                          _sync_directory)
 
 __all__ = ['SCHEMA', 'ATTACHMENT_THRESHOLD', 'LoadedBundle', 'BundleSaveReceipt', 'BundleAttachmentError',
@@ -353,10 +353,7 @@ class _Lock:
         self.path = bundle / _LOCK
 
     def __enter__(self):
-        try:
-            os.close(os.open(self.path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
-        except FileExistsError as error:
-            raise ProjectBusyError(self.path) from error
+        _create_lock(self.path)
         return self
 
     def __exit__(self, *exc):

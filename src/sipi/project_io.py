@@ -52,6 +52,38 @@ class ProjectSaveError(OSError):
         self.cleanup_errors = tuple(cleanup_errors)
 
 
+_WINDOWS = os.name == 'nt'
+
+
+def _lock_name_present(lock):
+    try:
+        os.lstat(lock)
+    except FileNotFoundError:
+        return False
+    except OSError:
+        return True  # Windows may refuse even to stat a file pending deletion
+    return True
+
+
+def _create_lock(lock):
+    """Create the exclusive lock file; an existing lock is ProjectBusyError.
+
+    On Windows a released lock whose file another process still holds open
+    (a scanner, an indexer) stays in the directory, pending deletion, and
+    creating that name fails with PermissionError instead of FileExistsError.
+    That is a busy lock too. Any other PermissionError, such as a directory the
+    user may not write to (no lock name present), is raised unchanged.
+    """
+    try:
+        os.close(os.open(lock, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
+    except FileExistsError as exc:
+        raise ProjectBusyError(lock) from exc
+    except PermissionError as exc:
+        if _WINDOWS and _lock_name_present(lock):
+            raise ProjectBusyError(lock) from exc
+        raise
+
+
 def _target(path):
     value = os.fspath(path)
     if not isinstance(value, str) or not value:
@@ -147,12 +179,8 @@ def save_project(path, project, *, expected_sha256=None):
     cleanup_errors = []
     directory_synced = False
     try:
-        try:
-            lock_fd = os.open(lock, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        except FileExistsError as exc:
-            raise ProjectBusyError(lock) from exc
+        _create_lock(lock)
         lock_owned = True
-        os.close(lock_fd)
         if expected_sha256 is None:
             try:
                 os.lstat(target)

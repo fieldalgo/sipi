@@ -109,7 +109,7 @@ SHA-256이고, 같은 값은 파일 하나를 함께 씁니다. 경로는 저장
   덮어쓰지 않습니다(`FileExistsError`).
 - 교체에는 호출자가 읽은 `index_sha256`이 필요합니다(아니면 `ProjectConflictError`).
 - 디렉터리 안의 협력 잠금 `.sipi-project-bundle.lock`이 이를 쓰는 저장끼리 순서를 정합니다.
-  잠금이 있으면 `ProjectBusyError`이고, 자동으로 지우지 않습니다.
+  잠금이 있거나 Windows에서 삭제 대기 중이면 `ProjectBusyError`이고, 자동으로 지우지 않습니다.
 - 첨부를 먼저 씁니다. 각각 임시 파일에 쓰고 fsync한 뒤 배타적 하드 링크로 게시합니다. 이미 있는
   첨부는 SHA-256을 확인한 뒤 다시 쓰고, 손상된 것은 거절하며 그대로 둡니다. 색인은 마지막에
   게시하고(생성은 하드 링크, 교체는 replace) POSIX에서는 디렉터리를 동기화합니다. 그래서

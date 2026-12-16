@@ -298,3 +298,51 @@ def test_read_save_never_run_calculations(tmp_path, monkeypatch):
     loaded = read_project(target)
     assert loaded.project.dumps() == p.dumps()
     assert loaded.project.prepare('a').to_dict() == p.prepare('a').to_dict()
+
+
+def _refuse_lock_creation(monkeypatch, lock):
+    """Make creating ``lock`` fail as Windows does while an earlier file of that
+    name is still pending deletion: PermissionError, not FileExistsError."""
+    real_open = os.open
+
+    def fake_open(path, flags, *args, **kwargs):
+        if Path(path) == lock and flags & os.O_EXCL:
+            raise PermissionError(13, 'Access is denied', str(path))
+        return real_open(path, flags, *args, **kwargs)
+    monkeypatch.setattr(os, 'open', fake_open)
+
+
+@pytest.mark.parametrize('replacing', [False, True])
+def test_windows_lock_pending_deletion_is_busy(tmp_path, monkeypatch, replacing):
+    # Another writer released the lock, but a scanner still holds the deleted file,
+    # so its name is still in the directory and creating it is refused with
+    # PermissionError. That is a busy lock, as FileExistsError is.
+    target = tmp_path / 'project'
+    expected = None
+    if replacing:
+        save_project(target, project())
+        expected = read_project(target).file_sha256
+    lock = lock_path(target)
+    lock.write_bytes(b'')                     # the name still present, pending deletion
+    monkeypatch.setattr(io, '_WINDOWS', True, raising=False)
+    _refuse_lock_creation(monkeypatch, lock)
+    with pytest.raises(ProjectBusyError) as exc:
+        save_project(target, project(20), expected_sha256=expected)
+    assert exc.value.lock_path == lock and isinstance(exc.value.__cause__, PermissionError)
+
+
+def test_other_lock_permission_errors_stay_save_errors(tmp_path, monkeypatch):
+    # Without the lock name present (a directory the user may not write to), or on
+    # other systems, a PermissionError is an I/O failure before publication, as before.
+    target = tmp_path / 'project'
+    lock = lock_path(target)
+    _refuse_lock_creation(monkeypatch, lock)
+    monkeypatch.setattr(io, '_WINDOWS', True, raising=False)
+    with pytest.raises(ProjectSaveError) as exc:
+        save_project(target, project())
+    assert not exc.value.published and isinstance(exc.value.__cause__, PermissionError)
+    lock.write_bytes(b'')
+    monkeypatch.setattr(io, '_WINDOWS', False, raising=False)
+    with pytest.raises(ProjectSaveError) as exc:
+        save_project(target, project())
+    assert not exc.value.published and isinstance(exc.value.__cause__, PermissionError)
