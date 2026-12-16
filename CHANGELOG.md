@@ -5,6 +5,10 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Version (draft for the release, nothing released yet): the next release is 0.0.3, chosen on 2026-12-14. The changes below include changed defaults (template box rule v2, `sipi.template-section/2` for new saved sections, `ground_modes` chosen from the section), which would normally raise MINOR; 0.0.3 is a recorded exception because 0.0.2 was never published. Publishing on PyPI waits for published galerkin and meshine versions; the web calculator is updated first. The version in `pyproject.toml` stays 0.0.2 until the release commit. [Version 0.0.3](docs/release.md#version-003-draft).
+  버전(출시 초안, 아직 출시하지 않음): 다음 출시는 2026-12-14에 정한 0.0.3입니다. 아래 변경에는 기본값 변경(템플릿 상자 규칙 v2, 새 저장 단면의 `sipi.template-section/2`, 단면에서 정하는 `ground_modes`)이 있어 보통은 MINOR를 올리지만, 0.0.2를 게시한 적이 없어 0.0.3을 기록된 예외로 둡니다. PyPI 게시는 galerkin·meshine 버전이 게시된 뒤에 하고, 웹 계산기를 먼저 갱신합니다. `pyproject.toml`의 버전은 출시 커밋까지 0.0.2로 둡니다. [0.0.3 버전](docs/release.ko.md#003-버전-초안).
+
+
 - Workbench: interactive impedance calculations, width searches and tolerance studies in the browser keep the 300,000-point mesh limit again (user decision, 2026-12-15). A search of `coupled_coated_unbacked_coplanar` or `coupled_layered_grounded_coplanar` whose refined check stops at the limit runs once more on its coarser mesh, and the status line shows the fifteen-minute and retry notes for it again. The desktop application keeps running interactive jobs without the limit; mesh progress is reported in both.
   워크벤치: 브라우저의 대화형 임피던스 계산·선폭 찾기·공차 분석이 다시 300,000점 메시 한도를 지킵니다(사용자 결정, 2026-12-15). `coupled_coated_unbacked_coplanar`나 `coupled_layered_grounded_coplanar`의 찾기에서 세분 확인이 한도에 걸리면 더 성긴 메시로 한 번 더 찾고, 상태줄에 15분 한도 안내와 재시도 안내가 다시 나옵니다. 데스크톱 애플리케이션은 대화형 작업을 계속 한도 없이 돌리며, 메시 진행은 양쪽 모두 표시합니다.
 
@@ -1206,8 +1210,6 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 - Add bounded single-material uniform sampling settings with explicit bounds,
   sample count, seed and frequency; preserve strict validation and saved records.
 
-
-## [Unreleased]
 
 - Add a separate saved corner-current line goal with field-free factory preflight and a typed failure route in common execution.
 

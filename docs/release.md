@@ -5,7 +5,7 @@
 SIPI has three release paths that share one engine and one set of JSON documents:
 the `sipi` distribution on PyPI (Python package and `sipi` command), the static
 browser bundle at `sipi.fieldalgo.com`, and the installation-free Windows
-x64 executable. **0.0.2 is the next planned SIPI product version.** This page records the readiness evidence,
+x64 executable. **0.0.3 is the next planned SIPI product version** ([draft](#version-003-draft)); 0.0.2 was never published. This page records the readiness evidence,
 remaining work, and steps a maintainer follows. Package publication, tag/release
 creation, calculation-app hosting and DNS changes below remain explicit maintainer
 actions. The separate [documentation publication workflow](documentation.md#publication-pages-and-the-product-website)
@@ -29,7 +29,7 @@ an account or a third party.
 | Metadata | Done | PEP 639 `License-Expression: Apache-2.0`, `License-File` LICENSE and NOTICE, `Requires-Python >=3.12`, classifiers, `sipi` entry point, keywords, Documentation and Changelog URLs. `twine check --strict` passes for the sdist and the wheel. |
 | PyPI description | Done | README links are absolute, so they resolve on PyPI (`tools/check_release.py` refuses relative links). |
 | License and NOTICE | Done | Byte-identical LICENSE and NOTICE in the wheel (`dist-info/licenses/`) and at the sdist root; the wheel's `sipi/_workbench/ui/notices.txt` carries LICENSE, NOTICE and `workbench/PYTHON_NOTICES.md`. |
-| Wheel contents | Done | Pure `py3-none-any`, only `sipi/` and its `dist-info`: 309 files under `sipi/` (24 of them the local workbench), no tests and no bytecode. |
+| Wheel contents | Done | Pure `py3-none-any`, only `sipi/` and its `dist-info`: 365 files under `sipi/` (46 of them the local workbench; main `0c2a9eb`), no tests and no bytecode. |
 | sdist contents | Done | `src/sipi`, the workbench files the wheel copies, 5 reference-data files under `tests/sipi/reference_data`, build files, LICENSE, NOTICE, README; no `.github`, `.validation` or `.git`. |
 | Installed check | Done | `tests/wheel/test_sipi_wheel.py` passes in a fresh environment outside the checkout with the wheel and engine wheels built from the pinned commit; `tools/check_installed.py` runs the full installed suite in Validate. |
 | Release rules | Done | `tools/check_release.py` (tests in `tools/tests/test_check_release.py`). |
@@ -37,7 +37,7 @@ an account or a third party.
 | Wheel reproducibility | Done | Two builds with the same `SOURCE_DATE_EPOCH` gave the same wheel SHA-256. |
 | sdist reproducibility | Fixable now | Two sdists of the same tree differ (archive timestamps). Record the sdist hash that is uploaded; byte-reproducible sdists are not claimed. |
 | Python versions | Fixable now | Validate runs CPython 3.12 only, so only 3.12 is declared. Add a 3.13 classifier after Validate runs 3.13. |
-| Engine requirement | External | The wheel still says `galerkin>=0.0.2,<0.2` and `meshine>=0.0.2,<0.2`, matching development wheels built from the pinned commit. A release needs published engine versions; see [Engine requirement](#engine-requirement). |
+| Engine requirement | External | The wheel still says `galerkin>=0.0.2,<0.2` and `meshine>=0.0.2,<0.2`, matching development wheels built from the pinned commit. A release needs published engine versions; see [Engine requirement](#engine-requirement). Publishing galerkin and meshine on PyPI is deferred (decided 2026-12-14), so the PyPI release of SIPI waits for it. |
 | Published-engine regression | External | After the engine is published, the full regression must pass against the published wheels on Linux, macOS and Windows. |
 | Publishing | External | PyPI trusted publisher for `fieldalgo/sipi` and `release.yml`, a `pypi` GitHub environment with required reviewers, a reviewed commit pin of the publishing action, and the maintainer account with two-factor authentication. |
 | Authorship and placeholder | External | The author/maintainer shown on PyPI (`pyproject.toml` says Yongha Kim; the reserved placeholder says FieldAlgo), and what happens to the 0.0.1 placeholder (keep or yank). |
@@ -62,7 +62,7 @@ an account or a third party.
 | --- | --- | --- |
 | Build | Done | `workbench/packaging/windows.py`: Nuitka onefile with CPython 3.13.17, Visual Studio 2022, build tools pinned in `requirements-windows.txt`, first-party wheels audited byte for byte before freezing, inventory and compilation report kept. |
 | Smoke | Done | `workbench/packaging/smoke.py` measures startup, a calculation, oversized-request rejection, exit and cleanup of the actual executable. |
-| CI | Done | `workbench-candidate.yml` builds and smokes on `windows-2022` and uploads reports only (no executable). It now also has a manual dispatch, so main can be checked. |
+| CI | Fixable now | `workbench-candidate.yml` builds and smokes on `windows-2022` and uploads reports only (no executable), and has a manual dispatch. It builds the commit in `engine-ref.txt` and asserts that this commit's `dependencies.json` pins the openphysics commit of the dispatched commit. `engine-ref.txt` names `b91ef33` (pin `e7526cd`) while main pins `668d7a5`, so a dispatch on main fails until `engine-ref.txt` names a current commit. |
 | Version resource | Done | The file and product version come from the frozen sipi wheel instead of a fixed string: a `0.0.2` wheel gives `0.0.2.0`. |
 | Notices | Done | CPython, Nuitka's zstd, runtime wheel notices and supplemental notices go into `ui/notices.txt` inside the executable. |
 | Reproducibility | Fixable now | Two builds have not been compared. Record the executable hash of the build that is signed; byte-reproducible executables are not claimed. |
@@ -205,6 +205,33 @@ every license, copying and notice file inside a staged wheel reaches `notices.tx
 5. Who records the review as complete, and where (the `redistribution_review`
    field is copied unchanged into `THIRD-PARTY.json` and `build-report.json`)?
 
+## Version 0.0.3 (draft)
+
+This section is a draft for the next release; nothing in it has been released. The
+version in `pyproject.toml` and `sipi.__version__` is still `0.0.2`, there is no tag
+and nothing is published.
+
+- **Version number.** The maintainers chose 0.0.3 on 2026-12-14. The changes since
+  0.0.2 include changed defaults (template box rule v2, `sipi.template-section/2`
+  for new saved sections, `ground_modes` chosen from the section), which under the
+  rule in [Versions and the changelog](#versions-and-the-changelog) would raise
+  MINOR. 0.0.3 is a recorded exception for this early stage: 0.0.2 was never
+  published (PyPI holds only the 0.0.1 placeholders and the repository has no tag or
+  GitHub Release), and the name 0.0.2 was used only for the hosted calculator and
+  the packaging baseline.
+- **Order.** The web calculator is updated first. Publishing galerkin and meshine on
+  PyPI is deferred, and with it the PyPI release of SIPI, because the `sipi` wheel
+  needs published engine versions ([Engine requirement](#engine-requirement)). The
+  Windows executable waits for code signing.
+- **In the release commit.** Set the version to 0.0.3 in `pyproject.toml` and
+  `sipi.__version__`, rename `## Unreleased` in the CHANGELOG to
+  `## 0.0.3 - YYYY-MM-DD`, and point `workbench/packaging/engine-ref.txt` at the
+  release commit (it names `b91ef33`, which is not on main).
+- **To fill in after the workspace stack lands (sipi#111).** The illustrated channel,
+  eye and power workspaces of the web calculator; the measured effect on the 76
+  templates of moving the hosted calculator from its current engine to the release
+  commit; and the redistribution review record of the bundle built from that commit.
+
 ## Versions and the changelog
 
 - One SIPI version per release, shared by the PyPI distribution, the browser bundle
@@ -213,7 +240,7 @@ every license, copying and notice file inside a staged wheel reaches `notices.tx
 - Versions follow PEP 440 `MAJOR.MINOR.PATCH`, with `aN`, `bN` or `rcN` for
   pre-releases. While the major version is 0, a release with a changed default,
   a removed public name or a refused saved document raises MINOR; other releases
-  raise PATCH.
+  raise PATCH. 0.0.3 is a recorded exception to this rule ([Version 0.0.3](#version-003-draft)).
 - Saved JSON schema versions (for example `sipi.template-section/2`) are independent
   of the package version and change only with the document contract.
 - Between releases the version stays at the next planned release. Development
