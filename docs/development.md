@@ -78,7 +78,8 @@ generated [API reference](packages/sipi/api.md) is current, and `test_api_docstr
 fails when a public name has no docstring or no units for a physical parameter, when a
 default its docstring states (`x defaults to 3`, `x (default 3)`) is not the signature's
 default, when its docstring names a misspelled parameter or leaves a parameter or field
-unnamed, or when a public function appears in no example that `tests/docs` runs; intended
+unnamed, when a public name whose own code raises an exception does not say so, or when a
+public function appears in no example that `tests/docs` runs; intended
 default differences are listed in its `EXCEPTIONS`. After installing
 exact first-party wheels, run `python tools/check_installed.py --wheels WHEEL_DIRECTORY`.
 The directory must contain exactly one wheel each for sipi, galerkin, meshine and
