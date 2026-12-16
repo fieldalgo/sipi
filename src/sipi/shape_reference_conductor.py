@@ -31,6 +31,8 @@ class ShapeReferenceConductorLoss:
 
     Units: frequency in Hz; R in ohm/m; L_internal in H/m; skin_depth in m;
     surface_impedance in ohm per square; roughness_factor is dimensionless.
+
+    Fields: boundary_labels names each boundary in that order.
     """
     frequency: np.ndarray
     R: np.ndarray

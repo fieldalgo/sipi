@@ -16,7 +16,13 @@ _EDGES=(0,2,3,1)
 
 
 class PanelShapeFaceCurrentError(ValueError):
-    """Retain whole currents and all completed face requests on failure."""
+    """Retain whole currents and all completed face requests on failure.
+
+    Arguments: message is the error text; base is the completed whole-boundary
+    PanelShapeCurrentFactors; samples holds the completed face samples; request is the
+    failed PanelShapeRequest and step_parts the completed face energies, when
+    available (None otherwise).
+    """
     def __init__(self,message,*,base,samples,request=None,step_parts=None):
         super().__init__(message)
         self.base=base;self.samples=tuple(samples);self.request=request
@@ -30,6 +36,11 @@ class PanelShapeFaceCurrentFactors:
     Each trace's bottom/top/left/right faces follow geometry order; the bottom
     plane is last. These energy matrices do not determine signed face currents.
     Use base.current_integrals for the original grouped conservation diagnostic.
+
+    Fields: trace_names lists every trace in geometry order and trace_ground marks the
+    grounded ones; step_parts holds the face energy matrices at the two step sizes,
+    shaped (2, 4 traces + 1, N, N); samples keeps every face derivative sample (16 per
+    trace); diagnostics is a read-only mapping of the checked agreement values.
     """
     base: PanelShapeCurrentFactors
     trace_names: tuple

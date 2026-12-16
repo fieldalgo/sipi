@@ -39,7 +39,16 @@ class ShapePanelResolutionRefinement:
 
 @dataclass(frozen=True)
 class AdaptiveShapePanelResolution(AdaptivePanelResolution):
-    """Finite agreement history retaining complete and partial current work."""
+    """Finite agreement history retaining complete and partial current work.
+
+    Fields: tolerances maps each selected quantity to its ResolutionTolerance;
+    evaluations and comparisons keep every line evaluation and agreement check;
+    refinement_levels counts the panel refinements attempted;
+    expected_outer_evaluations counts the planned outer checks; stop_reason is
+    'accepted', 'resolution-unaccepted', 'outer-unaccepted', 'budget-exhausted' or
+    'field-failed'; failure is the ResolutionFailure of a failed step (None
+    otherwise).
+    """
     def to_dict(self):
         from .line_resolution_document import resolution_record
         out = resolution_record(self)

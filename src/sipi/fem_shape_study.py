@@ -64,6 +64,10 @@ class FEMShapeLineQuantityStudyRow(LineQuantityStudyRow):
     step reached ('parameters', 'materials', 'input', 'extraction', 'diagnostic' or
     'complete'); error_type, error and cause_details_json record a failure; result is
     the solved line, when kept.
+
+    Fields: index is the sample number; parameters_json, material_evaluation_json and
+    input_json are the sampled geometry parameters, material evaluation and line input
+    as JSON text, when the row got that far (None otherwise).
     """
     cause_details_json: str | None = None
 

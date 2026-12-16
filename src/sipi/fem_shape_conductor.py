@@ -52,7 +52,13 @@ def _partial_array(value):
 
 
 class FEMShapeCurrentError(ValueError):
-    """Retain completed observations when a field or numerical check fails."""
+    """Retain completed observations when a field or numerical check fails.
+
+    Arguments: message is the error text; stage names the failed step; base,
+    extension_parts, finite_difference_parts and samples hold the completed work (None
+    or empty when not reached); request is the failed capacitance request, when there
+    was one; diagnostics maps the checked values reached.
+    """
     def __init__(self, message, *, stage, base=None, extension_parts=None,
                  finite_difference_parts=None, samples=(), request=None, diagnostics=None):
         super().__init__(message)
@@ -73,6 +79,13 @@ class FEMShapeCurrentFactors:
     reconstruction. base retains the original gradient energies and fluxes;
     current_error refers to that original gradient diagnostic. All reference
     surfaces share the final group, including disconnected grounded metals.
+
+    Fields: extension_parts holds the energy matrices of both harmonic extensions,
+    shaped (2, N+1, N, N), the first extension giving parts; finite_difference_parts
+    holds the central capacitance differences at the two steps, shaped (2, N+1, 2, N,
+    N); step_m [m] is the larger displacement step (the second is half of it); samples
+    keeps every FEMShapeSample in request order; diagnostics is a read-only mapping of
+    the checked agreement values.
     """
     base: SurfaceCurrentFactors
     extension_parts: np.ndarray

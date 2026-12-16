@@ -15,6 +15,8 @@ class FEMShapeResolutionFailure(ResolutionFailure):
     """The failed step of a FEM-shape resolution assessment: stage, the exact input, the
     error kind and message, and details_json with the FEM-shape solver's own failure
     record when it gave one.
+
+    Fields: input_json is the exact input of the failed step.
     """
     details_json: str | None = None
 
@@ -30,6 +32,9 @@ class FEMShapeResolutionAssessment(LineResolutionAssessment):
     The fields are those of LineResolutionAssessment: tolerances per selected quantity,
     every evaluation and comparison, the expected evaluation count and the failure, if
     any. to_dict() adds each evaluation's current-solver record.
+
+    Fields: evaluations and comparisons keep every line evaluation and agreement
+    check; expected_evaluations counts the planned evaluations.
     """
     def to_dict(self):
         from .line_resolution_document import resolution_record

@@ -25,6 +25,8 @@ class CornerFEMShapeLineQuantityDesign(FEMShapeLineQuantityDesign):
     (impedance_real, differential_forward_impedance_real, common_forward_impedance_real)
     and in Np/m for attenuation; parameter has the units of the factory's argument.
     result and refined_result are the two solved lines; history keeps every evaluation.
+
+    Fields: refined_value is the quantity on the refined mesh.
     """
     @property
     def document(self):

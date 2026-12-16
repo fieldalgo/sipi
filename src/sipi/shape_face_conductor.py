@@ -47,6 +47,10 @@ class ShapeFaceConductorLoss:
 
     Units: frequency in Hz; R in ohm/m; L_internal in H/m; skin_depth in m;
     surface_impedance in ohm per square; roughness_factor is dimensionless.
+
+    Fields: metals gives each boundary's surface law; factors is the
+    PanelShapeFaceCurrentFactors; boundary_labels names each boundary and
+    boundary_parts holds its energy matrix, in the order above.
     """
     frequency: np.ndarray
     R: np.ndarray
