@@ -281,7 +281,8 @@ def read_ipc2581_stackup(text, *, stackup=None):
     Conductor@type CONDUCTIVITY, each with Property@value; CadData/Layer
     @name/@layerFunction/@side; CadData/Stackup@name with StackupGroup and
     StackupLayer@layerOrGroupRef/@thickness/@sequence and SpecRef@id.
-    Layers are ordered by sequence, else document order, top first. Anything
+    Layers are ordered by sequence, else document order, top first; a
+    sequence that is not a number is refused with the layer name. Anything
     else is reported in ``unsupported``; absent values in ``missing``.
     stackup selects a Stackup by name when there are several.
     """
@@ -369,7 +370,17 @@ def read_ipc2581_stackup(text, *, stackup=None):
     if not entries:
         raise ValueError('the Stackup has no StackupLayer elements')
     if all(e.get('sequence') is not None for e in entries):
-        entries.sort(key=lambda e: float(e.get('sequence')))
+        order = {}
+        for e in entries:
+            text = e.get('sequence')
+            try:
+                value = float(text)
+            except ValueError:
+                value = math.nan
+            if math.isnan(value):
+                raise ValueError(f'StackupLayer {e.get("layerOrGroupRef")!r}: sequence {text!r} is not a number')
+            order[id(e)] = value
+        entries.sort(key=lambda e: order[id(e)])
     layers = []
     for entry in entries:
         name = entry.get('layerOrGroupRef')
