@@ -1,5 +1,5 @@
 {
- "source": "Validate runs 46236603506 (PR #13 head 1d0b647) and 46236162582 (main 77ea601; the same tests apart from the documentation examples and four new modules of #13), 2026-11-29, engine pin openphysics 96aad05f, ubuntu-latest: mean of the source and installed suite runs that have each unit (validation-ubuntu-latest-<source|installed>-0..23/<source|installed>.xml of each run; tests/docs and the new modules only from 46236603506); node IDs collected now taken from the partition manifests of 46236603506",
+ "source": "Validate runs 46236603506 (PR #13 head 1d0b647) and 46236162582 (main 77ea601; the same tests apart from the documentation examples and four new modules of #13), 2026-11-29, engine pin openphysics 96aad05f, ubuntu-latest: mean of the source and installed suite runs that have each unit (validation-ubuntu-latest-<source|installed>-0..23/<source|installed>.xml of each run; tests/docs and the new modules only from 46236603506); node IDs collected now taken from the partition manifests of 46236603506; tests/sipi/test_ports3d_sweep.py added 2026-12-16 from Validate runs 49639407527 (main c75e698) and 49663369118 (main 0c2a9eb; the module and src/sipi/ports3d.py unchanged between them), ubuntu-latest installed suite (validation-ubuntu-latest-installed-17/installed.xml, 1.19 s and 0.86 s), mean as above",
  "command": "python tools/pytest_shard.py --table <platform> --update <JUnit XML of every partition of one suite run> --update <JUnit XML of every partition of one suite run> --update <JUnit XML of every partition of one suite run> --update <JUnit XML of every partition of one suite run> --split tests/docs/test_examples.py tests/sipi/test_two_ground_harmonic_guard_corner_face_panel_line.py tests/sipi/test_two_ground_harmonic_three_active_corner_face_panel_line.py --collected <node IDs> --source <runs>",
  "split": [
   "tests/docs/test_examples.py",
@@ -692,6 +692,7 @@
   "tests/sipi/test_port_reduction.py": 0.0,
   "tests/sipi/test_ports3d.py": 1.0,
   "tests/sipi/test_ports3d_document.py": 0.4,
+  "tests/sipi/test_ports3d_sweep.py": 1.0,
   "tests/sipi/test_principal_dielectric.py": 18.7,
   "tests/sipi/test_project.py": 11.3,
   "tests/sipi/test_project_io.py": 2.0,
