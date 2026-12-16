@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Workbench: interactive impedance calculations, width searches and tolerance studies in the browser keep the 300,000-point mesh limit again (user decision, 2026-12-15). A search of `coupled_coated_unbacked_coplanar` or `coupled_layered_grounded_coplanar` whose refined check stops at the limit runs once more on its coarser mesh, and the status line shows the fifteen-minute and retry notes for it again. The desktop application keeps running interactive jobs without the limit; mesh progress is reported in both.
+  워크벤치: 브라우저의 대화형 임피던스 계산·선폭 찾기·공차 분석이 다시 300,000점 메시 한도를 지킵니다(사용자 결정, 2026-12-15). `coupled_coated_unbacked_coplanar`나 `coupled_layered_grounded_coplanar`의 찾기에서 세분 확인이 한도에 걸리면 더 성긴 메시로 한 번 더 찾고, 상태줄에 15분 한도 안내와 재시도 안내가 다시 나옵니다. 데스크톱 애플리케이션은 대화형 작업을 계속 한도 없이 돌리며, 메시 진행은 양쪽 모두 표시합니다.
+
 - Catalog drawing: the **Show resolved geometry** / **Show structure diagram** button keeps the same width in both views, so the drawing workspace no longer shifts when a system font makes one label wider than the button's minimum width (seen on the Linux CI runner, 186.08 px against 181.58 px).
   카탈로그 도면: **계산 형상 보기** / **구조 개략도 보기** 버튼이 두 보기에서 같은 너비를 유지합니다. 시스템 글꼴 때문에 한쪽 문구가 버튼 최소 너비보다 넓어져도(Linux CI 러너에서 186.08 px 대 181.58 px) 도면 작업 영역이 움직이지 않습니다.
 

@@ -299,9 +299,12 @@ sipi run input.json --diagnostic accuracy --max-points none
 - `None` or a value above 300,000 issues `MeshPointLimitWarning`. Memory and
   time grow with the point count: plan for the sizes in the tables above, and
   more for larger boxes or finer settings.
-- The browser calculator and the local UI keep the 300,000-point limit. The
-  browser runs in WebAssembly memory of at most 4 GiB, and a 162,000-point
-  lossy line already used 1.4 GiB there ([web cost](web_cost.md)).
+- The browser calculator keeps the 300,000-point limit, also for interactive
+  calculations. The browser runs in WebAssembly memory of at most 4 GiB, and a
+  162,000-point lossy line already used 1.4 GiB there ([web cost](web_cost.md)).
+  The local UI (desktop application) runs interactive impedance calculations,
+  width searches and tolerance studies without the limit and warns above
+  300,000 points; its other calculations keep it.
 
 For new geometries, check mesh refinement and box truncation independently.
 The rule is not an adaptive error estimator and does not cover every clearance,

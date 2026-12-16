@@ -35,10 +35,11 @@ request, the status line adds `· may reach the fifteen-minute limit` (or `five-
 the hand-off line adds `It may reach the fifteen-minute limit.`; in the table that is one
 lossy-line row (no search row since the search rows were measured again with the web
 defaults: the largest upper time is 653 s). A width search of `coupled_coated_unbacked_coplanar`
-without an explicit mesh, which can run twice (see [below](#width-search-defaults)), adds
-`(the search runs again if its first try stops at the mesh point limit)` with the limit note
-to the hand-off line, whatever its upper time. A search run in the app has no mesh point
-limit and runs once, so its status line shows neither note for that search.
+without an explicit mesh, which can run twice (see [below](#width-search-defaults)), also
+adds `(the search runs again if its first try stops at the mesh point limit)`, with the limit
+note, to the status line and the hand-off line, whatever its upper time. In the browser an
+interactive calculation keeps the 300,000-point mesh limit, so this search can still run twice
+there; the desktop application runs it without that limit (below).
 
 ## In the desktop application
 
@@ -57,8 +58,9 @@ The limit note compares that time with the request's limit (`· may reach the
 fifteen-minute limit` or `five-minute`). With the current table no measured row reaches its limit natively (the
 slowest: a lossy line of `coupled_layered_conformal_coated_grounded_coplanar` about 80 s of
 five minutes, the `coupled_coated_unbacked_coplanar` search about 155 s of fifteen), so
-on the desktop the note appears only for estimates from an edited mesh (a search in the app
-runs once, without the retry note). For the `coupled_coated_unbacked_coplanar` search the
+on the desktop the note appears only for estimates from an edited mesh. The desktop
+application runs interactive calculations without the 300,000-point mesh limit, so its search
+runs once and its status line has no retry note. For the `coupled_coated_unbacked_coplanar` search the
 real-engine runs [below](#width-search-defaults) took
 245–273 s without a retry and up to 296 s with one. The hand-off for a computer is a browser
 feature and keeps the browser time.
@@ -321,11 +323,12 @@ not blocked by the app; the engine's own message is shown.
   summaries in English and Korean; the search advice of a reopened design on its fixed
   mesh in English and Korean; the expected time while calculating, a heavy
   catalog template saved for a computer on a 390 px phone, no limit note while a search
-  well under fifteen minutes runs, no limit or retry note in the status line while the
+  well under fifteen minutes runs, the fifteen-minute note with the retry note while the
   search that can run twice runs, in English and Korean, after which the search is stopped
   by leaving the page, and the fifteen-minute note with the retry note on the hand-off of
   that search). The
-  desktop estimate is checked by `tests/cost.test.mjs` for both runtimes. `tests/test_cost_table.py` keeps the browser and desktop
+  desktop estimate is checked by `tests/cost.test.mjs` for both runtimes, including the retry
+  note of a search in the browser only. `tests/test_cost_table.py` keeps the browser and desktop
   limits equal and `tests/test_desktop.py` checks that a desktop job stops at its own limit. The advice is checked
   against the sentence derived in the test from the search history the page lists
   (same reply), so the check holds on the real engine and on the test harness alike;

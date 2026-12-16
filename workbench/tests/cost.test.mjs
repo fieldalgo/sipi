@@ -324,6 +324,24 @@ test('the session: desktop status from the native estimate, hand-off from the br
   assert.deepEqual(phone.state.expected, browserRow);
 });
 
+test('the session: a search keeps its retry note in the browser only', async () => {
+  // The browser Worker keeps the 300,000-point limit, so the fallback search may run twice;
+  // the desktop application searches without the limit, once (user decision, 2026-12-15).
+  const {RETRY_NOTE, limitNote} = await import('../ui/cost.js');
+  const transport = {run: async () => ({ok: true}), cancel() {}, close() {}};
+  const request = {action: 'design', template: 'coupled_coated_unbacked_coplanar'};
+  const seen = {};
+  for (const runtime of ['browser', 'local']) {
+    const states = [];
+    await new EngineSession(transport, {runtime, onState: s => states.push(s)}).run(request);
+    seen[runtime] = states.find(s => s.phase === 'calculating' || s.phase === 'loading').expected;
+  }
+  assert.equal(seen.browser.retry, true);
+  assert.equal(limitNote(seen.browser), ' · may reach the fifteen-minute limit' + RETRY_NOTE);
+  assert.equal(seen.local.retry, false);
+  assert.equal(limitNote(seen.local), '');
+});
+
 test('the desktop estimate is translated with the status line', () => {
   assert.equal(translate('Calculating… 12 s · expected on this computer about 80 s'), '계산 중… 12초 · 이 컴퓨터에서 예상 약 80초');
   assert.equal(translate('Calculating… 3 s · expected on this computer about 0.5 s (estimate from the mesh size)'), '계산 중… 3초 · 이 컴퓨터에서 예상 약 0.5초(메시 크기로 추정)');
