@@ -253,6 +253,9 @@ def extract_thick_grid_strip_capacitance(*, pitch, grid_width, trace_width, heig
     eps_above (above h) and eps_below (below 0) are relative permittivities;
     transverse_periods is M and cells_per_pitch is n; cells_below, cells_grid,
     cells_substrate and cells_above count the cells of -d..-t, -t..0, 0..h and h..h+a.
+
+    Errors: the cell inputs are checked as in thick_grid_strip_cell, and a field solve
+    that changes the cell or its prescribed potentials raises ValueError.
     """
     cell = thick_grid_strip_cell(pitch=pitch, grid_width=grid_width, trace_width=trace_width, height=height,
         top_clearance=top_clearance, backside_depth=backside_depth,

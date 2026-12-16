@@ -286,6 +286,9 @@ def extract_asymmetric_volume_grid_pair_capacitance(*, pitch, grid_width, left_t
     permittivities; transverse_periods is M and cells_per_pitch is n; cells_below,
     cells_grid, cells_substrate, cells_trace and cells_above count the cells of
     -d..-t, -t..0, 0..h, h..h+u and h+u..h+u+a.
+
+    Errors: the cell inputs are checked as in asymmetric_volume_grid_pair_cell, and a
+    field solve that changes the cell or its prescribed potentials raises ValueError.
     """
     cell = asymmetric_volume_grid_pair_cell(pitch=pitch, grid_width=grid_width, left_trace_width=left_trace_width, right_trace_width=right_trace_width, height=height,
         top_clearance=top_clearance, backside_depth=backside_depth,
