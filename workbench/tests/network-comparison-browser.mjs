@@ -172,11 +172,21 @@ try {
   // 8. An input typed while a comparison runs leaves the arriving result out of date.
   // A model line from the current design holds the shared engine queue, so the comparison
   // waits behind it and the typing lands while the comparison is still running.
+  // Every change of the two status lines from here on, with the time and whether the comparison
+  // could be started, so a missed "running" state shows what happened instead (a record only).
+  await cdp.evaluate(`(() => { const t0 = performance.now(), log = window.statusChanges = [];
+    const note = what => log.push([Math.round(performance.now() - t0), what, document.getElementById('ch-status').className, document.getElementById('cmp-status').className, document.getElementById('cmp-status').textContent.slice(0, 80), document.getElementById('cmp-run').disabled]);
+    for (const id of ['ch-status', 'cmp-status']) new MutationObserver(() => note(id)).observe(document.getElementById(id), {attributes: true, childList: true, characterData: true, subtree: true});
+    window.noteStatus = note; note('start'); return true; })()`);
+  const statusChanges = async () => JSON.stringify(await cdp.evaluate('window.statusChanges'));
   await set('#ch-points', '11', 'input');
   await click('#ch-line-run');
   await until(() => q('#ch-status', el => el.classList.contains('busy')), 'line running', 20000);
+  await cdp.evaluate(`(window.noteStatus('before comparison click'), true)`);
+  assert.equal(await q('#cmp-run', el => el.disabled), false, 'the comparison can be started while the line runs; status changes [ms, what, line class, comparison class, text, run disabled]: ' + await statusChanges());
   await click('#cmp-run');
-  await until(() => q('#cmp-status', el => el.classList.contains('busy')), 'comparison running', 20000);
+  try { await until(() => q('#cmp-status', el => el.classList.contains('busy')), 'comparison running', 20000); }
+  catch (error) { error.message += '; status changes [ms, what, line class, comparison class, text, run disabled]: ' + await statusChanges(); throw error; }
   // The comparison sits in a disclosure of the channel workspace: open it as a user does.
   await cdp.evaluate(`(() => { const box = document.getElementById('cmp-notes').closest('details'); if (box && !box.open) box.querySelector('summary').click(); return true; })()`);
   await cdp.evaluate(`(() => { const e = document.getElementById('cmp-notes'); e.focus(); e.setSelectionRange(e.value.length, e.value.length); return true; })()`);
