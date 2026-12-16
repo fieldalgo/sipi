@@ -1925,6 +1925,11 @@ for _name in __all__:
 # broadside families): it names every geometry argument the factory takes, so that help() and
 # the API reference say which argument is which. The texts follow the constructions above;
 # tests/sipi/test_template_names.py checks them.
+_RETURNS = ('Returns: a CrossSection, without meshing or solving. An invalid input raises\n'
+            'ValueError, for example a length that is not positive and finite, eps_r below 1,\n'
+            'or a thickness that does not fit the layer around it.')
+
+
 def _broadside_names(parameters):
     texts = {
         'width': 'width is the width of both conductors',
@@ -2028,7 +2033,7 @@ for _name in __all__:
         _text = _geometry_names(_name, signature(globals()[_name]).parameters)
         if _text:
             globals()[_name].__doc__ = (cleandoc(globals()[_name].__doc__ or '') + '\n\n'
-                                        + textwrap.fill(_text, 80))
+                                        + textwrap.fill(_text, 80) + '\n\n' + _RETURNS)
 del _text
 # One units paragraph, kept here, ends the docstring of every template factory so that
 # help() and the API reference show it.
