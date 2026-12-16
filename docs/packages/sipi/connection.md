@@ -29,6 +29,26 @@ orientation; it is not reversed implicitly. Fixture outer references must match
 the measured ends. Recovered references come from fixture inner ports, or the
 measured end without a fixture. This is not fixture estimation or calibration.
 
+The same steps with concrete networks: two short lossy line fixtures around a series
+R-L device. Removing both fixtures returns the device's S to roundoff:
+
+```python
+import numpy as np
+from sipi import cascade_networks, deembed_network, lumped_network, rlgc_network
+
+f = np.linspace(1e8, 5e9, 50)
+left_fixture = rlgc_network(f, R=[[2.]], L=[[300e-9]], G=[[0.]], C=[[120e-12]],
+                            length=0.02, names=['s'])
+right_fixture = rlgc_network(f, R=[[2.]], L=[[350e-9]], G=[[0.]], C=[[110e-12]],
+                             length=0.03, names=['s'])
+device = lumped_network(f, resistance=5., inductance=1e-9)
+measured = cascade_networks(cascade_networks(left_fixture, device), right_fixture)
+recovered = deembed_network(measured, left=left_fixture, right=right_fixture,
+                            port_names=device.port_names)
+assert recovered.port_names == ('near', 'far')
+assert np.max(abs(recovered.s - device.s)) < 1e-12
+```
+
 Names default to retained outside ports for cascade and exposed inside ports for
 removal. Provide unique `port_names` when names collide. Arrays are copied and
 immutable; inputs are unchanged. Mixed-mode inputs are rejected: their documented

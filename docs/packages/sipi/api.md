@@ -361,7 +361,7 @@ cascade_networks(left, right, *, port_names=None)
 
 Connect left's far ports to right's near ports, in conductor order.
 
-Function. See [tdr](tdr.md).
+Function. See [connection](connection.md).
 
 ### `connect_networks`
 

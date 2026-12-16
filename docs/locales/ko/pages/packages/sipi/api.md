@@ -299,7 +299,7 @@ ConductivityProfileDocument(profile, frequency, *, cutoff_rms=8.0)
 cascade_networks(left, right, *, port_names=None)
 ```
 
-함수. 설명: [tdr](tdr.md).
+함수. 설명: [connection](connection.md).
 
 ### `connect_networks`
 

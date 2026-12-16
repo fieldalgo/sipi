@@ -6,6 +6,11 @@ Checks every name of ``sipi.__all__``:
 
 - it has its own docstring, and the docstring names a unit when a parameter is a
   physical quantity (the ``--gaps`` report of ``tools/api_reference.py`` is empty);
+- its docstring names every parameter of its signature (for a dataclass, every
+  field), as a whole word, except ``self``, ``*args`` and ``**kwargs``;
+- a public function appears in a code block that ``tests/docs/test_examples.py`` runs
+  (a fenced ``python`` block of README.md or ``docs/`` not marked ``not run``, outside
+  the generated API reference, or a script of ``examples/sipi``);
 - a default the docstring states (``x defaults to 3``, ``x (default 3)``, ``x (>= 0, default 3)``,
   ``default x=3``, ``x=3 (the default)``) is the default of parameter ``x``;
 - an identifier in the docstring that is close to one of its parameter names
@@ -119,6 +124,48 @@ def test_every_public_name_has_a_docstring_and_units():
     assert api.gaps(api.entries(sipi)) == ([], []), 'run python tools/api_reference.py --gaps'
 
 
+def unnamed_parameters(objects):
+    """(name, parameter) for each signature parameter its docstring never names."""
+    missing = []
+    for name, obj in objects:
+        doc = api.own_doc(obj)
+        for key, parameter in _parameters(obj).items():
+            if key in ('self', 'cls') or parameter.kind in (parameter.VAR_POSITIONAL,
+                                                            parameter.VAR_KEYWORD):
+                continue
+            if not re.search(r'(?<!\w)' + re.escape(key) + r'(?!\w)', doc):
+                missing.append((name, key))
+    return missing
+
+
+def test_every_parameter_is_named_in_the_docstring():
+    assert unnamed_parameters(_public()) == []
+
+
+ROOT = TOOLS.parent
+_spec = importlib.util.spec_from_file_location('doc_examples', ROOT / 'tests' / 'docs' / 'test_examples.py')
+examples = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(examples)
+
+
+def example_code():
+    """The code tests/docs/test_examples.py runs: unmarked blocks and examples/sipi."""
+    skip = {api.EN_PAGE, api.KO_PAGE}
+    code = [block for page in examples.pages() if page not in skip
+            for _, block in examples.runnable(page)]
+    code += [(ROOT / script).read_text(encoding='utf-8') for script in examples.SCRIPTS]
+    return '\n'.join(code)
+
+
+def functions_without_examples(objects, code):
+    return [name for name, obj in objects if not inspect.isclass(obj)
+            and not re.search(r'(?<![\w])' + re.escape(name) + r'(?!\w)', code)]
+
+
+def test_every_public_function_has_a_code_example():
+    assert functions_without_examples(_public(), example_code()) == []
+
+
 def test_stated_defaults_match_the_signature():
     found = {(name, key): (stated, actual) for name, key, stated, actual in default_mismatches(_public())}
     assert {k: v for k, v in found.items() if k not in EXCEPTIONS} == {}
@@ -142,3 +189,10 @@ def test_the_checks_find_planted_mismatches():
         ('search_tolerance', '0.2'), ('mode', "'fast'"), ('box', 'None')]
     assert default_mismatches(objects) == [('line', 'search_tolerance', '0.2', '0.1')]
     assert stale_names(objects) == [('line', 'search_tolerence', 'search_tolerance')]
+    assert unnamed_parameters(objects) == []
+
+    def bare(width, *args, height=1., **kwargs):
+        """Only the width is described here; widths do not name the other one."""
+    assert unnamed_parameters([('bare', bare)]) == [('bare', 'height')]
+    assert functions_without_examples([('line', line), ('bare', bare)],
+                                      'x = line(1.)\nbaref = 2') == ['bare']
