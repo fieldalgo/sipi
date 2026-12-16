@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Version (draft for the release, nothing released yet): the next release is 0.0.3, chosen on 2026-12-14. The changes below include changed defaults (template box rule v2, `sipi.template-section/2` for new saved sections, `ground_modes` chosen from the section), which would normally raise MINOR; 0.0.3 is a recorded exception because 0.0.2 was never published. Publishing on PyPI waits for published galerkin and meshine versions; the web calculator is updated first. The version in `pyproject.toml` stays 0.0.2 until the release commit. [Version 0.0.3](docs/release.md#version-003-draft).
+  버전(출시 초안, 아직 출시하지 않음): 다음 출시는 2026-12-14에 정한 0.0.3입니다. 아래 변경에는 기본값 변경(템플릿 상자 규칙 v2, 새 저장 단면의 `sipi.template-section/2`, 단면에서 정하는 `ground_modes`)이 있어 보통은 MINOR를 올리지만, 0.0.2를 게시한 적이 없어 0.0.3을 기록된 예외로 둡니다. PyPI 게시는 galerkin·meshine 버전이 게시된 뒤에 하고, 웹 계산기를 먼저 갱신합니다. `pyproject.toml`의 버전은 출시 커밋까지 0.0.2로 둡니다. [0.0.3 버전](docs/release.ko.md#003-버전-초안).
+
 - Project and bundle saves on Windows: a lock that another writer has just released while a scanner or indexer still holds it open is pending deletion, and creating it again fails with `PermissionError`. `save_project` and `save_bundle` now raise `ProjectBusyError` for this, as for an existing lock. They used to fail with `ProjectSaveError` ("before publication"), seen once in the two-process save test on a Windows CI runner. Any other `PermissionError` is still a `ProjectSaveError`. The Windows condition is reproduced by an injected error; a real Windows file system is checked only by CI. [Project files](docs/packages/sipi/project_io.md).
   Windows의 프로젝트·묶음 저장: 다른 작성자가 방금 푼 잠금을 검사기나 색인기가 아직 열고 있으면 그 파일은 삭제 대기이고, 같은 이름을 다시 만들면 `PermissionError`로 실패합니다. 이제 `save_project`와 `save_bundle`은 이 경우에도 잠금이 있을 때처럼 `ProjectBusyError`를 냅니다. 전에는 `ProjectSaveError`("before publication")로 실패했고, Windows CI 러너의 두 프로세스 저장 시험에서 한 번 관찰됐습니다. 그 밖의 `PermissionError`는 여전히 `ProjectSaveError`입니다. Windows 조건은 주입한 오류로 재현하며, 실제 Windows 파일 시스템은 CI로만 확인합니다. [프로젝트 파일](docs/locales/ko/pages/packages/sipi/project_io.md).
 
@@ -1200,8 +1203,6 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 - Add bounded single-material uniform sampling settings with explicit bounds,
   sample count, seed and frequency; preserve strict validation and saved records.
 
-
-## [Unreleased]
 
 - Add a separate saved corner-current line goal with field-free factory preflight and a typed failure route in common execution.
 
