@@ -53,6 +53,10 @@ class ShapeFacePanelLineError(ValueError):
     names the failed step; input_json is the exact saved input; factors is the
     completed PanelShapeFaceCurrentFactors (None if the currents failed) and settings
     the panel controls used to record it.
+
+    Example: docs/packages/sipi/shape_face_panel_line.md documents
+    ShapeFacePanelTransmissionLineDocument.analyze, which raises it when a step fails;
+    the page builds its inputs but does not run the field solve.
     """
     def __init__(self,cause,*,stage,input_json,factors,settings):
         super().__init__(str(cause));self.stage=stage;self.cause_type=type(cause).__name__
@@ -88,6 +92,10 @@ class ShapeFacePanelTransmissionLineResult(TransmissionLineResult):
     input_json is the exact saved input; mesh_settings holds the resolved mesh
     controls; current_factors is the PanelShapeFaceCurrentFactors and panel_settings
     the panel solver controls.
+
+    Example: docs/packages/sipi/shape_face_panel_line.md documents
+    ShapeFacePanelTransmissionLineDocument.analyze, which returns it; the page builds
+    its inputs but does not run the field solve.
     """
     current_factors: PanelShapeFaceCurrentFactors
     panel_settings: object

@@ -24,6 +24,9 @@ class PeriodicMixedResponse:
     source_currents/termination_currents are A at Norton ports. response keeps
     all port waves, V/I and the time grid; frequency_solution keeps kinds,
     explicit loads, DC means/positive peak phasors, diagnostics and powers.
+
+    Example: docs/packages/sipi/periodic_mixed.md runs periodic_mixed_response, which
+    returns it.
     """
     source_voltages: np.ndarray
     source_currents: np.ndarray

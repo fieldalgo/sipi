@@ -36,6 +36,8 @@ class StripGridCell:
 
     Errors: its own checks raise ValueError, for example "include_mesh must be a
     boolean".
+
+    Example: docs/packages/sipi/strip_grid.md runs strip_grid_cell, which returns it.
     """
     input_json: str
     resolved_grid_width: float
@@ -91,6 +93,9 @@ class StripGridCapacitance:
 
     Errors: its own checks raise ValueError, for example "include_fields must be a
     boolean".
+
+    Example: docs/packages/sipi/strip_grid.md runs extract_strip_grid_capacitance,
+    which returns it.
     """
     cell: StripGridCell
     field: Capacitance3D

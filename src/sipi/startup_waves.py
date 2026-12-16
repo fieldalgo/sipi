@@ -53,6 +53,9 @@ class StartupPortWaves:
 
     Errors: its own checks raise ValueError, for example "startup wave output must
     remain finite".
+
+    Example: docs/packages/sipi/startup_waves.md runs startup_port_waves, which
+    returns it.
     """
     time: np.ndarray
     voltage: np.ndarray

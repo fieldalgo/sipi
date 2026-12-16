@@ -38,6 +38,9 @@ class ThickGridStripCell:
 
     Errors: its own checks raise ValueError, for example "include_mesh must be a
     boolean".
+
+    Example: docs/packages/sipi/thick_grid_strip.md runs thick_grid_strip_cell, which
+    returns it.
     """
     input_json: str
     resolved_grid_width: float
@@ -101,6 +104,9 @@ class ThickGridStripCapacitance:
 
     Errors: its own checks raise ValueError, for example "include_fields must be a
     boolean".
+
+    Example: docs/packages/sipi/thick_grid_strip.md runs
+    extract_thick_grid_strip_capacitance, which returns it.
     """
     cell: ThickGridStripCell
     field: Capacitance3D

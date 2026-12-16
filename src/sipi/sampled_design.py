@@ -45,6 +45,9 @@ class SampledImpedanceEvaluation:
     the selected quantity in ohms at each frequency sample; stage is 'search' or
     'refinement'; input_json is the solved cross-section, material_sweep_json the
     material values at the samples and quantity the selected impedance.
+
+    Example: docs/packages/sipi/sampled_design.md runs seek_sampled_impedance; the
+    history of its result holds these rows.
     """
     parameters: tuple[float, float]
     impedances: tuple[float, ...]
@@ -69,6 +72,9 @@ class SampledImpedanceGoalError(RuntimeError):
     refinement>/<phase>' for a failed evaluation; failed_parameters, cause_type (the
     original exception type), input_json and material_sweep_json describe the failed
     attempt when available (None otherwise).
+
+    Example: docs/packages/sipi/sampled_design.md runs seek_sampled_impedance, which
+    raises it when a step fails.
     """
     def __init__(self, message, history, *, quantity, frequencies, attempts, stage,
                  failed_parameters=None, cause_type=None, input_json=None, material_sweep_json=None):
@@ -96,6 +102,9 @@ class SampledImpedanceDesign:
     evaluation.
 
     Fields: quantity is 'z0', 'z_diff' or 'z_common'.
+
+    Example: docs/packages/sipi/sampled_design.md runs seek_sampled_impedance, which
+    returns it.
     """
     parameters: tuple[float, float]
     quantity: str

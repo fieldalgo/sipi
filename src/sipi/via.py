@@ -165,6 +165,9 @@ class EquivalentRadius:
     Fields: method is 'acosh' (exact, one ground via), 'fem2d' (2D ring solve) or
     'pair2d' (a DifferentialVia's self radius); mesh_nodes counts that solve's mesh
     nodes (0 for 'acosh').
+
+    Example: docs/packages/sipi/via.md runs ground_ring_equivalent_radius, which
+    returns it.
     """
     radius: float
     method: str
@@ -180,6 +183,9 @@ class ViaSection:
     times its length), loss_tangent its field-energy-weighted tan_delta and
     excess_capacitance [F] what pads, antipads, barrel ends and the backdrill add to
     its coaxial value.
+
+    Example: docs/packages/sipi/via.md runs Via.analyze; the sections of its result
+    are these.
     """
     top: float
     bottom: float
@@ -209,6 +215,9 @@ class ViaCapacitance:
     Fields: capacitance [F] is the total from nodal charge and energy_capacitance [F]
     the total from field energy; sections holds each section's C [F] and loss_tangents
     its weighted tan_delta; mesh_nodes counts the axisymmetric mesh nodes.
+
+    Example: docs/packages/sipi/via.md runs Via.analyze, which builds it through
+    Via.capacitance.
     """
     capacitance: float
     energy_capacitance: float
@@ -235,6 +244,8 @@ class ViaResult:
     ring's EquivalentRadius and inductance_per_length [H/m] the coaxial L' it gives;
     mesh_nodes and refinement describe the solve; end_capacitance (top, bottom) [F] is
     the charge beyond each barrel end; warnings lists the model warnings as text.
+
+    Example: docs/packages/sipi/via.md runs Via.analyze, which returns it.
     """
     network: LineNetwork
     sections: tuple

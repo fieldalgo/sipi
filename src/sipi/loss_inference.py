@@ -46,6 +46,9 @@ class ShuntLossInference:
     Errors: its own checks raise ValueError, for example "inference requires scalar
     line propagation", "… must be nonnegative and match frequency" or "evaluations
     must be positive integers".
+
+    Example: docs/packages/sipi/loss_inference.md runs infer_shunt_loss, which returns
+    it.
     """
     propagation: LinePropagation
     alpha_input: np.ndarray

@@ -40,6 +40,9 @@ class VolumeGridPairCell:
 
     Errors: its own checks raise ValueError, for example "include_mesh must be a
     boolean".
+
+    Example: docs/packages/sipi/volume_grid_pair.md runs volume_grid_pair_cell, which
+    returns it.
     """
     input_json: str
     resolved_grid_width: float
@@ -112,6 +115,9 @@ class VolumeGridPairCapacitance:
 
     Errors: its own checks raise ValueError, for example "include_fields must be a
     boolean".
+
+    Example: docs/packages/sipi/volume_grid_pair.md runs
+    extract_volume_grid_pair_capacitance, which returns it.
     """
     cell: VolumeGridPairCell
     field: Capacitance3D

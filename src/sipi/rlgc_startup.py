@@ -30,6 +30,9 @@ class RLGCLadderResponse:
 
     Errors: its own checks raise ValueError, for example "include_states must be a
     boolean" or "ladder output must remain finite".
+
+    Example: docs/packages/sipi/rlgc_startup.md runs rlgc_ladder_response, which
+    returns it.
     """
     input_json: str
     time: np.ndarray

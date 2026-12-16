@@ -31,6 +31,8 @@ class GroupDelay:
     Fields: frequency [Hz]; group_delay_s [s]; valid is True where |S| exceeds
     magnitude_floor; output_port and input_port name the S entry; magnitude_floor and
     reference_delay_s [s] are the inputs.
+
+    Example: docs/packages/sipi/group_delay.md runs group_delay, which returns it.
     """
     frequency: np.ndarray
     group_delay_s: np.ndarray

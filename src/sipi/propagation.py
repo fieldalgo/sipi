@@ -33,6 +33,9 @@ class LinePropagation:
     positive frequency and supported modes", "gamma must have nonnegative attenuation
     and positive phase constant" or "characteristic impedance must have positive real
     part".
+
+    Example: docs/packages/sipi/propagation.md runs rlgc_propagation, which returns
+    it.
     """
     frequency: np.ndarray
     modes: tuple[str, ...]

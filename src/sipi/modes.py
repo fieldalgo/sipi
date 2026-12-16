@@ -19,6 +19,9 @@ class ModeTrackingError(ValueError):
 
     Arguments: message is the error text; index and frequency locate the failing
     sample.
+
+    Example: docs/packages/sipi/modes.md runs rlgc_modes, which raises it when a step
+    fails.
     """
     def __init__(self, message, *, index, frequency):
         super().__init__(f'{message} at frequency index {index} ({frequency:g} Hz)')
@@ -44,6 +47,8 @@ class LineModes:
     Errors: its own checks raise ValueError, for example "modes need positive
     frequencies and unique single-line conductor names", "each mode must have one watt
     of positive forward power" or "invalid modal loss or continuation diagnostics".
+
+    Example: docs/packages/sipi/modes.md runs rlgc_modes, which returns it.
     """
     frequency: np.ndarray
     names: tuple[str, ...]

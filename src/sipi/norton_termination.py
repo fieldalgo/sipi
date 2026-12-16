@@ -30,6 +30,9 @@ class NortonTerminatedNetwork:
 
     Errors: its own checks raise ValueError, for example "average power overflow;
     rescale the excitation".
+
+    Example: docs/packages/sipi/norton_termination.md runs terminate_norton_network,
+    which returns it.
     """
     network: LineNetwork
     source_currents: np.ndarray

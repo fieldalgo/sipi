@@ -39,6 +39,10 @@ class ShapeReferenceConductorLoss:
     every ordered boundary" or "separate boundary parts must preserve original grouped
     current factors"; TypeError, for example "factors must contain explicit shape
     currents".
+
+    Example: docs/packages/sipi/shape_reference_conductor.md documents
+    panel_shape_conductor_loss_with_reference_metals, which returns it; the page
+    builds its inputs but does not run the field solve.
     """
     frequency: np.ndarray
     R: np.ndarray

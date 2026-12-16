@@ -65,6 +65,9 @@ class LosslessLineResponse:
 
     Errors: its own checks raise ValueError, for example "startup output must remain
     finite".
+
+    Example: docs/packages/sipi/startup.md runs lossless_line_response, which returns
+    it.
     """
     time: np.ndarray
     source_times: np.ndarray

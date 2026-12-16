@@ -48,6 +48,9 @@ class LayeredSurfaceImpedance:
     matching finite positive real and imaginary parts" or "skin depths must match
     frequency and layers followed by base"; TypeError, for example "layers must
     contain MetalLayer objects from outside inward".
+
+    Example: docs/packages/sipi/layered_metal.md runs layered_surface_impedance, which
+    returns it.
     """
     frequency: np.ndarray
     impedance: np.ndarray

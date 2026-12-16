@@ -27,6 +27,10 @@ class CornerFEMShapeLineQuantityDesign(FEMShapeLineQuantityDesign):
     result and refined_result are the two solved lines; history keeps every evaluation.
 
     Fields: refined_value is the quantity on the refined mesh.
+
+    Example: docs/packages/sipi/corner_fem_goal.md documents
+    seek_corner_fem_shape_line_quantity, which returns it; the page builds its inputs
+    but does not run the field solve.
     """
     @property
     def document(self):

@@ -138,6 +138,8 @@ class PlaneModes:
     wavenumber: sqrt(lambda_n) in rad/m, ascending, the uniform mode (0, open edges only)
                 left out
     frequency:  resonant frequencies (Hz) for the pair's eps'(f), conductor loss ignored
+
+    Example: docs/packages/sipi/plane_pair.md runs PlanePair.modes, which returns it.
     """
 
     wavenumber: np.ndarray
@@ -155,6 +157,9 @@ class PlaneImpedance:
     diagnostics: measured quantities behind the checks (see ``PlanePair.impedance``);
                  ``diagnostics["warnings"]`` lists the messages also raised as
                  ``PlanePairWarning``
+
+    Example: docs/packages/sipi/plane_pair.md runs PlanePair.impedance, which returns
+    it.
     """
 
     frequency: np.ndarray

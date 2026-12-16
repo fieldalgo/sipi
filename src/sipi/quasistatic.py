@@ -175,6 +175,9 @@ class LineParameters:
     a single signal conductor; use modes() or even_odd() for coupled lines", "lossless
     characteristic matrix has a non-negligible imaginary part" or "z_diff_forward
     requires exactly two signal conductors".
+
+    Example: docs/packages/sipi/tensor_electrostatics.md runs line_parameters, which
+    returns it.
     """
 
     names: tuple[str, ...]

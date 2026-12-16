@@ -47,7 +47,11 @@ _MAX_POINTS = ContextVar('sipi_max_points', default=INHERIT)
 
 
 class MeshPointLimitWarning(UserWarning):
-    """A cross-section mesh may pass the default 300,000-point limit (max_points None or larger)."""
+    """A cross-section mesh may pass the default 300,000-point limit (max_points None or larger).
+
+    Example: docs/packages/sipi/default-mesh.md describes when CrossSection.mesh
+    issues it.
+    """
 
 
 MeshPointLimitWarning.__module__ = 'sipi'   # public as sipi.MeshPointLimitWarning

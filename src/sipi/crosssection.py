@@ -180,6 +180,9 @@ class MeshedCrossSection:
     eps_r, tan_delta: one value per triangle
     signals:   {trace name: node indices}, in the order traces were given
     ground:    node indices at 0 V (reference planes, grounded walls, ground traces)
+
+    Example: docs/packages/sipi/tensor_electrostatics.md runs CrossSection.mesh, which
+    returns it.
     """
 
     mesh: Mesh

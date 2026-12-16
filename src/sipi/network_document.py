@@ -149,6 +149,9 @@ class NetworkTransformResult:
     the exact saved input; fixture_networks and fixture_extractions hold the known
     fixtures the operations removed, in order, with their extractions (None for an
     explicit network).
+
+    Example: docs/packages/sipi/network_assembly.md runs
+    NetworkTransformDocument.analyze, which returns it.
     """
     network: LineNetwork
     source_network: LineNetwork

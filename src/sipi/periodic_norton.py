@@ -26,6 +26,9 @@ class PeriodicNortonResponse:
 
     Fields: source_currents [A] are the source waveforms and termination_currents [A]
     the shunt currents, (samples, ports).
+
+    Example: docs/packages/sipi/periodic_norton.md runs periodic_norton_response,
+    which returns it.
     """
     source_currents: np.ndarray
     termination_currents: np.ndarray

@@ -40,6 +40,9 @@ class NetworkDiagnosis:
     Units: frequency in Hz. max_singular_value (the largest singular value of S at each
     sample), reciprocity_residual (max |S - S^T| at each sample) and passivity_tolerance
     are dimensionless. record is the JSON-ready summary that to_dict() returns.
+
+    Example: docs/packages/sipi/network_repair.md runs diagnose_network, which returns
+    it.
     """
     frequency: np.ndarray
     max_singular_value: np.ndarray
@@ -114,6 +117,9 @@ class NetworkRepair:
     Fields: changes holds one JSON-ready record per repair applied ('dc',
     'symmetrize', 'passivity', in that order); before and after are the
     NetworkDiagnosis of the original and repaired networks.
+
+    Example: docs/packages/sipi/network_repair.md runs repair_network, which returns
+    it.
     """
     original: LineNetwork
     repaired: LineNetwork
