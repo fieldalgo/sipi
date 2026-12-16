@@ -286,3 +286,20 @@ def test_ipc2581_draft_leaves_a_missing_thickness_empty():
     no_copper = read_ipc2581_stackup(IPC.replace(' thickness="0.035" sequence="2"', ' sequence="2"'))
     draft = no_copper.to_table(length_unit='um')
     assert '# copper TOP (SIGNAL), thickness missing: layer=PP1, face=top; set x and width' in draft
+
+
+@pytest.mark.parametrize('value', ['x', '', '3,5', 'nan'])
+def test_ipc2581_sequence_must_be_a_number_naming_the_layer(value):
+    # A sequence that is not a number (NaN included: it has no order) is refused
+    # with the layer and the value, instead of float()'s bare "could not convert
+    # string to float" or a silently undefined order.
+    text = IPC.replace('sequence="3.5"', f'sequence="{value}"')
+    with pytest.raises(ValueError) as info:
+        read_ipc2581_stackup(text)
+    assert str(info.value) == f"StackupLayer 'GND': sequence {value!r} is not a number"
+
+
+def test_ipc2581_infinite_sequence_still_orders_last():
+    # Unchanged behaviour: an infinite sequence is a number and sorts after the others.
+    names = [layer['name'] for layer in read_ipc2581_stackup(IPC.replace('sequence="3.5"', 'sequence="inf"')).layers]
+    assert names == ['TOP', 'PP1', 'CORE1', 'BOT', 'GND']
