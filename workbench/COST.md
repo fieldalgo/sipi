@@ -321,9 +321,10 @@ not blocked by the app; the engine's own message is shown.
   summaries in English and Korean; the search advice of a reopened design on its fixed
   mesh in English and Korean; the expected time while calculating, a heavy
   catalog template saved for a computer on a 390 px phone, no limit note while a search
-  well under fifteen minutes runs, the fifteen-minute note in the status line while the
+  well under fifteen minutes runs, no limit or retry note in the status line while the
   search that can run twice runs, in English and Korean, after which the search is stopped
-  by leaving the page, and the fifteen-minute note on the hand-off of that search). The
+  by leaving the page, and the fifteen-minute note with the retry note on the hand-off of
+  that search). The
   desktop estimate is checked by `tests/cost.test.mjs` for both runtimes. `tests/test_cost_table.py` keeps the browser and desktop
   limits equal and `tests/test_desktop.py` checks that a desktop job stops at its own limit. The advice is checked
   against the sentence derived in the test from the search history the page lists
