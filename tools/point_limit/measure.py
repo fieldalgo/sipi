@@ -133,6 +133,19 @@ def spawn(template, args):
     return json.loads(done.stdout.strip().splitlines()[-1])
 
 
+def _where(path):
+    """A module path relative to the checkout, or 'outside the checkout: <parent>/<package>' (any drive)."""
+    path = os.path.abspath(path)
+    try:
+        relative = os.path.relpath(path, ROOT)
+    except ValueError:  # Windows: another drive than the checkout
+        relative = None
+    if relative is None or relative.startswith('..'):
+        return 'outside the checkout: ' + os.path.basename(os.path.dirname(os.path.dirname(path))) + '/' + \
+            os.path.basename(os.path.dirname(path))
+    return relative.replace(os.sep, '/')
+
+
 def environment():
     import numpy
     import scipy
@@ -142,7 +155,7 @@ def environment():
     with open(os.path.join(ROOT, 'dependencies.json'), encoding='utf-8') as fh:
         pin = json.load(fh)['development_source']['commit']
     return dict(sipi_commit=head, openphysics_pin=pin, sipi=sipi.__version__, python=platform.python_version(),
-                numpy=numpy.__version__, scipy=scipy.__version__, meshine_path=os.path.relpath(meshine.__file__, ROOT),
+                numpy=numpy.__version__, scipy=scipy.__version__, meshine_path=_where(meshine.__file__),
                 platform=platform.platform(), cpus=os.cpu_count())
 
 
@@ -179,6 +192,14 @@ def compare(paths):
             platform, len(ok), DEFAULT_LIMIT, len(over), min((r['seconds'] for r in over), default=0),
             max((r['seconds'] for r in over), default=0), '%.0f-%.0f' % (min(mem), max(mem)) if mem else '–'))
     print('\n'.join(lines))
+
+
+def _environment_or_error():
+    """environment(), or its error: a metadata failure must not discard measured cases."""
+    try:
+        return environment()
+    except Exception as exc:
+        return dict(error=f'{type(exc).__name__}: {exc}'[:300])
 
 
 def summary(path):
@@ -229,7 +250,7 @@ def main(argv=None):
         cases = list(pool.map(lambda t: spawn(t, args), names))
     out = dict(schema='sipi.point-limit-measure/1', conductors=args.conductors,
                memory_gib=args.memory_gib if capped(args) else None,
-               timeout_s=args.timeout, environment=environment(), cases=cases)
+               timeout_s=args.timeout, environment=_environment_or_error(), cases=cases)
     with open(args.out, 'w', encoding='utf-8') as fh:
         json.dump(out, fh, indent=1)
         fh.write('\n')
