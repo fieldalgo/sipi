@@ -236,10 +236,15 @@ and nothing is published.
   their graph. The [CHANGELOG](../CHANGELOG.md) entries give the details.
 - **Still to fill in before the release.** The measured effect on the 76 templates of
   moving the hosted calculator from its current engine to the release commit, and
-  the redistribution review record of the bundle built from that commit. The
-  browser's 300,000-point limit with its retry and fifteen-minute notes is planned to
-  return before the release; this page and the [cost guide](../workbench/COST.md)
-  follow that change.
+  the redistribution review record of the bundle built from that commit.
+- **Point limit in the browser.** Interactive impedance calculations, width searches
+  and tolerance studies in the browser keep the 300,000-point mesh limit again
+  (sipi#124). A search of `coupled_coated_unbacked_coplanar` or
+  `coupled_layered_grounded_coplanar` whose refined check stops at the limit runs
+  once more on its coarser mesh, and the status line shows the fifteen-minute and
+  retry notes for it. The desktop application keeps running interactive jobs
+  without the limit. See [default mesh validation](packages/sipi/default-mesh.md)
+  and the [cost guide](../workbench/COST.md).
 
 ## Versions and the changelog
 
