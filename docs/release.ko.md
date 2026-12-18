@@ -27,7 +27,7 @@ Pages를 배포할 수 있습니다. 위의 세 제품 배포판을 출시하는
 | 메타데이터 | 됨 | PEP 639 `License-Expression: Apache-2.0`, `License-File` LICENSE·NOTICE, `Requires-Python >=3.12`, 분류자, `sipi` 진입점, 키워드, Documentation·Changelog URL. sdist와 wheel 모두 `twine check --strict` 통과. |
 | PyPI 설명 | 됨 | README 링크를 절대 주소로 바꿔 PyPI에서도 열립니다(`tools/check_release.py`가 상대 링크를 거절). |
 | 라이선스·NOTICE | 됨 | wheel(`dist-info/licenses/`)과 sdist 최상위에 바이트 단위로 같은 LICENSE·NOTICE. wheel의 `sipi/_workbench/ui/notices.txt`에 LICENSE, NOTICE, `workbench/PYTHON_NOTICES.md`가 들어 있습니다. |
-| wheel 내용 | 됨 | 순수 `py3-none-any`, `sipi/`와 그 `dist-info`만: `sipi/` 아래 파일 365개(그중 46개가 로컬 workbench, main `a95a17b`), 시험·바이트코드 없음. |
+| wheel 내용 | 됨 | 순수 `py3-none-any`, `sipi/`와 그 `dist-info`만: `sipi/` 아래 파일 365개(그중 46개가 로컬 workbench, main `17ff688`), 시험·바이트코드 없음. |
 | sdist 내용 | 됨 | `src/sipi`, wheel이 복사하는 workbench 파일, `tests/sipi/reference_data` 아래 기준 데이터 5개, 빌드 파일, LICENSE, NOTICE, README. `.github`·`.validation`·`.git` 없음. |
 | 설치본 검사 | 됨 | wheel과 고정 커밋으로 만든 엔진 wheel을 체크아웃 밖 새 환경에 설치해 `tests/wheel/test_sipi_wheel.py` 통과. 전체 설치본 시험은 Validate에서 `tools/check_installed.py`로 실행합니다. |
 | 출시 규칙 | 됨 | `tools/check_release.py`(시험은 `tools/tests/test_check_release.py`). |
@@ -221,8 +221,29 @@ license·copying·notice 파일이 `notices.txt`에 들어가는지를 확인합
   작업 화면은 주요 입력 옆에 모델 선로, 신호 레벨, 평면 배치를 보여 주고, PDN 목표 위반은
   주파수별로 나열하며 해당 그래프로 연결합니다. 자세한 내용은 [CHANGELOG](../CHANGELOG.md)
   항목에 있습니다.
-- **출시 전에 채울 것.** 호스팅 계산기를 지금 엔진에서 출시 커밋으로 옮길 때 76개 템플릿에서
-  잰 영향, 그 커밋으로 만든 번들의 재배포 검토 기록.
+- **76개 템플릿에 미치는 영향.** 출시 커밋이 아직 없으므로 2026-12-18에 Linux 네이티브
+  (Python 3.13, NumPy 2.5.4, SciPy 1.18.1, Shapely 2.2.0)에서 호스팅 계산기의 엔진(sipi
+  `fb722a3`, openphysics `3948357`)과 main `17ff688`(openphysics `668d7a5`)을 비교했습니다.
+  템플릿마다 카탈로그 시작값으로 엔진의 workbench 어댑터를 통해 `catalog-analyze`를
+  돌렸습니다. 76개 템플릿 모두 두 엔진에서 계산되며, 비트 단위로 같은 선로 결과는 없습니다.
+  템플릿별 임피던스·유효 유전율·지연의 가장 큰 상대 변화는 최대 9.19e-5(`grounded_coplanar`
+  z0), 중앙값 8.9e-6이고, 1e-5를 넘는 템플릿은 34개, 1e-4를 넘는 것은 없습니다. 측정 전에
+  등록한 합격 기준이 없으므로 이 수치는 판정하지 않고 보고만 합니다. 호스팅 계산기는
+  Pyodide(WebAssembly)에서 돌며, 이 네이티브 측정은 그 차이를 다루지 않습니다.
+  `tools/web_cost/measure.py`의 일반 시작 폭 0.1 mm로는 두 엔진 모두
+  `cutout_reference_microstrip`을 거부하므로, 위 수치는 이 템플릿에 카탈로그 자체 시작값
+  (cutout 0.6 mm, 평면 1 mm, 평면 두께 0.018 mm)을 썼습니다.
+- **재배포 검토.** 스테이징한 번들이 아니라 고정 입력으로 비교했습니다. main `17ff688`의
+  브라우저 번들은 호스팅 계산기의 엔진 `fb722a3`과 제3자 런타임이 같고
+  (`workbench/packaging/browser.py`의 고정값 불변: Pyodide 0.29.5 아카이브와 lock,
+  NumPy 2.2.5, SciPy 1.14.1, GEOS 3.12.1을 담은 Shapely 2.0.7, array-api-compat 1.16.0),
+  보충 고지는 libf2c, GEOS의 Ryu 귀속 표시, NumPy·SciPy 구성 요소 목록까지 바이트 단위로
+  같습니다. 두 커밋 사이에 패키징에서 바뀐 것은 정적 사이트 아이콘(1차 SVG)과 Windows 빌드
+  도구(setuptools 84.1.0, wheel 0.46.2, pytest 9.0.3)뿐입니다. 두 커밋의 `browser.py` 모두
+  `redistribution_review: incomplete; internal validation only`를 쓰고, 호스팅 번들의
+  manifest에는 2026-12-04 내부 검토가 기록되어 있습니다. 그 내부 검토로 0.0.3의 검토를 마친
+  것으로 볼지, 법무 검토가 필요한지는 유지보수자가 정합니다
+  ([질문](#유지보수자에게-묻는-질문)). 그때까지 이 필드는 `incomplete`로 둡니다.
 - **브라우저의 점 한도.** 브라우저의 대화형 임피던스 계산·선폭 찾기·공차 분석이 다시
   300,000점 메시 한도를 지킵니다(sipi#124). `coupled_coated_unbacked_coplanar`나
   `coupled_layered_grounded_coplanar`의 찾기에서 세분 확인이 한도에 걸리면 더 성긴 메시로
