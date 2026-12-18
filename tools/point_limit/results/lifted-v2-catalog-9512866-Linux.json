@@ -1,0 +1,1298 @@
+{
+ "schema": "sipi.point-limit-measure/1",
+ "conductors": "catalog",
+ "memory_gib": 12.0,
+ "timeout_s": 1800,
+ "environment": {
+  "sipi_commit": "9512866b5100187c7463a60a8e527d7b170e83d1",
+  "openphysics_pin": "668d7a531614b38c21cf375f45b9e3e8f4ff8600",
+  "sipi": "0.0.2",
+  "python": "3.13.17",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "meshine_path": "outside the checkout: site-packages/meshine",
+  "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+  "cpus": 4
+ },
+ "cases": [
+  {
+   "template": "layered_conformal_coated_grounded_coplanar",
+   "box": [
+    0.04,
+    0.02052
+   ],
+   "default": {
+    "points": 118360,
+    "seconds": 18.808784345000007,
+    "peak_rss_mib": 313.5703125
+   },
+   "refined": {
+    "points": 448722,
+    "seconds": 65.26702027200001,
+    "peak_rss_mib": 920.05078125
+   }
+  },
+  {
+   "template": "coupled_layered_conformal_coated_grounded_coplanar",
+   "box": [
+    0.04,
+    0.02052
+   ],
+   "default": {
+    "points": 133945,
+    "seconds": 22.588909930999996,
+    "peak_rss_mib": 349.5859375
+   },
+   "refined": {
+    "points": 509856,
+    "seconds": 81.81257396800001,
+    "peak_rss_mib": 1034.37109375
+   }
+  },
+  {
+   "template": "asymmetric_coupled_layered_conformal_coated_grounded_coplanar",
+   "box": [
+    0.04,
+    0.02052
+   ],
+   "default": {
+    "points": 131478,
+    "seconds": 22.156765283999988,
+    "peak_rss_mib": 340.14453125
+   },
+   "refined": {
+    "points": 501604,
+    "seconds": 80.58060197699999,
+    "peak_rss_mib": 1098.52734375
+   }
+  },
+  {
+   "template": "layered_conformal_coated_unbacked_coplanar",
+   "box": [
+    0.02,
+    0.02052
+   ],
+   "default": {
+    "points": 116486,
+    "seconds": 14.429465604,
+    "peak_rss_mib": 353.22265625
+   },
+   "refined": {
+    "points": 450687,
+    "seconds": 67.02692511999999,
+    "peak_rss_mib": 993.40625
+   }
+  },
+  {
+   "template": "coupled_layered_conformal_coated_unbacked_coplanar",
+   "box": [
+    0.02,
+    0.02052
+   ],
+   "default": {
+    "points": 132101,
+    "seconds": 16.663777685999975,
+    "peak_rss_mib": 334.05078125
+   },
+   "refined": {
+    "points": 511878,
+    "seconds": 83.165095001,
+    "peak_rss_mib": 1045.984375
+   }
+  },
+  {
+   "template": "asymmetric_coupled_layered_conformal_coated_unbacked_coplanar",
+   "box": [
+    0.02,
+    0.02052
+   ],
+   "default": {
+    "points": 129575,
+    "seconds": 16.34452565000001,
+    "peak_rss_mib": 371.3515625
+   },
+   "refined": {
+    "points": 503193,
+    "seconds": 82.01468406600003,
+    "peak_rss_mib": 1040.21484375
+   }
+  },
+  {
+   "template": "layered_conformal_coated_microstrip",
+   "box": [
+    0.04,
+    0.02052
+   ],
+   "default": {
+    "points": 28495,
+    "seconds": 3.467922122999994,
+    "peak_rss_mib": 150.9375
+   },
+   "refined": {
+    "points": 92863,
+    "seconds": 11.283527971000012,
+    "peak_rss_mib": 318.234375
+   }
+  },
+  {
+   "template": "coupled_layered_conformal_coated_microstrip",
+   "box": [
+    0.04,
+    0.02052
+   ],
+   "default": {
+    "points": 44123,
+    "seconds": 6.164387998999985,
+    "peak_rss_mib": 181.94140625
+   },
+   "refined": {
+    "points": 153973,
+    "seconds": 22.416296124999974,
+    "peak_rss_mib": 463.84375
+   }
+  },
+  {
+   "template": "asymmetric_coupled_layered_conformal_coated_microstrip",
+   "box": [
+    0.04,
+    0.02052
+   ],
+   "default": {
+    "points": 41671,
+    "seconds": 5.457879415000036,
+    "peak_rss_mib": 173.98046875
+   },
+   "refined": {
+    "points": 144716,
+    "seconds": 20.37645082800003,
+    "peak_rss_mib": 398.92578125
+   }
+  },
+  {
+   "template": "layered_coated_grounded_coplanar",
+   "box": [
+    0.04,
+    0.02055
+   ],
+   "default": {
+    "points": 51391,
+    "seconds": 5.100556218999998,
+    "peak_rss_mib": 205.2578125
+   },
+   "refined": {
+    "points": 190912,
+    "seconds": 23.60495980799999,
+    "peak_rss_mib": 458.22265625
+   }
+  },
+  {
+   "template": "coupled_layered_coated_grounded_coplanar",
+   "box": [
+    0.04,
+    0.02055
+   ],
+   "default": {
+    "points": 58874,
+    "seconds": 6.803557323999996,
+    "peak_rss_mib": 233.390625
+   },
+   "refined": {
+    "points": 219891,
+    "seconds": 31.72980789799999,
+    "peak_rss_mib": 615.06640625
+   }
+  },
+  {
+   "template": "asymmetric_coupled_layered_coated_grounded_coplanar",
+   "box": [
+    0.04,
+    0.02055
+   ],
+   "default": {
+    "points": 57800,
+    "seconds": 6.459849442999996,
+    "peak_rss_mib": 203.87109375
+   },
+   "refined": {
+    "points": 215991,
+    "seconds": 30.649283792000006,
+    "peak_rss_mib": 546.23828125
+   }
+  },
+  {
+   "template": "layered_coated_unbacked_coplanar",
+   "box": [
+    0.02,
+    0.02055
+   ],
+   "default": {
+    "points": 50748,
+    "seconds": 5.021958476999998,
+    "peak_rss_mib": 193.8046875
+   },
+   "refined": {
+    "points": 193529,
+    "seconds": 24.594442283000035,
+    "peak_rss_mib": 523.91796875
+   }
+  },
+  {
+   "template": "coupled_layered_coated_unbacked_coplanar",
+   "box": [
+    0.02,
+    0.02055
+   ],
+   "default": {
+    "points": 58307,
+    "seconds": 7.366695539000034,
+    "peak_rss_mib": 209.05078125
+   },
+   "refined": {
+    "points": 222716,
+    "seconds": 32.91866743700001,
+    "peak_rss_mib": 638.11328125
+   }
+  },
+  {
+   "template": "asymmetric_coupled_layered_coated_unbacked_coplanar",
+   "box": [
+    0.02,
+    0.02055
+   ],
+   "default": {
+    "points": 57226,
+    "seconds": 7.643644483000003,
+    "peak_rss_mib": 207.8515625
+   },
+   "refined": {
+    "points": 218484,
+    "seconds": 31.783706742999982,
+    "peak_rss_mib": 565.22265625
+   }
+  },
+  {
+   "template": "layered_coated_microstrip",
+   "box": [
+    0.04,
+    0.02055
+   ],
+   "default": {
+    "points": 12068,
+    "seconds": 0.9318958239999802,
+    "peak_rss_mib": 122.09765625
+   },
+   "refined": {
+    "points": 38499,
+    "seconds": 3.3372397829999727,
+    "peak_rss_mib": 190.59765625
+   }
+  },
+  {
+   "template": "coupled_layered_coated_microstrip",
+   "box": [
+    0.04,
+    0.02055
+   ],
+   "default": {
+    "points": 19611,
+    "seconds": 1.9799854359999927,
+    "peak_rss_mib": 129.36328125
+   },
+   "refined": {
+    "points": 67378,
+    "seconds": 8.221510515999967,
+    "peak_rss_mib": 277.7578125
+   }
+  },
+  {
+   "template": "asymmetric_coupled_layered_coated_microstrip",
+   "box": [
+    0.04,
+    0.02055
+   ],
+   "default": {
+    "points": 18721,
+    "seconds": 1.9681321759999832,
+    "peak_rss_mib": 134.484375
+   },
+   "refined": {
+    "points": 63859,
+    "seconds": 7.185589567000022,
+    "peak_rss_mib": 254.2265625
+   }
+  },
+  {
+   "template": "layered_unbacked_coplanar",
+   "box": [
+    0.02,
+    0.0205
+   ],
+   "default": {
+    "points": 16919,
+    "seconds": 1.3017961310000032,
+    "peak_rss_mib": 126.82421875
+   },
+   "refined": {
+    "points": 65152,
+    "seconds": 6.672928346000049,
+    "peak_rss_mib": 264.31640625
+   }
+  },
+  {
+   "template": "coupled_layered_unbacked_coplanar",
+   "box": [
+    0.02,
+    0.0205
+   ],
+   "default": {
+    "points": 19644,
+    "seconds": 1.617438954000022,
+    "peak_rss_mib": 135.89453125
+   },
+   "refined": {
+    "points": 75733,
+    "seconds": 9.024956552999981,
+    "peak_rss_mib": 287.90625
+   }
+  },
+  {
+   "template": "asymmetric_coupled_layered_unbacked_coplanar",
+   "box": [
+    0.02,
+    0.0205
+   ],
+   "default": {
+    "points": 19364,
+    "seconds": 1.6643629349999856,
+    "peak_rss_mib": 134.9765625
+   },
+   "refined": {
+    "points": 74624,
+    "seconds": 8.966940029000057,
+    "peak_rss_mib": 299.8984375
+   }
+  },
+  {
+   "template": "layered_grounded_coplanar",
+   "box": [
+    0.04,
+    0.0205
+   ],
+   "default": {
+    "points": 16372,
+    "seconds": 1.1989925760000233,
+    "peak_rss_mib": 130.52734375
+   },
+   "refined": {
+    "points": 61507,
+    "seconds": 6.195056119000014,
+    "peak_rss_mib": 228.58203125
+   }
+  },
+  {
+   "template": "coupled_layered_grounded_coplanar",
+   "box": [
+    0.04,
+    0.0205
+   ],
+   "default": {
+    "points": 19067,
+    "seconds": 1.5991604649999545,
+    "peak_rss_mib": 134.25390625
+   },
+   "refined": {
+    "points": 71757,
+    "seconds": 8.613594356000021,
+    "peak_rss_mib": 255.0546875
+   }
+  },
+  {
+   "template": "asymmetric_coupled_layered_grounded_coplanar",
+   "box": [
+    0.04,
+    0.0205
+   ],
+   "default": {
+    "points": 18764,
+    "seconds": 1.592802225000014,
+    "peak_rss_mib": 131.21484375
+   },
+   "refined": {
+    "points": 70710,
+    "seconds": 8.17925052999999,
+    "peak_rss_mib": 268.75
+   }
+  },
+  {
+   "template": "microstrip",
+   "box": [
+    0.016,
+    0.0082
+   ],
+   "default": {
+    "points": 4046,
+    "seconds": 0.2672292180000113,
+    "peak_rss_mib": 102.96875
+   },
+   "refined": {
+    "points": 15483,
+    "seconds": 0.8698613380000779,
+    "peak_rss_mib": 132.66015625
+   }
+  },
+  {
+   "template": "stripline",
+   "box": [
+    0.012,
+    0.001
+   ],
+   "default": {
+    "points": 2776,
+    "seconds": 0.19020719000002373,
+    "peak_rss_mib": 100.12109375
+   },
+   "refined": {
+    "points": 10830,
+    "seconds": 0.6822401629999604,
+    "peak_rss_mib": 121.96875
+   }
+  },
+  {
+   "template": "coupled_microstrip",
+   "box": [
+    0.016,
+    0.0082
+   ],
+   "default": {
+    "points": 6555,
+    "seconds": 0.4647881870000674,
+    "peak_rss_mib": 107.73828125
+   },
+   "refined": {
+    "points": 25105,
+    "seconds": 1.9380650809999906,
+    "peak_rss_mib": 158.359375
+   }
+  },
+  {
+   "template": "asymmetric_coupled_microstrip",
+   "box": [
+    0.016,
+    0.0082
+   ],
+   "default": {
+    "points": 6370,
+    "seconds": 0.46242917200004285,
+    "peak_rss_mib": 108.59765625
+   },
+   "refined": {
+    "points": 24412,
+    "seconds": 1.6871415709999837,
+    "peak_rss_mib": 158.9765625
+   }
+  },
+  {
+   "template": "grounded_coplanar",
+   "box": [
+    0.016,
+    0.0082
+   ],
+   "default": {
+    "points": 14773,
+    "seconds": 0.9800100269999348,
+    "peak_rss_mib": 122.83203125
+   },
+   "refined": {
+    "points": 56733,
+    "seconds": 5.363420892000022,
+    "peak_rss_mib": 232.62890625
+   }
+  },
+  {
+   "template": "layered_microstrip",
+   "box": [
+    0.04,
+    0.0205
+   ],
+   "default": {
+    "points": 5194,
+    "seconds": 0.3580532219999668,
+    "peak_rss_mib": 106.3671875
+   },
+   "refined": {
+    "points": 18271,
+    "seconds": 1.2972755000000689,
+    "peak_rss_mib": 142.43359375
+   }
+  },
+  {
+   "template": "coupled_layered_microstrip",
+   "box": [
+    0.04,
+    0.0205
+   ],
+   "default": {
+    "points": 7985,
+    "seconds": 0.6481680509999705,
+    "peak_rss_mib": 111.6171875
+   },
+   "refined": {
+    "points": 28642,
+    "seconds": 2.5961767370000643,
+    "peak_rss_mib": 174.19140625
+   }
+  },
+  {
+   "template": "asymmetric_coupled_layered_microstrip",
+   "box": [
+    0.04,
+    0.0205
+   ],
+   "default": {
+    "points": 7736,
+    "seconds": 0.6290779589999147,
+    "peak_rss_mib": 110.69921875
+   },
+   "refined": {
+    "points": 27578,
+    "seconds": 2.3179423930000667,
+    "peak_rss_mib": 165.76171875
+   }
+  },
+  {
+   "template": "asymmetric_coupled_stripline",
+   "box": [
+    0.012,
+    0.001
+   ],
+   "default": {
+    "points": 5803,
+    "seconds": 0.6274568899999622,
+    "peak_rss_mib": 106.77734375
+   },
+   "refined": {
+    "points": 22571,
+    "seconds": 2.854415238999991,
+    "peak_rss_mib": 153.109375
+   }
+  },
+  {
+   "template": "asymmetric_coupled_layered_stripline",
+   "box": [
+    0.006,
+    0.0005
+   ],
+   "default": {
+    "points": 5139,
+    "seconds": 0.4008237460000146,
+    "peak_rss_mib": 106.55078125
+   },
+   "refined": {
+    "points": 20019,
+    "seconds": 1.644460376999973,
+    "peak_rss_mib": 145.46875
+   }
+  },
+  {
+   "template": "asymmetric_coupled_layered_coplanar_stripline",
+   "box": [
+    0.006,
+    0.0005
+   ],
+   "default": {
+    "points": 15184,
+    "seconds": 1.013763420000032,
+    "peak_rss_mib": 121.40625
+   },
+   "refined": {
+    "points": 59098,
+    "seconds": 5.983386412000073,
+    "peak_rss_mib": 233.2734375
+   }
+  },
+  {
+   "template": "asymmetric_coupled_grounded_coplanar",
+   "box": [
+    0.016,
+    0.0082
+   ],
+   "default": {
+    "points": 17166,
+    "seconds": 1.3266139849999945,
+    "peak_rss_mib": 129.125
+   },
+   "refined": {
+    "points": 65768,
+    "seconds": 6.869169303000035,
+    "peak_rss_mib": 231.78125
+   }
+  },
+  {
+   "template": "asymmetric_coupled_unbacked_coplanar",
+   "box": [
+    0.008,
+    0.0082
+   ],
+   "default": {
+    "points": 18379,
+    "seconds": 1.6287291400000186,
+    "peak_rss_mib": 131.34375
+   },
+   "refined": {
+    "points": 71270,
+    "seconds": 8.83616426499998,
+    "peak_rss_mib": 284.17578125
+   }
+  },
+  {
+   "template": "asymmetric_coupled_coated_grounded_coplanar",
+   "box": [
+    0.016,
+    0.00825
+   ],
+   "default": {
+    "points": 54607,
+    "seconds": 8.79189953599996,
+    "peak_rss_mib": 193.921875
+   },
+   "refined": {
+    "points": 208462,
+    "seconds": 42.71583078599997,
+    "peak_rss_mib": 565.91796875
+   }
+  },
+  {
+   "template": "asymmetric_coupled_coated_unbacked_coplanar",
+   "box": [
+    0.008,
+    0.00825
+   ],
+   "default": {
+    "points": 55200,
+    "seconds": 8.537112839999963,
+    "peak_rss_mib": 183.9765625
+   },
+   "refined": {
+    "points": 213860,
+    "seconds": 41.284538217999966,
+    "peak_rss_mib": 574.15625
+   }
+  },
+  {
+   "template": "asymmetric_coupled_coated_microstrip",
+   "box": [
+    0.016,
+    0.00825
+   ],
+   "default": {
+    "points": 16099,
+    "seconds": 1.731663401999981,
+    "peak_rss_mib": 131.09765625
+   },
+   "refined": {
+    "points": 59120,
+    "seconds": 9.102493291999963,
+    "peak_rss_mib": 239.25
+   }
+  },
+  {
+   "template": "asymmetric_coupled_conformal_coated_microstrip",
+   "box": [
+    0.016,
+    0.00822
+   ],
+   "default": {
+    "points": 36980,
+    "seconds": 3.60616552700003,
+    "peak_rss_mib": 166.9765625
+   },
+   "refined": {
+    "points": 136577,
+    "seconds": 17.03212449900002,
+    "peak_rss_mib": 382.64453125
+   }
+  },
+  {
+   "template": "asymmetric_coupled_conformal_coated_grounded_coplanar",
+   "box": [
+    0.016,
+    0.00822
+   ],
+   "default": {
+    "points": 127100,
+    "seconds": 16.03435445699995,
+    "peak_rss_mib": 327.46484375
+   },
+   "refined": {
+    "points": 492545,
+    "seconds": 67.30155914299996,
+    "peak_rss_mib": 1040.66796875
+   }
+  },
+  {
+   "template": "asymmetric_coupled_conformal_coated_unbacked_coplanar",
+   "box": [
+    0.008,
+    0.00822
+   ],
+   "default": {
+    "points": 126812,
+    "seconds": 13.40180903099997,
+    "peak_rss_mib": 337.48828125
+   },
+   "refined": {
+    "points": 497601,
+    "seconds": 70.35779565899998,
+    "peak_rss_mib": 1135.5234375
+   }
+  },
+  {
+   "template": "asymmetric_coupled_coplanar_stripline",
+   "box": [
+    0.012,
+    0.001
+   ],
+   "default": {
+    "points": 16050,
+    "seconds": 1.5257797559999062,
+    "peak_rss_mib": 124.94921875
+   },
+   "refined": {
+    "points": 63054,
+    "seconds": 7.391197117999923,
+    "peak_rss_mib": 223.43359375
+   }
+  },
+  {
+   "template": "coated_microstrip",
+   "box": [
+    0.016,
+    0.00825
+   ],
+   "default": {
+    "points": 9711,
+    "seconds": 0.753960146000054,
+    "peak_rss_mib": 113.1328125
+   },
+   "refined": {
+    "points": 34524,
+    "seconds": 2.8620766139999887,
+    "peak_rss_mib": 182.57421875
+   }
+  },
+  {
+   "template": "offset_stripline",
+   "box": [
+    0.012,
+    0.001
+   ],
+   "default": {
+    "points": 2795,
+    "seconds": 0.22235058000001118,
+    "peak_rss_mib": 101.828125
+   },
+   "refined": {
+    "points": 10628,
+    "seconds": 0.5953027630000634,
+    "peak_rss_mib": 122.203125
+   }
+  },
+  {
+   "template": "coupled_stripline",
+   "box": [
+    0.012,
+    0.001
+   ],
+   "default": {
+    "points": 5891,
+    "seconds": 0.4144079970000121,
+    "peak_rss_mib": 106.00390625
+   },
+   "refined": {
+    "points": 22948,
+    "seconds": 1.7970143040000721,
+    "peak_rss_mib": 151.61328125
+   }
+  },
+  {
+   "template": "broadside_stripline",
+   "box": [
+    0.012,
+    0.001
+   ],
+   "default": {
+    "points": 8409,
+    "seconds": 0.6579613320000135,
+    "peak_rss_mib": 108.8828125
+   },
+   "refined": {
+    "points": 26044,
+    "seconds": 2.318087391000063,
+    "peak_rss_mib": 150.62109375
+   }
+  },
+  {
+   "template": "coupled_grounded_coplanar",
+   "box": [
+    0.016,
+    0.0082
+   ],
+   "default": {
+    "points": 17259,
+    "seconds": 1.464451113999985,
+    "peak_rss_mib": 126.2734375
+   },
+   "refined": {
+    "points": 66330,
+    "seconds": 7.4439059840000255,
+    "peak_rss_mib": 250.52734375
+   }
+  },
+  {
+   "template": "layered_stripline",
+   "box": [
+    0.006,
+    0.0005
+   ],
+   "default": {
+    "points": 2985,
+    "seconds": 0.20366140500004803,
+    "peak_rss_mib": 101.97265625
+   },
+   "refined": {
+    "points": 11574,
+    "seconds": 0.790354690000072,
+    "peak_rss_mib": 124.15234375
+   }
+  },
+  {
+   "template": "coupled_layered_stripline",
+   "box": [
+    0.006,
+    0.0005
+   ],
+   "default": {
+    "points": 5406,
+    "seconds": 0.44529192400000284,
+    "peak_rss_mib": 105.671875
+   },
+   "refined": {
+    "points": 20937,
+    "seconds": 1.8234057500000063,
+    "peak_rss_mib": 149.23046875
+   }
+  },
+  {
+   "template": "layered_broadside_stripline",
+   "box": [
+    0.00924,
+    0.00077
+   ],
+   "default": {
+    "points": 8195,
+    "seconds": 0.6842778579999731,
+    "peak_rss_mib": 111.91015625
+   },
+   "refined": {
+    "points": 25122,
+    "seconds": 2.1815778610000507,
+    "peak_rss_mib": 155.77734375
+   }
+  },
+  {
+   "template": "asymmetric_layered_broadside_stripline",
+   "box": [
+    0.00924,
+    0.00077
+   ],
+   "default": {
+    "points": 8195,
+    "seconds": 0.6985337150000532,
+    "peak_rss_mib": 112.08203125
+   },
+   "refined": {
+    "points": 25122,
+    "seconds": 2.1879000229999974,
+    "peak_rss_mib": 159.55078125
+   }
+  },
+  {
+   "template": "tapered_layered_broadside_stripline",
+   "box": [
+    0.00924,
+    0.00077
+   ],
+   "default": {
+    "points": 7297,
+    "seconds": 0.5861481219999405,
+    "peak_rss_mib": 109.73828125
+   },
+   "refined": {
+    "points": 24086,
+    "seconds": 1.9913195620000579,
+    "peak_rss_mib": 159.98828125
+   }
+  },
+  {
+   "template": "split_gap_broadside_stripline",
+   "box": [
+    0.00924,
+    0.00077
+   ],
+   "default": {
+    "points": 11106,
+    "seconds": 1.004354504000048,
+    "peak_rss_mib": 117.66015625
+   },
+   "refined": {
+    "points": 38723,
+    "seconds": 3.5873568339999338,
+    "peak_rss_mib": 191.3046875
+   }
+  },
+  {
+   "template": "coplanar_stripline",
+   "box": [
+    0.012,
+    0.001
+   ],
+   "default": {
+    "points": 13868,
+    "seconds": 1.0296165500000143,
+    "peak_rss_mib": 120.55078125
+   },
+   "refined": {
+    "points": 54385,
+    "seconds": 5.428724946999978,
+    "peak_rss_mib": 224.42578125
+   }
+  },
+  {
+   "template": "coupled_coplanar_stripline",
+   "box": [
+    0.012,
+    0.001
+   ],
+   "default": {
+    "points": 16341,
+    "seconds": 1.4228211380000175,
+    "peak_rss_mib": 125.625
+   },
+   "refined": {
+    "points": 64035,
+    "seconds": 7.980275259999985,
+    "peak_rss_mib": 252.15625
+   }
+  },
+  {
+   "template": "layered_coplanar_stripline",
+   "box": [
+    0.006,
+    0.0005
+   ],
+   "default": {
+    "points": 13007,
+    "seconds": 0.9170953509999435,
+    "peak_rss_mib": 120.46875
+   },
+   "refined": {
+    "points": 50531,
+    "seconds": 4.761669511000036,
+    "peak_rss_mib": 208.8125
+   }
+  },
+  {
+   "template": "coupled_layered_coplanar_stripline",
+   "box": [
+    0.006,
+    0.0005
+   ],
+   "default": {
+    "points": 15444,
+    "seconds": 1.0637466989999211,
+    "peak_rss_mib": 127.53515625
+   },
+   "refined": {
+    "points": 60076,
+    "seconds": 6.748763746999998,
+    "peak_rss_mib": 241.08984375
+   }
+  },
+  {
+   "template": "coupled_coated_microstrip",
+   "box": [
+    0.016,
+    0.00825
+   ],
+   "default": {
+    "points": 16888,
+    "seconds": 1.7626036389999626,
+    "peak_rss_mib": 126.9375
+   },
+   "refined": {
+    "points": 62264,
+    "seconds": 9.182169943000076,
+    "peak_rss_mib": 247.7890625
+   }
+  },
+  {
+   "template": "coated_grounded_coplanar",
+   "box": [
+    0.016,
+    0.00825
+   ],
+   "default": {
+    "points": 48262,
+    "seconds": 5.907423311000002,
+    "peak_rss_mib": 195.66015625
+   },
+   "refined": {
+    "points": 183922,
+    "seconds": 29.778608802000008,
+    "peak_rss_mib": 493.4609375
+   }
+  },
+  {
+   "template": "coupled_coated_grounded_coplanar",
+   "box": [
+    0.016,
+    0.00825
+   ],
+   "default": {
+    "points": 55323,
+    "seconds": 8.778678818999992,
+    "peak_rss_mib": 182.3984375
+   },
+   "refined": {
+    "points": 211724,
+    "seconds": 43.35178634900001,
+    "peak_rss_mib": 542.66796875
+   }
+  },
+  {
+   "template": "unbacked_coplanar",
+   "box": [
+    0.008,
+    0.0082
+   ],
+   "default": {
+    "points": 15980,
+    "seconds": 1.136229821000029,
+    "peak_rss_mib": 129.1484375
+   },
+   "refined": {
+    "points": 61967,
+    "seconds": 6.626304851999976,
+    "peak_rss_mib": 248.640625
+   }
+  },
+  {
+   "template": "coupled_unbacked_coplanar",
+   "box": [
+    0.008,
+    0.0082
+   ],
+   "default": {
+    "points": 18586,
+    "seconds": 1.5447966749999296,
+    "peak_rss_mib": 136.8046875
+   },
+   "refined": {
+    "points": 71944,
+    "seconds": 9.02979759599998,
+    "peak_rss_mib": 275.625
+   }
+  },
+  {
+   "template": "coated_unbacked_coplanar",
+   "box": [
+    0.008,
+    0.00825
+   ],
+   "default": {
+    "points": 48589,
+    "seconds": 5.370887756999991,
+    "peak_rss_mib": 188.421875
+   },
+   "refined": {
+    "points": 189100,
+    "seconds": 33.93452917900004,
+    "peak_rss_mib": 510.6484375
+   }
+  },
+  {
+   "template": "coupled_coated_unbacked_coplanar",
+   "box": [
+    0.008,
+    0.00825
+   ],
+   "default": {
+    "points": 55918,
+    "seconds": 8.644405885999959,
+    "peak_rss_mib": 219.6015625
+   },
+   "refined": {
+    "points": 217034,
+    "seconds": 44.89636596399998,
+    "peak_rss_mib": 566.125
+   }
+  },
+  {
+   "template": "conformal_coated_microstrip",
+   "box": [
+    0.016,
+    0.00822
+   ],
+   "default": {
+    "points": 23912,
+    "seconds": 2.0762672670000484,
+    "peak_rss_mib": 144.828125
+   },
+   "refined": {
+    "points": 84860,
+    "seconds": 9.568723228000067,
+    "peak_rss_mib": 277.46484375
+   }
+  },
+  {
+   "template": "coupled_conformal_coated_microstrip",
+   "box": [
+    0.016,
+    0.00822
+   ],
+   "default": {
+    "points": 39447,
+    "seconds": 4.055147318000081,
+    "peak_rss_mib": 179.12109375
+   },
+   "refined": {
+    "points": 145542,
+    "seconds": 19.07603356800007,
+    "peak_rss_mib": 401.60546875
+   }
+  },
+  {
+   "template": "conformal_coated_grounded_coplanar",
+   "box": [
+    0.016,
+    0.00822
+   ],
+   "default": {
+    "points": 114143,
+    "seconds": 13.318619290000015,
+    "peak_rss_mib": 307.31640625
+   },
+   "refined": {
+    "points": 440576,
+    "seconds": 55.00343619099999,
+    "peak_rss_mib": 968.70703125
+   }
+  },
+  {
+   "template": "coupled_conformal_coated_grounded_coplanar",
+   "box": [
+    0.016,
+    0.00822
+   ],
+   "default": {
+    "points": 129678,
+    "seconds": 16.477439010000012,
+    "peak_rss_mib": 335.65625
+   },
+   "refined": {
+    "points": 501374,
+    "seconds": 75.47105566900007,
+    "peak_rss_mib": 1020.7109375
+   }
+  },
+  {
+   "template": "conformal_coated_unbacked_coplanar",
+   "box": [
+    0.008,
+    0.00822
+   ],
+   "default": {
+    "points": 113933,
+    "seconds": 10.983632518000036,
+    "peak_rss_mib": 310.27734375
+   },
+   "refined": {
+    "points": 445899,
+    "seconds": 57.63758381900004,
+    "peak_rss_mib": 1051.3828125
+   }
+  },
+  {
+   "template": "coupled_conformal_coated_unbacked_coplanar",
+   "box": [
+    0.008,
+    0.00822
+   ],
+   "default": {
+    "points": 129559,
+    "seconds": 14.620198933999973,
+    "peak_rss_mib": 376.50390625
+   },
+   "refined": {
+    "points": 506905,
+    "seconds": 70.54710716700004,
+    "peak_rss_mib": 1090.91796875
+   }
+  },
+  {
+   "template": "dual_stripline",
+   "box": [
+    0.007200000000000001,
+    0.0006
+   ],
+   "default": {
+    "points": 4746,
+    "seconds": 0.3141639039999973,
+    "peak_rss_mib": 105.66796875
+   },
+   "refined": {
+    "points": 18378,
+    "seconds": 1.2823846280000453,
+    "peak_rss_mib": 139.046875
+   }
+  },
+  {
+   "template": "coupled_dual_stripline",
+   "box": [
+    0.007200000000000001,
+    0.0006
+   ],
+   "default": {
+    "points": 8869,
+    "seconds": 0.9808300450000615,
+    "peak_rss_mib": 111.98046875
+   },
+   "refined": {
+    "points": 34420,
+    "seconds": 5.02962186000002,
+    "peak_rss_mib": 178.33984375
+   }
+  },
+  {
+   "template": "cutout_reference_microstrip",
+   "error": "exit 1: nge} by more than {2*tol:.3g} m')\nValueError: the outer edge of the inner-plane strips (0.00015 m from the centre) lies within 8.99e-11 m (2e-9 of the box diagonal) of a trace face half-width (0.00015 m), so the mesher cannot separate them; change cutout_width or plane_width by more than 8.99e-11 m\n"
+  },
+  {
+   "template": "one_sided_grounded_coplanar",
+   "box": [
+    0.016,
+    0.0082
+   ],
+   "default": {
+    "points": 9427,
+    "seconds": 0.6422601259999965,
+    "peak_rss_mib": 111.4140625
+   },
+   "refined": {
+    "points": 36043,
+    "seconds": 2.8459321839999348,
+    "peak_rss_mib": 184.96484375
+   }
+  }
+ ]
+}

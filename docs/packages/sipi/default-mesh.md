@@ -269,6 +269,33 @@ halved) with the limit lifted (2026-12-15, Linux, one BLAS thread, results in
   starting values put two faces closer than the mesher can separate (as in
   the [web cost](web_cost.md) measurement).
 
+The same measurement ran on the GitHub runners through the manual
+`Platform fingerprint` workflow with `point_limit` (2026-12-18, run
+50351717153 on `9512866`, installed wheels, engine `668d7a5`, Python 3.13.17,
+one BLAS thread). The results are in `tools/point_limit/results/`. For the 12
+conformal-coated coplanar templates, the refined mesh measured:
+
+| Runner | Refined (/2), points | Refined, s | Peak memory |
+|---|---:|---:|---:|
+| ubuntu-latest (x86-64, 4 CPUs) | 441,000–512,000 | 55–83 | 0.9–1.1 GiB |
+| windows-latest (x86-64, 4 CPUs) | 441,000–512,000 | 76–109 | not recorded |
+| macos-15 (arm64, 3 CPUs) | 441,000–512,000 | 66–112 | 1.4–1.9 GiB |
+
+- Linux and Windows gave the same default and refined point counts for all 76
+  templates. These also equal the 2026-12-15 measurement above.
+- macOS gave slightly different point counts for 75 templates, at most 0.4 %
+  and a median 0.07 % from Linux. The 76th, `cutout_reference_microstrip`, was
+  refused before meshing on every runner. The difference is reported as
+  measured; it does not change any verdict.
+- On every runner the refinement passed the limit on the same 12 templates.
+- The earlier run 50339819050 on `9111d4d` gave the same point counts on
+  Linux and on macOS as this one.
+- Windows peak memory was not recorded. The tool's memory call failed on every
+  case; it is fixed in `tools/point_limit/measure.py` but not yet re-run on
+  Windows.
+- In that earlier run the Windows result was lost: the tool failed after
+  measuring, while writing the file. That is fixed in `measure.py` as well.
+
 When a refined mesh passes the limit, refine one setting at a time as the
 error message suggests, check the default mesh against a coarser refinement
 (/2) that fits, or raise the limit from Python or the command line:
