@@ -29,7 +29,7 @@ an account or a third party.
 | Metadata | Done | PEP 639 `License-Expression: Apache-2.0`, `License-File` LICENSE and NOTICE, `Requires-Python >=3.12`, classifiers, `sipi` entry point, keywords, Documentation and Changelog URLs. `twine check --strict` passes for the sdist and the wheel. |
 | PyPI description | Done | README links are absolute, so they resolve on PyPI (`tools/check_release.py` refuses relative links). |
 | License and NOTICE | Done | Byte-identical LICENSE and NOTICE in the wheel (`dist-info/licenses/`) and at the sdist root; the wheel's `sipi/_workbench/ui/notices.txt` carries LICENSE, NOTICE and `workbench/PYTHON_NOTICES.md`. |
-| Wheel contents | Done | Pure `py3-none-any`, only `sipi/` and its `dist-info`: 365 files under `sipi/` (46 of them the local workbench; main `a95a17b`), no tests and no bytecode. |
+| Wheel contents | Done | Pure `py3-none-any`, only `sipi/` and its `dist-info`: 365 files under `sipi/` (46 of them the local workbench; main `17ff688`), no tests and no bytecode. |
 | sdist contents | Done | `src/sipi`, the workbench files the wheel copies, 5 reference-data files under `tests/sipi/reference_data`, build files, LICENSE, NOTICE, README; no `.github`, `.validation` or `.git`. |
 | Installed check | Done | `tests/wheel/test_sipi_wheel.py` passes in a fresh environment outside the checkout with the wheel and engine wheels built from the pinned commit; `tools/check_installed.py` runs the full installed suite in Validate. |
 | Release rules | Done | `tools/check_release.py` (tests in `tools/tests/test_check_release.py`). |
@@ -234,9 +234,36 @@ and nothing is published.
   workspaces show the model line, signaling levels and plane layout beside the
   primary inputs, and PDN target violations are listed by frequency with a link to
   their graph. The [CHANGELOG](../CHANGELOG.md) entries give the details.
-- **Still to fill in before the release.** The measured effect on the 76 templates of
-  moving the hosted calculator from its current engine to the release commit, and
-  the redistribution review record of the bundle built from that commit.
+- **Effect on the 76 templates.** Measured on 2026-12-18, natively on Linux
+  (Python 3.13, NumPy 2.5.4, SciPy 1.18.1, Shapely 2.2.0), because there is no
+  release commit yet: the hosted calculator's engine (sipi `fb722a3`, openphysics
+  `3948357`) against main `17ff688` (openphysics `668d7a5`). Each template ran
+  `catalog-analyze` through the engine's workbench adapter with the catalog's
+  starting values. All 76 templates calculate with both engines; no line result is
+  bit-identical. The largest relative change of an impedance, effective
+  permittivity or delay per template is at most 9.19e-5 (`grounded_coplanar` z0),
+  median 8.9e-6; 34 templates change by more than 1e-5, none by more than 1e-4.
+  No acceptance criterion was registered before the measurement, so these numbers
+  are reported, not judged. The hosted calculator runs in Pyodide (WebAssembly),
+  which this native measurement does not cover. With the generic 0.1 mm starting
+  widths of `tools/web_cost/measure.py`, both engines refuse
+  `cutout_reference_microstrip`; the numbers above use the catalog's own starting
+  values for it (cutout 0.6 mm, plane 1 mm, plane thickness 0.018 mm).
+- **Redistribution review.** Compared from the pinned inputs, not from a staged
+  bundle: the browser bundle of main `17ff688` has the same third-party runtime as
+  the hosted calculator's engine `fb722a3` (unchanged pins in
+  `workbench/packaging/browser.py`: Pyodide 0.29.5 archive and lock, NumPy 2.2.5,
+  SciPy 1.14.1, Shapely 2.0.7 with GEOS 3.12.1, array-api-compat 1.16.0), and
+  byte-identical supplemental notices, including libf2c, GEOS's Ryu attribution and
+  the NumPy and SciPy component lists. Between the two commits the packaging
+  changed only the static site's icon (a first-party SVG) and the Windows build
+  tools (setuptools 84.1.0, wheel 0.46.2, pytest 9.0.3). `browser.py` on both
+  commits writes `redistribution_review: incomplete; internal validation only`;
+  the hosted bundle's manifest records an internal review dated 2026-12-04.
+  Whether that internal review completes the review for 0.0.3, or a legal review
+  is needed, is the maintainers' decision
+  ([questions](#questions-for-the-maintainers)); until then the field stays
+  `incomplete`.
 - **Point limit in the browser.** Interactive impedance calculations, width searches
   and tolerance studies in the browser keep the 300,000-point mesh limit again
   (sipi#124). A search of `coupled_coated_unbacked_coplanar` or
