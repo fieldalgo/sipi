@@ -33,11 +33,18 @@ for width in (.016, .032):
     outer.append(FEMShapeTransmissionLineDocument.from_dict(raw))
 tolerances = {key: ResolutionTolerance(relative=.01, absolute=0.)
               for key in ('R', 'L_internal', 'L_external', 'C', 'G', 'C0')}
-# Explicit execution (not performed by this field-free example):
-# report = refine_fem_shape_line_resolution(line, outer_documents=outer,
-#     tolerances=tolerances, refinement_factor=.5, max_levels=2, max_solves=5)
-# saved_observations = report.to_dict()
 assert len(outer) == 2
+```
+
+<!-- example: slow, 몇 분 걸리는 필드 풀이; 매일 전체 검증에서 실행 -->
+```python
+from sipi import FEMShapeAdaptiveResolution
+
+report = refine_fem_shape_line_resolution(line, outer_documents=outer,
+    tolerances=tolerances, refinement_factor=.5, max_levels=2, max_solves=5)
+assert isinstance(report, FEMShapeAdaptiveResolution)
+saved_observations = report.to_dict()
+print(report.stop_reason)
 ```
 
 `report`는 `AdaptiveLineResolution`의 필드 `tolerances`, `evaluations`,

@@ -28,9 +28,9 @@ class CornerFEMShapeLineQuantityDesign(FEMShapeLineQuantityDesign):
 
     Fields: refined_value is the quantity on the refined mesh.
 
-    Example: docs/packages/sipi/corner_fem_goal.md documents
-    seek_corner_fem_shape_line_quantity, which returns it; the page builds its inputs
-    but does not run the field solve.
+    Example: docs/packages/sipi/corner_fem_goal.md runs
+    seek_corner_fem_shape_line_quantity, which returns it; that block is marked slow and
+    runs in the daily full validation, not on each pull request.
     """
     @property
     def document(self):

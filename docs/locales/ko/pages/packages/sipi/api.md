@@ -831,7 +831,7 @@ FEMShapeLineQuantityDesign(parameter: float, target: float, tolerance: float, qu
 FEMShapeLineQuantityGoalError(message, history, *, attempts, quantity, failed_parameter=None, stage, cause_type=None, input_json=None)
 ```
 
-클래스. 설명: [corner_fem_goal](corner_fem_goal.md).
+클래스. 설명: [fem_shape_goal](fem_shape_goal.md).
 
 ### `seek_fem_shape_line_quantity`
 

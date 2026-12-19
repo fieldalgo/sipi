@@ -51,7 +51,19 @@ document = ShapeFacePanelTransmissionLineDocument(
 saved = document.dumps()
 assert saved == normalize_saved(saved)
 assert ShapeFacePanelTransmissionLineDocument.loads(saved).dumps() == saved
-# result = document.analyze()  # Starts fields; result retains R/L/G/C and S.
+```
+
+<!-- example: slow, 몇 분 걸리는 필드 풀이; 매일 전체 검증에서 실행 -->
+```python
+from sipi import ShapeFacePanelLineError, ShapeFacePanelTransmissionLineResult
+
+try:
+    result = document.analyze()  # Starts fields; result retains R/L/G/C and S.
+except ShapeFacePanelLineError as error:  # keeps the failed stage and evidence
+    print(error.to_dict())
+    raise
+assert isinstance(result, ShapeFacePanelTransmissionLineResult)
+print(result.R.shape, result.network.s.shape)
 ```
 
 `analyze()`는 `ShapeFacePanelTransmissionLineResult`를 돌려줍니다.

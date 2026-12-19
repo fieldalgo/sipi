@@ -25,9 +25,9 @@ class FEMShapeAdaptiveResolution(AdaptiveLineResolution):
     stop_reason is 'accepted', 'mesh-unaccepted', 'outer-unaccepted',
     'budget-exhausted' or 'field-failed'.
 
-    Example: docs/packages/sipi/fem_shape_adaptive_resolution.md documents
-    refine_fem_shape_line_resolution, which returns it; the page builds its inputs but
-    does not run the field solve.
+    Example: docs/packages/sipi/fem_shape_adaptive_resolution.md runs
+    refine_fem_shape_line_resolution, which returns it; that block is marked slow and
+    runs in the daily full validation, not on each pull request.
     """
     def to_dict(self):
         from .line_resolution_document import resolution_record

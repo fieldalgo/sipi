@@ -62,8 +62,16 @@ reference = ReferenceSurfaceMetals(
 options = dict(conductors=signals, reference=reference, ground_thickness=35e-6,
                panels_per_edge=64, ground_modes=1024, interpolation_degree=16,
                step_fraction=.001)
-# result = panel_shape_conductor_loss_with_reference_metals(
-#     section, [1e9, 4e9, 16e9], **options)  # Starts the current extraction.
+```
+
+```python
+from sipi import ShapeReferenceConductorLoss
+
+quick = dict(options, panels_per_edge=16)  # 16 panels keep this quick; refine for results
+result = panel_shape_conductor_loss_with_reference_metals(
+    section, [1e9, 4e9, 16e9], **quick)  # Starts the current extraction.
+assert isinstance(result, ShapeReferenceConductorLoss)
+print(result.R.shape, result.L_internal.shape)
 ```
 
 Validation checks independent planar metal transfer, each boundary sum, passive four-port equations, exact reference regrouping and selected finite panel observations. The current extraction remains a finite-domain approximation. These checks do not establish outer-domain sufficiency, small mutual-entry or absolute accuracy, measured foil behavior, or arbitrary geometry support.

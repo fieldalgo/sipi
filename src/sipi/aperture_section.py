@@ -56,9 +56,8 @@ class MeshedAperture:
     Fields: signals maps each conductor name to its boundary node indices, in
     conductor order.
 
-    Example: docs/packages/sipi/elliptical_aperture.md documents
-    EllipticalAperture.mesh, which returns it; the page solves through
-    ApertureSectionDocument.analyze, which meshes the same way.
+    Example: docs/packages/sipi/elliptical_aperture.md runs EllipticalAperture.mesh,
+    which returns it.
     """
     mesh: object
     signals: dict

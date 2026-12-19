@@ -27,6 +27,14 @@ print(restored.analyze())             # complex Maxwell matrix, F/m
 print(section.mixed_capacitance(**restored.mesh_options))
 ```
 
+```python
+from sipi import MeshedAperture
+
+meshed = section.mesh(**restored.mesh_options)
+assert isinstance(meshed, MeshedAperture)
+print(len(meshed.signals), len(meshed.ground))
+```
+
 All lengths are in metres. `width` and `height` are **full axis lengths**;
 `diameter` is a conductor diameter. The ellipse centre is `(0, 0)` and each
 conductor has explicit centre coordinates. Names are unique, nonempty, single

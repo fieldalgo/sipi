@@ -75,7 +75,15 @@ for level in (1, 2):
         options, [ShapePanelTransmissionLineDocument.from_dict(raw)]))
 controls = dict(refinements=steps, tolerances={'C0': ResolutionTolerance(.1, 0.)},
                 max_solves=8)
-# result = refine_shape_panel_line_resolution(base, **controls)  # Starts fields.
+```
+
+<!-- example: slow, field solves of minutes; runs in the daily full validation -->
+```python
+from sipi import AdaptiveShapePanelResolution
+
+result = refine_shape_panel_line_resolution(base, **controls)  # Starts fields.
+assert isinstance(result, AdaptiveShapePanelResolution)
+print(result.stop_reason)
 ```
 
 [Saved plans and receipts](adaptive_shape_panel_resolution_document.md).

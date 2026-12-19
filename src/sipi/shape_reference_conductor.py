@@ -40,9 +40,8 @@ class ShapeReferenceConductorLoss:
     current factors"; TypeError, for example "factors must contain explicit shape
     currents".
 
-    Example: docs/packages/sipi/shape_reference_conductor.md documents
-    panel_shape_conductor_loss_with_reference_metals, which returns it; the page
-    builds its inputs but does not run the field solve.
+    Example: docs/packages/sipi/shape_reference_conductor.md runs
+    panel_shape_conductor_loss_with_reference_metals, which returns it.
     """
     frequency: np.ndarray
     R: np.ndarray

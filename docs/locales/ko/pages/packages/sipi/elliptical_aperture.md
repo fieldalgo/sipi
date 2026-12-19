@@ -27,6 +27,14 @@ print(restored.analyze())             # complex Maxwell matrix, F/m
 print(section.mixed_capacitance(**restored.mesh_options))
 ```
 
+```python
+from sipi import MeshedAperture
+
+meshed = section.mesh(**restored.mesh_options)
+assert isinstance(meshed, MeshedAperture)
+print(len(meshed.signals), len(meshed.ground))
+```
+
 길이는 모두 미터입니다. `width`, `height`는 **전체 축 길이**, `diameter`는 도체의
 지름입니다. 타원 중심은 `(0, 0)`이며 각 도체의 중심을 명시합니다. 이름은 고유한
 비어 있지 않은 한 줄 문자열이고 `ground`는 예약어입니다. 도체는 1개 또는 2개입니다.

@@ -1009,7 +1009,7 @@ FEMShapeLineQuantityGoalError(message, history, *, attempts, quantity, failed_pa
 
 Completed attempts plus typed line evidence or completed diagnostic fields.
 
-Class. See [corner_fem_goal](corner_fem_goal.md).
+Class. See [fem_shape_goal](fem_shape_goal.md).
 
 ### `seek_fem_shape_line_quantity`
 

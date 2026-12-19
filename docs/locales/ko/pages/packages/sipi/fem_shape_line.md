@@ -33,6 +33,20 @@ document = FEMShapeTransmissionLineDocument(
 assert FEMShapeTransmissionLineDocument.loads(document.dumps()).dumps() == document.dumps()
 ```
 
+```python
+from sipi import FEMShapeLineError, FEMShapeTransmissionLineResult
+
+raw = document.to_dict()  # the coarser mesh of the checked line, quicker to solve
+raw['cross_section']['mesh'] = dict(edge_size=5e-6, far_size=.0002, grade=.1)
+try:
+    result = FEMShapeTransmissionLineDocument.from_dict(raw).analyze()
+except FEMShapeLineError as error:  # keeps the failed stage and completed evidence
+    print(error.to_dict())
+    raise
+assert isinstance(result, FEMShapeTransmissionLineResult)
+print(result.R.shape, result.network.s.shape)
+```
+
 `document.analyze()`는 `FEMShapeTransmissionLineResult`를 돌려줍니다.
 `TransmissionLineResult`의 R/L/G/C 행렬[ohm/m, H/m, S/m, F/m]과 S 파라미터
 `network`에 `input_json`, `mesh_settings`, FEM 형상 `current_factors`, 실제로 쓴
