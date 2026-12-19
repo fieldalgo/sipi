@@ -218,6 +218,10 @@ UNREACHABLE = {
         'the document builds every LineNetwork it passes on from its own saved data',
     ('NetworkAssemblyDocument', 'TypeError'):
         'the document builds every LineNetwork it passes on from its own saved data',
+    ('DifferentialVia', 'TypeError'):
+        'analyze connects only the section networks it builds itself',
+    ('GaussianConductivityProfile', 'TypeError'):
+        'analyze passes the profile itself to ConductivityProfileResult',
 }
 PROPAGATION_DEPTH = 3
 _CATCH_ALL = {'Exception', 'BaseException'}
@@ -314,7 +318,9 @@ def _own_functions(obj):
             functions += [f for f in (value.fget, value.fset) if f is not None]
         elif inspect.isfunction(value):
             functions.append(value)
-    return functions
+    # Only SIPI's own code: Python 3.13 dataclasses add __replace__ (module dataclasses),
+    # whose TypeError would otherwise count as the class's own raise on that version only.
+    return [f for f in functions if (getattr(f, '__module__', None) or '').startswith('sipi')]
 
 
 def unnamed_errors(objects):
