@@ -131,6 +131,8 @@ def capacitance_matrix(mesh: Mesh, eps_r, signals: dict, ground) -> np.ndarray:
     ground:  node indices held at 0 V (reference conductors). Mesh boundary
              nodes in neither set are insulated (zero normal D).
 
+    Returns: the (signals, signals) Maxwell capacitance matrix in F/m, in signal order.
+
     Errors: its own checks raise ValueError, for example "at least one signal
     conductor is needed" or "conductor … shares mesh nodes with another conductor or
     the ground; conductors must not touch".
@@ -311,6 +313,8 @@ def line_parameters(mesh: Mesh, eps_r, signals: dict, ground,
     Units: eps_r and tan_delta are dimensionless. The returned C, C0 and C_loss are in
     F/m and L in H/m; a 2D capacitance per length does not depend on the length unit of
     the mesh.
+
+    Returns: a LineParameters.
 
     Errors: a complex tensor eps_r, a tensor tan_delta that is not a real scalar or
     one value per triangle, or a negative or nonfinite tan_delta raises ValueError.

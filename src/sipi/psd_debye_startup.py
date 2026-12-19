@@ -109,6 +109,8 @@ def psd_coupled_debye_rlgc_ladder_response(time, source_voltages, *, R, L, G,
     length and cells the number of cells; source_resistance and load_resistance [ohm]
     give two finite positive values.
 
+    Returns: a PSDCoupledDebyeRLGCLadderResponse.
+
     Errors: the functions it calls raise ValueError, for example "time needs 2..10000
     samples starting at zero", "source/load resistance each need two finite positive
     values" or "delta_C needs 1..… real 2x2 matrices and matching positive

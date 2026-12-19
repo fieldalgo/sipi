@@ -144,6 +144,8 @@ def periodic_impulse(network: LineNetwork) -> PeriodicImpulse:
 
     Arguments: network is a LineNetwork on the grid periodic_response accepts.
 
+    Returns: a PeriodicImpulse.
+
     Errors: the functions it calls raise ValueError, for example "network must be a
     LineNetwork", "frequencies must be uniformly spaced harmonics from DC" or "DC S must
     be exactly real for a real periodic response".

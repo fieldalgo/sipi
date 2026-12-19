@@ -299,6 +299,9 @@ def extract_asymmetric_volume_grid_pair_capacitance(*, pitch, grid_width, left_t
     cells_grid, cells_substrate, cells_trace and cells_above count the cells of
     -d..-t, -t..0, 0..h, h..h+u and h+u..h+u+a.
 
+    Returns: an AsymmetricVolumeGridPairCapacitance holding the cell and its solved
+    field.
+
     Errors: the cell inputs are checked as in asymmetric_volume_grid_pair_cell, and a
     field solve that changes the cell or its prescribed potentials raises ValueError.
     """

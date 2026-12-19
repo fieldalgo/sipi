@@ -270,7 +270,7 @@ prints this plane. The CPU drop is 13.2 mV and the plane loss 0.17 W.
     distribution, so the uniform draw is a simplification. Its effect shrinks as
     pads get small against their distance to other terminals; case D3 below
     measures it together with the plane size.
-- **Results.**
+- **Results.** `solve()` returns an `IRDropResult`.
   - Nodal `potential`, element `current_density` (A/m²) and `sheet_current`
     (A/m), and `power_loss` (W).
   - For every terminal: the mean, minimum and maximum contact voltage and the

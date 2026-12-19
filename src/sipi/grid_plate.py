@@ -162,6 +162,8 @@ def grid_plate_cell(*, pitch, width, height, backside_depth, eps_r,
     lateral cells per pitch; cells_below and cells_above count the cells of
     -backside_depth..0 and 0..height.
 
+    Returns: a GridPlateCell, without solving.
+
     Errors: its own checks raise ValueError, for example "geometry exceeds finite
     positive tetrahedron scales", "mesh volume does not match the explicit box" or
     "electrodes changed their prescribed planes".

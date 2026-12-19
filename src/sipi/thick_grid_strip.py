@@ -267,6 +267,8 @@ def extract_thick_grid_strip_capacitance(*, pitch, grid_width, trace_width, heig
     transverse_periods is M and cells_per_pitch is n; cells_below, cells_grid,
     cells_substrate and cells_above count the cells of -d..-t, -t..0, 0..h and h..h+a.
 
+    Returns: a ThickGridStripCapacitance holding the cell and its solved field.
+
     Errors: the cell inputs are checked as in thick_grid_strip_cell, and a field solve
     that changes the cell or its prescribed potentials raises ValueError.
     """

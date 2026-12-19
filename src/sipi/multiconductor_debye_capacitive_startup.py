@@ -130,6 +130,8 @@ def psd_multiconductor_debye_capacitive_ladder_response(time, source_voltages, *
     source_resistance and load_resistance [ohm] give one finite positive value per
     signal; load_capacitance [F] is the signals-by-signals far-end capacitor.
 
+    Returns: a MulticonductorDebyeCapacitiveLadderResponse.
+
     Errors: the functions it calls raise ValueError, for example "time needs 2..10000
     samples starting at zero", "source/load resistance each need signals finite positive
     values" or "PSD multiconductor Debye cells must be in 1..64".

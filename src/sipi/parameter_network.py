@@ -87,6 +87,8 @@ def impedance_network(frequency, impedance, *, z_ref, names=None):
     one scalar or one per port; names the N port names (default None: 'port1' to
     'portN').
 
+    Returns: a single-ended LineNetwork.
+
     Errors: the functions it calls raise ValueError, for example "names must give one
     unique nonempty single-line name per port", "parameters must contain finite numbers,
     not booleans" or "frequency must be a nonempty increasing array in Hz, >= 0".
@@ -106,6 +108,8 @@ def admittance_network(frequency, admittance, *, z_ref, names=None):
     Arguments: frequency in Hz; admittance the (F,N,N) Y array in S; z_ref in ohm,
     one scalar or one per port; names the N port names (default None: 'port1' to
     'portN').
+
+    Returns: a single-ended LineNetwork.
 
     Errors: the functions it calls raise ValueError, for example "names must give one
     unique nonempty single-line name per port", "parameters must contain finite numbers,

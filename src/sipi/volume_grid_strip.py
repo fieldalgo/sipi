@@ -283,6 +283,8 @@ def extract_volume_grid_strip_capacitance(*, pitch, grid_width, trace_width, hei
     cells_grid, cells_substrate, cells_trace and cells_above count the cells of
     -d..-t, -t..0, 0..h, h..h+u and h+u..h+u+a.
 
+    Returns: a VolumeGridStripCapacitance holding the cell and its solved field.
+
     Errors: the cell inputs are checked as in volume_grid_strip_cell, and a field
     solve that changes the cell or its prescribed potentials raises ValueError.
     """

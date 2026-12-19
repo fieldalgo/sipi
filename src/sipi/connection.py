@@ -81,6 +81,8 @@ def connect_networks(left, right, connections, *, port_names=None):
     pairs; port_names gives one unique name per external port (default None: the
     retained port names).
 
+    Returns: the joined single-ended LineNetwork.
+
     Errors: its own checks raise ValueError, for example "networks must have identical
     frequency samples", "connections require single-ended networks" or "nonfinite
     connected network"; TypeError, for example "… must be a LineNetwork".
@@ -225,6 +227,8 @@ def deembed_network(measured, *, left=None, right=None, port_names=None):
     Arguments: measured, left and right are LineNetworks; port_names replaces the
     output names (default None: the left fixture's inner names, or measured's near
     names, then the right fixture's inner names, or measured's far names).
+
+    Returns: the DUT as a single-ended LineNetwork.
 
     Errors: its own checks raise ValueError, for example "at least one known fixture
     is required" or "fixture removal is singular".

@@ -138,6 +138,8 @@ def panel_shape_conductor_loss_with_reference_metals(section, frequency, *, cond
 
     Arguments: section is the CrossSection.
 
+    Returns: a ShapeReferenceConductorLoss.
+
     Errors: its own checks raise ValueError, for example "shape extraction changed
     boundary order".
     The functions it calls also raise TypeError, for example "section must be a

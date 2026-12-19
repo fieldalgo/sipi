@@ -99,6 +99,8 @@ def layered_surface_impedance(frequency, *, conductivity, relative_permeability=
     each layer's thickness_m in m and conductivity in S/m. The returned impedance is in
     ohm per square and skin depths in m.
 
+    Returns: a LayeredSurfaceImpedance.
+
     Errors: layers that are not MetalLayer objects raise TypeError; other rejected
     inputs (frequency count outside 1..1024, more than 32 layers, nonrepresentable
     depths) raise ValueError.

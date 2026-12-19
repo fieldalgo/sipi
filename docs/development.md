@@ -84,7 +84,9 @@ default its docstring states (`x defaults to 3`, `x (default 3)`) is not the sig
 default, when its docstring names a misspelled parameter or leaves a parameter or field
 unnamed, when a public name whose own code raises an exception does not say so, when its
 docstring does not name an exception type it lets through from the SIPI functions it calls
-(a heuristic that follows calls three levels deep), or when a
+(a heuristic that follows calls three levels deep), when a public function has no `Returns:`
+paragraph, when a public name is mentioned on no page of `docs/packages/sipi` besides the
+generated reference (`WITHOUT_USER_PAGE` lists the reasoned exceptions), or when a
 public function appears in no example that `tests/docs` runs, or when a public class neither
 appears in such an example nor names one in an `Example:` paragraph; intended
 default differences are listed in its `EXCEPTIONS`, and passed-through types no caller can
@@ -140,7 +142,9 @@ coverage job then requires every Linux installed partition. A failure that only 
 or Windows suites show is therefore found by the next daily run, up to a day after merging,
 and fixed on `main`; run the full matrix on a branch with
 `gh workflow run validate.yml --ref <branch>` before merging a platform-sensitive change (paths,
-clocks, encodings, binaries, installation). Each
+clocks, encodings, binaries, installation). Documentation examples marked `slow` run only
+in this full validation; a failure there shows the same way, as a failed daily Validate run on
+`main`, and is fixed on `main` likewise. Each
 job retains a six-hour limit. Each platform has its own table,
 `tools/shards/durations-<linux|darwin|win32>.json` (seconds per unit from the JUnit XML
 of complete CI runs on that platform), because the same tests take different times on

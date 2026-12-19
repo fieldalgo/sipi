@@ -160,6 +160,8 @@ def rlgc_characteristic(frequency, *, R, L, G, C, names=None):
     Units: frequency in Hz; R in ohm/m, L in H/m, G in S/m and C in F/m. names
     gives one name per conductor (default None: '1' to 'N').
 
+    Returns: a LineCharacteristic.
+
     Errors: its own checks raise ValueError, for example "characteristic matrices
     require positive frequency; DC is excluded", "names must contain one name per
     conductor" or "series impedance and shunt admittance must be representable".

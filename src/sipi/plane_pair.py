@@ -236,6 +236,8 @@ def dielectric_kk_mismatch(model, f_min: float, f_max: float, *, points_per_deca
     permittivity; f_min and f_max are in Hz; points_per_decade sets the quadrature
     step in u (ln(10)/points_per_decade) and margin_decades the extension.
 
+    Returns: that spread as a float, a fraction of the mean eps' (0 for a causal model).
+
     Errors: its own checks raise ValueError, for example "need 0 < f_min <= f_max".
     """
     if not (np.isfinite(f_min) and np.isfinite(f_max) and 0 < f_min <= f_max):
