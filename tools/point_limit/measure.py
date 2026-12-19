@@ -6,6 +6,10 @@ For every registered template, with the catalog's starting values and the v2
 default box (as the web app builds a new design, tools/web_cost/measure.py),
 each case runs in a fresh Python process with one BLAS thread:
 
+Starting values are those of the catalog view, read from workbench/ui/catalog.js
+itself (STARTERS, TEMPLATE_STARTERS and the order of starter()), so a template with
+its own starting values, such as cutout_reference_microstrip, is built as there.
+
 - ``default``: the section's own mesh (default limit);
 - ``refined``: edge_size, far_size and grade halved, the refinement of the
   accuracy estimate and of an impedance goal, with ``max_points=None``.
@@ -41,6 +45,8 @@ import warnings
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 ADAPTER = os.path.join(ROOT, 'workbench', 'desktop', 'engine.py')
+CATALOG_JS = os.path.join(ROOT, 'workbench', 'ui', 'catalog.js')
+LENGTH_KINDS = ('length', 'signed_length')
 DEFAULT_LIMIT = 300_000
 
 
@@ -82,12 +88,69 @@ def _web_cost():
     return web_cost
 
 
+def _object_literal(source, name):
+    """The JavaScript object literal assigned to ``const <name> =`` (nested objects, quoted
+    string values, bare keys), as a dict. Fails loudly when the declaration is missing."""
+    import re
+    match = re.search(r'\bconst\s+' + name + r'\s*=\s*\{', source)
+    if not match:
+        raise ValueError(f'{name} not found in {CATALOG_JS}')
+    start = match.end() - 1
+    depth = 0
+    for end in range(start, len(source)):
+        depth += {'{': 1, '}': -1}.get(source[end], 0)
+        if depth == 0:
+            break
+    text = source[start:end + 1]
+    text = re.sub(r"'([^'\\]*)'", lambda m: json.dumps(m.group(1)), text)       # 'x' -> "x"
+    text = re.sub(r'([{,]\s*)([A-Za-z_]\w*)\s*:', r'\1"\2":', text)             # bare keys
+    return json.loads(text)
+
+
+def catalog_starters(path=CATALOG_JS):
+    """(STARTERS, TEMPLATE_STARTERS) of the catalog view, values as its text (mm for lengths)."""
+    with open(path, encoding='utf-8') as fh:
+        source = fh.read()
+    return _object_literal(source, 'STARTERS'), _object_literal(source, 'TEMPLATE_STARTERS')
+
+
+def starter(parameter, template, starters, template_starters):
+    """The SI value the catalog view sends for a new design: starter() of catalog.js, then
+    catalogRequest()'s conversion (lengths are entered in mm and sent in metres)."""
+    length = parameter['kind'] in LENGTH_KINDS
+    own = template_starters.get(template, {})
+    if parameter['name'] in own:
+        text = own[parameter['name']]
+    elif parameter['nullable']:
+        return None
+    elif parameter['default'] is not None:
+        default = parameter['default']
+        text = f'{default * 1e3:.12g}' if length else str(default)
+    elif parameter['name'] in starters:
+        text = starters[parameter['name']]
+    elif parameter['kind'] == 'relative_permittivity':
+        text = '3.5' if parameter['name'].startswith('coating') else '4'
+    elif parameter['kind'] == 'loss_tangent':
+        text = '0'
+    else:
+        text = '0.1' if length else '1'
+    number = float(text)
+    return number * 1e-3 if length else number
+
+
+def catalog_parameters(row, starters=None, template_starters=None):
+    """Every parameter of a catalog row with its catalog starting value."""
+    if starters is None:
+        starters, template_starters = catalog_starters()
+    return {p['name']: starter(p, row['template'], starters, template_starters) for p in row['parameters']}
+
+
 def section(template, thick):
     """The catalog document's cross-section, as the web app builds a new design."""
     web_cost = _web_cost()
     adapter = web_cost.load_adapter(ADAPTER)
     row = next(r for r in adapter.catalog()['templates'] if r['template'] == template)
-    parameters = {p['name']: web_cost.starter(p) for p in row['parameters']}
+    parameters = catalog_parameters(row)
     if thick:
         parameters.update({k: 35e-6 for k, v in parameters.items()
                            if k.endswith('thickness') and not k.startswith('coating') and v == 0})

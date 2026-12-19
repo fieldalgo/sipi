@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- `tools/point_limit/measure.py` builds every template with the catalog view's starting values, read from `workbench/ui/catalog.js` itself (`STARTERS`, `TEMPLATE_STARTERS` and the order of `starter()`), so `cutout_reference_microstrip` is no longer refused for the general starting values. Recorded results and their verdicts are unchanged.
+  `tools/point_limit/measure.py`가 모든 템플릿을 카탈로그 화면의 시작값으로 만듭니다. 값은 `workbench/ui/catalog.js`에서 직접 읽습니다(`STARTERS`, `TEMPLATE_STARTERS`, `starter()`의 순서). 그래서 `cutout_reference_microstrip`이 일반 시작값 때문에 거절되지 않습니다. 기록된 결과와 판정은 바뀌지 않습니다.
+
 - Version (draft for the release, nothing released yet): the next release is 0.0.3, chosen on 2026-12-14. The changes below include changed defaults (template box rule v2, `sipi.template-section/2` for new saved sections, `ground_modes` chosen from the section), which would normally raise MINOR; 0.0.3 is a recorded exception because 0.0.2 was never published. Publishing on PyPI waits for published galerkin and meshine versions; the web calculator is updated first. The version in `pyproject.toml` stays 0.0.2 until the release commit. [Version 0.0.3](docs/release.md#version-003-draft).
   버전(출시 초안, 아직 출시하지 않음): 다음 출시는 2026-12-14에 정한 0.0.3입니다. 아래 변경에는 기본값 변경(템플릿 상자 규칙 v2, 새 저장 단면의 `sipi.template-section/2`, 단면에서 정하는 `ground_modes`)이 있어 보통은 MINOR를 올리지만, 0.0.2를 게시한 적이 없어 0.0.3을 기록된 예외로 둡니다. PyPI 게시는 galerkin·meshine 버전이 게시된 뒤에 하고, 웹 계산기를 먼저 갱신합니다. `pyproject.toml`의 버전은 출시 커밋까지 0.0.2로 둡니다. [0.0.3 버전](docs/release.ko.md#003-버전-초안).
 
