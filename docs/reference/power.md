@@ -10,6 +10,8 @@ The relative [electromigration indicator](../packages/sipi/electromigration.md) 
 of a DC plane result against a reference state; it does not predict a lifetime.
 The optional [plane temperature](../packages/sipi/plane_thermal.md) model feeds Joule heating back
 into the copper conductivity and returns the temperature that indicator can use.
+A plane's outline, thickness and conductivity can come from the
+[layer stack of an OpenPhysics document](../packages/sipi/stack.md) that simcase also solves.
 
 The 3D electrostatic and grid/aperture families below solve explicitly bounded
 static problems. They return **total capacitance in F**, not per-length RLGC,
@@ -24,6 +26,7 @@ with any comparison or design study.
 
 ../packages/sipi/electromigration
 ../packages/sipi/plane_thermal
+../packages/sipi/stack
 ../packages/sipi/pdn
 ../packages/sipi/plane_pair
 ../packages/sipi/via
