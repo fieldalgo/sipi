@@ -28,8 +28,16 @@ def factory(width):
 
 assert factory(.0004).corner_size == 2.5e-6
 options = dict(quantity='impedance_real', tolerance=.2, max_evaluations=12)
-# result = seek_corner_fem_shape_line_quantity(
-#     factory, [.00039, .00041], 70.35, **options)
+```
+
+<!-- example: slow, 몇 분 걸리는 필드 풀이; 매일 전체 검증에서 실행 -->
+```python
+from sipi import CornerFEMShapeLineQuantityDesign
+
+result = seek_corner_fem_shape_line_quantity(
+    factory, [.00039, .00041], 70.35, **options)
+assert isinstance(result, CornerFEMShapeLineQuantityDesign)
+print(result.parameter, result.value)
 ```
 
 계산량은 기존 정의를 유지합니다. 단일 선로의 `impedance_real`·

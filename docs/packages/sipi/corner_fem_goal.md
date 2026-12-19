@@ -28,8 +28,16 @@ def factory(width):
 
 assert factory(.0004).corner_size == 2.5e-6
 options = dict(quantity='impedance_real', tolerance=.2, max_evaluations=12)
-# result = seek_corner_fem_shape_line_quantity(
-#     factory, [.00039, .00041], 70.35, **options)
+```
+
+<!-- example: slow, field solves of minutes; runs in the daily full validation -->
+```python
+from sipi import CornerFEMShapeLineQuantityDesign
+
+result = seek_corner_fem_shape_line_quantity(
+    factory, [.00039, .00041], 70.35, **options)
+assert isinstance(result, CornerFEMShapeLineQuantityDesign)
+print(result.parameter, result.value)
 ```
 
 The quantity retains its original definition: scalar `impedance_real` or

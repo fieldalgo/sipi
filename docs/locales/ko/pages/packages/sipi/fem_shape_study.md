@@ -24,8 +24,16 @@ document = FEMShapeLineQuantityStudyDocument(
     source, conductors={'signal': metal}, reference=metal,
     ground_thickness=35e-6, quantity='impedance_real')
 assert FEMShapeLineQuantityStudyDocument.loads(document.dumps()).dumps() == document.dumps()
-# result = document.analyze(max_evaluations=2)
-# print(result.to_dict())
+```
+
+<!-- example: slow, 몇 분 걸리는 필드 풀이; 매일 전체 검증에서 실행 -->
+```python
+from sipi import FEMShapeLineQuantityStudy, FEMShapeLineQuantityStudyRow
+
+result = document.analyze(max_evaluations=2)
+assert isinstance(result, FEMShapeLineQuantityStudy)
+assert all(isinstance(row, FEMShapeLineQuantityStudyRow) for row in result.rows)
+print([row.value for row in result.rows])
 ```
 
 `analyze()`는 `FEMShapeLineQuantityStudy`를 돌려줍니다. `input_json`, `quantity`,

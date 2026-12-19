@@ -72,7 +72,15 @@ for level in (1, 2):
         options, [ShapePanelTransmissionLineDocument.from_dict(raw)]))
 controls = dict(refinements=steps, tolerances={'C0': ResolutionTolerance(.1, 0.)},
                 max_solves=8)
-# result = refine_shape_panel_line_resolution(base, **controls)  # Starts fields.
+```
+
+<!-- example: slow, 몇 분 걸리는 필드 풀이; 매일 전체 검증에서 실행 -->
+```python
+from sipi import AdaptiveShapePanelResolution
+
+result = refine_shape_panel_line_resolution(base, **controls)  # Starts fields.
+assert isinstance(result, AdaptiveShapePanelResolution)
+print(result.stop_reason)
 ```
 
 [저장 계획과 실행 기록](adaptive_shape_panel_resolution_document.md).

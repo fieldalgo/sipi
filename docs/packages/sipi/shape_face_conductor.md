@@ -64,8 +64,15 @@ reference = ReferenceSurfaceMetals(copper, None, None,
 options = dict(conductors=conductors, reference=reference, ground_thickness=35e-6,
                panels_per_edge=32, ground_modes=4096,
                interpolation_degree=16, step_fraction=.001)
-# result = panel_shape_conductor_loss_by_face(section, [1e9, 4e9], **options)
-# print(result.boundary_labels, result.R, result.L_internal)
+```
+
+<!-- example: slow, field solves of minutes; runs in the daily full validation -->
+```python
+from sipi import ShapeFaceConductorLoss
+
+result = panel_shape_conductor_loss_by_face(section, [1e9, 4e9], **options)
+assert isinstance(result, ShapeFaceConductorLoss)
+print(result.boundary_labels, result.R, result.L_internal)
 ```
 
 `result.network(C=..., G=..., length=..., z_ref=...)` uses retained external L

@@ -54,9 +54,10 @@ class ShapeFacePanelLineError(ValueError):
     completed PanelShapeFaceCurrentFactors (None if the currents failed) and settings
     the panel controls used to record it.
 
-    Example: docs/packages/sipi/shape_face_panel_line.md documents
-    ShapeFacePanelTransmissionLineDocument.analyze, which raises it when a step fails;
-    the page builds its inputs but does not run the field solve.
+    Example: docs/packages/sipi/shape_face_panel_line.md runs
+    ShapeFacePanelTransmissionLineDocument.analyze and catches it when a step fails;
+    that block is marked slow and runs in the daily full validation, not on each pull
+    request.
     """
     def __init__(self,cause,*,stage,input_json,factors,settings):
         super().__init__(str(cause));self.stage=stage;self.cause_type=type(cause).__name__
@@ -93,9 +94,9 @@ class ShapeFacePanelTransmissionLineResult(TransmissionLineResult):
     controls; current_factors is the PanelShapeFaceCurrentFactors and panel_settings
     the panel solver controls.
 
-    Example: docs/packages/sipi/shape_face_panel_line.md documents
-    ShapeFacePanelTransmissionLineDocument.analyze, which returns it; the page builds
-    its inputs but does not run the field solve.
+    Example: docs/packages/sipi/shape_face_panel_line.md runs
+    ShapeFacePanelTransmissionLineDocument.analyze, which returns it; that block is
+    marked slow and runs in the daily full validation, not on each pull request.
     """
     current_factors: PanelShapeFaceCurrentFactors
     panel_settings: object

@@ -25,8 +25,16 @@ document = FEMShapeLineQuantityStudyDocument(
     source, conductors={'signal': metal}, reference=metal,
     ground_thickness=35e-6, quantity='impedance_real')
 assert FEMShapeLineQuantityStudyDocument.loads(document.dumps()).dumps() == document.dumps()
-# result = document.analyze(max_evaluations=2)
-# print(result.to_dict())
+```
+
+<!-- example: slow, field solves of minutes; runs in the daily full validation -->
+```python
+from sipi import FEMShapeLineQuantityStudy, FEMShapeLineQuantityStudyRow
+
+result = document.analyze(max_evaluations=2)
+assert isinstance(result, FEMShapeLineQuantityStudy)
+assert all(isinstance(row, FEMShapeLineQuantityStudyRow) for row in result.rows)
+print([row.value for row in result.rows])
 ```
 
 `analyze()` returns a `FEMShapeLineQuantityStudy`: `input_json`, `quantity`,

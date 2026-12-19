@@ -59,8 +59,19 @@ section = CrossSection([Layer('uniform', .01105, 4.)], [
 ], .02)
 options = dict(panels_per_edge=32, ground_modes=4096,
                interpolation_degree=16, step_fraction=.001)
-# factors = panel_shape_face_current_factors(section, **options)
-# print(factors.labels, factors.parts)  # Starts actual field solves.
+```
+
+<!-- example: slow, field solves of minutes; runs in the daily full validation -->
+```python
+from sipi import PanelShapeFaceCurrentError, PanelShapeFaceCurrentFactors
+
+try:
+    factors = panel_shape_face_current_factors(section, **options)  # Field solves.
+except PanelShapeFaceCurrentError as error:  # keeps the completed observations
+    print(error)
+    raise
+assert isinstance(factors, PanelShapeFaceCurrentFactors)
+print(factors.labels, factors.parts.shape)
 ```
 
 Checks cover exact normal-motion/sum identities, independent P2 volume-energy

@@ -16,9 +16,11 @@ Checks every name of ``sipi.__all__``:
 - a public function appears in a code block that ``tests/docs/test_examples.py`` runs
   (a fenced ``python`` block of README.md or ``docs/`` not marked ``not run``, outside
   the generated API reference, or a script of ``examples/sipi``);
-- a public class appears in that code too, or its docstring has an ``Example:`` paragraph
-  naming an existing documentation page that mentions the class or the producer the
-  paragraph names (for results of field solves too costly to run in the examples);
+- a public class appears in that code too, or in a block marked ``slow`` (run only by the
+  daily full validation; ``DAILY_ONLY_CLASSES`` caps how many classes rely on those alone),
+  or its docstring has an ``Example:`` paragraph saying which existing documentation page
+  ``runs`` the producer that returns it (or ``describes when`` a warning is issued), and the
+  page mentions the class or that producer;
 - a default the docstring states (``x defaults to 3``, ``x (default 3)``, ``x (>= 0, default 3)``,
   ``default x=3``, ``x=3 (the default)``) is the default of parameter ``x``;
 - an identifier in the docstring that is close to one of its parameter names
@@ -164,6 +166,13 @@ def example_code():
             for _, block in examples.runnable(page)]
     code += [(ROOT / script).read_text(encoding='utf-8') for script in examples.SCRIPTS]
     return '\n'.join(code)
+
+
+def slow_example_code():
+    """The code of the blocks marked slow, which only the daily full validation runs."""
+    skip = {api.EN_PAGE, api.KO_PAGE}
+    return '\n'.join(code for page in examples.pages() if page not in skip
+                     for code in examples.slow_code(page))
 
 
 def functions_without_examples(objects, code):
@@ -339,14 +348,21 @@ def test_every_public_function_has_a_code_example():
     assert functions_without_examples(_public(), example_code()) == []
 
 
-EXAMPLE = re.compile(r'Example:\s+((?:docs/)\S+?\.md)\s+(?:runs|documents|describes when)\s+([\w.]+)')
+EXAMPLE = re.compile(r'Example:\s+((?:docs/)\S+?\.md)\s+(?:runs|describes when)\s+([\w.]+)')
+# Classes shown only by slow (daily) examples; the count may only fall.
+DAILY_ONLY_CLASSES = 14
 
 
-def classes_without_examples(objects, code, root=ROOT):
-    """Classes in no run example and without an Example paragraph that points somewhere."""
+def _mentioned(name, code):
+    return re.search(r'(?<![\w])' + re.escape(name) + r'(?!\w)', code) is not None
+
+
+def classes_without_examples(objects, code, root=ROOT, slow=''):
+    """Classes in no run example (slow ones included) and without an Example paragraph that
+    points somewhere."""
     missing = []
     for name, obj in objects:
-        if not inspect.isclass(obj) or re.search(r'(?<![\w])' + re.escape(name) + r'(?!\w)', code):
+        if not inspect.isclass(obj) or _mentioned(name, code) or _mentioned(name, slow):
             continue
         match = EXAMPLE.search(' '.join(api.own_doc(obj).split()))
         page = None if match is None else root / match.group(1)
@@ -360,8 +376,18 @@ def classes_without_examples(objects, code, root=ROOT):
     return missing
 
 
+def daily_only_classes(objects, code, slow):
+    """Classes that appear in slow example code but in no example every run executes."""
+    return [name for name, obj in objects
+            if inspect.isclass(obj) and not _mentioned(name, code) and _mentioned(name, slow)]
+
+
 def test_every_public_class_has_an_example():
-    assert classes_without_examples(_public(), example_code()) == []
+    code, slow = example_code(), slow_example_code()
+    assert classes_without_examples(_public(), code, slow=slow) == []
+    daily = daily_only_classes(_public(), code, slow)
+    assert len(daily) <= DAILY_ONLY_CLASSES, daily
+    assert len(daily) == DAILY_ONLY_CLASSES, f'lower DAILY_ONLY_CLASSES to {len(daily)}: {daily}'
 
 
 def test_stated_defaults_match_the_signature():
@@ -433,7 +459,14 @@ def test_the_checks_find_planted_mismatches():
         """
     class Dangling:
         """Example: docs/packages/sipi/no_such_page.md runs nothing, which returns it."""
-    assert classes_without_examples([('Shown', Shown), ('Linked', Linked), ('Dangling', Dangling)],
-                                    'x = Shown()') == ['Dangling']
+    class Daily:
+        """Appears only in a slow block."""
+    class Documented:
+        """Example: docs/packages/sipi/group_delay.md documents group_delay, which returns it."""
+    objects = [('Shown', Shown), ('Linked', Linked), ('Dangling', Dangling), ('Daily', Daily),
+               ('Documented', Documented)]
+    assert classes_without_examples(objects, 'x = Shown()', slow='y = Daily()') == [
+        'Dangling', 'Documented']
+    assert daily_only_classes(objects, 'x = Shown()', 'y = Daily()') == ['Daily']
     assert functions_without_examples([('line', line), ('bare', bare)],
                                       'x = line(1.)\nbaref = 2') == ['bare']

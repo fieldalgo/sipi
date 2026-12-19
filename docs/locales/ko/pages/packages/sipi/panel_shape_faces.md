@@ -55,8 +55,19 @@ section = CrossSection([Layer('uniform', .01105, 4.)], [
 ], .02)
 options = dict(panels_per_edge=32, ground_modes=4096,
                interpolation_degree=16, step_fraction=.001)
-# factors = panel_shape_face_current_factors(section, **options)
-# print(factors.labels, factors.parts)  # Starts actual field solves.
+```
+
+<!-- example: slow, 몇 분 걸리는 필드 풀이; 매일 전체 검증에서 실행 -->
+```python
+from sipi import PanelShapeFaceCurrentError, PanelShapeFaceCurrentFactors
+
+try:
+    factors = panel_shape_face_current_factors(section, **options)  # Field solves.
+except PanelShapeFaceCurrentError as error:  # keeps the completed observations
+    print(error)
+    raise
+assert isinstance(factors, PanelShapeFaceCurrentFactors)
+print(factors.labels, factors.parts.shape)
 ```
 
 정확한 법선 이동·합 불변식, 저장된 직사각형 선로 전위의 독립 P2 체적 에너지

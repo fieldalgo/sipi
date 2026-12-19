@@ -25,9 +25,21 @@ def line(width):
         [2e9], materials={}, conductors={'signal': metal}, reference=metal,
         ground_thickness=35e-6, length=0.)
 
-# design = seek_fem_shape_line_quantity(line, [.00039, .00041], 70.35,
-#     quantity='impedance_real', tolerance=.2, max_evaluations=12)
 assert line(.0004).to_dict()['length_m'] == 0.
+```
+
+<!-- example: slow, 몇 분 걸리는 필드 풀이; 매일 전체 검증에서 실행 -->
+```python
+from sipi import FEMShapeLineQuantityDesign, FEMShapeLineQuantityGoalError
+
+try:
+    design = seek_fem_shape_line_quantity(line, [.00039, .00041], 70.35,
+        quantity='impedance_real', tolerance=.2, max_evaluations=12)
+except FEMShapeLineQuantityGoalError as error:  # keeps every completed attempt
+    print(error.stage)
+    raise
+assert isinstance(design, FEMShapeLineQuantityDesign)
+print(design.parameter, design.value, design.refined_value)
 ```
 
 생성기는 양의 주파수 하나, 순서 있는 신호 이름, 길이 0을 유지해야 합니다. 기하나 재료

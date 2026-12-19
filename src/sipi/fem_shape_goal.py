@@ -18,9 +18,9 @@ class FEMShapeLineQuantityGoalError(LineQuantityGoalError):
     stage, cause_type (the original exception type) and input_json describe the failed
     attempt when available (None otherwise).
 
-    Example: docs/packages/sipi/fem_shape_goal.md documents
-    seek_fem_shape_line_quantity, which raises it when a step fails; the page builds
-    its inputs but does not run the field solve.
+    Example: docs/packages/sipi/fem_shape_goal.md runs seek_fem_shape_line_quantity and
+    catches it when a step fails; that block is marked slow and runs in the daily full
+    validation, not on each pull request.
     """
     _details_json = None
     _current_json = None
@@ -69,9 +69,9 @@ class FEMShapeLineQuantityDesign(LineQuantityDesign):
 
     Fields: refined_value is the quantity on the refined mesh.
 
-    Example: docs/packages/sipi/fem_shape_goal.md documents
-    seek_fem_shape_line_quantity, which returns it; the page builds its inputs but
-    does not run the field solve.
+    Example: docs/packages/sipi/fem_shape_goal.md runs seek_fem_shape_line_quantity,
+    which returns it; that block is marked slow and runs in the daily full validation,
+    not on each pull request.
     """
     @property
     def document(self): return FEMShapeTransmissionLineDocument.loads(self.result.input_json)

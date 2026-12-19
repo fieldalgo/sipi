@@ -55,7 +55,19 @@ document = ShapeFacePanelTransmissionLineDocument(
 saved = document.dumps()
 assert saved == normalize_saved(saved)
 assert ShapeFacePanelTransmissionLineDocument.loads(saved).dumps() == saved
-# result = document.analyze()  # Starts fields; result retains R/L/G/C and S.
+```
+
+<!-- example: slow, field solves of minutes; runs in the daily full validation -->
+```python
+from sipi import ShapeFacePanelLineError, ShapeFacePanelTransmissionLineResult
+
+try:
+    result = document.analyze()  # Starts fields; result retains R/L/G/C and S.
+except ShapeFacePanelLineError as error:  # keeps the failed stage and evidence
+    print(error.to_dict())
+    raise
+assert isinstance(result, ShapeFacePanelTransmissionLineResult)
+print(result.R.shape, result.network.s.shape)
 ```
 
 `analyze()` returns a `ShapeFacePanelTransmissionLineResult`: the R/L/G/C

@@ -25,9 +25,21 @@ def line(width):
         [2e9], materials={}, conductors={'signal': metal}, reference=metal,
         ground_thickness=35e-6, length=0.)
 
-# design = seek_fem_shape_line_quantity(line, [.00039, .00041], 70.35,
-#     quantity='impedance_real', tolerance=.2, max_evaluations=12)
 assert line(.0004).to_dict()['length_m'] == 0.
+```
+
+<!-- example: slow, field solves of minutes; runs in the daily full validation -->
+```python
+from sipi import FEMShapeLineQuantityDesign, FEMShapeLineQuantityGoalError
+
+try:
+    design = seek_fem_shape_line_quantity(line, [.00039, .00041], 70.35,
+        quantity='impedance_real', tolerance=.2, max_evaluations=12)
+except FEMShapeLineQuantityGoalError as error:  # keeps every completed attempt
+    print(error.stage)
+    raise
+assert isinstance(design, FEMShapeLineQuantityDesign)
+print(design.parameter, design.value, design.refined_value)
 ```
 
 The factory must retain one positive frequency, the ordered signal names and

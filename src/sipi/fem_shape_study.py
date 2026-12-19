@@ -69,9 +69,10 @@ class FEMShapeLineQuantityStudyRow(LineQuantityStudyRow):
     input_json are the sampled geometry parameters, material evaluation and line input
     as JSON text, when the row got that far (None otherwise).
 
-    Example: docs/packages/sipi/fem_shape_study.md documents
-    FEMShapeLineQuantityStudyDocument.analyze; the rows of its result are these; the
-    page builds its inputs but does not run the field solve.
+    Example: docs/packages/sipi/fem_shape_study.md runs
+    FEMShapeLineQuantityStudyDocument.analyze; the rows of its result are these; that
+    block is marked slow and runs in the daily full validation, not on each pull
+    request.
     """
     cause_details_json: str | None = None
 
@@ -96,9 +97,9 @@ class FEMShapeLineQuantityStudy(LineQuantityStudy):
     Np/m for attenuation, or None when no row completed; they are sample statistics, not
     yield bounds.
 
-    Example: docs/packages/sipi/fem_shape_study.md documents
-    FEMShapeLineQuantityStudyDocument.analyze, which returns it; the page builds its
-    inputs but does not run the field solve.
+    Example: docs/packages/sipi/fem_shape_study.md runs
+    FEMShapeLineQuantityStudyDocument.analyze, which returns it; that block is marked
+    slow and runs in the daily full validation, not on each pull request.
     """
     def to_dict(self):
         out = super().to_dict()

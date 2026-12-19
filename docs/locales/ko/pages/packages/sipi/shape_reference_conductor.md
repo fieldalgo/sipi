@@ -59,8 +59,16 @@ reference = ReferenceSurfaceMetals(
 options = dict(conductors=signals, reference=reference, ground_thickness=35e-6,
                panels_per_edge=64, ground_modes=1024, interpolation_degree=16,
                step_fraction=.001)
-# result = panel_shape_conductor_loss_with_reference_metals(
-#     section, [1e9, 4e9, 16e9], **options)  # Starts the current extraction.
+```
+
+```python
+from sipi import ShapeReferenceConductorLoss
+
+quick = dict(options, panels_per_edge=16)  # 16 panels keep this quick; refine for results
+result = panel_shape_conductor_loss_with_reference_metals(
+    section, [1e9, 4e9, 16e9], **quick)  # Starts the current extraction.
+assert isinstance(result, ShapeReferenceConductorLoss)
+print(result.R.shape, result.L_internal.shape)
 ```
 
 독립 평면 금속 전달식·경계별 합·수동 4포트 식·정확한 접지 재합산과 선택한 유한 패널 관측을 검증합니다. 전류 추출은 유한 영역 근사입니다. 외곽 충분성·작은 상호항/절대 정확도·실측 동박 특성·임의 기하 지원을 입증하지 않습니다.

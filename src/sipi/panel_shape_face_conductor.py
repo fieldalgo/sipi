@@ -26,9 +26,9 @@ class PanelShapeFaceCurrentError(ValueError):
     Errors: the functions it calls raise ValueError, "nonfinite panel shape-current
     result", when a retained observation is not finite.
 
-    Example: docs/packages/sipi/panel_shape_faces.md documents
-    panel_shape_face_current_factors, which raises it when a step fails; the page
-    builds its inputs but does not run the field solve.
+    Example: docs/packages/sipi/panel_shape_faces.md runs
+    panel_shape_face_current_factors and catches it when a step fails; that block is
+    marked slow and runs in the daily full validation, not on each pull request.
     """
     def __init__(self,message,*,base,samples,request=None,step_parts=None):
         super().__init__(message)
@@ -54,9 +54,9 @@ class PanelShapeFaceCurrentFactors:
     required" or "all face derivative samples must be retained"; TypeError, for
     example "base must retain whole shape-current evidence".
 
-    Example: docs/packages/sipi/panel_shape_faces.md documents
-    panel_shape_face_current_factors, which returns it; the page builds its inputs but
-    does not run the field solve.
+    Example: docs/packages/sipi/panel_shape_faces.md runs
+    panel_shape_face_current_factors, which returns it; that block is marked slow and
+    runs in the daily full validation, not on each pull request.
     """
     base: PanelShapeCurrentFactors
     trace_names: tuple

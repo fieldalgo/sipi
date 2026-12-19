@@ -53,9 +53,9 @@ class AdaptiveShapePanelResolution(AdaptivePanelResolution):
     'field-failed'; failure is the ResolutionFailure of a failed step (None
     otherwise).
 
-    Example: docs/packages/sipi/adaptive_shape_panel_resolution.md documents
-    refine_shape_panel_line_resolution, which returns it; the page builds its inputs
-    but does not run the field solve.
+    Example: docs/packages/sipi/adaptive_shape_panel_resolution.md runs
+    refine_shape_panel_line_resolution, which returns it; that block is marked slow and
+    runs in the daily full validation, not on each pull request.
     """
     def to_dict(self):
         from .line_resolution_document import resolution_record
