@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- `tools/web_cost/measure.py` and `tools/width_search/drift.py` also take the catalog view's starting values from `workbench/ui/catalog.js`, through the shared `tools/catalog_starters.py` that `tools/point_limit/measure.py` now uses too; none of the three keeps a copy of the values. Only `cutout_reference_microstrip` gets different starting values, its own, so it is no longer refused; every other template's values are unchanged. Recorded results (`tools/web_cost/results/`, the embedded cost table) are not regenerated and still show the cutout template as an error.
+  `tools/web_cost/measure.py`와 `tools/width_search/drift.py`도 카탈로그 화면의 시작값을 `workbench/ui/catalog.js`에서 가져옵니다. 이제 `tools/point_limit/measure.py`도 쓰는 공용 `tools/catalog_starters.py`를 거치며, 세 도구 모두 값을 복사해 두지 않습니다. 시작값이 바뀌는 템플릿은 `cutout_reference_microstrip` 하나뿐이고 자기 값을 받아 더는 거절되지 않습니다. 나머지 템플릿의 값은 그대로입니다. 기록된 결과(`tools/web_cost/results/`, 내장 비용표)는 다시 만들지 않았으므로 cutout 템플릿은 여전히 오류로 남아 있습니다.
+
 - `tools/point_limit/measure.py` builds every template with the catalog view's starting values, read from `workbench/ui/catalog.js` itself (`STARTERS`, `TEMPLATE_STARTERS` and the order of `starter()`), so `cutout_reference_microstrip` is no longer refused for the general starting values. Recorded results and their verdicts are unchanged.
   `tools/point_limit/measure.py`가 모든 템플릿을 카탈로그 화면의 시작값으로 만듭니다. 값은 `workbench/ui/catalog.js`에서 직접 읽습니다(`STARTERS`, `TEMPLATE_STARTERS`, `starter()`의 순서). 그래서 `cutout_reference_microstrip`이 일반 시작값 때문에 거절되지 않습니다. 기록된 결과와 판정은 바뀌지 않습니다.
 
