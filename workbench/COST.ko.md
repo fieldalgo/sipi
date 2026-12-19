@@ -223,7 +223,9 @@ CHROME=<chrome or chromium> node tools/web_cost/browser_search_timing.mjs .valid
 아티팩트를 올립니다. 직접 실행할 때만 돌며(Actions → Browser search timing → Run workflow, 또는
 `gh workflow run browser-search-timing.yml --ref main`), push나 풀 요청에는 돌지 않고 필수 검사도
 아닙니다. GitHub은 워크플로 파일이 기본 브랜치에 있어야 실행 단추를 보여 주며, 작업은 `main`에서 실행할
-때만 돌므로(다른 브랜치에서 실행하면 건너뜀) `main`의 코드를 잽니다.
+때만 돌므로(다른 브랜치에서 실행하면 건너뜀) `main`의 코드를 잽니다. 선택 입력 `template`과 `targets`
+(예: `coupled_layered_grounded_coplanar`, `92,93,152`)는 도구의 `--template`, `--targets`로 넘어가며,
+비워 두면 기본 템플릿을 100, 101, 140 Ω에서 잽니다.
 
 2026-12-09에 `main` `70b4e85`에서 실행한 결과(실행 48254398208, 러너마다 대상당 1회;
 `tools/web_cost/results/browser-search-timing-ci-<os>-70b4e85.json`) 찾기 9건이 모두 위 Linux 측정과

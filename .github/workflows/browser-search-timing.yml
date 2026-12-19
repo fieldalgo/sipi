@@ -1,11 +1,21 @@
 name: Browser search timing
 
 # Manual only: times the slow catalog width search (coupled_coated_unbacked_coplanar at
-# 100, 101 and 140 Ohm) in the runner's Chrome, through the staged browser app and its
-# Worker. A measurement, not a check: it never runs on push or pull requests, is not a
-# required check, and uploads only the timing JSON. See docs/packages/sipi/web_cost.md.
+# 100, 101 and 140 Ohm, or the template and targets given as inputs) in the runner's Chrome,
+# through the staged browser app and its Worker. A measurement, not a check: it never runs on
+# push or pull requests, is not a required check, and uploads only the timing JSON. See
+# docs/packages/sipi/web_cost.md.
 on:
   workflow_dispatch:
+    inputs:
+      template:
+        description: 'Catalog template to search (empty: coupled_coated_unbacked_coplanar)'
+        type: string
+        default: ''
+      targets:
+        description: 'Target impedances in Ohm, comma-separated, e.g. 92,93,152 (empty: the default template''s 100,101,140)'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -69,8 +79,24 @@ jobs:
           esac
           if [ -z "$chrome" ] || [ ! -e "$chrome" ]; then echo "No Chrome found on this runner." >&2; exit 1; fi
           echo "CHROME=$chrome" >> "$GITHUB_ENV"
+      # The inputs reach the tool through environment variables, checked before anything runs.
       - name: Time the width searches
-        run: node tools/web_cost/browser_search_timing.mjs .validation/sipi-web --out .validation/browser-search-timing-${{ runner.os }}.json
+        shell: python
+        env:
+          SEARCH_TEMPLATE: ${{ inputs.template }}
+          SEARCH_TARGETS: ${{ inputs.targets }}
+        run: |
+          import os, re, subprocess, sys
+          template, targets = os.environ['SEARCH_TEMPLATE'].strip(), os.environ['SEARCH_TARGETS'].strip()
+          if template and not re.fullmatch(r'[a-z][a-z0-9_]*', template):
+              sys.exit(f'not a template name: {template!r}')
+          if targets and not re.fullmatch(r'[0-9]+(\.[0-9]+)?(,[0-9]+(\.[0-9]+)?)*', targets):
+              sys.exit(f'not a list of targets: {targets!r}')
+          command = ['node', 'tools/web_cost/browser_search_timing.mjs', '.validation/sipi-web',
+                     '--out', f".validation/browser-search-timing-{os.environ['RUNNER_OS']}.json"]
+          command += ['--template', template] if template else []
+          command += ['--targets', targets] if targets else []
+          subprocess.run(command, check=True)
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:
