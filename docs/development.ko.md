@@ -371,9 +371,23 @@ openphysics#677)를 더한다. `ee736650` 이후 그 밖의 galerkin 변경은 3
 1(단일·쌍), 아래 접지 코너 면 선로 버전 1(쌍), 상수 패널 아래 접지 면 선로의 R, L, G, C가 바이트
 단위로 같으므로(네 배열의 SHA-256) 저장된 문서와 결과는 바뀌지 않는다.
 
+## 고정한 의존 패키지의 층 적층 리더
+
+고정한 OpenPhysics `38b01574`는 [`sipi.stack`](locales/ko/pages/packages/sipi/stack.md)이 부르는 `simcase.stack`과,
+그 적층이 읽는 physmat의 구리·알루미늄 온도 표를 더합니다. `668d7a53` 이후의 다른 변경은 엔진 모듈입니다:
+SIPI가 부르지 않는 galerkin의 반복 3D 풀이 경로(GMRES, MINRES)와 simcase의 3D 접촉·소성·초탄성 문서 등이며, meshloom 소스는 같습니다.
+같은 SIPI 소스로 계산한 SIPI 결과 아홉 가지가 `668d7a53`과 바이트 단위로 같습니다(배열 SHA-256, Linux x86_64,
+Python 3.12.3, 한 스레드).
+- 마이크로스트립과 결합 마이크로스트립의 C, L
+- 4층 비아의 S(비아 모델과 `sipi.via_tm0` 둘 다)
+- 비아 문서의 6층 스텁 비아와 보드 위 비아의 S
+- 전원면의 손실과 네 전압 강하
+
+저장 문서나 결과는 바뀌지 않습니다.
+
 ## 고정한 의존 패키지의 모드 포트와 주파수 스윕
 
-고정한 OpenPhysics `668d7a53`은 `galerkin.maxwell3d`에 호출자가 준 TEM 포트 모드로 구동하는 풀이
+OpenPhysics `668d7a53`(`38b01574` 전의 고정 리비전)은 `galerkin.maxwell3d`에 호출자가 준 TEM 포트 모드로 구동하는 풀이
 (`solve_modal_ports_3d`, `tangential_face_mass_3d`)와 축소 모델 주파수 스윕(`sweep_scattering_3d`)을 더하며,
 `sipi.ports3d`가 이를 쓸 수 있습니다. 다른 변경은 SIPI가 부르지 않는 엔진 모듈입니다. `4155d576` 대비
 마이크로스트립과 결합 마이크로스트립의 C, L, 비아 문서의 4층 비아(비아 모델과 `sipi.via_tm0` 둘 다)·6층 스텁

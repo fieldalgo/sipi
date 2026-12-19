@@ -451,9 +451,23 @@ corner face line version 1 (pair) and the constant-panel bottom-ground face line
 are byte-identical (SHA-256 of the four arrays), so no saved document or result
 changes.
 
+## Layer stack reader in the pinned dependency
+
+The pinned OpenPhysics `38b01574` adds `simcase.stack`, which [`sipi.stack`](packages/sipi/stack.md) calls, and
+physmat's copper and aluminum temperature tables, which the stack reads. Its other changes since `668d7a53` are
+engine modules SIPI does not call, such as iterative 3D solver paths (GMRES, MINRES) in galerkin and 3D
+contact, plasticity and hyperelasticity documents in simcase; meshloom's sources are the same. Against `668d7a53`, nine SIPI results computed with the
+same SIPI source are byte-identical (SHA-256 of the arrays, Linux x86_64, Python 3.12.3, one thread):
+- C and L of a microstrip and of a coupled microstrip;
+- S of the four-layer via, both the via model and `sipi.via_tm0`;
+- S of the six-layer stub via and of the board via of the via pages;
+- the power loss and the four drops of a power plane.
+
+No saved document or result changes.
+
 ## Modal ports and frequency sweeps in the pinned dependency
 
-The pinned OpenPhysics `668d7a53` adds to `galerkin.maxwell3d` the driven solve with caller-supplied
+OpenPhysics `668d7a53` (the pin before `38b01574`) adds to `galerkin.maxwell3d` the driven solve with caller-supplied
 TEM port modes (`solve_modal_ports_3d`, `tangential_face_mass_3d`) and reduced-model frequency sweeps
 (`sweep_scattering_3d`), which `sipi.ports3d` can use. Its other changes are engine modules SIPI does not
 call. Against `4155d576`, C and L of a microstrip and of a coupled microstrip, and S of the four-layer
