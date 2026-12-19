@@ -9,6 +9,8 @@ DC 구리 평면의 전압 강하는 [DC 평면 전압 강하 안내](../power-p
 기준 상태와 비교해 순위를 매기며, 수명을 예측하지 않습니다.
 선택 모델인 [평면 온도](../locales/ko/pages/packages/sipi/plane_thermal.md)는 줄 열을 구리 전도도에 되먹이고
 그 지표가 쓸 수 있는 온도를 돌려줍니다.
+평면의 외곽·두께·전도도는 simcase도 푸는
+[OpenPhysics 문서의 층 적층](../locales/ko/pages/packages/sipi/stack.md)에서 가져올 수 있습니다.
 
 아래 3D 정전계 및 격자·개구 모델은 경계를 명시한 정적 문제를 풉니다. 결과는
 **총 정전용량 F**이며 단위 길이 RLGC, 귀환 전류 인덕턴스 또는 범용 full 3D PCB 해석이
@@ -22,6 +24,7 @@ DC 구리 평면의 전압 강하는 [DC 평면 전압 강하 안내](../power-p
 
 ../packages/sipi/electromigration
 ../packages/sipi/plane_thermal
+../packages/sipi/stack
 ../packages/sipi/pdn
 ../packages/sipi/plane_pair
 ../packages/sipi/via
