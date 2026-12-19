@@ -198,7 +198,8 @@
 [웹 계산 비용표](../docs/locales/ko/pages/packages/sipi/web_cost.md)를 위해 네이티브로 쟀습니다: 70개가
 9.5–155 s에 끝나고 `coupled_layered_conformal_coated_unbacked_coplanar`는 세분 확인을 놓쳤으며, 세분 메시 보정으로
 91 s에 끝납니다(세분 단계 한 번). 측정하지
-않은 것: 브라우저에서의 다른 찾기, 다른 목표나 시작값의 찾기.
+않은 것: 브라우저에서의 다른 찾기(아래 [재 본](#다른-시스템에서-찾기-시간-재기)
+`coupled_layered_grounded_coplanar` 제외), 다른 목표나 시작값의 찾기.
 
 ### 다른 시스템에서 찾기 시간 재기
 
@@ -237,6 +238,28 @@ CHROME=<chrome or chromium> node tools/web_cost/browser_search_timing.mjs .valid
 공유 호스팅 러너에서 1회씩 잰 값이라 차이를 운영체제 탓으로 돌리지 않습니다. 이 워크플로는 찾기 시간만
 재며, `workbench/tests/*-browser.mjs`의 다른 실제 브라우저 드라이버는 별도의 **Browser drivers**
 워크플로에서 돕니다([러너별 결과](BROWSER_DRIVERS.ko.md#결과)).
+
+`--template NAME`은 같은 양식으로 다른 카탈로그 템플릿의 선폭 찾기를 잽니다(기본값
+`coupled_coated_unbacked_coplanar`; 그 목표는 `--targets`로 줍니다). 2026-12-19에 이 방법으로 두 번째
+점 한도 대체 템플릿 `coupled_layered_grounded_coplanar`를 쟀습니다(SIPI `1ba8695a` 개발 스테이징,
+openphysics `668d7a53`, Pyodide 0.29.5, Linux x86_64의 헤드리스 Chrome for Testing 158.0.8127.88, Xeon
+2.30 GHz vCPU 4개, 대상마다 새 페이지, 각 1회;
+`tools/web_cost/results/browser-search-timing-linux-coupled_layered_grounded_coplanar-1ba8695a.json`). 목표는 측정 전에
+카탈로그 시작값의 기본 메시 임피던스로 정했습니다(0.6 mm에서 92.19 Ω, 0.15 mm에서 152.18 Ω을 반올림한
+값과 첫 값보다 1 Ω 높은 값).
+
+| 목표 | 결과 | 재시도 | 선폭 | 세분 | 시간 |
+|---|---|---|---|---|---|
+| 92 Ω | 오류: 목표가 양 끝 임피던스 사이에 있지 않음 | – | – | – | 22 s |
+| 93 Ω | 끝남 | 예 | 0.5922 mm | 92.917 Ω | 194 s |
+| 152 Ω | 끝남 | 아니요 | 0.1518 mm | 152.144 Ω | 169 s |
+
+93 Ω에서는 0.592 mm의 세분 확인이 점 한도에 걸려 더 성긴 메시로 다시 찾았으며,
+`coupled_coated_unbacked_coplanar`의 100 Ω과 같은 경로입니다. 끝난 두 찾기는 허용오차 0.5 Ω 안이었고
+15분 한도의 최대 22 %를 썼습니다. 엔진 적재는 7.1–7.3 s였고 페이지 오류와 외부 요청은 없었습니다.
+92 Ω은 찾기 메시의 범위 밖이라(기본 메시는 0.6 mm에서 92.19 Ω이지만 찾기 메시는 92 Ω보다 높음) 네이티브
+어댑터와 마찬가지로 페이지가 거부합니다. 목표 선택의 결과이며 시간 한도와는 무관합니다. 측정하지 않은 것:
+macOS·Windows에서의 이 템플릿, 반복 측정.
 
 ## 넓은 선로
 

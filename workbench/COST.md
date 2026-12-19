@@ -247,7 +247,8 @@ offered templates (the form templates and the validated catalog templates of
 [web cost table](../docs/packages/sipi/web_cost.md): 70 complete in 9.5–155 s;
 `coupled_layered_conformal_coated_unbacked_coplanar` missed its refined check and, with
 the refined-mesh correction, completes in 91 s (one refined step). Not
-measured: other searches in the browser, and searches at other targets or starting values.
+measured: other searches in the browser (apart from `coupled_layered_grounded_coplanar`,
+[timed below](#timing-the-search-on-other-systems)), and searches at other targets or starting values.
 
 ### Timing the search on other systems
 
@@ -291,6 +292,31 @@ These are single runs on shared hosted runners, so the differences between them 
 attributed to the operating system. The workflow times the search only; the other
 real-browser drivers in `workbench/tests/*-browser.mjs` run in the separate **Browser drivers**
 workflow ([results per runner](BROWSER_DRIVERS.md#results)).
+
+`--template NAME` times the width search of another catalog template with the same form
+(default `coupled_coated_unbacked_coplanar`; give its targets with `--targets`). On
+2026-12-19 it timed the second point-limit fallback template,
+`coupled_layered_grounded_coplanar` (development staging of SIPI `1ba8695a`, openphysics
+`668d7a53`, Pyodide 0.29.5, headless Chrome for Testing 158.0.8127.88 on Linux x86_64, Xeon
+2.30 GHz with 4 vCPUs, a fresh page per target, one run each;
+`tools/web_cost/results/browser-search-timing-linux-coupled_layered_grounded_coplanar-1ba8695a.json`). The targets
+were fixed before the run from the default-mesh impedance of the catalog starting values
+(92.19 Ω at 0.6 mm and 152.18 Ω at 0.15 mm, rounded, and 1 Ω above the first):
+
+| Target | Outcome | Retry | Width | Refined | Time |
+|---|---|---|---|---|---|
+| 92 Ω | error: the target is not bracketed by the endpoint impedances | – | – | – | 22 s |
+| 93 Ω | finished | yes | 0.5922 mm | 92.917 Ω | 194 s |
+| 152 Ω | finished | no | 0.1518 mm | 152.144 Ω | 169 s |
+
+At 93 Ω the refined check at 0.592 mm stopped at the point limit and the search ran again
+on its coarser mesh, as `coupled_coated_unbacked_coplanar` does at 100 Ω. Both finished
+searches were within the 0.5 Ω tolerance and took at most 22 % of the fifteen-minute limit;
+the engine loaded in 7.1–7.3 s, with no page errors and no remote requests. 92 Ω is outside
+the range of the search mesh (its impedance at 0.6 mm is above 92 Ω, although the default
+mesh gives 92.19 Ω), so the page refuses it, as the native adapter does: a consequence of the
+target choice, not of a time limit. Not measured: this template on macOS and Windows, and
+repeated runs.
 
 ## Wide lines
 
