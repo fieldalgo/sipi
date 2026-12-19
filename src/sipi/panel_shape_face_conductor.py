@@ -23,6 +23,9 @@ class PanelShapeFaceCurrentError(ValueError):
     failed PanelShapeRequest and step_parts the completed face energies, when
     available (None otherwise).
 
+    Errors: the functions it calls raise ValueError, "nonfinite panel shape-current
+    result", when a retained observation is not finite.
+
     Example: docs/packages/sipi/panel_shape_faces.md documents
     panel_shape_face_current_factors, which raises it when a step fails; the page
     builds its inputs but does not run the field solve.
@@ -151,6 +154,13 @@ def panel_shape_face_current_factors(section,*,panels_per_edge=32,ground_modes=5
 
     Returns: a PanelShapeFaceCurrentFactors. A rejected input or failed check raises
     PanelShapeFaceCurrentError, which keeps the completed work.
+
+    Errors: the functions it calls raise TypeError, "section must be a CrossSection";
+    ValueError, "face shape currents require 1..4 rectangular or tapered Trace
+    conductors"; RuntimeError, "Panel currents require the exact shared development
+    wheel identified in dependencies.json", when the panel solver is not the pinned
+    engine build; PanelShapeCurrentError, for example "shape-current difference steps
+    did not agree", when the whole-boundary shape currents fail their checks.
     """
     checked,h,requests=_prepare_faces(section,panels_per_edge,ground_modes,interpolation_degree,step_fraction)
     base=panel_shape_current_factors(checked,panels_per_edge=panels_per_edge,ground_modes=ground_modes,

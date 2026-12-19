@@ -71,6 +71,8 @@ class CornerImpedanceDesignDocument:
 
     Errors: its own checks raise ValueError, for example "nonfinite JSON number: …";
     TypeError, for example "design must be an ImpedanceDesignDocument".
+    GoalSeekError from the goal search, for example "target is not bracketed by the
+    endpoint impedances".
     """
     _data_json: str = field(repr=False)
 

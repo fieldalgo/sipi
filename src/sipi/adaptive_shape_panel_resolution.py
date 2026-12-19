@@ -110,6 +110,11 @@ def refine_shape_panel_line_resolution(line, *, refinements, tolerances,
     multiplies edge_size, far_size and grade.
 
     Returns: an AdaptiveShapePanelResolution.
+
+    Errors: the functions it calls raise TypeError, "line must be a
+    ShapePanelTransmissionLineDocument"; ValueError, for example "provide two to four
+    explicit ShapePanelResolutionRefinement steps" or "two refinement steps and all
+    outer checks exceed budget before any field solve".
     """
     limit,checked,plans = _adaptive_shape_inputs(line,refinements,tolerances,
         refinement_factor,max_solves)

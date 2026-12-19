@@ -142,6 +142,8 @@ def rlgc_modes(frequency, *, R, L, G, C, names=None):
     Errors: its own checks raise ModeTrackingError, for example "repeated or
     unresolved propagation roots", "ill-conditioned modal eigenvectors" or "modal
     normalization or losses cannot be represented".
+    The functions it calls also raise ValueError, for example "R, L, G and C must have
+    the same conductor count" or "… must be positive definite".
     """
     characteristic = rlgc_characteristic(frequency, R=R, L=L, G=G, C=C, names=names)
     f, names = characteristic.frequency, characteristic.names

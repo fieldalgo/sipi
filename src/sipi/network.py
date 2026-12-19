@@ -266,6 +266,10 @@ def quasistatic_network(parameters, frequency, *, length, R, z_ref=50.0):
 
     Returns: the rlgc_network LineNetwork of the extracted line. A rejected input
     raises TypeError.
+
+    Errors: the functions it calls raise ValueError, for example "frequency must be a
+    nonempty increasing array in Hz, >= 0", "names must have one unique single-line
+    string per conductor" or "electrical length is too large for reliable evaluation".
     """
     from .quasistatic import LineParameters
     if not isinstance(parameters, LineParameters):

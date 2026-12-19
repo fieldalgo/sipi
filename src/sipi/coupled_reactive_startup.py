@@ -119,6 +119,10 @@ def coupled_reactive_ladder_response(time, source_voltages, *, R, L, G, C,
     is a short) or None (open), as in coupled_boundary_ladder_response;
     load_capacitance [F] is the 2x2 far-end capacitor; load_branch_resistance [ohm]
     and load_branch_inductance [H] are the 2x2 matrices of the series RL branch.
+
+    Errors: the functions it calls raise ValueError, for example "time needs 2..10000
+    samples starting at zero", "load_branch_inductance must be positive definite with
+    eigenvalue ratio above 1e-12" or "circuit coefficients exceed finite scales".
     """
     cap, rb, lb = _branch_input(load_capacitance, load_branch_resistance, load_branch_inductance)
     line, ci, ce, cp, error, bi, be, br, bl = _coupled_boundary_response(time, source_voltages,

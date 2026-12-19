@@ -20,6 +20,9 @@ class MetalLayer:
 
     Fields: thickness_m is the layer thickness [m], conductivity its sigma [S/m] and
     relative_permeability its real relative mu.
+
+    Errors: the functions it calls raise ValueError, for example "conductivity must be a
+    finite real scalar" or "thickness_m must be >= 0".
     """
     thickness_m: float
     conductivity: float

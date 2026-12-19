@@ -80,6 +80,8 @@ def periodic_terminated_response(network: LineNetwork, *, source_voltages,
     and a port it omits (every port when None, the default) is loaded by its reference.
 
     Returns: a PeriodicTerminatedResponse. A rejected input raises ValueError.
+
+    Errors: the functions it calls raise TypeError, "network must be a LineNetwork".
     """
     count, period, dt, time = _grid(network)
     sources = _sources(network, source_voltages, count)

@@ -147,6 +147,10 @@ def psd_multiconductor_debye_reactive_ladder_response(time, source_voltages, *, 
     signal; load_capacitance [F] is the signals-by-signals far-end capacitor;
     load_branch_resistance [ohm] and load_branch_inductance [H] are the
     signals-by-signals matrices of the series RL branch.
+
+    Errors: the functions it calls raise ValueError, for example "time needs 2..10000
+    samples starting at zero", "source/load resistance each need signals finite positive
+    values" or "PSD multiconductor Debye cells must be in 1..64".
     """
     from scipy.signal import lsim
     data, cap, rb, lb, signals = _multiconductor_debye_reactive_input(time, source_voltages, signals=signals, R=R, L=L, G=G,

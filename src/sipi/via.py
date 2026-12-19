@@ -149,7 +149,11 @@ class GroundViaRing:
 
 @dataclass(frozen=True)
 class Backdrill:
-    """Barrel removed from the bottom surface up to depth [m]; the hole (diameter) is air."""
+    """Barrel removed from the bottom surface up to depth [m]; the hole (diameter) is air.
+
+    Errors: the functions it calls raise ValueError, for example "backdrill depth must
+    be > 0" or "backdrill diameter must be a finite real number".
+    """
     depth: float
     diameter: float
 

@@ -41,6 +41,11 @@ def assess_corner_fem_shape_line_resolution(line, *, outer_documents, tolerances
     max_solves bounds the complete line evaluations.
 
     Returns: a FEMShapeResolutionAssessment.
+
+    Errors: the functions it calls raise TypeError, for example "line must be a
+    CornerFEMShapeTransmissionLineDocument"; ValueError, for example "provide one or
+    more explicit outer documents" or "outer documents must preserve the refined
+    corner_size".
     """
     models, stages = _corner_fem_resolution_inputs(line, outer_documents, tolerances,
         refinement_factor, max_solves)

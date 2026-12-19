@@ -34,6 +34,8 @@ def fem_shape_conductor_loss_by_boundary(section, frequency, *, conductors,
     Errors: its own checks raise ValueError, for example "FEM shape currents need 1..4
     named signals" or "FEM shape solve changed signal boundary order"; TypeError, for
     example "section must be a CrossSection".
+    FEMShapeCurrentError from fem_shape_current_factors when the vacuum geometry-energy
+    current fails its checks.
     """
     if not isinstance(section, CrossSection):
         raise TypeError('section must be a CrossSection')

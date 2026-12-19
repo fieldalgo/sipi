@@ -173,6 +173,10 @@ def lossless_line_response(time, *, source_times, source_voltages, z0_ohm, delay
     end resistances.
 
     Returns: a LosslessLineResponse.
+
+    Errors: the functions it calls raise ValueError, for example "source_voltages needs
+    one real value per source time", "required delay terms exceed max_terms before
+    waveform evaluation" or "startup output must remain finite".
     """
     data, coefficients, terms = _startup_input(time, source_times=source_times,
         source_voltages=source_voltages, z0_ohm=z0_ohm, delay_s=delay_s,

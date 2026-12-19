@@ -146,6 +146,8 @@ class FEMShapeTransmissionLineDocument:
     fem-shape-transmission-line schema", "materials must be an object" or "FEM shape
     line needs 1..4 signals"; TypeError, for example "cross_section must be a
     CrossSectionDocument".
+    analyze() raises FEMShapeLineError, with the failed stage and the completed
+    evidence, when a step of the analysis fails.
     """
     def __init__(self, cross_section, frequency, *, materials, conductors, reference,
                  ground_thickness, length, z_ref=50.):

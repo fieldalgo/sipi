@@ -85,6 +85,11 @@ def assess_fem_shape_line_resolution(line,*,outer_documents,tolerances,refinemen
     complete line evaluations.
 
     Returns: a FEMShapeResolutionAssessment.
+
+    Errors: the functions it calls raise TypeError, for example "line must be a
+    FEMShapeTransmissionLineDocument"; ValueError, for example "provide one or more
+    explicit outer documents", "refinement_factor must be below one" or "resolution
+    evaluation budget exceeded before any field solve".
     """
     tolerances,stages=_fem_resolution_inputs(line,outer_documents,tolerances,refinement_factor,max_solves)
     return _assess_fem_shape_resolution(tolerances, stages)

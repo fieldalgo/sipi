@@ -186,6 +186,9 @@ def cascade_networks(left, right, *, port_names=None):
     if those names collide. Singular feedback is rejected, not regularized.
 
     Returns: the cascaded LineNetwork. A rejected input raises ValueError.
+
+    Errors: the functions it calls raise TypeError, for example "… must be a
+    LineNetwork".
     """
     n = _network(left, 'left')
     _network(right, 'right')
@@ -225,6 +228,7 @@ def deembed_network(measured, *, left=None, right=None, port_names=None):
 
     Errors: its own checks raise ValueError, for example "at least one known fixture
     is required" or "fixture removal is singular".
+    The functions it calls also raise TypeError, for example "… must be a LineNetwork".
     """
     n = _network(measured, 'measured')
     if left is None and right is None:

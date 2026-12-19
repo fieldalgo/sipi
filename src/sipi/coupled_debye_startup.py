@@ -118,6 +118,11 @@ def coupled_debye_rlgc_ladder_response(time, source_voltages, *, R, L, G, C_inf,
     Debye strengths [F/m] and relaxation_hz their poles [Hz]; length [m] is the line
     length and cells the number of cells; source_resistance and load_resistance [ohm]
     give two finite positive values.
+
+    Errors: the functions it calls raise ValueError, for example "time needs 2..10000
+    samples starting at zero", "source/load resistance each need two finite positive
+    values" or "delta_C needs 1..… real 2x2 matrices and matching positive
+    relaxation_hz".
     """
     from scipy.signal import lsim
     data = _coupled_debye_input(

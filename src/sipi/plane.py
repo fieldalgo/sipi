@@ -231,6 +231,9 @@ class PowerPlane:
     be > 0"; TypeError, for example "thermal must be a sipi.plane_thermal.PlaneThermal
     or None"; RuntimeError, for example "terminal … received no boundary edges; check
     that it lies inside the outline and does not overlap a hole".
+    mesh() passes on the mesher's MeshInputError, with any coincident-edge explanation
+    added, and MeshSizeLimitError, with the point-limit explanation added, when the mesh
+    would exceed max_points.
     """
 
     def __init__(self, outline, thickness: float, *, conductivity: float = COPPER_CONDUCTIVITY,

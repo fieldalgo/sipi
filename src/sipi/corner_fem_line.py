@@ -36,6 +36,8 @@ class CornerFEMShapeTransmissionLineDocument:
 
     Errors: its own checks raise ValueError, for example "nonfinite JSON number: …";
     TypeError, for example "line must be a FEMShapeTransmissionLineDocument".
+    analyze() raises FEMShapeLineError, with the failed stage and the completed
+    evidence, when a step of the analysis fails.
     """
     _data_json: str = field(repr=False)
 

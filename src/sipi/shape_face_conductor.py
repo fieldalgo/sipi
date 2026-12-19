@@ -138,6 +138,13 @@ def panel_shape_conductor_loss_by_face(section,frequency,*,conductors,reference,
 
     Errors: its own checks raise ValueError, for example "shape extraction changed
     trace order".
+    The functions it calls also raise TypeError, for example "section must be a
+    CrossSection" or "reference must explicitly be ReferenceSurfaceMetals";
+    RuntimeError, "Panel currents require the exact shared development wheel identified
+    in dependencies.json", when the panel solver is not the pinned engine build;
+    PanelShapeCurrentError, for example "shape-current difference steps did not agree",
+    when the whole-boundary shape currents fail their checks;
+    PanelShapeFaceCurrentError, for example "face difference steps did not agree".
     """
     names,labels,f,metals,depth,correction,zs=_shape_face_samples(
         section,frequency,conductors,reference,ground_thickness)

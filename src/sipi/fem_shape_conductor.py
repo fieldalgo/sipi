@@ -244,6 +244,8 @@ def fem_shape_current_factors(mesh, signals, ground):
 
     Returns: a FEMShapeCurrentFactors. A rejected input or failed check raises
     ValueError, or FEMShapeCurrentError, which keeps the completed work.
+
+    Errors: the functions it calls raise TypeError, "mesh must be a galerkin Mesh".
     """
     fixed, prescribed, h, normal_error = _boundary_motion(mesh, signals, ground)
     n = len(signals); base = None; parts = None; fd = None; samples = []; request = None

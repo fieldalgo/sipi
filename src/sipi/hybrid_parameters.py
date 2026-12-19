@@ -96,6 +96,10 @@ def hybrid_network(frequency, hybrid, *, z_ref, names=None):
     Arguments: frequency is the (F,) sample grid in Hz; hybrid the (F,2,2) H
     array; z_ref the reference in ohm, one scalar or one per port; names the two
     port names (default None: 'port1', 'port2').
+
+    Errors: the functions it calls raise ValueError, for example "hybrid parameters need
+    exact shape (frequencies,2,2)" or "frequency must be a nonempty increasing array in
+    Hz, >= 0".
     """
     return _hybrid_network(frequency, hybrid, z_ref=z_ref, names=names, inverse=False)
 
@@ -114,5 +118,9 @@ def inverse_hybrid_network(frequency, inverse_hybrid, *, z_ref, names=None):
     'port2').
 
     Returns: a single-ended two-port LineNetwork.
+
+    Errors: the functions it calls raise ValueError, for example "hybrid parameters need
+    exact shape (frequencies,2,2)" or "frequency must be a nonempty increasing array in
+    Hz, >= 0".
     """
     return _hybrid_network(frequency, inverse_hybrid, z_ref=z_ref, names=names, inverse=True)

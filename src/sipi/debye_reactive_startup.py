@@ -139,6 +139,11 @@ def psd_coupled_debye_reactive_ladder_response(time, source_voltages, *, R, L, G
     give two finite positive values; load_capacitance [F] is the 2x2 far-end
     capacitor; load_branch_resistance [ohm] and load_branch_inductance [H] are the 2x2
     matrices of the series RL branch.
+
+    Errors: the functions it calls raise ValueError, for example "time needs 2..10000
+    samples starting at zero", "source/load resistance each need two finite positive
+    values" or "load_branch_inductance must be positive definite with eigenvalue ratio
+    above 1e-12".
     """
     from scipy.signal import lsim
     data, cap, rb, lb = _debye_reactive_input(time, source_voltages, R=R, L=L, G=G,

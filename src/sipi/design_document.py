@@ -54,6 +54,9 @@ class ImpedanceDesignDocument:
     Errors: its own checks raise ValueError, for example "box_rule must be 'v1' or
     'v2'", "unsupported impedance-design schema" or "sipi.impedance-design/6 records
     box_rule 'v2'".
+    GoalSeekError from the goal search, for example "target is not bracketed by the
+    endpoint impedances" or "refined mesh misses target; tighten mesh settings and
+    rerun".
     """
     def __init__(self, template, parameters, *, variable, bounds, target, quantity='z0',
                  tolerance=.1, max_evaluations=40, mesh=None, fixed_pitch_m=None,

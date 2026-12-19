@@ -181,6 +181,10 @@ class MeshedCrossSection:
     signals:   {trace name: node indices}, in the order traces were given
     ground:    node indices at 0 V (reference planes, grounded walls, ground traces)
 
+    Errors: line_parameters() raises ValueError, for example "tan_delta must be finite
+    and >= 0" or "line_parameters requires real tensor eps_r; use capacitance_matrix for
+    complex tensors".
+
     Example: docs/packages/sipi/tensor_electrostatics.md runs CrossSection.mesh, which
     returns it.
     """
@@ -214,6 +218,9 @@ class CrossSection:
     be Trace or PolygonTrace instances" or "dielectric_regions must be
     DielectricRegion instances"; RuntimeError, for example "trace … received no mesh
     nodes".
+    mesh() passes on the mesher's MeshInputError, with any coincident-edge explanation
+    added, and MeshSizeLimitError, with the point-limit explanation added, when the mesh
+    would exceed max_points.
     """
 
     def __init__(self, layers, traces, width: float, *, bottom: str = "ground",

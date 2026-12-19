@@ -82,6 +82,8 @@ class GaussianConductivityProfile:
     Errors: its own checks raise RuntimeError, for example "conductivity profile
     produced an invalid passive-port impedance" or "conductivity profile integration
     failed: …".
+    The functions it calls also raise ValueError, for example "cutoff_rms must be
+    between 5 and 10" or "profile needs 1..1024 finite strictly positive frequencies".
     """
     conductivity: float
     rms_m: float

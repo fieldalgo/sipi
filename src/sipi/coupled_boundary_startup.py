@@ -115,6 +115,10 @@ def coupled_boundary_ladder_response(time, source_voltages, *, R, L, G, C,
     cells is a count.
 
     Returns: a MixedBoundaryRLGCLadderResponse.
+
+    Errors: the functions it calls raise ValueError, for example "time needs 2..10000
+    samples starting at zero", "circuit coefficients exceed finite scales" or "free
+    circuit mass matrix is numerically singular".
     """
     return _coupled_boundary_response(time, source_voltages, R=R, L=L, G=G, C=C,
         length=length, cells=cells, source_resistance=source_resistance,

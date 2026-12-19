@@ -26,6 +26,8 @@ class FEMShapeResolutionDocument:
     Errors: its own checks raise ValueError, for example "unsupported FEM resolution
     schema", "outer_lines must be an explicit list" or "resolution tolerances require
     explicit supported SI quantity names".
+    The functions it calls also raise TypeError, for example "line must be a
+    FEMShapeTransmissionLineDocument".
     """
     def __init__(self,line,*,outer_documents,tolerances,refinement_factor=.5,max_solves=4):
         models,stages=_fem_resolution_inputs(line,outer_documents,tolerances,refinement_factor,max_solves)
