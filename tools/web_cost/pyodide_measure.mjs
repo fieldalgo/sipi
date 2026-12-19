@@ -39,10 +39,12 @@ async function fresh() {
   await pyodide.runPythonAsync("import micropip\nawait micropip.install('array-api-compat==1.16.0')");
   for (const [name, host] of Object.entries(roots)) mount(pyodide, host, `/mnt/${name}`);
   mount(pyodide, tool, '/mnt/tool');
+  // The repository, for tools/catalog_starters.py and the catalog's workbench/ui/catalog.js.
+  mount(pyodide, path.resolve(tool, '..', '..'), '/mnt/repo');
   mount(pyodide, path.dirname(adapter), '/mnt/adapter');
   pyodide.runPython(`
 import sys
-sys.path[:0] = ['/mnt/sipi', '/mnt/galerkin', '/mnt/meshine', '/mnt/tool']
+sys.path[:0] = ['/mnt/sipi', '/mnt/galerkin', '/mnt/meshine', '/mnt/tool', '/mnt/repo/tools']
 import json, numpy, scipy, sipi, measure
 `);
   return pyodide;

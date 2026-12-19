@@ -42,40 +42,15 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# Starting values of the catalog view, read from workbench/ui/catalog.js (tools/catalog_starters.py).
+sys.path.insert(0, os.path.dirname(HERE))
+from catalog_starters import catalog_parameters  # noqa: E402
 OPERATIONS = ('analyze', 'lossy', 'search')
 FREQUENCIES = [float(f) for f in __import__('numpy').logspace(8, 10, 11)]
-LENGTH_KINDS = ('length', 'signed_length')
 # --thick-conductors: every operation uses 35 um where a conductor thickness starts at 0.
 THICK = os.environ.get('SIPI_WEB_COST_THICK') == '1'
 # --tolerance: width-search tolerance in ohm (the catalog view's default is 0.1).
 TOLERANCE = float(os.environ.get('SIPI_WEB_COST_TOLERANCE', '0.1'))
-# Port of STARTERS and starter() in workbench/ui/catalog.js (values in mm).
-STARTERS = dict(width=.3, left_width=.3, right_width=.25, lower_width=.3, upper_width=.3,
-                lower_top_width=.28, upper_top_width=.28, gap=.2, ground_gap=.2, ground_width=1,
-                substrate_height=.2, plane_spacing=1, lower_height=.2, upper_height=.3,
-                gap_lower_height=.1, trace_height=.3, thickness=.035, left_thickness=.035,
-                right_thickness=.035, lower_thickness=.035, upper_thickness=.035,
-                coating_height=.05, coating_thickness=.02, offset=0)
-
-
-def starter(parameter):
-    """Starting value in SI units, as the catalog view fills a new design."""
-    if parameter['nullable']:
-        return None
-    length = parameter['kind'] in LENGTH_KINDS
-    if parameter['default'] is not None:
-        return parameter['default']
-    if parameter['name'] in STARTERS:
-        value = STARTERS[parameter['name']]
-    elif parameter['kind'] == 'relative_permittivity':
-        value = 3.5 if parameter['name'].startswith('coating') else 4
-    elif parameter['kind'] == 'loss_tangent':
-        value = 0
-    else:
-        value = .1 if length else 1
-    return value * 1e-3 if length else value
-
-
 def load_adapter(path):
     spec = importlib.util.spec_from_file_location('web_adapter', path)
     module = importlib.util.module_from_spec(spec)
@@ -91,7 +66,7 @@ def rss_mib():
 def requests(adapter, template, operation, target=None, schema=None):
     """The adapter request for one case (built before timing)."""
     row = next(r for r in adapter.catalog()['templates'] if r['template'] == template)
-    parameters = {p['name']: starter(p) for p in row['parameters']}
+    parameters = catalog_parameters(row)
     base = dict(action='catalog-document', template=template, parameters=parameters)
     if schema:  # 'sipi.template-section/1' measures with the v1 default boxes
         base['schema'] = schema
