@@ -295,6 +295,9 @@ Temperature-dependent copper is optional: `PowerPlane(..., thermal=PlaneThermal(
 adds Joule heating, a layer-averaged heat solve with cooling per unit area and the
 σ(T) feedback, and returns the plane temperature; see
 [power plane temperature](plane_thermal.md).
+The plane's outline, thickness and conductivity, and a section layer's thickness and permittivity, can come
+from an OpenPhysics document that simcase also solves: [layer stack from an OpenPhysics document](stack.md)
+(`sipi.stack`, needs OpenPhysics simcase).
 The AC impedance of a power/ground plane pair is a separate module:
 [plane-pair impedance](plane_pair.md). Decoupling capacitors, a regulator
 and a target impedance on that pair are in the experimental
