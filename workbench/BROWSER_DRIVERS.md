@@ -170,6 +170,9 @@ records on each runner, as exact binary values:
   encroachment, neighbour queries, candidate separation and smoothing, with the SHA-256 of each
   input and output and the arrays themselves. The first step whose inputs agree and outputs differ
   between two runners is where their meshes part. meshine itself is unchanged.
+- with the `probe_templates` input, the same steps for chosen catalog templates (space-separated
+  names; `NAME:refined` for the refined mesh without the point limit, hashes only), built as
+  `tools/point_limit/measure.py` builds them.
 
 The records are for comparing runners. The parity tolerances and references are unchanged.
 

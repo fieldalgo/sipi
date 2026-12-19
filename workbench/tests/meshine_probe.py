@@ -1,19 +1,23 @@
 """Record every internal step of meshine.generate for one fixed analysis (a record, not a check).
 
     python workbench/tests/meshine_probe.py OUT_PREFIX
+    python workbench/tests/meshine_probe.py OUT_PREFIX --template NAME [--refined] [--hashes-only]
 
 Runs the fixed analysis of platform_fingerprint.py (the finite coated coplanar pair of
-native_cases.py) with meshine's ``candidate_order='stable'`` forced on every generate call, and
+native_cases.py), or with --template the cross-section of one catalog template as
+tools/point_limit/measure.py builds it (its default mesh, or with --refined the halved sizes with
+max_points=None), with meshine's ``candidate_order='stable'`` forced on every generate call, and
 wraps meshine.refine's internal steps from outside (meshine itself is unchanged): Qhull's
 Delaunay, the triangle data (circumcentres, radii, angles, centroids), the target sizes, the
 region classification, segment presence and encroachment, the in-domain filter, the KD-tree
 neighbour queries, the candidate separation and the Laplacian smoothing. For every call it writes
 the SHA-256 of each input and output array to OUT_PREFIX.json and the arrays themselves to
-OUT_PREFIX.npz. Comparing the files from two machines gives the first call whose inputs agree bit
-for bit and whose outputs do not. Nothing here changes a tolerance or a reference; drivers do not
+OUT_PREFIX.npz (--hashes-only writes no arrays, for meshes too large to keep). Comparing the files
+from two machines gives the first call whose inputs agree bit for bit and whose outputs do not. Nothing here changes a tolerance or a reference; drivers do not
 read it.
 """
 
+import argparse
 import hashlib
 import json
 import platform
@@ -27,6 +31,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'desktop'))
 
 import meshine.refine as refine  # noqa: E402
 
+parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+parser.add_argument('prefix')
+parser.add_argument('--template', help='a catalog template instead of the fixed analysis')
+parser.add_argument('--refined', action='store_true', help='with --template: the refined mesh, max_points=None')
+parser.add_argument('--hashes-only', action='store_true', help='write no arrays (no .npz)')
+cli = parser.parse_args()
+if cli.refined and not cli.template:
+    parser.error('--refined needs --template')
 calls, arrays, state, options = [], {}, {'generate': -1}, []
 
 
@@ -41,6 +53,8 @@ def note(name, inputs, outputs):
     calls.append({'index': index, 'generate': state['generate'], 'name': name,
                   'inputs': {key: digest(value) for key, value in inputs.items()},
                   'outputs': {key: digest(value) for key, value in outputs.items()}})
+    if cli.hashes_only:
+        return
     for side, values in (('in', inputs), ('out', outputs)):
         for key, value in values.items():
             arrays[f'{index:05d}.{name}.{side}.{key}'] = np.ascontiguousarray(value)
@@ -124,6 +138,7 @@ def stable_generate(*args, **kwargs):
 import meshine  # noqa: E402
 
 refine.generate = meshine.generate = stable_generate
+# Every hook above is in place before SIPI is imported (it binds `generate` on import).
 from engine import execute  # noqa: E402
 
 coated = dict(width=.5e-3, gap=.3e-3, ground_gap=.2e-3, ground_width=1e-3, substrate_height=.5e-3, eps_r=4.,
@@ -131,12 +146,41 @@ coated = dict(width=.5e-3, gap=.3e-3, ground_gap=.2e-3, ground_width=1e-3, subst
               coating_tan_delta=.02, air_height=6e-3, box_width=12e-3)
 request = dict(action='analyze', template='coupled_coated_grounded_coplanar', parameters=coated,
                mesh=dict(edge_size=4e-6, far_size=.25e-3, grade=.2))
-line = execute(request)['line']
-prefix = Path(sys.argv[1])
-np.savez_compressed(prefix.with_suffix('.npz'), **arrays)
+if cli.template:
+    import warnings
+    from sipi import MeshPointLimitWarning
+    import importlib.util
+    # The same cross-section and sizes as the measurement. Loaded under its own name: it imports
+    # tools/web_cost/measure.py as `measure`.
+    spec = importlib.util.spec_from_file_location(
+        'point_limit_measure', Path(__file__).resolve().parents[2] / 'tools' / 'point_limit' / 'measure.py')
+    point_limit = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(point_limit)
+    cross = point_limit.section(cli.template, False)
+    settings = cross.section.mesh_settings(**cross.mesh_options)
+    limit = {}
+    if cli.refined:
+        settings = dict(settings, edge_size=settings['edge_size'] / 2, far_size=settings['far_size'] / 2,
+                        grade=settings['grade'] / 2)
+        if 'corner_size' in settings:
+            settings['corner_size'] = settings['corner_size'] / 2
+        limit = dict(max_points=None)
+    with warnings.catch_warnings():
+        warnings.simplefilter('ignore', MeshPointLimitWarning)
+        meshed = cross.section.mesh(**settings, **limit)
+    request = dict(template=cli.template, refined=cli.refined, mesh={k: v for k, v in settings.items()
+                                                                     if isinstance(v, (bool, int, float, str))})
+    result = {'points': int(meshed.mesh.num_nodes)}
+else:
+    line = execute(request)['line']
+    result = {'z_even': line['z_even'].hex()}
+prefix = Path(cli.prefix)
+if not cli.hashes_only:
+    np.savez_compressed(prefix.with_suffix('.npz'), **arrays)
 prefix.with_suffix('.json').write_text(json.dumps({
     'environment': {'platform': platform.platform(), 'machine': platform.machine(), 'python': sys.version,
                     'numpy': np.__version__, 'scipy': scipy.__version__},
-    'request': request, 'z_even': line['z_even'].hex(), 'generate_options': options, 'calls': calls},
+    'request': request, **result, 'generate_options': options, 'calls': calls},
     indent=1) + '\n', encoding='utf-8')
-print(json.dumps({'calls': len(calls), 'generate': state['generate'] + 1, 'z_even': line['z_even']}))
+print(json.dumps({'calls': len(calls), 'generate': state['generate'] + 1,
+                  **({'points': result['points']} if cli.template else {'z_even': line['z_even']})}))

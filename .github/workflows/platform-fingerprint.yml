@@ -7,7 +7,8 @@ name: Platform fingerprint
 # "stable" order (workbench/tests/meshine_probe.py). A record for comparing runners, not a check;
 # manual, on main only, never on push or pull requests. With point_limit, it also measures every
 # template's refined mesh with the point limit lifted (tools/point_limit/measure.py; see
-# docs/packages/sipi/default-mesh.md, "Point limit on refined meshes").
+# docs/packages/sipi/default-mesh.md, "Point limit on refined meshes"). With probe_templates, it
+# also records every internal meshine step of those catalog templates' meshes.
 
 on:
   workflow_dispatch:
@@ -16,6 +17,10 @@ on:
         description: Also measure refined meshes with the point limit lifted (about 30-60 minutes per runner)
         type: boolean
         default: false
+      probe_templates:
+        description: 'Catalog templates whose meshine steps to record as well, space-separated; NAME for the default mesh, NAME:refined for the refined mesh without the point limit (hashes only)'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -81,6 +86,22 @@ jobs:
       # Every internal meshine step of the same case with the "stable" order, hashed and saved.
       - name: Record meshine steps
         run: python workbench/tests/meshine_probe.py .validation/meshine-probe-${{ runner.os }}
+      # The same record for chosen catalog templates (tools/point_limit/measure.py's cross-sections).
+      - name: Record meshine steps of chosen templates
+        if: inputs.probe_templates != ''
+        shell: python
+        env:
+          PROBE_TEMPLATES: ${{ inputs.probe_templates }}
+        run: |
+          import os, re, subprocess, sys
+          for entry in os.environ['PROBE_TEMPLATES'].split():
+              match = re.fullmatch(r'([a-z0-9_]+)(:refined)?', entry)
+              if not match:
+                  sys.exit(f'not a template entry: {entry!r}')
+              name, refined = match.group(1), bool(match.group(2))
+              prefix = f".validation/meshine-probe-{os.environ['RUNNER_OS']}-{name}" + ('-refined' if refined else '')
+              extra = ['--refined', '--hashes-only'] if refined else []
+              subprocess.run([sys.executable, 'workbench/tests/meshine_probe.py', prefix, '--template', name, *extra], check=True)
       # 76 templates, one process per case, two at a time; points, seconds and peak memory.
       - name: Measure refined meshes with the point limit lifted
         if: inputs.point_limit
@@ -94,6 +115,6 @@ jobs:
           if-no-files-found: warn
           path: |
             .validation/platform-fingerprint-${{ runner.os }}.json
-            .validation/meshine-probe-${{ runner.os }}.json
-            .validation/meshine-probe-${{ runner.os }}.npz
+            .validation/meshine-probe-${{ runner.os }}*.json
+            .validation/meshine-probe-${{ runner.os }}*.npz
             .validation/point-limit-${{ runner.os }}.json
