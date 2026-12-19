@@ -141,6 +141,12 @@ def panel_shape_conductor_loss_with_reference_metals(section, frequency, *, cond
 
     Errors: its own checks raise ValueError, for example "shape extraction changed
     boundary order".
+    The functions it calls also raise TypeError, for example "section must be a
+    CrossSection" or "reference must explicitly be ReferenceSurfaceMetals";
+    RuntimeError, "Panel currents require the exact shared development wheel identified
+    in dependencies.json", when the panel solver is not the pinned engine build;
+    PanelShapeCurrentError, for example "shape-current difference steps did not agree",
+    when the whole-boundary shape currents fail their checks.
     """
     names,metals,labels,f,depth,correction,zs=_shape_reference_samples(
         section,frequency,conductors,reference,ground_thickness)

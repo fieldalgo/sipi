@@ -80,6 +80,9 @@ class EllipticalAperture:
     Errors: its own checks raise ValueError, for example "axis lengths and eps_r must
     be positive; tan_delta nonnegative", "complex permittivity must remain finite" or
     "conductors must contain one or two RoundConductor objects".
+    mesh() passes on the mesher's MeshInputError, with any coincident-edge explanation
+    added, and MeshSizeLimitError, with the point-limit explanation added, when the mesh
+    would exceed max_points.
     """
     width: float
     height: float

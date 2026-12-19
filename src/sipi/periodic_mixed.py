@@ -50,6 +50,8 @@ def periodic_mixed_response(network: LineNetwork, boundaries) -> PeriodicMixedRe
     No interpolation, window, missing-DC estimate or startup inference occurs.
 
     Returns: a PeriodicMixedResponse. A rejected input raises ValueError.
+
+    Errors: the functions it calls raise TypeError, "network must be a LineNetwork".
     """
     count, period, dt, time = _grid(network)
     if not isinstance(boundaries, Mapping) or set(boundaries) != set(network.port_names):

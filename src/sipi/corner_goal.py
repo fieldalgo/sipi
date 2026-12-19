@@ -37,6 +37,8 @@ def seek_corner_impedance(factory, bounds, target, *, corner_size, quantity='z0'
 
     Errors: its own checks raise ValueError, for example "supply corner_size
     separately, not inside mesh".
+    The functions it calls also raise TypeError, "factory must be callable";
+    GoalSeekError, for example "target is not bracketed by the endpoint impedances".
     """
     corner = _positive('corner_size', corner_size)
     options = {} if mesh is None else dict(mesh)

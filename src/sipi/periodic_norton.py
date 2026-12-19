@@ -57,6 +57,8 @@ def periodic_norton_response(network: LineNetwork, *, source_currents,
     omits (every port when None, the default) has Y = 1/Zref.
 
     Returns: a PeriodicNortonResponse. A rejected input raises ValueError.
+
+    Errors: the functions it calls raise TypeError, "network must be a LineNetwork".
     """
     count, period, dt, time = _grid(network)
     sources = _sources(network, source_currents, count, field='source_currents')

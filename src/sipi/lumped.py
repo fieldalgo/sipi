@@ -61,6 +61,10 @@ def lumped_network(frequency, *, resistance=0., inductance=0., capacitance=None,
     names the two ports.
 
     Returns: a two-port LineNetwork.
+
+    Errors: the functions it calls raise ValueError, for example "placement must be
+    series or shunt", "port_names must contain two explicit names" or "frequency must be
+    a nonempty increasing array in Hz, >= 0".
     """
     f, r, l, c, placement, refs, names = _parameters(
         frequency, resistance, inductance, capacitance, placement, z_ref, port_names)

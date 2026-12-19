@@ -28,6 +28,10 @@ def extract_partitioned_capacitance_3d(mesh, *, eps_r=1., conductors, ground) ->
 
     conductors is a nonempty ordered mapping from signal name to its electrode node
     indices; ground lists the ground electrode's node indices.
+
+    Errors: the functions it calls raise ValueError, for example "conductor and ground
+    node sets must be disjoint", "conductor … has no mesh nodes" or "extraction did not
+    produce finite nonzero capacitance".
     """
     prepared = _prepare_inputs(mesh, eps_r, conductors, ground, require_component_ground=False)
     return _extract_prepared(*prepared)

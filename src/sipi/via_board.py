@@ -136,7 +136,11 @@ class Board:
 
 @dataclass(frozen=True)
 class PlaneConductor:
-    """Plane copper: conductivity [S/m] and thickness [m] of each plane."""
+    """Plane copper: conductivity [S/m] and thickness [m] of each plane.
+
+    Errors: the functions it calls raise ValueError, for example "plane conductivity
+    must be > 0" or "plane thickness must be a finite real number".
+    """
     conductivity: float = COPPER_CONDUCTIVITY
     thickness: float = 35e-6
 

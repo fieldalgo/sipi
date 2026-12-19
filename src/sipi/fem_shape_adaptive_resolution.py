@@ -65,6 +65,11 @@ def refine_fem_shape_line_resolution(line,*,outer_documents,tolerances,refinemen
     below one, multiplies edge_size, far_size and grade at each level; max_solves,
     4 to 16, bounds the complete line evaluations; max_levels, 2 to 8, bounds the
     finer meshes attempted.
+
+    Errors: the functions it calls raise TypeError, for example "line must be a
+    FEMShapeTransmissionLineDocument"; ValueError, for example "provide one or more
+    explicit outer documents" or "two mesh comparisons and required outer checks exceed
+    budget before any field solve".
     """
     return _refine_line_resolution(line,outer_documents=outer_documents,tolerances=tolerances,
         refinement_factor=refinement_factor,max_levels=max_levels,max_solves=max_solves,

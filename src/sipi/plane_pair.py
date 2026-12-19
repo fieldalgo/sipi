@@ -158,6 +158,9 @@ class PlaneImpedance:
                  ``diagnostics["warnings"]`` lists the messages also raised as
                  ``PlanePairWarning``
 
+    Errors: the functions it calls raise ValueError, for example "z_ref must be
+    positive, scalar or one real value per port".
+
     Example: docs/packages/sipi/plane_pair.md runs PlanePair.impedance, which returns
     it.
     """
@@ -501,6 +504,9 @@ class PlanePair:
     a polygon of >= 3 finite (x, y) vertices", "conductivity must be > 0, or None for
     lossless planes" or "surface_impedance must be "skin" or "finite""; RuntimeError,
     for example "the plane-pair impedance is not finite".
+    mesh() passes on the mesher's MeshInputError, with any coincident-edge explanation
+    added, and MeshSizeLimitError, with the point-limit explanation added, when the mesh
+    would exceed max_points.
     """
 
     def __init__(self, outline, separation: float, dielectric, *, holes=(), ports=(),

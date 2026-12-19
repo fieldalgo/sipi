@@ -99,6 +99,10 @@ def coupled_capacitive_ladder_response(time, source_voltages, *, R, L, G, C,
     cells the number of cells; source_resistance [ohm] gives two values, each finite
     >= 0 (0 is an ideal source), and load_resistance two values, each finite >= 0 (0
     is a short) or None (open), as in coupled_boundary_ladder_response.
+
+    Errors: the functions it calls raise ValueError, for example "time needs 2..10000
+    samples starting at zero", "load_capacitance must be positive definite with
+    eigenvalue ratio above 1e-12" or "circuit coefficients exceed finite scales".
     """
     cap = _passive_matrix('load_capacitance', load_capacitance)
     line, current, energy, power, error = _coupled_boundary_response(time, source_voltages,

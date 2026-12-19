@@ -168,6 +168,10 @@ def coupled_mixed_source_ladder_response(time, sources, *, R, L, G, C,
     current sources; cells is a count.
 
     Returns: a MixedSourceRLGCLadderResponse.
+
+    Errors: the functions it calls raise ValueError, for example "time needs 2..10000
+    samples starting at zero", "load_branch_inductance must be positive definite with
+    eigenvalue ratio above 1e-12" or "circuit coefficients exceed finite scales".
     """
     cap, rb, lb = _branch_input(load_capacitance, load_branch_resistance, load_branch_inductance)
     line, ci, ce, cp, error, bi, be, br, bl = _coupled_boundary_response(time, sources,
