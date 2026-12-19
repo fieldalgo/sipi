@@ -248,6 +248,8 @@ CPU 강하는 13.2 mV, 판 손실은 0.17 W입니다.
 모델에 없는 것: 비아와 여러 층, 두께 방향 전류, 교류 효과.
 온도 의존 구리는 선택입니다. `PowerPlane(..., thermal=PlaneThermal(...))`은 줄 열, 면적당 냉각이 있는 층 평균 열 풀이,
 σ(T) 되먹임을 더하고 평면 온도를 돌려줍니다. [전원면 온도](plane_thermal.md)를 보세요.
+평면의 외곽·두께·전도도와 단면 층의 두께·유전율은 simcase도 푸는 OpenPhysics 문서에서 가져올 수 있습니다:
+[OpenPhysics 문서의 층 적층](stack.md)(`sipi.stack`, OpenPhysics simcase 필요).
 전원/접지 평면 쌍의 교류 임피던스는 별도 모듈인 [평면 쌍 임피던스](plane_pair.md)가 다룹니다.
 그 평면 쌍 위의 디커플링 커패시터, 레귤레이터, 목표 임피던스는 실험 모듈 [전원 분배망](pdn.md)과 저장 문서 `sipi.pdn/1`이 다룹니다.
 평면 결과에 대한 전기 이동(electromigration) 상대 지표(기준 조건 대비 Black 식, 수명 예측 아님)는
