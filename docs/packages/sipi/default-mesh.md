@@ -286,7 +286,13 @@ conformal-coated coplanar templates, the refined mesh measured:
 - macOS gave slightly different point counts for 75 templates, at most 0.4 %
   and a median 0.07 % from Linux. The 76th, `cutout_reference_microstrip`, was
   refused before meshing on every runner. The difference is reported as
-  measured; it does not change any verdict.
+  measured; it does not change any verdict. Its cause is the one in
+  [Known platform mesh difference](../../../workbench/BROWSER_DRIVERS.md#known-platform-mesh-difference-macos-native):
+  for the same input points, SciPy's Delaunay triangulation (Qhull) on macOS arm64
+  returns a different triangulation, a different diagonal where four points lie
+  exactly on one circle or the same triangles in a different order, and the
+  mesh follows it. A per-step record of three templates (Platform fingerprint
+  run 50455400355, 2026-12-19) found the first difference there in each.
 - On every runner the refinement passed the limit on the same 12 templates.
 - The earlier run 50339819050 on `9111d4d` gave the same point counts on
   Linux and on macOS as this one.
