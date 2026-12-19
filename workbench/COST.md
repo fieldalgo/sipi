@@ -291,6 +291,19 @@ runs above, with no page errors and no remote requests:
 | `macos-15` (macos15 20261130.0572.1, arm64 Apple M1 virtual, 3 CPUs) | 158.0.8127.89 | 134 s | 262 s | 196 s | 7.2–14.2 s |
 | `windows-latest` (win25-vs2026 20261129.326.1, x64 Xeon Platinum 8573C, 4 CPUs) | 158.0.8127.89 | 124 s | 250 s | 226 s | 8.5–9.5 s |
 
+Dispatched again on 2026-12-19 on `main` `2871637e` (run 50466967407;
+`tools/web_cost/results/browser-search-timing-ci-<os>-2871637.json`): all nine searches
+finished within tolerance with the same widths, the same initial and refined impedances on
+every runner, and the same retry pattern (100 and 101 Ω ran again on the coarser mesh, 140 Ω
+did not), with no page errors and no remote requests. The longest took 289 s, 32 % of the
+fifteen-minute limit:
+
+| Runner (image, CPU) | Chrome | 100 Ω | 101 Ω | 140 Ω | Engine load |
+|---|---|---|---|---|---|
+| `ubuntu-latest` (ubuntu26 20261214.36.1, x64 AMD EPYC 7763, 4 CPUs) | 159.0.8154.58 | 129 s | 273 s | 247 s | 8.8–9.6 s |
+| `macos-15` (macos15 20261215.0602.1, arm64 Apple M1 virtual, 3 CPUs) | 159.0.8154.59 | 118 s | 224 s | 199 s | 5.8–7.7 s |
+| `windows-latest` (win25-vs2026 20261213.340.1, x64 Xeon Platinum 8573C, 4 CPUs) | 159.0.8154.59 | 146 s | 289 s | 266 s | 9.2–11.8 s |
+
 These are single runs on shared hosted runners, so the differences between them are not
 attributed to the operating system. The workflow times the search only; the other
 real-browser drivers in `workbench/tests/*-browser.mjs` run in the separate **Browser drivers**
@@ -318,8 +331,22 @@ searches were within the 0.5 Ω tolerance and took at most 22 % of the fifteen-m
 the engine loaded in 7.1–7.3 s, with no page errors and no remote requests. 92 Ω is outside
 the range of the search mesh (its impedance at 0.6 mm is above 92 Ω, although the default
 mesh gives 92.19 Ω), so the page refuses it, as the native adapter does: a consequence of the
-target choice, not of a time limit. Not measured: this template on macOS and Windows, and
-repeated runs.
+target choice, not of a time limit.
+
+On the three runners (run 50466996456, `main` `2871637e`, the same targets;
+`tools/web_cost/results/browser-search-timing-ci-<os>-coupled_layered_grounded_coplanar-2871637.json`)
+each target ended as on Linux above: 92 Ω refused as not bracketed, 93 Ω found after the
+retry and 152 Ω found without it, with the same widths and refined impedances (0.5922 mm,
+92.917 Ω; 0.1518 mm, 152.144 Ω) on every runner, within the 0.5 Ω tolerance, with no page
+errors and no remote requests. The longest took 251 s, 28 % of the fifteen-minute limit:
+
+| Runner (image, CPU) | Chrome | 92 Ω (refused) | 93 Ω | 152 Ω | Engine load |
+|---|---|---|---|---|---|
+| `ubuntu-latest` (ubuntu26 20261214.36.1, x64 AMD EPYC 7763, 4 CPUs) | 159.0.8154.58 | 29 s | 251 s | 210 s | 9.3–10.4 s |
+| `macos-15` (macos15 20261215.0602.1, arm64 Apple M1 virtual, 3 CPUs) | 159.0.8154.59 | 28 s | 196 s | 162 s | 9.3–10.0 s |
+| `windows-latest` (win25-vs2026 20261213.340.1, x64 AMD EPYC 9V74, 4 CPUs) | 159.0.8154.59 | 27 s | 228 s | 195 s | 7.4–8.2 s |
+
+Not measured: repeated runs.
 
 ## Wide lines
 
