@@ -10,14 +10,34 @@ OpenPhysics `simcase` 패키지는 이 함수들을 부를 때만 import합니�
 내보내지 않습니다.
 
 ```python
+import json
+
 from sipi import Sink, Source, circle, edge
 from sipi.stack import plane_from_stack, read, section_layer
+
+# 세 층 기둥을 한 번만 적음: simcase가 풀고 sipi가 읽음(가정값)
+doc = {"openphysics": "0.3", "name": "column",
+       "geometry": {"version": 1, "components": {"column": {
+           "dimension": "3d", "length_unit": "mm", "background": {"material": None},
+           "domain": {"xmin": 0, "xmax": 11.5, "ymin": 0, "ymax": 7.6, "zmin": 0, "zmax": 1.2},
+           "features": [{"name": "stack", "type": "layers", "z0": 0, "layers": [
+               {"name": "core", "thickness": 1.155, "material": "substrate"},
+               {"name": "plane", "thickness": 0.015, "material": "physmat:copper_vs_temperature"},
+               {"name": "buildup", "thickness": 0.03, "material": "buildup"}]}]}}},
+       "materials": {"substrate": {"thermal_conductivity": "1.1 W/(m K)"},
+                     "buildup": {"thermal_conductivity": "1.1 W/(m K)", "relative_permittivity": 3.3}},
+       "physics": {"heat": {"type": "thermal.steady3d",
+                            "prescribed_temperature": {"z0": "300 K", "z1": "320 K"}}},
+       "mesh": {"element_size": "1 mm"}}
+with open("column.json", "w", encoding="utf-8") as f:
+    json.dump(doc, f, indent=1)
 
 stack = read("column.json")                                    # 한 번 읽고 여러 층을 꺼냄
 plane = plane_from_stack(stack, "plane", temperature=316.5,
                          sources=[Source("vrm", edge((0, 0), (0, 7.6e-3)), voltage=1.1)],
                          sinks=[Sink("s0", circle((3.5e-3, 2.5e-3), 0.4e-3), current=2.27)])
 layer = section_layer(stack, "buildup", tan_delta=0.005)
+assert plane.thickness == stack.layer("plane").thickness and layer.eps_r == 3.3
 ```
 
 - `plane_from_stack(document, layer, *, sources, sinks, holes=(), temperature=None, component=None, thermal=None)`는

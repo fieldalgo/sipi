@@ -11,14 +11,34 @@ package is imported only when one of these functions is called. The module is av
 not exported from `sipi`.
 
 ```python
+import json
+
 from sipi import Sink, Source, circle, edge
 from sipi.stack import plane_from_stack, read, section_layer
+
+# A three-layer column, written once: simcase solves it, sipi reads it (assumed values)
+doc = {"openphysics": "0.3", "name": "column",
+       "geometry": {"version": 1, "components": {"column": {
+           "dimension": "3d", "length_unit": "mm", "background": {"material": None},
+           "domain": {"xmin": 0, "xmax": 11.5, "ymin": 0, "ymax": 7.6, "zmin": 0, "zmax": 1.2},
+           "features": [{"name": "stack", "type": "layers", "z0": 0, "layers": [
+               {"name": "core", "thickness": 1.155, "material": "substrate"},
+               {"name": "plane", "thickness": 0.015, "material": "physmat:copper_vs_temperature"},
+               {"name": "buildup", "thickness": 0.03, "material": "buildup"}]}]}}},
+       "materials": {"substrate": {"thermal_conductivity": "1.1 W/(m K)"},
+                     "buildup": {"thermal_conductivity": "1.1 W/(m K)", "relative_permittivity": 3.3}},
+       "physics": {"heat": {"type": "thermal.steady3d",
+                            "prescribed_temperature": {"z0": "300 K", "z1": "320 K"}}},
+       "mesh": {"element_size": "1 mm"}}
+with open("column.json", "w", encoding="utf-8") as f:
+    json.dump(doc, f, indent=1)
 
 stack = read("column.json")                                    # read once, take several layers
 plane = plane_from_stack(stack, "plane", temperature=316.5,
                          sources=[Source("vrm", edge((0, 0), (0, 7.6e-3)), voltage=1.1)],
                          sinks=[Sink("s0", circle((3.5e-3, 2.5e-3), 0.4e-3), current=2.27)])
 layer = section_layer(stack, "buildup", tan_delta=0.005)
+assert plane.thickness == stack.layer("plane").thickness and layer.eps_r == 3.3
 ```
 
 - `plane_from_stack(document, layer, *, sources, sinks, holes=(), temperature=None, component=None, thermal=None)`
