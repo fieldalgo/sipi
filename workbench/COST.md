@@ -338,6 +338,16 @@ template. `cutout_reference_microstrip` starts at a 0.6 mm cutout, a 1 mm plane 
 0.018 mm plane thickness once that template is in the engine's catalog. Its lossy line is
 not blocked by the app; the engine's own message is shown.
 
+The cost table first measured this template with the general starting values, which
+fail; its old rows came from those failed runs. Measured again with its own values on
+2026-12-19 ([web cost](../docs/packages/sipi/web_cost.md#per-template)):
+
+| Estimate (`ui/cost-table.js`) | Before (failed runs, general values) | Now (its own values) |
+|---|---|---|
+| analyze | fast, 0 s (the run had no mesh) | moderate, 7.4 s (upper 17.2 s), 30,098 points |
+| lossy line | moderate, 3.3 s (the run stopped with an error) | no estimate: the engine refuses the 18 µm plane at 0.1 GHz (skin depth) |
+| width search | no row | no row (not offered) |
+
 ## Files and checks
 
 * `packaging/cost_table.py` writes `ui/cost-table.js` from

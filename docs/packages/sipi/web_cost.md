@@ -81,6 +81,10 @@ browser reporting 4 GB of memory may not provide.
 | Lossy line (11 f) | 75 of 76 | 0.95 / 9.31 / 80.3 | 22,614 / 162,052 | 214 / 628 |
 | Width search (71 offered) | 70 of 71 succeed at 0.5 Ω | 9.5 / 47 / 155 (successful) | 134,080 / 280,894 | 410 / 849 |
 
+These figures are from the first measurement. Since 2026-12-19 the cutout
+template's analysis completes as well, with its own starting values (4.1 s,
+30,098 points; see the cutout note below).
+
 Time grows roughly with mesh points: about 1.6 s per 10,000 points for
 analyze and 3.9 s for the lossy line (native medians). The slowest templates
 are the conformal coated and layered conformal coated coplanar families.
@@ -96,8 +100,8 @@ JSON also keeps × 4.2 as an upper estimate).
 | moderate | 2–15 s | run on any device; show the estimate |
 | heavy | ≥ 15 s | show the estimate; on a constrained device, hand off to a computer as width searches are today |
 
-Counts with the starting values: analyze 15 fast, 36 moderate, 25 heavy;
-lossy line 3 fast, 27 moderate, 46 heavy; every width search heavy (17–281 s
+Counts with the starting values: analyze 14 fast, 37 moderate, 25 heavy;
+lossy line 3 fast, 26 moderate, 46 heavy, 1 error; every width search heavy (17–281 s
 estimated, up to 653 s at × 4.21). Today `costClass` treats `catalog-analyze` as light and only some
 saved schemas as heavy. By this table, a quarter of the default analyses and
 most lossy lines are heavy, and the largest lossy line also needs about 1.4 GiB
@@ -138,12 +142,19 @@ is a better predictor than the template.
   one refined step from +0.539 Ω to +0.005 Ω, so all 71 searches now complete. No search
   row's upper browser time reaches the fifteen-minute limit (largest 653 s, the retry
   template).
-- **`cutout_reference_microstrip`** (batch branch) fails with the catalog's
-  generic starting values: `cutout_width` 0.1 mm and `plane_width` 0.1 mm give a
-  zero-length mesh edge, and its lossy line stops with "ground
-  Fourier/quadrature refinement did not converge". The catalog says starting
-  values build a valid section for every template; this template needs its own
-  starters before that holds.
+- **`cutout_reference_microstrip`** first failed with the general starting
+  values (batch branch, `native-batch-1d0b647.json`, kept as measured):
+  `cutout_width` 0.1 mm and `plane_width` 0.1 mm give a zero-length mesh edge,
+  and its lossy line stopped with "ground Fourier/quadrature refinement did not
+  converge". The catalog now gives the template its own values (0.6 mm cutout,
+  1 mm plane, 0.018 mm plane thickness). Its three rows were measured again with
+  them on 2026-12-19 (`native-cutout-catalog-2871637.json`, main `2871637`):
+
+  | Row | First (general values) | 2026-12-19 (its own values) |
+  |---|---|---|
+  | analyze | error, no mesh; table: fast, 0 s | complete: 4.1 s, 30,098 points; moderate, 7.4 s (upper 17.2 s) in the browser |
+  | lossy line | error after 1.8 s; table: moderate, 3.3 s | refused before any field solve: "surface loss requires finite conductors and skin depth <= minimum conductor dimension / 5" (the 18 µm plane at 0.1 GHz); no estimate |
+  | width search | not run (no starting impedance) | not offered for this template |
 - These are observations with one set of inputs. The tools rerun them:
   `tools/web_cost/measure.py --help`.
 
@@ -166,8 +177,11 @@ python tools/web_cost/summarize.py --native results/native-main.json \
   results/native-batch-1d0b647.json --pyodide results/pyodide.json \
   --replace-search results/native-search-web-defaults-part-a.json \
   results/native-search-web-defaults-part-b.json \
-  results/native-search-refined-root.json --out results/cost-table.json
-# a later --replace-search file replaces an earlier one's record of the same template
+  results/native-search-refined-root.json \
+  --replace results/native-cutout-catalog-2871637.json --out results/cost-table.json
+# a later --replace-search file replaces an earlier one's record of the same template;
+# --replace swaps any template and operation (the cutout rows measured again, 2026-12-19)
+python workbench/packaging/cost_table.py       # then ui/cost-table.js from the table
 ```
 
 The browser time of the slow width search (`coupled_coated_unbacked_coplanar` at 100, 101
@@ -240,7 +254,7 @@ the mesh point limit). "–": not offered.
 | `coupled_microstrip` | 0.8 s · 7k · fast | 3.3 s · 8k · moderate | 69 s · 8 ev · heavy |
 | `coupled_stripline` | 0.8 s · 6k · fast | 2.1 s · 8k · moderate | 45 s · 8 ev · heavy |
 | `coupled_unbacked_coplanar` | 3.1 s · 19k · moderate | 10.2 s · 21k · heavy | 66 s · 10 ev · heavy |
-| `cutout_reference_microstrip` | **error** | **error** | not run |
+| `cutout_reference_microstrip` | 4.1 s · 30k · moderate | error | – |
 | `dual_stripline` | 0.6 s · 5k · fast | 1.4 s · 6k · moderate | – |
 | `grounded_coplanar` | 2.0 s · 15k · moderate | 5.6 s · 17k · moderate | 62 s · 8 ev · heavy |
 | `layered_broadside_stripline` | 1.3 s · 8k · moderate | 2.4 s · 8k · moderate | 76 s · 10 ev · heavy |
