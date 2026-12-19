@@ -278,7 +278,7 @@ conformal-coated coplanar templates, the refined mesh measured:
 | Runner | Refined (/2), points | Refined, s | Peak memory |
 |---|---:|---:|---:|
 | ubuntu-latest (x86-64, 4 CPUs) | 441,000–512,000 | 55–83 | 0.9–1.1 GiB |
-| windows-latest (x86-64, 4 CPUs) | 441,000–512,000 | 76–109 | not recorded |
+| windows-latest (x86-64, 4 CPUs) | 441,000–512,000 | 76–109 | 0.8–1.0 GiB (re-run) |
 | macos-15 (arm64, 3 CPUs) | 441,000–512,000 | 66–112 | 1.4–1.9 GiB |
 
 - Linux and Windows gave the same default and refined point counts for all 76
@@ -290,9 +290,10 @@ conformal-coated coplanar templates, the refined mesh measured:
 - On every runner the refinement passed the limit on the same 12 templates.
 - The earlier run 50339819050 on `9111d4d` gave the same point counts on
   Linux and on macOS as this one.
-- Windows peak memory was not recorded. The tool's memory call failed on every
-  case; it is fixed in `tools/point_limit/measure.py` but not yet re-run on
-  Windows.
+- Windows peak memory was not recorded in that run: the tool's memory call
+  failed on every case. After the fix in `tools/point_limit/measure.py`, the
+  re-run 50431137340 on `c4f44cb` (2026-12-19) measured 0.8–1.0 GiB on
+  Windows. It gave the same point counts as run 50351717153 on every runner.
 - In that earlier run the Windows result was lost: the tool failed after
   measuring, while writing the file. That is fixed in `measure.py` as well.
 
