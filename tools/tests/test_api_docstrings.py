@@ -21,6 +21,10 @@ Checks every name of ``sipi.__all__``:
   or its docstring has an ``Example:`` paragraph saying which existing documentation page
   ``runs`` the producer that returns it (or ``describes when`` a warning is issued), and the
   page mentions the class or that producer;
+- a public function has a ``Returns:`` paragraph;
+- every name of ``sipi.__all__`` (constants included) is mentioned in a user page of
+  ``docs/packages/sipi`` other than the generated API reference, except the names
+  ``WITHOUT_USER_PAGE`` lists with the reason;
 - a default the docstring states (``x defaults to 3``, ``x (default 3)``, ``x (>= 0, default 3)``,
   ``default x=3``, ``x=3 (the default)``) is the default of parameter ``x``;
 - an identifier in the docstring that is close to one of its parameter names
@@ -388,6 +392,36 @@ def daily_only_classes(objects, code, slow):
             if inspect.isclass(obj) and not _mentioned(name, code) and _mentioned(name, slow)]
 
 
+RETURNS = re.compile(r'^Returns:', re.M)
+# Public name -> why no user page needs to mention it. An entry that no longer applies fails.
+WITHOUT_USER_PAGE = {
+    '__version__': 'package metadata, read by tools and shown by pip; no analysis uses it',
+}
+
+
+def functions_without_returns(objects):
+    """Public functions whose docstring has no Returns: paragraph."""
+    return [name for name, obj in objects
+            if not inspect.isclass(obj) and not RETURNS.search(api.own_doc(obj))]
+
+
+def test_every_public_function_has_a_returns_paragraph():
+    assert functions_without_returns(_public()) == []
+
+
+def names_without_user_page(names, root=ROOT):
+    """Names that no page of docs/packages/sipi mentions, the generated API reference aside."""
+    text = '\n'.join(path.read_text(encoding='utf-8')
+                     for path in sorted((root / 'docs/packages/sipi').glob('*.md'))
+                     if path.as_posix() != (root / api.EN_PAGE).as_posix())
+    return [name for name in names if not _mentioned(name, text)]
+
+
+def test_every_public_name_is_on_a_user_page():
+    import sipi
+    assert names_without_user_page(sipi.__all__) == sorted(WITHOUT_USER_PAGE, key=sipi.__all__.index)
+
+
 def test_every_public_class_has_an_example():
     code, slow = example_code(), slow_example_code()
     assert classes_without_examples(_public(), code, slow=slow) == []
@@ -474,5 +508,12 @@ def test_the_checks_find_planted_mismatches():
     assert classes_without_examples(objects, 'x = Shown()', slow='y = Daily()') == [
         'Dangling', 'Documented']
     assert daily_only_classes(objects, 'x = Shown()', 'y = Daily()') == ['Daily']
+    def answers(width):
+        """A line.
+
+        Returns: the width.
+        """
+    assert functions_without_returns([('line', line), ('answers', answers), ('Shown', Shown)]) == ['line']
+    assert names_without_user_page(['group_delay', 'no_such_public_name']) == ['no_such_public_name']
     assert functions_without_examples([('line', line), ('bare', bare)],
                                       'x = line(1.)\nbaref = 2') == ['bare']

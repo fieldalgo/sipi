@@ -136,6 +136,8 @@ def panel_shape_conductor_loss_by_face(section,frequency,*,conductors,reference,
 
     Arguments: section is the CrossSection.
 
+    Returns: a ShapeFaceConductorLoss.
+
     Errors: its own checks raise ValueError, for example "shape extraction changed
     trace order".
     The functions it calls also raise TypeError, for example "section must be a

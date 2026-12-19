@@ -69,6 +69,8 @@ def group_delay(network, output_port, input_port, *, magnitude_floor=0.0, refere
     the result: it changes only how sparse samples are unwrapped, so a good
     estimate of the delay lets the grid be coarser than pi of phase per step.
 
+    Returns: a GroupDelay.
+
     Errors: a network that is not a LineNetwork raises TypeError; a negative or
     nonfinite magnitude_floor, a nonfinite reference_delay_s or fewer than two
     frequency samples raise ValueError.

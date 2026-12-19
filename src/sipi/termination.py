@@ -58,6 +58,8 @@ def terminate_ports(network, loads):
     Arguments: network is the LineNetwork; loads is a nonempty mapping from port
     name to its load, and must leave at least one port unloaded.
 
+    Returns: a LineNetwork with the terminated ports removed.
+
     Errors: its own checks raise ValueError, for example "loads must be a nonempty
     mapping from port names to loads", "loads contains an unknown port" or "at least
     one port must remain"; TypeError, for example "network must be a LineNetwork".

@@ -112,6 +112,8 @@ def rlgc_propagation(frequency, *, R, L, G, C):
     Units: frequency in Hz; R in ohm/m, L in H/m, G in S/m and C in F/m. The result's
     alpha is in Np/m, beta in rad/m and characteristic impedance in ohm.
 
+    Returns: a LinePropagation.
+
     Errors: its own checks raise ValueError, for example "propagation requires
     strictly positive frequency; DC is excluded", "propagation supports one conductor
     or an exchange-symmetric pair" or "… must be exchange-symmetric; no approximate

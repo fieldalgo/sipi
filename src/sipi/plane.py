@@ -61,6 +61,8 @@ def rectangle_outline(x0: float, y0: float, x1: float, y1: float) -> np.ndarray:
     (x0, y0) is the lower-left and (x1, y1) the upper-right corner, in m like every
     power-plane coordinate; x1 > x0 and y1 > y0. Returns a (4, 2) array.
 
+    Returns: a (4, 2) array of vertices in metres.
+
     Errors: x1 <= x0 or y1 <= y0 raises ValueError.
     """
     if not (x1 > x0 and y1 > y0):

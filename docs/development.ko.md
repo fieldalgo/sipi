@@ -68,7 +68,7 @@ provenance.json은 최초 이전 스냅샷의 파일과 상류 SHA-256을 기록
 최신일 때까지 실패하고, `test_api_docstrings.py`는 공개 이름에 docstring이 없거나 물리량 매개변수의 단위가
 없을 때, docstring에 적은 기본값(`x defaults to 3`, `x (default 3)`)이 시그니처의 기본값과 다를 때,
 docstring이 철자가 틀린 매개변수 이름을 쓰거나 매개변수·필드 이름을 빠뜨릴 때, 자기 코드에서 예외를 던지는
-공개 이름이 그 사실을 적지 않을 때, 호출하는 SIPI 함수에서 그대로 전해지는 예외 종류를 docstring이 적지 않을 때(호출을 세 단계까지 따라가는 휴리스틱), 공개 클래스가 실행 예제에 나오지도 않고 `Example:` 문단으로 예제를 가리키지도 않을 때, 공개 함수가 `tests/docs`가 실행하는
+공개 이름이 그 사실을 적지 않을 때, 호출하는 SIPI 함수에서 그대로 전해지는 예외 종류를 docstring이 적지 않을 때(호출을 세 단계까지 따라가는 휴리스틱), 공개 함수에 `Returns:` 문단이 없을 때, 공개 이름이 생성된 참조 밖의 `docs/packages/sipi` 어느 문서에도 나오지 않을 때(이유 있는 예외는 `WITHOUT_USER_PAGE`), 공개 클래스가 실행 예제에 나오지도 않고 `Example:` 문단으로 예제를 가리키지도 않을 때, 공개 함수가 `tests/docs`가 실행하는
 어떤 예제에도 나오지 않을 때 실패합니다. 기본값의 의도한 차이는 그 시험의 `EXCEPTIONS`에, 어떤 호출자도 만날 수 없는 전달 예외는 이유와 함께 `UNREACHABLE`에 적습니다. 정확한 자체 패키지 휠을
 설치한 뒤 `python tools/check_installed.py --wheels WHEEL_DIRECTORY`를 실행합니다.
 이 폴더에는 sipi·galerkin·meshine·simcase 휠이 각각 하나 있어야 합니다. simcase는
@@ -109,7 +109,8 @@ push는 더 작은 집합을 돌립니다(사용자 결정, 2026-12-05): Linux �
 590개, 기록 시간 약 6분). 이때 범위 확인 작업은 Linux 설치 묶음 전체만 요구합니다. 따라서
 macOS·Windows 전체 집합에서만 드러나는 실패는 병합 뒤 다음 하루 실행(최대 하루 뒤)에서 발견해
 `main`에서 고칩니다. 플랫폼에 민감한 변경(경로, 시계, 인코딩, 바이너리, 설치)은 병합 전에
-`gh workflow run validate.yml --ref <브랜치>`로 전체 행렬을 돌립니다. 각 작업의 제한은
+`gh workflow run validate.yml --ref <브랜치>`로 전체 행렬을 돌립니다. `slow`로 표시한 문서 예제는 이
+전체 검증에서만 돌며, 실패도 같은 방식으로 `main`의 하루 실행 Validate 실패로 드러나고 `main`에서 고칩니다. 각 작업의 제한은
 6시간입니다. 같은 시험도 러너마다 시간이 달라 플랫폼마다 표
 `tools/shards/durations-<linux|darwin|win32>.json`(그 플랫폼에서 완전한 CI 실행의 JUnit
 XML로 모은 단위별 초)을 따로 둡니다. 단위는 모듈 전체여서 모듈 fixture가 같은 묶음에

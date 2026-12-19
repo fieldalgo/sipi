@@ -35,6 +35,9 @@ def seek_corner_impedance(factory, bounds, target, *, corner_size, quantity='z0'
     of seek_impedance: bounds in the factory's units, target, tolerance and
     search_tolerance in ohm, frequency in Hz.
 
+    Returns: an ImpedanceDesign, or with return_line=True the pair (ImpedanceDesign,
+    LineParameters).
+
     Errors: its own checks raise ValueError, for example "supply corner_size
     separately, not inside mesh".
     The functions it calls also raise TypeError, "factory must be callable";

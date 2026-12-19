@@ -97,6 +97,8 @@ def hybrid_network(frequency, hybrid, *, z_ref, names=None):
     array; z_ref the reference in ohm, one scalar or one per port; names the two
     port names (default None: 'port1', 'port2').
 
+    Returns: a two-port single-ended LineNetwork.
+
     Errors: the functions it calls raise ValueError, for example "hybrid parameters need
     exact shape (frequencies,2,2)" or "frequency must be a nonempty increasing array in
     Hz, >= 0".

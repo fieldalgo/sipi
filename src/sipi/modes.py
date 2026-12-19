@@ -139,6 +139,8 @@ def rlgc_modes(frequency, *, R, L, G, C, names=None):
     Units: frequency in Hz; R in ohm/m, L in H/m, G in S/m and C in F/m. names
     gives one name per conductor, as in rlgc_characteristic.
 
+    Returns: a LineModes.
+
     Errors: its own checks raise ModeTrackingError, for example "repeated or
     unresolved propagation roots", "ill-conditioned modal eigenvectors" or "modal
     normalization or losses cannot be represented".

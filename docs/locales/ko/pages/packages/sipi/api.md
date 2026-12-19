@@ -1693,7 +1693,7 @@ edge(p0, p1) -> '_Edge'
 IRDropResult(mesh: 'Mesh', potential: 'np.ndarray', current_density: 'np.ndarray', sheet_current: 'np.ndarray', power_loss: 'float', terminals: 'dict', thickness: 'float', temperature: 'np.ndarray | None' = None, element_conductivity: 'np.ndarray | None' = None, thermal: 'object' = None) -> None
 ```
 
-클래스.
+클래스. 설명: [overview](overview.md).
 
 ### `PowerPlane`
 

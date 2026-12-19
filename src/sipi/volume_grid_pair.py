@@ -292,6 +292,8 @@ def extract_volume_grid_pair_capacitance(*, pitch, grid_width, trace_width, heig
     cells_substrate, cells_trace and cells_above count the cells of -d..-t, -t..0,
     0..h, h..h+u and h+u..h+u+a.
 
+    Returns: a VolumeGridPairCapacitance holding the cell and its solved field.
+
     Errors: the cell inputs are checked as in volume_grid_pair_cell, and a field solve
     that changes the cell or its prescribed potentials raises ValueError.
     """

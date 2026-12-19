@@ -156,6 +156,8 @@ def coupled_norton_reactive_ladder_response(time, source_currents, *, R, L, G, C
     far-end capacitor; load_branch_resistance [ohm] and load_branch_inductance [H] are
     the 2x2 matrices of the series RL branch.
 
+    Returns: a NortonReactiveRLGCLadderResponse.
+
     Errors: the functions it calls raise ValueError, for example "time needs 2..10000
     samples starting at zero", "load_branch_inductance must be positive definite with
     eigenvalue ratio above 1e-12" or "circuit coefficients exceed finite scales".

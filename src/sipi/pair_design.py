@@ -167,6 +167,8 @@ def seek_pair_impedances(factory, bounds, targets, *, tolerances, initial=None,
 
     Arguments: max_evaluations is the attempt budget, 2 to 10000.
 
+    Returns: a PairImpedanceDesign; a failed search raises PairImpedanceGoalError.
+
     Errors: its own checks raise ValueError, for example "bounds must contain two
     increasing positive finite pairs", "initial must contain two parameters inside
     bounds" or "… must contain two positive finite numbers"; TypeError, for example

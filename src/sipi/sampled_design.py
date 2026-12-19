@@ -175,6 +175,8 @@ def seek_sampled_impedance(factory, bounds, frequencies, targets, *, tolerances,
     start (default None: the middle of bounds); mesh holds the mesh options;
     max_evaluations is the attempt budget, 2 to 10000.
 
+    Returns: a SampledImpedanceDesign; a failed search raises SampledImpedanceGoalError.
+
     Errors: its own checks raise ValueError, for example "bounds must contain two
     increasing positive finite pairs", "frequencies must contain 2 to 64 ordered
     samples" or "quantity must be z0, z_diff or z_common"; TypeError, for example

@@ -68,6 +68,8 @@ def seek_corner_fem_shape_line_quantity(factory, bounds, target, *, quantity, to
     common_forward_impedance_real; target and the absolute tolerance are in ohm, or
     Np/m for attenuation; max_evaluations is the attempt budget, 3 to 10000.
 
+    Returns: a CornerFEMShapeLineQuantityDesign.
+
     Errors: the functions it calls raise TypeError, "factory must be callable";
     ValueError, for example "bounds must contain two positive finite numbers", "lower
     parameter bound must be below upper" or an unknown quantity.

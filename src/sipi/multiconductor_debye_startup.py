@@ -120,6 +120,8 @@ def multiconductor_debye_rlgc_ladder_response(time, source_voltages, *, signals,
     source_resistance and load_resistance [ohm] give one finite positive value per
     signal.
 
+    Returns: a MulticonductorDebyeRLGCLadderResponse.
+
     Errors: the functions it calls raise ValueError, for example "time needs 2..10000
     samples starting at zero", "source/load resistance each need signals finite positive
     values" or "multiconductor Debye cells must be in 1..64".

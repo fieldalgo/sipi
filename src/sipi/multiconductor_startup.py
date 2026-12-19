@@ -123,6 +123,8 @@ def multiconductor_rlgc_ladder_response(time, source_voltages, *, signals,
     the line length and cells the number of cells; source_resistance and
     load_resistance [ohm] give one finite positive value per signal.
 
+    Returns: a MulticonductorRLGCLadderResponse.
+
     Errors: a rejected input, nonrepresentable circuit coefficients, an invalid
     propagated state or a failed energy check raises ValueError.
     """

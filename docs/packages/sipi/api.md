@@ -2063,7 +2063,7 @@ IRDropResult(mesh: 'Mesh', potential: 'np.ndarray', current_density: 'np.ndarray
 
 Solution of a PowerPlane.
 
-Class. Units named: metres, V, W, A, S/m, m.
+Class. Units named: metres, V, W, A, S/m, m. See [overview](overview.md).
 
 ### `PowerPlane`
 
@@ -2083,7 +2083,7 @@ rectangle_outline(x0: 'float', y0: 'float', x1: 'float', y1: 'float') -> 'np.nda
 
 Counter-clockwise rectangle vertices, for the outline or a hole.
 
-Function. Units named: m. See [plane_pair](plane_pair.md).
+Function. Units named: m, metres. See [plane_pair](plane_pair.md).
 
 ### `Sink`
 
@@ -2289,7 +2289,7 @@ capacitance_matrix(mesh: 'Mesh', eps_r, signals: 'dict', ground) -> 'np.ndarray'
 
 Maxwell capacitance matrix (F/m) of the signal conductors.
 
-Function. Units named: F/m, metres, V. See [tensor_electrostatics](tensor_electrostatics.md).
+Function. Units named: F/m, metres, V, F. See [tensor_electrostatics](tensor_electrostatics.md).
 
 ### `line_parameters`
 

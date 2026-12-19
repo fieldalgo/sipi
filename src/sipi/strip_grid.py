@@ -235,6 +235,8 @@ def extract_strip_grid_capacitance(*, pitch, grid_width, trace_width, height, to
     cells_per_pitch is n; cells_below, cells_substrate and cells_above count the cells
     of -d..0, 0..h and h..h+a.
 
+    Returns: a StripGridCapacitance holding the cell and its solved field.
+
     Errors: the cell inputs are checked as in strip_grid_cell, and a field solve that
     changes the cell or its prescribed potentials raises ValueError.
     """

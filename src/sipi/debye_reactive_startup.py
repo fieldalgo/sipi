@@ -140,6 +140,8 @@ def psd_coupled_debye_reactive_ladder_response(time, source_voltages, *, R, L, G
     capacitor; load_branch_resistance [ohm] and load_branch_inductance [H] are the 2x2
     matrices of the series RL branch.
 
+    Returns: a DebyeReactiveLadderResponse.
+
     Errors: the functions it calls raise ValueError, for example "time needs 2..10000
     samples starting at zero", "source/load resistance each need two finite positive
     values" or "load_branch_inductance must be positive definite with eigenvalue ratio

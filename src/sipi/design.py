@@ -222,6 +222,9 @@ def seek_impedance(factory, bounds, target, *, quantity='z0', tolerance=0.1,
     300,000 points apply (see CrossSection.mesh). A mesh that fits is the same
     under any limit.
 
+    Returns: an ImpedanceDesign, or with return_line=True the pair (ImpedanceDesign,
+    LineParameters).
+
     Errors: the functions it calls raise TypeError, for example "factory must be
     callable" or "max_points must be an integer >= 1 or None"; ValueError, for example
     "bounds must contain two positive finite numbers" or "lower bound must be smaller
