@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- `sipi.stack` (new, needs OpenPhysics simcase with `simcase.stack`): `plane_from_stack` builds a `PowerPlane` and `section_layer` a cross-section `Layer` from the layer stack of an OpenPhysics format 0.3 document. The plane's outline is the footprint, its thickness is the layer's, and its conductivity is the layer material's `electrical_conductivity`, from a temperature table at a given temperature and refused outside it. The layer's thickness and real permittivity come from the document. The values are the doubles simcase solves with, so dimensions and materials are written once for both programs. `loss_tangent` stays a sipi input. No existing API, schema or saved document changes. [Layer stack](docs/packages/sipi/stack.md).
+  `sipi.stack`(새 모듈, `simcase.stack`이 있는 OpenPhysics simcase 필요): `plane_from_stack`은 OpenPhysics 형식 0.3 문서의 층 적층으로 `PowerPlane`을, `section_layer`는 단면 `Layer`를 만듭니다. 평면의 외곽은 풋프린트, 두께는 층의 두께, 전도도는 층 재료의 `electrical_conductivity`입니다. 온도 표는 주어진 온도에서 읽고 범위 밖이면 거부합니다. 층의 두께와 실수 유전율은 문서에서 가져옵니다. 값은 simcase가 푸는 데 쓰는 double과 같아서 치수와 재료를 두 프로그램에 한 번만 적습니다. `loss_tangent`은 sipi 입력으로 남습니다. 기존 API, 스키마, 저장 문서는 바뀌지 않습니다. [층 적층](docs/locales/ko/pages/packages/sipi/stack.md).
+
 - `tools/point_limit/measure.py` builds every template with the catalog view's starting values, read from `workbench/ui/catalog.js` itself (`STARTERS`, `TEMPLATE_STARTERS` and the order of `starter()`), so `cutout_reference_microstrip` is no longer refused for the general starting values. Recorded results and their verdicts are unchanged.
   `tools/point_limit/measure.py`가 모든 템플릿을 카탈로그 화면의 시작값으로 만듭니다. 값은 `workbench/ui/catalog.js`에서 직접 읽습니다(`STARTERS`, `TEMPLATE_STARTERS`, `starter()`의 순서). 그래서 `cutout_reference_microstrip`이 일반 시작값 때문에 거절되지 않습니다. 기록된 결과와 판정은 바뀌지 않습니다.
 
