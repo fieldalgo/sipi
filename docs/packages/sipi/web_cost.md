@@ -173,7 +173,8 @@ python tools/web_cost/summarize.py --native results/native-main.json \
 The browser time of the slow width search (`coupled_coated_unbacked_coplanar` at 100, 101
 and 140 Ω, through the staged app and its Worker) is timed by
 `tools/web_cost/browser_search_timing.mjs`, locally or on macOS, Windows and Linux runners
-with the manual workflow **Browser search timing**; see
+with the manual workflow **Browser search timing**; `--template` times another template's
+search (`coupled_layered_grounded_coplanar` at 93 Ω with a retry: 194 s); see
 [workbench/COST.md](../../../workbench/COST.md#timing-the-search-on-other-systems).
 
 ## Per template
