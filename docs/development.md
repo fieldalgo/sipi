@@ -43,7 +43,11 @@ tests/docs`; it takes about 50 minutes on one Linux core. A Korean page whose co
 matches its English page block for block is not run again. A block that cannot run on
 its own (a fragment that uses names prepared elsewhere, a step after a shell command)
 is marked on the line just before its fence with
-`<!-- example: not run, <reason> -->`, the same in English and Korean. The same module
+`<!-- example: not run, <reason> -->`, the same in English and Korean. A block whose
+field solves take minutes is marked `<!-- example: slow, <reason> -->` instead: it runs, after
+the page's other blocks before it, only when `SIPI_SLOW_EXAMPLES=1`, which CI sets only in the
+dispatched full validation (the daily run), so pull requests do not pay for it; a later
+unmarked block must not use its names. The same module
 runs each script of `examples/sipi` as `__main__` in a fresh temporary directory. The
 installed-artifact runner copies README.md, `docs/` and `examples/` beside the tests, so in CI the
 examples run once per platform against the installed wheels, in the partitioned
