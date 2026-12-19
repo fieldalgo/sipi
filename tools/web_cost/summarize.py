@@ -4,7 +4,8 @@
 
     python tools/web_cost/summarize.py --native native-main.json native-batch.json \
         --pyodide pyodide.json --out tools/web_cost/results/cost-table.json \
-        [--replace-search native-search.json [later.json ...]]
+        [--replace-search native-search.json [later.json ...]] \
+        [--replace native-cases.json [later.json ...]]
 
 The browser time of every case is estimated as the native single-core time times
 the Pyodide/native ratio measured on the representative cases (median and the
@@ -80,6 +81,9 @@ def main(argv=None):
     parser.add_argument('--replace-search', nargs='*', default=(),
                         help='newer native search measurements that replace the search rows of --native '
                              '(the Pyodide ratio keeps the --native records it was measured against)')
+    parser.add_argument('--replace', nargs='*', default=(),
+                        help='newer native measurements of any operation that replace the rows of the same '
+                             'template and operation (applied after --replace-search; a later file wins)')
     args = parser.parse_args(argv)
     native, environments = load(args.native)
     with open(args.pyodide, encoding='utf-8') as handle:
@@ -112,6 +116,18 @@ def main(argv=None):
         newer, replaced = list(latest.values()), set(latest)
         native = [r for r in native if not (r['operation'] == 'search' and r['template'] in replaced)]
         native += [dict(r, source=r['source'] + offset) for r in newer]
+    if args.replace:
+        newer, more = load(args.replace)
+        offset = len(environments)
+        environments += more
+        latest = {}
+        for r in newer:
+            key = (r['template'], r['operation'])
+            if key in latest and latest[key]['source'] == r['source']:
+                raise SystemExit('--replace takes one record per template and operation in each file')
+            latest[key] = r
+        native = [r for r in native if (r['template'], r['operation']) not in latest]
+        native += [dict(r, source=r['source'] + offset) for r in latest.values()]
     rows = []
     for record in native:
         row = {k: record.get(k) for k in ('template', 'operation', 'status', 'wall_s', 'cpu_s',

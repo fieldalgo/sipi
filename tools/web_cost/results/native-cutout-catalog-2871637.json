@@ -1,0 +1,58 @@
+{
+ "schema": "sipi.web-cost-measurement/1",
+ "environment": {
+  "python": "3.13.18",
+  "machine": "x86_64",
+  "processor": "x86_64",
+  "system": "Linux",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "sipi": "0.0.2",
+  "sipi_commit": "2871637e358bdd9f0074a95d4b15f6062d18f091",
+  "adapter": "workbench/desktop/engine.py",
+  "threads": 1,
+  "frequencies_hz": [
+   100000000.0,
+   158489319.2461111,
+   251188643.1509582,
+   398107170.5534969,
+   630957344.4801943,
+   1000000000.0,
+   1584893192.4611108,
+   2511886431.509582,
+   3981071705.5349693,
+   6309573444.801943,
+   10000000000.0
+  ],
+  "catalog_schema": "sipi.template-section/2",
+  "thick_conductors": false,
+  "search_tolerance_ohm": 0.5,
+  "note": "cutout_reference_microstrip only, with its catalog starting values (TEMPLATE_STARTERS in workbench/ui/catalog.js through tools/catalog_starters.py); measured from main 2871637, openphysics pin 668d7a5; replaces the three rows measured with the general starting values (native-batch-1d0b647.json, kept as recorded)"
+ },
+ "records": [
+  {
+   "template": "cutout_reference_microstrip",
+   "operation": "analyze",
+   "status": "complete",
+   "wall_s": 4.096,
+   "cpu_s": 4.078,
+   "meshes": 1,
+   "mesh_points_max": 30098,
+   "peak_rss_mib": 155.5,
+   "baseline_rss_mib": 76.2,
+   "quantity": "z0",
+   "impedance_ohm": 81.95034572802541
+  },
+  {
+   "template": "cutout_reference_microstrip",
+   "operation": "lossy",
+   "status": "error",
+   "error": "odel)\n  File \"src/sipi/conductor.py\", line 264, in _surface_samples\n    raise ValueError('surface loss requires finite conductors and skin depth <= minimum conductor dimension / 5')\nValueError: surface loss requires finite conductors and skin depth <= minimum conductor dimension / 5\n"
+  },
+  {
+   "template": "cutout_reference_microstrip",
+   "operation": "search",
+   "status": "not offered"
+  }
+ ]
+}

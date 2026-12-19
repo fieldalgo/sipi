@@ -66,6 +66,9 @@ WebAssembly 힙은 늘기만 합니다. 가장 무거운 손실 선로는 1.4 Gi
 | 손실 선로(11점) | 76개 중 75 | 0.95 / 9.31 / 80.3 | 22,614 / 162,052 | 214 / 628 |
 | 선폭 찾기(71개 제공) | 0.5 Ω에서 71개 중 70 성공 | 9.5 / 47 / 155(성공한 것) | 134,080 / 280,894 | 410 / 849 |
 
+이 수치는 첫 측정의 것입니다. 2026-12-19부터는 cutout 템플릿의 계산도 전용 시작값으로 끝납니다(4.1 s,
+30,098점; 아래 cutout 설명 참고).
+
 시간은 대략 메시 점 수에 비례합니다: 네이티브 중앙값으로 계산은 1만 점당 약 1.6 s, 손실 선로는 3.9 s.
 가장 느린 템플릿은 conformal coated와 layered conformal coated coplanar 계열입니다.
 
@@ -79,7 +82,7 @@ WebAssembly 힙은 늘기만 합니다. 가장 무거운 손실 선로는 1.4 Gi
 | moderate | 2–15 s | 모든 기기에서 실행, 예상 시간 표시 |
 | heavy | ≥ 15 s | 예상 시간 표시. 제한 기기에서는 지금의 선폭 찾기처럼 컴퓨터로 넘김 |
 
-시작값 기준 개수: 계산 fast 15, moderate 36, heavy 25; 손실 선로 fast 3, moderate 27, heavy 46; 선폭 찾기는
+시작값 기준 개수: 계산 fast 14, moderate 37, heavy 25; 손실 선로 fast 3, moderate 26, heavy 46, 오류 1; 선폭 찾기는
 모두 heavy(예상 17–281 s, × 4.21로 최대 653 s). 지금 `costClass`는 `catalog-analyze`를 가볍다고 보고 일부 저장 스키마만 무겁다고
 봅니다. 이 표로는 기본 계산의 4분의 1과 손실 선로 대부분이 heavy이고, 가장 큰 손실 선로는 WebAssembly
 메모리도 약 1.4 GiB 필요합니다. `cost-table.json`을 템플릿·동작으로 찾는 것이 가장 간단하며, 입력을 바꾼
@@ -108,10 +111,17 @@ WebAssembly 힙은 늘기만 합니다. 가장 무거운 손실 선로는 1.4 Gi
   91 s, 평가 11회, 143,268점, 세분 단계 한 번으로 +0.539 Ω에서 +0.005 Ω가 되어, 이제 찾기 71건이 모두 끝납니다.
   어느 찾기 행도 상한 브라우저 시간이 15분 한도에 닿지 않습니다(가장 큰 값 653 s, 재시도
   템플릿).
-- **`cutout_reference_microstrip`**(배치 브랜치)은 카탈로그의 일반 시작값에서 실패합니다. `cutout_width`
-  0.1 mm와 `plane_width` 0.1 mm가 길이 0인 메시 변을 만들고, 손실 선로는 "ground Fourier/quadrature refinement
-  did not converge"로 멈춥니다. 카탈로그는 시작값이 모든 템플릿에서 유효한 단면을 만든다고 하므로, 이
-  템플릿에는 전용 시작값이 필요합니다.
+- **`cutout_reference_microstrip`**은 처음에 일반 시작값에서 실패했습니다(배치 브랜치, `native-batch-1d0b647.json`,
+  측정한 그대로 보존). `cutout_width` 0.1 mm와 `plane_width` 0.1 mm가 길이 0인 메시 변을 만들었고, 손실 선로는
+  "ground Fourier/quadrature refinement did not converge"로 멈췄습니다. 이제 카탈로그는 이 템플릿에 전용 값(컷아웃
+  0.6 mm, 평면 1 mm, 평면 두께 0.018 mm)을 줍니다. 2026-12-19에 그 값으로 세 행을 다시 쟀습니다
+  (`native-cutout-catalog-2871637.json`, main `2871637`):
+
+  | 행 | 처음(일반 시작값) | 2026-12-19(전용 값) |
+  |---|---|---|
+  | 계산 | 오류, 메시 없음; 표: fast, 0 s | 끝남: 4.1 s, 30,098점; 브라우저 moderate, 7.4 s(상한 17.2 s) |
+  | 손실 선로 | 1.8 s 뒤 오류; 표: moderate, 3.3 s | 장 계산 전에 거절: "surface loss requires finite conductors and skin depth <= minimum conductor dimension / 5"(0.1 GHz에서 18 µm 평면); 추정 없음 |
+  | 선폭 찾기 | 실행 안 됨(시작 임피던스 없음) | 이 템플릿에는 제공되지 않음 |
 - 한 가지 입력 묶음에서의 관측입니다. 도구로 다시 잴 수 있습니다: `tools/web_cost/measure.py --help`.
 
 ## 재현
@@ -133,8 +143,11 @@ python tools/web_cost/summarize.py --native results/native-main.json \
   results/native-batch-1d0b647.json --pyodide results/pyodide.json \
   --replace-search results/native-search-web-defaults-part-a.json \
   results/native-search-web-defaults-part-b.json \
-  results/native-search-refined-root.json --out results/cost-table.json
-# a later --replace-search file replaces an earlier one's record of the same template
+  results/native-search-refined-root.json \
+  --replace results/native-cutout-catalog-2871637.json --out results/cost-table.json
+# a later --replace-search file replaces an earlier one's record of the same template;
+# --replace swaps any template and operation (the cutout rows measured again, 2026-12-19)
+python workbench/packaging/cost_table.py       # then ui/cost-table.js from the table
 ```
 
 느린 선폭 찾기(`coupled_coated_unbacked_coplanar`의 100, 101, 140 Ω, 스테이징한 앱과 그 Worker를 거침)의
@@ -206,7 +219,7 @@ python tools/web_cost/summarize.py --native results/native-main.json \
 | `coupled_microstrip` | 0.8 s · 7k · fast | 3.3 s · 8k · moderate | 69 s · 8 ev · heavy |
 | `coupled_stripline` | 0.8 s · 6k · fast | 2.1 s · 8k · moderate | 45 s · 8 ev · heavy |
 | `coupled_unbacked_coplanar` | 3.1 s · 19k · moderate | 10.2 s · 21k · heavy | 66 s · 10 ev · heavy |
-| `cutout_reference_microstrip` | **error** | **error** | not run |
+| `cutout_reference_microstrip` | 4.1 s · 30k · moderate | error | – |
 | `dual_stripline` | 0.6 s · 5k · fast | 1.4 s · 6k · moderate | – |
 | `grounded_coplanar` | 2.0 s · 15k · moderate | 5.6 s · 17k · moderate | 62 s · 8 ev · heavy |
 | `layered_broadside_stripline` | 1.3 s · 8k · moderate | 2.4 s · 8k · moderate | 76 s · 10 ev · heavy |

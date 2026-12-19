@@ -270,6 +270,35 @@
    "search_tolerance_ohm": 0.5,
    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz, 4-core container, --jobs 1, OMP/OpenBLAS one thread",
    "openphysics": "0514fce8 (wheels)"
+  },
+  {
+   "python": "3.13.18",
+   "machine": "x86_64",
+   "processor": "x86_64",
+   "system": "Linux",
+   "numpy": "2.5.5",
+   "scipy": "1.18.1",
+   "sipi": "0.0.2",
+   "sipi_commit": "2871637e358bdd9f0074a95d4b15f6062d18f091",
+   "adapter": "workbench/desktop/engine.py",
+   "threads": 1,
+   "frequencies_hz": [
+    100000000.0,
+    158489319.2461111,
+    251188643.1509582,
+    398107170.5534969,
+    630957344.4801943,
+    1000000000.0,
+    1584893192.4611108,
+    2511886431.509582,
+    3981071705.5349693,
+    6309573444.801943,
+    10000000000.0
+   ],
+   "catalog_schema": "sipi.template-section/2",
+   "thick_conductors": false,
+   "search_tolerance_ohm": 0.5,
+   "note": "cutout_reference_microstrip only, with its catalog starting values (TEMPLATE_STARTERS in workbench/ui/catalog.js through tools/catalog_starters.py); measured from main 2871637, openphysics pin 668d7a5; replaces the three rows measured with the general starting values (native-batch-1d0b647.json, kept as recorded)"
   }
  ],
  "rows": [
@@ -2589,39 +2618,29 @@
   {
    "template": "cutout_reference_microstrip",
    "operation": "analyze",
-   "status": "error",
-   "wall_s": 0.003,
-   "cpu_s": 0.003,
-   "mesh_points_max": 0,
-   "meshes": 0,
-   "peak_rss_mib": 113.2,
-   "error": "MeshInputError: Domain.build: region 'lower' has a zero-length edge. Two consecutive vertices fell within the merge distance 4.49472e-11 (1e-09 of the 0.0449472-unit domain diagonal) and became one point. Either the loop repeats a vertex, or the feature is finer than 1e-09 of the domain that contain",
-   "engine": "1d0b6471b7ea2c30637e2be5131ab2fbfcb2f69d",
-   "browser_s_estimate": 0.0,
-   "browser_s_upper": 0.0,
-   "tier": "fast"
+   "status": "complete",
+   "wall_s": 4.096,
+   "cpu_s": 4.078,
+   "mesh_points_max": 30098,
+   "meshes": 1,
+   "peak_rss_mib": 155.5,
+   "engine": "2871637e358bdd9f0074a95d4b15f6062d18f091",
+   "browser_s_estimate": 7.4,
+   "browser_s_upper": 17.2,
+   "tier": "moderate"
   },
   {
    "template": "cutout_reference_microstrip",
    "operation": "lossy",
    "status": "error",
-   "wall_s": 1.814,
-   "cpu_s": 1.804,
-   "mesh_points_max": 0,
-   "meshes": 0,
-   "peak_rss_mib": 173.2,
-   "error": "ValueError: ground Fourier/quadrature refinement did not converge",
-   "engine": "1d0b6471b7ea2c30637e2be5131ab2fbfcb2f69d",
-   "browser_s_estimate": 3.3,
-   "browser_s_upper": 7.6,
-   "tier": "moderate"
+   "error": "odel)\n  File \"src/sipi/conductor.py\", line 264, in _surface_samples\n    raise ValueError('surface loss requires finite conductors and skin depth <= minimum conductor dimension / 5')\nValueError: surface loss requires finite conductors and skin depth <= minimum conductor dimension / 5\n",
+   "engine": "2871637e358bdd9f0074a95d4b15f6062d18f091"
   },
   {
    "template": "cutout_reference_microstrip",
    "operation": "search",
-   "status": "not run",
-   "error": "no starting impedance",
-   "engine": "1d0b6471b7ea2c30637e2be5131ab2fbfcb2f69d"
+   "status": "not offered",
+   "engine": "2871637e358bdd9f0074a95d4b15f6062d18f091"
   },
   {
    "template": "dual_stripline",

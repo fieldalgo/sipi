@@ -39,9 +39,13 @@ test('table rows are read by (template, operation)', () => {
   assert.equal(e.source, 'table');
   assert.equal(e.estimated, false);
   assert.equal(e.seconds, row.seconds);
-  // No search row ends in an error since the refined-mesh correction (2026-12-04); the cutout
-  // template's catalog starting values still fail to build.
-  assert.equal(estimate({template: 'cutout_reference_microstrip', operation: 'analyze'}).failed, true, 'a row measured with an error');
+  // No search row ends in an error since the refined-mesh correction (2026-12-04). The cutout
+  // template was measured again with its own catalog starting values (2026-12-19): its analysis
+  // completes; its lossy line is refused by the surface-loss model, so it has no estimate.
+  const cutout = estimate({template: 'cutout_reference_microstrip', operation: 'analyze'});
+  assert.equal(cutout.failed, false, 'measured with its catalog starting values');
+  assert.equal(cutout.tier, 'moderate');
+  assert.equal(estimate({template: 'cutout_reference_microstrip', operation: 'lossy'}), null, 'a lossy run that failed has no estimate');
   assert.equal(estimate({template: 'coupled_layered_conformal_coated_unbacked_coplanar', operation: 'search'}).failed, false, 'measured again with the correction');
 });
 
