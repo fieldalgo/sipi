@@ -80,3 +80,16 @@ test('no browser measurement tool builds page code from values', async () => {
   const tool = new URL('../../tools/web_cost/browser_search_timing.mjs', import.meta.url);
   assert.deepEqual(problems(await readFile(tool, 'utf8')), []);
 });
+
+// The timing tool takes the template to search as --template; a value that is not a catalog
+// template name is refused before any browser starts.
+test('the search timing tool refuses a template name it cannot be', async () => {
+  const {spawnSync} = await import('node:child_process');
+  const {fileURLToPath} = await import('node:url');
+  const tool = new URL('../../tools/web_cost/browser_search_timing.mjs', import.meta.url);
+  for (const name of ['Coupled', 'a b', "x');alert(1)//"]) {
+    const run = spawnSync(process.execPath, [fileURLToPath(tool), 'missing-stage', '--template', name], {encoding: 'utf8'});
+    assert.notEqual(run.status, 0, name);
+    assert.match(run.stderr, /--template takes a catalog template name/, name);
+  }
+});

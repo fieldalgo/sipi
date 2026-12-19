@@ -5,7 +5,7 @@
 // about the times; the JSON records what happened.
 //
 //   node tools/web_cost/browser_search_timing.mjs STAGED_DIR --out timing.json \
-//     [--chrome PATH] [--targets 100,101,140] [--case-timeout-minutes 20]
+//     [--chrome PATH] [--template NAME] [--targets 100,101,140] [--case-timeout-minutes 20]
 //
 // STAGED_DIR is the output of workbench/packaging/browser.py. It is served from 127.0.0.1 by
 // a small static server in this process. The browser is CHROME (or --chrome), else the
@@ -14,9 +14,10 @@
 // Each target runs on a freshly loaded page, one at a time:
 //   1. the engine is loaded with "Load the engine now" (timed on its own);
 //   2. the catalog view opens (its template list is a light request, not timed);
-//   3. coupled_coated_unbacked_coplanar keeps the catalog starting values; the width search
-//      runs at the target with bounds 0.1-0.6 mm and tolerance 0.5 Ohm (timed, from the click
-//      to the page's finished, limit or error message).
+//   3. the template (--template, default coupled_coated_unbacked_coplanar) keeps the catalog
+//      starting values; the width search runs at the target with bounds 0.1-0.6 mm and
+//      tolerance 0.5 Ohm (timed, from the click to the page's finished, limit or error message).
+//      The default targets are those of the default template; pass --targets for another one.
 // The page releases the Worker after a long calculation, so a fresh page per target keeps
 // every search on an engine that has just loaded. The WebAssembly heap is the size the page
 // shows after the run (the heap only grows, so this is its peak); the page reports it only
@@ -32,7 +33,7 @@ import {fileURLToPath} from 'node:url';
 import {chromiumEnv} from '../../workbench/tests/chromium-env.mjs';
 import {connect, pageEvents} from '../../workbench/tests/cdp.mjs';
 
-const TEMPLATE = 'coupled_coated_unbacked_coplanar';
+const DEFAULT_TEMPLATE = 'coupled_coated_unbacked_coplanar';
 const LOWER_MM = 0.1, UPPER_MM = 0.6, TOLERANCE_OHM = 0.5;
 const RETRY_TEXT = 'stopped at the mesh point limit';
 const LIMIT_TEXT = /exceeded the (?:fifteen|five)-minute limit/;
@@ -41,10 +42,12 @@ const args = process.argv.slice(2);
 const option = (name, fallback) => { const i = args.indexOf(name); if (i < 0) return fallback; const v = args[i + 1]; args.splice(i, 2); return v; };
 const out = option('--out', 'browser-search-timing.json');
 const chromeOption = option('--chrome');
+const TEMPLATE = option('--template', DEFAULT_TEMPLATE);
 const targets = option('--targets', '100,101,140').split(',').map(Number);
 const caseTimeout = Number(option('--case-timeout-minutes', '20')) * 60000;
 const staged = resolve(args[0] || '.validation/sipi-web');
 if (!targets.every(t => Number.isFinite(t) && t > 0)) throw new Error('--targets takes positive numbers, e.g. 100,101,140');
+if (!/^[a-z][a-z0-9_]*$/.test(TEMPLATE)) throw new Error('--template takes a catalog template name, e.g. ' + DEFAULT_TEMPLATE);
 
 const pause = ms => new Promise(r => setTimeout(r, ms));
 async function until(fn, label, timeout) {
