@@ -275,7 +275,10 @@ runs it in the runner's Chrome on `ubuntu-latest`, `macos-15` and `windows-lates
 timing → Run workflow, or `gh workflow run browser-search-timing.yml --ref main`), never
 on push or pull requests, and is not a required check. GitHub offers the dispatch only once
 the workflow file is on the default branch, and the job runs only when dispatched on `main`
-(a dispatch on another branch skips it), so it times the code on `main`.
+(a dispatch on another branch skips it), so it times the code on `main`. Its optional inputs
+`template` and `targets` (for example `coupled_layered_grounded_coplanar` and `92,93,152`) are
+passed to the tool's `--template` and `--targets`; left empty, it times the default template
+at 100, 101 and 140 Ω.
 
 Dispatched on 2026-12-09 on `main` `70b4e85` (run 48254398208, one run per target on each
 runner; `tools/web_cost/results/browser-search-timing-ci-<os>-70b4e85.json`), all nine
