@@ -10,6 +10,9 @@ Checks every name of ``sipi.__all__``:
   field), as a whole word, except ``self``, ``*args`` and ``**kwargs``;
 - a public name whose own source raises an exception (``raise Name(...)``) says so: its
   docstring contains the word "raise" (or "raises"/"raised");
+- an exception type a public name lets through from the sipi functions it calls (followed
+  three calls deep, a type caught by an enclosing ``try`` dropped) is named in its docstring,
+  unless ``UNREACHABLE`` gives the reason no caller can meet it;
 - a public function appears in a code block that ``tests/docs/test_examples.py`` runs
   (a fenced ``python`` block of README.md or ``docs/`` not marked ``not run``, outside
   the generated API reference, or a script of ``examples/sipi``);
@@ -29,6 +32,7 @@ True, False); prose such as "ten substrate heights" is not a default value.
 longer differs is reported, so the list only shrinks.
 """
 import ast
+import builtins
 import difflib
 import importlib.util
 import inspect
@@ -188,6 +192,149 @@ def test_every_raising_name_states_its_errors():
     assert undocumented_errors(_public()) == []
 
 
+# (public name or module, exception type) -> why a propagated type the heuristic finds
+# cannot reach a caller, so the docstring need not name it.
+UNREACHABLE = {
+    ('sipi.templates', 'TypeError'):
+        'the factories build the Layer and Trace objects whose types CrossSection checks',
+    ('SampledImpedanceDesignDocument', 'TypeError'):
+        'the document passes its own template factory, so "factory must be callable" cannot fail',
+    ('PairImpedanceDesignDocument', 'TypeError'):
+        'the document passes its own template factory, so "factory must be callable" cannot fail',
+    ('ImpedanceDesignDocument', 'TypeError'):
+        'the document passes its own template factory and a max_points it has already checked',
+    ('FEMShapeLineQuantityStudyDocument', 'TypeError'):
+        'the document builds the line documents from its own validated study',
+    ('NetworkTransformDocument', 'TypeError'):
+        'the document builds every LineNetwork it passes on from its own saved data',
+    ('NetworkAssemblyDocument', 'TypeError'):
+        'the document builds every LineNetwork it passes on from its own saved data',
+}
+PROPAGATION_DEPTH = 3
+_CATCH_ALL = {'Exception', 'BaseException'}
+
+
+def _exception_name(node):
+    node = node.func if isinstance(node, ast.Call) else node
+    return node.id if isinstance(node, ast.Name) else node.attr if isinstance(node, ast.Attribute) else None
+
+
+def _handled(name, guards, namespace):
+    """Whether an exception type called name is caught by one of the guard names."""
+    if name in guards or guards & _CATCH_ALL:
+        return True
+    cls = namespace.get(name, getattr(builtins, name, None))
+    return isinstance(cls, type) and any(base.__name__ in guards for base in cls.__mro__)
+
+
+def _callee(call, namespace):
+    func = call.func
+    if isinstance(func, ast.Name):
+        target = namespace.get(func.id)
+    elif isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name):
+        target = getattr(namespace.get(func.value.id), func.attr, None)
+    else:
+        return []
+    if not (getattr(target, '__module__', None) or '').startswith('sipi'):
+        return []
+    if inspect.isfunction(target):
+        return [target]
+    if inspect.isclass(target):
+        return [m for m in (vars(target).get('__init__'), vars(target).get('__post_init__'))
+                if inspect.isfunction(m)]
+    return []
+
+
+def raised_types(function, depth=PROPAGATION_DEPTH, _memo=None):
+    """Exception types function raises itself or lets through from the sipi functions it calls.
+
+    A heuristic: it follows direct calls of module-level sipi functions and classes to
+    ``depth`` levels and drops a type that an enclosing ``try`` catches; calls through
+    variables, methods of other objects and the engine are not followed.
+    """
+    memo = {} if _memo is None else _memo
+    if (function, depth) in memo:
+        return memo[function, depth]
+    memo[function, depth] = set()
+    try:
+        tree = ast.parse(inspect.cleandoc('\n' + inspect.getsource(function)))
+    except (OSError, TypeError, SyntaxError):
+        return set()
+    namespace = getattr(function, '__globals__', {})
+    found = set()
+
+    def visit(node, guards):
+        if isinstance(node, ast.Try):
+            caught = set()
+            for handler in node.handlers:
+                if handler.type is None:
+                    caught.add('BaseException')
+                elif isinstance(handler.type, ast.Tuple):
+                    caught.update(_exception_name(e) for e in handler.type.elts)
+                else:
+                    caught.add(_exception_name(handler.type))
+            for child in node.body:
+                visit(child, guards | caught)
+            for child in node.handlers + node.orelse + node.finalbody:
+                visit(child, guards)
+            return
+        if node is not tree.body[0] and isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)):
+            return  # a nested definition runs later, if at all
+        if isinstance(node, ast.Raise) and node.exc is not None:
+            name = _exception_name(node.exc)
+            if name and name[:1].isupper() and not _handled(name, guards, namespace):
+                found.add(name)
+        if isinstance(node, ast.Call) and depth > 0:
+            for target in _callee(node, namespace):
+                found.update(n for n in raised_types(target, depth - 1, memo) if not _handled(n, guards, namespace))
+        for child in ast.iter_child_nodes(node):
+            visit(child, guards)
+
+    visit(tree.body[0], set())
+    memo[function, depth] = found
+    return found
+
+
+def _own_functions(obj):
+    if not inspect.isclass(obj):
+        return [obj]
+    functions = []
+    for value in vars(obj).values():
+        value = getattr(value, '__func__', value)
+        if isinstance(value, property):
+            functions += [f for f in (value.fget, value.fset) if f is not None]
+        elif inspect.isfunction(value):
+            functions.append(value)
+    return functions
+
+
+def unnamed_errors(objects):
+    """(name, type) for each exception type a name lets through from the functions it calls
+    but neither raises itself nor names in its docstring (its own raises are checked by
+    undocumented_errors)."""
+    missing = []
+    for name, obj in objects:
+        doc = api.own_doc(obj)
+        functions = _own_functions(obj)
+        own = set().union(set(), *(raised_types(f, 0) for f in functions))
+        types = set().union(set(), *(raised_types(f) for f in functions)) - own
+        for kind in sorted(types):
+            if not re.search(r'\b' + re.escape(kind) + r'\b', doc):
+                missing.append((name, kind))
+    return missing
+
+
+def test_every_error_a_name_lets_through_is_named():
+    found = unnamed_errors(_public())
+    import sipi
+    allowed = {(name, kind) for name, kind in found
+               if (name, kind) in UNREACHABLE or (getattr(sipi, name).__module__, kind) in UNREACHABLE}
+    assert sorted(set(found) - allowed) == []
+    used = {key for key in UNREACHABLE for name, kind in allowed
+            if key[1] == kind and key[0] in (name, getattr(sipi, name).__module__)}
+    assert sorted(set(UNREACHABLE) - used) == [], 'remove entries that no longer apply from UNREACHABLE'
+
+
 def test_every_public_function_has_a_code_example():
     assert functions_without_examples(_public(), example_code()) == []
 
@@ -254,6 +401,28 @@ def test_the_checks_find_planted_mismatches():
         if width <= 0:
             raise ValueError('width must be > 0')
     assert undocumented_errors([('strict', strict), ('stated', stated)]) == ['strict']
+    globals()['_planted_check'] = strict
+    def passes_on(width):
+        """Calls a checker; its own TypeError is left to undocumented_errors."""
+        _planted_check(width)
+        if width > 1:
+            raise TypeError('width must be at most 1')
+    def names_it(width):
+        """Calls a checker, which raises ValueError."""
+        _planted_check(width)
+    def guarded(width):
+        """Calls a checker inside a handler."""
+        try:
+            _planted_check(width)
+        except ValueError:
+            return None
+    passes_on.__module__ = names_it.__module__ = guarded.__module__ = 'sipi.planted'
+    strict.__module__ = 'sipi.planted'
+    try:
+        assert unnamed_errors([('passes_on', passes_on), ('names_it', names_it),
+                               ('guarded', guarded)]) == [('passes_on', 'ValueError')]
+    finally:
+        del globals()['_planted_check']
 
     class Shown:
         """Appears in the example code."""

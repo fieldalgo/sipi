@@ -65,8 +65,8 @@ provenance.json은 최초 이전 스냅샷의 파일과 상류 SHA-256을 기록
 최신일 때까지 실패하고, `test_api_docstrings.py`는 공개 이름에 docstring이 없거나 물리량 매개변수의 단위가
 없을 때, docstring에 적은 기본값(`x defaults to 3`, `x (default 3)`)이 시그니처의 기본값과 다를 때,
 docstring이 철자가 틀린 매개변수 이름을 쓰거나 매개변수·필드 이름을 빠뜨릴 때, 자기 코드에서 예외를 던지는
-공개 이름이 그 사실을 적지 않을 때, 공개 클래스가 실행 예제에 나오지도 않고 `Example:` 문단으로 예제를 가리키지도 않을 때, 공개 함수가 `tests/docs`가 실행하는
-어떤 예제에도 나오지 않을 때 실패합니다. 기본값의 의도한 차이는 그 시험의 `EXCEPTIONS`에 적습니다. 정확한 자체 패키지 휠을
+공개 이름이 그 사실을 적지 않을 때, 호출하는 SIPI 함수에서 그대로 전해지는 예외 종류를 docstring이 적지 않을 때(호출을 세 단계까지 따라가는 휴리스틱), 공개 클래스가 실행 예제에 나오지도 않고 `Example:` 문단으로 예제를 가리키지도 않을 때, 공개 함수가 `tests/docs`가 실행하는
+어떤 예제에도 나오지 않을 때 실패합니다. 기본값의 의도한 차이는 그 시험의 `EXCEPTIONS`에, 어떤 호출자도 만날 수 없는 전달 예외는 이유와 함께 `UNREACHABLE`에 적습니다. 정확한 자체 패키지 휠을
 설치한 뒤 `python tools/check_installed.py --wheels WHEEL_DIRECTORY`를 실행합니다.
 이 폴더에는 sipi·galerkin·meshine·simcase 휠이 각각 하나 있어야 합니다. simcase는
 기하 계약 통합 시험용입니다. 체크아웃 밖 새 프로세스에서 PYTHONPATH를 제거하고
