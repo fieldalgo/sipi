@@ -140,7 +140,8 @@ python tools/web_cost/summarize.py --native results/native-main.json \
 느린 선폭 찾기(`coupled_coated_unbacked_coplanar`의 100, 101, 140 Ω, 스테이징한 앱과 그 Worker를 거침)의
 브라우저 시간은 `tools/web_cost/browser_search_timing.mjs`로 잽니다. 로컬에서, 또는 수동 workflow
 **Browser search timing**으로 macOS·Windows·Linux runner에서 잴 수 있습니다. `--template`으로 다른
-템플릿의 찾기도 잽니다(`coupled_layered_grounded_coplanar` 93 Ω, 재시도 포함 194 s). `workbench/COST.ko.md`의
+템플릿의 찾기도 잽니다(`coupled_layered_grounded_coplanar` 93 Ω, 재시도 포함 로컬 194 s, 세 러너 196–251 s이며 그곳에서
+두 템플릿의 찾기가 모두 15분 한도 안). `workbench/COST.ko.md`의
 "다른 시스템에서 찾기 시간 재기"를 참고하세요.
 
 ## 템플릿별
