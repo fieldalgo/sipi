@@ -52,6 +52,10 @@ jobs:
       OMP_NUM_THREADS: '1'
       OPENPHYSICS_REQUIRE_CROSSCHECK: '1'
       PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
+      # Documentation examples marked slow (field solves of minutes) run only in the dispatched
+      # full validation, the daily run of validate-daily.yml (user decision, 2026-12-19); the
+      # installed suite runs them in tests/docs/test_examples.py::test_slow_examples_run.
+      SIPI_SLOW_EXAMPLES: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6

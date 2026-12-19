@@ -8,7 +8,15 @@ earlier one. A block is left out only when the line just before its fence is the
 
     <!-- example: not run, <reason> -->
 
-which Markdown does not render. A Korean page whose runnable blocks are the same code as its
+which Markdown does not render. A block whose field solves take minutes is marked instead::
+
+    <!-- example: slow, <reason> -->
+
+It is left out of ``test_examples_run`` (every pull request and push) and runs, with the
+page's other blocks in order, in ``test_slow_examples_run`` only when the environment sets
+``SIPI_SLOW_EXAMPLES=1``, as the dispatched full validation (the daily run of
+validate-daily.yml) does; a later unmarked block must not use the names of a slow one.
+A Korean page whose runnable blocks are the same code as its
 English page, in the same order, is not run again: the identical code is already run once
 (``test_korean_pages_run_or_match_english`` checks the pairing). The installed-artifact
 runner copies README.md, docs/ and examples/ beside the tests, so the examples run against the
@@ -16,6 +24,7 @@ installed wheels there; the source suite (``tests/sipi``) does not collect this 
 
 Each script of examples/sipi runs as ``__main__`` in its own temporary working directory.
 """
+import os
 import runpy
 from pathlib import Path
 import re
@@ -24,7 +33,8 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 FENCE = re.compile(r'^([ \t]*)```(python|py)[ \t]*$')
 CLOSE = re.compile(r'^[ \t]*```[ \t]*$')
-MARKER = re.compile(r'^[ \t]*<!-- example: not run, (\S.*\S) -->[ \t]*$')
+MARKER = re.compile(r'^[ \t]*<!-- example: (not run|slow), (\S.*\S) -->[ \t]*$')
+SLOW = os.environ.get('SIPI_SLOW_EXAMPLES') == '1'
 KOREAN = 'docs/locales/ko/pages/'
 
 
@@ -34,7 +44,10 @@ def pages():
 
 
 def blocks(page):
-    """(line, code, reason or None) of every Python block of a page, in order."""
+    """(line, code, reason or None, slow) of every Python block of a page, in order.
+
+    reason is the marker's reason; slow tells a ``slow`` marker from ``not run``.
+    """
     lines = (ROOT / page).read_text(encoding='utf-8').splitlines()
     found, i = [], 0
     while i < len(lines):
@@ -45,7 +58,8 @@ def blocks(page):
                 body.append(lines[j][indent:])
                 j += 1
             marker = MARKER.match(lines[i - 1]) if i else None
-            found.append((i + 1, '\n'.join(body) + '\n', marker.group(1) if marker else None))
+            found.append((i + 1, '\n'.join(body) + '\n', marker.group(2) if marker else None,
+                          bool(marker) and marker.group(1) == 'slow'))
             i = j
         i += 1
     return found
@@ -61,7 +75,18 @@ def english(page):
 
 
 def runnable(page):
-    return [(line, code) for line, code, reason in blocks(page) if reason is None]
+    """(line, code) of the blocks every run executes: the unmarked ones."""
+    return [(line, code) for line, code, reason, _ in blocks(page) if reason is None]
+
+
+def slow_runnable(page):
+    """(line, code) of the unmarked and slow blocks, in page order."""
+    return [(line, code) for line, code, reason, slow in blocks(page) if reason is None or slow]
+
+
+def slow_code(page):
+    """The code of a page's slow blocks only."""
+    return [code for _, code, _, slow in blocks(page) if slow]
 
 
 def collected():
@@ -82,11 +107,37 @@ def collected():
 PAGES = collected()
 
 
+def collected_slow():
+    """Pages with slow blocks: each English one, and each Korean one whose code differs."""
+    result = []
+    for page in pages():
+        if not slow_code(page):
+            continue
+        source = english(page)
+        if source is not None and (ROOT / source).is_file() and \
+                [c for _, c in slow_runnable(source)] == [c for _, c in slow_runnable(page)]:
+            continue
+        result.append(page)
+    return result
+
+
+SLOW_PAGES = collected_slow()
+
+
 @pytest.mark.parametrize('page', PAGES, ids=PAGES)
 def test_examples_run(page, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     namespace = {'__name__': '__main__'}
     for line, code in runnable(page):
+        exec(compile(code, f'{page}:{line}', 'exec'), namespace)
+
+
+@pytest.mark.skipif(not SLOW, reason='slow examples run when SIPI_SLOW_EXAMPLES=1 (daily full validation)')
+@pytest.mark.parametrize('page', SLOW_PAGES, ids=SLOW_PAGES)
+def test_slow_examples_run(page, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    namespace = {'__name__': '__main__'}
+    for line, code in slow_runnable(page):
         exec(compile(code, f'{page}:{line}', 'exec'), namespace)
 
 
@@ -120,13 +171,18 @@ def test_korean_pages_run_or_match_english():
         assert (page in PAGES) != bool(same), page
         # A block left out in Korean is left out in English too, and the other way round.
         if (ROOT / source).is_file():
-            reasons = [reason is None for _, _, reason in blocks(source)]
-            if len(reasons) == len(blocks(page)):
-                assert reasons == [reason is None for _, _, reason in blocks(page)], page
+            kinds = [(reason is None, slow) for _, _, reason, slow in blocks(source)]
+            if len(kinds) == len(blocks(page)):
+                assert kinds == [(reason is None, slow) for _, _, reason, slow in blocks(page)], page
+        if source is not None and (ROOT / source).is_file() and slow_code(page):
+            same = [c for _, c in slow_runnable(source)] == [c for _, c in slow_runnable(page)]
+            assert (page in SLOW_PAGES) != same, page
 
 
 def test_the_marker_and_fence_parser():
     assert FENCE.match('```python') and FENCE.match('  ```py ') and not FENCE.match('```pycon')
-    assert MARKER.match('<!-- example: not run, needs a 3D solve of hours -->').group(1) == \
+    assert MARKER.match('<!-- example: not run, needs a 3D solve of hours -->').group(2) == \
         'needs a 3D solve of hours'
+    assert MARKER.match('<!-- example: slow, field solves of minutes -->').group(1) == 'slow'
     assert not MARKER.match('<!-- example: not run -->')
+    assert not MARKER.match('<!-- example: slow -->')
