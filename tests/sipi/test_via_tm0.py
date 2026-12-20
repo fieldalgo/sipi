@@ -41,10 +41,15 @@ def test_document_restates_the_via():
     features = {x['name']: x for x in component['features']}
     assert sorted(features) == ['barrel', 'dielectric_0', 'dielectric_1', 'dielectric_2', 'pad_L1', 'pad_L4',
                                 'plane_L2', 'plane_L3']
-    # Every metal is a centred slab of the metal thickness; planes reach the wall.
+    # Every metal is a centred slab of the metal thickness; planes reach the wall. The
+    # document's lengths lie on the picometre grid, and simcase reads each as an exact number
+    # of picometres, so the planes reach the wall exactly there; the sum of two such decimals
+    # as binary doubles need not round back to xmax (it does not for macOS's ring radius).
     for name in ('pad_L1', 'pad_L4', 'plane_L2', 'plane_L3'):
         assert features[name]['material'] is None and features[name]['h'] == pytest.approx(T*1e6, abs=1e-6)
-    assert features['plane_L2']['x']+features['plane_L2']['w'] == component['domain']['xmax']
+    pm = lambda micrometres: round(micrometres*1e6)
+    for name in ('plane_L2', 'plane_L3'):
+        assert pm(features[name]['x'])+pm(features[name]['w']) == pm(component['domain']['xmax'])
     assert features['pad_L1']['y']+features['pad_L1']['h']/2 == pytest.approx(1.4e3, abs=1e-6)
     # exp(+j omega t) eps_r (1 - j tan_delta) becomes {re, im} under exp(-i omega t).
     assert doc['materials']['dielectric_1'] == {'relative_permittivity': {'re': 4.5, 'im': 4.5*.01}}
