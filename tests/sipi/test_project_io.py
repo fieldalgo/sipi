@@ -178,22 +178,32 @@ def test_two_processes_cannot_both_publish_from_same_version(tmp_path, replacing
     if replacing:
         save_project(target, project())
         expected = read_project(target).file_sha256
-    code = '''import sys
+    # A save error prints its fields and the whole exception chain (cause and context), so a rare
+    # failure on one platform records why the save failed, not only that it did.
+    code = '''import sys, time, traceback
 from sipi.project import SavedProject
-from sipi.project_io import save_project, ProjectBusyError, ProjectConflictError
+from sipi.project_io import save_project, ProjectBusyError, ProjectConflictError, ProjectSaveError
+print('start', time.time_ns(), flush=True)
 try:
     save_project(sys.argv[1], SavedProject.loads(sys.argv[2]), expected_sha256=None if sys.argv[3]=='NONE' else sys.argv[3])
 except ProjectBusyError:
     sys.exit(3)
 except (ProjectConflictError, FileExistsError):
     sys.exit(4)
+except ProjectSaveError as exc:
+    print('end', time.time_ns(), 'published', exc.published, 'cleanup_errors', exc.cleanup_errors, flush=True)
+    traceback.print_exception(exc, file=sys.stderr)
+    sys.exit(1)
 '''
     candidates = [project(20).dumps(), project(30).dumps()]
     processes = [subprocess.Popen([sys.executable, '-c', code, str(target), text, expected or 'NONE'],
                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) for text in candidates]
     outputs = [p.communicate(timeout=60) for p in processes]
     codes = [p.returncode for p in processes]
-    assert codes.count(0) == 1 and all(c in (0, 3, 4) for c in codes), (codes, outputs)
+    # A text message is shown in full; a tuple's repr would be shortened and lose the chain.
+    report = '\n'.join(f'process {i} exit {c}\nstdout:\n{out}\nstderr:\n{err}'
+                       for i, (c, (out, err)) in enumerate(zip(codes, outputs)))
+    assert codes.count(0) == 1 and all(c in (0, 3, 4) for c in codes), f'exit codes {codes}\n{report}'
     assert read_project(target).project.dumps() == candidates[codes.index(0)]
     assert sorted(tmp_path.iterdir()) == [target]
 
