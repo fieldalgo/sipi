@@ -49,6 +49,11 @@ def setup(adapter, template):
     request = dict(action='design', template=template, parameters=dict(editable.parameters), design=design)
     doc = adapter.document(request)
     _, _, variable, params, factory, mesh, options = adapter.design_inputs(request, doc)
+    # Since 74856a4 (2026-12-04) the adapter adds its own refinement policy (REFINED_ROOT) to
+    # the options of an automatic-mesh search. This study compares refinement None with
+    # {'policy': 'root'} itself (run()), as recorded on 2026-11-29, so it sets that default aside;
+    # passing both stopped every case with "multiple values for keyword argument 'refinement'".
+    options.pop('refinement', None)
     quantity = ('z_diff_forward' if template in adapter.FORWARD_PAIR_TEMPLATES
                 else 'z_diff' if template in adapter.PAIR_TEMPLATES else 'z0')
     start = editable.analyze()
