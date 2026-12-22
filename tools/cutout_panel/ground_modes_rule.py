@@ -2,9 +2,10 @@
 # SPDX-License-Identifier: Apache-2.0
 """Ground-mode margin of the default panel line on every registered template.
 
-For each template, typical inputs (the workbench catalog's generic starting
-values, with 35 um wherever a conductor thickness starts at 0, since surface
-loss needs finite conductors; plane_thickness included) and the default box,
+For each template, typical inputs (the workbench catalog's starting values, read
+from workbench/ui/catalog.js by tools/catalog_starters.py, with 35 um wherever a
+conductor thickness starts at 0, since surface loss needs finite conductors;
+plane_thickness included) and the default box,
 this records the boundary combination the transmission-line/8 default picks,
 w/d = box width / height of the lowest conductor bottom above the bottom
 ground, and, for the bottom-ground panel path (the only one that uses
@@ -15,8 +16,10 @@ whether it changes the resolved ground_modes. A study script: no engine change.
 
     PYTHONPATH=src:<galerkin>/src:<meshine>/src python tools/cutout_panel/ground_modes_rule.py OUT.json [v2|v1]
 """
+import importlib.util
 import json
 import math
+import os
 import sys
 import time
 
@@ -24,41 +27,35 @@ import galerkin.laplace_boundary as boundary
 from sipi._template_registry import _TEMPLATES, _TEMPLATES_V2
 from sipi.panel_conductor import panel_surface_current_factors
 
-STARTERS = dict(width=.3, left_width=.3, right_width=.25, lower_width=.3, upper_width=.3,
-                lower_top_width=.28, upper_top_width=.28, gap=.2, ground_gap=.2, ground_width=1,
-                substrate_height=.2, plane_spacing=1, lower_height=.2, upper_height=.3,
-                gap_lower_height=.1, trace_height=.3, thickness=.035, left_thickness=.035,
-                right_thickness=.035, lower_thickness=.035, upper_thickness=.035,
-                coating_height=.05, coating_thickness=.02, offset=0)
+TOOLS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, TOOLS)
+from catalog_starters import catalog_parameters  # noqa: E402  (the catalog's starting values, shared)
+
+# The catalog rows (parameter kinds, defaults, automatic ones) come from the workbench adapter.
+ADAPTER = os.path.join(os.path.dirname(TOOLS), 'workbench', 'desktop', 'engine.py')
 
 
 # v2 template boxes, as new template-section/2 documents resolve them (the
 # registry itself stays v1); 'v1' for the saved /1 documents and workbench forms.
 BOXES = 'v2'
-# Proposed catalog starting values where the generic ones build no section.
-CATALOG_OVERRIDES = {'cutout_reference_microstrip': dict(cutout_width=.6e-3, plane_width=1e-3,
-                                                         plane_thickness=18e-6)}
 
 
-def starting_values(factory):
-    """The catalog view's generic starting values in SI (workbench/ui/catalog.js), finite conductors."""
-    from inspect import Parameter, signature
+def catalog_rows(adapter=ADAPTER):
+    """The workbench adapter's catalog rows by template."""
+    spec = importlib.util.spec_from_file_location('web_adapter', adapter)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return {row['template']: row for row in module.catalog()['templates']}
+
+
+def starting_values(row):
+    """The catalog view's starting values in SI, automatic parameters left to the factory, finite conductors."""
     out = {}
-    for p in signature(factory).parameters.values():
-        if p.default is not Parameter.empty and p.default is None:
+    for name, value in catalog_parameters(row).items():
+        if value is None:
             continue  # automatic
-        name = p.name
-        length = not (name.endswith('eps_r') or name.endswith('tan_delta'))
-        if p.default is not Parameter.empty and not isinstance(p.default, bool):
-            value = p.default
-        elif name in STARTERS:
-            value = STARTERS[name] * 1e-3
-        elif name.endswith('eps_r'):
-            value = 3.5 if name.startswith('coating') else 4
-        elif name.endswith('tan_delta'):
-            value = 0
-        else:
-            value = .1e-3 if length else 1
+        # A deliberate override of the catalog: surface loss needs finite conductors, so this
+        # study uses 35 um wherever a conductor thickness starts at 0 (coatings are dielectric).
         if name.endswith('thickness') and not name.startswith('coating') and value == 0:
             value = 35e-6
         out[name] = value
@@ -95,11 +92,11 @@ def main(out_path, boxes='v2'):
     boundary._relative = relative
     records = []
     registry = _TEMPLATES_V2 if BOXES == 'v2' else _TEMPLATES
+    rows = catalog_rows()
     for name, factory in sorted(registry.items()):
         record = dict(template=name, boxes=BOXES)
         try:
-            inputs = starting_values(factory)
-            inputs.update(CATALOG_OVERRIDES.get(name, {}))
+            inputs = starting_values(rows[name])
             section = factory(**inputs)
         except Exception as exc:
             record.update(status='inputs refused', error=str(exc)[:160])

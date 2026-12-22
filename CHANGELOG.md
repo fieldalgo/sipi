@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Study scripts `tools/cutout_panel/ground_modes_rule.py` and `tools/design_refined_root/study.py` also read the catalog view's starting values through the shared `tools/catalog_starters.py`; neither keeps a copy of `STARTERS` or of the cutout template's values any more. The ground-mode study keeps one stated override, 35 µm wherever a conductor thickness starts at 0 (surface loss needs finite conductors), and gives every template the same inputs as before (76 templates, v1 and v2 boxes). The refinement study's only changed inputs are the cutout template's own values, which it did not measure. Recorded results are unchanged and were not regenerated.
+  연구 스크립트 `tools/cutout_panel/ground_modes_rule.py`와 `tools/design_refined_root/study.py`도 카탈로그 화면의 시작값을 공용 `tools/catalog_starters.py`로 읽습니다. 두 스크립트 모두 `STARTERS`나 cutout 템플릿 값의 복사본을 더는 두지 않습니다. 접지 모드 연구는 밝혀 둔 재정의 하나를 유지합니다. 도체 두께가 0에서 시작하면 35 µm로 둡니다(표면 손실에 유한 도체가 필요). 그래서 모든 템플릿의 입력이 이전과 같습니다(76개 템플릿, v1·v2 상자). 세분 연구에서 바뀌는 입력은 cutout 템플릿의 자기 값뿐이며, 이 템플릿은 그 연구에서 재지 않았습니다. 기록된 결과는 그대로이고 다시 만들지 않았습니다.
+
 - Engine pin: OpenPhysics `38b01574` (from `668d7a53`), which adds `simcase.stack` for `sipi.stack` and physmat's copper and aluminum temperature tables. Nine SIPI results are byte-identical to the previous pin: C and L of a microstrip and a coupled microstrip; S of the four-layer via (via model and TM0), the six-layer stub via and the board via of the via pages; and a power plane's loss and drops. [Development](docs/development.md#layer-stack-reader-in-the-pinned-dependency).
   엔진 고정: OpenPhysics `38b01574`(이전 `668d7a53`). `sipi.stack`이 쓰는 `simcase.stack`과 physmat의 구리·알루미늄 온도 표를 더합니다. SIPI 결과 아홉 가지가 이전 고정 리비전과 바이트 단위로 같습니다: 마이크로스트립과 결합 마이크로스트립의 C, L, 비아 문서의 4층(비아 모델과 TM0)·6층 스텁·보드 위 비아의 S, 전원면의 손실과 전압 강하. [개발](docs/development.ko.md#고정한-의존-패키지의-층-적층-리더).
 
