@@ -344,10 +344,12 @@ locally and requires it to match the variant of its own mesh.
 
 The durations tables leave out the study cases (`--collected` with the node IDs collected
 now); the reproduction tests are recorded with their modules. Computed from the current
-tables (`tools/shards/durations-<linux|darwin|win32>.json`), the installed suite records about
-716, 807 and 913 minutes on Linux, macOS and Windows, a mean of 29.8, 33.6 and 38.0 minutes
-per partition of twenty-four; without the documentation examples, which the source suite
-does not run, about 679, 760 and 865 minutes. Earlier figures for eight and sixteen partitions are in the changelog.
+tables (`tools/shards/durations-<linux|darwin|win32>.json`, from the daily full Validate run
+50677446979 of 2026-12-20), the installed suite records about 544, 590 and 745 minutes on
+Linux, macOS and Windows, a mean of 22.7, 24.6 and 31.1 minutes per partition of
+twenty-four. That includes about 12, 11 and 17 minutes of slow documentation examples, which
+only the daily run executes; without any documentation examples, which the source suite does
+not run, about 500, 542 and 693 minutes. Earlier figures are in the changelog.
 
 Five further heavy tests compared several resolutions or ran a study through another path.
 Each was read and decided as below. Times are minutes in Validate run 46099046636 (main
