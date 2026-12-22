@@ -25,31 +25,9 @@ REFINE_MISS = ["asymmetric_coupled_conformal_coated_grounded_coplanar", "asymmet
 POINT_LIMIT = ["asymmetric_coupled_coated_grounded_coplanar", "asymmetric_coupled_coated_unbacked_coplanar", "coupled_layered_grounded_coplanar", "grounded_coplanar", "layered_grounded_coplanar"]
 PASSING_SAMPLE = ["stripline", "microstrip", "offset_stripline", "layered_stripline", "coupled_stripline", "coupled_microstrip", "coplanar_stripline", "conformal_coated_grounded_coplanar"]
 BOUNDS = (.1e-3, .6e-3)
-LENGTH_KINDS = ('length', 'signed_length')
-# Port of STARTERS and starter() in the web branch's workbench/ui/catalog.js (mm).
-STARTERS = dict(width=.3, left_width=.3, right_width=.25, lower_width=.3, upper_width=.3,
-                lower_top_width=.28, upper_top_width=.28, gap=.2, ground_gap=.2, ground_width=1,
-                substrate_height=.2, plane_spacing=1, lower_height=.2, upper_height=.3,
-                gap_lower_height=.1, trace_height=.3, thickness=.035, left_thickness=.035,
-                right_thickness=.035, lower_thickness=.035, upper_thickness=.035,
-                coating_height=.05, coating_thickness=.02, offset=0)
-
-
-def starter(parameter):
-    if parameter['nullable']:
-        return None
-    length = parameter['kind'] in LENGTH_KINDS
-    if parameter['default'] is not None:
-        return parameter['default']
-    if parameter['name'] in STARTERS:
-        value = STARTERS[parameter['name']]
-    elif parameter['kind'] == 'relative_permittivity':
-        value = 3.5 if parameter['name'].startswith('coating') else 4
-    elif parameter['kind'] == 'loss_tangent':
-        value = 0
-    else:
-        value = .1 if length else 1
-    return value * 1e-3 if length else value
+# Starting values of the catalog view, read from workbench/ui/catalog.js (tools/catalog_starters.py).
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from catalog_starters import catalog_parameters  # noqa: E402
 
 
 def load_adapter(path):
@@ -62,7 +40,7 @@ def load_adapter(path):
 def setup(adapter, template):
     """The adapter's width-search inputs for the catalog starting values."""
     row = next(r for r in adapter.catalog()['templates'] if r['template'] == template)
-    parameters = {p['name']: starter(p) for p in row['parameters']}
+    parameters = catalog_parameters(row)
     editable = adapter.catalog_section(dict(action='catalog-document', template=template, parameters=parameters),
                                        keys={'action', 'template', 'parameters', 'mesh', 'schema'})
     design = dict(target=100., bounds=list(BOUNDS), tolerance=.1)

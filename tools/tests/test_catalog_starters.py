@@ -61,13 +61,32 @@ def test_starter_follows_the_catalog_order_and_request_units():
 
 
 @pytest.mark.parametrize('relative', ['tools/point_limit/measure.py', 'tools/web_cost/measure.py',
-                                      'tools/width_search/drift.py'])
+                                      'tools/width_search/drift.py', 'tools/cutout_panel/ground_modes_rule.py',
+                                      'tools/design_refined_root/study.py'])
 def test_each_tool_uses_the_shared_reader_and_keeps_no_copy(relative):
     source = (ROOT / relative).read_text(encoding='utf-8')
     assert 'from catalog_starters import' in source
     assert not re.search(r'^STARTERS\s*=', source, re.M) and 'def starter(' not in source
+    assert 'CATALOG_OVERRIDES' not in source and "cutout_width=" not in source
     tool = load(relative.replace('/', '_').removesuffix('.py'), relative)
     assert tool.catalog_parameters.__module__ == 'catalog_starters'
+
+
+def test_the_ground_mode_rule_keeps_only_its_stated_override():
+    rule = load('tools_cutout_panel_ground_modes_rule', 'tools/cutout_panel/ground_modes_rule.py')
+    row = dict(template='cutout_reference_microstrip', parameters=[
+        parameter('width'), parameter('ground_thickness', default=0.0), parameter('plane_thickness'),
+        parameter('cutout_width'), parameter('plane_width'), parameter('coating_thickness', default=0.0),
+        parameter('box_width', nullable=True)])
+    values = rule.starting_values(row)
+    # The catalog's own cutout values, read from catalog.js (no copy in the study).
+    assert values['cutout_width'] == pytest.approx(0.6e-3) and values['plane_width'] == pytest.approx(1e-3)
+    assert values['plane_thickness'] == pytest.approx(18e-6)
+    assert values['width'] == pytest.approx(0.3e-3)
+    # The study's deliberate override: a conductor thickness that starts at 0 is 35 um
+    # (surface loss needs finite conductors); a coating is dielectric and keeps its value.
+    assert values['ground_thickness'] == pytest.approx(35e-6) and values['coating_thickness'] == 0.0
+    assert 'box_width' not in values                                                       # automatic
 
 
 def test_the_pyodide_runner_mounts_the_shared_reader():
