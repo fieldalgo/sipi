@@ -153,16 +153,21 @@ PR 갱신은 이전 실행을 취소하고 main은 전체 대기열을 유지합
 48분, 그 전 로컬 추정치 합계는 65, 74, 85분). 기록 기준 가장 큰 묶음은 Linux/macOS/Windows에서
 22.7/24.6/31.1분입니다.
 
-모듈이 늘거나 시간이 크게 바뀌면 표를 갱신합니다. 완전한 실행 하나의
-`validation-<os>-<시험 집합>-<i>` 아티팩트를 받고
-(`gh api repos/fieldalgo/sipi/actions/runs/<id>/artifacts`), 지금 수집되는 node ID를
-`PYTHONPATH=src python -m pytest -q --collect-only tests/sipi > collected.txt`로 적은 뒤,
-저장소 루트에서 플랫폼마다(`ubuntu-latest`와 `linux`, `macos-15`와 `darwin`,
-`windows-latest`와 `win32`) `python tools/pytest_shard.py --table <표> --update
-<os>-source-*/source.xml --update <os>-installed-*/installed.xml --split <나눌 모듈>
---collected collected.txt --source "<실행, 커밋, 날짜, 파일>"`을 실행합니다. `--update`
-하나가 완전한 시험 집합 실행 하나이며, 단위 시간은 그 단위가 있는 실행들의 평균입니다.
-더 이상 수집되지 않는 사례는 뺍니다. 표마다 출처와 명령이 남습니다.
+표는 한 달에 한 번쯤, 또는 범위 확인 작업이 빠진 단위를 경고할 때 갱신합니다(사용자 결정,
+2026-12-22; 사람이 돌리며 워크플로가 돌리지 않음). 저장소 루트에서 `gh`에 로그인한 채, 모든 묶음이
+있는 완료된 일일 Validate 실행을 골라 `python tools/refresh_durations.py download --run <id>
+--dir <빈 디렉터리>`, 이어서 `python tools/refresh_durations.py build --dir <그 디렉터리>`를
+실행하고, 바뀐 표 세 개로 풀 요청을 엽니다. `download`는
+`validation-<os>-<source|installed>-<0..23>` 아티팩트가 하나라도 없는 실행을 거부하고, 보고
+파일만 풀며, 실행·이벤트·브랜치·커밋·날짜·엔진 고정을 `run.json`에 적습니다. `build`는 그
+디렉터리만 읽습니다. 플랫폼마다(`ubuntu-latest`와 `linux`, `macos-15`와 `darwin`,
+`windows-latest`와 `win32`) manifest의 `all_nodeids`(지금 수집되는 node ID)를 합치고, 소스·설치
+XML을 완전한 시험 집합 실행 두 개로, 지금 표의 나눌 모듈로 `tools/pytest_shard.py`의 갱신을
+돌립니다. 그래서 같은 디렉터리는 바이트까지 같은 표를 냅니다. 손으로 하면 `python
+tools/pytest_shard.py --table <표> --update <os>-source-*/source.xml --update
+<os>-installed-*/installed.xml --split <나눌 모듈> --collected collected.txt --source "<실행,
+커밋, 날짜, 파일>"`입니다. 단위 시간은 그 단위가 있는 실행들의 평균이며, 더 이상 수집되지 않는
+사례는 뺍니다. 표마다 출처와 명령이 남습니다.
 `tools/tests/test_shard_durations.py`는 형식, 결정적 배정, 균형 상한, 어떤 단위도 자기
 표 전체의 1/24의 1.1배를 넘지 않음을 검사합니다.
 
