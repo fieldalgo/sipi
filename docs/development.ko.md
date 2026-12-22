@@ -105,8 +105,8 @@ SIPI는 공유 경계 패널 해법을 공개 모듈 `galerkin.panel_electrostat
 push는 더 작은 집합을 돌립니다(사용자 결정, 2026-12-05): Linux 설치 시험 집합 전체(휠 빌드,
 모든 시험, 문서 예제, 스물네 묶음)와 macOS·Windows의 빠른 설치 검사 하나씩입니다. 빠른 검사는
 설치한 휠로 그 플랫폼에서 기록 시간이 5초 이하인 단위만 돌립니다(`tools/check_installed.py
---quick-seconds 5`, `tools/pytest_shard.py --sipi-quick-seconds`를 거침; 1009개 단위 중 약
-590개, 기록 시간 약 6분). 이때 범위 확인 작업은 Linux 설치 묶음 전체만 요구합니다. 따라서
+--quick-seconds 5`, `tools/pytest_shard.py --sipi-quick-seconds`를 거침; macOS·Windows에서
+1105개 단위 중 666개·653개, 기록 시간 약 8분). 이때 범위 확인 작업은 Linux 설치 묶음 전체만 요구합니다. 따라서
 macOS·Windows 전체 집합에서만 드러나는 실패는 병합 뒤 다음 하루 실행(최대 하루 뒤)에서 발견해
 `main`에서 고칩니다. 플랫폼에 민감한 변경(경로, 시계, 인코딩, 바이너리, 설치)은 병합 전에
 `gh workflow run validate.yml --ref <브랜치>`로 전체 행렬을 돌립니다. `slow`로 표시한 문서 예제는 이
@@ -148,9 +148,10 @@ PR 갱신은 이전 실행을 취소하고 main은 전체 대기열을 유지합
 설치 검사 명령에는 `--shard-count=24 --shard-index=0`을 사용합니다. 플러그인과 시간
 표들도 체크아웃 밖으로 복사하며, 네 휠 대조와 PYTHONPATH 제거는 유지합니다.
 
-`tests/docs/test_examples.py`의 표 항목은 CI가 기록한 시간입니다. Linux·macOS·Windows에서 합계
-약 37, 47, 48분, 가장 긴 문서는 4.3, 4.9, 6.9분입니다(이전 로컬 추정치 합계는 65, 74, 85분).
-기록 기준 가장 큰 묶음은 Linux/macOS/Windows에서 29.8/33.6/38.0분입니다.
+`tests/docs/test_examples.py`의 표 항목은 CI가 기록한 시간입니다. Linux·macOS·Windows에서 느린
+예제를 포함해 합계 약 44, 48, 53분, 가장 긴 문서는 4.6, 4.0, 4.6분입니다(2026-11-29 표는 37, 47,
+48분, 그 전 로컬 추정치 합계는 65, 74, 85분). 기록 기준 가장 큰 묶음은 Linux/macOS/Windows에서
+22.7/24.6/31.1분입니다.
 
 모듈이 늘거나 시간이 크게 바뀌면 표를 갱신합니다. 완전한 실행 하나의
 `validation-<os>-<시험 집합>-<i>` 아티팩트를 받고
