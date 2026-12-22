@@ -228,3 +228,66 @@ def test_quick_subset_refuses_partitions_bad_limits_and_empty_selections(suite, 
     quick_table(suite, {'tests/test_module_0.py': 0.5})
     result = run(suite, 'tests', '-p', 'tools.pytest_shard', '--sipi-shard-durations=linux', *args)
     assert result.returncode != 0 and message in result.stdout + result.stderr, result.stdout + result.stderr
+
+
+def missing_tables(tmp_path):
+    """Three small tables: linux records all, darwin lacks a module, win32 a split-module case."""
+    def write(name, seconds, split=()):
+        path = tmp_path / f'durations-{name}.json'
+        path.write_text(json.dumps(dict(source='test run', command='python tools/pytest_shard.py --table x',
+                                        split=sorted(split), seconds=seconds)), encoding='utf-8')
+        return path
+    return {
+        'linux': write('linux', {'tests/test_a.py': 1.0, 'tests/test_b.py': 2.0}),
+        'darwin': write('darwin', {'tests/test_a.py': 1.0}),
+        'win32': write('win32', {'tests/test_a.py': 1.0, 'tests/test_b.py::test_x[1%]': 2.0},
+                       split=['tests/test_b.py']),
+    }
+
+
+def test_units_missing_from_the_tables_are_warned_never_failed(tmp_path, capsys):
+    """Warnings name each table's missing units (cases of a split module are units of their own)."""
+    tables = missing_tables(tmp_path)
+    reports = [dict(all_nodeids=['tests/test_a.py::test_one', 'tests/test_b.py::test_x[1%]']),
+               dict(all_nodeids=['tests/test_b.py::test_x[2%]'])]
+    summary = tmp_path / 'summary.md'
+    missing = checker.warn_missing(reports, tables, summary=summary, shown=1)
+    assert missing == {'linux': [], 'darwin': ['tests/test_b.py'], 'win32': ['tests/test_b.py::test_x[2%]']}
+    out = capsys.readouterr().out
+    warnings = [line for line in out.splitlines() if line.startswith('::warning')]
+    assert warnings == [
+        '::warning title=Durations table darwin::1 collected test units are missing from '
+        'tools/shards/durations-darwin.json (partitioned by path hash, left out of the quick check on '
+        'that platform): tests/test_b.py',
+        '::warning title=Durations table win32::1 collected test units are missing from '
+        'tools/shards/durations-win32.json (partitioned by path hash, left out of the quick check on '
+        'that platform): tests/test_b.py::test_x[2%25]']
+    assert 'durations-linux.json records every one of the collected units' in out
+    assert '  tests/test_b.py::test_x[2%]' in out.splitlines()
+    text = summary.read_text(encoding='utf-8')
+    assert '3 collected node IDs.' in text
+    assert '| linux | 0 |' in text and '| darwin | 1 |' in text and '| win32 | 1 |' in text
+    many = [dict(all_nodeids=[f'tests/test_{c}.py::test_x' for c in 'cdef'])]
+    out = (checker.warn_missing(many, tables, shown=2), capsys.readouterr().out)[1]
+    assert 'tests/test_c.py, tests/test_d.py, and 2 more' in out
+
+
+def test_the_warning_command_exits_zero_and_takes_no_verification_option(tmp_path):
+    report = tmp_path / 'installed-shard.json'
+    report.write_text(json.dumps(dict(all_nodeids=['tests/sipi/test_not_a_module_anywhere.py::test_x'])),
+                      encoding='utf-8')
+    command = [sys.executable, str(TOOLS / 'check_shards.py'), '--warn-missing', str(report)]
+    env = {k: v for k, v in os.environ.items() if k != 'GITHUB_STEP_SUMMARY'}
+    result = subprocess.run(command, capture_output=True, text=True, env=env)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.count('::warning title=Durations table ') == 3
+    result = subprocess.run(command + ['--durations-table', 'linux'], capture_output=True, text=True, env=env)
+    assert result.returncode != 0 and 'does not verify' in result.stderr
+
+
+def test_the_coverage_job_warns_about_missing_units_without_failing():
+    workflow = (TOOLS.parent / '.github/workflows/validate.yml').read_text(encoding='utf-8')
+    step = workflow.split('- name: Warn about collected units missing from the durations tables', 1)[1]
+    step = step.split('\n      - ', 1)[0]
+    assert "if: ${{ !cancelled() }}" in step and "'--warn-missing'" in step
+    assert "validation-*-installed-0/installed-shard.json" in step and 'continue-on-error' not in step

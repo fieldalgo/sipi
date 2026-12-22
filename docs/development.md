@@ -224,7 +224,13 @@ case exactly once. Its explicit `--collect-only`
 mode verifies discovery only and reports `executed: false`.
 The workflow's final coverage job checks all six platform/suite groups, each against
 its platform's table, and the shared source/installed product collection. A failed or interrupted partition
-fails that check even when its other partitions pass. Check names include the
+fails that check even when its other partitions pass. A last step of that job,
+`tools/check_shards.py --warn-missing` on the installed manifests of the platforms that ran,
+warns without failing about collected units that a durations table does not record: one
+GitHub warning per table naming the first ten, the full list in the log and a count per table
+in the job summary (user decision, 2026-12-22). Such a unit is still partitioned and covered,
+by its path hash, but the quick check on that platform leaves it out; refresh the tables
+(below) when the warnings appear. Check names include the
 partition index; required-check configuration must be reviewed before integration.
 This scheduling change does not fix existing numerical failures, certify a new
 platform or guarantee that future test growth fits the time limit.
