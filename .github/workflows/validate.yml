@@ -220,3 +220,16 @@ jobs:
               if full:
                   assert collections['source'] == [node for node in collections['installed'] if node.startswith('tests/sipi/')], platform
           assert os.environ['VALIDATION_RESULT'] == 'success', 'validation matrix did not succeed'
+      - name: Warn about collected units missing from the durations tables
+        # Warning only (user decision, 2026-12-22): a unit the tables do not record is still
+        # partitioned and covered above, but its time is unknown and the macOS and Windows quick
+        # checks leave it out. The installed collections of the platforms that ran are joined.
+        if: ${{ !cancelled() }}
+        shell: python
+        run: |
+          import pathlib, subprocess, sys
+          reports = sorted(pathlib.Path('.validation/partitions').glob('validation-*-installed-0/installed-shard.json'))
+          if reports:
+              subprocess.run([sys.executable, 'tools/check_shards.py', '--warn-missing', *map(str, reports)], check=True)
+          else:
+              print('::warning title=Durations tables::no installed partition manifest to compare with the tables')
