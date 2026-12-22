@@ -137,7 +137,7 @@ separate Linux, macOS and Windows jobs, with twenty-four partitions per suite (1
 examples, twenty-four partitions) and one quick installed check each on macOS and Windows,
 which runs from the installed wheels only the units recorded at most 5 s on that platform
 (`tools/check_installed.py --quick-seconds 5`, through `tools/pytest_shard.py
---sipi-quick-seconds`; about 590 of 1009 units, about 6 minutes of recorded time). The
+--sipi-quick-seconds`; 666 and 653 of 1105 units on macOS and Windows, about 8 minutes of recorded time). The
 coverage job then requires every Linux installed partition. A failure that only the full macOS
 or Windows suites show is therefore found by the next daily run, up to a day after merging,
 and fixed on `main`; run the full matrix on a branch with
@@ -191,10 +191,11 @@ installed runner, use `--shard-count=24 --shard-index=0`; it copies the plugin a
 durations tables outside the checkout and still audits all four wheels and clears
 PYTHONPATH.
 
-The table entries of `tests/docs/test_examples.py` are recorded by CI: about 37, 47 and 48
-minutes in all on Linux, macOS and Windows, the longest page 4.3, 4.9 and 6.9 minutes (the
-local estimates they replace summed to 65, 74 and 85 minutes). The largest recorded part is
-29.8/33.6/38.0 minutes on Linux/macOS/Windows.
+The table entries of `tests/docs/test_examples.py` are recorded by CI: about 44, 48 and 53
+minutes in all on Linux, macOS and Windows, including the slow examples, the longest page 4.6,
+4.0 and 4.6 minutes (the 2026-11-29 tables recorded 37, 47 and 48 minutes; the local estimates
+before them summed to 65, 74 and 85). The largest recorded part is 22.7/24.6/31.1 minutes on
+Linux/macOS/Windows.
 
 Refresh the tables when modules are added or their times change much: download the
 `validation-<os>-<suite>-<i>` artifacts of one complete run
