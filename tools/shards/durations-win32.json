@@ -1,5 +1,5 @@
 {
- "source": "Validate run 50677446979 (daily full matrix, workflow_dispatch from validate-daily on main bdc4deac), 2026-12-20, engine pin openphysics 38b01574, windows-latest: mean of the source and installed suite runs that have each unit (validation-windows-latest-<source|installed>-0..23/<source|installed>.xml); node IDs collected now taken from the partition manifests (all_nodeids) of the same run; the run includes the slow documentation examples (SIPI_SLOW_EXAMPLES=1)",
+ "source": "Validate run 50677446979 (workflow_dispatch on main bdc4deac, 2026-12-20, engine pin openphysics 38b01574), windows-latest: mean of the source and installed suite runs that have each unit (validation-windows-latest-<source|installed>-0..23/<source|installed>.xml); node IDs collected now taken from the partition manifests (all_nodeids) of the same run; the run includes the slow documentation examples (SIPI_SLOW_EXAMPLES=1)",
  "command": "python tools/pytest_shard.py --table <platform> --update <JUnit XML of every partition of one suite run> --update <JUnit XML of every partition of one suite run> --split tests/docs/test_examples.py tests/sipi/test_two_ground_harmonic_guard_corner_face_panel_line.py tests/sipi/test_two_ground_harmonic_three_active_corner_face_panel_line.py --collected <node IDs> --source <runs>",
  "split": [
   "tests/docs/test_examples.py",

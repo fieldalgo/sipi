@@ -197,17 +197,23 @@ minutes in all on Linux, macOS and Windows, including the slow examples, the lon
 before them summed to 65, 74 and 85). The largest recorded part is 22.7/24.6/31.1 minutes on
 Linux/macOS/Windows.
 
-Refresh the tables when modules are added or their times change much: download the
-`validation-<os>-<suite>-<i>` artifacts of one complete run
-(`gh api repos/fieldalgo/sipi/actions/runs/<id>/artifacts`), write the node IDs collected
-now with `PYTHONPATH=src python -m pytest -q --collect-only tests/sipi > collected.txt`,
-then from the repository root, for each platform (`ubuntu-latest` and `linux`,
-`macos-15` and `darwin`, `windows-latest` and `win32`), run
-`python tools/pytest_shard.py --table <table> --update <os>-source-*/source.xml
---update <os>-installed-*/installed.xml --split <the split modules> --collected
-collected.txt --source "<run, commit, date, files>"`. Each `--update` is one complete suite
-run; a unit's time is the mean over the runs that have it. Cases no longer collected are
-left out. Each table records its source and command.
+Refresh the tables about once a month, or when the coverage job warns about missing units
+(user decision, 2026-12-22; a person runs it, no workflow does). From the repository root,
+with `gh` signed in, pick a completed daily Validate run with every partition and run
+`python tools/refresh_durations.py download --run <id> --dir <empty directory>`, then
+`python tools/refresh_durations.py build --dir <that directory>`, and open a pull request
+with the three changed tables. `download` refuses a run without every
+`validation-<os>-<source|installed>-<0..23>` artifact. It unpacks only the report files and
+records the run, event, branch, commit, date and engine pin in `run.json`. `build` reads
+only that directory. For each platform (`ubuntu-latest` and `linux`, `macos-15` and
+`darwin`, `windows-latest` and `win32`) it joins the manifests' `all_nodeids` (the node IDs
+collected now) and runs `tools/pytest_shard.py`'s update with the source and installed XML
+as two complete suite runs and the current table's split modules, so the same directory
+gives the same tables byte for byte. The same by hand is `python tools/pytest_shard.py
+--table <table> --update <os>-source-*/source.xml --update <os>-installed-*/installed.xml
+--split <the split modules> --collected collected.txt --source "<run, commit, date, files>"`.
+A unit's time is the mean over the runs that have it; cases no longer collected are left
+out. Each table records its source and command.
 `tools/tests/test_shard_durations.py` checks the format, the deterministic plan, the
 balance bound and that no unit exceeds 1.1 times a twenty-fourth of its table.
 
