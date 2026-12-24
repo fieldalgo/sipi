@@ -290,7 +290,8 @@ and nothing is published.
   At a release, the maintainer renames that heading to `## X.Y.Z - YYYY-MM-DD` and
   starts a new empty `## Unreleased` above it. `tools/check_release.py --release`
   requires the `## X.Y.Z` heading.
-- A release tag is an annotated `vX.Y.Z` on a main commit whose Validate run passed.
+- A release tag is an annotated `vX.Y.Z` on a main commit whose main-push Validate run
+  passed (a pull request's Validate runs only the fast source subset, so it does not count).
   Only a maintainer creates it; no workflow creates tags.
 
 ## Engine requirement
@@ -336,7 +337,10 @@ The `0.1.0` engine versions below are examples; use the versions actually publis
 
    Install the wheel in a fresh environment, copy `tests/wheel/test_sipi_wheel.py`
    outside the checkout and run it with `PYTHONPATH` unset.
-4. Validate passes on the release commit; merge it to main.
+4. The release pull request's fast Validate passes; merge it to main. Then the main push
+   Validate (the full Linux installed suite) and, for the macOS and Windows suites, the daily
+   full run must pass on that main commit before step 5: since 2026-12-23 a pull request runs
+   only the fast Linux source subset.
 5. Maintainer creates the annotated tag `vX.Y.Z`.
 6. Maintainer dispatches **Release (draft)** with the tag and reviews the uploaded
    `release-check.json`, `SHA256SUMS` and installed `pip freeze`.
