@@ -23,7 +23,7 @@ from meshine import MeshInputError, MeshSizeLimitError
 
 __all__ = ['MERGE_EPS', 'merge_distance', 'snap', 'close_coordinates',
            'close_vertices', 'coincidence_message', 'explained',
-           'DEFAULT_MAX_POINTS', 'MeshPointLimitWarning', 'INHERIT',
+           'DEFAULT_MAX_POINTS', 'MeshPointLimitWarning', 'ThinLayerMeshWarning', 'INHERIT',
            'check_max_points', 'point_limit', 'max_points_option']
 
 #: meshine's default point limit, which SIPI keeps unless a caller passes max_points.
@@ -55,6 +55,18 @@ class MeshPointLimitWarning(UserWarning):
 
 
 MeshPointLimitWarning.__module__ = 'sipi'   # public as sipi.MeshPointLimitWarning
+
+
+class ThinLayerMeshWarning(UserWarning):
+    """A default cross-section mesh was built again with the thin-layer edge rule.
+
+    CrossSection.mesh issues it when a layer thickness / 100 set the default
+    edge_size and that mesh passed a point limit of at least 300,000; the
+    message names both edge sizes (m). Example: docs/packages/sipi/default-mesh.md.
+    """
+
+
+ThinLayerMeshWarning.__module__ = 'sipi'   # public as sipi.ThinLayerMeshWarning
 
 
 def check_max_points(value):

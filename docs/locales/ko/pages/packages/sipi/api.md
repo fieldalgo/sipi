@@ -9,7 +9,7 @@ docstring 원문은 [영문 페이지](../../../../../packages/sipi/api.md)에 �
 고치지 마세요. 개별 설명에서 별도 단위를 명시하지 않으면 길이는 미터이며
 모든 물리량은 SI 단위를 사용합니다.
 
-모듈 128개, 이름 349개.
+모듈 128개, 이름 350개.
 
 ## `sipi`
 
@@ -33,6 +33,14 @@ COPPER_CONDUCTIVITY = 58000000.0
 
 ```text
 MeshPointLimitWarning(...)
+```
+
+클래스. 설명: [default-mesh](default-mesh.md).
+
+### `ThinLayerMeshWarning`
+
+```text
+ThinLayerMeshWarning(...)
 ```
 
 클래스. 설명: [default-mesh](default-mesh.md).
