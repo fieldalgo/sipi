@@ -199,17 +199,23 @@ Linux/macOS/Windows.
 
 Refresh the tables about once a month, or when the coverage job warns about missing units
 (user decision, 2026-12-22; a person runs it, no workflow does). From the repository root,
-with `gh` signed in, pick a completed daily Validate run with every partition and run
-`python tools/refresh_durations.py download --run <id> --dir <empty directory>`, then
-`python tools/refresh_durations.py build --dir <that directory>`, and open a pull request
-with the three changed tables. `download` refuses a run without every
-`validation-<os>-<source|installed>-<0..23>` artifact. It unpacks only the report files and
-records the run, event, branch, commit, date and engine pin in `run.json`. `build` reads
-only that directory. For each platform (`ubuntu-latest` and `linux`, `macos-15` and
-`darwin`, `windows-latest` and `win32`) it joins the manifests' `all_nodeids` (the node IDs
-collected now) and runs `tools/pytest_shard.py`'s update with the source and installed XML
-as two complete suite runs and the current table's split modules, so the same directory
-gives the same tables byte for byte. The same by hand is `python tools/pytest_shard.py
+with `gh` signed in, download several recent completed daily Validate runs (about five), each
+with `python tools/refresh_durations.py download --run <id> --dir <empty directory>`, then run
+`python tools/refresh_durations.py build --dir <directory> <directory> ...` and open a pull
+request with the three changed tables. Large units vary from run to run by up to about half
+their time, so one run predicts the next run's partitions poorly. Averaged over several runs
+(user decision, 2026-12-23), the longest partition of a run not used for the table came out
+1.8 to 3.3 minutes shorter on average. `download` refuses a run without every
+`validation-<os>-<source|installed>-<0..23>` artifact unless `--allow-incomplete` is given
+(for example when one runner never started). It unpacks only the report files and records
+the run, event, branch, commit, date, engine pin and missing artifacts in `run.json`.
+`build` reads only those directories. For each platform (`ubuntu-latest` and `linux`,
+`macos-15` and `darwin`, `windows-latest` and `win32`) each complete suite of each run is
+one `--update` group of `tools/pytest_shard.py`, so a unit's time is the mean over the
+suite runs that have it. A suite with a missing partition or a collection error is left out
+of that run only, and the table's source line names it. The collected node IDs are the
+manifests' `all_nodeids` of the newest run, and the split modules are the current table's.
+The same directories give the same tables byte for byte. The same by hand is `python tools/pytest_shard.py
 --table <table> --update <os>-source-*/source.xml --update <os>-installed-*/installed.xml
 --split <the split modules> --collected collected.txt --source "<run, commit, date, files>"`.
 A unit's time is the mean over the runs that have it; cases no longer collected are left
