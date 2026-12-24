@@ -2,11 +2,13 @@
 # SPDX-License-Identifier: Apache-2.0
 """Explicit local project I/O with cooperative saves and atomic publication."""
 from dataclasses import dataclass
+import errno
 import hashlib
 import os
 from pathlib import Path
 import stat
 import tempfile
+import time
 
 from ._validation import _integer
 from .execution_record import _DIGEST, _matches
@@ -53,6 +55,25 @@ class ProjectSaveError(OSError):
 
 
 _WINDOWS = os.name == 'nt'
+# On Windows a scanner or indexer that holds a file for a moment makes creating, linking,
+# replacing, inspecting or removing it fail with PermissionError (access denied, sharing
+# violation, a name pending deletion). Such a step is tried again after each of these waits:
+# at most 8 attempts, at most 1.38 s of waiting per step. Other errors and other systems are
+# never retried.
+_RETRY_DELAYS = (0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 0.5)
+_sleep = time.sleep
+
+
+def _retrying(action):
+    """Run ``action``, trying again after a Windows PermissionError, within the bound above."""
+    for delay in _RETRY_DELAYS:
+        try:
+            return action()
+        except PermissionError:
+            if not _WINDOWS:
+                raise
+            _sleep(delay)
+    return action()
 
 
 def _lock_name_present(lock):
@@ -70,18 +91,27 @@ def _create_lock(lock):
 
     On Windows a released lock whose file another process still holds open
     (a scanner, an indexer) stays in the directory, pending deletion, and
-    creating that name fails with PermissionError instead of FileExistsError.
-    That is a busy lock too. Any other PermissionError, such as a directory the
-    user may not write to (no lock name present), is raised unchanged.
+    creating that name fails with PermissionError (or EINVAL) instead of
+    FileExistsError. While the name is present that is a busy lock too. When
+    the name is already gone (the deletion finished in between), creating it
+    is tried again within the retry bound. A refusal that persists without a
+    lock name, such as a directory the user may not write to, is raised
+    unchanged, as is any error on other systems.
     """
-    try:
-        os.close(os.open(lock, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
-    except FileExistsError as exc:
-        raise ProjectBusyError(lock) from exc
-    except PermissionError as exc:
-        if _WINDOWS and _lock_name_present(lock):
+    for delay in (*_RETRY_DELAYS, None):
+        try:
+            os.close(os.open(lock, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
+            return
+        except FileExistsError as exc:
             raise ProjectBusyError(lock) from exc
-        raise
+        except OSError as exc:
+            if not (_WINDOWS and (isinstance(exc, PermissionError) or exc.errno == errno.EINVAL)):
+                raise
+            if _lock_name_present(lock):
+                raise ProjectBusyError(lock) from exc
+            if delay is None:
+                raise
+            _sleep(delay)
 
 
 def _target(path):
@@ -183,7 +213,7 @@ def save_project(path, project, *, expected_sha256=None):
         lock_owned = True
         if expected_sha256 is None:
             try:
-                os.lstat(target)
+                _retrying(lambda: os.lstat(target))
             except FileNotFoundError:
                 pass
             else:
@@ -192,7 +222,7 @@ def save_project(path, project, *, expected_sha256=None):
             current = _read_raw(target, _MAX_LIMIT)
             if hashlib.sha256(current).hexdigest() != expected_sha256:
                 raise ProjectConflictError('Project bytes changed since the supplied version was loaded')
-        fd, name = tempfile.mkstemp(prefix='.sipi-project-', suffix='.tmp', dir=target.parent)
+        fd, name = _retrying(lambda: tempfile.mkstemp(prefix='.sipi-project-', suffix='.tmp', dir=target.parent))
         temporary = Path(name)
         try:
             stream = os.fdopen(fd, 'wb')
@@ -205,9 +235,9 @@ def save_project(path, project, *, expected_sha256=None):
             if fd is not None:
                 os.close(fd)
         if expected_sha256 is None:
-            os.link(temporary, target)
+            _retrying(lambda: os.link(temporary, target))
         else:
-            os.replace(temporary, target)
+            _retrying(lambda: os.replace(temporary, target))
         published = True
     except Exception as exc:
         failure = exc
@@ -216,7 +246,7 @@ def save_project(path, project, *, expected_sha256=None):
             if owned is None:
                 continue
             try:
-                owned.unlink(missing_ok=True)
+                _retrying(lambda: owned.unlink(missing_ok=True))
             except OSError as exc:
                 cleanup_errors.append(str(exc))
                 if failure is None:
