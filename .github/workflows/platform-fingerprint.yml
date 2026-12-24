@@ -32,7 +32,7 @@ concurrency:
 jobs:
   fingerprint:
     name: ${{ matrix.os }}
-    if: github.ref == 'refs/heads/main'
+    # Probe branch only (not for merging): runs off main to check an unmerged engine commit.
     # The fingerprint takes minutes; the optional point-limit measurement up to about an hour.
     timeout-minutes: 120
     strategy:
