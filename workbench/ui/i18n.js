@@ -664,6 +664,30 @@ export const STRINGS = [
   ['Wideband (causal)', '광대역(인과적)'],
   ['Constant tan δ', '일정한 tan δ'],
   ['Saved model (kept as is)', '저장된 모델(그대로 유지)'],
+  // Dielectric materials (materials.js; power.js material files)
+  ['Layer materials', '층 재료'],
+  ['Section value', '단면 값'],
+  ['Wideband (Djordjevic–Sarkar)', '광대역(Djordjevic–Sarkar)'],
+  ['Debye (multi-term)', 'Debye(다항)'],
+  ['Table (interpolated)', '표(보간)'],
+  ['Strengths Δε (list)', '세기 Δε (목록)'],
+  ['Relaxation frequencies · Hz (list)', '완화 주파수 · Hz (목록)'],
+  ['Table rows: frequency · Hz, εr, tan δ', '표 행: 주파수 · Hz, εr, tan δ'],
+  ['Open a saved material file first.', '먼저 저장된 재료 파일을 여세요.'],
+  ['Choose a material kind.', '재료 종류를 고르세요.'],
+  ['Enter one relaxation frequency for each Debye strength.', 'Debye 세기마다 완화 주파수를 하나씩 입력하세요.'],
+  ['Enter at least two table rows of frequency, εr and tan δ.', '주파수, εr, tan δ로 된 표 행을 두 개 이상 입력하세요.'],
+  ['Each layer keeps its section value unless a material is chosen. Materials are sipi.dielectric documents: wideband (Djordjevic–Sarkar), multi-term Debye or an interpolated table; a saved principal-axis or tensor model is kept as is. The engine samples them at every frequency of the line.',
+    '재료를 고르지 않은 층은 단면 값을 그대로 씁니다. 재료는 sipi.dielectric 문서입니다: 광대역(Djordjevic–Sarkar), 다항 Debye, 보간 표. 저장된 주축·텐서 모델은 그대로 유지합니다. 엔진이 선로의 모든 주파수에서 재료 값을 계산합니다.'],
+  ['Read layers of the current design', '현재 설계의 층 읽기'],
+  ['Material', '재료'],
+  ['Open material…', '재료 열기…'],
+  ['Save material…', '재료 저장…'],
+  ['Show values', '값 보기'],
+  ['Material files must be at most 200 KiB.', '재료 파일은 200 KiB 이하여야 합니다.'],
+  ['A plane pair needs a sipi.dielectric/1 material.', '평면 쌍에는 sipi.dielectric/1 재료가 필요합니다.'],
+  ['Preparing the material file…', '재료 파일을 준비하는 중…'],
+  ['Saved plane-pair.sipi-dielectric.json.', 'plane-pair.sipi-dielectric.json을 저장했습니다.'],
   ['Copper model', '구리 모델'],
   ['Finite thickness', '유한 두께'],
   ['Skin depth', '표피 깊이'],
@@ -1037,6 +1061,19 @@ export const STRINGS = [
 // unchanged; `tr` translates a captured English fragment that is itself a key.
 // Each entry carries a sample used by the tests.
 export const PATTERNS = [
+  // Dielectric materials (materials.js, power.js)
+  [/^εr (\S+) → (\S+), tan δ (\S+) → (\S+) from (\S+) to (\S+) GHz \(engine values\)\.$/, m => `εr ${m[1]} → ${m[2]}, tan δ ${m[3]} → ${m[4]}, ${m[5]}–${m[6]} GHz (엔진 값).`,
+    'εr 4.352 → 4.000, tan δ 0.01838 → 0.02000 from 0.001000 to 1.000 GHz (engine values).'],
+  [/^Section value \(εr (\S+), tan δ (\S+)\)$/, m => `단면 값(εr ${m[1]}, tan δ ${m[2]})`, 'Section value (εr 4, tan δ 0.02)'],
+  [/^Material of (.+)$/, m => `${m[1]}의 재료`, 'Material of substrate'],
+  [/^(εr|tan δ|At · GHz|Model from · Hz|Model to · Hz|ε∞|Strengths Δε \(list\)|Relaxation frequencies · Hz \(list\)|Table rows: frequency · Hz, εr, tan δ) of (.+)$/,
+    m => `${m[2]}의 ${{'At · GHz': '기준 · GHz', 'Model from · Hz': '모델 시작 · Hz', 'Model to · Hz': '모델 끝 · Hz', 'Strengths Δε (list)': '세기 Δε (목록)',
+      'Relaxation frequencies · Hz (list)': '완화 주파수 · Hz (목록)', 'Table rows: frequency · Hz, εr, tan δ': '표 행: 주파수 · Hz, εr, tan δ'}[m[1]] ?? m[1]}`, 'tan δ of substrate'],
+  [/^(sipi\.dielectric\/\d+) (\S+), kept as opened\.$/, m => `${m[1]} ${m[2]}, 연 그대로 유지.`, 'sipi.dielectric/2 principal-axes, kept as opened.'],
+  [/^(\d+) layers read from the current design\.$/, m => `현재 설계에서 층 ${m[1]}개를 읽었습니다.`, '2 layers read from the current design.'],
+  [/^Opened (.+) for (.+)\.$/, m => `${m[2]}에 ${m[1]}을(를) 열었습니다.`, 'Opened fr4.sipi-dielectric.json for substrate.'],
+  [/^Opened (.+) as the plane-pair dielectric\.$/, m => `${m[1]}을(를) 평면 쌍 유전체로 열었습니다.`, 'Opened fr4.sipi-dielectric.json as the plane-pair dielectric.'],
+  [/^Saved (.+\.sipi-dielectric\.json)\.$/, m => `${m[1]}을(를) 저장했습니다.`, 'Saved substrate.sipi-dielectric.json.'],
   // Module 4: power delivery (power.js)
   [/^Write the (.+) as “circle x y radius \[segments\]”\.$/, m => `${pdnTerm(m[1])}을(를) “circle x y 반지름 [분할 수]”로 쓰세요.`, 'Write the hole 1 as “circle x y radius [segments]”.'],
   [/^Write the (.+) as “rect x0 y0 x1 y1”\.$/, m => `${pdnTerm(m[1])}을(를) “rect x0 y0 x1 y1”로 쓰세요.`, 'Write the hole 2 as “rect x0 y0 x1 y1”.'],
@@ -1223,7 +1260,7 @@ const PDN_TERMS = {outline: '외곽', 'the separation': '간격', 'the copper th
   'the supply voltage': '전원 전압', 'the ripple': '리플', 'the current step': '전류 변화', 'the added-frequency limit': '추가 주파수 한도', 'the refinement tolerance': '세분 허용오차',
   'the mode ratio': '모드 비율', 'cells per wavelength': '파장당 요소 수', 'cavity lobes': '공동 로브 수', 'the port edge size': '포트 요소 크기', 'the largest edge': '최대 요소 크기',
   'the mesh grade': '메시 증가율', 'the node budget': '절점 예산', 'the mode budget': '모드 예산', 'the port budget': '포트 예산', 'the frequency budget': '주파수 예산',
-  'the reference impedance': '기준 임피던스'};
+  'the reference impedance': '기준 임피던스', 'ε∞': 'ε∞', 'the Debye strengths': 'Debye 세기', 'the relaxation frequencies': '완화 주파수', 'a table row': '표 행'};
 const PDN_PORT_FIELDS = {x: 'x', y: 'y', size: '크기', segments: '분할 수', C: 'C', ESR: 'ESR', ESL: 'ESL', 'mounting L': '실장 L', R: 'R', L: 'L'};
 function pdnTerm(text, fallback = text) {
   if (Object.hasOwn(PDN_TERMS, text)) return PDN_TERMS[text];
