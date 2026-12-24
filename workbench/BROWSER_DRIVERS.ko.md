@@ -221,7 +221,15 @@ macOS에서는 비교된 수가 34,599개다: macOS 네이티브 메시의 절�
 한 단위쯤 움직인다. 전압 강하는 8e-15 안에서 일치한다. 이 드라이버는 macOS에서 계속 실패하며, 비교와
 허용치는 바뀌지 않는다.
 
-## 알려진 플랫폼 메시 차이(Windows 네이티브, 평면 쌍)
+## 해결된 플랫폼 메시 차이(Windows 네이티브, 평면 쌍)
+
+엔진 pin OpenPhysics `51fa5e89`(openphysics#907)부터 **해결**되었다. `meshine.Circle`은 이제 꼭짓점과 투영을 libm의
+`sin`, `cos`, `hypot`이 아니라 정수 연산으로 구해 binary64로 한 번, 정확하게 반올림한다. Windows에서는 libm `sin`이
+π/4에 가장 가까운 꼭짓점 각에서 Linux보다 1 ulp 컸고, 그래서 구멍의 꼭짓점 4(메시 절점 20)가 1 ulp 옮겨져 그 절점부터
+메시가 갈라졌다(Platform fingerprint 실행 51623547249). 고친 뒤 Platform fingerprint 실행 51636341692(고침에 pin을 둔
+병합하지 않는 가지)는 Linux, macOS, Windows에서 같은 Circle 꼭짓점을 준다. Windows 네이티브는 브라우저처럼 Linux와
+바이트까지 같은 평면 쌍 메시(`d6b9e6d2…`, `1791b3b1…`)를 만든다. Windows에서 드라이버 자체의 통과는 이 pin의 첫
+Browser drivers 실행으로 확인한다. 아래 기록은 발견한 그대로 둔다.
 
 맨 평면 네트워크 드라이버(`plane-pair`, 2026-12-24 추가)는 Windows에서만 실패한다. 이 드라이버 문서(모든 포트를
 open으로 둔 예제 평면 쌍, 25점 훑기, (75, 20) mm·반지름 5 mm·32분할의 원형 구멍, `meshine.Circle`)의 Windows 네이티브

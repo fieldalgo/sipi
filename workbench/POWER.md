@@ -71,12 +71,6 @@ does in Python for the same planes, and the adapter adds it beside the receipt,
 which stays the `sipi run` receipt. A reopened receipt gives the same file; an
 out-of-date result cannot be saved.
 
-On Windows the native engine builds a different mesh for a plane pair with a round hole than
-Linux and the browser do, with the same node count, so its file then differs from the browser's
-in the last digits (the frequencies the engine adds near the resonances move by about 1e-6
-relative). Linux and the browser agree within 1e-9 ([known platform mesh
-difference](BROWSER_DRIVERS.md#known-platform-mesh-difference-windows-native-plane-pair)).
-
 ## Files
 
 **Save PDN analysis** writes `sipi-pdn.json`; the message names the `sipi run`
