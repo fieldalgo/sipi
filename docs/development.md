@@ -132,15 +132,29 @@ The full validation runs on manual runs, among them a daily one on `main` (17:41
 `validate-daily.yml` dispatches it only when `main` moved since the last successful
 dispatched run): source and installed-artifact regression in
 separate Linux, macOS and Windows jobs, with twenty-four partitions per suite (144 jobs, about
-67 runner hours). Ready pull requests and pushes run a smaller set (user decisions,
-2026-12-05): the Linux installed suite in full (wheel build, every test and the documentation
-examples, twenty-four partitions) and one quick installed check each on macOS and Windows,
-which runs from the installed wheels only the units recorded at most 5 s on that platform
+67 runner hours). Pushes to `main` run a smaller set (user decision, 2026-12-05): the Linux
+installed suite in full (wheel build, every test and the documentation examples, twenty-four
+partitions) and one quick installed check each on macOS and Windows, which runs from the
+installed wheels only the units recorded at most 5 s on that platform
 (`tools/check_installed.py --quick-seconds 5`, through `tools/pytest_shard.py
---sipi-quick-seconds`; 666 and 653 of 1105 units on macOS and Windows, about 8 minutes of recorded time). The
-coverage job then requires every Linux installed partition. A failure that only the full macOS
-or Windows suites show is therefore found by the next daily run, up to a day after merging,
-and fixed on `main`; run the full matrix on a branch with
+--sipi-quick-seconds`; 666 and 653 of 1105 units on macOS and Windows, about 8 minutes of recorded time); the
+coverage job then requires every Linux installed partition. Ready pull requests run less
+still (user decision, 2026-12-23, `decisions/2026-12-23-sipi-pr-fast-tests-main-full.md`):
+only the Linux source suite, in eight parts, of the units recorded at most 30 s in
+`durations-linux.json`, every unit the table does not record (a new test) and every unit of
+the test modules the pull request changes (`tools/pytest_shard.py --sipi-fast-seconds=30
+--sipi-changed-files=PATH`, the changed files listed by `git diff --name-only HEAD^1 HEAD` on
+the merge commit). That is 472 of 681 source units, 19,439 of 26,945 cases, about 43 minutes of
+recorded time, 5–6 minutes per part, against 32–39 minutes, 27 jobs and about 600 runner
+minutes for the earlier pull-request set. A pull request builds no wheel and runs no installed
+suite, documentation example or macOS and Windows check; its parts install the pinned engine
+and SIPI from source. The coverage job requires, with `tools/check_shards.py --fast`, that the
+eight parts together ran every case of that subset exactly once; main pushes and manual runs
+still need every collected case. A test of more than 30 s is therefore first run on `main`,
+after merging, unless its module changed: a failure that only it, the installed suite, the
+documentation examples or the macOS and Windows checks show is found by the main push run,
+and one that only the full macOS or Windows suites show by the next daily run, up to a day
+after merging, and fixed on `main`; run the full matrix on a branch with
 `gh workflow run validate.yml --ref <branch>` before merging a platform-sensitive change (paths,
 clocks, encodings, binaries, installation). Documentation examples marked `slow` run only
 in this full validation; a failure there shows the same way, as a failed daily Validate run on
@@ -164,7 +178,7 @@ as skipped. It runs for ready pull
 requests, main pushes and pushes to the current independent-repository development
 branch, so pre-merge validation can run without opening a pull request. Every job
 retains the pinned independent references, wheel/sdist build, validation-tool checks
-and failure reports. The installed suite includes geometry-contract checks. These
+and failure reports (the wheel/sdist build on main pushes and manual runs only). The installed suite includes geometry-contract checks. These
 checks do not publish packages, executables or websites.
 
 Validation uploads explicitly allow the hidden `.validation` directory while
@@ -177,7 +191,10 @@ checkouts, wheels and other hidden files are not artifact inputs.
 Development branch pushes retain the running validation and keep the newest
 pending run. This permits incremental commits to be backed up without
 cancelling their in-flight platform evidence. Pull-request updates still
-cancel obsolete runs; main retains its full queue. A completed older commit
+cancel obsolete runs. On `main` a running validation is never cancelled and at most one run
+waits, the newest: a later push replaces the waiting one (`queue: single`, user decision,
+2026-12-23; until then every waiting main run was kept), so each validated main head is the
+newest one when its run starts. A completed older commit
 does not establish validation of a newer branch head.
 
 `tools/pytest_shard.py` is an opt-in validation plugin, not a runtime dependency.
