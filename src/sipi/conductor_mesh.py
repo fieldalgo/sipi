@@ -20,9 +20,16 @@ from .crosssection import CrossSection, Trace
 from ._mesh_input import close_coordinates, coincidence_message, explained, merge_distance, snap
 from .polygons import PolygonTrace, polygon_domain, trace_shape
 from .conductor_diffusion import conductor_impedance, _indices
+from .constants import mu_0
 from .network import _scalar
 
-__all__ = ['MeshedConductors', 'mesh_conductor_section']
+__all__ = ['MeshedConductors', 'mesh_conductor_section', 'skin_depth_metal_size', 'SKIN_DEPTH_FRACTION']
+
+#: Fraction of the skin depth that ``skin_depth_metal_size`` and ``metal_size=None`` use.
+#: Actual metal edges of these meshes reach about 1.25 times the target metal_size
+#: (1.18-1.23 measured on thin-film coplanar lines), so 0.6 keeps them below 0.8 skin
+#: depths, inside the impedance solve's gate of one skin depth.
+SKIN_DEPTH_FRACTION = 0.6
 
 
 @dataclass(frozen=True)
@@ -61,6 +68,32 @@ class MeshedConductors:
         return conductor_impedance(self.mesh,frequency,signals=self.signals,ground=self.ground,
             magnetic_boundary=self.magnetic_boundary,conductivity=conductivity,
             relative_permeability=relative_permeability,keep_fields=keep_fields)
+
+
+def skin_depth_metal_size(max_frequency, conductivity, relative_permeability=1.0, *,
+                          fraction=SKIN_DEPTH_FRACTION):
+    """Target metal_size (m): fraction times the skin depth at max_frequency (Hz).
+
+    conductivity (S/m) and relative_permeability are positive scalars or arrays;
+    the largest product, the thinnest skin depth, is used. The skin depth is
+    sqrt(2/(omega*mu*sigma)). The default fraction 0.6 keeps the actual edges of a
+    mesh_conductor_section mesh, about 1.25 times its target, inside the impedance
+    solve's gate (every metal edge at most one skin depth). It is a resolution
+    gate, not a convergence result: refine and compare as before.
+    """
+    f = _scalar('max_frequency',max_frequency)
+    sigma = np.asarray(conductivity,dtype=float)
+    mu_r = np.asarray(relative_permeability,dtype=float)
+    if (sigma.size == 0 or mu_r.size == 0 or not np.all(np.isfinite(sigma)) or np.any(sigma <= 0)
+            or not np.all(np.isfinite(mu_r)) or np.any(mu_r <= 0)):
+        raise ValueError('conductivity and relative_permeability must be positive and finite')
+    fraction = _scalar('fraction',fraction)
+    if fraction > 1:
+        raise ValueError('fraction must be in (0, 1]: the impedance solve refuses edges above one skin depth')
+    depth = np.sqrt(2/(2*np.pi*f*mu_0*float(np.max(mu_r))*float(np.max(sigma))))
+    if not np.isfinite(depth) or depth <= 0:
+        raise ValueError('the skin depth is not representable for these inputs')
+    return float(fraction*depth)
 
 
 def _metal_cores(section, metal_cores):
@@ -113,7 +146,20 @@ def _point_limit_hint(solids, values, grade, bounds):
     """Say which setting drives a volume mesh that passed meshine's point limit."""
     xmin,ymin,xmax,ymax = bounds
     metal = sum(float(trace_shape(trace).area) for trace in solids)
+    plates = sum(float(trace_shape(trace).area) for trace in solids if trace.name in ('_bottom','_top','_side'))
     size = values['metal_size']
+    rule = values.get('metal_size_rule')
+    origin = (f" metal_size is {rule['fraction']:g} skin depths at max_frequency {rule['max_frequency']:.4g} Hz;"
+              " a lower max_frequency gives a larger metal_size." if rule else "")
+    plate = ""
+    if plates > 0.5*metal:
+        plate = (f" The box-ground plates are {100*plates/metal:.0f} % of the metal area (each as wide as"
+                 f" the section, {values['ground_thickness']:.4g} m thick), and every plate triangle has"
+                 " the target metal_size too: a thinner ground_thickness or a narrower section width"
+                 " shrinks them first. A plate several skin depths thick at the lowest frequency of"
+                 " interest carries its current within those depths, so check R and L against a"
+                 " thicker plate before relying on a thinner one. Or describe the return conductor as"
+                 " ground traces instead of a full-width plate.")
     return (f"SIPI: this conductor volume mesh needs more points than the mesher allows, with "
             f"metal_size {size:.4g} m, far_size {values['far_size']:.4g} m, grade {grade:g}, "
             f"min_angle {values['min_angle']:g}, ground_thickness "
@@ -125,12 +171,13 @@ def _point_limit_hint(solids, values, grade, bounds):
             "metal_size first, checking that max_edge_over_skin_depth stays at most 1 at the "
             "highest frequency (the impedance solve refuses larger metal edges); then raise "
             "far_size or grade; reduce ground_thickness or padding only after checking their "
-            "effect on R and L.")
+            "effect on R and L."+origin+plate)
 
 
-def mesh_conductor_section(section, *, ground_thickness, padding, metal_size,
+def mesh_conductor_section(section, *, ground_thickness, padding, metal_size=None,
                            far_size, grade=.2, min_angle=28.0,
-                           dielectric_interfaces=False, metal_cores=None):
+                           dielectric_interfaces=False, metal_cores=None,
+                           max_frequency=None, conductivity=None, relative_permeability=1.0):
     """Build a conforming volume mesh including finite trace/reference metal.
 
     Finite rectangular, centred tapered and simple polygon traces are supported.
@@ -139,9 +186,14 @@ def mesh_conductor_section(section, *, ground_thickness, padding, metal_size,
     Ground traces and all plates form one common longitudinal reference group.
     The magnetic box extends padding beyond every side of that construction.
 
-    metal_size and far_size are target edge sizes, not an error estimate. The
+    metal_size and far_size are target edge sizes (m), not an error estimate. The
     diffusion solver independently checks the actual metal edges against skin
-    depth. Permeability follows conductor_impedance; dielectric eps is not used.
+    depth; they reach about 1.25 times metal_size. metal_size=None takes it from
+    the skin depth instead: give max_frequency (Hz, the highest frequency the
+    mesh will be solved at), conductivity (S/m) and optionally
+    relative_permeability, and it is skin_depth_metal_size of them (0.6 skin
+    depths). These three are used only for that rule and are refused with an
+    explicit metal_size; the impedance solve still takes its own conductivity. Permeability follows conductor_impedance; dielectric eps is not used.
     dielectric_interfaces=True also resolves the finite dielectric box/layers
     and records their triangle sets; the exterior remains nonconducting space.
     Optional metal_cores maps existing trace names to simple polygon vertices
@@ -153,8 +205,21 @@ def mesh_conductor_section(section, *, ground_thickness, padding, metal_size,
         raise ValueError('dielectric_interfaces must be boolean')
     if not isinstance(section,CrossSection):
         raise TypeError('section must be a CrossSection')
+    rule = None
+    if metal_size is None:
+        if max_frequency is None or conductivity is None:
+            raise ValueError('give metal_size, or metal_size=None with max_frequency and conductivity '
+                             '(0.6 skin depths at max_frequency)')
+        metal_size = skin_depth_metal_size(max_frequency,conductivity,relative_permeability)
+        rule = MappingProxyType(dict(max_frequency=float(max_frequency),fraction=SKIN_DEPTH_FRACTION))
+    elif (max_frequency is not None or conductivity is not None
+          or not (np.ndim(relative_permeability) == 0 and relative_permeability == 1.0)):
+        raise ValueError('max_frequency, conductivity and relative_permeability choose metal_size; '
+                         'pass them with metal_size=None, not with an explicit metal_size')
     values = {k:_scalar(k,v) for k,v in dict(ground_thickness=ground_thickness,
               padding=padding,metal_size=metal_size,far_size=far_size,min_angle=min_angle).items()}
+    if rule is not None:
+        values['metal_size_rule'] = rule
     grade = _scalar('grade',grade,zero=True)
     if values['far_size'] < values['metal_size'] or values['min_angle'] >= 34:
         raise ValueError('need far_size >= metal_size and 0 < min_angle < 34')
