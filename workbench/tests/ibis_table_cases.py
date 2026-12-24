@@ -117,10 +117,28 @@ def table_cases():
     cases['results'].append(dict(text=receipt, section=None, cli=_cli(['table', 'results'], receipt)))
     cases['results'].append(dict(text=receipt, section='propagation',
                                  cli=_cli(['table', 'results', '--section', 'propagation'], receipt)))
+    # The RLGC values macOS solved for this line (Browser drivers run 51623590473, printed in
+    # full in its result table) put |Zc| where abs() of a complex value rounds differently in
+    # native NumPy and in Pyodide; the dielectric loss column must still match bit for bit.
+    platform = _with_rlgc(receipt, MACOS_RLGC)
+    cases['results'].append(dict(text=platform, section='propagation',
+                                 cli=_cli(['table', 'results', '--section', 'propagation'], platform)))
     IPC = inputs['ipc2581']
     cases['ipc2581'].append(dict(text=IPC, length_unit='um', cli=_cli(['table', 'ipc2581'], IPC)))
     cases['ipc2581'].append(dict(text=IPC, length_unit='mm', cli=_cli(['table', 'ipc2581', '--length-unit', 'mm'], IPC)))
     return cases
+
+
+MACOS_RLGC = dict(R_ohm_per_m=[[[0.0]], [[0.0]]], L_h_per_m=[[[5.071956192372517e-07]]] * 2,
+                  G_s_per_m=[[[7.667283843155784e-09]], [[1.5334567686311568e-08]]],
+                  C_f_per_m=[[[6.937018650569173e-11]]] * 2)
+
+
+def _with_rlgc(receipt, rlgc):
+    """The receipt with its per-unit-length RLGC replaced (an input for the table conversion only)."""
+    data = json.loads(receipt)
+    data['execution']['result'].update(rlgc)
+    return json.dumps(data, sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False) + '\n'
 
 
 def _receipt(line):

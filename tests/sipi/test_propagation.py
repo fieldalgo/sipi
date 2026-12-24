@@ -42,6 +42,18 @@ def test_distortionless_exact_loss_partition_and_db():
                                .2*p.attenuation_db_per_m[:,0],rtol=1e-10,atol=1e-12)
 
 
+def test_dielectric_loss_has_the_same_bits_on_every_platform():
+    # The RLGC macOS solved for the T3 table line (Browser drivers run 51623590473). Here
+    # abs() of the complex Zc rounds to different neighbours in native NumPy (Linux and macOS)
+    # and in Pyodide, so |Zc|^2 is taken from IEEE basic operations; these bits are what
+    # native and the browser (workbench table-browser.mjs, same input) must both give.
+    f = [1e3, 2e3]
+    p = rlgc_propagation(f, R=np.zeros((2,1,1)), L=np.full((2,1,1),5.071956192372517e-07),
+                         G=np.array([7.667283843155784e-09,1.5334567686311568e-08]).reshape(2,1,1),
+                         C=np.full((2,1,1),6.937018650569173e-11))
+    assert [float(a).hex() for a in p.alpha_dielectric[:,0]] == ['0x1.5ff64e02a8b45p-22', '0x1.5ff64e02a8b45p-21']
+
+
 @pytest.mark.parametrize('r,g',[(0,.1),(100,0),(2,.002),(1e4,1e-6),(1e-3,10)])
 def test_exact_power_balance_including_high_loss(r,g):
     p = scalar(r,g=g)

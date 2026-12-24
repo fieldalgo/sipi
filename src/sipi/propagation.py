@@ -105,7 +105,7 @@ def rlgc_propagation(frequency, *, R, L, G, C):
 
     z=R+j*omega*L, y=G+j*omega*C, gamma=sqrt(z*y), Zc=sqrt(z/y).
     Exact power balance partitions alpha as R/(2*Re Zc) and
-    G*abs(Zc)**2/(2*Re Zc). They sum to Re gamma, including high loss, and are
+    G*|Zc|**2/(2*Re Zc), |Zc|**2 as Re**2+Im**2. They sum to Re gamma, including high loss, and are
     not separate conductor-only/dielectric-only S21 calculations. This does
     not fit a material, infer valid RLGC or recover DC traveling-wave limits.
 
@@ -147,6 +147,8 @@ def rlgc_propagation(frequency, *, R, L, G, C):
         # Multiplying separate roots can introduce signed cancellation noise.
         gamma,zchar = np.sqrt(z*y),np.sqrt(z/y)
         conductor = r/(2*zchar.real)
-        dielectric = g*abs(zchar)**2/(2*zchar.real)
+        # |Zc|^2 from IEEE basic operations only: abs() of a complex value goes through the
+        # platform hypot, which rounds differently in native NumPy and in Pyodide.
+        dielectric = g*(zchar.real*zchar.real+zchar.imag*zchar.imag)/(2*zchar.real)
     return LinePropagation(f,('single',) if n==1 else ('differential','common'),
                            gamma,zchar,conductor,dielectric)
