@@ -56,7 +56,44 @@ All ground traces and box grounds belong to one common return group:
   limit, the message gives the settings, the metal area in units of
   `metal_size**2` and what to raise first (`metal_size`, while
   `max_edge_over_skin_depth` stays at most 1). Inputs that mesh are unchanged
-  bit for bit.
+  bit for bit. When the box-ground plates are more than half of the metal area,
+  the message also gives their share and says that a thinner `ground_thickness`,
+  a narrower section or ground traces in place of a full-width plate shrink
+  them first; check R and L against a thicker plate before relying on a thinner
+  one. The 300,000-point limit itself is meshine's and is not changed.
+
+### metal_size from the skin depth
+
+The impedance solve refuses a mesh whose longest metal edge exceeds the skin
+depth at any requested frequency. The actual edges of these meshes are longer
+than the target: on thin-film coplanar lines (665 nm gold) they reached 1.18–1.23
+times `metal_size`, so a target of 0.8 skin depths was refused. Give the highest
+frequency instead of a size:
+
+```python
+from sipi import templates
+from sipi.conductor_mesh import mesh_conductor_section, skin_depth_metal_size
+
+um = 1e-6
+section = templates.unbacked_coplanar(width=10*um, gap=1*um, ground_width=10*um, substrate_height=100*um,
+                                      eps_r=1., thickness=.3*um, box_width=400*um)
+volume = mesh_conductor_section(section, ground_thickness=um, padding=200*um, far_size=50*um,
+                                metal_size=None, max_frequency=100e9, conductivity=4e7)
+print(volume.settings['metal_size'], skin_depth_metal_size(100e9, 4e7))   # the same, m
+series = volume.impedance([1e9, 100e9], conductivity=4e7)
+print(series.max_edge_over_skin_depth)   # at most 1
+```
+
+With `metal_size=None`, `max_frequency` (Hz), `conductivity` (S/m) and the
+optional `relative_permeability` choose `metal_size` = 0.6 skin depths at
+`max_frequency` (`SKIN_DEPTH_FRACTION`); with arrays the largest conductivity and
+permeability, the thinnest depth, are used. The mesh is the same as with that
+explicit `metal_size`, and `settings['metal_size_rule']` records the frequency and
+fraction. These three inputs only choose the size: they are refused next to an
+explicit `metal_size`, and `impedance` still takes its own conductivity. The rule
+satisfies the resolution gate; it is not a convergence result, so refine and
+compare as before. When the gate refuses a mesh, its message gives the
+frequency, the edge-to-depth ratio and this remedy.
 
 The existing dielectric-only `CrossSection.mesh()` has holes for conductors
 and cannot be passed as a metal-volume mesh. Its box boundary and the finite

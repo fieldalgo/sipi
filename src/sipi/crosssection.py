@@ -25,14 +25,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from numbers import Real
+import warnings
 
 import numpy as np
 
 from galerkin import Mesh, from_mesher
-from meshine import Domain, generate, rectangle
+from meshine import Domain, MeshSizeLimitError, generate, rectangle
 
 from . import _mesh_progress
-from ._mesh_input import (INHERIT, check_max_points, close_coordinates, coincidence_message, explained,
+from ._mesh_input import (DEFAULT_MAX_POINTS, INHERIT, ThinLayerMeshWarning, check_max_points,
+                          close_coordinates, coincidence_message, explained,
                           max_points_option, merge_distance, snap)
 from .polygons import PolygonTrace, DielectricRegion, trace_shape, check_regions, polygon_domain
 from .quasistatic import LineParameters, line_parameters
@@ -459,6 +461,34 @@ class CrossSection:
         name, length, divisor = min(rows, key=lambda row: row[1] / (100.0 if row[2] == 1 else 10.0))
         return name, length, (100.0 if divisor == 1 else 10.0)
 
+    def _thin_layer_edge(self):
+        """Default edge_size with each layer counted at thickness / 10 instead of / 100.
+
+        Used only when a layer thickness set the default edge_size and that mesh
+        passed the point limit (CrossSection.mesh). A layer then caps edge_size as
+        a trace thickness does; the layer's own slab boundaries, constrained in the
+        mesh, resolve it locally. None when the rule gives no larger edge_size.
+        """
+        name, length, divisor = self._finest_feature()
+        if not name.startswith('layer '):
+            return None
+        rows = [(f"layer {lay.name!r} thickness", lay.thickness, 10) for lay in self.layers]
+        for t in self.traces:
+            w = t.minimum_dimension if isinstance(t, PolygonTrace) else min(t.width, t.top_width or t.width)
+            rows.append(('', w, 100))
+            if t.thickness > 0:
+                rows.append(('', t.thickness, 10))
+        rows += [('', r.minimum_dimension, 100) for r in self.dielectric_regions]
+        for i, a in enumerate(self.traces):
+            for b in self.traces[i + 1:]:
+                if isinstance(a, PolygonTrace) or isinstance(b, PolygonTrace) or a.tapered or b.tapered:
+                    gap = trace_shape(a).distance(trace_shape(b))
+                else:
+                    gap = max(a.x0 - b.x1, b.x0 - a.x1, a.y - b.y1, b.y - a.y1)
+                rows.append(('', gap, 100))
+        edge = min(length / divisor for _, length, divisor in rows)
+        return float(edge) if edge > length / 100.0 else None
+
     def _point_limit_hint(self, settings, explicit) -> str:
         """Say which setting drives a mesh that passed meshine's point limit and what to change."""
         edge, far, grade = settings['edge_size'], settings['far_size'], settings['grade']
@@ -575,12 +605,45 @@ class CrossSection:
             h = np.minimum(corner_size + grade * d_corner, 3.0 * edge_size + grade * d_trace)
             return np.minimum(h, far_size)
 
-        with explained(self._coincidence_hint,
-                       lambda: self._point_limit_hint(settings, edge_size_given)):
-            tm = generate(domain, "outer", min_angle=min_angle, size_fn=size_fn,
-                          candidate_order="stable",
-                          # An interactive job's options (no limit, progress) take precedence.
-                          **{**max_points_option(max_points), **_mesh_progress.mesh_options()})
+        # An interactive job's options (no limit, progress) take precedence.
+        options = {**max_points_option(max_points), **_mesh_progress.mesh_options()}
+        try:
+            with explained(self._coincidence_hint,
+                           lambda: self._point_limit_hint(settings, edge_size_given)):
+                tm = generate(domain, "outer", min_angle=min_angle, size_fn=size_fn,
+                              candidate_order="stable", **options)
+        except MeshSizeLimitError as refused:
+            # A thin layer must not set edge_size for the whole section. Only a
+            # default edge_size from a layer thickness, refused at meshine's limit
+            # or a larger one, is built once more with layers counted at
+            # thickness / 10; every mesh that fits stays exactly as before, and a
+            # lower explicit limit still refuses.
+            limit = options.get('max_points', DEFAULT_MAX_POINTS)
+            thin = None if edge_size_given or limit is None or limit < DEFAULT_MAX_POINTS else self._thin_layer_edge()
+            if thin is None:
+                raise
+            name, length, divisor = self._finest_feature()
+            first = edge_size
+            edge_size = thin
+            if 'corner_size' not in settings:
+                corner_size = thin
+            retry = dict(settings, edge_size=thin)
+            tm = None
+            try:
+                with explained(self._coincidence_hint,
+                               lambda: self._point_limit_hint(retry, False)):
+                    tm = generate(domain, "outer", min_angle=min_angle, size_fn=size_fn,
+                                  candidate_order="stable", **options)
+            except MeshSizeLimitError:
+                pass
+            if tm is None:   # the first refusal, with its own message, stands
+                raise refused
+            warnings.warn(ThinLayerMeshWarning(
+                f"the default edge_size {first:.4g} m is {name} ({length:.4g} m) / {divisor:g} and "
+                f"that mesh needs more than {limit} points; it was built again with each layer "
+                f"counted at thickness / 10, as a trace thickness is (edge_size {thin:.4g} m). "
+                "The layer's own boundaries resolve it locally. Pass edge_size to choose the size "
+                "yourself, and refine to check convergence (docs: default-mesh)."), stacklevel=2)
         _mesh_progress.notify('field-solve', len(tm.nodes))
         mesh = from_mesher(tm)
 

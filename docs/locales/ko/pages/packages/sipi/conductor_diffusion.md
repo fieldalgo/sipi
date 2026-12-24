@@ -48,7 +48,38 @@ print(series.L[:, 0, 0])  # H/m, including internal inductance
   trace와 금속 코어는 기하를 바꾸지 않습니다. 그 밖에 그만큼 가까운 좌표는 해당 좌표와 고칠
   방법을 밝힌 메시지로 거절됩니다. meshine의 300,000점 한도를 넘으면 메시지가 설정, `metal_size**2`
   단위의 금속 면적, 먼저 키울 설정(`max_edge_over_skin_depth`가 1 이하인 범위에서 `metal_size`)을
-  밝힙니다. 메시가 만들어지는 입력은 비트 단위로 그대로입니다.
+  밝힙니다. 메시가 만들어지는 입력은 비트 단위로 그대로입니다. 상자 접지 판이 금속 면적의 절반을
+  넘으면 메시지가 그 비율도 적고, 더 얇은 `ground_thickness`, 더 좁은 단면, 전체 폭 판 대신 접지
+  trace가 먼저 판을 줄인다고 알립니다. 더 얇은 판에 기대기 전에 더 두꺼운 판과 R·L을 비교하세요.
+  300,000점 한도 자체는 meshine의 것이며 바꾸지 않습니다.
+
+### 표피 깊이에서 정하는 metal_size
+
+임피던스 계산은 요청한 어느 주파수에서든 가장 긴 금속 변이 표피 깊이를 넘는 메시를 거절합니다.
+이 메시의 실제 변은 목표보다 깁니다. 박막 코플레이너 선로(금 665 nm)에서 `metal_size`의
+1.18–1.23배였고, 그래서 표피 깊이 0.8배 목표가 거절됐습니다. 크기 대신 가장 높은 주파수를 주세요.
+
+```python
+from sipi import templates
+from sipi.conductor_mesh import mesh_conductor_section, skin_depth_metal_size
+
+um = 1e-6
+section = templates.unbacked_coplanar(width=10*um, gap=1*um, ground_width=10*um, substrate_height=100*um,
+                                      eps_r=1., thickness=.3*um, box_width=400*um)
+volume = mesh_conductor_section(section, ground_thickness=um, padding=200*um, far_size=50*um,
+                                metal_size=None, max_frequency=100e9, conductivity=4e7)
+print(volume.settings['metal_size'], skin_depth_metal_size(100e9, 4e7))   # the same, m
+series = volume.impedance([1e9, 100e9], conductivity=4e7)
+print(series.max_edge_over_skin_depth)   # at most 1
+```
+
+`metal_size=None`이면 `max_frequency`(Hz), `conductivity`(S/m), 선택 인수 `relative_permeability`로
+`max_frequency`에서 표피 깊이의 0.6배(`SKIN_DEPTH_FRACTION`)를 `metal_size`로 씁니다. 배열이면 가장 큰
+전도도와 투자율, 곧 가장 얇은 표피 깊이를 씁니다. 메시는 그 값을 명시한 `metal_size`와 같고,
+`settings['metal_size_rule']`이 주파수와 비율을 기록합니다. 이 세 입력은 크기만 정합니다. 명시한
+`metal_size`와 함께 주면 거절되고, `impedance`는 여전히 자기 전도도를 받습니다. 이 규칙은 해상도
+관문을 통과시킬 뿐 수렴 결과가 아니므로, 전처럼 세분해 비교하세요. 관문이 메시를 거절하면 메시지가
+주파수, 변과 표피 깊이의 비, 이 해결법을 적습니다.
 
 기존 유전체 전용 `CrossSection.mesh()`는 도체를 구멍으로 두므로 금속 부피
 메시로 전달할 수 없습니다. 기존 상자 경계와 위의 유한 판은 물리 경계 계약이
