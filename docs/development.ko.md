@@ -154,16 +154,21 @@ PR 갱신은 이전 실행을 취소하고 main은 전체 대기열을 유지합
 22.7/24.6/31.1분입니다.
 
 표는 한 달에 한 번쯤, 또는 범위 확인 작업이 빠진 단위를 경고할 때 갱신합니다(사용자 결정,
-2026-12-22; 사람이 돌리며 워크플로가 돌리지 않음). 저장소 루트에서 `gh`에 로그인한 채, 모든 묶음이
-있는 완료된 일일 Validate 실행을 골라 `python tools/refresh_durations.py download --run <id>
---dir <빈 디렉터리>`, 이어서 `python tools/refresh_durations.py build --dir <그 디렉터리>`를
-실행하고, 바뀐 표 세 개로 풀 요청을 엽니다. `download`는
-`validation-<os>-<source|installed>-<0..23>` 아티팩트가 하나라도 없는 실행을 거부하고, 보고
-파일만 풀며, 실행·이벤트·브랜치·커밋·날짜·엔진 고정을 `run.json`에 적습니다. `build`는 그
-디렉터리만 읽습니다. 플랫폼마다(`ubuntu-latest`와 `linux`, `macos-15`와 `darwin`,
-`windows-latest`와 `win32`) manifest의 `all_nodeids`(지금 수집되는 node ID)를 합치고, 소스·설치
-XML을 완전한 시험 집합 실행 두 개로, 지금 표의 나눌 모듈로 `tools/pytest_shard.py`의 갱신을
-돌립니다. 그래서 같은 디렉터리는 바이트까지 같은 표를 냅니다. 손으로 하면 `python
+2026-12-22; 사람이 돌리며 워크플로가 돌리지 않음). 저장소 루트에서 `gh`에 로그인한 채, 최근 완료된
+일일 Validate 실행 여러 개(다섯 개쯤)를 각각 `python tools/refresh_durations.py download --run <id>
+--dir <빈 디렉터리>`로 받은 뒤 `python tools/refresh_durations.py build --dir <디렉터리> <디렉터리>
+...`를 실행하고, 바뀐 표 세 개로 풀 요청을 엽니다. 큰 단위는 실행마다 시간이 절반쯤까지 달라서,
+실행 하나로는 다음 실행의 묶음을 잘 예측하지 못합니다. 여러 실행의 평균(사용자 결정,
+2026-12-23)으로 만들면 표에 쓰지 않은 실행의 가장 긴 묶음이 평균 1.8–3.3분 짧았습니다.
+`download`는 `validation-<os>-<source|installed>-<0..23>` 아티팩트가 하나라도 없는 실행을
+`--allow-incomplete` 없이는 거부합니다(예: 러너 하나가 시작하지 못한 경우). 보고 파일만 풀며,
+실행·이벤트·브랜치·커밋·날짜·엔진 고정·빠진 아티팩트를 `run.json`에 적습니다. `build`는 그
+디렉터리들만 읽습니다. 플랫폼마다(`ubuntu-latest`와 `linux`, `macos-15`와 `darwin`,
+`windows-latest`와 `win32`) 각 실행의 완전한 시험 집합 하나가 `tools/pytest_shard.py`의
+`--update` 묶음 하나이므로, 단위 시간은 그 단위가 있는 시험 집합 실행들의 평균입니다. 묶음이
+빠졌거나 수집 오류가 있는 시험 집합은 그 실행에서만 빼고 표의 출처 줄에 적습니다. 수집 node ID는
+가장 최근 실행 manifest의 `all_nodeids`, 나눌 모듈은 지금 표의 것입니다. 같은 디렉터리들은
+바이트까지 같은 표를 냅니다. 손으로 하면 `python
 tools/pytest_shard.py --table <표> --update <os>-source-*/source.xml --update
 <os>-installed-*/installed.xml --split <나눌 모듈> --collected collected.txt --source "<실행,
 커밋, 날짜, 파일>"`입니다. 단위 시간은 그 단위가 있는 실행들의 평균이며, 더 이상 수집되지 않는
