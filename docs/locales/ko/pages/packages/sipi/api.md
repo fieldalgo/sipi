@@ -1416,7 +1416,7 @@ NetworkTransformResult(network: 'LineNetwork', source_network: 'LineNetwork', in
 ### `diagnose_network`
 
 ```text
-diagnose_network(network, *, passivity_tolerance=0.0)
+diagnose_network(network, *, passivity_tolerance=0.0, causality=None, causality_bound=1.0)
 ```
 
 함수. 설명: [network_repair](network_repair.md).
