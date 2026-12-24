@@ -93,7 +93,8 @@ try {
   assert.equal(saved.materialReopened, saved.material, 'material: save → open keeps the bytes');
   const materialFile = join(work, 'material.json'); await writeFile(materialFile, saved.material);
   const native = spawnSync(python, ['-c', 'import json, sys; from sipi.dielectric import dielectric_from_dict as f, dielectric_to_dict as t; '
-    + 'print(json.dumps(t(f(json.load(open(sys.argv[1], encoding="utf-8")))), sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False), end="")', materialFile], {encoding: 'utf8'});
+    // The bytes as the engine writes them: text-mode stdout would turn \n into \r\n on Windows.
+    + 'sys.stdout.buffer.write(json.dumps(t(f(json.load(open(sys.argv[1], encoding="utf-8")))), sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False).encode("utf-8"))', materialFile], {encoding: 'utf8'});
   assert.equal(native.status, 0, native.stderr);
   assert.equal(native.stdout, saved.material, 'material: the browser and the native engine write the same canonical text');
   const project = JSON.parse(saved.project);
