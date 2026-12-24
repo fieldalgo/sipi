@@ -250,6 +250,10 @@ CPU 강하는 13.2 mV, 판 손실은 0.17 W입니다.
 σ(T) 되먹임을 더하고 평면 온도를 돌려줍니다. [전원면 온도](plane_thermal.md)를 보세요.
 평면의 외곽·두께·전도도와 단면 층의 두께·유전율은 simcase도 푸는 OpenPhysics 문서에서 가져올 수 있습니다:
 [OpenPhysics 문서의 층 적층](stack.md)(`sipi.stack`, OpenPhysics simcase 필요).
+단자와 메시 설정을 가진 평면은 저장 문서 `sipi.ir-drop/1`
+(`sipi.ir_drop_document.IRDropDocument`)이기도 합니다. `sipi run`은 `solve()`와 같은 수치로 이를 실행하고,
+웹 앱의 전원 공급 모듈이 이 문서를 만듭니다:
+[분석을 저장하고 다시 실행하기](../../../../../power-plane-drop.ko.md#분석을-저장하고-다시-실행하기).
 전원/접지 평면 쌍의 교류 임피던스는 별도 모듈인 [평면 쌍 임피던스](plane_pair.md)가 다룹니다.
 그 평면 쌍 위의 디커플링 커패시터, 레귤레이터, 목표 임피던스는 실험 모듈 [전원 분배망](pdn.md)과 저장 문서 `sipi.pdn/1`이 다룹니다.
 평면 결과에 대한 전기 이동(electromigration) 상대 지표(기준 조건 대비 Black 식, 수명 예측 아님)는
