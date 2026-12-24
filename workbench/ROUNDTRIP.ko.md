@@ -14,6 +14,8 @@
 | `… roundtrip-browser.mjs STAGED_DIR --run` | 위와 같음, 전계 풀이 | 약 1분 추가 | 재료 선로를 포함해 `sipi run` 결과가 브라우저 계산과 네이티브/Worker 일치 기준 안에서 같음 |
 | `node workbench/tests/irdrop-browser.mjs STAGED_DIR` | 스테이징한 작업 공간, Chrome, 전계 풀이 | 약 1분 | 브라우저에서 저장·계산한 DC 전압 강하(`sipi.ir-drop/1`): 파일이 `sipi validate` 출력과 같고, 내보낸 영수증이 그 파일의 `sipi run`과 아래 영수증 비교로 일치([전원 공급](POWER.ko.md#dc-전압-강하)) |
 | `node workbench/tests/plane-pair-browser.mjs STAGED_DIR` | 스테이징한 작업 공간, Chrome, 전계 풀이 | 1분 미만 | 브라우저에서 계산한 `sipi.pdn/1` 문서의 맨 평면 네트워크: 그 Touchstone 파일이 같은 저장 파일의 네이티브 어댑터와 상대 1e-9 또는 절대 1e-12 안에서 일치하고, 내보낸 영수증이 아래 영수증 비교로 `sipi run`과 일치([전원 공급](POWER.ko.md#맨-평면-네트워크)) |
+| `python -m pytest -q workbench/tests/test_ibis_table_adapter.py` | SIPI를 import할 수 있음 | 약 2 s | 웹의 `sipi table`: 적층 가져오기·내보내기·결과 표·IPC-2581 초안이 CLI와 바이트 단위로 같고, 가져오기 → 내보내기 → 가져오기가 문서를 유지함; IBIS 패키지 초안이 `sipi validate` 출력과 같음 |
+| `node workbench/tests/table-browser.mjs STAGED_DIR` | 스테이징한 작업 공간, Chrome, `SIPI_PYTHON` | 약 30 s | 같은 것을 브라우저 엔진의 저장 분석 페이지로: 페이지가 저장하는 표와 초안 파일이 모두 CLI 바이트와 같음 |
 | `python -m pytest -q workbench/tests/test_compare_receipts.py` | Python | 1 s 미만 | 아래 영수증 비교가 마지막 자리 차이는 받아들이고 실제 차이는 보고함 |
 | `python workbench/packaging/compare_receipts.py BROWSER.json CLI.json` | 브라우저에서 내보낸 영수증과 같은 저장 파일의 `sipi run` 영수증 | 몇 초 | 선택 실엔진 검사: `request`가 바이트 단위로 같고 모든 수치가 상대 1e-9 또는 절대 1e-12 안에서 일치 |
 
