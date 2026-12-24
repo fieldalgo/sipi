@@ -47,6 +47,17 @@
 판정은 연속 대역이 아니라 표본(주어진 것, 대역 끝, 추가분)만 다룬다. 결과에
 `coverage: "frequency-samples-only"`라고 적힌다.
 
+## 맨 평면 네트워크
+
+(메시·출력·예산 아래) **결과에 평면 네트워크 포함**을 켜면, 결과에 커패시터·레귤레이터·부하를
+연결하지 않은 포트 사이의 평면 쌍만도 보인다. **맨 평면 네트워크**는 맨 평면에서 각 포트의
+|Z(f)|를 그리고, **Touchstone 내려받기**는 기준 임피던스에서의 Touchstone 2.0 S인
+`sipi-plane-pair.sNp`(N은 포트 수)를 쓴다. 맨 평면만 보려면 모든 포트를 `open`으로,
+목표를 없음으로 둔다. 파일은 엔진이 쓰며(`LineNetwork.touchstone`), 같은 평면에서
+Python의 `PlanePair.impedance(...).touchstone(reference)`가 쓰는 것과 같다. 어댑터는 이를
+영수증 옆에 더하고, 영수증은 `sipi run`의 것 그대로다. 다시 연 영수증도 같은 파일을 준다.
+최신이 아닌 결과는 저장할 수 없다.
+
 ## 파일
 
 **PDN 분석 저장**은 `sipi-pdn.json`을 쓰고, 그 파일에 필요한 `sipi run` 옵션을 메시지에
@@ -82,8 +93,9 @@
 | 명령 | 필요 | 확인 내용 |
 |---|---|---|
 | `node --test workbench/tests/power.test.mjs` | Node | 새 문서와 그 스위치, 정확한 다시 열기(없는 항목, 다른 프로그램의 수치, 유지하는 모양), 모양 텍스트, 크기 한도, 비용 등급과 휴대전화 넘김, 결과 읽기, 한국어 |
-| `python -m pytest -q workbench/tests/test_pdn_adapter.py` | SIPI import(실행은 메시 없는 `cavity`) | 표준 문서, `direct`의 controls, 거부되는 요청, 같은 플랫폼에서 `sipi run`과 바이트 단위로 같은 영수증, 다시 열기와 편집 감지 |
+| `python -m pytest -q workbench/tests/test_pdn_adapter.py` | SIPI import(실행은 메시 없는 `cavity`) | 표준 문서, `direct`의 controls, 거부되는 요청, 같은 플랫폼에서 `sipi run`과 바이트 단위로 같은 영수증, 다시 열기와 편집 감지; 맨 평면의 Touchstone 글이 엔진 자신의 것과 같고 Z가 상대 1e-9 안, 다시 연 영수증에서도 같음 |
 | `node workbench/tests/power-browser.mjs STAGED_DIR` | 스테이징, Chrome | 양식, 계산, 표와 엔진 메모, 내보내기와 다시 열기, 편집된 영수증, 최신 아님 표시, 한국어, 390 px 넘김 |
+| `node workbench/tests/plane-pair-browser.mjs STAGED_DIR` | 스테이징, Chrome, SIPI import | 맨 평면 네트워크: 모든 포트 open·목표 없음, 브라우저 엔진 계산, 같은 저장 문서의 네이티브 어댑터와 Touchstone 파일 비교(상대 1e-9 또는 절대 1e-12), 영수증과 `sipi run` 비교, 다시 연 영수증의 같은 파일, 최신 아님 표시, 한국어 |
 
 ## DC 전압 강하
 

@@ -58,6 +58,19 @@ pair takes one scalar material.
 The judgement covers the samples (given, band ends and added), not a continuous
 band; the result says `coverage: "frequency-samples-only"`.
 
+## Bare plane network
+
+With **Plane network in the result** checked (under Mesh, output and budgets), a
+result also shows the plane pair alone, between its ports, with no capacitor,
+regulator or load connected: **Bare plane network** draws |Z(f)| of each port on
+the bare planes, and **Download Touchstone** writes `sipi-plane-pair.sNp` (N the
+port count), the Touchstone 2.0 S at the reference impedance. For the bare planes
+only, set every port to `open` and the target to None. The engine writes the
+file (`LineNetwork.touchstone`), as `PlanePair.impedance(...).touchstone(reference)`
+does in Python for the same planes, and the adapter adds it beside the receipt,
+which stays the `sipi run` receipt. A reopened receipt gives the same file; an
+out-of-date result cannot be saved.
+
 ## Files
 
 **Save PDN analysis** writes `sipi-pdn.json`; the message names the `sipi run`
@@ -99,8 +112,9 @@ measurement of your device.
 | Command | Needs | Covers |
 |---|---|---|
 | `node --test workbench/tests/power.test.mjs` | Node | the new document and its switches, exact reopening (absent fields, numbers from other programs, kept shapes), shape text, size limits, cost class and the phone hand-off, result reading, Korean |
-| `python -m pytest -q workbench/tests/test_pdn_adapter.py` | SIPI importable (the run uses the `cavity` method, no mesh) | canonical documents, controls for `direct`, refused requests, the receipt equal to `sipi run` byte for byte on the same platform, reopening and edit detection |
+| `python -m pytest -q workbench/tests/test_pdn_adapter.py` | SIPI importable (the run uses the `cavity` method, no mesh) | canonical documents, controls for `direct`, refused requests, the receipt equal to `sipi run` byte for byte on the same platform, reopening and edit detection; the bare planes' Touchstone text equal to the engine's own and their Z within 1e-9 relative, the same from a reopened receipt |
 | `node workbench/tests/power-browser.mjs STAGED_DIR` | staged workspace, Chrome | the form, calculate, tables and engine notes, export and reopen, an edited receipt, out-of-date marking, Korean, the 390 px hand-off |
+| `node workbench/tests/plane-pair-browser.mjs STAGED_DIR` | staged workspace, Chrome, SIPI importable | the bare plane network: every port open and no target, calculate in the browser engine, the Touchstone file against the native adapter of the same saved document (1e-9 relative or 1e-12 absolute) and the receipt against `sipi run`, the same file from a reopened receipt, out-of-date marking, Korean |
 
 ## DC voltage drop
 

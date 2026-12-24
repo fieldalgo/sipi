@@ -425,12 +425,49 @@ def dc_choice(request):
     return dict(engine=engine_info(), dc='model', reason='every nested model has a 0 Hz response', refused=None, surface_conductor=surface)
 
 
+def plane_network_files(result):
+    """The bare planes of a sipi.pdn/1 result as a Touchstone text and their Z matrix.
+
+    None when the result holds no plane network (output.plane_network false). The
+    numbers are the result's own: the engine's LineNetwork writes the Touchstone text,
+    and Z = (I - S0)^-1 (I + S0) R with S0 = R^1/2 S R^-1/2 inverts the power-wave S
+    the engine formed from Z at the same references. The receipt is not changed.
+    """
+    data = result.get('plane_network') if isinstance(result, dict) else None
+    if not data:
+        return None
+    from sipi.network import LineNetwork
+    s = np.asarray(data['s']['real'], dtype=float) + 1j * np.asarray(data['s']['imag'], dtype=float)
+    ref = np.asarray(data['reference_ohms'], dtype=float)
+    net = LineNetwork(np.asarray(data['frequency_hz'], dtype=float), s, ref, tuple(data['port_names']), data['basis'])
+    root = np.sqrt(ref)
+    s0 = s * root[None, :, None] / root[None, None, :]
+    eye = np.eye(len(ref))
+    z = np.linalg.solve(eye - s0, (eye + s0) * ref[None, None, :])
+    count = len(net.port_names)
+    return dict(port_names=list(net.port_names), frequency_hz=net.frequency.tolist(), reference_ohms=ref.tolist(),
+                z_ohms=dict(real=z.real.tolist(), imag=z.imag.tolist()),
+                touchstone=net.touchstone(), extension=f's{count}p')
+
+
 def pdn(request):
-    """Saved power distribution network (sipi.pdn/1): document, run, open."""
+    """Saved power distribution network (sipi.pdn/1): document, run, open.
+
+    A run, and a reopened receipt, also carry ``plane``: the bare planes' Touchstone
+    text and Z (``plane_network_files``) when the result holds the plane network.
+    """
     from sipi.pdn import PdnDocument
     if request.get('action') not in ('pdn-document', 'pdn-run', 'pdn-open'):
         raise ValueError('Unknown power delivery action.')
-    return saved_input(request, 'sipi.pdn/1', PdnDocument, controls=pdn_controls)
+    reply = saved_input(request, 'sipi.pdn/1', PdnDocument, controls=pdn_controls)
+    if 'receipt' in reply:
+        result = (reply['receipt'].get('execution') or {}).get('result')
+    elif reply.get('kind') == 'receipt':
+        result = reply.get('result')
+    else:
+        return reply
+    plane = plane_network_files(result)
+    return reply if plane is None else {**reply, 'plane': plane}
 
 
 def ir_drop(request):
