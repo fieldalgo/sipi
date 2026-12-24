@@ -6,6 +6,7 @@ from functools import wraps
 import hashlib
 import json
 from pathlib import Path
+import types
 
 import numpy as np
 import pytest
@@ -43,6 +44,23 @@ def test_every_existing_template_matches_frozen_geometry_and_resolved_inputs(nam
     assert Template.loads(doc.dumps()).dumps() == doc.dumps()
     assert doc.template == name
     assert set(doc.mesh_options) == {'edge_size', 'far_size', 'grade', 'min_angle'}
+
+
+@pytest.mark.parametrize('direction', [1, -1])
+def test_frozen_geometry_does_not_depend_on_the_platform_math_library(direction, monkeypatch):
+    # The C library behind math.tan, math.atan2, ... differs by an ulp between systems;
+    # the frozen geometry is recorded once and compared exactly on every platform, so no
+    # template may take a coordinate from such a function. Each is shifted by one ulp here.
+    import math
+    import sipi.templates as templates
+    shifted = types.SimpleNamespace(**{name: getattr(math, name) for name in dir(math) if not name.startswith('_')})
+    for name in ('tan', 'atan2', 'atan', 'sin', 'cos', 'asin', 'acos', 'exp', 'log', 'pow', 'hypot'):
+        function = getattr(math, name)
+        setattr(shifted, name, lambda *args, _f=function: math.nextafter(_f(*args), direction*math.inf))
+    monkeypatch.setattr(templates, 'math', shifted)
+    for row in CASES.values():
+        doc = Template(row['template'], row['supplied_parameters'], schema='sipi.template-section/1')
+        assert doc.cross_section.to_dict() == row['cross_section'], row['template']
 
 
 def test_reference_preserves_exact42_original_factories_and_surface_extensions():

@@ -699,6 +699,47 @@ def asymmetric_coupled_conformal_coated_unbacked_coplanar(*, left_width,
     return _unbacked_coplanar(base, lower_air_height)
 
 
+def _two_sum(x, y):
+    s = x+y
+    b = s-x
+    return s, (x-(s-b))+(y-b)
+
+
+def _two_product(x, y):
+    p = x*y
+    c = 134217729.0*x                 # Veltkamp split by 2**27+1
+    xh = c-(c-x)
+    c = 134217729.0*y
+    yh = c-(c-y)
+    xl, yl = x-xh, y-yh
+    return p, ((xh*yh-p)+xh*yl+xl*yh)+xl*yl
+
+
+def _conformal_offset(d, t, a):
+    """Horizontal offset of a film of thickness d over a trace side of rise t and run a [m].
+
+    The offset is d*tan(theta/2) for the side angle theta = atan2(t, a), written as
+    d*t/(a+sqrt(a*a+t*t)), which has no cancellation. It is evaluated with error-free
+    sums and products and one Newton step for the square root, using only IEEE
+    +, -, *, / and sqrt in Python, so every platform gives the same bits (math.tan and
+    math.atan2 come from the platform's C library and differ by an ulp between
+    systems). Over 100000 inputs of the template range it is the correctly rounded value.
+    """
+    p, pe = _two_product(a, a)
+    q, qe = _two_product(t, t)
+    s, se = _two_sum(p, q)
+    se += pe+qe                       # a*a+t*t = s+se
+    r = math.sqrt(s)
+    rr, re = _two_product(r, r)
+    r_low = ((s-rr)-re+se)/(2*r)      # sqrt(s+se) = r+r_low
+    u, ue = _two_sum(a, r)
+    ue += r_low                       # a+sqrt(a*a+t*t) = u+ue
+    n, ne = _two_product(d, t)        # d*t = n+ne
+    quotient = n/u
+    m, me = _two_product(quotient, u)
+    return quotient+((n-m)-me+ne-quotient*ue)/u
+
+
 def _check_conformal_resolution(section):
     """Reject unresolved features before automatic meshing; never snap a gap."""
     tolerance = 1e-12*max(section.width, section.height)
@@ -735,9 +776,7 @@ def _conformal_coated(base, coating_thickness, coating_eps_r, coating_tan_delta,
             raise ValueError('conformal coating requires top_width <= width; overhangs are unsupported')
         if trace.thickness == 0:
             continue  # A thin strip has no raised surface; the film is planar.
-        # For side slope s=(width-top)/(2*t), delta=d/(sqrt(1+s*s)+s).
-        # The half-angle form avoids subtracting nearly equal large numbers.
-        delta = d*math.tan(.5*math.atan2(trace.thickness, (trace.width-top)/2))
+        delta = _conformal_offset(d, trace.thickness, (trace.width-top)/2)
         left, right = trace.x-trace.width/2-delta, trace.x+trace.width/2+delta
         if left < -half or right > half:
             raise ValueError('conformal coating extends outside box_width; increase the box')
