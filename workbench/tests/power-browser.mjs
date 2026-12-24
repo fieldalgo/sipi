@@ -4,6 +4,7 @@
 // the check and violation tables with the engine's dips labels, engine notes in their own
 // words with a guidance line); export and reopen of the receipt, an edited receipt warned;
 // out-of-date marking; keyboard focus on Cancel during a run and back on the run button;
+// material files for the plane dielectric (kept, filled and saved unchanged, used by the analysis);
 // Korean; a heavy document saved for a computer on a 390 px phone.
 import {spawn, spawnSync} from 'node:child_process';
 import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
@@ -133,6 +134,42 @@ try {
   await settled();
   assert.equal(await cdp.evaluate(`document.activeElement?.id || document.activeElement?.tagName`), 'pi-run', 'focus back on the run button afterwards');
 
+  // 4c. Material files for the plane-pair dielectric: a Debye file is kept as opened; a wideband
+  // file fills the fields and is saved again, alone and inside the PDN analysis, unchanged.
+  const materialFile = async (name, doc) => {
+    const path = join(files, name); await writeFile(path, JSON.stringify(doc));
+    const {root} = await cdp.call('DOM.getDocument', {depth: 0});
+    const {nodeId} = await cdp.call('DOM.querySelector', {nodeId: root.nodeId, selector: '#pi-mat-file'});
+    await cdp.call('DOM.setFileInputFiles', {nodeId, files: [path]});
+    await cdp.evaluate(`document.getElementById('pi-mat-file').dispatchEvent(new Event('change')) || true`);
+    await until(async () => (await status()).startsWith(`Opened ${name} as the plane-pair dielectric.`) || /error/.test(await q('#pi-status', el => el.className)), 'material ' + name);
+  };
+  const saveMaterial = async () => {
+    const before = await cdp.evaluate('window.downloads.length');
+    await click('#pi-mat-save');
+    await until(async () => await cdp.evaluate('window.downloads.length') > before, 'material saved');
+    return download(-1);
+  };
+  const debye = {schema: 'sipi.dielectric/1', kind: 'debye', parameters: {eps_inf: 3.9, strengths: [0.3, 0.1], relaxation_hz: [1e8, 1e10]}};
+  await materialFile('debye.json', debye);
+  assert.equal(await q('#pi-dielectric', el => el.value), 'kept');
+  assert.deepEqual(JSON.parse((await saveMaterial()).text), debye);
+  const wideband = {schema: 'sipi.dielectric/1', kind: 'wideband', parameters: {eps_ref: 4.123456789012345, tan_delta_ref: 0.0175, reference_hz: 2e9, low_hz: 1e3, high_hz: 1e12}};
+  await materialFile('fr4.json', wideband);
+  assert.equal(await q('#pi-dielectric', el => el.value), 'wideband');
+  assert.equal(await q('#pi-ref-ghz', el => el.value), '2');
+  const savedMaterial = await saveMaterial();
+  assert.equal(savedMaterial.name, 'plane-pair.sipi-dielectric.json');
+  assert.deepEqual(JSON.parse(savedMaterial.text), wideband, 'the opened numbers are saved unchanged');
+  {
+    const before = await cdp.evaluate('window.downloads.length');
+    await click('#pi-save');
+    await until(async () => await cdp.evaluate('window.downloads.length') > before, 'analysis saved with the material');
+    assert.deepEqual(JSON.parse((await download(-1)).text).plane_pair.dielectric, wideband, 'the PDN analysis uses the opened material');
+  }
+  await materialFile('axes.json', {schema: 'sipi.dielectric/2', kind: 'principal-axes', parameters: {angle_rad: 0, axis1: debye, axis2: debye}});
+  assert.match(await status(), /A plane pair needs a sipi\.dielectric\/1 material\./);
+
   // 5. Korean: interface in Korean, engine notes as written with Korean guidance.
   await cdp.evaluate(`document.getElementById('lang-toggle').click()`); await pause(300);
   assert.equal(await q('#pi-heading', el => el.textContent), '전원 분배망(PDN)');
@@ -162,7 +199,7 @@ try {
 
   assert.deepEqual(remote, [], 'no requests leave the local origin');
   assert.deepEqual(errors, [], 'no uncaught exceptions');
-  console.log(JSON.stringify({staged, bands: bands.length, receipt: receipt.name, handoff: handoff.name, checks: 7}));
+  console.log(JSON.stringify({staged, bands: bands.length, receipt: receipt.name, handoff: handoff.name, checks: 8}));
 } finally {
   for (const child of owned.reverse()) child.kill('SIGTERM');
   await pause(300); await rm(profile, {recursive: true, force: true, maxRetries: 5}); await rm(files, {recursive: true, force: true});
