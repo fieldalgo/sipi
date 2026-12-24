@@ -194,6 +194,15 @@ four-via rule lifted, in the study only): the 8 mm board is **NOT MET** at one
 point (0.242 at 9.37 GHz; resonance centres met), so the four-via rule stays;
 with a matched rim its low-frequency L is **NOT MET** (−4.2 %).
 
+B4′, a new criterion beside B4 (registered 2026-12-24 before its results; B4 stays not met): the
+same matched structures, ring radius 1.0 and 1.5 mm, against a new full-wave reference. In that
+reference the feeds sit in a metal can with the port mode grounded on it, and the absorbing
+boundary is on the cavity rim only. The criterion is the B4 one: L within 3 % at 1 GHz, and S
+within 0.05 at 0.5, 1, 2 and 4 GHz. Result: **undecidable**. The reference missed its own
+preregistered feed check (L changed −0.66 % and −0.65 % from a 1 mm to a 2 mm feed, against
+0.5 %), so a reliable matched reference was not built. Recorded only: L +0.60 % and +0.20 %,
+|ΔS| ≤ 0.008.
+
 Post hoc (after the verdicts): both one-point misses sit on the top of a
 lossless resonance whose centre the model places within 0.07 %, where a narrow
 peak turns a small frequency offset into a large S difference. The ring L
