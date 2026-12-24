@@ -70,6 +70,14 @@ pocket is introduced. Metal has priority over the dielectric region during
 meshing. For nonoverlapping envelopes, physical film area is Wd+Σ2δt, where W is
 the box width. At t=0 the construction reduces to the existing flat film.
 
+δ is evaluated as d·t/(a+sqrt(a²+t²)) with a=(width-top_width)/2, using error-free
+sums and products and one Newton step for the square root. Only IEEE +, -, *, /
+and sqrt are used, so every platform gives the same bits; over 100000 inputs of
+the template range the result is the correctly rounded value. Before 0.0.3 it
+came from `math.tan` and `math.atan2`, whose C-library results differ by an ulp
+between systems, so a section built on one system could differ from the same
+section built on another.
+
 ## Saving, materials, tolerances and goals
 
 The substrate and air remain layers; coating is a local dielectric region.
