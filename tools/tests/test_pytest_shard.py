@@ -230,6 +230,77 @@ def test_quick_subset_refuses_partitions_bad_limits_and_empty_selections(suite, 
     assert result.returncode != 0 and message in result.stdout + result.stderr, result.stdout + result.stderr
 
 
+def fast_parts(suite, *extra):
+    """Three fast parts: modules 0-2 recorded fast, 3 and 4 slow, 4 changed, 5-11 new."""
+    quick_table(suite, {'tests/test_module_0.py': 1.0, 'tests/test_module_1.py': 2.0,
+                        'tests/test_module_2.py': 30.0, 'tests/test_module_3.py': 40.0,
+                        'tests/test_module_4.py': 50.0})
+    (suite / 'changed.txt').write_text('tests/test_module_4.py\nsrc/sipi/other.py\ndocs/page.md\n', encoding='utf-8')
+    reports = []
+    for index in range(3):
+        result = shard(suite, index, '--sipi-shard-durations=linux', '--sipi-fast-seconds=30',
+                       '--sipi-changed-files=changed.txt', f'--junitxml=fast-{index}.xml', *extra)
+        assert result.returncode == 0, result.stdout + result.stderr
+        reports.append(json.loads((suite / f'{index}.json').read_text()))
+    return reports
+
+
+def test_fast_parts_cover_the_fast_new_and_changed_units_exactly_once(suite):
+    reports = fast_parts(suite)
+    path = suite / 'tools/shards/durations-linux.json'
+    assert {json.dumps(r['subset'], sort_keys=True) for r in reports} == {json.dumps(
+        dict(kind='fast', seconds=30.0, changed_modules=['tests/test_module_4.py']), sort_keys=True)}
+    result = checker.verify(reports, table='linux', durations=path, fast=True)
+    assert result['cases'] == 36 and result['covered'] == 33 and sum(result['sizes']) == 33
+    ran = set()
+    for index in range(3):
+        ran |= {c.get('classname') for c in ET.parse(suite / f'fast-{index}.xml').iter('testcase')}
+    # The slow unchanged module alone is left out; the slow changed one and the new ones run.
+    assert ran == {f'tests.test_module_{m}' for m in range(12) if m != 3}
+    # A fast run is never full coverage, and full coverage is never claimed as a fast run.
+    with pytest.raises(ValueError, match='fast subset does not establish full'):
+        checker.verify(reports, table='linux', durations=path)
+    full = []
+    for index in range(3):
+        (suite / f'{index}.json').unlink()
+        assert shard(suite, index, '--sipi-shard-durations=linux').returncode == 0
+        full.append(json.loads((suite / f'{index}.json').read_text()))
+    assert checker.verify(full, table='linux', durations=path)['covered'] == 36
+    with pytest.raises(ValueError, match='one fast subset'):
+        checker.verify(full, table='linux', durations=path, fast=True)
+
+
+@pytest.mark.parametrize('fault', ['other-limit', 'other-changes', 'omission', 'slow-added', 'unordered'])
+def test_fast_evidence_that_differs_from_its_subset_never_passes(suite, fault):
+    reports = fast_parts(suite)
+    path = suite / 'tools/shards/durations-linux.json'
+    if fault == 'other-limit':reports[1]['subset']['seconds'] = 45.0
+    elif fault == 'other-changes':reports[1]['subset']['changed_modules'] = []
+    elif fault == 'omission':
+        reports[0]['selected_nodeids'].pop();reports[0]['completed_nodeids'].pop()
+    elif fault == 'slow-added':
+        extra = 'tests/test_module_3.py::test_case[zero]'
+        reports[0]['selected_nodeids'].append(extra);reports[0]['completed_nodeids'].append(extra)
+    elif fault == 'unordered':
+        for report in reports:report['subset']['changed_modules'] = ['tests/z.py', 'tests/a.py']
+    with pytest.raises(ValueError):checker.verify(reports, table='linux', durations=path, fast=True)
+
+
+@pytest.mark.parametrize('args, message', [
+    (['--sipi-changed-files=changed.txt'], 'needs sipi-fast-seconds'),
+    (['--sipi-fast-seconds=30', '--sipi-changed-files', 'changed.txt'], 'equals sign'),
+    (['--sipi-fast-seconds=30'], 'needs the shard options'),
+    (['--sipi-fast-seconds=0', '--sipi-shard-count=3', '--sipi-shard-index=0', '--sipi-shard-report=r.json'],
+     'must be positive'),
+    (['--sipi-fast-seconds=30', '--sipi-quick-seconds=5', '--sipi-shard-count=3', '--sipi-shard-index=0',
+      '--sipi-shard-report=r.json'], 'do not combine'),
+])
+def test_fast_subset_refuses_misuse(suite, args, message):
+    (suite / 'changed.txt').write_text('tests/test_module_0.py\n', encoding='utf-8')
+    result = run(suite, 'tests', '-p', 'tools.pytest_shard', '--sipi-shard-durations=linux', *args)
+    assert result.returncode != 0 and message in result.stdout + result.stderr, result.stdout + result.stderr
+
+
 def missing_tables(tmp_path):
     """Three small tables: linux records all, darwin lacks a module, win32 a split-module case."""
     def write(name, seconds, split=()):
