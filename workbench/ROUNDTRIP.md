@@ -9,10 +9,10 @@ checks keep it that way.
 | Check | Needs | Time | Covers |
 |---|---|---|---|
 | `python -m pytest -q workbench/tests/test_roundtrip.py` | SIPI importable | ~2 s | each web file (guided pair v1/v2, catalog design, width search, study, model line, cascade, project) is accepted by `sipi validate`; adapter files are already the canonical bytes; the adapter reopens the CLI output unchanged; a CLI receipt for a Touchstone cascade opens consistently and matches the network view |
-| `python -m pytest -q workbench/tests/test_roundtrip_run.py -m "not slow"` | field solver | ~5 s | `sipi run` on a v1/v2 section and a model line gives the adapter's results (1e-6 relative; S within 1e-7) and a consistent receipt |
+| `python -m pytest -q workbench/tests/test_roundtrip_run.py -m "not slow"` | field solver | ~30 s | `sipi run` on a v1/v2 section, a model line and a model line with a saved layer material of each kind (constant, wideband, Debye, table, principal axes) gives the adapter's results (1e-6 relative; S within 1e-7) and a consistent receipt |
 | `… test_roundtrip_run.py -m slow` | field solver | ~2 min | `sipi run` on the saved width search finds the adapter's width and impedances |
-| `node workbench/tests/roundtrip-browser.mjs STAGED_DIR` | staged workspace, Chrome | ~1 min | files saved by the browser engine equal `sipi validate` output byte for byte (the model line equals the browser engine's own canonical form) |
-| `… roundtrip-browser.mjs STAGED_DIR --run` | as above, field solver | +~1 min | `sipi run` results agree with the browser's calculations within the native/Worker parity criteria |
+| `node workbench/tests/roundtrip-browser.mjs STAGED_DIR` | staged workspace, Chrome | ~1 min | files saved by the browser engine equal `sipi validate` output byte for byte (the model lines, one with a Debye substrate from a saved material file, equal the browser engine's own canonical form); a material file saved in the browser reopens as the same bytes and equals the native engine's canonical text |
+| `… roundtrip-browser.mjs STAGED_DIR --run` | as above, field solver | +~1 min | `sipi run` results agree with the browser's calculations within the native/Worker parity criteria, the material line included |
 | `python -m pytest -q workbench/tests/test_compare_receipts.py` | Python | <1 s | the receipt comparison below accepts last-digit differences and reports real ones |
 | `python workbench/packaging/compare_receipts.py BROWSER.json CLI.json` | a receipt exported in the browser and the `sipi run` receipt of the same saved file | seconds | optional real-engine check: the `request` is byte-identical and every number agrees within 1e-9 relative or 1e-12 absolute |
 
