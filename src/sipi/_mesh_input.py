@@ -62,7 +62,9 @@ class ThinLayerMeshWarning(UserWarning):
 
     CrossSection.mesh issues it when a layer thickness / 100 set the default
     edge_size and that mesh passed a point limit of at least 300,000; the
-    message names both edge sizes (m). Example: docs/packages/sipi/default-mesh.md.
+    message names both edge sizes (m).
+    Example: docs/packages/sipi/default-mesh.md describes when CrossSection.mesh
+    issues it.
     """
 
 
