@@ -62,8 +62,17 @@ filename identify a sibling exclusive lock. An existing lock raises
 `ProjectBusyError`; its `lock_path` identifies the lock for the host. On Windows
 a just-released lock that another process (a scanner, an indexer) still holds
 open stays pending deletion, and creating its name is refused with
-`PermissionError`; that is also `ProjectBusyError`. Any other permission
-failure is a `ProjectSaveError`. The save never waits, steals a lock or deletes another writer's lock. The final target
+`PermissionError` (or `EINVAL`); while that name is present it is also
+`ProjectBusyError`. More generally, on Windows a scanner or indexer that holds a
+file for a moment makes a step refuse with `PermissionError` (access denied,
+sharing violation). Each such step of the save is tried again after waits of 0.01, 0.02,
+0.05, 0.1, 0.2, 0.5 and 0.5 s, so at most 8 attempts and 1.38 s of waiting per step.
+The steps are creating the lock once its old name is gone, checking for the
+target, creating the temporary file, the link or replace, and removing the
+temporary file and the lock. A refusal that lasts is reported as before: a `ProjectSaveError`, or
+for the lock a kept lock in `cleanup_errors`. Other errors (an `fsync` failure
+among them) and other systems are never retried. Apart from these short retries
+the save never waits for a busy lock, steals a lock or deletes another writer's lock. The final target
 must be a regular file, not a symlink, directory or special file. Reads are
 bounded before UTF-8 decoding and project validation.
 

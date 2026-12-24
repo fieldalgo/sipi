@@ -39,7 +39,7 @@ import tempfile
 from ._validation import _float, _integer, _reject_number, _unique_object
 from .execution_record import _canonical, _matches, _DIGEST
 from .graph_project import SavedGraphProject
-from .project_io import (ProjectBusyError, ProjectConflictError, ProjectSaveError, _create_lock, _read_raw,
+from .project_io import (ProjectBusyError, ProjectConflictError, ProjectSaveError, _create_lock, _read_raw, _retrying,
                          _sync_directory)
 
 __all__ = ['SCHEMA', 'ATTACHMENT_THRESHOLD', 'LoadedBundle', 'BundleSaveReceipt', 'BundleAttachmentError',
@@ -357,7 +357,7 @@ class _Lock:
         return self
 
     def __exit__(self, *exc):
-        self.path.unlink(missing_ok=True)
+        _retrying(lambda: self.path.unlink(missing_ok=True))
 
 
 def _expect(bundle, expected_sha256):

@@ -386,15 +386,10 @@ def _inject(case, monkeypatch, target, times):
     lock = lock_path(target)
     if case == 'A1':    # lock create refused; the old lock's pending name is gone at the check
         return _fail_first(monkeypatch, os, 'open', times, lambda p, f, *a, **k: Path(p) == lock and f & os.O_EXCL)
-    if case == 'A2':    # lock create fails with another error while the old lock's name is present
+    if case == 'A2':    # lock create fails with another error (EINVAL) while the old lock's name is present
         lock.write_bytes(b'')
-        def remove_name(*args, **kwargs):
-            # the scanner lets go: the pending name disappears after the first refusal
-            if lock.exists():
-                lock.unlink()
-            return OSError(22, 'Invalid argument', str(lock))
         return _fail_first(monkeypatch, os, 'open', times, lambda p, f, *a, **k: Path(p) == lock and f & os.O_EXCL,
-                           error=lambda path: remove_name())
+                           error=lambda path: OSError(22, 'Invalid argument', str(path)))
     if case == 'A3':    # checking for the target is refused
         return _fail_first(monkeypatch, os, 'lstat', times, lambda p, *a, **k: Path(p) == target)
     if case == 'A4':    # the target exists; removing our own fresh lock is refused
@@ -412,9 +407,13 @@ def _inject(case, monkeypatch, target, times):
     raise AssertionError(case)
 
 
+# After the bounded Windows retry (project_io._RETRY_DELAYS): a transient refusal is tried
+# again (A1, A3, B1, B3 publish; A4 reports the existing target; B4 still fails to publish,
+# but leaves no temporary file and no cleanup error), a refusal while the lock's name is present
+# is a busy lock (A2), and an fsync failure is a real I/O error, never retried (B2).
 CANDIDATES = {
-    'A1': 'save_error', 'A2': 'save_error', 'A3': 'save_error', 'A4': 'save_error',
-    'B1': 'save_error', 'B2': 'save_error', 'B3': 'save_error', 'B4': 'save_error',
+    'A1': 'published', 'A2': 'busy', 'A3': 'published', 'A4': 'exists',
+    'B1': 'published', 'B2': 'save_error', 'B3': 'published', 'B4': 'save_error_clean',
 }
 
 
@@ -426,10 +425,12 @@ def test_windows_race_candidates_before_publication(tmp_path, monkeypatch, case)
     monkeypatch.setattr(io, '_sleep', lambda seconds: None, raising=False)
     calls = _inject(case, monkeypatch, target, times=1)
     expected = CANDIDATES[case]
-    if expected == 'save_error':
+    if expected in ('save_error', 'save_error_clean'):
         with pytest.raises(ProjectSaveError, match='before publication') as exc:
             save_project(target, project(20))
         assert exc.value.published is False
+        if expected == 'save_error_clean':
+            assert not exc.value.cleanup_errors and not list(tmp_path.glob('*.tmp'))
     elif expected == 'published':
         save_project(target, project(20))
         assert read_project(target).project.dumps() == project(20).dumps()
@@ -440,3 +441,36 @@ def test_windows_race_candidates_before_publication(tmp_path, monkeypatch, case)
         with pytest.raises(ProjectBusyError):
             save_project(target, project(20))
     assert calls, 'the injected step was not reached'
+
+
+RETRIED = ['A1', 'A3', 'A4', 'B1', 'B3']
+
+
+@pytest.mark.parametrize('case', RETRIED)
+def test_windows_retries_are_bounded_and_a_lasting_refusal_stays_an_error(tmp_path, monkeypatch, case):
+    """A refusal that does not pass is tried 8 times over 1.38 s of waiting, then reported as before."""
+    target = tmp_path / 'project'
+    monkeypatch.setattr(io, '_WINDOWS', True, raising=False)
+    waits = []
+    monkeypatch.setattr(io, '_sleep', waits.append, raising=False)
+    calls = _inject(case, monkeypatch, target, times=99)
+    with pytest.raises(ProjectSaveError, match='before publication') as exc:
+        save_project(target, project(20))
+    assert exc.value.published is False
+    assert len(calls) == len(io._RETRY_DELAYS) + 1 == 8
+    assert waits == list(io._RETRY_DELAYS) and sum(waits) == pytest.approx(1.38)
+    if case == 'A4':
+        assert len(exc.value.cleanup_errors) == 1 and lock_path(target).exists()
+    else:
+        assert isinstance(exc.value.__cause__, PermissionError)
+
+
+@pytest.mark.parametrize('case', RETRIED + ['A2'])
+def test_other_systems_never_retry(tmp_path, monkeypatch, case):
+    target = tmp_path / 'project'
+    monkeypatch.setattr(io, '_WINDOWS', False, raising=False)
+    monkeypatch.setattr(io, '_sleep', lambda seconds: pytest.fail('slept off Windows'), raising=False)
+    calls = _inject(case, monkeypatch, target, times=1)
+    with pytest.raises(ProjectSaveError, match='before publication'):
+        save_project(target, project(20))
+    assert len(calls) == 1

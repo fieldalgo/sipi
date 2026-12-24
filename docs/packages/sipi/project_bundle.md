@@ -126,6 +126,9 @@ large projects.
 - A cooperative lock `.sipi-project-bundle.lock` in the directory serializes
   writers that use it; an existing lock, or on Windows one still pending
   deletion, raises `ProjectBusyError` and is never removed automatically.
+  Creating and removing the lock use the bounded Windows retry of
+  [project files](project_io.md#publication-and-conflict-boundaries)
+  (at most 8 attempts and 1.38 s of waiting).
 - Attachments are written first, each to a temporary file, fsynced and
   published with an exclusive hard link. An attachment that already exists is
   reused after its SHA-256 is checked; a damaged one is refused and left as it
