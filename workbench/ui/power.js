@@ -96,9 +96,21 @@ export function logGrid(start, stop, points) {
 }
 export function dielectricDocument(s) {
   if (s.dielectric === 'kept') return s.dielectric_doc;
-  if (s.dielectric === 'constant') return {schema: 'sipi.dielectric/1', kind: 'constant', parameters: {eps_r: num(s.eps_r, 'εr'), tan_delta: num(s.tan_delta, 'tan δ')}};
-  return {schema: 'sipi.dielectric/1', kind: 'wideband', parameters: {eps_ref: num(s.eps_r, 'εr'), tan_delta_ref: num(s.tan_delta, 'tan δ'),
-    reference_hz: num(s.reference_ghz, 'the reference frequency') * 1e9, low_hz: num(s.low_hz, 'the model’s low frequency'), high_hz: num(s.high_hz, 'the model’s high frequency')}};
+  const built = s.dielectric === 'constant' ? {schema: 'sipi.dielectric/1', kind: 'constant', parameters: {eps_r: num(s.eps_r, 'εr'), tan_delta: num(s.tan_delta, 'tan δ')}}
+    : {schema: 'sipi.dielectric/1', kind: 'wideband', parameters: {eps_ref: num(s.eps_r, 'εr'), tan_delta_ref: num(s.tan_delta, 'tan δ'),
+      reference_hz: num(s.reference_ghz, 'the reference frequency') * 1e9, low_hz: num(s.low_hz, 'the model’s low frequency'), high_hz: num(s.high_hz, 'the model’s high frequency')}};
+  // An opened material file (Open material…) is saved again with its own numbers.
+  return s.material_source?.kind === built.kind ? reconcile(built, s.material_source) : built;
+}
+// Form state with a sipi.dielectric/1 material file applied (constant and wideband are edited;
+// other kinds are kept as opened). Only scalar materials describe a plane pair.
+export function withMaterial(s, doc) {
+  if (doc?.schema !== 'sipi.dielectric/1') throw new Error('A plane pair needs a sipi.dielectric/1 material.');
+  const p = doc.parameters, out = {...s, material_source: structuredClone(doc)};
+  if (doc.kind === 'constant') return {...out, dielectric: 'constant', eps_r: g(p.eps_r), tan_delta: g(p.tan_delta), dielectric_doc: null};
+  if (doc.kind === 'wideband') return {...out, dielectric: 'wideband', eps_r: g(p.eps_ref), tan_delta: g(p.tan_delta_ref),
+    reference_ghz: g(p.reference_hz / 1e9), low_hz: g(p.low_hz), high_hz: g(p.high_hz), dielectric_doc: null};
+  return {...out, dielectric: 'kept', dielectric_doc: structuredClone(doc)};
 }
 
 // Values shown with 12 significant digits: where the form still shows a saved value, the
@@ -427,6 +439,8 @@ export function mountPower(root, {transport, cancel, download}) {
       ${field('εr', 'pi-eps')}${field('tan δ', 'pi-tand')}${field('At · GHz', 'pi-ref-ghz')}${field('Model from · Hz', 'pi-low')}${field('Model to · Hz', 'pi-high')}
       ${field('Copper conductivity · S/m (empty: lossless)', 'pi-sigma')}${field('Copper thickness · µm', 'pi-thickness')}
       <label>Copper model<select id="pi-surface"><option value="finite">Finite thickness</option><option value="skin">Skin depth</option></select></label></div>
+    <div class="files"><button id="pi-mat-open" type="button">Open material…</button><button id="pi-mat-save" type="button">Save material…</button>
+      <input id="pi-mat-file" type="file" accept=".json,application/json" hidden></div>
 </details>
     <details class="analysis-advanced"><summary>Frequencies and method</summary>
     <div class="fields">
@@ -547,7 +561,7 @@ export function mountPower(root, {transport, cancel, download}) {
         + (c.work.refused ? ' — above the engine’s limit; the engine will refuse it.' : '.') + (c.cost === 'heavy' ? ' Heavy: saved for a computer on phones and small devices.' : '');
   }
   function controls() {
-    for (const id of ['pi-run', 'pi-save', 'pi-add-port']) $(id).disabled = busy;
+    for (const id of ['pi-run', 'pi-save', 'pi-add-port', 'pi-mat-open', 'pi-mat-save']) $(id).disabled = busy;
     $('pi-open').disabled = busy; $('pi-cancel').disabled = !busy;
     $('pi-export').disabled = busy || !receiptText || $('pi-result').classList.contains('stale');
     for (const el of root.querySelectorAll('.fields input, .fields select, .fields textarea')) el.disabled = busy;
@@ -716,6 +730,21 @@ export function mountPower(root, {transport, cancel, download}) {
     say(`Saved sipi-pdn.json. Run it with “sipi run FILE ${flags ? flags + ' ' : ''}--output result.json”.`, 'success');
   }));
   $('pi-export').addEventListener('click', () => { if (receiptText && !$('pi-result').classList.contains('stale')) download('sipi-pdn-result.json', receiptText); });
+  $('pi-mat-save').addEventListener('click', () => task('Preparing the material file…', async () => {
+    const reply = await transport.run({action: 'material-document', document: dielectricDocument(readForm())});
+    download('plane-pair.sipi-dielectric.json', reply.document_text);
+    say('Saved plane-pair.sipi-dielectric.json.', 'success');
+  }));
+  $('pi-mat-open').addEventListener('click', () => $('pi-mat-file').click());
+  $('pi-mat-file').addEventListener('change', () => {
+    const file = $('pi-mat-file').files[0]; $('pi-mat-file').value = ''; if (!file) return;
+    task(`Reading ${file.name}…`, async () => {
+      if (file.size > 200 * 1024) throw new Error('Material files must be at most 200 KiB.');
+      const reply = await transport.run({action: 'material-open', text: await file.text()});
+      writeForm(withMaterial(readForm(), reply.document)); stale();
+      say(`Opened ${file.name} as the plane-pair dielectric.`, 'success');
+    });
+  });
   $('pi-open').addEventListener('click', () => $('pi-file').click());
   $('pi-file').addEventListener('change', () => {
     const file = $('pi-file').files[0]; $('pi-file').value = ''; if (!file) return;
