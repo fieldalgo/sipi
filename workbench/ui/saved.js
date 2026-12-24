@@ -3,6 +3,7 @@ import {BrowserTransport} from './browser-transport.js';
 import {SAVED_EXAMPLES} from './saved-examples.js';
 import {renderMaterialResults, clearMaterialResults, materialStudyCSV} from './material-results.js';
 import {createMaterialSettingsEditor, applyMaterialSettings as updatedMaterialSettings} from './material-goal-form.js';
+import {mountTables} from './tables.js';
 
 const $ = id => document.getElementById(id);
 const browser = document.documentElement.dataset.runtime === 'browser';
@@ -256,6 +257,9 @@ function download(filename, text, type = 'application/json') {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 $('input-text').addEventListener('input', () => { materialEditor.clearDraft(); invalidate(); });
+// `sipi table` (CSV): an imported stackup becomes the input; the current input exports as a table.
+mountTables($('tables-panel'), {transport, download, input: () => $('input-text').value,
+  setInput: text => { if (busy || closed) throw new Error('Wait for the calculation to finish.'); materialEditor.clearDraft(); invalidate(); $('input-text').value = text; controls(); }});
 for (const id of ['characteristic', 'modes', 'accuracy']) $(id).addEventListener('change', invalidate);
 $('open').onclick = () => $('file').click();
 $('file').onchange = async () => {

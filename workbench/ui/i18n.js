@@ -706,6 +706,24 @@ export const STRINGS = [
   ['Wideband (causal)', '광대역(인과적)'],
   ['Constant tan δ', '일정한 tan δ'],
   ['Saved model (kept as is)', '저장된 모델(그대로 유지)'],
+  // IBIS buffer data in the eye module (ibis.js)
+  ['Transmitter from IBIS', 'IBIS 송신기'],
+  ['IBIS buffer data (experimental): the engine reads the non-AMI content of an .ibs file. Nothing is simulated from the buffer; the transmitter stays the eye\'s Gaussian edge, set here from the model\'s 20–80 % time, and the package draft must be reviewed before it is run.',
+    'IBIS 버퍼 데이터(실험 기능): 엔진이 .ibs 파일의 AMI가 아닌 내용을 읽습니다. 버퍼로 시뮬레이션하지 않습니다. 송신기는 아이의 가우스 에지 그대로이며 여기서 모델의 20–80 % 시간으로 정하고, 패키지 초안은 실행 전에 검토해야 합니다.'],
+  ['Open .ibs…', '.ibs 열기…'],
+  ['Corner', '코너'],
+  ['Edge from', '에지 근거'],
+  ['Waveform table', '파형 표'],
+  ['Edge', '에지'],
+  ['Rise', '상승'],
+  ['Fall', '하강'],
+  ['Use this edge as the rise time', '이 에지를 상승 시간으로 쓰기'],
+  ['Component', '부품'],
+  ['Pin', '핀'],
+  ['Save package draft…', '패키지 초안 저장…'],
+  ['Package values only', '패키지 값만'],
+  ['IBIS files must be at most 8 MiB.', 'IBIS 파일은 8 MiB 이하여야 합니다.'],
+  ['Saved sipi-ibis-package.json, a draft to review; open it in Saved analysis to run it.', 'sipi-ibis-package.json을 저장했습니다. 검토할 초안이며, 실행하려면 저장 분석에서 여세요.'],
   // Dielectric materials (materials.js; power.js material files)
   ['Layer materials', '층 재료'],
   ['Section value', '단면 값'],
@@ -1108,6 +1126,13 @@ export const STRINGS = [
 // unchanged; `tr` translates a captured English fragment that is itself a key.
 // Each entry carries a sample used by the tests.
 export const PATTERNS = [
+  // IBIS (ibis.js): the model summary is composed of engine values and these words.
+  [/^(.+) \((.+)\), (typ|min|max): (.*)$/, m => `${m[1]} (${m[2] === 'no Model_type' ? 'Model_type 없음' : m[2]}), ${m[3]}: ${m[4]
+    .replace(/ramp rise/g, '램프 상승').replace(/, fall/g, ', 하강').replace(/(rising|falling) waveform/g, (x, k) => (k === 'rising' ? '상승' : '하강') + ' 파형')
+    .replace(/pulldown/g, '풀다운').replace(/pullup/g, '풀업')}`, 'drv (Output), typ: ramp rise 120 ps, fall 110 ps rising waveform 346.6 ps pulldown 20.00 Ω pullup 25.00 Ω'],
+  [/^(.+): IBIS (\S+), (\d+) components, (\d+) models\.$/, m => `${m[1]}: IBIS ${m[2]}, 부품 ${m[3]}개, 모델 ${m[4]}개.`, 'demo.ibs: IBIS 7.1, 1 components, 1 models.'],
+  [/^Not read: (.+)\.$/, m => `읽지 않음: ${m[1]}.`, 'Not read: [Algorithmic Model] (line 40).'],
+  [/^Rise time set to (\S+) ps from (.+)\.$/, m => `${m[2]}에서 상승 시간을 ${m[1]} ps로 정했습니다.`, 'Rise time set to 120 ps from demo.ibs.'],
   // Dielectric materials (materials.js, power.js)
   [/^εr (\S+) → (\S+), tan δ (\S+) → (\S+) from (\S+) to (\S+) GHz \(engine values\)\.$/, m => `εr ${m[1]} → ${m[2]}, tan δ ${m[3]} → ${m[4]}, ${m[5]}–${m[6]} GHz (엔진 값).`,
     'εr 4.352 → 4.000, tan δ 0.01838 → 0.02000 from 0.001000 to 1.000 GHz (engine values).'],
