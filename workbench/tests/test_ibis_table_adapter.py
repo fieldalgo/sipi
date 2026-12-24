@@ -21,6 +21,12 @@ TABLE = cases.table_cases()
 IBIS = cases.ibis_cases()
 
 
+def test_the_frozen_inputs_equal_the_test_modules():
+    # ibis_table_inputs.json holds the inputs so the generator runs without pytest; if a test
+    # module changes them, refreeze: python workbench/tests/ibis_table_cases.py --freeze
+    assert cases.frozen_inputs() == cases.live_inputs()
+
+
 @pytest.mark.parametrize('case', TABLE['imports'], ids=lambda c: c['text'].splitlines()[1][:30])
 def test_t1_import_equals_the_cli(case):
     assert execute(dict(action='table-import', text=case['text']))['document_text'] + '\n' == case['cli']

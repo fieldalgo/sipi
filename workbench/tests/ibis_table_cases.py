@@ -8,7 +8,13 @@ the hand-written table of docs/packages/sipi/table_exchange.md, one `sipi run` r
 IPC-2581 example of tests/sipi/test_stackup_formats.py and the synthetic IBIS files of
 tests/sipi/test_ibis.py and docs/packages/sipi/ibis.md (no vendor files: they are licensed).
 
+The inputs taken from the test modules are frozen in ibis_table_inputs.json, so this generator
+needs only SIPI (the browser-drivers workflow runs it with the installed wheel, without pytest);
+test_ibis_table_adapter.py checks that the frozen inputs still equal what those modules build.
+The outputs are always computed here, by the native CLI and sipi.ibis.
+
   python workbench/tests/ibis_table_cases.py OUT.json    writes the cases for the browser drivers
+  python workbench/tests/ibis_table_cases.py --freeze     rewrites ibis_table_inputs.json (needs pytest)
 """
 import json
 import os
@@ -16,11 +22,26 @@ from pathlib import Path
 import sys
 import tempfile
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / 'tests' / 'sipi'))
-sys.path.insert(0, str(ROOT / 'tests' / 'docs'))
+from sipi import cli
 
-from sipi import cli  # noqa: E402
+ROOT = Path(__file__).resolve().parents[2]
+INPUTS = Path(__file__).with_name('ibis_table_inputs.json')
+# The index of the perfect-conductor transmission line in round_trip_documents().
+RECEIPT_LINE = 8
+
+
+def frozen_inputs():
+    return json.loads(INPUTS.read_text(encoding='utf-8'))
+
+
+def live_inputs():
+    """The same inputs, built by the test modules (they import pytest)."""
+    sys.path[:0] = [str(ROOT / 'tests' / 'sipi'), str(ROOT / 'tests' / 'docs')]
+    from test_ibis import synthetic
+    from test_stackup_formats import IPC
+    from test_table_exchange import round_trip_documents
+    return dict(documents=[d.dumps() for d in round_trip_documents()], ipc2581=IPC,
+                ibis=dict(synthetic=synthetic(), comment=synthetic('!')))
 
 DOC_TABLE = """#sipi-table,stackup/1
 # 2-layer microstrip, values from the laminate datasheet
@@ -82,8 +103,8 @@ def _cli(args, data, binary=False):
 
 
 def table_cases():
-    from test_table_exchange import round_trip_documents
-    documents = [d.dumps() for d in round_trip_documents()]
+    inputs = frozen_inputs()
+    documents = inputs['documents']
     cases = dict(imports=[], exports=[], results=[], ipc2581=[])
     tables = [DOC_TABLE] + [_cli(['table', 'export', '--length-unit', 'mm'], d) for d in documents]
     for text in tables:
@@ -92,31 +113,31 @@ def table_cases():
         options = EXPORT_OPTIONS[i % len(EXPORT_OPTIONS)]
         args = ['table', 'export'] + [x for k, v in options.items() for x in (f'--{k.replace("_", "-")}', v)]
         cases['exports'].append(dict(text=doc, options=options, cli=_cli(args, doc)))
-    receipt = _receipt()
+    receipt = _receipt(documents[RECEIPT_LINE])
     cases['results'].append(dict(text=receipt, section=None, cli=_cli(['table', 'results'], receipt)))
     cases['results'].append(dict(text=receipt, section='propagation',
                                  cli=_cli(['table', 'results', '--section', 'propagation'], receipt)))
-    from test_stackup_formats import IPC
+    IPC = inputs['ipc2581']
     cases['ipc2581'].append(dict(text=IPC, length_unit='um', cli=_cli(['table', 'ipc2581'], IPC)))
     cases['ipc2581'].append(dict(text=IPC, length_unit='mm', cli=_cli(['table', 'ipc2581', '--length-unit', 'mm'], IPC)))
     return cases
 
 
-def _receipt():
+def _receipt(line):
     """The `sipi run` receipt of a small perfect-conductor line (one field solve, about a second)."""
-    from test_table_exchange import round_trip_documents
     from sipi.execution_request import SavedExecutionRequest
-    line = next(d for d in round_trip_documents() if d.to_dict().get('conductor') == {'kind': 'perfect'})
-    receipt = SavedExecutionRequest(line.dumps(), max_input_bytes=262144, max_evaluations=128, diagnostics=[]).run()
+    if json.loads(line).get('conductor') != {'kind': 'perfect'}:
+        raise ValueError(f'document {RECEIPT_LINE} of ibis_table_inputs.json is not the perfect-conductor line')
+    receipt = SavedExecutionRequest(line, max_input_bytes=262144, max_evaluations=128, diagnostics=[]).run()
     return json.dumps(receipt, sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False) + '\n'
 
 
 def ibis_cases():
-    from test_ibis import synthetic
+    ibis = frozen_inputs()['ibis']
     from sipi.ibis import edge_times, eye_tx_draft, loads_ibis, output_resistance, package_draft
     from sipi.assembly_document import NetworkAssemblyDocument
     out = []
-    for name, text, component, pin in [('synthetic', synthetic(), 'SYNTH', '1'), ('synthetic-comment', synthetic('!'), 'SYNTH', '1'),
+    for name, text, component, pin in [('synthetic', ibis['synthetic'], 'SYNTH', '1'), ('synthetic-comment', ibis['comment'], 'SYNTH', '1'),
                                        ('ibis.md', DOC_IBIS, 'DEMO', '1')]:
         data = loads_ibis(text)
         models = {}
@@ -164,6 +185,13 @@ def all_cases():
     return dict(table=table_cases(), ibis=ibis_cases())
 
 
+def freeze():
+    INPUTS.write_text(json.dumps(live_inputs(), indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
+
+
 if __name__ == '__main__':
+    if sys.argv[1] == '--freeze':
+        freeze()
+        sys.exit(0)
     Path(sys.argv[1]).write_text(json.dumps(all_cases(), allow_nan=False), encoding='utf-8')
     print(sys.argv[1])
