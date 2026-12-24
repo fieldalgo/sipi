@@ -15,6 +15,7 @@ spec = importlib.util.spec_from_file_location('pytest_shard_plan', TOOLS / 'pyte
 shard = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(shard)
 COUNT = 24  # .github/workflows/validate.yml matrix and coverage job
+FAST_COUNT = 8  # the same, for the fast source parts of pull requests (user decision, 2026-12-23)
 TABLES = [shard.table_path(name) for name in shard.TABLES]
 WORKFLOW = (ROOT / '.github/workflows/validate.yml').read_text(encoding='utf-8')
 
@@ -22,8 +23,11 @@ WORKFLOW = (ROOT / '.github/workflows/validate.yml').read_text(encoding='utf-8')
 def test_every_platform_has_a_table_and_the_workflow_uses_them_with_the_count():
     assert sorted(path.name for path in shard.SHARDS.iterdir()) == sorted(path.name for path in TABLES)
     assert f'--sipi-shard-count={COUNT} ' in WORKFLOW and f'--shard-count={COUNT} ' in WORKFLOW
-    assert f'for i in range({COUNT})' in WORKFLOW
-    assert 'shard: [' + ', '.join(map(str, range(COUNT))) + ']' in WORKFLOW
+    assert f'--sipi-shard-count={FAST_COUNT} ' in WORKFLOW and '--sipi-fast-seconds=30 ' in WORKFLOW
+    assert f'for i in range({FAST_COUNT} if fast else {COUNT})' in WORKFLOW
+    # The matrix: eight parts on a pull request, twenty-four otherwise.
+    assert ("shard: ${{ fromJSON(github.event_name == 'pull_request' && '[" + ', '.join(map(str, range(FAST_COUNT)))
+            + "]' || '[" + ', '.join(map(str, range(COUNT))) + "]') }}") in WORKFLOW
     assert "{'ubuntu-latest': 'linux', 'macos-15': 'darwin', 'windows-latest': 'win32'}" in WORKFLOW
     assert "'--durations-table', table" in WORKFLOW
 
