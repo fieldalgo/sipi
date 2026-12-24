@@ -84,3 +84,38 @@
 | `node --test workbench/tests/power.test.mjs` | Node | 새 문서와 그 스위치, 정확한 다시 열기(없는 항목, 다른 프로그램의 수치, 유지하는 모양), 모양 텍스트, 크기 한도, 비용 등급과 휴대전화 넘김, 결과 읽기, 한국어 |
 | `python -m pytest -q workbench/tests/test_pdn_adapter.py` | SIPI import(실행은 메시 없는 `cavity`) | 표준 문서, `direct`의 controls, 거부되는 요청, 같은 플랫폼에서 `sipi run`과 바이트 단위로 같은 영수증, 다시 열기와 편집 감지 |
 | `node workbench/tests/power-browser.mjs STAGED_DIR` | 스테이징, Chrome | 양식, 계산, 표와 엔진 메모, 내보내기와 다시 열기, 편집된 영수증, 최신 아님 표시, 한국어, 390 px 넘김 |
+
+## DC 전압 강하
+
+PDN 화면 아래의 **DC 전압 강하(IR drop)**(`#/power/irdrop`로 열림)는 레귤레이터가
+공급하고 소자가 부하로 걸린 구리 전원면 하나의 정상 DC 전압을 구한다. 저장 문서
+`sipi.ir-drop/1`을 만들어 엔진에서 실행한다([안내](../docs/power-plane-drop.ko.md#분석을-저장하고-다시-실행하기),
+[전원면 모델](../docs/locales/ko/pages/packages/sipi/overview.md#전원면-dc-전압강하ir-drop)).
+모든 수치는 엔진에서 온다.
+
+| 묶음 | 항목 |
+|---|---|
+| 전원면 | mm 단위 외곽과 구멍(PDN 화면과 같은 모양 텍스트), 구리 두께(µm)와 전도도(S/m) |
+| 단자 | 이름, 역할(전압을 유지하는 `source`, 전류를 끄는 `sink`), mm 단위 접점: 패드(`circle x y r [분할 수]`, `rect x0 y0 x1 y1`, `polygon x1 y1 …`), `edge x0 y0 x1 y1`(외곽의 곧은 한 토막) 또는 `outline`, 그리고 전압(V) 또는 전류(A) |
+| 메시와 출력 | 단자 요소 크기와 최대 요소 크기(mm, 비우면 엔진 기본값), 증가율, 최소 각도, 결과에 전압 강하 지도를 넣을지 |
+
+새 문서는 안내의 전원면(60 × 40 mm, 35 µm 구리, 슬롯 하나, 1 V 레귤레이터, 10 A·3 A
+부하)에 전압 강하 지도를 켠 것이다. 연 문서는 PDN 화면처럼 담긴 수치를 모두 유지하므로,
+고치지 않고 저장하면 같은 바이트가 된다. 결과는 최대 전압 강하, 구리 손실, 최대 전류 밀도,
+메시 크기, 전압 강하 지도(전원면의 가장 높은 전압에서 떨어진 값, mV), 그리고 단자마다 접점의
+평균·최저·최고 전압, 전류, 부하의 전압 강하와 저항(전원이 여럿이면 없음)을 보여 준다.
+
+**전압 강하 분석 저장**은 `sipi-ir-drop.json`을 쓴다(`sipi run FILE --output result.json`으로
+실행). **결과 내보내기**는 영수증을 쓴다. **전압 강하 분석 또는 결과 열기…**는 둘 다 연다.
+영수증은 다시 실행하지 않고 그 입력과 대조한다. 입력을 고치면 결과가 최신 아님으로 표시되고
+내보낼 수 없다. 계산은 가볍다(안내의 전원면: 메시 절점 약 3,300개, 네이티브에서 1초 미만).
+휴대전화에서도 컴퓨터로 넘기지 않으며, 메시 생성기의 30만 점 한도가 적용된다.
+
+| 명령 | 필요 | 확인 내용 |
+|---|---|---|
+| `node --test workbench/tests/irdrop.test.mjs` | Node | SI 단위의 새 문서, 접점 텍스트, 정확한 다시 열기, 지도 색, 한국어 |
+| `python -m pytest -q workbench/tests/test_irdrop_adapter.py` | SIPI import | 표준 문서, 거부되는 요청, 같은 플랫폼에서 `sipi run`과 바이트 단위로 같은 영수증, 다시 열기와 편집 감지, 다시 연 문서를 다시 실행하면 같은 영수증 |
+| `node workbench/tests/irdrop-browser.mjs STAGED_DIR` | 스테이징, Chrome, CLI | 양식, 브라우저 파일이 `sipi validate` 출력과 같음, 계산, 표와 지도, 내보낸 영수증과 저장 파일의 `sipi run` 비교(`compare_receipts.py`: 요청은 바이트 단위, 수치는 상대 1e-9 또는 절대 1e-12 안), 다시 열고 다시 실행, 편집된 영수증, 최신 아님 표시, 한국어 |
+
+2026-12-24(Linux, Pyodide 0.29.5, 엔진 `38b01574`)에 안내의 전원면을 브라우저와 네이티브
+`sipi run`으로 계산하니 수치 34,614개가 일치했고 가장 큰 상대 차이는 4.4e-12였다. 메시는 같았다.
