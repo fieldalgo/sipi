@@ -242,3 +242,24 @@ against 3293, and the drops differ by 9e-7 and 1.4e-6 relative. Windows keeps th
 every Delaunay call. From call 14 on, the last digits of some angles, and later of circumcentres and
 centroids, differ, so the nodes move by about one unit in the last place. Its drops agree within
 8e-15. The driver keeps failing on macOS; the comparison and its tolerance are unchanged.
+
+## Known platform mesh difference (Windows native, plane pair)
+
+The bare plane network driver (`plane-pair`, added 2026-12-24) fails on Windows only. On Windows,
+the native mesh of its document (the example plane pair with every port open, a 25-point sweep and
+the round hole at (75, 20) mm, radius 5 mm, 32 segments, a `meshine.Circle`) differs from the mesh
+on Linux and in the browser:
+- the node and triangle counts are the same (4472, 8749), but the hashes differ: Windows native
+  `0a7aefed…` and `c725a259…`, the browser `8fa1a93c…` and `1791b3b1…`, which is also the Linux
+  native mesh, byte for byte (Browser drivers run 51597160140, `main` `74a8b015`);
+- the lowest 14 mode eigenvalues then differ by up to 9.3e-6 relative, S at the 25 given
+  frequencies by up to 2.0e-5 relative (1.6e-7 absolute), and the two resonance seeds the engine
+  adds by 9.3e-7 and 4.2e-7 relative, so the frequency grids differ.
+
+The difference is in the mesh (meshine, OpenPhysics), not in the mode solve or the seed
+positions. The circle's vertices come from `np.cos` and `np.sin` and its refined nodes are projected
+onto it, and Windows has given last-digit differences there before (`irdrop` above), so the circle is
+the likely place where the meshes part; the Platform fingerprint record of the circle shows where.
+The pre-registered criterion of the driver (web against native within 1e-9 relative or 1e-12
+absolute) is not met on Windows and stays as it is; Linux meets it. The driver keeps failing on
+Windows until the mesh is the same there.
