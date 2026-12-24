@@ -158,5 +158,6 @@ On 2026-12-24 (Linux, Pyodide 0.29.5, engine `38b01574`) the guide's plane in
 the browser and a native `sipi run` agreed in 34,614 numbers with the largest
 relative difference 4.4e-12; the mesh was the same.
 On macOS the native mesh differs and the check fails, a known difference (macOS native mesh,
-Qhull exact tie; [browser drivers](BROWSER_DRIVERS.md#known-platform-mesh-difference-macos-native));
+Qhull near-tie of a circle pad's vertices, first divergence at Delaunay call 0, run 51570484317;
+[browser drivers](BROWSER_DRIVERS.md#known-platform-mesh-difference-macos-native));
 the criterion is recorded as not met there.
