@@ -266,7 +266,8 @@ license·copying·notice 파일이 `notices.txt`에 들어가는지를 확인합
 - 새 CHANGELOG 항목은 맨 위 `## Unreleased` 아래에 영어·한국어로 적습니다. 출시 때
   유지보수자가 그 제목을 `## X.Y.Z - YYYY-MM-DD`로 바꾸고 위에 빈 `## Unreleased`를
   새로 둡니다. `tools/check_release.py --release`는 `## X.Y.Z` 제목을 요구합니다.
-- 출시 태그는 Validate가 통과한 main 커밋의 주석 태그 `vX.Y.Z`입니다. 유지보수자만
+- 출시 태그는 main 푸시 Validate가 통과한 main 커밋의 주석 태그 `vX.Y.Z`입니다(풀 요청의 Validate는
+  빠른 소스 부분집합만 돌리므로 해당하지 않습니다). 유지보수자만
   만들며, 태그를 만드는 워크플로는 없습니다.
 
 ## 엔진 요구
@@ -310,7 +311,9 @@ license·copying·notice 파일이 `notices.txt`에 들어가는지를 확인합
 
    wheel을 새 환경에 설치하고 `tests/wheel/test_sipi_wheel.py`를 체크아웃 밖으로
    복사해 `PYTHONPATH` 없이 실행합니다.
-4. 출시 커밋에서 Validate 통과 후 main에 병합.
+4. 출시 풀 요청의 빠른 Validate 통과 후 main에 병합. 5단계 전에 그 main 커밋에서 main 푸시 Validate(Linux
+   설치본 전체)와, macOS·Windows 집합을 위해 하루 전체 실행이 통과해야 합니다. 2026-12-23부터 풀 요청은
+   빠른 Linux 소스 부분집합만 돌립니다.
 5. 유지보수자가 주석 태그 `vX.Y.Z` 생성.
 6. 유지보수자가 그 태그로 **Release (draft)**를 실행하고 올라온 `release-check.json`,
    `SHA256SUMS`, 설치본 `pip freeze`를 검토.
