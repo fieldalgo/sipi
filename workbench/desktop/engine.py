@@ -440,6 +440,77 @@ def tdr(request):
         raise ValueError('Unknown TDR action.')
     return saved_input(request, 'sipi.tdr/1', TdrDocument)
 
+MATERIAL_MAX_BYTES = 200*1024
+MATERIAL_MAX_FREQUENCIES = 201
+
+
+def material_text(data):
+    """Canonical text of a dielectric material document (the form saved files use)."""
+    return json.dumps(data, sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False)
+
+
+def material_reply(model, frequency_hz):
+    """Canonical document and text of a material, with the engine's sampled values.
+
+    Scalar models (sipi.dielectric/1) return eps_real, eps_imag (εr = ε′ − jε″, so
+    eps_imag ≤ 0 for a passive material) and tan_delta = −eps_imag/eps_real at each
+    requested frequency; tensor models (/2, /3) return no samples.
+    """
+    from sipi.dielectric import dielectric_to_dict
+    data = dielectric_to_dict(model)
+    out = {'engine': engine_info(), 'document': data, 'document_text': material_text(data), 'samples': None}
+    if frequency_hz is None or data['schema'] != 'sipi.dielectric/1':
+        return out
+    if (not isinstance(frequency_hz, list) or not frequency_hz or len(frequency_hz) > MATERIAL_MAX_FREQUENCIES
+            or any(isinstance(f, bool) or not isinstance(f, (int, float)) for f in frequency_hz)):
+        raise ValueError(f'Material samples need 1 to {MATERIAL_MAX_FREQUENCIES} frequencies in Hz.')
+    eps = np.asarray(model.permittivity(np.asarray(frequency_hz, dtype=float)), dtype=complex)
+    out['samples'] = {'frequency_hz': [float(f) for f in frequency_hz], 'eps_real': eps.real.tolist(),
+                      'eps_imag': eps.imag.tolist(), 'tan_delta': (-eps.imag/eps.real).tolist()}
+    return out
+
+
+def material(request):
+    """Dielectric material documents (sipi.dielectric/1, /2, /3) for the web forms.
+
+    material-document: canonical document and text of a document object, sampled at
+    optional frequencies (nothing is solved).
+    material-open: a saved material file, checked strictly (duplicate keys, nonfinite
+    numbers, unknown kinds or fields are refused) and returned in canonical form.
+    material-names: the layer and local-region materials of a cross-section document,
+    in input order, with their constant eps_r and tan_delta (the keys a line's
+    ``materials`` mapping may use).
+    """
+    from sipi.dielectric import dielectric_from_dict
+    action = request.get('action')
+    if action == 'material-names':
+        if set(request) != {'action', 'document'} or not isinstance(request['document'], dict):
+            raise ValueError('Material names need only the cross-section document.')
+        section = sipi.CrossSectionDocument.from_dict(request['document']).section
+        return {'engine': engine_info(), 'materials': [
+            {'name': m.name, 'eps_r': float(m.eps_r), 'tan_delta': float(m.tan_delta)} for m in section.materials]}
+    if action == 'material-document':
+        if not {'action', 'document'} <= request.keys() or not request.keys() <= {'action', 'document', 'frequency_hz'}:
+            raise ValueError('A material document request needs the document and optional frequencies.')
+        return material_reply(dielectric_from_dict(request['document']), request.get('frequency_hz'))
+    if action == 'material-open':
+        if not {'action', 'text'} <= request.keys() or not request.keys() <= {'action', 'text', 'frequency_hz'}:
+            raise ValueError('Opening a material needs only raw text and optional frequencies.')
+        text = request['text']
+        if not isinstance(text, str) or len(text.encode('utf-8')) > MATERIAL_MAX_BYTES:
+            raise ValueError('Material files must be UTF-8 text up to 200 KiB.')
+        from sipi._validation import _json_loads
+        from sipi.document import _unique_object
+
+        def reject(value):
+            raise ValueError(f'nonfinite JSON number: {value}')
+        data = _json_loads(text, object_pairs_hook=_unique_object, parse_constant=reject)
+        if not isinstance(data, dict) or not str(data.get('schema', '')).startswith('sipi.dielectric/'):
+            raise ValueError('Choose a sipi.dielectric material file.')
+        return material_reply(dielectric_from_dict(data), request.get('frequency_hz'))
+    raise ValueError('Unknown material action.')
+
+
 def engine_info():
     out = {'sipi': sipi.__version__}
     for directory in (Path(__file__).resolve().parent / 'ui', Path(__file__).resolve().parent.parent / 'ui'):
@@ -990,6 +1061,8 @@ def execute(request, *, record_provider=None):
         return pdn(request)
     if action == 'dc-choice':
         return dc_choice(request)
+    if action in ('material-document', 'material-open', 'material-names'):
+        return material(request)
     if action == 'receipt-open':
         return receipt_open(request)
     if action == 'catalog':
