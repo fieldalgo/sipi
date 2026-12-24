@@ -1,0 +1,187 @@
+{
+ "schema": "sipi.pdn/1",
+ "plane_pair": {
+  "outline": {
+   "polygon": [
+    [
+     0,
+     0
+    ],
+    [
+     0.1,
+     0
+    ],
+    [
+     0.1,
+     0.08
+    ],
+    [
+     0,
+     0.08
+    ]
+   ]
+  },
+  "holes": [
+   {
+    "circle": {
+     "center": [
+      0.075,
+      0.02
+     ],
+     "radius_m": 0.005,
+     "segments": 32
+    }
+   }
+  ],
+  "separation_m": 0.0001,
+  "dielectric": {
+   "schema": "sipi.dielectric/1",
+   "kind": "wideband",
+   "parameters": {
+    "eps_ref": 4.2,
+    "tan_delta_ref": 0.02,
+    "reference_hz": 1000000000,
+    "low_hz": 1000,
+    "high_hz": 1000000000000
+   }
+  },
+  "conductor": {
+   "conductivity_s_per_m": 58000000,
+   "thickness_m": 3.5e-05,
+   "surface_impedance": "finite"
+  }
+ },
+ "ports": [
+  {
+   "name": "ic",
+   "shape": {
+    "polygon": [
+     [
+      0.019,
+      0.019
+     ],
+     [
+      0.021,
+      0.019
+     ],
+     [
+      0.021,
+      0.021
+     ],
+     [
+      0.019,
+      0.021
+     ]
+    ]
+   },
+   "role": "open",
+   "model": null
+  },
+  {
+   "name": "c1",
+   "shape": {
+    "polygon": [
+     [
+      0.024999999999999998,
+      0.019
+     ],
+     [
+      0.027,
+      0.019
+     ],
+     [
+      0.027,
+      0.021
+     ],
+     [
+      0.024999999999999998,
+      0.021
+     ]
+    ]
+   },
+   "role": "open",
+   "model": null
+  },
+  {
+   "name": "vrm",
+   "shape": {
+    "polygon": [
+     [
+      0.089,
+      0.069
+     ],
+     [
+      0.091,
+      0.069
+     ],
+     [
+      0.091,
+      0.07100000000000001
+     ],
+     [
+      0.089,
+      0.07100000000000001
+     ]
+    ]
+   },
+   "role": "open",
+   "model": null
+  }
+ ],
+ "frequency_hz": [
+  10000,
+  16155.98098439873,
+  26101.572156825387,
+  42169.65034285822,
+  68129.20690579608,
+  110069.41712522104,
+  177827.94100389228,
+  287298.48333536624,
+  464158.8833612782,
+  749894.2093324559,
+  1211527.6586285902,
+  1957341.7814876577,
+  3162277.6601683795,
+  5108969.774506935,
+  8254041.852680173,
+  13335214.32163324,
+  21544346.90031887,
+  34807005.88428406,
+  56234132.51903491,
+  90851757.5651688,
+  146779926.76220736,
+  237137370.56616554,
+  383118684.9557277,
+  618965818.8912623,
+  1000000000
+ ],
+ "target": null,
+ "solver": {
+  "method": "modal",
+  "mode_ratio": 3,
+  "cells_per_wavelength": 20,
+  "cavity_lobes": 8,
+  "mesh": {
+   "edge_size_m": null,
+   "far_size_m": null,
+   "grade": 0.15
+  }
+ },
+ "refinement": {
+  "max_added_frequencies": 1000,
+  "tolerance": 0.01,
+  "seed_resonances": true,
+  "minima": false
+ },
+ "budgets": {
+  "max_nodes": 30000,
+  "max_modes": 400,
+  "max_ports": 100,
+  "max_frequencies": 5000
+ },
+ "reference_ohms": 50,
+ "output": {
+  "plane_network": true,
+  "violation_details": true
+ }
+}
