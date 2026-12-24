@@ -16,6 +16,19 @@ returned arrays.
   highest frequency. A trace much wider than its substrate height is outside the
   fast loss path ([wide lines](COST.md#wide-lines)): the engine's refusal is shown
   as written with a guidance line.
+- **Layer materials** (under the model line form) lists the layers and local
+  regions of the current design, as the engine names them. Each keeps its section
+  value (constant εr and tan δ) unless a `sipi.dielectric` material is chosen:
+  constant tan δ, wideband (Djordjevic–Sarkar), multi-term Debye or an
+  interpolated table, edited in the form; a saved principal-axis (`/2`) or tensor
+  (`/3`) model is kept as opened. **Open material…** and **Save material…** read
+  and write one material file (`<layer>.sipi-dielectric.json`) in the engine's
+  canonical form; an opened number the form shows to 12 digits is saved unchanged.
+  **Show values** gives the engine's εr and tan δ at the grid ends. The chosen
+  materials become the line document's `materials`; the line's label names them,
+  and TDR, eye and comparison use the line as before. A form whose list was never
+  opened builds `materials: {}` as before. The engine refuses a table sampled
+  outside its frequencies and every other invalid material.
 - **Touchstone file** reads an `.sNp` file with the engine's strict parser. The
   port count comes from the file name and the port names are entered in the
   file's own order; naming does not rewire a fixture. Nothing is interpolated or
@@ -74,10 +87,12 @@ saving channel networks in projects.
 
 Adapter actions: `network-view` (display arrays), `network-group-delay`
 (engine group delay of chosen entries), `comparison-document` (canonical
-document text), `comparison-run` (the `sipi run` receipt) and `comparison-open`
-(document or receipt). Check with `node --test workbench/tests/channel.test.mjs
-workbench/tests/network-comparison.test.mjs`,
+document text), `comparison-run` (the `sipi run` receipt), `comparison-open`
+(document or receipt), and for materials `material-names` (the design's layer
+materials), `material-document` (canonical document and text, optional sampled
+values) and `material-open` (a saved material file, checked strictly). Check with `node --test workbench/tests/channel.test.mjs
+workbench/tests/network-comparison.test.mjs workbench/tests/materials.test.mjs`,
 `node workbench/tests/channel-browser.mjs STAGED_DIR`,
 `node workbench/tests/network-comparison-browser.mjs STAGED_DIR` (about 1 min) and
 `python -m pytest -q workbench/tests/test_network_view.py
-workbench/tests/test_network_comparison_adapter.py` (no field solve, about 3 s).
+workbench/tests/test_network_comparison_adapter.py workbench/tests/test_material_adapter.py` (no field solve, about 4 s).

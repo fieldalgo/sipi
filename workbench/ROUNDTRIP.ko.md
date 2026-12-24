@@ -8,10 +8,10 @@
 | 검사 | 필요 | 시간 | 확인 내용 |
 |---|---|---|---|
 | `python -m pytest -q workbench/tests/test_roundtrip.py` | SIPI를 import할 수 있음 | 약 2 s | 웹 파일 각각(안내 쌍 v1/v2, 카탈로그 설계, 선폭 찾기, 연구, 모델 선로, 케스케이드, 프로젝트)을 `sipi validate`가 받아들임; 어댑터 파일은 이미 정규형 바이트; 어댑터가 CLI 출력을 그대로 다시 엶; Touchstone 케스케이드의 CLI 영수증이 일치하게 열리고 네트워크 보기와 같음 |
-| `python -m pytest -q workbench/tests/test_roundtrip_run.py -m "not slow"` | 전계 풀이 | 약 5 s | v1/v2 단면과 모델 선로의 `sipi run`이 어댑터와 같은 결과(상대 1e-6, S는 1e-7 이내)와 일치하는 영수증을 냄 |
+| `python -m pytest -q workbench/tests/test_roundtrip_run.py -m "not slow"` | 전계 풀이 | 약 30 s | v1/v2 단면, 모델 선로, 종류마다(constant, wideband, Debye, 표, 주축) 저장한 층 재료를 쓴 모델 선로의 `sipi run`이 어댑터와 같은 결과(상대 1e-6, S는 1e-7 이내)와 일치하는 영수증을 냄 |
 | `… test_roundtrip_run.py -m slow` | 전계 풀이 | 약 2분 | 저장한 선폭 찾기의 `sipi run`이 어댑터와 같은 선폭·임피던스를 찾음 |
-| `node workbench/tests/roundtrip-browser.mjs STAGED_DIR` | 스테이징한 작업 공간, Chrome | 약 1분 | 브라우저 엔진이 저장한 파일이 `sipi validate` 출력과 바이트 단위로 같음(모델 선로는 브라우저 엔진 자신의 정규형과 같음) |
-| `… roundtrip-browser.mjs STAGED_DIR --run` | 위와 같음, 전계 풀이 | 약 1분 추가 | `sipi run` 결과가 브라우저 계산과 네이티브/Worker 일치 기준 안에서 같음 |
+| `node workbench/tests/roundtrip-browser.mjs STAGED_DIR` | 스테이징한 작업 공간, Chrome | 약 1분 | 브라우저 엔진이 저장한 파일이 `sipi validate` 출력과 바이트 단위로 같음(모델 선로들, 그중 저장한 재료 파일의 Debye 기판을 쓴 선로는 브라우저 엔진 자신의 정규형과 같음); 브라우저에서 저장한 재료 파일이 같은 바이트로 다시 열리고 네이티브 엔진의 정규 텍스트와 같음 |
+| `… roundtrip-browser.mjs STAGED_DIR --run` | 위와 같음, 전계 풀이 | 약 1분 추가 | 재료 선로를 포함해 `sipi run` 결과가 브라우저 계산과 네이티브/Worker 일치 기준 안에서 같음 |
 | `python -m pytest -q workbench/tests/test_compare_receipts.py` | Python | 1 s 미만 | 아래 영수증 비교가 마지막 자리 차이는 받아들이고 실제 차이는 보고함 |
 | `python workbench/packaging/compare_receipts.py BROWSER.json CLI.json` | 브라우저에서 내보낸 영수증과 같은 저장 파일의 `sipi run` 영수증 | 몇 초 | 선택 실엔진 검사: `request`가 바이트 단위로 같고 모든 수치가 상대 1e-9 또는 절대 1e-12 안에서 일치 |
 
