@@ -433,6 +433,14 @@ def pdn(request):
     return saved_input(request, 'sipi.pdn/1', PdnDocument, controls=pdn_controls)
 
 
+def ir_drop(request):
+    """Saved DC voltage drop of one power plane (sipi.ir-drop/1): document, run, open."""
+    from sipi.ir_drop_document import IRDropDocument
+    if request.get('action') not in ('irdrop-document', 'irdrop-run', 'irdrop-open'):
+        raise ValueError('Unknown IR drop action.')
+    return saved_input(request, 'sipi.ir-drop/1', IRDropDocument)
+
+
 def tdr(request):
     """Saved TDR/TDT (sipi.tdr/1): document, run (its own max_seconds budget), open."""
     from sipi.tdr_document import TdrDocument
@@ -988,6 +996,8 @@ def execute(request, *, record_provider=None):
         return tdr(request)
     if action in ('pdn-document', 'pdn-run', 'pdn-open'):
         return pdn(request)
+    if action in ('irdrop-document', 'irdrop-run', 'irdrop-open'):
+        return ir_drop(request)
     if action == 'dc-choice':
         return dc_choice(request)
     if action == 'receipt-open':

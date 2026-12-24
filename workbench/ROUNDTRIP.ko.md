@@ -12,6 +12,7 @@
 | `… test_roundtrip_run.py -m slow` | 전계 풀이 | 약 2분 | 저장한 선폭 찾기의 `sipi run`이 어댑터와 같은 선폭·임피던스를 찾음 |
 | `node workbench/tests/roundtrip-browser.mjs STAGED_DIR` | 스테이징한 작업 공간, Chrome | 약 1분 | 브라우저 엔진이 저장한 파일이 `sipi validate` 출력과 바이트 단위로 같음(모델 선로는 브라우저 엔진 자신의 정규형과 같음) |
 | `… roundtrip-browser.mjs STAGED_DIR --run` | 위와 같음, 전계 풀이 | 약 1분 추가 | `sipi run` 결과가 브라우저 계산과 네이티브/Worker 일치 기준 안에서 같음 |
+| `node workbench/tests/irdrop-browser.mjs STAGED_DIR` | 스테이징한 작업 공간, Chrome, 전계 풀이 | 약 1분 | 브라우저에서 저장·계산한 DC 전압 강하(`sipi.ir-drop/1`): 파일이 `sipi validate` 출력과 같고, 내보낸 영수증이 그 파일의 `sipi run`과 아래 영수증 비교로 일치([전원 공급](POWER.ko.md#dc-전압-강하)) |
 | `python -m pytest -q workbench/tests/test_compare_receipts.py` | Python | 1 s 미만 | 아래 영수증 비교가 마지막 자리 차이는 받아들이고 실제 차이는 보고함 |
 | `python workbench/packaging/compare_receipts.py BROWSER.json CLI.json` | 브라우저에서 내보낸 영수증과 같은 저장 파일의 `sipi run` 영수증 | 몇 초 | 선택 실엔진 검사: `request`가 바이트 단위로 같고 모든 수치가 상대 1e-9 또는 절대 1e-12 안에서 일치 |
 
