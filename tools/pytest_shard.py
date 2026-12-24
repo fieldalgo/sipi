@@ -14,6 +14,14 @@ ID). The assignment depends only on the table, the partition count and the node 
 collection order or hash seed, so every partition and ``tools/check_shards.py`` compute the
 same plan; the manifest names the table it used.
 
+``--sipi-fast-seconds S`` (pull requests) partitions a subset instead of the whole collection:
+the units recorded at most ``S`` seconds in the table, every unit the table does not record (a
+new test), and every unit of a test module named in ``--sipi-changed-files=PATH`` (one path
+per line, the files the pull request changes). The subset's recorded units are balanced over
+the partitions on their own, and the manifest records ``S`` and the changed modules, so
+``tools/check_shards.py --fast`` can require that every unit of that subset ran exactly once.
+Without it a partition covers the whole collection.
+
 ``--sipi-quick-seconds S`` is not a partition: it keeps only the units whose recorded time in
 the running platform's table is at most ``S`` seconds (units missing from the table are left
 out), a quick subset for the platform check of pull requests. It cannot be combined with the
@@ -39,7 +47,7 @@ try:
 except ModuleNotFoundError:  # tools/check_shards.py recomputes the plan without pytest installed
     pytest = None
 
-SCHEMA = 'sipi.pytest-partition/3'
+SCHEMA = 'sipi.pytest-partition/4'
 SHARDS = Path(__file__).resolve().with_name('shards')
 TABLES = ('linux', 'darwin', 'win32')
 
@@ -114,10 +122,47 @@ def balance(seconds, count):
     return plan
 
 
+def read_changed_files(path):
+    """The changed test modules named in a file of changed paths, one per line."""
+    lines = Path(path).read_text(encoding='utf-8').splitlines()
+    return sorted({line.strip().replace('\\', '/') for line in lines
+                   if line.strip().endswith('.py') and Path(line.strip()).name.startswith('test_')})
+
+
+def fast_unit(unit, seconds, limit, changed):
+    """Whether a unit belongs to the fast subset: recorded at most ``limit`` seconds, not
+    recorded at all (a new test), or in a changed test module."""
+    return module_of(unit) in changed or unit not in seconds or seconds[unit] <= limit
+
+
 @functools.lru_cache(maxsize=None)
-def _plan(path, count):
+def _plan(path, count, fast=None):
     seconds, split = load_table(path)
+    if fast is not None:
+        limit, changed = fast
+        seconds = {unit: value for unit, value in seconds.items() if fast_unit(unit, seconds, limit, changed)}
     return balance(seconds, count), frozenset(split)
+
+
+def subset_key(subset):
+    """The hashable (limit, changed modules) of a manifest's ``subset``, or None for the whole collection."""
+    if subset is None:
+        return None
+    return float(subset['seconds']), frozenset(subset['changed_modules'])
+
+
+def in_subset(nodeid, subset, durations=DURATIONS):
+    """Whether a node ID is in the manifest's subset (always, without one)."""
+    key = subset_key(subset)
+    if key is None:
+        return True
+    seconds, split = _table(str(durations))
+    return fast_unit(unit_of(nodeid, split), seconds, *key)
+
+
+@functools.lru_cache(maxsize=None)
+def _table(path):
+    return load_table(path)
 
 
 def unit_of(nodeid, split):
@@ -126,9 +171,13 @@ def unit_of(nodeid, split):
     return normalized(nodeid) if module in split else module
 
 
-def partition(nodeid, count, durations=DURATIONS):
-    """Assign a unit: by recorded time when listed, otherwise by its stable path hash."""
-    plan, split = _plan(str(durations), count)
+def partition(nodeid, count, durations=DURATIONS, subset=None):
+    """Assign a unit: by recorded time when listed, otherwise by its stable path hash.
+
+    With a fast ``subset`` (from a manifest), the plan balances only that subset's recorded
+    units; a node ID outside the subset still gets an index, but no partition selects it.
+    """
+    plan, split = _plan(str(durations), count, subset_key(subset))
     unit = unit_of(nodeid, split)
     return plan[unit] if unit in plan else hashed(unit, count)
 
@@ -145,6 +194,11 @@ def pytest_addoption(parser):
     group.addoption('--sipi-shard-report', type=Path, default=None)
     group.addoption('--sipi-shard-durations', choices=TABLES, default=None,
                     help='durations table (default: the running platform)')
+    group.addoption('--sipi-fast-seconds', type=float, default=None,
+                    help='partition only the units recorded at most this many seconds, the new units '
+                         'and those of --sipi-changed-files (pull requests)')
+    group.addoption('--sipi-changed-files', type=Path, default=None,
+                    help='with --sipi-fast-seconds, written --sipi-changed-files=PATH: changed paths, one per line')
     group.addoption('--sipi-quick-seconds', type=float, default=None,
                     help='keep only units recorded at most this many seconds (not a partition)')
 
@@ -154,6 +208,20 @@ def pytest_configure(config):
     count = config.getoption('--sipi-shard-count')
     report = config.getoption('--sipi-shard-report')
     quick = config.getoption('--sipi-quick-seconds')
+    fast = config.getoption('--sipi-fast-seconds')
+    changed = config.getoption('--sipi-changed-files')
+    if changed is not None and fast is None:
+        raise pytest.UsageError('sipi-changed-files needs sipi-fast-seconds')
+    if '--sipi-changed-files' in config.invocation_params.args:
+        raise pytest.UsageError('write --sipi-changed-files=PATH with the equals sign: pytest took the '
+                                'separate value as a test path')
+    if fast is not None:
+        if quick is not None:
+            raise pytest.UsageError('sipi-fast-seconds partitions a subset; do not combine it with sipi-quick-seconds')
+        if not fast > 0:
+            raise pytest.UsageError('sipi-fast-seconds must be positive')
+        if index is None or count is None or report is None:
+            raise pytest.UsageError('sipi-fast-seconds needs the shard options')
     if quick is not None:
         if index is not None or count is not None or report is not None:
             raise pytest.UsageError('sipi-quick-seconds selects a quick subset, not a partition; '
@@ -172,7 +240,11 @@ def pytest_configure(config):
     if config.getoption('keyword') or config.getoption('markexpr') or config.getoption('deselect'):
         raise pytest.UsageError('partition collection must not use -k, -m or --deselect')
     table = config.getoption('--sipi-shard-durations') or platform_table()
-    config.pluginmanager.register(PartitionRun(index, count, report, config, table), 'sipi-partition-run')
+    subset = None
+    if fast is not None:
+        subset = dict(kind='fast', seconds=fast,
+                      changed_modules=read_changed_files(changed) if changed is not None else [])
+    config.pluginmanager.register(PartitionRun(index, count, report, config, table, subset), 'sipi-partition-run')
 
 
 class QuickRun:
@@ -196,13 +268,14 @@ class QuickRun:
 
 
 class PartitionRun:
-    def __init__(self, index, count, report, config, table):
+    def __init__(self, index, count, report, config, table, subset=None):
         self.report = report
+        self.subset = subset
         self.completed = []
         self.durations = table_path(table)
         self.data = dict(schema=SCHEMA, index=index, count=count, durations_table=table,
                          durations_sha256=durations_digest(self.durations),
-                         arguments=list(config.invocation_params.args),
+                         subset=subset, arguments=list(config.invocation_params.args),
                          collect_only=bool(config.getoption('collectonly')),
                          all_nodeids=[], selected_nodeids=[], completed_nodeids=[],
                          collection_errors=None, exit_status=None)
@@ -220,7 +293,8 @@ class PartitionRun:
             raise pytest.UsageError('duplicate collected node IDs cannot establish partition coverage')
         selected, omitted = [], []
         for item in items:
-            (selected if partition(item.nodeid, self.data['count'], self.durations) == self.data['index']
+            (selected if in_subset(item.nodeid, self.subset, self.durations)
+             and partition(item.nodeid, self.data['count'], self.durations, self.subset) == self.data['index']
              else omitted).append(item)
         self.data.update(all_nodeids=all_ids, collection_sha256=digest(all_ids),
                          selected_nodeids=[item.nodeid for item in selected],
