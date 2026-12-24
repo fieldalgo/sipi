@@ -132,3 +132,19 @@ def test_the_bare_planes_come_with_their_touchstone_text_and_z(tmp_path):
 def test_without_the_plane_network_there_are_no_plane_files():
     built = execute(dict(action='pdn-document', document=document()))
     assert 'plane' not in execute(dict(action='pdn-run', text=built['document_text']))
+
+
+def test_plane_diagnostics_report_the_mesh_and_modes_of_the_run():
+    # Diagnostic only (plane-pair-browser.mjs compares two platforms with it).
+    doc = open_planes(solver=dict(method='modal', mode_ratio=3., cells_per_wavelength=20., cavity_lobes=8.,
+                                  mesh=dict(edge_size_m=None, far_size_m=None, grade=.15)))
+    text = execute(dict(action='pdn-document', document=doc))['document_text']
+    first = execute(dict(action='pdn-plane-diagnostics', text=text))
+    again = execute(dict(action='pdn-plane-diagnostics', text=text))
+    mesh, modes = first['mesh'], first['modes']
+    assert mesh['nodes'] > 0 and mesh['triangles'] > 0 and len(mesh['nodes_sha256']) == 64
+    assert first['mesh'] == again['mesh'] and first['modes'] == again['modes']     # same platform: identical
+    assert 0 < len(modes['eigenvalues']) <= 14 and modes['eigenvalues'] == sorted(modes['eigenvalues'])
+    assert len(modes['frequency_hz']) == len(modes['wavenumbers'])
+    with pytest.raises(ValueError):
+        execute(dict(action='pdn-plane-diagnostics', text=text, extra=1))

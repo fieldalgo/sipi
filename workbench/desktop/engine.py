@@ -450,6 +450,38 @@ def plane_network_files(result):
                 touchstone=net.touchstone(), extension=f's{count}p')
 
 
+def pdn_plane_diagnostics(request):
+    """Diagnostic only, not used by the interface: the plane mesh and modes a sipi.pdn/1 run
+    builds, so that a test can compare two platforms (workbench/tests/plane-pair-browser.mjs).
+
+    Runs the document as ``sipi run`` does and reads the mesh and modes that run used: SHA-256
+    of the node coordinates (little-endian float64) and of the triangles (little-endian
+    int64), their counts, and the lowest mode eigenvalues (1/m^2) with the wavenumbers and
+    resonance frequencies of the modes below the highest frequency. No receipt is changed.
+    """
+    import hashlib
+    from sipi.pdn import PdnDocument
+    if set(request) != {'action', 'text'} or not isinstance(request['text'], str):
+        raise ValueError('This request needs only raw text.')
+    doc = PdnDocument.loads(request['text'])
+    doc.analyze()
+    pair = doc.plane_pair
+    solved = getattr(pair, '_solved', None)
+    if solved is None:
+        return {'engine': engine_info(), 'mesh': None, 'modes': None}
+    mesh, disc = solved
+    lam = np.asarray(disc._modes[1][0]) if disc._modes is not None else np.array([])
+    top = float(doc.to_dict()['frequency_hz'][-1])
+    resonant = pair.modes(top, mesh=mesh, mode_ratio=doc.to_dict()['solver']['mode_ratio'])
+    digest = lambda a, kind: hashlib.sha256(np.ascontiguousarray(a, dtype=kind).tobytes()).hexdigest()
+    return {'engine': engine_info(),
+            'mesh': dict(nodes=int(mesh.num_nodes), triangles=int(mesh.num_triangles),
+                         nodes_sha256=digest(mesh.nodes, '<f8'), triangles_sha256=digest(mesh.triangles, '<i8')),
+            'modes': dict(count=int(len(lam)), eigenvalues=lam[:14].tolist(),
+                          wavenumbers=np.asarray(resonant.wavenumber).tolist(),
+                          frequency_hz=np.asarray(resonant.frequency).tolist())}
+
+
 def pdn(request):
     """Saved power distribution network (sipi.pdn/1): document, run, open.
 
@@ -1234,6 +1266,8 @@ def execute(request, *, record_provider=None):
         return eye(request)
     if action in ('tdr-document', 'tdr-run', 'tdr-open'):
         return tdr(request)
+    if action == 'pdn-plane-diagnostics':
+        return pdn_plane_diagnostics(request)
     if action in ('pdn-document', 'pdn-run', 'pdn-open'):
         return pdn(request)
     if action in ('irdrop-document', 'irdrop-run', 'irdrop-open'):
