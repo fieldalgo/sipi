@@ -41,6 +41,35 @@ roughness must also be physically small relative to dimensions, curvature and ga
 Smooth finite-metal diffusion is unchanged. A causal material law alone does not
 certify the complete line's causality or its agreement with measured foil.
 
+## Rz input and the range compared with measurements
+
+The source gives no Rz range in which the mapping applies. SIPI compared it with
+published measured stripline loss (FieldAlgo research notes, 2026-11-29 and 2026-12-23),
+and that comparison sets `CANNONBALL_COMPARED_RZ_M`, 1.75–7.5 µm:
+
+| Foil (source) | Ten-point Rz used | Result |
+|---|---|---|
+| HVLP, VLP, standard electrodeposited foils (Hinaga et al., IPC APEX 2009; loss differences between foils) | 1.75, 3.5, 7.5 µm (midpoints of the published ranges) | agreed: 83 % of points within tolerance, rank correlation 0.98 |
+| VLP (Shlepnev and Nwachukwu, DesignCon 2012; 4-inch stripline) | 2.36 µm, from Rq 0.68 µm × 2√3 | agreed, 8 of 8 frequencies 10–45 GHz |
+| Reverse-treated foil (Hinaga et al., IPC APEX 2013) | 4.2 µm, stylus | about 1.75 times the measured loss increase |
+| Reverse-treated foil (Shlepnev and Nwachukwu, DesignCon 2012) | 9.0 µm, from Rq 2.6 µm × 2√3 | about twice the measured loss, 0 of 8 frequencies |
+
+- `CannonballHuray` issues `RoughnessRangeWarning` for Rz below 1.75 µm or above
+  7.5 µm, also when a saved line builds the model. The model and every computed
+  value are unchanged; the warning says only that no comparison supports the
+  input there.
+- Inside the range the reverse-treated foil at 4.2 µm was still overestimated.
+  Rz alone cannot tell foil types apart, so no warning is issued for it.
+- These are a few boards; they do not establish accuracy.
+
+**Rq is not Rz.** SIPI does not convert Ra or Rq. The factor between them depends
+on the height distribution: Rz = 2√3·Rq ≈ 3.46·Rq for heights spread evenly between
+peak and valley, 2√2·Rq ≈ 2.83·Rq for a sinusoid. Measured foils differ from both:
+on the bonding side of five foils, Rz/Rq was 5.1–9.1 (laser microscope and
+white-light interferometer; Liew et al., IPC APEX, E15&S25_02, tables 1 and 3).
+A converted Rz can therefore be off by a factor of 1.5–2.5. Prefer the foil maker's
+ten-point Rz of the treated side, and say which side and which instrument it comes from.
+
 ## Saved inputs and verification
 
 In the surface conductor of `sipi.transmission-line/2`, select:
