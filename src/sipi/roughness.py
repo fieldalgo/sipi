@@ -29,7 +29,8 @@ class RoughnessRangeWarning(UserWarning):
 
     CannonballHuray issues it for a ten-point Rz (m) outside
     CANNONBALL_COMPARED_RZ_M. The model and every computed value are unchanged.
-    Example: docs/packages/sipi/cannonball.md.
+    Example: docs/packages/sipi/cannonball.md describes when CannonballHuray
+    issues it.
     """
 
 
