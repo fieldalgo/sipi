@@ -2,11 +2,14 @@
 
     python workbench/tests/meshine_probe.py OUT_PREFIX
     python workbench/tests/meshine_probe.py OUT_PREFIX --template NAME [--refined] [--hashes-only]
+    python workbench/tests/meshine_probe.py OUT_PREFIX --template ir_drop_guide [--hashes-only]
 
 Runs the fixed analysis of platform_fingerprint.py (the finite coated coplanar pair of
 native_cases.py), or with --template the cross-section of one catalog template as
 tools/point_limit/measure.py builds it (its default mesh, or with --refined the halved sizes with
-max_points=None), with meshine's ``candidate_order='stable'`` forced on every generate call, and
+max_points=None), or with --template ir_drop_guide the copper plane of the DC voltage drop
+guide (docs/power-plane-drop.md; the sipi.ir-drop/1 document of workbench/tests/test_irdrop_adapter.py
+with its default mesh), with meshine's ``candidate_order='stable'`` forced on every generate call, and
 wraps meshine.refine's internal steps from outside (meshine itself is unchanged): Qhull's
 Delaunay, the triangle data (circumcentres, radii, angles, centroids), the target sizes, the
 region classification, segment presence and encroachment, the in-domain filter, the KD-tree
@@ -146,7 +149,26 @@ coated = dict(width=.5e-3, gap=.3e-3, ground_gap=.2e-3, ground_width=1e-3, subst
               coating_tan_delta=.02, air_height=6e-3, box_width=12e-3)
 request = dict(action='analyze', template='coupled_coated_grounded_coplanar', parameters=coated,
                mesh=dict(edge_size=4e-6, far_size=.25e-3, grade=.2))
-if cli.template:
+if cli.template == 'ir_drop_guide':
+    if cli.refined:
+        parser.error('ir_drop_guide has no refined mesh')
+    from sipi.ir_drop_document import IRDropDocument
+
+    def rect(x0, y0, x1, y1):
+        return dict(polygon=[[x0, y0], [x1, y0], [x1, y1], [x0, y1]])
+
+    def disc(x, y, r):
+        return dict(circle=dict(center=[x, y], radius_m=r, segments=32))
+    plane = IRDropDocument(rect(0, 0, .06, .04), 35e-6,
+        [dict(name='vrm', role='source', contact=disc(.006, .006, .002), voltage_v=1.),
+         dict(name='cpu', role='sink', contact=disc(.048, .026, .003), current_a=10.),
+         dict(name='mem', role='sink', contact=disc(.05, .008, .0015), current_a=3.)],
+        holes=[rect(.025, .01, .032, .032)])
+    solved = plane.analyze()
+    request = dict(template=cli.template, refined=False, document=plane.to_dict())
+    result = {'points': int(solved.mesh.num_nodes),
+              'drops_v': [row['drop_v'].hex() for row in plane.result_record(solved)['sinks']]}
+elif cli.template:
     import warnings
     from sipi import MeshPointLimitWarning
     import importlib.util
