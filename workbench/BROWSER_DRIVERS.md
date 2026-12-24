@@ -174,6 +174,10 @@ records on each runner, as exact binary values:
   names; `NAME:refined` for the refined mesh without the point limit, hashes only), built as
   `tools/point_limit/measure.py` builds them; the name `ir_drop_guide` records the copper plane of
   the DC voltage drop guide instead (default mesh only).
+- the round hole of the `plane-pair` driver's document (`workbench/tests/plane_pair_probe.json`):
+  the vertices `meshine.Circle` builds from `np.cos` and `np.sin`, its projection of the chord
+  midpoints onto the circle, and the meshes of that document (node coordinates and hashes) with its
+  lowest mode eigenvalues.
 
 The records are for comparing runners. The parity tolerances and references are unchanged.
 

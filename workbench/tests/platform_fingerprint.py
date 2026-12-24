@@ -9,6 +9,14 @@ meshine.generate returns (node and triangle counts, a hash and the node coordina
 results, once as shipped and once with each of meshine's tie-ordering options ("stable",
 "canonical") forced. Comparing the files from two machines shows the first place where they differ. Nothing
 here changes a tolerance or a reference; drivers do not read it.
+
+It also records the round hole of the bare plane pair of workbench/tests/plane-pair-browser.mjs
+(plane_pair_probe.json, the document that driver saves): the exact vertices meshine.Circle
+builds from np.cos and np.sin, its projection of fixed points onto the circle, and every mesh the
+engine generates for that document (as above, with node coordinates), with the run's mesh and
+mode diagnostics (adapter action pdn-plane-diagnostics). Windows native built a different mesh
+for that document than Linux and the browser (Browser drivers run 51597160140); this shows
+whether the circle's own coordinates already differ.
 """
 
 import hashlib
@@ -105,6 +113,21 @@ for name in ('default', 'stable', 'canonical'):
     line = execute(request)['line']
     cases[name] = {'meshes': meshes, 'line': {k: (v.hex() if isinstance(v, float) else v) for k, v in line.items()
                                               if isinstance(v, (float, int, str))}}
+# The round hole of the plane-pair driver's document, then the meshes of that document.
+from meshine.geometry import Circle  # noqa: E402
+probe_document = json.loads((Path(__file__).with_name('plane_pair_probe.json')).read_text(encoding='utf-8'))
+hole = probe_document['plane_pair']['holes'][0]['circle']
+circle = Circle(tuple(hole['center']), hole['radius_m'], n=hole['segments'])
+theta = np.linspace(0, 2 * np.pi, circle.n, endpoint=False)
+vertices = circle.vertices()
+midpoints = (vertices + np.roll(vertices, -1, axis=0)) / 2      # chord midpoints, projected back onto the circle
+circle_record = {'circle': hole, 'theta': record(theta), 'cos': record(np.cos(theta)), 'sin': record(np.sin(theta)),
+                 'vertices': record(vertices), 'projected_midpoints': record([circle.project(p) for p in midpoints])}
+order[0] = None
+meshes = []
+plane_text = execute(dict(action='pdn-document', document=probe_document))['document_text']
+plane_diagnostics = execute(dict(action='pdn-plane-diagnostics', text=plane_text))
+cases['plane_pair'] = {'meshes': meshes, 'diagnostics': {k: plane_diagnostics[k] for k in ('mesh', 'modes')}}
 config = {}
 try:
     config = np.show_config(mode='dicts')
@@ -114,9 +137,12 @@ output = {
     'environment': {'platform': platform.platform(), 'machine': platform.machine(), 'python': sys.version,
                     'numpy': np.__version__, 'scipy': scipy.__version__, 'numpy_config': config},
     'functions': {name: record(values) for name, values in functions.items()},
-    'request': request, 'cases': cases,
+    'request': request, 'cases': cases, 'circle': circle_record,
 }
 Path(sys.argv[1]).write_text(json.dumps(output, indent=1, default=str) + '\n', encoding='utf-8')
 print(json.dumps({'cases': {name: {'meshes': [{k: m[k] for k in ('nodes', 'triangles', 'sha256')} for m in case['meshes']],
-                                    'z_even': float.fromhex(case['line']['z_even'])} for name, case in cases.items()},
+                                    **({'z_even': float.fromhex(case['line']['z_even'])} if 'line' in case else
+                                       {'mode_eigenvalues': case['diagnostics']['modes']['eigenvalues'][:3]})}
+                           for name, case in cases.items()},
+                  'circle': {k: v['sha256'][:12] for k, v in circle_record.items() if isinstance(v, dict) and 'sha256' in v},
                   'functions': {k: v['sha256'][:12] for k, v in output['functions'].items()}}, indent=1))

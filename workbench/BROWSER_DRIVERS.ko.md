@@ -150,6 +150,9 @@ macOS의 Worker 값과 비트까지 같다(`z_even` 70.19611176008112). 다른 �
 - `probe_templates` 입력을 주면 고른 카탈로그 템플릿의 같은 단계(공백으로 나눈 이름; 점 수 한도 없는 세분 메시는
   `NAME:refined`, 해시만). 단면은 `tools/point_limit/measure.py`와 같게 만든다. 이름 `ir_drop_guide`는 대신
   DC 전압 강하 안내의 구리 전원면을 기록한다(기본 메시만).
+- `plane-pair` 드라이버 문서(`workbench/tests/plane_pair_probe.json`)의 원형 구멍: `meshine.Circle`이
+  `np.cos`·`np.sin`으로 만드는 꼭짓점, 현 중점을 원 위로 옮긴 투영, 그 문서의 메시(절점 좌표와 해시)와 가장 낮은
+  모드 고유값.
 
 기록은 러너를 비교하기 위한 것이다. 일치 허용치와 기준값은 바꾸지 않는다.
 
