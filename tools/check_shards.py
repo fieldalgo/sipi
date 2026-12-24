@@ -2,6 +2,10 @@
 # SPDX-License-Identifier: Apache-2.0
 """Reject missing, overlapping, incomplete or inconsistent validation partitions.
 
+By default the partitions must cover the whole collection, as main pushes and the full
+validation run them. With ``--fast`` (pull requests) they must all carry the same fast subset
+(``tools/pytest_shard.py --sipi-fast-seconds``) and together run every case of that subset.
+
 With ``--warn-missing`` it instead warns, without failing, about collected test units that
 the durations tables do not record.
 """
@@ -17,8 +21,12 @@ shard = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(shard)
 
 
-def verify(reports, *, collect_only=False, table=None, durations=None):
+def verify(reports, *, collect_only=False, table=None, durations=None, fast=False):
     """Require an exact partition and, normally, execution of every collected case.
+
+    With ``fast``, every report must name the same fast subset and the partitions must cover
+    exactly the cases of the collection in that subset; without it, no report may name a
+    subset and they must cover the whole collection.
 
     Each selection must equal the assignment ``tools/pytest_shard.py`` computes from the
     durations table the reports name, whose SHA-256 every report must carry. With ``table``,
@@ -42,10 +50,23 @@ def verify(reports, *, collect_only=False, table=None, durations=None):
         raise ValueError(f'partition used durations table {name!r}, expected {table or shard.TABLES}')
     durations = durations or shard.table_path(name)
     digest = shard.durations_digest(durations)
+    subset = first.get('subset')
+    if fast:
+        if not isinstance(subset, dict) or subset.get('kind') != 'fast' or set(subset) != {
+                'kind', 'seconds', 'changed_modules'} or type(subset['seconds']) not in (int, float) \
+                or not subset['seconds'] > 0 or not isinstance(subset['changed_modules'], list) \
+                or subset['changed_modules'] != sorted(set(subset['changed_modules'])):
+            raise ValueError('pull-request partitions must name one fast subset')
+    elif subset is not None:
+        raise ValueError('a fast subset does not establish full partition coverage')
+    covered = [nodeid for nodeid in original if shard.in_subset(nodeid, subset, durations)]
+    if not covered:
+        raise ValueError('empty fast subset')
     union = set()
     sizes = []
     for report in reports:
-        if report['schema'] != shard.SCHEMA or report['count'] != count or report.get('durations_table') != name:
+        if report['schema'] != shard.SCHEMA or report['count'] != count or report.get('durations_table') != name \
+                or report.get('subset') != subset:
             raise ValueError('inconsistent partition contract')
         if report['durations_sha256'] != digest:
             raise ValueError('partition used a different durations table')
@@ -54,8 +75,8 @@ def verify(reports, *, collect_only=False, table=None, durations=None):
         if report['collection_errors'] != 0 or report['exit_status'] != 0 or report['collect_only'] is not collect_only:
             raise ValueError('failed, interrupted or unexecuted partition')
         selected = report['selected_nodeids']
-        expected = [nodeid for nodeid in original
-                    if shard.partition(nodeid, count, durations) == report['index']]
+        expected = [nodeid for nodeid in covered
+                    if shard.partition(nodeid, count, durations, subset) == report['index']]
         if not selected or selected != expected:
             raise ValueError('partition selection differs from its module assignment')
         if union.intersection(selected):
@@ -67,10 +88,12 @@ def verify(reports, *, collect_only=False, table=None, durations=None):
             raise ValueError('partition did not complete all selected cases')
         union.update(selected)
         sizes.append(len(selected))
-    if union != set(original):
-        raise ValueError('partition union differs from original collection')
-    return dict(cases=len(original), partitions=count, sizes=sizes, collection_sha256=checksum,
-                durations_table=name, executed=not collect_only)
+    if union != set(covered):
+        raise ValueError('partition union differs from original collection' if subset is None
+                         else 'partition union differs from the fast subset of the collection')
+    return dict(cases=len(original), covered=len(covered), partitions=count, sizes=sizes,
+                collection_sha256=checksum, durations_table=name, subset=subset,
+                executed=not collect_only)
 
 
 def missing_units(nodeids, tables=None):
@@ -129,6 +152,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('reports', type=Path, nargs='+')
     parser.add_argument('--collect-only', action='store_true', help='validate discovery only, not executed regression')
+    parser.add_argument('--fast', action='store_true',
+                        help='pull request: require one fast subset (pytest_shard.py --sipi-fast-seconds) '
+                             'and its every case, instead of the whole collection')
     parser.add_argument('--durations-table', choices=shard.TABLES, default=None,
                         help='require this durations table (the platform of the run)')
     parser.add_argument('--warn-missing', action='store_true',
@@ -137,11 +163,12 @@ def main():
     args = parser.parse_args()
     reports = [json.loads(p.read_text(encoding='utf-8')) for p in args.reports]
     if args.warn_missing:
-        if args.collect_only or args.durations_table:
+        if args.collect_only or args.durations_table or args.fast:
             parser.error('--warn-missing does not verify; give it no other option')
         warn_missing(reports, summary=os.environ.get('GITHUB_STEP_SUMMARY'))
         return
-    print(json.dumps(verify(reports, collect_only=args.collect_only, table=args.durations_table), indent=2))
+    print(json.dumps(verify(reports, collect_only=args.collect_only, table=args.durations_table, fast=args.fast),
+                     indent=2))
 
 
 if __name__ == '__main__':
