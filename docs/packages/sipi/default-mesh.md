@@ -340,6 +340,26 @@ sipi run input.json --diagnostic accuracy --max-points none
   width searches and tolerance studies without the limit and warns above
   300,000 points; its other calculations keep it.
 
+### Thin layers and the point limit
+
+The default `edge_size` takes the smallest layer thickness, trace width or gap
+/ 100. A thin layer, such as a 0.55 µm oxide under a coplanar line, then sets
+the edge size near every trace: 5.5 nm there, more than 300,000 points. When a
+layer thickness set the default and that mesh passes the point limit (meshine's
+300,000 or a larger `max_points`), `CrossSection.mesh` builds it once more with
+each layer counted at thickness / 10, as a trace thickness is, and issues
+`ThinLayerMeshWarning` naming both sizes. The layer's own boundaries, which the
+mesh keeps, resolve it locally. On that oxide line (500 µm silicon, 10 µm strip,
+6.6 µm gaps, 0.2 µm aluminium) the rebuilt mesh had 243,739 points and its
+εeff differed by 0.04 % from an explicit 0.1 µm `edge_size`.
+
+- A mesh that fits is unchanged, bit for bit, and issues no warning;
+  `mesh_settings()` still reports the first rule.
+- An explicit `edge_size`, a lower explicit `max_points` and a default set by
+  a trace width, gap or thickness refuse as before.
+- If the rebuilt mesh does not fit either, the first refusal and its message stand.
+- Pass `edge_size` to choose the size yourself, and refine to check convergence.
+
 For new geometries, check mesh refinement and box truncation independently.
 The rule is not an adaptive error estimator and does not cover every clearance,
 material contrast or fabrication geometry.
