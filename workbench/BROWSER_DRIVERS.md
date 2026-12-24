@@ -185,6 +185,11 @@ records on each runner, as exact binary values:
   the vertices `meshine.Circle` builds from `np.cos` and `np.sin`, its projection of the chord
   midpoints onto the circle, and the meshes of that document (node coordinates and hashes) with its
   lowest mode eigenvalues.
+- with the `parity_fixtures` input, the native fixtures of the Worker parity drivers
+  (`workbench/tests/parity_fingerprint.py`): each fixture script, run unchanged as its driver runs
+  it, with every mesh in call order (node and triangle counts and a hash) and a hash of the
+  script's output with every number as `float.hex`. Where a driver fails on one runner, comparing
+  the files shows whether its meshes already differ or only its results.
 
 The records are for comparing runners. The parity tolerances and references are unchanged.
 

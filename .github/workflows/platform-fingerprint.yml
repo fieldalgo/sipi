@@ -17,6 +17,10 @@ on:
         description: Also measure refined meshes with the point limit lifted (about 30-60 minutes per runner)
         type: boolean
         default: false
+      parity_fixtures:
+        description: Also record the meshes and outputs of the Worker parity drivers' native fixtures (about 5 minutes per runner)
+        type: boolean
+        default: false
       probe_templates:
         description: 'Catalog templates whose meshine steps to record as well, space-separated; NAME for the default mesh, NAME:refined for the refined mesh without the point limit (hashes only)'
         type: string
@@ -102,6 +106,10 @@ jobs:
               prefix = f".validation/meshine-probe-{os.environ['RUNNER_OS']}-{name}" + ('-refined' if refined else '')
               extra = ['--refined', '--hashes-only'] if refined else []
               subprocess.run([sys.executable, 'workbench/tests/meshine_probe.py', prefix, '--template', name, *extra], check=True)
+      # The fixture scripts of the Worker parity drivers, unchanged, with every mesh hashed in call order.
+      - name: Record the Worker parity fixtures
+        if: inputs.parity_fixtures
+        run: python workbench/tests/parity_fingerprint.py .validation/parity-fingerprint-${{ runner.os }}.json
       # 76 templates, one process per case, two at a time; points, seconds and peak memory.
       - name: Measure refined meshes with the point limit lifted
         if: inputs.point_limit
@@ -118,3 +126,4 @@ jobs:
             .validation/meshine-probe-${{ runner.os }}*.json
             .validation/meshine-probe-${{ runner.os }}*.npz
             .validation/point-limit-${{ runner.os }}.json
+            .validation/parity-fingerprint-${{ runner.os }}.json
