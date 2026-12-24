@@ -556,6 +556,138 @@ def material(request):
     raise ValueError('Unknown material action.')
 
 
+TABLE_MAX_BYTES = 262144                 # the `sipi table` default --max-input-bytes
+IBIS_MAX_BYTES = 8*1024*1024
+
+
+def _text_request(request, keys, *, limit, what):
+    """The raw-text field of a request with only the given optional keys."""
+    if not {'action', 'text'} <= request.keys() or not request.keys() <= {'action', 'text', *keys}:
+        raise ValueError(f'{what} needs raw text' + (f' and optional {", ".join(sorted(keys))}' if keys else '') + '.')
+    text = request['text']
+    if not isinstance(text, str) or len(text.encode('utf-8')) > limit:
+        raise ValueError(f'{what} must be UTF-8 text up to {limit // 1024} KiB.')
+    return text
+
+
+def table(request):
+    """`sipi table` in the web: the same functions as the CLI, CSV only.
+
+    table-import: a stackup/1 CSV -> the canonical input JSON (`sipi table import`).
+    table-export: an input JSON -> a stackup/1 CSV (`sipi table export`, same units options).
+    table-results: a `sipi run` receipt -> result/1 CSV (`sipi table results`, optional section).
+    table-ipc2581: an IPC-2581 stackup -> a stackup/1 draft (`sipi table ipc2581`), with the
+    items it did not use and the values it is missing (the CLI's stderr lines).
+    The texts equal the CLI output without its trailing newline (import) or exactly (tables,
+    which end with CRLF). .xlsx is not offered: it needs openpyxl, which the browser lacks.
+    """
+    from sipi import table_exchange
+    action = request.get('action')
+    if action == 'table-import':
+        text = _text_request(request, set(), limit=TABLE_MAX_BYTES, what='A stackup table')
+        return {'engine': engine_info(), 'document_text': table_exchange.stackup_table_to_json(text)}
+    if action == 'table-export':
+        text = _text_request(request, {'length_unit', 'frequency_unit', 'layer_order'}, limit=TABLE_MAX_BYTES, what='An input document')
+        options = {k: request[k] for k in ('length_unit', 'frequency_unit', 'layer_order') if k in request}
+        return {'engine': engine_info(), 'table_text': table_exchange.json_to_stackup_table(text, **options)}
+    if action == 'table-results':
+        text = _text_request(request, {'section'}, limit=COMPARISON_MAX_BYTES + 4*1024*1024, what='A receipt')
+        section = request.get('section')
+        if section is not None and not isinstance(section, str):
+            raise ValueError('The section must be a table name.')
+        out = {'engine': engine_info(), 'table_text': table_exchange.receipt_to_result_table(text, section=section)}
+        if section is None:
+            out['sections'] = sorted(table_exchange.read_result_table(out['table_text']))
+        return out
+    if action == 'table-ipc2581':
+        text = _text_request(request, {'stackup', 'length_unit'}, limit=TABLE_MAX_BYTES, what='An IPC-2581 file')
+        from sipi.stackup_formats import read_ipc2581_stackup
+        stackup = read_ipc2581_stackup(text.encode('utf-8'), stackup=request.get('stackup'))
+        return {'engine': engine_info(), 'table_text': stackup.to_table(length_unit=request.get('length_unit', 'um')),
+                'unsupported': list(stackup.unsupported), 'missing': list(stackup.missing)}
+    raise ValueError('Unknown table action.')
+
+
+def _finite(value):
+    """JSON-safe number or None (IBIS NA)."""
+    if value is None:
+        return None
+    value = float(value)
+    return value if math.isfinite(value) else None
+
+
+def _triple(values):
+    return None if values is None else [_finite(v) if not isinstance(v, str) else v for v in values]
+
+
+def ibis(request):
+    """IBIS buffer data (sipi.ibis) in the web: read, summarize and draft; nothing is simulated.
+
+    ibis-open: the file's version, header, components (package values and pins), models (type,
+    numeric parameters, ranges, V-I tables present, edge times and output resistance per
+    corner where they exist) and the keywords it does not read.
+    ibis-tx: `eye_tx_draft` for a model, corner, source and edge (a sipi.eye/1 tx fragment).
+    ibis-package: `package_draft` for a component (optional pin and model), canonical text of the
+    sipi.network-assembly/1 it returns, and its review notes.
+    """
+    from sipi.ibis import CORNERS, edge_times, eye_tx_draft, loads_ibis, output_resistance, package_draft
+    action = request.get('action')
+    keys = {'ibis-open': set(), 'ibis-tx': {'model', 'corner', 'source', 'edge'},
+            'ibis-package': {'component', 'frequency_hz', 'pin', 'model', 'corner', 'z_ref'}}
+    if action not in keys:
+        raise ValueError('Unknown IBIS action.')
+    text = _text_request(request, keys[action], limit=IBIS_MAX_BYTES, what='An IBIS file')
+    data = loads_ibis(text)
+    if action == 'ibis-tx':
+        model = data.models.get(request.get('model'))
+        if model is None:
+            raise ValueError(f'The file has no model {request.get("model")!r}.')
+        draft = eye_tx_draft(model, request.get('corner', 'typ'), request.get('source', 'ramp'), request.get('edge', 'rise'))
+        return {'engine': engine_info(), **draft}
+    if action == 'ibis-package':
+        frequency = request.get('frequency_hz')
+        if (not isinstance(frequency, list) or not frequency or len(frequency) > 5001
+                or any(isinstance(f, bool) or not isinstance(f, (int, float)) for f in frequency)):
+            raise ValueError('The package draft needs 1 to 5001 frequencies in Hz.')
+        options = {k: request[k] for k in ('pin', 'model', 'corner', 'z_ref') if k in request}
+        draft = package_draft(data, request.get('component'), frequency, **options)
+        from sipi.assembly_document import NetworkAssemblyDocument
+        doc = NetworkAssemblyDocument.from_dict(draft['document'])
+        return {'engine': engine_info(), 'status': draft['status'], 'review': draft['review'],
+                'document': doc.to_dict(), 'document_text': doc.dumps()}
+    models = {}
+    for name, model in data.models.items():
+        entry = dict(model_type=model.model_type,
+                     parameters={k: (v if isinstance(v, str) else _triple(v)) for k, v in model.parameters.items()},
+                     ranges={k: _triple(v) for k, v in model.ranges.items()}, vi_tables=sorted(model.vi),
+                     ramp=model.ramp is not None, waveforms=[w['kind'] for w in model.waveforms], corners={})
+        for corner in CORNERS:
+            row = {}
+            try:
+                times = edge_times(model, corner)
+                row['edges'] = dict(ramp_rise_s=times['ramp']['rise'], ramp_fall_s=times['ramp']['fall'],
+                                    r_load_ohm=times['ramp']['r_load'],
+                                    waveforms=[dict(kind=w['kind'], fixture=w['fixture'], t20_80_s=w['t20_80_s'])
+                                               for w in times['waveforms']])
+            except ValueError as error:
+                row['edges_error'] = str(error)
+            for table_name in ('Pulldown', 'Pullup'):
+                if table_name in model.vi:
+                    try:
+                        row[f'{table_name.lower()}_ohm'] = output_resistance(model, table_name, corner)
+                    except ValueError as error:
+                        row[f'{table_name.lower()}_error'] = str(error)
+            entry['corners'][corner] = row
+        models[name] = entry
+    components = {name: dict(manufacturer=part.manufacturer, package={k: _triple(v) for k, v in part.package.items()},
+                             pins=[dict(pin=p.pin, signal=p.signal, model=p.model, r_pin=_finite(p.r_pin),
+                                        l_pin=_finite(p.l_pin), c_pin=_finite(p.c_pin)) for p in part.pins])
+                  for name, part in data.components.items()}
+    return {'engine': engine_info(), 'version': data.version, 'header': dict(data.header),
+            'components': components, 'models': models,
+            'unsupported': [dict(keyword=k, line=line, count=n) for k, line, n in data.unsupported]}
+
+
 def engine_info():
     out = {'sipi': sipi.__version__}
     for directory in (Path(__file__).resolve().parent / 'ui', Path(__file__).resolve().parent.parent / 'ui'):
@@ -1110,6 +1242,10 @@ def execute(request, *, record_provider=None):
         return dc_choice(request)
     if action in ('material-document', 'material-open', 'material-names'):
         return material(request)
+    if action in ('table-import', 'table-export', 'table-results', 'table-ipc2581'):
+        return table(request)
+    if action in ('ibis-open', 'ibis-tx', 'ibis-package'):
+        return ibis(request)
     if action == 'receipt-open':
         return receipt_open(request)
     if action == 'catalog':
