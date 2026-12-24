@@ -125,7 +125,8 @@ try {
     const native = spawnSync(python, ['-c', [
       'import sys, json', 'from sipi.ibis import loads_ibis, package_draft', 'from sipi.assembly_document import NetworkAssemblyDocument',
       'd = package_draft(loads_ibis(open(sys.argv[1], encoding="utf-8").read()), sys.argv[2], json.loads(sys.argv[3]), pin=sys.argv[4])',
-      'print(NetworkAssemblyDocument.from_dict(d["document"]).dumps())'].join('\n'), ibsPath, c.component, JSON.stringify(grid), c.pin], {encoding: 'utf8'});
+      // Bytes, not print(): text-mode stdout writes \r\n on Windows, and the comparison is exact.
+      'sys.stdout.buffer.write((NetworkAssemblyDocument.from_dict(d["document"]).dumps() + "\\n").encode("utf-8"))'].join('\n'), ibsPath, c.component, JSON.stringify(grid), c.pin], {encoding: 'utf8'});
     assert.equal(native.status, 0, native.stderr);
     assert.equal(draft.text, native.stdout, `I2 native package_draft ${c.name}`);
     const validated = spawnSync(python, ['-m', 'sipi', 'validate', draftPath, '--output', checkedPath], {encoding: 'utf8'});
