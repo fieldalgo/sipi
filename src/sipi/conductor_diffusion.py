@@ -172,7 +172,15 @@ def conductor_impedance(mesh, frequency, *, signals, ground, conductivity,
                                      +np.log(coefficients[metal])))
             ratio[index] = np.max(lengths/local_skin)
     if np.any(ratio > 1):
-        raise ValueError('metal mesh edge exceeds skin depth; refine the metal volume mesh')
+        worst = int(np.argmax(ratio))
+        raise ValueError(
+            'metal mesh edge exceeds skin depth; refine the metal volume mesh. At '
+            f'{f[worst]:.6g} Hz the longest metal edge is {ratio[worst]:.3g} times the skin depth '
+            f'{skin[worst]:.4g} m (a local depth where conductivity or permeability varies). The '
+            'edges of a mesh_conductor_section mesh reach about 1.25 times its metal_size, so pass '
+            'metal_size=None with max_frequency (it uses 0.6 skin depths, '
+            'sipi.conductor_mesh.skin_depth_metal_size) or a metal_size of at most 0.6 skin depths '
+            'at the highest frequency')
 
     # Q[:,g] = integral sigma*chi_g*phi, D[g,g] = integral sigma*chi_g.
     q = np.column_stack([assemble_load(mesh,np.where(labels == group,coefficients,0))
