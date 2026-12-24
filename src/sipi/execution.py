@@ -106,6 +106,7 @@ from .capacitance3d_document import Capacitance3DDocument
 from .band import NetworkBandDocument, BandAssessment
 from .network_comparison import NetworkComparisonDocument, NetworkComparisonResult
 from .pdn import PdnDocument
+from .ir_drop_document import IRDropDocument
 from .length_design import LineLengthDesignDocument, LengthGoalError
 from .ports3d_document import TEMPorts3DDocument
 from .boundary_conductor import BoundaryConductorLoss
@@ -318,6 +319,7 @@ _REGISTRY = {
     'sipi.volume-line/4': VolumeLineDocument,
     'sipi.lumped-network/1': LumpedNetworkDocument,
     'sipi.pdn/1': PdnDocument,
+    'sipi.ir-drop/1': IRDropDocument,
     'sipi.network-assembly/1': NetworkAssemblyDocument,
     'sipi.network-assembly/2': NetworkAssemblyDocument,
     'sipi.network-assembly/3': NetworkAssemblyDocument,
@@ -1087,6 +1089,8 @@ def _execute_saved(text, max_input_bytes, max_evaluations, diagnostics, max_poin
             out['result'] = dict(network=_network(result))
         elif isinstance(doc, PdnDocument):
             out['result'] = result.to_dict()
+        elif isinstance(doc, IRDropDocument):
+            out['result'] = doc.result_record(result)
         elif isinstance(doc, (ViaDocument, DifferentialViaDocument)):
             out['result'] = dict(network=_network(result.network), model=result.record())
         elif isinstance(doc, NetworkAssemblyDocument):
