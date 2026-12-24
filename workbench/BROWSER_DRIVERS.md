@@ -219,3 +219,13 @@ The product keeps `stable`. On macOS, 17 drivers fail and stay visible as failur
 parity runs, from this difference, and `roundtrip-run` (`C parity`), not yet traced to it
 separately. Verdicts, tolerances and references are unchanged. Further work on the ordering
 belongs to the meshing engine (OpenPhysics).
+
+DC voltage drop (`irdrop`, added 2026-12-24) is a known difference (macOS native mesh, Qhull
+exact tie). In the Browser drivers run 51557315598 (`main` `d25bd92d`), the browser receipt of the
+guide's plane and the native `sipi run` receipt agree on Linux and Windows (34,614 numbers, largest
+relative difference 4.5e-12 and 4.1e-12). On macOS the comparison covers 34,599 numbers: the macOS
+native mesh has another number of nodes or triangles, and the triangle order differs from element 8
+on. On Linux every Qhull `Delaunay` call of this mesh (14) holds an exact co-circular tie; the first
+is the four corners of the rectangular slot in the input. Whether the macOS mesh first parts at that
+call is to be recorded with the probe's `ir_drop_guide` case (`probe_templates`). The driver keeps
+failing on macOS; the comparison and its tolerance are unchanged.
