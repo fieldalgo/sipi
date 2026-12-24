@@ -158,6 +158,10 @@ macOS의 Worker 값과 비트까지 같다(`z_even` 70.19611176008112). 다른 �
 - `plane-pair` 드라이버 문서(`workbench/tests/plane_pair_probe.json`)의 원형 구멍: `meshine.Circle`이
   `np.cos`·`np.sin`으로 만드는 꼭짓점, 현 중점을 원 위로 옮긴 투영, 그 문서의 메시(절점 좌표와 해시)와 가장 낮은
   모드 고유값.
+- `parity_fixtures` 입력을 주면 Worker 일치 드라이버의 네이티브 fixture(`workbench/tests/parity_fingerprint.py`):
+  fixture 스크립트마다 드라이버가 돌리는 그대로 바꾸지 않고 돌려, 호출 순서대로 모든 메시(절점·삼각형 수와 해시)와
+  모든 수를 `float.hex`로 쓴 스크립트 출력의 해시를 기록한다. 한 러너에서 실패하는 드라이버는 두 파일을 비교하면
+  메시부터 다른지, 결과만 다른지 알 수 있다.
 
 기록은 러너를 비교하기 위한 것이다. 일치 허용치와 기준값은 바꾸지 않는다.
 
