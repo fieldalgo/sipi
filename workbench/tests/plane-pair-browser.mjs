@@ -1,3 +1,4 @@
+import {timedWait} from './waits.mjs';
 // Real-browser check of the bare plane network on the power delivery route (sipi.pdn/1).
 //   node workbench/tests/plane-pair-browser.mjs STAGED_DIR
 // Covers: every port open, no target and the plane network in the result; calculate in the
@@ -25,7 +26,9 @@ const profile = await mkdtemp(join(tmpdir(), 'sipi-plane-pair-'));
 const files = await mkdtemp(join(tmpdir(), 'sipi-plane-pair-files-'));
 const owned = [], errors = [], remote = [];
 const pause = ms => new Promise(r => setTimeout(r, ms));
-async function until(fn, label, timeout = 600000) {
+// Each wait's start and duration go to the drivers runner's record (waits.mjs); the wait itself is unchanged.
+async function until(fn, label, timeout = 600000) { return timedWait(label, timeout, () => untilInner(fn, label, timeout)); }
+async function untilInner(fn, label, timeout = 600000) {
   const end = Date.now() + timeout;
   while (Date.now() < end) { const v = await fn(); if (v) return v; await pause(200); }
   throw new Error('Timed out: ' + label);

@@ -1,3 +1,4 @@
+import {timedWait} from './waits.mjs';
 import {assertRegisteredForms} from './registered-forms.mjs';
 // Real browser acceptance; no browser automation package is required.
 import {spawn, spawnSync} from 'node:child_process';
@@ -23,7 +24,9 @@ await mkdir(output, {recursive: true});
 const profile = await mkdtemp(join(tmpdir(), 'sipi-browser-'));
 const owned = [], errors = [], remoteRequests = [], apiRequests = [], workerTargets = [];
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-async function until(fn, label, timeout = 90000) {
+// Each wait's start and duration go to the drivers runner's record (waits.mjs); the wait itself is unchanged.
+async function until(fn, label, timeout = 90000) { return timedWait(label, timeout, () => untilInner(fn, label, timeout)); }
+async function untilInner(fn, label, timeout = 90000) {
   const end = Date.now() + timeout;
   while (Date.now() < end) { const value = await fn(); if (value) return value; await pause(150); }
   throw new Error('Timed out: ' + label);

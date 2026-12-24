@@ -1,3 +1,4 @@
+import {timedWait} from './waits.mjs';
 // Real-browser check of module 4 (power delivery, sipi.pdn/1) on a staged browser workspace.
 //   node workbench/tests/power-browser.mjs STAGED_DIR
 // Covers: a new document with the recommended switches; calculate (|Z| against the target,
@@ -20,7 +21,9 @@ const profile = await mkdtemp(join(tmpdir(), 'sipi-power-'));
 const files = await mkdtemp(join(tmpdir(), 'sipi-power-files-'));
 const owned = [], errors = [], remote = [];
 const pause = ms => new Promise(r => setTimeout(r, ms));
-async function until(fn, label, timeout = 600000) {
+// Each wait's start and duration go to the drivers runner's record (waits.mjs); the wait itself is unchanged.
+async function until(fn, label, timeout = 600000) { return timedWait(label, timeout, () => untilInner(fn, label, timeout)); }
+async function untilInner(fn, label, timeout = 600000) {
   if (process.env.SIPI_TEST_TRACE) console.error("waiting: " + label);
   const end = Date.now() + timeout;
   while (Date.now() < end) { const v = await fn(); if (v) return v; await pause(200); }

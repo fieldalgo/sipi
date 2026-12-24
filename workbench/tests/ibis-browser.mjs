@@ -1,3 +1,4 @@
+import {timedWait} from './waits.mjs';
 // Real-browser check of "Transmitter from IBIS" in module 3 (eye) on a staged browser workspace.
 //   node workbench/tests/ibis-browser.mjs STAGED_DIR
 // IBIS files and their native sipi.ibis values come from ibis_table_cases.py (the synthetic files
@@ -25,7 +26,9 @@ const profile = await mkdtemp(join(tmpdir(), 'sipi-ibis-'));
 const files = await mkdtemp(join(tmpdir(), 'sipi-ibis-files-'));
 const owned = [], errors = [], remote = [];
 const pause = ms => new Promise(r => setTimeout(r, ms));
-async function until(fn, label, timeout = 180000) {
+// Each wait's start and duration go to the drivers runner's record (waits.mjs); the wait itself is unchanged.
+async function until(fn, label, timeout = 180000) { return timedWait(label, timeout, () => untilInner(fn, label, timeout)); }
+async function untilInner(fn, label, timeout = 180000) {
   const end = Date.now() + timeout;
   while (Date.now() < end) { const v = await fn(); if (v) return v; await pause(150); }
   throw new Error('Timed out: ' + label);

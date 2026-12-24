@@ -1,3 +1,4 @@
+import {timedWait} from './waits.mjs';
 // Real-browser check of target searches, tolerance studies and computer receipts in the
 // catalog view, on a staged browser workspace.
 //   node workbench/tests/catalog-tools-browser.mjs STAGED_DIR
@@ -17,7 +18,9 @@ const profile = await mkdtemp(join(tmpdir(), 'sipi-tools-'));
 const files = await mkdtemp(join(tmpdir(), 'sipi-tools-files-'));
 const owned = [], errors = [], remote = [];
 const pause = ms => new Promise(r => setTimeout(r, ms));
-async function until(fn, label, timeout = 600000) {
+// Each wait's start and duration go to the drivers runner's record (waits.mjs); the wait itself is unchanged.
+async function until(fn, label, timeout = 600000) { return timedWait(label, timeout, () => untilInner(fn, label, timeout)); }
+async function untilInner(fn, label, timeout = 600000) {
   const end = Date.now() + timeout;
   while (Date.now() < end) { const v = await fn(); if (v) return v; await pause(200); }
   throw new Error('Timed out: ' + label);

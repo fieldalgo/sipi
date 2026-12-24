@@ -37,7 +37,14 @@ http.server` and the drivers' own `static_server.py` until each prints its addre
 (`left`: TCP sockets by state and the number of Chrome, Python, Node and `sipi` processes; the
 same once before the runs in `environment.before_runs`, and the Windows dynamic TCP port range in
 `environment.dynamic_tcp_ports`), and the same at the moment a driver first writes a failed
-network request (`at_network_failure`, while the driver is still running). It exits with 1 when
+network request (`at_network_failure`, while the driver is still running). Each run also has
+`waits`: every `until(...)` wait of the driver (`workbench/tests/waits.mjs`, through
+`SIPI_DRIVER_WAITS`) as a line when it starts and one when it ends, with its label, the time in
+seconds since the driver started, its limit and, at the end, how long it took and whether it ended
+with a value (past 1000 lines, the first and last 500 and the number left out; a wait still going when the run was stopped has only its start
+line). A run that did not pass also has `failures`: the `failure.json` files its driver wrote to its
+output directory (page status, errors and server log; each up to 20000 characters). These are
+records for finding a cause; no wait or limit changes. It exits with 1 when
 any run did not pass, and with 2 before any run when the selection names no run (an `--only` id
 not in the list, or a `--shard` that is not `I/N` with 0 ≤ I < N). It reports; it changes no driver, limit or tolerance.
 

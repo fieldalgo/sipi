@@ -1,3 +1,4 @@
+import {timedWait} from './waits.mjs';
 import {spawn} from 'node:child_process';
 import {mkdtemp,readFile,writeFile,mkdir,rm} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
@@ -11,7 +12,9 @@ const webRoot=process.argv[3] ? resolve(process.argv[3]) : null;
 const profile=await mkdtemp(join(tmpdir(),'sipi-controls-'));
 const errors=[],remoteRequests=[],apiRequests=[],workerTargets=[],owned=[];
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
-async function until(fn,label,timeout=120000){const end=Date.now()+timeout;while(Date.now()<end){const v=await fn();if(v)return v;await pause(120);}throw Error('Timed out: '+label);}
+// Each wait's start and duration go to the drivers runner's record (waits.mjs); the wait itself is unchanged.
+async function until(fn, label, timeout = 120000) { return timedWait(label, timeout, () => untilInner(fn, label, timeout)); }
+async function untilInner(fn,label,timeout=120000){const end=Date.now()+timeout;while(Date.now()<end){const v=await fn();if(v)return v;await pause(120);}throw Error('Timed out: '+label);}
 let cdp,serverLog='';const checks=[];
 try {
   const args=webRoot?['-u',staticServer,'0','--bind','127.0.0.1','--directory',webRoot]:['-u','workbench/desktop/main.py','--no-browser'];

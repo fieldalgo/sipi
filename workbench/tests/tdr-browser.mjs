@@ -1,3 +1,4 @@
+import {timedWait} from './waits.mjs';
 // Real-browser check of the TDR/TDT panel of module 2 on a staged browser workspace.
 //   node workbench/tests/tdr-browser.mjs STAGED_DIR
 // A synthetic lossless 60 Ω, 1 ns line (0–20 GHz every 100 MHz, written here) is opened in
@@ -21,7 +22,9 @@ const profile = await mkdtemp(join(tmpdir(), 'sipi-tdr-'));
 const files = await mkdtemp(join(tmpdir(), 'sipi-tdr-files-'));
 const owned = [], errors = [], remote = [];
 const pause = ms => new Promise(r => setTimeout(r, ms));
-async function until(fn, label, timeout = 180000) {
+// Each wait's start and duration go to the drivers runner's record (waits.mjs); the wait itself is unchanged.
+async function until(fn, label, timeout = 180000) { return timedWait(label, timeout, () => untilInner(fn, label, timeout)); }
+async function untilInner(fn, label, timeout = 180000) {
   const end = Date.now() + timeout;
   while (Date.now() < end) { const v = await fn(); if (v) return v; await pause(150); }
   throw new Error('Timed out: ' + label);
