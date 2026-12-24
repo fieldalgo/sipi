@@ -51,6 +51,7 @@ from sipi.touchstone import loads_touchstone
 text = Path(sys.argv[2]).read_text(encoding='utf-8')
 browser = Path(sys.argv[3]).read_text(encoding='utf-8')
 browser_result = json.loads(Path(sys.argv[4]).read_text(encoding='utf-8'))['execution']['result']
+browser_planes = json.loads(Path(sys.argv[5]).read_text(encoding='utf-8'))
 reply = execute(dict(action='pdn-run', text=text))
 plane, native_result = reply['plane'], reply['receipt']['execution']['result']
 names = plane['port_names']
@@ -81,6 +82,22 @@ def diagnose():
                 if origin(f) != 'base' or k >= len(b.frequency) or origin(b.frequency[k]) != 'base'
                 or abs(f - b.frequency[k]) > 1e-9 * f],
         native=summary(native_result), browser=summary(browser_result))), flush=True)
+
+# Platform diagnosis (always written, not part of the check): the mesh and modes each side's
+# run used (adapter action pdn-plane-diagnostics) and S at the document's own frequencies.
+native_planes = execute(dict(action='pdn-plane-diagnostics', text=text))
+base_f = np.asarray(json.loads(text)['frequency_hz'], dtype=float)
+ia = np.flatnonzero(np.isin(a.frequency, base_f)); ib = np.flatnonzero(np.isin(b.frequency, base_f))
+base_ds = float(np.max(np.abs(a.s[ia] - b.s[ib]))) if len(ia) == len(ib) == len(base_f) else None
+base_rel = float(np.max(np.abs(a.s[ia] - b.s[ib]) / np.maximum(np.abs(a.s[ia]), 1e-300))) if base_ds is not None else None
+la, lb = (np.asarray((p['modes'] or {}).get('eigenvalues', [])) for p in (native_planes, browser_planes))
+mesh_a, mesh_b = native_planes['mesh'], browser_planes['mesh']
+print('PLATFORM DIAGNOSIS ' + json.dumps(dict(
+    same_mesh=None if not (mesh_a and mesh_b) else (mesh_a['nodes_sha256'] == mesh_b['nodes_sha256'] and mesh_a['triangles_sha256'] == mesh_b['triangles_sha256']),
+    native_mesh=mesh_a, browser_mesh=mesh_b,
+    eigenvalue_max_relative=float(np.max(np.abs(la - lb) / la)) if len(la) and len(la) == len(lb) else None,
+    native_eigenvalues=la.tolist(), browser_eigenvalues=lb.tolist(),
+    base_points=len(base_f), base_max_abs_dS=base_ds, base_max_relative_dS=base_rel)), flush=True)
 
 same_grid = len(a.frequency) == len(b.frequency) and np.all(np.abs(a.frequency - b.frequency) <= 1e-9 * a.frequency)
 if not same_grid:
@@ -164,13 +181,20 @@ try {
   const browserPath = join(files, 'browser.json'), cliPath = join(files, 'cli.json');
   await writeFile(browserPath, receipt.text);
   const browserTouchstone = join(files, 'browser.s3p'); await writeFile(browserTouchstone, touchstone.text);
-  const compared = spawnSync(python, ['-c', NATIVE, root, savedPath, browserTouchstone, browserPath], {encoding: 'utf8', cwd: root});
+  // The browser engine's mesh and modes of the same document (diagnostic, not part of the check).
+  const planes = await cdp.callFunction(async function (text) {
+    const {BrowserTransport} = await import('./browser-transport.js');
+    const t = new BrowserTransport();
+    try { return await t.run({action: 'pdn-plane-diagnostics', text}); } finally { await t.close(); }
+  }, saved.text);
+  const browserPlanes = join(files, 'browser-planes.json'); await writeFile(browserPlanes, JSON.stringify(planes));
+  const compared = spawnSync(python, ['-c', NATIVE, root, savedPath, browserTouchstone, browserPath, browserPlanes], {encoding: 'utf8', cwd: root});
   if (compared.status !== 0) {
     // The diagnosis and the failed check last, inside the report's output tail.
     console.error(compared.stdout.trim()); console.error(compared.stderr.trim().split('\n').slice(-3).join('\n'));
     throw new Error('browser (WebAssembly) vs native Touchstone: not within 1e-9 relative or 1e-12 absolute (diagnosis above)');
   }
-  console.log('browser (WebAssembly) vs native Touchstone:', compared.stdout.trim());
+  console.log('browser (WebAssembly) vs native Touchstone:', compared.stdout.trim().split('\n').join('\n  '));
   run(cliCommand, ['run', savedPath, '--output', cliPath]);
   console.log('browser (WebAssembly) vs native sipi run:', run([python], [join(root, 'workbench/packaging/compare_receipts.py'), browserPath, cliPath]).trim());
 
