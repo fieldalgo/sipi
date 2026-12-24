@@ -5,6 +5,7 @@ from dataclasses import FrozenInstanceError
 from functools import wraps
 import hashlib
 import json
+import math
 from pathlib import Path
 import types
 
@@ -44,6 +45,70 @@ def test_every_existing_template_matches_frozen_geometry_and_resolved_inputs(nam
     assert Template.loads(doc.dumps()).dumps() == doc.dumps()
     assert doc.template == name
     assert set(doc.mesh_options) == {'edge_size', 'far_size', 'grade', 'min_angle'}
+
+
+EARLIER = json.loads((Path(__file__).parent/'fixtures/conformal-template-before-0.0.3.json').read_text())['documents']
+
+
+@pytest.mark.parametrize('entry', EARLIER, ids=lambda e: f"{e['template']}-v{e['document_schema'][-1]}-{e['tan_shift_ulp']}")
+def test_conformal_documents_saved_before_0_0_3_open_unchanged(entry, monkeypatch):
+    # Written with the math.tan/atan2 offset, natively and one ulp off (as another C library
+    # may give). They open byte for byte; without the allowance the exact check refuses each.
+    assert Template.loads(entry['text']).dumps() == entry['text']
+    import sipi.template_document as template_document
+    monkeypatch.setattr(template_document, '_earlier_coating', lambda *args: False)
+    with pytest.raises(ValueError, match='stored geometry'):
+        Template.loads(entry['text'])
+
+
+def _changed(text, path, value):
+    data = json.loads(text)
+    target = data['cross_section']
+    for key in path[:-1]:
+        target = target[key]
+    target[path[-1]] = value
+    return json.dumps(data)
+
+
+def _first_differing_corner(entry):
+    data = json.loads(entry['text'])
+    rebuilt = Template(data['template'], data['parameters'], mesh=data['cross_section']['mesh'],
+                       schema=data['schema']).to_dict()['cross_section']
+    for r, (old, new) in enumerate(zip(data['cross_section']['dielectric_regions'], rebuilt['dielectric_regions'])):
+        for v, (a, b) in enumerate(zip(old['vertices'], new['vertices'])):
+            if a[0] != b[0]:
+                return data, r, v, b[0]
+    raise AssertionError('no differing corner')
+
+
+def test_the_earlier_coating_allowance_is_narrow():
+    entry = next(e for e in EARLIER if e['tan_shift_ulp'] == 0)
+    data, r, v, rebuilt_x = _first_differing_corner(entry)
+    text = entry['text']
+    region = ['dielectric_regions', r, 'vertices', v]
+    x, y = data['cross_section']['dielectric_regions'][r]['vertices'][v]
+    trace = data['cross_section']['traces'][0]
+    # An upper bound of every trace's |x| + width/2 + delta (delta <= the film thickness d).
+    scale = max(abs(t['x'])+t['width']/2+data['parameters']['coating_thickness']
+                for t in data['cross_section']['traces'])
+    for bad in (
+            _changed(text, region, [x, math.nextafter(y, math.inf)]),            # a y coordinate
+            _changed(text, region, [rebuilt_x+3*math.ulp(scale), y]),           # past 2 ulp of the terms
+            _changed(text, ['traces', 0, 'width'], math.nextafter(trace['width'], 1.)),  # another field
+            _changed(text, ['dielectric_regions', r, 'eps_r'],
+                     math.nextafter(data['cross_section']['dielectric_regions'][r]['eps_r'], 9.))):
+        with pytest.raises(ValueError, match='stored geometry'):
+            Template.loads(bad)
+    corner = data['cross_section']['dielectric_regions'][r]['vertices'][0]   # a box-edge vertex, no offset
+    if corner[0] not in (rebuilt_x,):
+        with pytest.raises(ValueError, match='stored geometry'):
+            Template.loads(_changed(text, ['dielectric_regions', r, 'vertices', 0],
+                                    [math.nextafter(corner[0], 0.), corner[1]]))
+    # A non-conformal template still requires every value exactly.
+    plain = Template('microstrip', CASES['microstrip']['supplied_parameters']).dumps()
+    width = json.loads(plain)['cross_section']['traces'][0]['width']
+    with pytest.raises(ValueError, match='stored geometry'):
+        Template.loads(_changed(plain, ['traces', 0, 'width'], math.nextafter(width, 1.)))
 
 
 @pytest.mark.parametrize('direction', [1, -1])

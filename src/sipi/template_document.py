@@ -4,6 +4,7 @@
 from dataclasses import dataclass, field
 from inspect import signature
 import json
+import math
 
 from ._validation import _json_copy, _json_loads, _keys, _unique_object
 from .document import CrossSectionDocument
@@ -64,6 +65,57 @@ def _resolve_box(template, factory, parameters):
     return section
 
 
+# Templates whose film offset came from math.tan and math.atan2 before 0.0.3.
+_CONFORMAL = frozenset(name for name in _TEMPLATES if 'conformal' in name)
+
+
+def _earlier_coating(template, parameters, saved, rebuilt):
+    """Whether saved differs from rebuilt only as a conformal film written before 0.0.3 may.
+
+    Before 0.0.3 the film's side offset delta came from the platform's math.tan and
+    math.atan2, which can differ by an ulp from the current portable value. Such a
+    document is accepted when everything but the coating vertices' x coordinates is
+    identical, and each x coordinate that differs is the rebuilt offset corner of one
+    trace, within 2 ulp of the size of its terms, max(|saved|, |rebuilt|,
+    |x| + width/2 + delta) of that trace. The stored values are kept as saved.
+    """
+    if template not in _CONFORMAL:
+        return False
+    old, new = saved.to_dict(), rebuilt.to_dict()
+    if {k: v for k, v in old.items() if k != 'dielectric_regions'} != \
+            {k: v for k, v in new.items() if k != 'dielectric_regions'}:
+        return False
+    if len(old['dielectric_regions']) != len(new['dielectric_regions']):
+        return False
+    d = parameters['coating_thickness']
+    corners = {}
+    for trace in new['traces']:
+        if trace['thickness'] <= 0:
+            continue
+        width = trace['width']
+        top = width if trace['top_width'] is None else trace['top_width']
+        delta = _templates._conformal_offset(d, trace['thickness'], (width-top)/2)
+        scale = abs(trace['x'])+width/2+delta
+        x = trace['x']
+        for corner in (x-width/2-delta, x+width/2+delta, x+top/2+delta, x-top/2-delta):
+            corners[corner] = max(corners.get(corner, 0.), scale)
+    for a, b in zip(old['dielectric_regions'], new['dielectric_regions']):
+        if {k: v for k, v in a.items() if k != 'vertices'} != {k: v for k, v in b.items() if k != 'vertices'}:
+            return False
+        if a['name'] != 'coating' and a != b:
+            return False
+        if len(a['vertices']) != len(b['vertices']):
+            return False
+        for (xa, ya), (xb, yb) in zip(a['vertices'], b['vertices']):
+            if ya != yb:
+                return False
+            if xa == xb:
+                continue
+            if xb not in corners or abs(xa-xb) > 2*math.ulp(max(abs(xa), abs(xb), corners[xb])):
+                return False
+    return True
+
+
 def _validated(data):
     data = _json_copy(data)
     if not isinstance(data, dict) or data.get('schema') not in (_V1, _V2):
@@ -79,7 +131,7 @@ def _validated(data):
             raise ValueError('sipi.template-section/2 stores resolved box parameters, not null')
     saved = CrossSectionDocument.from_dict(data['cross_section'])
     parameters, rebuilt = _build(data['template'], data['parameters'], saved.mesh_options, schema)
-    if saved.dumps() != rebuilt.dumps():
+    if saved.dumps() != rebuilt.dumps() and not _earlier_coating(data['template'], parameters, saved, rebuilt):
         raise ValueError('stored geometry and resolved mesh do not match the template parameters')
     out = dict(schema=schema, template=data['template'], parameters=parameters, cross_section=saved.to_dict())
     if schema == _V2:
@@ -94,7 +146,10 @@ class TemplateSectionDocument:
     All existing factory defaults and mesh controls are resolved when creating
     the document. Loading checks that the stored geometry is exactly reproduced
     by those parameters in the current engine. A changed factory or inconsistent
-    file rejects instead of silently substituting a different geometry.
+    file rejects instead of silently substituting a different geometry. The one
+    exception is a conformal coating written before 0.0.3, whose film corners
+    may differ from the current portable value by up to 2 ulp of their terms;
+    it is accepted and its stored values are kept.
 
     Edit by constructing a new document; explicitly pass the old mesh options
     if fixed controls are intended. Existing arbitrary geometry documents stay

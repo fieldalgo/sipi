@@ -82,6 +82,15 @@ assert study.to_dict()['parameters'] == edited.parameters
 미확정 메시 값은 거부합니다. 후속 엔진이 factory 의미를 바꾸면 별도
 마이그레이션이 필요하며 이 클래스가 저장 형상을 조용히 대체하지 않습니다.
 
+저장된 차이 한 가지는 받아들입니다. 0.0.3 전에는 conformal 코팅 템플릿이 막의
+측면 오프셋을 플랫폼의 `math.tan`과 `math.atan2`로 계산했고, 이 값은 지금 쓰는
+이식 가능한 값과 1 ulp 다를 수 있습니다([conformal 코팅](conformal_coating.md)).
+conformal 템플릿 문서의 저장 단면이 다시 만든 단면과 코팅 꼭짓점의 x 좌표에서만
+다르면 계속 열리고 저장된 값을 그대로 유지합니다. 조건은 그런 좌표가 한 트레이스의
+오프셋 모서리이고, 그 트레이스에서 항의 크기 `max(|saved|, |rebuilt|, |x| +
+width/2 + delta)` 기준 2 ulp 안에 있는 것입니다. y 좌표, 다른 영역이나 필드,
+conformal이 아닌 템플릿의 차이는 모두 계속 거부합니다.
+
 `template`, `parameters`, `cross_section`, `section`, `mesh_options`는
 분리되거나 재구성된 값을 제공합니다. 스냅샷은 불변입니다. `loads`/`from_dict`는
 알 수 없는 필드·중복 키·비유한 JSON을 거부하며, 준비는 필드 해석 없이 기하만
@@ -111,7 +120,9 @@ doc.to_dict()['schema'], doc.parameters['box_width'], doc.parameters['air_height
 
 동결한 42개 fixture는 기존 factory의 기본 인자·정확한 기하·메시를 기록하며
 사다리꼴·층상·코팅·유한 ground 사례를 포함합니다. 이는 **기존 기하 회귀 기준**이며
-독립 물리 정답은 아닙니다. 별도로 직접·저장 실행의 실제 행렬, 독립 Cohn
+독립 물리 정답은 아닙니다. 0.0.3에서 막 오프셋을 이식 가능하게 바꾸면서 conformal
+사례 두 개를 다시 기록했습니다(각각 좌표 네 개가 1 ulp 움직임). 템플릿이 쓰는 모든
+`math` 함수를 1 ulp 옮겨도 같은 기하가 나와야 하는 시험이 있습니다. 별도로 직접·저장 실행의 실제 행렬, 독립 Cohn
 stripline과 메시·외곽 세분, 프로젝트 재열기·수정 후 선택 해제를 검사합니다.
 기존 수치 방법·허용오차는 바꾸지 않습니다. 추가 UI 폼·브라우저 런타임 대조·
 Windows 수락은 별도 작업입니다.
