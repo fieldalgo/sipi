@@ -36,7 +36,11 @@ function run(command, args) {
   return r.stdout;
 }
 // The native adapter's Touchstone text of a saved document, compared number by number
-// with the browser's file (the same tolerance as compare_receipts.py).
+// with the browser's file (the same tolerance as compare_receipts.py). When the frequency
+// grids differ, it first writes a diagnosis (not part of the comparison): both grids, the
+// first index that differs, where each point came from (the document's list, a band end,
+// or added by the engine: with no load port every added point is a resonance seed) and both
+// runs' refinement summaries, mesh and mode counts.
 const NATIVE = String.raw`
 import json, sys
 from pathlib import Path
@@ -46,10 +50,41 @@ from engine import execute
 from sipi.touchstone import loads_touchstone
 text = Path(sys.argv[2]).read_text(encoding='utf-8')
 browser = Path(sys.argv[3]).read_text(encoding='utf-8')
-plane = execute(dict(action='pdn-run', text=text))['plane']
+browser_result = json.loads(Path(sys.argv[4]).read_text(encoding='utf-8'))['execution']['result']
+reply = execute(dict(action='pdn-run', text=text))
+plane, native_result = reply['plane'], reply['receipt']['execution']['result']
 names = plane['port_names']
 a = loads_touchstone(plane['touchstone'], ports=len(names), port_names=names)
 b = loads_touchstone(browser, ports=len(names), port_names=names)
+
+def diagnose():
+    doc = json.loads(text)
+    base = np.asarray(doc['frequency_hz'], dtype=float)
+    band = [] if not doc.get('target') or not doc['target'].get('frequency_hz') else doc['target']['frequency_hz']
+    loads = any(p['role'] == 'load' for p in doc['ports'])
+    def origin(f):
+        if np.any(base == f): return 'base'
+        if f in band: return 'band end'
+        return 'added' if loads else 'resonance seed'
+    first = next((k for k in range(min(len(a.frequency), len(b.frequency)))
+                  if abs(a.frequency[k] - b.frequency[k]) > 1e-9 * a.frequency[k]), None)
+    summary = lambda r: dict(refinement=r.get('refinement'), modes=(r.get('modes') or {}).get('count'),
+                             mesh_nodes=(r.get('mesh') or {}).get('nodes'))
+    print('GRID DIAGNOSIS ' + json.dumps(dict(
+        first_differing_index=first, native_count=len(a.frequency), browser_count=len(b.frequency),
+        # Every point that is not in the document's list, or that differs (the base list is the same file).
+        points=[dict(index=k, native_hz=float(f), native_origin=origin(f),
+                     browser_hz=float(b.frequency[k]) if k < len(b.frequency) else None,
+                     browser_origin=origin(b.frequency[k]) if k < len(b.frequency) else None,
+                     relative=float(abs(f - b.frequency[k]) / f) if k < len(b.frequency) else None)
+                for k, f in enumerate(a.frequency)
+                if origin(f) != 'base' or k >= len(b.frequency) or origin(b.frequency[k]) != 'base'
+                or abs(f - b.frequency[k]) > 1e-9 * f],
+        native=summary(native_result), browser=summary(browser_result))), flush=True)
+
+same_grid = len(a.frequency) == len(b.frequency) and np.all(np.abs(a.frequency - b.frequency) <= 1e-9 * a.frequency)
+if not same_grid:
+    diagnose()
 assert len(a.frequency) == len(b.frequency) and np.array_equal(a.z_ref, b.z_ref), f'frequency count or references differ: {len(a.frequency)} vs {len(b.frequency)}'
 assert np.all(np.abs(a.frequency - b.frequency) <= 1e-9 * a.frequency), f'frequencies differ by {np.max(np.abs(a.frequency - b.frequency) / a.frequency):.3g} relative'
 d = np.abs(a.s - b.s)
@@ -122,13 +157,20 @@ try {
 
   // 3. The browser's file against the native adapter of the same document, and the exported
   //    receipt against `sipi run` of the saved file on this computer.
-  const browserTouchstone = join(files, 'browser.s3p'); await writeFile(browserTouchstone, touchstone.text);
-  console.log('browser (WebAssembly) vs native Touchstone:', run([python], ['-c', NATIVE, root, savedPath, browserTouchstone]).trim());
+  // The exported receipt first: the diagnosis of differing grids reads its refinement summary.
   await click('#pi-export');
   await until(() => cdp.evaluate('window.downloads.length === 3'), 'result exported');
   const receipt = await download(-1);
   const browserPath = join(files, 'browser.json'), cliPath = join(files, 'cli.json');
   await writeFile(browserPath, receipt.text);
+  const browserTouchstone = join(files, 'browser.s3p'); await writeFile(browserTouchstone, touchstone.text);
+  const compared = spawnSync(python, ['-c', NATIVE, root, savedPath, browserTouchstone, browserPath], {encoding: 'utf8', cwd: root});
+  if (compared.status !== 0) {
+    // The diagnosis and the failed check last, inside the report's output tail.
+    console.error(compared.stdout.trim()); console.error(compared.stderr.trim().split('\n').slice(-3).join('\n'));
+    throw new Error('browser (WebAssembly) vs native Touchstone: not within 1e-9 relative or 1e-12 absolute (diagnosis above)');
+  }
+  console.log('browser (WebAssembly) vs native Touchstone:', compared.stdout.trim());
   run(cliCommand, ['run', savedPath, '--output', cliPath]);
   console.log('browser (WebAssembly) vs native sipi run:', run([python], [join(root, 'workbench/packaging/compare_receipts.py'), browserPath, cliPath]).trim());
 
