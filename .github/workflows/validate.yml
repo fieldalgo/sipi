@@ -40,11 +40,12 @@ jobs:
         include: ${{ fromJSON(contains(fromJSON('["pull_request", "push"]'), github.event_name) && '[{"os":"macos-15","suite":"quick","shard":0},{"os":"windows-latest","suite":"quick","shard":0}]' || '[]') }}
         # Twenty-four parts balanced by each platform's recorded times in
         # tools/shards/durations-<linux|darwin|win32>.json (tools/pytest_shard.py): at most 23, 25
-        # and 31 min of recorded test time per part on Linux, macOS and Windows (tables from the
-        # daily run 50677446979, main bdc4deac, 2026-12-20, engine pin openphysics 38b01574,
-        # including the documentation examples, which only the installed suite runs, and the slow
-        # ones, which only the daily run executes); applied to that run's times, the previous
-        # tables (runs 46236603506 and 46236162582, 2026-11-29) gave parts of up to 29, 30 and 43 min.
+        # and 30 min of recorded test time per part on Linux, macOS and Windows (tables: the mean of
+        # the daily runs 50390304984, 50536054269, 50677446979, 50928650720 and 51185926379,
+        # 2026-12-18 to 12-22, including the documentation examples, which only the installed suite
+        # runs, and the slow ones, which only the daily run executes). Large units vary between runs,
+        # so a run's parts take longer: on the held-out run 51185926379 the mean of the four earlier
+        # runs gave parts of up to 28, 33 and 36 min, a one-run table up to 33, 35 and 40 min.
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
     runs-on: ${{ matrix.os }}
     env:
