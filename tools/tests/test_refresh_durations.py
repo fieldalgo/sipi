@@ -161,7 +161,7 @@ def test_only_a_run_with_every_live_partition_artifact_is_accepted():
     names = refresh.expected_artifacts()
     assert len(names) == 3 * 2 * 24 and refresh.COUNT == 24
     workflow = (TOOLS.parent / '.github/workflows/validate.yml').read_text(encoding='utf-8')
-    assert f'for i in range({refresh.COUNT})' in workflow
+    assert f'for i in range(8 if fast else {refresh.COUNT})' in workflow
     artifacts = [dict(id=i, name=name, expired=False) for i, name in enumerate(names)]
     extra = artifacts + [dict(id=999, name='validation-macos-15-quick-0', expired=False)]
     chosen, missing = refresh.check_artifacts(extra)
