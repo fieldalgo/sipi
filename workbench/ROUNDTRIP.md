@@ -13,6 +13,7 @@ checks keep it that way.
 | `… test_roundtrip_run.py -m slow` | field solver | ~2 min | `sipi run` on the saved width search finds the adapter's width and impedances |
 | `node workbench/tests/roundtrip-browser.mjs STAGED_DIR` | staged workspace, Chrome | ~1 min | files saved by the browser engine equal `sipi validate` output byte for byte (the model line equals the browser engine's own canonical form) |
 | `… roundtrip-browser.mjs STAGED_DIR --run` | as above, field solver | +~1 min | `sipi run` results agree with the browser's calculations within the native/Worker parity criteria |
+| `node workbench/tests/irdrop-browser.mjs STAGED_DIR` | staged workspace, Chrome, field solver | ~1 min | a DC voltage drop (`sipi.ir-drop/1`) saved and calculated in the browser: the file equals `sipi validate` output and the exported receipt agrees with `sipi run` of the file by the receipt comparison below ([power delivery](POWER.md#dc-voltage-drop)) |
 | `python -m pytest -q workbench/tests/test_compare_receipts.py` | Python | <1 s | the receipt comparison below accepts last-digit differences and reports real ones |
 | `python workbench/packaging/compare_receipts.py BROWSER.json CLI.json` | a receipt exported in the browser and the `sipi run` receipt of the same saved file | seconds | optional real-engine check: the `request` is byte-identical and every number agrees within 1e-9 relative or 1e-12 absolute |
 

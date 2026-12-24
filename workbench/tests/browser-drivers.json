@@ -78,6 +78,14 @@
    "timeout_s": 1500
   },
   {
+   "id": "irdrop",
+   "driver": "workbench/tests/irdrop-browser.mjs",
+   "args": [
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
    "id": "project-workspace",
    "driver": "workbench/tests/project-workspace-browser.mjs",
    "args": [
