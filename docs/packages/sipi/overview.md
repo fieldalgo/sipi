@@ -298,6 +298,10 @@ adds Joule heating, a layer-averaged heat solve with cooling per unit area and t
 The plane's outline, thickness and conductivity, and a section layer's thickness and permittivity, can come
 from an OpenPhysics document that simcase also solves: [layer stack from an OpenPhysics document](stack.md)
 (`sipi.stack`, needs OpenPhysics simcase).
+A plane with its terminals and mesh settings is also a saved document, `sipi.ir-drop/1`
+(`sipi.ir_drop_document.IRDropDocument`), that `sipi run` runs with the same numbers as
+`solve()` and the web app's Power delivery module builds:
+[save the analysis and run it again](../../power-plane-drop.md#save-the-analysis-and-run-it-again).
 The AC impedance of a power/ground plane pair is a separate module:
 [plane-pair impedance](plane_pair.md). Decoupling capacitors, a regulator
 and a target impedance on that pair are in the experimental

@@ -46,6 +46,47 @@ print("Copper loss:", round(result.power_loss, 3), "W")
 
 전류를 고정하고 구리를 두껍게 하면 전압 강하가 줄어듭니다. `thickness`만 `70e-6`으로 바꿔 두 부하의 평균 전압을 비교해 보세요. 전원 자체의 전압 허용오차나 접촉 저항까지 고려하려면 해당 조건을 별도로 정해야 합니다.
 
+## 분석을 저장하고 다시 실행하기
+
+같은 평면을 저장 문서 `sipi.ir-drop/1`로 둘 수 있습니다. 이 문서는 실행에 필요한 것을 모두 담습니다: 외곽과 구멍, 구리 두께와 전도도, 접점과 전압 또는 전류를 가진 모든 단자, 메시 설정. 길이 단위는 m입니다. 접점은 패드(`polygon` 또는 `circle`), 외곽의 곧은 한 토막(`{"edge": [[x0, y0], [x1, y1]]}`) 또는 외곽 전체(`{"outline": true}`)입니다. 저장한 파일을 실행하면 위 `plane.solve()`와 같은 수치가 나옵니다.
+
+```python
+from sipi.execution import execute_saved
+from sipi.ir_drop_document import IRDropDocument
+
+
+def pad(x, y, radius):
+    return {"circle": {"center": [x, y], "radius_m": radius, "segments": 32}}
+
+
+def box(x0, y0, x1, y1):
+    return {"polygon": [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]}
+
+
+saved = IRDropDocument(
+    box(0, 0, 60e-3, 40e-3), 35e-6,
+    [{"name": "vrm", "role": "source", "contact": pad(6e-3, 6e-3, 2e-3), "voltage_v": 1.0},
+     {"name": "cpu", "role": "sink", "contact": pad(48e-3, 26e-3, 3e-3), "current_a": 10.0},
+     {"name": "mem", "role": "sink", "contact": pad(50e-3, 8e-3, 1.5e-3), "current_a": 3.0}],
+    holes=[box(25e-3, 10e-3, 32e-3, 32e-3)])
+with open("sipi-ir-drop.json", "w", encoding="utf-8") as stream:
+    stream.write(saved.dumps() + "\n")
+
+with open("sipi-ir-drop.json", encoding="utf-8") as stream:
+    rerun = execute_saved(stream.read())["result"]
+for sink in rerun["sinks"]:
+    print(sink["name"], f"{sink['drop_v'] * 1000:.1f} mV", f"{sink['resistance_ohms'] * 1000:.3f} mOhm")
+```
+
+```bash
+sipi validate sipi-ir-drop.json --output canonical.json
+sipi run sipi-ir-drop.json --output result.json
+```
+
+`sipi validate`는 풀지 않고 정규형 텍스트를 씁니다. `sipi run`은 영수증을 쓰며, 그 `result`에는 문서 순서대로 단자마다 `mean_v`, `min_v`, `max_v`, `current_a`가, 부하마다 `drop_v`와 `resistance_ohms`가(전원이 여럿이면 null), 그리고 `power_loss_w`, `max_current_density_a_per_m2`, 메시 크기가 들어 있습니다. `"output": {"field": true}`이면 지도를 그릴 메시 절점, 삼각형, 절점 `potential_v`, 요소 `current_density_a_per_m2`도 들어 있습니다. 전원면 열 모델은 이 문서에 들어 있지 않습니다.
+
+SIPI 웹 앱과 설치판 앱에서는 **전원 공급 → DC 전압 강하(IR drop)**(`#/power/irdrop`)에서 같은 문서를 만들고 실행합니다. 이 화면은 전압 강하 지도를 그리고 저장 파일과 영수증을 엽니다: [워크벤치 안내](../workbench/POWER.ko.md#dc-전압-강하)를 보세요.
+
 ## 이 계산을 적용할 수 있는 범위
 
 이 모델은 얇은 도체 평면 하나의 정상 상태 DC 전류를 계산합니다. 부하 전류는 접촉부 가장자리에 분포합니다. 국소 전류밀도의 최댓값은 메시 해상도에 민감하므로, 최댓값을 사용할 때는 접촉부 메시를 세분해 비교하세요. [전원 평면 모델과 기준 사례](locales/ko/pages/packages/sipi/overview.md#전원면-dc-전압강하ir-drop)에 이 조건들을 정리했습니다.
