@@ -1,3 +1,4 @@
+import {timedWait} from './waits.mjs';
 // Real-browser check of a site built by workbench/packaging/static_site.py.
 //   node workbench/tests/static-site-browser.mjs SITE_DIR
 // Covers: the entry forwards to the versioned app with its route; no Content-Security-
@@ -19,7 +20,9 @@ const report = JSON.parse(await readFile(join(site, 'build-report.json'), 'utf8'
 const work = await mkdtemp(join(tmpdir(), 'sipi-site-'));
 const owned = [];
 const pause = ms => new Promise(r => setTimeout(r, ms));
-async function until(fn, label, timeout = 180000) {
+// Each wait's start and duration go to the drivers runner's record (waits.mjs); the wait itself is unchanged.
+async function until(fn, label, timeout = 180000) { return timedWait(label, timeout, () => untilInner(fn, label, timeout)); }
+async function untilInner(fn, label, timeout = 180000) {
   const end = Date.now() + timeout;
   while (Date.now() < end) { const v = await fn(); if (v) return v; await pause(150); }
   throw new Error('Timed out: ' + label);

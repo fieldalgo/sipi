@@ -1,3 +1,4 @@
+import {timedWait} from './waits.mjs';
 // Real-browser check of the "any cross-section" catalog view on a staged browser workspace.
 //   node workbench/tests/catalog-browser.mjs STAGED_DIR
 //   SIPI_PYTHON=/path/to/installed/python node workbench/tests/catalog-browser.mjs --installed
@@ -21,7 +22,9 @@ const profile = await mkdtemp(join(tmpdir(), 'sipi-catalog-'));
 const files = await mkdtemp(join(tmpdir(), 'sipi-catalog-files-'));
 const owned = [], errors = [], remote = [];
 const pause = ms => new Promise(r => setTimeout(r, ms));
-async function until(fn, label, timeout = 180000) {
+// Each wait's start and duration go to the drivers runner's record (waits.mjs); the wait itself is unchanged.
+async function until(fn, label, timeout = 180000) { return timedWait(label, timeout, () => untilInner(fn, label, timeout)); }
+async function untilInner(fn, label, timeout = 180000) {
   const end = Date.now() + timeout;
   while (Date.now() < end) { const v = await fn(); if (v) return v; await pause(150); }
   throw new Error('Timed out: ' + label);

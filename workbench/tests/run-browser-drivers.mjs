@@ -12,9 +12,13 @@
 // run (an unknown --only id or a bad --shard). The report also records, once, the start-up times of
 // Chrome, Python and the static server that the drivers start, and after every run the TCP
 // sockets and browser, Python and Node processes left on the machine (and the same at the moment
-// a driver reports a failed network request). Run from the repository root.
+// a driver reports a failed network request). Diagnostics, records only: each run's until(...)
+// waits (waits.mjs: a line at the start and the end of each, with label, time, limit, duration
+// and how it ended; past 1000 lines the first and last 500) and, when a run does not pass, the
+// failure.json files its driver wrote to its output directory (page status, errors, server log;
+// each up to 20000 characters). Run from the repository root.
 import {spawn, spawnSync} from 'node:child_process';
-import {cp, mkdir, mkdtemp, readFile, rm, writeFile, appendFile} from 'node:fs/promises';
+import {cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile, appendFile} from 'node:fs/promises';
 import {tmpdir, release} from 'node:os';
 import {delimiter, join, resolve} from 'node:path';
 import {staticServer} from './static-server.mjs';
@@ -27,7 +31,30 @@ const out = resolve(option('out', '.validation/browser-drivers'));
 const reportPath = resolve(option('report', join(out, 'report.json')));
 const [shardIndex, shardCount] = (option('shard', '0/1')).split('/').map(Number);
 const only = option('only')?.split(',');
-const tailBytes = 6000;
+const tailBytes = 6000, waitsKept = 500, failureChars = 20000;
+// The waits a driver recorded (waits.mjs), oldest first; past 2 × waitsKept lines, the first and
+// the last waitsKept with the number left out between them.
+async function driverWaits(file) {
+  let text = '';
+  try { text = await readFile(file, 'utf8'); } catch { return []; }
+  const lines = text.split('\n').filter(Boolean);
+  const read = line => { try { return JSON.parse(line); } catch { return {unreadable: line.slice(0, 200)}; } };
+  if (lines.length <= 2 * waitsKept) return lines.map(read);
+  return [...lines.slice(0, waitsKept).map(read), {left_out: lines.length - 2 * waitsKept}, ...lines.slice(-waitsKept).map(read)];
+}
+// The failure.json files under a run's output directory, as JSON, or as text cut to failureChars.
+async function driverFailures(dir) {
+  let names = [];
+  try { names = (await readdir(dir, {recursive: true})).filter(name => name.split(/[\\/]/).at(-1) === 'failure.json').sort(); } catch { return []; }
+  const found = [];
+  for (const name of names) {
+    let text = '';
+    try { text = await readFile(join(dir, name), 'utf8'); } catch { continue; }
+    if (text.length > failureChars) { found.push({file: name, truncated: true, text: text.slice(0, failureChars)}); continue; }
+    try { found.push({file: name, content: JSON.parse(text)}); } catch { found.push({file: name, text}); }
+  }
+  return found;
+}
 for (const [name, value] of [['--staged', staged], ['CHROME', process.env.CHROME], ['SIPI_PYTHON', process.env.SIPI_PYTHON], ['SIPI_CONSOLE', process.env.SIPI_CONSOLE]])
   if (!value) { console.error(`${name} is required (see the header of this file)`); process.exit(2); }
 
@@ -161,7 +188,8 @@ for (const run of runs) {
   const dir = join(out, 'runs', run.id.replace(/[^\w.-]+/g, '_'));
   await rm(dir, {recursive: true, force: true}); await mkdir(dir, {recursive: true});
   const args = run.args.map(arg => fill(arg).replace('{out}', dir));
-  const env = {...process.env, ...Object.fromEntries(Object.entries(run.env ?? {}).map(([k, v]) => [k, fill(v)]))};
+  const waitsFile = join(dir, 'waits.jsonl');
+  const env = {...process.env, ...Object.fromEntries(Object.entries(run.env ?? {}).map(([k, v]) => [k, fill(v)])), SIPI_DRIVER_WAITS: waitsFile};
   const start = Date.now(); let output = '', timedOut = false;
   const child = spawn(process.execPath, [run.driver, ...args], {cwd: root, env, detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe']});
   // When a driver reports a failed network request (cdp.mjs workerEvents writes
@@ -177,7 +205,7 @@ for (const run of runs) {
   const [code, signal] = await new Promise(r => child.on('close', (c, s) => r([c, s])));
   clearTimeout(timer);
   const status = timedOut ? 'timed out' : code === 0 ? 'passed' : 'failed';
-  report.runs.push({id: run.id, driver: run.driver, args: run.args, env: run.env ?? {}, status, exit_code: code, signal, seconds: Math.round((Date.now() - start) / 100) / 10, left: await leftover(), at_network_failure: await atNetworkFailure, output_tail: output});
+  report.runs.push({id: run.id, driver: run.driver, args: run.args, env: run.env ?? {}, status, exit_code: code, signal, seconds: Math.round((Date.now() - start) / 100) / 10, left: await leftover(), at_network_failure: await atNetworkFailure, waits: await driverWaits(waitsFile), failures: status === 'passed' ? [] : await driverFailures(dir), output_tail: output});
   console.log(`${status.padEnd(9)} ${String(report.runs.at(-1).seconds).padStart(7)} s  ${run.id}`);
   report.finished = new Date().toISOString();
   report.summary = Object.fromEntries(['passed', 'failed', 'timed out'].map(s => [s, report.runs.filter(r => r.status === s).length]));

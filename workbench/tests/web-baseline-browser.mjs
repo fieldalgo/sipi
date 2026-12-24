@@ -1,3 +1,4 @@
+import {timedWait} from './waits.mjs';
 // Browser-runtime baseline measurement for a staged browser workspace.
 // It measures; it does not assert numerical results. No automation package is required.
 //
@@ -25,7 +26,9 @@ const profile = await mkdtemp(join(tmpdir(), 'sipi-baseline-'));
 const owned = [], errors = [], remoteRequests = [];
 const transfers = new Map(); // requestId -> {url, bytes}
 const pause = ms => new Promise(r => setTimeout(r, ms));
-async function until(fn, label, timeout = 90000) {
+// Each wait's start and duration go to the drivers runner's record (waits.mjs); the wait itself is unchanged.
+async function until(fn, label, timeout = 90000) { return timedWait(label, timeout, () => untilInner(fn, label, timeout)); }
+async function untilInner(fn, label, timeout = 90000) {
   const end = Date.now() + timeout;
   while (Date.now() < end) { const v = await fn(); if (v) return v; await pause(150); }
   throw new Error('Timed out: ' + label);
