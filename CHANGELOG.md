@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Documentation, single via on a board: B4′, a new criterion beside B4 for large ground-via rings with a matched rim, was registered before its results against a new full-wave reference (feeds in a metal can, absorbing boundary on the cavity rim only). It is undecidable: the reference missed its own preregistered feed check, so no reliable matched reference exists yet. B4 stays not met, and the large-ring warning stays. [Single via on a board](docs/packages/sipi/via_board.md).
+  문서, 보드 위 단일 비아: 정합 가장자리의 큰 접지 비아 고리에 대해 B4 옆의 새 기준 B4′를 결과 전에 등록하고, 새 전파 해석 기준(급전은 금속 캔 안, 흡수 경계는 공동 가장자리에만)과 비교했습니다. 결과는 판정 불가입니다: 기준 해가 사전 등록한 자기 급전 검사를 넘지 못해, 믿을 만한 정합 기준이 아직 없습니다. B4는 미충족 그대로이고, 큰 고리 경고도 그대로입니다. [보드 위 단일 비아](docs/locales/ko/pages/packages/sipi/via_board.md).
+
 - Documentation, single via on a board: the two recorded misses got a later investigation (2026-12-24), described in the post-hoc paragraphs. The first resonance with eight ground vias misses because of the reference formula: the model is converged and equals independent P1/P2 solves within 5e-6, while the registered annulus is 3.2 % low. The large-ring low-frequency L misses because of the stored full-wave fixture: in a closed-can version of it, the model agrees within 1.3 %. Both criteria stay not met, and the large-ring warning stays. [Single via on a board](docs/packages/sipi/via_board.md).
   문서, 보드 위 단일 비아: 기록된 두 실패를 뒤에 조사했습니다(2026-12-24). 사후 단락에 적었습니다. 접지 비아 여덟의 첫 공진 실패는 기준식 때문입니다: 모델은 수렴했고 독립 P1/P2 풀이와 5e-6 안에서 같은데, 등록한 환형이 3.2 % 낮습니다. 큰 고리의 저주파 L 실패는 저장된 전파 해석 고정구 때문입니다: 그 고정구를 닫힌 캔으로 바꾸면 모델이 1.3 % 안에서 일치합니다. 두 기준 모두 미충족 그대로이고, 큰 고리 경고도 그대로입니다. [보드 위 단일 비아](docs/locales/ko/pages/packages/sipi/via_board.md).
 
