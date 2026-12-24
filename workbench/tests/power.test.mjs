@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {PDN_SCHEMA, defaultPowerState, pdnDocument, stateFromDocument, parseShape, parseHoles, shapeText, logGrid, reconcile,
-  workValues, pdnCost, targetOhms, violationRows, loadMagnitudes, diagnosticKind, DIAGNOSTIC_GUIDANCE, formatOhms, formatFrequency, formatBand,
+  workValues, pdnCost, targetOhms, violationRows, loadMagnitudes, planeMagnitudes, planeFileName, diagnosticKind, DIAGNOSTIC_GUIDANCE, formatOhms, formatFrequency, formatBand,
   MAX_WORK_VALUES, MAX_NETWORK_VALUES} from '../ui/power.js';
 import {costClass, handoffRequest, EngineSession, HandoffRequired} from '../ui/jobs.js';
 import {translate} from '../ui/i18n.js';
@@ -189,4 +189,14 @@ test('violation range labels preserve single samples and distinguish close endpo
   assert.equal(formatBand(1e5, 2e6), '100 kHz – 2 MHz');
   assert.equal(formatBand(1e5, 1e5), '100 kHz');
   assert.equal(formatBand(1e6, 1e6 + 5), '1 MHz – 1.000005 MHz');
+});
+
+test('the bare plane network: the own |Z| of each port and the Touchstone file name', () => {
+  const plane = {port_names: ['ic', 'c1'], frequency_hz: [1e6, 1e7], reference_ohms: [50, 50], extension: 's2p', touchstone: '[Version] 2.0\n',
+    z_ohms: {real: [[[3, 1], [1, 0]], [[0, 0], [0, 5]]], imag: [[[4, 9], [9, 2]], [[1, 0], [0, 12]]]}};
+  assert.deepEqual(planeMagnitudes(plane), [{name: 'ic', values: [5, 1]}, {name: 'c1', values: [2, 13]}]);
+  assert.equal(planeFileName(plane), 'sipi-plane-pair.s2p');
+  assert.equal(translate('Bare plane network'), '맨 평면 네트워크');
+  assert.equal(translate('3 ports · 25 frequencies · reference 50 Ω · sipi-plane-pair.s3p'), '포트 3개 · 주파수 25개 · 기준 50 Ω · sipi-plane-pair.s3p');
+  assert.equal(translate('Saved sipi-plane-pair.s3p.'), 'sipi-plane-pair.s3p을(를) 저장했습니다.');
 });
