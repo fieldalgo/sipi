@@ -32,7 +32,13 @@ digits), the saved number itself is written back, so saving an unedited
 document gives the same bytes and the same request identity. Shapes the form
 cannot edit (a port patch that is neither a centred square nor a circle), a
 dielectric other than constant or wideband, and a frequency list that is not a
-logarithmic grid are kept as they are.
+logarithmic grid are kept as they are. **Open material…** and **Save material…**
+under the plane outline read and write the plane-pair dielectric as one
+`sipi.dielectric/1` file (`plane-pair.sipi-dielectric.json`, the engine's
+canonical text; see [layer materials](CHANNEL.md)): a constant or wideband file
+fills the fields and is saved again with its own numbers, other kinds (Debye,
+table) are kept as opened, and `/2` or `/3` files are refused because a plane
+pair takes one scalar material.
 
 ## Results
 
