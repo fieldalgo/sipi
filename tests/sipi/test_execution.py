@@ -100,6 +100,11 @@ def documents():
              conductor=dict(conductivity_s_per_m=None, thickness_m=35e-6, surface_impedance='skin')),
         [dict(name='load', shape=dict(polygon=[[.01, .01], [.012, .01], [.012, .012], [.01, .012]]),
               role='load', model=None)], [1e8, 1e9], solver=dict(method='cavity')))
+    from sipi.ir_drop_document import IRDropDocument
+    base.append(IRDropDocument(dict(polygon=[[0, 0], [.02, 0], [.02, .005], [0, .005]]), 35e-6,
+        [dict(name='vrm', role='source', contact=dict(edge=[[0, 0], [0, .005]]), voltage_v=1.),
+         dict(name='load', role='sink', contact=dict(circle=dict(center=[.015, .0025], radius_m=5e-4, segments=16)),
+              current_a=1.)]))
     second = cross().to_dict(); second['schema'] = 'sipi.cross-section/2'
     for trace in second['traces']:
         trace['top_width'] = trace['width']

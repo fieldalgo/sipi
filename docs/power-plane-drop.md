@@ -46,6 +46,47 @@ The processor misses the 0.990 V requirement by about 3.2 mV even at its **mean*
 
 With the same currents, increasing the copper thickness reduces the drop. Try changing only `thickness` to `70e-6` and compare both contact means. A tolerance on the supply voltage or contact resistance requires its own assumption.
 
+## Save the analysis and run it again
+
+The same plane can be a saved document, `sipi.ir-drop/1`, that keeps everything the run needs: the outline and cutouts, the copper thickness and conductivity, every terminal with its contact and its voltage or current, and the mesh settings. Lengths are metres. A contact is a pad (`polygon` or `circle`), a straight piece of the outline (`{"edge": [[x0, y0], [x1, y1]]}`) or the whole outline (`{"outline": true}`). Running the saved file gives the numbers of `plane.solve()` above.
+
+```python
+from sipi.execution import execute_saved
+from sipi.ir_drop_document import IRDropDocument
+
+
+def pad(x, y, radius):
+    return {"circle": {"center": [x, y], "radius_m": radius, "segments": 32}}
+
+
+def box(x0, y0, x1, y1):
+    return {"polygon": [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]}
+
+
+saved = IRDropDocument(
+    box(0, 0, 60e-3, 40e-3), 35e-6,
+    [{"name": "vrm", "role": "source", "contact": pad(6e-3, 6e-3, 2e-3), "voltage_v": 1.0},
+     {"name": "cpu", "role": "sink", "contact": pad(48e-3, 26e-3, 3e-3), "current_a": 10.0},
+     {"name": "mem", "role": "sink", "contact": pad(50e-3, 8e-3, 1.5e-3), "current_a": 3.0}],
+    holes=[box(25e-3, 10e-3, 32e-3, 32e-3)])
+with open("sipi-ir-drop.json", "w", encoding="utf-8") as stream:
+    stream.write(saved.dumps() + "\n")
+
+with open("sipi-ir-drop.json", encoding="utf-8") as stream:
+    rerun = execute_saved(stream.read())["result"]
+for sink in rerun["sinks"]:
+    print(sink["name"], f"{sink['drop_v'] * 1000:.1f} mV", f"{sink['resistance_ohms'] * 1000:.3f} mOhm")
+```
+
+```bash
+sipi validate sipi-ir-drop.json --output canonical.json
+sipi run sipi-ir-drop.json --output result.json
+```
+
+`sipi validate` writes the canonical text without solving; `sipi run` writes a receipt whose `result` holds, for every terminal in the document's order, `mean_v`, `min_v`, `max_v` and `current_a`; for every sink `drop_v` and `resistance_ohms` (null when the plane has several sources); and `power_loss_w`, `max_current_density_a_per_m2` and the mesh size. With `"output": {"field": true}` the result also holds the mesh nodes, triangles, nodal `potential_v` and element `current_density_a_per_m2` for a map. The plane thermal model is not part of this document.
+
+In the SIPI web app and the installed application the same document is built and run under **Power delivery → DC voltage drop (IR drop)** (`#/power/irdrop`), which draws the drop map and opens saved files and receipts: see [the workbench guide](../workbench/POWER.md#dc-voltage-drop).
+
 ## What this calculation covers
 
 This model solves for steady DC current in one thin conducting plane. The currents at the loads are spread along their contact edges. Local peak current density depends on mesh resolution; refine the contact mesh before interpreting a peak. The [plane model and its reference cases](packages/sipi/overview.md#power-planes-dc-voltage-drop-ir-drop) document these conditions.
