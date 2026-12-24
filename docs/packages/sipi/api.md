@@ -1722,7 +1722,7 @@ Class. See [network_document](network_document.md).
 ### `diagnose_network`
 
 ```text
-diagnose_network(network, *, passivity_tolerance=0.0)
+diagnose_network(network, *, passivity_tolerance=0.0, causality=None, causality_bound=1.0)
 ```
 
 Return NetworkDiagnosis for a single-ended or mixed-mode LineNetwork.
