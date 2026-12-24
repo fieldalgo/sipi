@@ -87,6 +87,17 @@ exactly. A mismatched width, material, boundary, geometry version or unresolved
 mesh is rejected. A later engine that changes factory semantics must explicitly
 handle migration; this class does not silently replace the stored section.
 
+One stored difference is accepted. Before 0.0.3 a conformal coating template took
+its film's side offset from the platform's `math.tan` and `math.atan2`, which can
+differ by an ulp from the portable value used now
+([Conformal coating](conformal_coating.md)). A conformal template document
+whose stored section differs from the rebuilt one only in x coordinates of the
+coating's vertices still opens, and keeps its stored values, when each such
+coordinate is an offset corner of one trace and lies within 2 ulp of the size of
+its terms, `max(|saved|, |rebuilt|, |x| + width/2 + delta)` for that trace. Any
+other difference, a y coordinate, another region or field, or a non-conformal
+template, is still rejected.
+
 `template`, `parameters`, `cross_section`, `section` and `mesh_options` provide
 detached/reconstructed values. The snapshot is immutable. `loads`/`from_dict`
 reject unknown fields, duplicate keys and nonfinite JSON; preparation performs
@@ -123,7 +134,10 @@ doc.to_dict()['schema'], doc.parameters['box_width'], doc.parameters['air_height
 The frozen 42-case fixture records the preceding factories' exact defaults,
 geometry and mesh, including tapered, layered, coated and finite-ground cases.
 It is an **existing-geometry regression reference**, not independent physical
-truth. Separate checks compare actual direct and saved matrices, exercise an
+truth. Two of its conformal cases were recorded again for 0.0.3, when the film
+offset became portable (four coordinates each moved by one ulp); a test shifts
+every `math` function the templates use by one ulp and requires the same
+geometry. Separate checks compare actual direct and saved matrices, exercise an
 independent Cohn stripline with mesh/outer-domain refinement, and verify project
 reopening and edit invalidation. Existing numerical methods and tolerances are
 unchanged. Additional UI forms, browser runtime parity and Windows acceptance
