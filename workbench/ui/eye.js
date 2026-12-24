@@ -4,6 +4,7 @@
 // map and its bathtub slices, and lists the engine's diagnostics and warnings. Every number
 // comes from the engine; the bathtubs are rows and columns of the engine's BER map.
 
+import {mountIbis} from './ibis.js';
 import {dcOptionsHtml, chooseDc, dcChoiceText, dcNoteKind, DC_GUIDANCE} from './dc.js';
 
 export const EYE_SCHEMA = 'sipi.eye/1';
@@ -327,6 +328,7 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
         <label><span><input id="eye-ffe" type="checkbox"> Transmit FFE</span></label>${field('FFE taps', 'eye-ffe-taps', 'placeholder="-0.1, 0.9"')}${field('FFE main tap index', 'eye-ffe-main')}
         <label><span><input id="eye-ctle" type="checkbox"> Receive CTLE</span></label>${field('CTLE DC gain · dB', 'eye-ctle-dc')}${field('CTLE zero · GHz', 'eye-ctle-fz')}${field('CTLE pole 1 · GHz', 'eye-ctle-fp1')}${field('CTLE pole 2 · GHz', 'eye-ctle-fp2')}
         <label><span><input id="eye-dfe" type="checkbox"> Receive DFE</span></label>${field('DFE taps', 'eye-dfe-taps')}</div>
+      </details><details class="analysis-advanced" id="eye-ibis-box"><summary>Transmitter from IBIS</summary><div id="eye-ibis"></div>
       </details><details class="analysis-advanced"><summary>Time grid, jitter &amp; analysis</summary>
       <div class="fields">${field('Window · UI', 'eye-window')}${field('Before the pulse · UI', 'eye-pre')}${field('Post-cursors used', 'eye-post')}${field('Band taper', 'eye-taper')}
         <label><span><input id="eye-bit" type="checkbox"> Bit eye</span></label>${field('Bit-eye voltage bins', 'eye-bit-bins')}${field('Block · bits', 'eye-bit-block')}
@@ -476,7 +478,10 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
     const s = chosen();
     const network = await s.network(), form = readForm();
     if (form.time.dc === 'auto') { const choice = await chooseDc(transport, network); dcInfo(choice); form.time = {...form.time, dc: choice.dc}; } else dcInfo(null);
-    return transport.run({action: 'eye-document', document: eyeDocument(network, link, form)});
+    const doc = eyeDocument(network, link, form);
+    // A rise time taken from IBIS keeps the engine's exact seconds while the field still shows it.
+    if (ibisRise && form.tx.rise_ps === ibisRise.text) doc.tx.rise.t20_80_s = ibisRise.seconds;
+    return transport.run({action: 'eye-document', document: doc});
   }
   function dcInfo(choice) {
     const lines = [];
@@ -670,6 +675,11 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
   });
   for (const el of root.querySelectorAll('.analysis-inspector input:not([type=file]), .analysis-inspector select'))
     if (el.id !== 'eye-source') el.addEventListener(el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input', () => { stale(); toggles(); });
+  // IBIS: mounted after the listeners above, so choosing a model does not mark a result out of date.
+  let ibisRise = null;
+  mountIbis($('eye-ibis'), {transport, download,
+    frequencies: () => chosen()?.frequency_hz ?? Array.from({length: 41}, (_, k) => k * 0.5e9),
+    onEdge: rise => { ibisRise = rise; $('eye-rise').value = rise.text; stale(); }});
   $('eye-run').addEventListener('click', () => task('Calculating the eye in the engine…', async () => {
     const built = await documentText();
     const reply = await transport.run({action: 'eye-run', text: built.document_text});
