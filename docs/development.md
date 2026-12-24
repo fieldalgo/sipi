@@ -505,6 +505,35 @@ same SIPI source are byte-identical (SHA-256 of the arrays, Linux x86_64, Python
 
 No saved document or result changes.
 
+## Portable circles in the pinned dependency
+
+The pinned OpenPhysics `51fa5e89` (from `38b01574`) carries openphysics#907: `meshine.Circle` computes
+its vertices and the points it projects with integer arithmetic, rounded once and correctly to
+binary64, instead of libm's `sin`, `cos` and `hypot`, which differ in the last bit between platforms.
+On Windows, a hole's vertex at the angle nearest π/4 moved by one ulp, and the native mesh of a plane
+pair with a round hole differed from the Linux and browser meshes. With this pin, the Platform
+fingerprint (run 51636341692, on a branch pinned to the fix) gives the same Circle vertices on Linux,
+macOS and Windows, and the same plane-pair mesh on Windows as on Linux and in the browser. On Linux,
+the fix changes no SIPI mesh. Measured with the engine at `38b01574` and with the fix applied to it,
+the plane-pair driver's document, the DC voltage drop guide and three ground-via ring radii give the
+same mesh SHA-256 and the same numbers.
+
+The pin also brings everything else on OpenPhysics main since `38b01574` (2101 commits). That includes
+meshine refinement changes, among them keeping the final mesh conforming Delaunay through smoothing,
+which change SIPI meshes by themselves (same node counts in these cases). Against `38b01574`, with the
+same SIPI source (Linux x86_64, Python 3.13.2, NumPy 2.2.5, SciPy 1.14.1, one thread), relative
+differences are:
+- the coupled coated coplanar pair of the Platform fingerprint (11253 nodes): Z and ε_eff up to
+  3.9e-7 with the `stable` and `canonical` orderings;
+- the plane-pair driver's document (4472 nodes): the 14 lowest mode eigenvalues up to 1.2e-6, the
+  frequencies the engine adds up to 4.6e-8, S up to 1.1e-7 absolute;
+- the DC voltage drop guide (3293 nodes): drops and resistances up to 2.7e-7, peak current density
+  1.0e-6;
+- ground-via ring equivalent radii by FEM (4 and 6 vias, and 1): up to 8.5e-7.
+
+These are mesh-level changes, far below the documented accuracy of each result. Saved documents keep
+their schemas; a saved result reproduces within those differences, not byte for byte.
+
 ## Modal ports and frequency sweeps in the pinned dependency
 
 OpenPhysics `668d7a53` (the pin before `38b01574`) adds to `galerkin.maxwell3d` the driven solve with caller-supplied

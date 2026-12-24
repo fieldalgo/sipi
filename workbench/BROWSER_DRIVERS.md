@@ -250,7 +250,17 @@ every Delaunay call. From call 14 on, the last digits of some angles, and later 
 centroids, differ, so the nodes move by about one unit in the last place. Its drops agree within
 8e-15. The driver keeps failing on macOS; the comparison and its tolerance are unchanged.
 
-## Known platform mesh difference (Windows native, plane pair)
+## Resolved platform mesh difference (Windows native, plane pair)
+
+**Resolved** from the engine pin OpenPhysics `51fa5e89` (openphysics#907). `meshine.Circle` now computes
+its vertices and projections with integer arithmetic, rounded once and correctly to binary64, instead of
+libm's `sin`, `cos` and `hypot`. On Windows, libm's `sin` of the vertex angle nearest π/4 was one ulp
+above Linux's, so vertex 4 of the hole, mesh node 20, moved by one ulp and the meshes parted from that
+node on (Platform fingerprint run 51623547249). With the fix, the Platform fingerprint run 51636341692
+(a branch pinned to the fix, not merged) gives the same Circle vertices on Linux, macOS and Windows.
+Windows native then builds the Linux plane-pair mesh, byte for byte (`d6b9e6d2…`, `1791b3b1…`), as the
+browser does. The driver's own pass on Windows is to be confirmed by the first Browser drivers run with
+this pin. The record below is kept as it was found.
 
 The bare plane network driver (`plane-pair`, added 2026-12-24) fails on Windows only. On Windows,
 the native mesh of its document (the example plane pair with every port open, a 25-point sweep and
