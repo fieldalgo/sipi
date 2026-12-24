@@ -148,7 +148,8 @@ macOS의 Worker 값과 비트까지 같다(`z_even` 70.19611176008112). 다른 �
   자체를 남긴다. 두 러너에서 입력은 같고 출력이 다른 첫 단계가 메시가 갈라지는 곳이다. meshine 자체는
   바꾸지 않는다.
 - `probe_templates` 입력을 주면 고른 카탈로그 템플릿의 같은 단계(공백으로 나눈 이름; 점 수 한도 없는 세분 메시는
-  `NAME:refined`, 해시만). 단면은 `tools/point_limit/measure.py`와 같게 만든다.
+  `NAME:refined`, 해시만). 단면은 `tools/point_limit/measure.py`와 같게 만든다. 이름 `ir_drop_guide`는 대신
+  DC 전압 강하 안내의 구리 전원면을 기록한다(기본 메시만).
 
 기록은 러너를 비교하기 위한 것이다. 일치 허용치와 기준값은 바꾸지 않는다.
 
