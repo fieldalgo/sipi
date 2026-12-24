@@ -126,5 +126,18 @@ impedances, `f_max` and its basis).
   unitary to 1e-10, lossy ones passive; section diagonals equal the single
   barrel's axisymmetric sections; swapping entry and exit reverses the ports
   exactly.
-- **V6 independent propagation:** the full-wave comparisons of the single via
-  did not include pairs; the pair is not compared yet.
+- **V6 independent propagation.** The independent finite-element full-wave
+  analysis of the single-via V6, run only as a separate process and compared
+  by results, was extended to pairs (two barrels, odd and even TEM port modes,
+  mixed-mode S at the fixture's `Zd`, `Zc`; SIPI renormalized to them) and
+  checked three pairs (pitch 1.0 mm with six ground vias at 1.4 mm, the
+  example above; 0.8 mm with six at 1.0 mm; 1.6 mm with eight at 1.6 mm) up to
+  `f_max` (4.63, 6.66, 4.34 GHz), with criteria registered before the runs.
+  Differential: `|ΔSdd11|, |ΔSdd21| ≤ 0.05` and 3° passed in all three,
+  worst 0.045 and 2.62°, with the model usable to 5.5–9 GHz. Common mode
+  (`|ΔScc11|, |ΔScc21| ≤ 0.05`, judged separately) passed for the 0.8 and
+  1.6 mm pairs and failed for the 1.0 mm pair at `f_max` only (`|ΔScc21|`
+  0.0506). Differences grow smoothly from low frequency; SIPI's `|Sdd11|` is
+  the larger and its phase lags (by 0.17–0.22 of the board's transit time).
+  Mesh refinement changed the reference by at most 0.0025. Stored reference:
+  `tests/sipi/reference_values/ngsolve/via_pair_fullwave.json`.
