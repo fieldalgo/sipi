@@ -97,3 +97,8 @@ descriptions. Separate package (`.pkg`) and EBD files are not read.
 Test files are small synthetic `.ibs` files written for the tests; vendor
 models are licensed and are not included. The IBIS specification text is not
 reproduced; only keyword names are used.
+
+The web workbench reads IBIS files in the eye module (**Transmitter from IBIS**): it shows
+what was read, sets the transmitter rise time from `eye_tx_draft` and saves the
+`package_draft` document. The same functions run there, so the values and the draft are
+those of this page; see [the eye module](../../../workbench/EYE.md).

@@ -29,6 +29,14 @@
   UI당 표본 수, PRBS(차수와 선택적 길이) 또는 비트 직접 입력, 피크-피크 스윙.
 - **송신기·수신기**: 가우스 20–80 % 상승 시간, 선택적 FFE 탭, CTLE(DC 이득, 영점, 극점 둘),
   주 커서 위상의 DFE 탭.
+- **IBIS 송신기**(실험 기능, [IBIS 버퍼 데이터](../docs/locales/ko/pages/packages/sipi/ibis.md)):
+  **.ibs 열기…**는 엔진에서 IBIS 파일의 AMI가 아닌 내용을 읽고 버전, 부품, 모델, 읽지 않은 키워드를
+  보여 준다. 모델, 코너(typ, min, max), 근거([Ramp] 또는 파형 표), 에지를 고르면 엔진의 20–80 % 에지와
+  풀다운·풀업 저항이 한 줄로 나온다. **이 에지를 상승 시간으로 쓰기**는 `eye_tx_draft`로 가우스 상승
+  시간을 정한다. 칸이 그 값을 보이는 동안 저장 문서는 엔진의 정확한 초 값을 그대로 쓴다. 아이는 가우스
+  에지 그대로이며 IBIS 버퍼 자체를 시뮬레이션하지 않는다. **패키지 초안 저장…**은 부품과 선택한 핀에
+  대해 고른 채널의 주파수 격자로 `package_draft`의 `sipi.network-assembly/1`(다이 C_comp, 패키지 또는
+  핀 R/L, C)과 검토 메모를 쓴다. 저장 분석에서 열어 확인하고 실행한다.
 - **시간 격자·지터·분석**: UI 단위 창과 펄스 앞 구간, 후행 커서 수, 대역 테이퍼; 비트 아이(전압
   구간 수, 블록 길이); 통계 아이(목표 BER, 잡음 σ, RJ, DJ, SJ, 전압 구간 수, ISI 오버표집);
   파형 표본 예산과 시간 예산(기본 30 s).
@@ -86,10 +94,12 @@ SVG 사각형을 쓰는 방식보다 느리지 않았고, 전압 구간 1024에�
 엔진에서 실험 단계이며 `sipi.eye/1`이 지원 경로다.
 
 어댑터 동작: `eye-document`(정규 문서 텍스트와 controls), `eye-run`(`sipi run` 영수증),
-`eye-open`(문서 또는 영수증). 검사:
+`eye-open`(문서 또는 영수증), IBIS용 `ibis-open`·`ibis-tx`·`ibis-package`. 검사:
 
 | 검사 | 필요 | 시간 | 확인 내용 |
 |---|---|---|---|
 | `node --test workbench/tests/eye-analysis.test.mjs workbench/tests/jobs.test.mjs` | Node | 1 s 미만 | SI 단위의 명시적 문서(PAM4·마스크·탐색·에지 지터 블록은 쓸 때만; 같은 문서로 복원), 엔진 육각형과 같은 마스크 윤곽, 탐색 목록, 엔진 전 거부, 저장 문서의 같은 문서 복원, 욕조 곡선·윤곽선이 각 아이 BER 지도의 선택임, 경고 종류, 크기 기준 넘김과 `sipi-eye.json` |
 | `python -m pytest -q workbench/tests/test_eye_adapter.py` | SIPI import | 약 5 s | 같은 플랫폼에서 영수증이 `sipi run`과 바이트 단위로 같음(NRZ, PAM4, 마스크·탐색·에지 지터 포함); 최적 후보가 가장 높음; 동기·비동기 공격자; 맞지 않는 탐색·마스크 거부와 공격자+탐색에 대한 엔진 원문 메시지; 채널의 엔진 Touchstone 텍스트가 원래 네트워크와 같은 아이를 줌; 다시 열기와 변조 감지; 시간 예산; 계산 전 거부 |
+| `python -m pytest -q workbench/tests/test_ibis_table_adapter.py` | SIPI import | 약 2 s | IBIS: 요약의 에지·저항과 tx 초안이 `sipi.ibis`와 같고, 패키지 초안이 `sipi validate` 출력과 같음(IBIS 시험의 합성 파일과 IBIS 문서의 예제; 공급사 모델은 라이선스 때문에 포함하지 않음); 저장 분석의 CSV 표도 확인 |
+| `node workbench/tests/ibis-browser.mjs STAGED_DIR` | 스테이징, Chrome, `SIPI_PYTHON` | 약 1분 | 패널을 거쳐: 요약, 모델마다 램프·파형 에지를 상승 시간으로 쓰고 저장한 아이 문서에 정확한 초 값, 없는 에지는 거부, 패키지 초안이 네이티브 `package_draft`·`sipi validate`와 같음; 한국어 표시 |
 | `node workbench/tests/eye-browser.mjs STAGED_DIR` | 스테이징, Chrome | 약 2분 | 채널과 연결 기본값; 계산, 캔버스 지도, 커서, 욕조 곡선 폭, 경고 안내; PAM4 아이; 마스크 표와 윤곽, 탐색 표와 후보 적용, 에지 지터 아이(영·한); 동기·비동기 공격자와 공격자+탐색에 대한 엔진 거부; 최신 아님; 내보내기·저장·다시 열기; 시간 예산; 취소; 휴대폰의 가벼운 아이 실행과 큰 아이 넘김, 390 px; 한국어 |

@@ -43,6 +43,17 @@ reported, never repaired.
   (order and optional length) or explicit bits, peak-to-peak swing.
 - **Transmitter & receiver**: Gaussian 20–80 % rise, optional FFE taps, CTLE
   (DC gain, zero, two poles) and DFE taps at the main-cursor phase.
+- **Transmitter from IBIS** (experimental, [IBIS buffer data](../docs/packages/sipi/ibis.md)):
+  **Open .ibs…** reads the non-AMI content of an IBIS file in the engine and shows its
+  version, components, models and the keywords it does not read. For a model, corner
+  (typ, min, max), source ([Ramp] or a waveform table) and edge, the line shows the
+  engine's 20–80 % edges and pulldown/pullup resistance. **Use this edge as the rise
+  time** sets the Gaussian rise from `eye_tx_draft`; the saved document keeps the
+  engine's exact seconds while the field still shows them. The eye stays a Gaussian
+  edge: the IBIS buffer itself is not simulated. **Save package draft…** writes the
+  `sipi.network-assembly/1` of `package_draft` (die C_comp, package or pin R/L, C) for a
+  component and optional pin, on the chosen channel's frequency grid, with its review
+  notes; open it in Saved analysis to check and run it.
 - **Time grid, jitter & analysis**: window and pre-window in UI, post-cursors,
   band taper; bit eye (voltage bins, block length); statistical eye (target BER,
   noise σ, RJ, DJ, SJ, voltage bins, ISI oversampling); waveform-sample and time
@@ -124,10 +135,13 @@ masks, and saving eyes in projects. The eye functions are experimental in the
 engine; `sipi.eye/1` is the supported path.
 
 Adapter actions: `eye-document` (canonical document text and controls), `eye-run`
-(the `sipi run` receipt) and `eye-open` (document or receipt). Checks:
+(the `sipi run` receipt), `eye-open` (document or receipt), and for IBIS `ibis-open`,
+`ibis-tx` and `ibis-package`. Checks:
 
 | Check | Needs | Time | Confirms |
 |---|---|---|---|
 | `node --test workbench/tests/eye-analysis.test.mjs workbench/tests/jobs.test.mjs` | Node | < 1 s | explicit document in SI units (PAM4, mask, search and edge-jitter blocks only when used; reopened unchanged), mask outlines like the engine hexagon, search lists, refusals before the engine, saved documents reopen to the same document, bathtubs and outline are selections of each eye's BER map, warning kinds, the size-based hand-off and `sipi-eye.json` |
 | `python -m pytest -q workbench/tests/test_eye_adapter.py` | SIPI import | about 5 s | the receipt equals `sipi run` byte for byte on the same platform (NRZ, PAM4, and with mask, search and edge jitter); the best candidate is the highest; synchronous and asynchronous aggressors; refusals for an inconsistent search or mask and the engine's own message for a search with aggressors; engine Touchstone text of a channel gives the same eye as the network; reopen and edit detection; time budget; refusals before calculation |
+| `python -m pytest -q workbench/tests/test_ibis_table_adapter.py` | SIPI import | about 2 s | IBIS: the summary's edges and resistances and the tx draft equal `sipi.ibis`, the package draft equals `sipi validate` output (the synthetic files of the IBIS tests and the example of the IBIS page; vendor models are licensed and not included); also the CSV tables of Saved analysis |
+| `node workbench/tests/ibis-browser.mjs STAGED_DIR` | staging, Chrome, `SIPI_PYTHON` | about 1 min | through the panel: summary, each model's ramp and waveform edge as the rise time with the exact seconds in the saved eye document, a missing edge refused, the package draft equal to native `package_draft` and `sipi validate`; Korean labels |
 | `node workbench/tests/eye-browser.mjs STAGED_DIR` | staging, Chrome | about 2 min | channel and link preset; calculation, canvas maps, cursors, bathtub width and warning guidance; PAM4 eyes; mask table and outlines, search table and applying a candidate, edge-jitter eye, in English and Korean; synchronous and asynchronous aggressors and the engine's refusal of a search with aggressors; out of date; export, save, reopen; time budget; cancel; a light eye on a phone, a large one handed off, 390 px; Korean |

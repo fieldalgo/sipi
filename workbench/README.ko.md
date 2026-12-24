@@ -19,6 +19,7 @@
 [전원 공급](POWER.ko.md)(모듈 4)은 목표 임피던스와 비교한 평면 쌍 PDN 임피던스(`sipi.pdn/1`)와 구리 전원면 하나의 DC 전압 강하(`sipi.ir-drop/1`)를 보여 준다.
 [계산 비용](COST.ko.md)은 실측 비용표로 브라우저 예상 시간을 보여 주고 실패한 선폭 찾기를 설명한다.
 [파일 왕복](ROUNDTRIP.ko.md)은 웹 파일이 `sipi`에서 그대로 열리고 그 반대도 되는지 확인한다.
+**저장 분석 → Tables (CSV)**는 엔진의 `sipi table` 함수로 적층·결과 표를 바꾸고(CLI와 같은 바이트, CSV만), 아이 모듈은 IBIS 버퍼 데이터를 읽는다([아이](EYE.ko.md)).
 [화면 언어](LANGUAGE.ko.md)는 웹 앱을 영어와 한국어 사이에서 바꾸며 파일은 바뀌지 않는다.
 [브라우저 기록](BROWSER_RECORDING.ko.md)은 같은 기록 전달에 검사된 staged 배포 원본을 사용한다.
 
