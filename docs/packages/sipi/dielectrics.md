@@ -83,8 +83,11 @@ declared constructor field, including defaults, and no extras; array fields
 are JSON arrays. Unknown schema/kind/keys or missing fields are rejected.
 These are material inputs, not an extended cross-section document: existing
 `sipi.cross-section/1` and `/2` remain unchanged. A caller stores the layer-name
-mapping and geometry alongside these material documents; the browser UI does
-not yet load this new material schema.
+mapping and geometry alongside these material documents. The web workbench
+opens, edits and saves these documents: a model line's layer materials in
+Loss & channel (every scalar kind is edited, `/2` and `/3` are kept as opened)
+and the plane-pair dielectric in Power delivery; it writes the same canonical
+text as `json.dumps(dielectric_to_dict(model), sort_keys=True, indent=2)`.
 
 ## Extraction and network output
 

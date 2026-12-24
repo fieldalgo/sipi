@@ -90,3 +90,61 @@ def test_a_run_is_the_cli_receipt_and_reopens_checked(tmp_path):
     assert opened['kind'] == 'receipt' and opened['consistent'] and opened['result'] == result
     edited = json.loads(reply['receipt_text']); edited['request']['input']['reference_ohms'] = 25.
     assert execute(dict(action='pdn-open', text=json.dumps(edited)))['consistent'] is False
+
+
+def open_planes(**changes):
+    """The bare plane pair: every port open, no target, the plane network in the result."""
+    doc = document(**changes)
+    doc['ports'] = [dict(p, role='open', model=None) for p in doc['ports']]
+    doc['target'] = None
+    doc['refinement'] = dict(max_added_frequencies=200, tolerance=.01, seed_resonances=True)   # minima needs a target
+    doc['output'] = dict(plane_network=True, violation_details=False)
+    return doc
+
+
+def test_the_bare_planes_come_with_their_touchstone_text_and_z(tmp_path):
+    import numpy as np
+    from sipi.touchstone import loads_touchstone
+    built = execute(dict(action='pdn-document', document=open_planes()))
+    reply = execute(dict(action='pdn-run', text=built['document_text']))
+    plane = reply['plane']
+    # P1: the same document run by the engine itself, on the same platform.
+    direct = PdnDocument.loads(built['document_text']).analyze()
+    assert plane['touchstone'] == direct.plane.touchstone(direct.reference_ohms)
+    assert plane['extension'] == 's3p' and plane['port_names'] == ['ic', 'c1', 'vrm']
+    z = np.asarray(plane['z_ohms']['real']) + 1j * np.asarray(plane['z_ohms']['imag'])
+    assert np.allclose(z, direct.plane.z, rtol=1e-9, atol=1e-12)
+    assert np.array_equal(plane['frequency_hz'], direct.plane.frequency)
+    read = loads_touchstone(plane['touchstone'], ports=3, port_names=plane['port_names'])
+    assert np.allclose(read.s, direct.network().s, rtol=1e-9, atol=1e-12)
+    # The receipt is the CLI's, unchanged by the added files.
+    source, out = tmp_path / 'planes.json', tmp_path / 'r.json'
+    source.write_text(built['document_text'], encoding='utf-8')
+    assert cli.main(['run', str(source), '--output', str(out)]) == 0
+    assert out.read_text(encoding='utf-8') == reply['receipt_text']
+    # P4: a reopened receipt gives the same files; a reopened document keeps its bytes.
+    opened = execute(dict(action='pdn-open', text=reply['receipt_text']))
+    assert opened['kind'] == 'receipt' and opened['consistent'] and opened['plane'] == plane
+    again = execute(dict(action='pdn-open', text=built['document_text']))
+    assert again['document_text'] == built['document_text'] and 'plane' not in again
+
+
+def test_without_the_plane_network_there_are_no_plane_files():
+    built = execute(dict(action='pdn-document', document=document()))
+    assert 'plane' not in execute(dict(action='pdn-run', text=built['document_text']))
+
+
+def test_plane_diagnostics_report_the_mesh_and_modes_of_the_run():
+    # Diagnostic only (plane-pair-browser.mjs compares two platforms with it).
+    doc = open_planes(solver=dict(method='modal', mode_ratio=3., cells_per_wavelength=20., cavity_lobes=8.,
+                                  mesh=dict(edge_size_m=None, far_size_m=None, grade=.15)))
+    text = execute(dict(action='pdn-document', document=doc))['document_text']
+    first = execute(dict(action='pdn-plane-diagnostics', text=text))
+    again = execute(dict(action='pdn-plane-diagnostics', text=text))
+    mesh, modes = first['mesh'], first['modes']
+    assert mesh['nodes'] > 0 and mesh['triangles'] > 0 and len(mesh['nodes_sha256']) == 64
+    assert first['mesh'] == again['mesh'] and first['modes'] == again['modes']     # same platform: identical
+    assert 0 < len(modes['eigenvalues']) <= 14 and modes['eigenvalues'] == sorted(modes['eigenvalues'])
+    assert len(modes['frequency_hz']) == len(modes['wavenumbers'])
+    with pytest.raises(ValueError):
+        execute(dict(action='pdn-plane-diagnostics', text=text, extra=1))

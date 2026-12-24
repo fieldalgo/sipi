@@ -119,7 +119,7 @@ from .coupled_debye_startup_document import CoupledDebyeRLGCLadderDocument
 from .pair_design import (PairImpedanceEvaluation, PairImpedanceDesign,
                           PairImpedanceGoalError, seek_pair_impedances)
 from .design import DesignEvaluation, ImpedanceDesign, GoalSeekError, GoalMeshSizeLimitError, seek_impedance
-from ._mesh_input import MeshPointLimitWarning
+from ._mesh_input import MeshPointLimitWarning, ThinLayerMeshWarning
 from .design_document import ImpedanceDesignDocument
 from .plane import (COPPER_CONDUCTIVITY, IRDropResult, PowerPlane, Sink, Source, circle, edge,
                     rectangle_outline)
@@ -238,7 +238,7 @@ __all__ = ['split_gap_broadside_stripline', 'tapered_layered_broadside_stripline
            "coplanar_stripline", "coupled_coplanar_stripline",
            "layered_coplanar_stripline", "coupled_layered_coplanar_stripline",
            "DesignEvaluation", "ImpedanceDesign", "GoalSeekError", "GoalMeshSizeLimitError", "seek_impedance",
-           "MeshPointLimitWarning",
+           "MeshPointLimitWarning", "ThinLayerMeshWarning",
            "ImpedanceDesignDocument",
            "PowerPlane", "Source", "Sink", "IRDropResult", "circle", "edge", "rectangle_outline",
            "COPPER_CONDUCTIVITY", "__version__"]

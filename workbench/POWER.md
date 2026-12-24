@@ -32,7 +32,13 @@ digits), the saved number itself is written back, so saving an unedited
 document gives the same bytes and the same request identity. Shapes the form
 cannot edit (a port patch that is neither a centred square nor a circle), a
 dielectric other than constant or wideband, and a frequency list that is not a
-logarithmic grid are kept as they are.
+logarithmic grid are kept as they are. **Open material…** and **Save material…**
+under the plane outline read and write the plane-pair dielectric as one
+`sipi.dielectric/1` file (`plane-pair.sipi-dielectric.json`, the engine's
+canonical text; see [layer materials](CHANNEL.md)): a constant or wideband file
+fills the fields and is saved again with its own numbers, other kinds (Debye,
+table) are kept as opened, and `/2` or `/3` files are refused because a plane
+pair takes one scalar material.
 
 ## Results
 
@@ -51,6 +57,19 @@ logarithmic grid are kept as they are.
 
 The judgement covers the samples (given, band ends and added), not a continuous
 band; the result says `coverage: "frequency-samples-only"`.
+
+## Bare plane network
+
+With **Plane network in the result** checked (under Mesh, output and budgets), a
+result also shows the plane pair alone, between its ports, with no capacitor,
+regulator or load connected: **Bare plane network** draws |Z(f)| of each port on
+the bare planes, and **Download Touchstone** writes `sipi-plane-pair.sNp` (N the
+port count), the Touchstone 2.0 S at the reference impedance. For the bare planes
+only, set every port to `open` and the target to None. The engine writes the
+file (`LineNetwork.touchstone`), as `PlanePair.impedance(...).touchstone(reference)`
+does in Python for the same planes, and the adapter adds it beside the receipt,
+which stays the `sipi run` receipt. A reopened receipt gives the same file; an
+out-of-date result cannot be saved.
 
 ## Files
 
@@ -93,5 +112,52 @@ measurement of your device.
 | Command | Needs | Covers |
 |---|---|---|
 | `node --test workbench/tests/power.test.mjs` | Node | the new document and its switches, exact reopening (absent fields, numbers from other programs, kept shapes), shape text, size limits, cost class and the phone hand-off, result reading, Korean |
-| `python -m pytest -q workbench/tests/test_pdn_adapter.py` | SIPI importable (the run uses the `cavity` method, no mesh) | canonical documents, controls for `direct`, refused requests, the receipt equal to `sipi run` byte for byte on the same platform, reopening and edit detection |
+| `python -m pytest -q workbench/tests/test_pdn_adapter.py` | SIPI importable (the run uses the `cavity` method, no mesh) | canonical documents, controls for `direct`, refused requests, the receipt equal to `sipi run` byte for byte on the same platform, reopening and edit detection; the bare planes' Touchstone text equal to the engine's own and their Z within 1e-9 relative, the same from a reopened receipt |
 | `node workbench/tests/power-browser.mjs STAGED_DIR` | staged workspace, Chrome | the form, calculate, tables and engine notes, export and reopen, an edited receipt, out-of-date marking, Korean, the 390 px hand-off |
+| `node workbench/tests/plane-pair-browser.mjs STAGED_DIR` | staged workspace, Chrome, SIPI importable | the bare plane network: every port open and no target, calculate in the browser engine, the Touchstone file against the native adapter of the same saved document (1e-9 relative or 1e-12 absolute) and the receipt against `sipi run`, the same file from a reopened receipt, out-of-date marking, Korean |
+
+## DC voltage drop
+
+Below the PDN panel, **DC voltage drop (IR drop)** (`#/power/irdrop` opens it)
+gives the steady DC voltage on one copper plane fed by regulators and loaded by
+devices. It builds a saved `sipi.ir-drop/1` document and runs it in the engine
+([guide](../docs/power-plane-drop.md#save-the-analysis-and-run-it-again), [plane
+model](../docs/packages/sipi/overview.md#power-planes-dc-voltage-drop-ir-drop)).
+Every number comes from the engine.
+
+| Group | Fields |
+|---|---|
+| Plane | outline and cutouts in millimetres (the shape text of the PDN panel), copper thickness (µm) and conductivity (S/m) |
+| Terminals | name, role (`source` at a voltage, `sink` drawing a current), contact in millimetres: a pad (`circle x y r [segments]`, `rect x0 y0 x1 y1`, `polygon x1 y1 …`), `edge x0 y0 x1 y1` (a straight piece of the outline) or `outline`, and the voltage (V) or current (A) |
+| Mesh and output | terminal edge and largest edge (mm; empty takes the engine defaults), grade, smallest angle; whether the result holds the drop map |
+
+A new document is the plane of the guide (60 × 40 mm, 35 µm copper, a slot, a
+1 V regulator, 10 A and 3 A loads) with the drop map. An opened document keeps
+every number it holds, as in the PDN panel, so saving it unedited gives the
+same bytes. The result shows the largest drop, the copper loss, the largest
+current density and the mesh size; the drop map (the drop from the highest
+voltage on the plane, in mV); and per terminal the mean, lowest and highest
+contact voltage, its current, and a sink's drop and resistance (none with
+several sources).
+
+**Save voltage drop analysis** writes `sipi-ir-drop.json` (`sipi run FILE
+--output result.json` runs it); **Export result** writes the receipt; **Open
+voltage drop analysis or result…** opens either, a receipt checked against its
+own input and not run again. An edited input marks the result out of date and
+stops its export. The calculation is light (the guide's plane: about 3,300 mesh
+nodes, under a second natively) and is not handed to a computer on phones; the
+mesher's 300,000-point limit applies.
+
+| Command | Needs | Covers |
+|---|---|---|
+| `node --test workbench/tests/irdrop.test.mjs` | Node | the new document in SI units, contact text, exact reopening, map colours, Korean |
+| `python -m pytest -q workbench/tests/test_irdrop_adapter.py` | SIPI importable | canonical documents, refused requests, the receipt equal to `sipi run` byte for byte on the same platform, reopening and edit detection, the reopened document run again gives the same receipt |
+| `node workbench/tests/irdrop-browser.mjs STAGED_DIR` | staged workspace, Chrome, the CLI | the form, the browser's file equal to `sipi validate` output, calculate, table and map, the exported receipt against `sipi run` of the saved file (`compare_receipts.py`: request byte for byte, numbers within 1e-9 relative or 1e-12 absolute), reopen and run again, an edited receipt, out-of-date marking, Korean |
+
+On 2026-12-24 (Linux, Pyodide 0.29.5, engine `38b01574`) the guide's plane in
+the browser and a native `sipi run` agreed in 34,614 numbers with the largest
+relative difference 4.4e-12; the mesh was the same.
+On macOS the native mesh differs and the check fails, a known difference (macOS native mesh,
+Qhull near-tie of a circle pad's vertices, first divergence at Delaunay call 0, run 51570484317;
+[browser drivers](BROWSER_DRIVERS.md#known-platform-mesh-difference-macos-native));
+the criterion is recorded as not met there.

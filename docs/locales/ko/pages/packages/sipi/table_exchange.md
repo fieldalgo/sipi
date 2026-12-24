@@ -221,6 +221,10 @@ CLI는 파일 확장자(`import`는 입력, 나머지는 출력)나 `--format xl
 `--bom`과 `--section`은 CSV에만 씁니다. 입력은 `--max-input-bytes`로 제한되고, 풀었을 때 64 MiB를
 넘는 통합 문서는 거절합니다.
 
+웹 워크벤치는 **저장 분석 → Tables (CSV)**에서 CSV 명령을 제공합니다. 파일은 CLI가 쓰는 바이트와
+같으며(`--bom` 없이), 브라우저 드라이버 `workbench/tests/table-browser.mjs`가 확인합니다. 브라우저 실행
+환경에는 openpyxl이 없으므로 그곳에서는 `.xlsx`를 쓸 수 없습니다.
+
 ## IPC-2581 적층 초안
 
 `sipi table ipc2581 board.xml --output draft.csv`(또는 `read_ipc2581_stackup`)는 IPC-2581

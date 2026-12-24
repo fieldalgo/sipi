@@ -176,6 +176,13 @@ plane / 0.15 / L4 mm, εr 4, drill and ground drill 0.25 mm, ring radius 0.6 mm.
   scikit-fem P2 solve of the same eight-hole eigenproblem: −0.006 %
   (tolerance 0.5 %). It does not replace the registered criterion, which stays
   not met.
+- Eight ground vias, later investigation (sipi-lab study "BoardVia NOT MET causes",
+  2026-12-24): the model's first resonance changes by 2e-5 over two mesh
+  refinements and equals independent scikit-fem P1 and P2 solves of the same
+  eigenproblem, converged at 9.6571 GHz, within 5e-6. The registered `r_eq`
+  annulus is 3.2 % below that value; an annulus gives it only with a 0.676 mm
+  wall. The miss is in the reference formula, not in the mesh or the model; the
+  registered criterion stays not met.
 
 Stored independent finite-element full-wave results (the plane-pair stackup
 above, ports at 50 Ω; these results were known when the model was designed, so
@@ -194,11 +201,32 @@ four-via rule lifted, in the study only): the 8 mm board is **NOT MET** at one
 point (0.242 at 9.37 GHz; resonance centres met), so the four-via rule stays;
 with a matched rim its low-frequency L is **NOT MET** (−4.2 %).
 
+B4′, a new criterion beside B4 (registered 2026-12-24 before its results; B4 stays not met): the
+same matched structures, ring radius 1.0 and 1.5 mm, against a new full-wave reference. In that
+reference the feeds sit in a metal can with the port mode grounded on it, and the absorbing
+boundary is on the cavity rim only. The criterion is the B4 one: L within 3 % at 1 GHz, and S
+within 0.05 at 0.5, 1, 2 and 4 GHz. Result: **undecidable**. The reference missed its own
+preregistered feed check (L changed −0.66 % and −0.65 % from a 1 mm to a 2 mm feed, against
+0.5 %), so a reliable matched reference was not built. Recorded only: L +0.60 % and +0.20 %,
+|ΔS| ≤ 0.008.
+
 Post hoc (after the verdicts): both one-point misses sit on the top of a
 lossless resonance whose centre the model places within 0.07 %, where a narrow
 peak turns a small frequency offset into a large S difference. The ring L
 shortfall is about that of `sipi.via/1` on the same structures (−5.5 %,
 −13.9 %), so the cavity sheet is not its cause.
+
+Later investigation of the ring L shortfall (same study, 2026-12-24): the model
+is converged (+0.06 % over two refinements) and does not depend on where the
+matched rim sits (≤ 0.06 %). The stored matched reference is not converged in
+its own fixture. Its absorbing side is 1 mm outside the ring, and its modal
+ports absorb every field that is not their own mode. Moving the side from 2.5 to
+8 mm lowers its L by 6 %, a 1 mm longer air feed by about 4 %, and 2–7 % of the
+power vanishes in the lossless structure (the model's matched rim loses 3e-5).
+In a closed-can version of the same fixture, which conserves energy and does not
+depend on the feed (mesh change 0.2 %), the model's L is within 1.3 % for both
+rings at can radii of 4, 6 and 8 mm. The criterion was registered against the
+stored reference and stays not met; the large-ring warning stays.
 
 Blind structures, computed with the full-wave solver after the criteria and
 the structures were fixed and before any model result for them (same

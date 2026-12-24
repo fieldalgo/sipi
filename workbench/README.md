@@ -17,9 +17,10 @@ The [static site build](STATIC_SITE.md) lays out a staged workspace in versioned
 The [loss & channel module](CHANNEL.md) shows model lines and Touchstone networks with mixed-mode, crosstalk, group delay, cascades and measured-versus-model comparison.
 [TDR and TDT](TDR.md) in module 2 show the step response and impedance profile of any channel.
 The [eye & signal quality module](EYE.md) runs saved NRZ and PAM4 eye analyses (`sipi.eye/1`) on channels of module 2.
-[Power delivery](POWER.md) (module 4) gives the plane-pair PDN impedance against a target impedance (`sipi.pdn/1`).
+[Power delivery](POWER.md) (module 4) gives the plane-pair PDN impedance against a target impedance (`sipi.pdn/1`) and the DC voltage drop of one copper plane (`sipi.ir-drop/1`).
 [Calculation cost](COST.md) shows the expected browser time from the measured cost table and explains failed width searches.
 [File round trips](ROUNDTRIP.md) check that web files open unchanged in `sipi` and the other way round.
+**Saved analysis → Tables (CSV)** converts stackup and result tables with the engine's `sipi table` functions (the CLI's bytes, CSV only), and the eye module reads IBIS buffer data ([EYE](EYE.md)).
 The [interface language](LANGUAGE.md) switches the web app between English and Korean; files are unchanged.
 
 This source candidate runs the independently installed SIPI engine through a

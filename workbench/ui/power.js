@@ -96,9 +96,21 @@ export function logGrid(start, stop, points) {
 }
 export function dielectricDocument(s) {
   if (s.dielectric === 'kept') return s.dielectric_doc;
-  if (s.dielectric === 'constant') return {schema: 'sipi.dielectric/1', kind: 'constant', parameters: {eps_r: num(s.eps_r, 'εr'), tan_delta: num(s.tan_delta, 'tan δ')}};
-  return {schema: 'sipi.dielectric/1', kind: 'wideband', parameters: {eps_ref: num(s.eps_r, 'εr'), tan_delta_ref: num(s.tan_delta, 'tan δ'),
-    reference_hz: num(s.reference_ghz, 'the reference frequency') * 1e9, low_hz: num(s.low_hz, 'the model’s low frequency'), high_hz: num(s.high_hz, 'the model’s high frequency')}};
+  const built = s.dielectric === 'constant' ? {schema: 'sipi.dielectric/1', kind: 'constant', parameters: {eps_r: num(s.eps_r, 'εr'), tan_delta: num(s.tan_delta, 'tan δ')}}
+    : {schema: 'sipi.dielectric/1', kind: 'wideband', parameters: {eps_ref: num(s.eps_r, 'εr'), tan_delta_ref: num(s.tan_delta, 'tan δ'),
+      reference_hz: num(s.reference_ghz, 'the reference frequency') * 1e9, low_hz: num(s.low_hz, 'the model’s low frequency'), high_hz: num(s.high_hz, 'the model’s high frequency')}};
+  // An opened material file (Open material…) is saved again with its own numbers.
+  return s.material_source?.kind === built.kind ? reconcile(built, s.material_source) : built;
+}
+// Form state with a sipi.dielectric/1 material file applied (constant and wideband are edited;
+// other kinds are kept as opened). Only scalar materials describe a plane pair.
+export function withMaterial(s, doc) {
+  if (doc?.schema !== 'sipi.dielectric/1') throw new Error('A plane pair needs a sipi.dielectric/1 material.');
+  const p = doc.parameters, out = {...s, material_source: structuredClone(doc)};
+  if (doc.kind === 'constant') return {...out, dielectric: 'constant', eps_r: g(p.eps_r), tan_delta: g(p.tan_delta), dielectric_doc: null};
+  if (doc.kind === 'wideband') return {...out, dielectric: 'wideband', eps_r: g(p.eps_ref), tan_delta: g(p.tan_delta_ref),
+    reference_ghz: g(p.reference_hz / 1e9), low_hz: g(p.low_hz), high_hz: g(p.high_hz), dielectric_doc: null};
+  return {...out, dielectric: 'kept', dielectric_doc: structuredClone(doc)};
 }
 
 // Values shown with 12 significant digits: where the form still shows a saved value, the
@@ -256,6 +268,14 @@ export function loadMagnitudes(result) {
   const z = result.load_impedance_ohms;
   return result.load_ports.map((name, k) => ({name, values: z.real.map((row, f) => Math.hypot(row[k][k], z.imag[f][k][k]))}));
 }
+// |Z(f)| of each bare-plane port by itself (the diagonal of the plane pair's Z), from the
+// adapter's plane files: the bare planes without any capacitor, regulator or load.
+export function planeMagnitudes(plane) {
+  const z = plane.z_ohms;
+  return plane.port_names.map((name, k) => ({name, values: z.real.map((row, f) => Math.hypot(row[k][k], z.imag[f][k][k]))}));
+}
+// File name of the bare planes' Touchstone file: sipi-plane-pair.sNp, N the port count.
+export const planeFileName = plane => 'sipi-plane-pair.' + plane.extension;
 // Violation rows of the target assessment, one per band (details when listed).
 export function violationRows(target) {
   if (!target) return [];
@@ -427,6 +447,8 @@ export function mountPower(root, {transport, cancel, download}) {
       ${field('εr', 'pi-eps')}${field('tan δ', 'pi-tand')}${field('At · GHz', 'pi-ref-ghz')}${field('Model from · Hz', 'pi-low')}${field('Model to · Hz', 'pi-high')}
       ${field('Copper conductivity · S/m (empty: lossless)', 'pi-sigma')}${field('Copper thickness · µm', 'pi-thickness')}
       <label>Copper model<select id="pi-surface"><option value="finite">Finite thickness</option><option value="skin">Skin depth</option></select></label></div>
+    <div class="files"><button id="pi-mat-open" type="button">Open material…</button><button id="pi-mat-save" type="button">Save material…</button>
+      <input id="pi-mat-file" type="file" accept=".json,application/json" hidden></div>
 </details>
     <details class="analysis-advanced"><summary>Frequencies and method</summary>
     <div class="fields">
@@ -463,6 +485,13 @@ export function mountPower(root, {transport, cancel, download}) {
       <svg id="pi-plot" class="ch-plot" tabindex="-1" role="img" aria-label="Impedance seen by each load against the target"></svg>
       <div class="table-scroll"><table class="pi-checks"><thead><tr><th scope="col">Load</th><th scope="col">Largest |Z|</th><th scope="col">At</th><th scope="col">Margin</th><th scope="col">Target met</th></tr></thead><tbody id="pi-check-rows"></tbody></table></div>
       <div class="table-scroll"><table class="pi-violations"><caption>Bands above the target</caption><thead><tr><th scope="col">Load</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Samples</th><th scope="col">Widest gap</th><th scope="col">Smallest |Z|</th><th scope="col">Dips</th></tr></thead><tbody id="pi-violation-rows"></tbody></table></div>
+      <section id="pi-plane" aria-labelledby="pi-plane-heading" hidden>
+        <h3 id="pi-plane-heading">Bare plane network</h3>
+        <p id="pi-plane-summary"></p>
+        <svg id="pi-plane-plot" class="ch-plot" role="img" aria-label="Impedance of each port on the bare planes"></svg>
+        <div class="files"><button id="pi-touchstone" type="button">Download Touchstone</button></div>
+        <p class="hint">The plane pair alone, between its ports: no capacitor, regulator or load connected. The Touchstone file holds S at the reference impedance, written by the engine.</p>
+      </section>
       <div id="pi-notes" class="eye-warnings"></div></div></section>`;
   const $ = id => root.querySelector('#' + id);
   const say = (text, tone = '') => { const s = $('pi-status'); s.textContent = text; s.hidden = !text; s.classList.toggle('error', tone === 'error'); s.classList.toggle('busy', tone === 'busy'); s.classList.toggle('success', tone === 'success'); };
@@ -475,7 +504,7 @@ export function mountPower(root, {transport, cancel, download}) {
     max_nodes: 'pi-max-nodes', max_modes: 'pi-max-modes', max_ports: 'pi-max-ports', max_frequencies: 'pi-max-frequencies', reference: 'pi-reference'};
   const PORT_FIELDS = ['x', 'y', 'size', 'c_uf', 'esr_mohm', 'esl_nh', 'mount_nh', 'r_mohm', 'l_nh'];
   const ROLE_FIELDS = {decap: ['c_uf', 'esr_mohm', 'esl_nh', 'mount_nh'], vrm: ['r_mohm', 'l_nh']};
-  let state = defaultPowerState(), result = null, receiptText = '', busy = false;
+  let state = defaultPowerState(), result = null, receiptText = '', plane = null, busy = false;
 
   function portRowElement(row, index) {
     const tr = document.createElement('tr'); tr.dataset.index = String(index);
@@ -547,9 +576,10 @@ export function mountPower(root, {transport, cancel, download}) {
         + (c.work.refused ? ' — above the engine’s limit; the engine will refuse it.' : '.') + (c.cost === 'heavy' ? ' Heavy: saved for a computer on phones and small devices.' : '');
   }
   function controls() {
-    for (const id of ['pi-run', 'pi-save', 'pi-add-port']) $(id).disabled = busy;
+    for (const id of ['pi-run', 'pi-save', 'pi-add-port', 'pi-mat-open', 'pi-mat-save']) $(id).disabled = busy;
     $('pi-open').disabled = busy; $('pi-cancel').disabled = !busy;
     $('pi-export').disabled = busy || !receiptText || $('pi-result').classList.contains('stale');
+    $('pi-touchstone').disabled = busy || !plane || $('pi-result').classList.contains('stale');
     for (const el of root.querySelectorAll('.fields input, .fields select, .fields textarea')) el.disabled = busy;
     if (!busy) toggles(); else portToggles();
   }
@@ -568,7 +598,7 @@ export function mountPower(root, {transport, cancel, download}) {
       clearBands();
       say('Inputs changed. Calculate again to check the target.');
     }
-    $('pi-result').classList.add('stale'); $('pi-stale').hidden = false; $('pi-export').disabled = true;
+    $('pi-result').classList.add('stale'); $('pi-stale').hidden = false; $('pi-export').disabled = true; $('pi-touchstone').disabled = true;
   }
   async function task(label, work) {
     if (busy) return;
@@ -662,6 +692,14 @@ export function mountPower(root, {transport, cancel, download}) {
     $('pi-notes').replaceChildren(Object.assign(document.createElement('strong'), {textContent: 'Engine notes and diagnostics'}), ...engineLines(lines), ...raw);
     controls();
   }
+  // The bare planes of the result (adapter plane files), shown when the result holds them.
+  function showPlane(files) {
+    plane = files ?? null; $('pi-plane').hidden = !plane;
+    if (!plane) { $('pi-plane-plot').replaceChildren(); return; }
+    const ref = [...new Set(plane.reference_ohms)].map(v => g(v)).join(', ');
+    $('pi-plane-summary').textContent = `${plane.port_names.length} ports · ${plane.frequency_hz.length} frequencies · reference ${ref} Ω · ${planeFileName(plane)}`;
+    logLogPlot($('pi-plane-plot'), plane.frequency_hz, planeMagnitudes(plane), null);
+  }
   function load(doc, label) {
     writeForm(stateFromDocument(doc));
     say(`Opened ${label}.`, 'success');
@@ -701,10 +739,10 @@ export function mountPower(root, {transport, cancel, download}) {
     const reply = await transport.run({action: 'pdn-run', text: built.document_text});
     const execution = reply.receipt.execution;
     if (execution.status !== 'complete') {
-      result = null; receiptText = ''; $('pi-result').hidden = true;
+      result = null; receiptText = ''; showPlane(null); $('pi-result').hidden = true;
       throw new Error(execution.error?.message ?? 'The PDN analysis did not complete.');
     }
-    receiptText = reply.receipt_text; renderResult(execution.result);
+    receiptText = reply.receipt_text; showPlane(reply.plane); renderResult(execution.result);
     const t = execution.result.target;
     say(!t ? 'Calculated.' : t.passed ? 'Calculated: the target is met at every sample.' : '', 'success');
   }));
@@ -716,6 +754,26 @@ export function mountPower(root, {transport, cancel, download}) {
     say(`Saved sipi-pdn.json. Run it with “sipi run FILE ${flags ? flags + ' ' : ''}--output result.json”.`, 'success');
   }));
   $('pi-export').addEventListener('click', () => { if (receiptText && !$('pi-result').classList.contains('stale')) download('sipi-pdn-result.json', receiptText); });
+  $('pi-touchstone').addEventListener('click', () => {
+    if (!plane || $('pi-result').classList.contains('stale')) return;
+    download(planeFileName(plane), plane.touchstone);
+    say(`Saved ${planeFileName(plane)}.`, 'success');
+  });
+  $('pi-mat-save').addEventListener('click', () => task('Preparing the material file…', async () => {
+    const reply = await transport.run({action: 'material-document', document: dielectricDocument(readForm())});
+    download('plane-pair.sipi-dielectric.json', reply.document_text);
+    say('Saved plane-pair.sipi-dielectric.json.', 'success');
+  }));
+  $('pi-mat-open').addEventListener('click', () => $('pi-mat-file').click());
+  $('pi-mat-file').addEventListener('change', () => {
+    const file = $('pi-mat-file').files[0]; $('pi-mat-file').value = ''; if (!file) return;
+    task(`Reading ${file.name}…`, async () => {
+      if (file.size > 200 * 1024) throw new Error('Material files must be at most 200 KiB.');
+      const reply = await transport.run({action: 'material-open', text: await file.text()});
+      writeForm(withMaterial(readForm(), reply.document)); stale();
+      say(`Opened ${file.name} as the plane-pair dielectric.`, 'success');
+    });
+  });
   $('pi-open').addEventListener('click', () => $('pi-file').click());
   $('pi-file').addEventListener('change', () => {
     const file = $('pi-file').files[0]; $('pi-file').value = ''; if (!file) return;
@@ -728,11 +786,12 @@ export function mountPower(root, {transport, cancel, download}) {
       if (reply.kind === 'receipt') {
         if (reply.status !== 'complete') throw new Error(reply.error?.message ?? 'The receipt records a failed PDN analysis.');
         receiptText = reply.consistent ? text : '';
+        showPlane(reply.consistent ? reply.plane : null);
         renderResult(reply.result, reply.consistent);
         say(reply.consistent ? `Opened ${file.name}: a result checked against its own input, not run again.`
           : 'Warning: the receipt does not match its own input or identity; do not rely on it.', reply.consistent ? 'success' : 'error');
       } else {
-        result = null; receiptText = ''; $('pi-result').hidden = true;
+        result = null; receiptText = ''; showPlane(null); $('pi-result').hidden = true;
         say(`Opened ${file.name}. Calculate to run it.`, 'success');
       }
     });

@@ -425,12 +425,89 @@ def dc_choice(request):
     return dict(engine=engine_info(), dc='model', reason='every nested model has a 0 Hz response', refused=None, surface_conductor=surface)
 
 
+def plane_network_files(result):
+    """The bare planes of a sipi.pdn/1 result as a Touchstone text and their Z matrix.
+
+    None when the result holds no plane network (output.plane_network false). The
+    numbers are the result's own: the engine's LineNetwork writes the Touchstone text,
+    and Z = (I - S0)^-1 (I + S0) R with S0 = R^1/2 S R^-1/2 inverts the power-wave S
+    the engine formed from Z at the same references. The receipt is not changed.
+    """
+    data = result.get('plane_network') if isinstance(result, dict) else None
+    if not data:
+        return None
+    from sipi.network import LineNetwork
+    s = np.asarray(data['s']['real'], dtype=float) + 1j * np.asarray(data['s']['imag'], dtype=float)
+    ref = np.asarray(data['reference_ohms'], dtype=float)
+    net = LineNetwork(np.asarray(data['frequency_hz'], dtype=float), s, ref, tuple(data['port_names']), data['basis'])
+    root = np.sqrt(ref)
+    s0 = s * root[None, :, None] / root[None, None, :]
+    eye = np.eye(len(ref))
+    z = np.linalg.solve(eye - s0, (eye + s0) * ref[None, None, :])
+    count = len(net.port_names)
+    return dict(port_names=list(net.port_names), frequency_hz=net.frequency.tolist(), reference_ohms=ref.tolist(),
+                z_ohms=dict(real=z.real.tolist(), imag=z.imag.tolist()),
+                touchstone=net.touchstone(), extension=f's{count}p')
+
+
+def pdn_plane_diagnostics(request):
+    """Diagnostic only, not used by the interface: the plane mesh and modes a sipi.pdn/1 run
+    builds, so that a test can compare two platforms (workbench/tests/plane-pair-browser.mjs).
+
+    Runs the document as ``sipi run`` does and reads the mesh and modes that run used: SHA-256
+    of the node coordinates (little-endian float64) and of the triangles (little-endian
+    int64), their counts, and the lowest mode eigenvalues (1/m^2) with the wavenumbers and
+    resonance frequencies of the modes below the highest frequency. No receipt is changed.
+    """
+    import hashlib
+    from sipi.pdn import PdnDocument
+    if set(request) != {'action', 'text'} or not isinstance(request['text'], str):
+        raise ValueError('This request needs only raw text.')
+    doc = PdnDocument.loads(request['text'])
+    doc.analyze()
+    pair = doc.plane_pair
+    solved = getattr(pair, '_solved', None)
+    if solved is None:
+        return {'engine': engine_info(), 'mesh': None, 'modes': None}
+    mesh, disc = solved
+    lam = np.asarray(disc._modes[1][0]) if disc._modes is not None else np.array([])
+    top = float(doc.to_dict()['frequency_hz'][-1])
+    resonant = pair.modes(top, mesh=mesh, mode_ratio=doc.to_dict()['solver']['mode_ratio'])
+    digest = lambda a, kind: hashlib.sha256(np.ascontiguousarray(a, dtype=kind).tobytes()).hexdigest()
+    return {'engine': engine_info(),
+            'mesh': dict(nodes=int(mesh.num_nodes), triangles=int(mesh.num_triangles),
+                         nodes_sha256=digest(mesh.nodes, '<f8'), triangles_sha256=digest(mesh.triangles, '<i8')),
+            'modes': dict(count=int(len(lam)), eigenvalues=lam[:14].tolist(),
+                          wavenumbers=np.asarray(resonant.wavenumber).tolist(),
+                          frequency_hz=np.asarray(resonant.frequency).tolist())}
+
+
 def pdn(request):
-    """Saved power distribution network (sipi.pdn/1): document, run, open."""
+    """Saved power distribution network (sipi.pdn/1): document, run, open.
+
+    A run, and a reopened receipt, also carry ``plane``: the bare planes' Touchstone
+    text and Z (``plane_network_files``) when the result holds the plane network.
+    """
     from sipi.pdn import PdnDocument
     if request.get('action') not in ('pdn-document', 'pdn-run', 'pdn-open'):
         raise ValueError('Unknown power delivery action.')
-    return saved_input(request, 'sipi.pdn/1', PdnDocument, controls=pdn_controls)
+    reply = saved_input(request, 'sipi.pdn/1', PdnDocument, controls=pdn_controls)
+    if 'receipt' in reply:
+        result = (reply['receipt'].get('execution') or {}).get('result')
+    elif reply.get('kind') == 'receipt':
+        result = reply.get('result')
+    else:
+        return reply
+    plane = plane_network_files(result)
+    return reply if plane is None else {**reply, 'plane': plane}
+
+
+def ir_drop(request):
+    """Saved DC voltage drop of one power plane (sipi.ir-drop/1): document, run, open."""
+    from sipi.ir_drop_document import IRDropDocument
+    if request.get('action') not in ('irdrop-document', 'irdrop-run', 'irdrop-open'):
+        raise ValueError('Unknown IR drop action.')
+    return saved_input(request, 'sipi.ir-drop/1', IRDropDocument)
 
 
 def tdr(request):
@@ -439,6 +516,209 @@ def tdr(request):
     if request.get('action') not in ('tdr-document', 'tdr-run', 'tdr-open'):
         raise ValueError('Unknown TDR action.')
     return saved_input(request, 'sipi.tdr/1', TdrDocument)
+
+MATERIAL_MAX_BYTES = 200*1024
+MATERIAL_MAX_FREQUENCIES = 201
+
+
+def material_text(data):
+    """Canonical text of a dielectric material document (the form saved files use)."""
+    return json.dumps(data, sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False)
+
+
+def material_reply(model, frequency_hz):
+    """Canonical document and text of a material, with the engine's sampled values.
+
+    Scalar models (sipi.dielectric/1) return eps_real, eps_imag (εr = ε′ − jε″, so
+    eps_imag ≤ 0 for a passive material) and tan_delta = −eps_imag/eps_real at each
+    requested frequency; tensor models (/2, /3) return no samples.
+    """
+    from sipi.dielectric import dielectric_to_dict
+    data = dielectric_to_dict(model)
+    out = {'engine': engine_info(), 'document': data, 'document_text': material_text(data), 'samples': None}
+    if frequency_hz is None or data['schema'] != 'sipi.dielectric/1':
+        return out
+    if (not isinstance(frequency_hz, list) or not frequency_hz or len(frequency_hz) > MATERIAL_MAX_FREQUENCIES
+            or any(isinstance(f, bool) or not isinstance(f, (int, float)) for f in frequency_hz)):
+        raise ValueError(f'Material samples need 1 to {MATERIAL_MAX_FREQUENCIES} frequencies in Hz.')
+    eps = np.asarray(model.permittivity(np.asarray(frequency_hz, dtype=float)), dtype=complex)
+    out['samples'] = {'frequency_hz': [float(f) for f in frequency_hz], 'eps_real': eps.real.tolist(),
+                      'eps_imag': eps.imag.tolist(), 'tan_delta': (-eps.imag/eps.real).tolist()}
+    return out
+
+
+def material(request):
+    """Dielectric material documents (sipi.dielectric/1, /2, /3) for the web forms.
+
+    material-document: canonical document and text of a document object, sampled at
+    optional frequencies (nothing is solved).
+    material-open: a saved material file, checked strictly (duplicate keys, nonfinite
+    numbers, unknown kinds or fields are refused) and returned in canonical form.
+    material-names: the layer and local-region materials of a cross-section document,
+    in input order, with their constant eps_r and tan_delta (the keys a line's
+    ``materials`` mapping may use).
+    """
+    from sipi.dielectric import dielectric_from_dict
+    action = request.get('action')
+    if action == 'material-names':
+        if set(request) != {'action', 'document'} or not isinstance(request['document'], dict):
+            raise ValueError('Material names need only the cross-section document.')
+        section = sipi.CrossSectionDocument.from_dict(request['document']).section
+        return {'engine': engine_info(), 'materials': [
+            {'name': m.name, 'eps_r': float(m.eps_r), 'tan_delta': float(m.tan_delta)} for m in section.materials]}
+    if action == 'material-document':
+        if not {'action', 'document'} <= request.keys() or not request.keys() <= {'action', 'document', 'frequency_hz'}:
+            raise ValueError('A material document request needs the document and optional frequencies.')
+        return material_reply(dielectric_from_dict(request['document']), request.get('frequency_hz'))
+    if action == 'material-open':
+        if not {'action', 'text'} <= request.keys() or not request.keys() <= {'action', 'text', 'frequency_hz'}:
+            raise ValueError('Opening a material needs only raw text and optional frequencies.')
+        text = request['text']
+        if not isinstance(text, str) or len(text.encode('utf-8')) > MATERIAL_MAX_BYTES:
+            raise ValueError('Material files must be UTF-8 text up to 200 KiB.')
+        from sipi._validation import _json_loads
+        from sipi.document import _unique_object
+
+        def reject(value):
+            raise ValueError(f'nonfinite JSON number: {value}')
+        data = _json_loads(text, object_pairs_hook=_unique_object, parse_constant=reject)
+        if not isinstance(data, dict) or not str(data.get('schema', '')).startswith('sipi.dielectric/'):
+            raise ValueError('Choose a sipi.dielectric material file.')
+        return material_reply(dielectric_from_dict(data), request.get('frequency_hz'))
+    raise ValueError('Unknown material action.')
+
+
+TABLE_MAX_BYTES = 262144                 # the `sipi table` default --max-input-bytes
+IBIS_MAX_BYTES = 8*1024*1024
+
+
+def _text_request(request, keys, *, limit, what):
+    """The raw-text field of a request with only the given optional keys."""
+    if not {'action', 'text'} <= request.keys() or not request.keys() <= {'action', 'text', *keys}:
+        raise ValueError(f'{what} needs raw text' + (f' and optional {", ".join(sorted(keys))}' if keys else '') + '.')
+    text = request['text']
+    if not isinstance(text, str) or len(text.encode('utf-8')) > limit:
+        raise ValueError(f'{what} must be UTF-8 text up to {limit // 1024} KiB.')
+    return text
+
+
+def table(request):
+    """`sipi table` in the web: the same functions as the CLI, CSV only.
+
+    table-import: a stackup/1 CSV -> the canonical input JSON (`sipi table import`).
+    table-export: an input JSON -> a stackup/1 CSV (`sipi table export`, same units options).
+    table-results: a `sipi run` receipt -> result/1 CSV (`sipi table results`, optional section).
+    table-ipc2581: an IPC-2581 stackup -> a stackup/1 draft (`sipi table ipc2581`), with the
+    items it did not use and the values it is missing (the CLI's stderr lines).
+    The texts equal the CLI output without its trailing newline (import) or exactly (tables,
+    which end with CRLF). .xlsx is not offered: it needs openpyxl, which the browser lacks.
+    """
+    from sipi import table_exchange
+    action = request.get('action')
+    if action == 'table-import':
+        text = _text_request(request, set(), limit=TABLE_MAX_BYTES, what='A stackup table')
+        return {'engine': engine_info(), 'document_text': table_exchange.stackup_table_to_json(text)}
+    if action == 'table-export':
+        text = _text_request(request, {'length_unit', 'frequency_unit', 'layer_order'}, limit=TABLE_MAX_BYTES, what='An input document')
+        options = {k: request[k] for k in ('length_unit', 'frequency_unit', 'layer_order') if k in request}
+        return {'engine': engine_info(), 'table_text': table_exchange.json_to_stackup_table(text, **options)}
+    if action == 'table-results':
+        text = _text_request(request, {'section'}, limit=COMPARISON_MAX_BYTES + 4*1024*1024, what='A receipt')
+        section = request.get('section')
+        if section is not None and not isinstance(section, str):
+            raise ValueError('The section must be a table name.')
+        out = {'engine': engine_info(), 'table_text': table_exchange.receipt_to_result_table(text, section=section)}
+        if section is None:
+            out['sections'] = sorted(table_exchange.read_result_table(out['table_text']))
+        return out
+    if action == 'table-ipc2581':
+        text = _text_request(request, {'stackup', 'length_unit'}, limit=TABLE_MAX_BYTES, what='An IPC-2581 file')
+        from sipi.stackup_formats import read_ipc2581_stackup
+        stackup = read_ipc2581_stackup(text.encode('utf-8'), stackup=request.get('stackup'))
+        return {'engine': engine_info(), 'table_text': stackup.to_table(length_unit=request.get('length_unit', 'um')),
+                'unsupported': list(stackup.unsupported), 'missing': list(stackup.missing)}
+    raise ValueError('Unknown table action.')
+
+
+def _finite(value):
+    """JSON-safe number or None (IBIS NA)."""
+    if value is None:
+        return None
+    value = float(value)
+    return value if math.isfinite(value) else None
+
+
+def _triple(values):
+    return None if values is None else [_finite(v) if not isinstance(v, str) else v for v in values]
+
+
+def ibis(request):
+    """IBIS buffer data (sipi.ibis) in the web: read, summarize and draft; nothing is simulated.
+
+    ibis-open: the file's version, header, components (package values and pins), models (type,
+    numeric parameters, ranges, V-I tables present, edge times and output resistance per
+    corner where they exist) and the keywords it does not read.
+    ibis-tx: `eye_tx_draft` for a model, corner, source and edge (a sipi.eye/1 tx fragment).
+    ibis-package: `package_draft` for a component (optional pin and model), canonical text of the
+    sipi.network-assembly/1 it returns, and its review notes.
+    """
+    from sipi.ibis import CORNERS, edge_times, eye_tx_draft, loads_ibis, output_resistance, package_draft
+    action = request.get('action')
+    keys = {'ibis-open': set(), 'ibis-tx': {'model', 'corner', 'source', 'edge'},
+            'ibis-package': {'component', 'frequency_hz', 'pin', 'model', 'corner', 'z_ref'}}
+    if action not in keys:
+        raise ValueError('Unknown IBIS action.')
+    text = _text_request(request, keys[action], limit=IBIS_MAX_BYTES, what='An IBIS file')
+    data = loads_ibis(text)
+    if action == 'ibis-tx':
+        model = data.models.get(request.get('model'))
+        if model is None:
+            raise ValueError(f'The file has no model {request.get("model")!r}.')
+        draft = eye_tx_draft(model, request.get('corner', 'typ'), request.get('source', 'ramp'), request.get('edge', 'rise'))
+        return {'engine': engine_info(), **draft}
+    if action == 'ibis-package':
+        frequency = request.get('frequency_hz')
+        if (not isinstance(frequency, list) or not frequency or len(frequency) > 5001
+                or any(isinstance(f, bool) or not isinstance(f, (int, float)) for f in frequency)):
+            raise ValueError('The package draft needs 1 to 5001 frequencies in Hz.')
+        options = {k: request[k] for k in ('pin', 'model', 'corner', 'z_ref') if k in request}
+        draft = package_draft(data, request.get('component'), frequency, **options)
+        from sipi.assembly_document import NetworkAssemblyDocument
+        doc = NetworkAssemblyDocument.from_dict(draft['document'])
+        return {'engine': engine_info(), 'status': draft['status'], 'review': draft['review'],
+                'document': doc.to_dict(), 'document_text': doc.dumps()}
+    models = {}
+    for name, model in data.models.items():
+        entry = dict(model_type=model.model_type,
+                     parameters={k: (v if isinstance(v, str) else _triple(v)) for k, v in model.parameters.items()},
+                     ranges={k: _triple(v) for k, v in model.ranges.items()}, vi_tables=sorted(model.vi),
+                     ramp=model.ramp is not None, waveforms=[w['kind'] for w in model.waveforms], corners={})
+        for corner in CORNERS:
+            row = {}
+            try:
+                times = edge_times(model, corner)
+                row['edges'] = dict(ramp_rise_s=times['ramp']['rise'], ramp_fall_s=times['ramp']['fall'],
+                                    r_load_ohm=times['ramp']['r_load'],
+                                    waveforms=[dict(kind=w['kind'], fixture=w['fixture'], t20_80_s=w['t20_80_s'])
+                                               for w in times['waveforms']])
+            except ValueError as error:
+                row['edges_error'] = str(error)
+            for table_name in ('Pulldown', 'Pullup'):
+                if table_name in model.vi:
+                    try:
+                        row[f'{table_name.lower()}_ohm'] = output_resistance(model, table_name, corner)
+                    except ValueError as error:
+                        row[f'{table_name.lower()}_error'] = str(error)
+            entry['corners'][corner] = row
+        models[name] = entry
+    components = {name: dict(manufacturer=part.manufacturer, package={k: _triple(v) for k, v in part.package.items()},
+                             pins=[dict(pin=p.pin, signal=p.signal, model=p.model, r_pin=_finite(p.r_pin),
+                                        l_pin=_finite(p.l_pin), c_pin=_finite(p.c_pin)) for p in part.pins])
+                  for name, part in data.components.items()}
+    return {'engine': engine_info(), 'version': data.version, 'header': dict(data.header),
+            'components': components, 'models': models,
+            'unsupported': [dict(keyword=k, line=line, count=n) for k, line, n in data.unsupported]}
+
 
 def engine_info():
     out = {'sipi': sipi.__version__}
@@ -986,10 +1266,20 @@ def execute(request, *, record_provider=None):
         return eye(request)
     if action in ('tdr-document', 'tdr-run', 'tdr-open'):
         return tdr(request)
+    if action == 'pdn-plane-diagnostics':
+        return pdn_plane_diagnostics(request)
     if action in ('pdn-document', 'pdn-run', 'pdn-open'):
         return pdn(request)
+    if action in ('irdrop-document', 'irdrop-run', 'irdrop-open'):
+        return ir_drop(request)
     if action == 'dc-choice':
         return dc_choice(request)
+    if action in ('material-document', 'material-open', 'material-names'):
+        return material(request)
+    if action in ('table-import', 'table-export', 'table-results', 'table-ipc2581'):
+        return table(request)
+    if action in ('ibis-open', 'ibis-tx', 'ibis-package'):
+        return ibis(request)
     if action == 'receipt-open':
         return receipt_open(request)
     if action == 'catalog':

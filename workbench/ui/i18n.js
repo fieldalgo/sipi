@@ -647,6 +647,48 @@ export const STRINGS = [
   ['Port edge · mm (empty: default)', '포트 요소 크기 · mm (비우면 기본값)'],
   ['Largest edge · mm (empty: default)', '최대 요소 크기 · mm (비우면 기본값)'],
   ['Grade', '증가율'],
+  // Module 4: DC voltage drop (irdrop.js)
+  ['DC voltage drop (IR drop)', 'DC 전압 강하(IR drop)'],
+  ['The engine solves the steady DC current in one copper plane: sources hold their contact at a voltage, sinks draw their current spread over their contact edge (sipi.ir-drop/1). Every number comes from the engine.',
+    '엔진이 구리 전원면 하나의 정상 DC 전류를 풉니다. 전원(source)은 접점을 정한 전압으로 유지하고, 부하(sink)는 접점 가장자리에 고르게 퍼진 전류를 끌어갑니다(sipi.ir-drop/1). 모든 수치는 엔진에서 옵니다.'],
+  ['Cutouts · mm (one per line: circle x y r [segments], rect x0 y0 x1 y1 or polygon x1 y1 …)', '구멍 · mm (한 줄에 하나: circle x y r [분할 수], rect x0 y0 x1 y1 또는 polygon x1 y1 …)'],
+  ['Copper conductivity · S/m', '구리 전도도 · S/m'],
+  ['Terminals', '단자'],
+  ['A contact is a pad (circle x y r [segments], rect x0 y0 x1 y1 or polygon x1 y1 …), a straight piece of the outline (edge x0 y0 x1 y1) or the whole outline (outline). A source holds its contact at its voltage; a sink draws its current.',
+    '접점은 패드(circle x y r [분할 수], rect x0 y0 x1 y1 또는 polygon x1 y1 …), 외곽의 곧은 한 토막(edge x0 y0 x1 y1) 또는 외곽 전체(outline)입니다. 전원은 접점을 그 전압으로 유지하고, 부하는 그 전류를 끌어갑니다.'],
+  ['Contact · mm', '접점 · mm'],
+  ['Voltage · V or current · A', '전압 · V 또는 전류 · A'],
+  ['Add terminal', '단자 추가'],
+  ['Mesh and output', '메시와 출력'],
+  ['Terminal edge · mm (empty: default)', '단자 요소 크기 · mm (비우면 기본값)'],
+  ['Smallest angle · degrees', '최소 각도 · 도'],
+  ['Drop map in the result', '결과에 전압 강하 지도 포함'],
+  ['Empty sizes take the engine’s defaults: the smallest terminal size / 12 at the terminals and the outline extent / 30 elsewhere. A peak current density depends on the mesh; refine the terminal edge before reading one.',
+    '비운 크기는 엔진 기본값을 씁니다: 단자 근처는 가장 작은 단자 크기 / 12, 그 밖은 외곽 크기 / 30. 최대 전류 밀도는 메시에 따라 달라지므로 읽기 전에 단자 요소를 더 잘게 나누세요.'],
+  ['Calculate voltage drop', '전압 강하 계산'],
+  ['Describe the plane and its terminals, then calculate.', '전원면과 단자를 입력한 뒤 계산하세요.'],
+  ['Voltage drop files', '전압 강하 파일'],
+  ['Save voltage drop analysis', '전압 강하 분석 저장'],
+  ['Open voltage drop analysis or result…', '전압 강하 분석 또는 결과 열기…'],
+  ['Terminal', '단자'],
+  ['Mean', '평균'],
+  ['Lowest', '최저'],
+  ['Highest', '최고'],
+  ['Current · A', '전류 · A'],
+  ['Drop', '전압 강하'],
+  ['Resistance · mΩ', '저항 · mΩ'],
+  ['Voltage drop across the copper plane', '구리 전원면의 전압 강하'],
+  ['Source', '전원'],
+  ['Sink', '부하'],
+  ['Contact', '접점'],
+  ['Value', '값'],
+  ['Several sources: no drop from a single source', '전원이 여럿: 한 전원 기준의 전압 강하 없음'],
+  ['Calculating the voltage drop in the engine…', '엔진에서 전압 강하를 계산하는 중…'],
+  ['The voltage drop analysis did not complete.', '전압 강하 분석이 끝나지 않았습니다.'],
+  ['Preparing the voltage drop analysis file…', '전압 강하 분석 파일을 준비하는 중…'],
+  ['Saved sipi-ir-drop.json. Run it with “sipi run FILE --output result.json”.', 'sipi-ir-drop.json을 저장했습니다. “sipi run FILE --output result.json”으로 실행하세요.'],
+  ['Voltage drop files must be at most 12 MiB.', '전압 강하 파일은 12 MiB 이하여야 합니다.'],
+  ['The receipt records a failed voltage drop analysis.', '이 영수증은 실패한 전압 강하 분석을 기록합니다.'],
   ['Mode ratio', '모드 비율'],
   ['Cells per wavelength', '파장당 요소 수'],
   ['Cavity lobes', '공동 로브 수'],
@@ -664,6 +706,53 @@ export const STRINGS = [
   ['Wideband (causal)', '광대역(인과적)'],
   ['Constant tan δ', '일정한 tan δ'],
   ['Saved model (kept as is)', '저장된 모델(그대로 유지)'],
+  // IBIS buffer data in the eye module (ibis.js)
+  ['Transmitter from IBIS', 'IBIS 송신기'],
+  ['IBIS buffer data (experimental): the engine reads the non-AMI content of an .ibs file. Nothing is simulated from the buffer; the transmitter stays the eye\'s Gaussian edge, set here from the model\'s 20–80 % time, and the package draft must be reviewed before it is run.',
+    'IBIS 버퍼 데이터(실험 기능): 엔진이 .ibs 파일의 AMI가 아닌 내용을 읽습니다. 버퍼로 시뮬레이션하지 않습니다. 송신기는 아이의 가우스 에지 그대로이며 여기서 모델의 20–80 % 시간으로 정하고, 패키지 초안은 실행 전에 검토해야 합니다.'],
+  ['Open .ibs…', '.ibs 열기…'],
+  ['Corner', '코너'],
+  ['Edge from', '에지 근거'],
+  ['Waveform table', '파형 표'],
+  ['Edge', '에지'],
+  ['Rise', '상승'],
+  ['Fall', '하강'],
+  ['Use this edge as the rise time', '이 에지를 상승 시간으로 쓰기'],
+  ['Component', '부품'],
+  ['Pin', '핀'],
+  ['Save package draft…', '패키지 초안 저장…'],
+  ['Package values only', '패키지 값만'],
+  ['IBIS files must be at most 8 MiB.', 'IBIS 파일은 8 MiB 이하여야 합니다.'],
+  ['Saved sipi-ibis-package.json, a draft to review; open it in Saved analysis to run it.', 'sipi-ibis-package.json을 저장했습니다. 검토할 초안이며, 실행하려면 저장 분석에서 여세요.'],
+  // Dielectric materials (materials.js; power.js material files)
+  ['Layer materials', '층 재료'],
+  ['Section value', '단면 값'],
+  ['Wideband (Djordjevic–Sarkar)', '광대역(Djordjevic–Sarkar)'],
+  ['Debye (multi-term)', 'Debye(다항)'],
+  ['Table (interpolated)', '표(보간)'],
+  ['Strengths Δε (list)', '세기 Δε (목록)'],
+  ['Relaxation frequencies · Hz (list)', '완화 주파수 · Hz (목록)'],
+  ['Table rows: frequency · Hz, εr, tan δ', '표 행: 주파수 · Hz, εr, tan δ'],
+  ['Open a saved material file first.', '먼저 저장된 재료 파일을 여세요.'],
+  ['Choose a material kind.', '재료 종류를 고르세요.'],
+  ['Enter one relaxation frequency for each Debye strength.', 'Debye 세기마다 완화 주파수를 하나씩 입력하세요.'],
+  ['Enter at least two table rows of frequency, εr and tan δ.', '주파수, εr, tan δ로 된 표 행을 두 개 이상 입력하세요.'],
+  ['Each layer keeps its section value unless a material is chosen. Materials are sipi.dielectric documents: wideband (Djordjevic–Sarkar), multi-term Debye or an interpolated table; a saved principal-axis or tensor model is kept as is. The engine samples them at every frequency of the line.',
+    '재료를 고르지 않은 층은 단면 값을 그대로 씁니다. 재료는 sipi.dielectric 문서입니다: 광대역(Djordjevic–Sarkar), 다항 Debye, 보간 표. 저장된 주축·텐서 모델은 그대로 유지합니다. 엔진이 선로의 모든 주파수에서 재료 값을 계산합니다.'],
+  ['Read layers of the current design', '현재 설계의 층 읽기'],
+  ['Material', '재료'],
+  ['Open material…', '재료 열기…'],
+  ['Save material…', '재료 저장…'],
+  ['Show values', '값 보기'],
+  ['Material files must be at most 200 KiB.', '재료 파일은 200 KiB 이하여야 합니다.'],
+  ['A plane pair needs a sipi.dielectric/1 material.', '평면 쌍에는 sipi.dielectric/1 재료가 필요합니다.'],
+  ['Preparing the material file…', '재료 파일을 준비하는 중…'],
+  ['Saved plane-pair.sipi-dielectric.json.', 'plane-pair.sipi-dielectric.json을 저장했습니다.'],
+  ['Bare plane network', '맨 평면 네트워크'],
+  ['Impedance of each port on the bare planes', '맨 평면에서 각 포트의 임피던스'],
+  ['Download Touchstone', 'Touchstone 내려받기'],
+  ['The plane pair alone, between its ports: no capacitor, regulator or load connected. The Touchstone file holds S at the reference impedance, written by the engine.',
+    '포트 사이의 평면 쌍만입니다: 커패시터·레귤레이터·부하를 연결하지 않았습니다. Touchstone 파일에는 기준 임피던스에서의 S가 들어 있으며 엔진이 씁니다.'],
   ['Copper model', '구리 모델'],
   ['Finite thickness', '유한 두께'],
   ['Skin depth', '표피 깊이'],
@@ -1037,6 +1126,34 @@ export const STRINGS = [
 // unchanged; `tr` translates a captured English fragment that is itself a key.
 // Each entry carries a sample used by the tests.
 export const PATTERNS = [
+  // IBIS (ibis.js): the model summary is composed of engine values and these words.
+  [/^(.+) \((.+)\), (typ|min|max): (.*)$/, m => `${m[1]} (${m[2] === 'no Model_type' ? 'Model_type 없음' : m[2]}), ${m[3]}: ${m[4]
+    .replace(/ramp rise/g, '램프 상승').replace(/, fall/g, ', 하강').replace(/(rising|falling) waveform/g, (x, k) => (k === 'rising' ? '상승' : '하강') + ' 파형')
+    .replace(/pulldown/g, '풀다운').replace(/pullup/g, '풀업')}`, 'drv (Output), typ: ramp rise 120 ps, fall 110 ps rising waveform 346.6 ps pulldown 20.00 Ω pullup 25.00 Ω'],
+  [/^(.+): IBIS (\S+), (\d+) components, (\d+) models\.$/, m => `${m[1]}: IBIS ${m[2]}, 부품 ${m[3]}개, 모델 ${m[4]}개.`, 'demo.ibs: IBIS 7.1, 1 components, 1 models.'],
+  [/^Not read: (.+)\.$/, m => `읽지 않음: ${m[1]}.`, 'Not read: [Algorithmic Model] (line 40).'],
+  [/^Rise time set to (\S+) ps from (.+)\.$/, m => `${m[2]}에서 상승 시간을 ${m[1]} ps로 정했습니다.`, 'Rise time set to 120 ps from demo.ibs.'],
+  // Dielectric materials (materials.js, power.js)
+  [/^εr (\S+) → (\S+), tan δ (\S+) → (\S+) from (\S+) to (\S+) GHz \(engine values\)\.$/, m => `εr ${m[1]} → ${m[2]}, tan δ ${m[3]} → ${m[4]}, ${m[5]}–${m[6]} GHz (엔진 값).`,
+    'εr 4.352 → 4.000, tan δ 0.01838 → 0.02000 from 0.001000 to 1.000 GHz (engine values).'],
+  [/^Section value \(εr (\S+), tan δ (\S+)\)$/, m => `단면 값(εr ${m[1]}, tan δ ${m[2]})`, 'Section value (εr 4, tan δ 0.02)'],
+  [/^Material of (.+)$/, m => `${m[1]}의 재료`, 'Material of substrate'],
+  [/^(εr|tan δ|At · GHz|Model from · Hz|Model to · Hz|ε∞|Strengths Δε \(list\)|Relaxation frequencies · Hz \(list\)|Table rows: frequency · Hz, εr, tan δ) of (.+)$/,
+    m => `${m[2]}의 ${{'At · GHz': '기준 · GHz', 'Model from · Hz': '모델 시작 · Hz', 'Model to · Hz': '모델 끝 · Hz', 'Strengths Δε (list)': '세기 Δε (목록)',
+      'Relaxation frequencies · Hz (list)': '완화 주파수 · Hz (목록)', 'Table rows: frequency · Hz, εr, tan δ': '표 행: 주파수 · Hz, εr, tan δ'}[m[1]] ?? m[1]}`, 'tan δ of substrate'],
+  [/^(sipi\.dielectric\/\d+) (\S+), kept as opened\.$/, m => `${m[1]} ${m[2]}, 연 그대로 유지.`, 'sipi.dielectric/2 principal-axes, kept as opened.'],
+  [/^(\d+) layers read from the current design\.$/, m => `현재 설계에서 층 ${m[1]}개를 읽었습니다.`, '2 layers read from the current design.'],
+  [/^Opened (.+) for (.+)\.$/, m => `${m[2]}에 ${m[1]}을(를) 열었습니다.`, 'Opened fr4.sipi-dielectric.json for substrate.'],
+  [/^Opened (.+) as the plane-pair dielectric\.$/, m => `${m[1]}을(를) 평면 쌍 유전체로 열었습니다.`, 'Opened fr4.sipi-dielectric.json as the plane-pair dielectric.'],
+  [/^Saved (.+\.sipi-dielectric\.json)\.$/, m => `${m[1]}을(를) 저장했습니다.`, 'Saved substrate.sipi-dielectric.json.'],
+  // Module 4: DC voltage drop (irdrop.js)
+  [/^Write the (.+) as “edge x0 y0 x1 y1”\.$/, m => `${pdnTerm(m[1])}을(를) “edge x0 y0 x1 y1”로 쓰세요.`, 'Write the contact of vrm as “edge x0 y0 x1 y1”.'],
+  [/^(Name|Role|Contact|Value) of terminal (\d+)$/, m => `단자 ${m[2]}의 ${{Name: '이름', Role: '역할', Contact: '접점', Value: '값'}[m[1]]}`, 'Contact of terminal 2'],
+  [/^Remove terminal (\d+)$/, m => `단자 ${m[1]} 삭제`, 'Remove terminal 3'],
+  [/^Largest drop (\S+ mV) at (.+?) · copper loss (\S+) W · largest current density (\S+) A\/mm² · (\d+) mesh nodes$/,
+    m => `최대 전압 강하 ${m[1]}(${m[2]}) · 구리 손실 ${m[3]} W · 최대 전류 밀도 ${m[4]} A/mm² · 메시 절점 ${m[5]}개`, 'Largest drop 13.20 mV at cpu · copper loss 0.1686 W · largest current density 46.38 A/mm² · 3293 mesh nodes'],
+  [/^Several sources: no drop from a single source · copper loss (\S+) W · largest current density (\S+) A\/mm² · (\d+) mesh nodes$/,
+    m => `전원이 여럿: 한 전원 기준의 전압 강하 없음 · 구리 손실 ${m[1]} W · 최대 전류 밀도 ${m[2]} A/mm² · 메시 절점 ${m[3]}개`, 'Several sources: no drop from a single source · copper loss 0.1686 W · largest current density 46.38 A/mm² · 3293 mesh nodes'],
   // Module 4: power delivery (power.js)
   [/^Write the (.+) as “circle x y radius \[segments\]”\.$/, m => `${pdnTerm(m[1])}을(를) “circle x y 반지름 [분할 수]”로 쓰세요.`, 'Write the hole 1 as “circle x y radius [segments]”.'],
   [/^Write the (.+) as “rect x0 y0 x1 y1”\.$/, m => `${pdnTerm(m[1])}을(를) “rect x0 y0 x1 y1”로 쓰세요.`, 'Write the hole 2 as “rect x0 y0 x1 y1”.'],
@@ -1050,6 +1167,9 @@ export const PATTERNS = [
     '0.68 wavelengths across at the highest frequency; 3 ports × up to 1201 frequencies = 10,809 values. Heavy: saved for a computer on phones and small devices.'],
   [/^(modal|direct|cavity) method · (.+)$/, m => [`${{modal: '모드 합', direct: '직접', cavity: '공동'}[m[1]]} 방법`, ...m[2].split(' · ').map(pdnSummaryKo)].join(' · '),
     'modal method · 3 ports · 282 frequencies · 82 added · 14 modes · 5822 mesh nodes · target not met'],
+  [/^(\d+) ports · (\d+) frequencies · reference (.+) Ω · (sipi-plane-pair\.s\d+p)$/, m => `포트 ${m[1]}개 · 주파수 ${m[2]}개 · 기준 ${m[3]} Ω · ${m[4]}`,
+    '3 ports · 120 frequencies · reference 50 Ω · sipi-plane-pair.s3p'],
+  [/^Saved (sipi-plane-pair\.s\d+p)\.$/, m => `${m[1]}을(를) 저장했습니다.`, 'Saved sipi-plane-pair.s3p.'],
   [/^Saved sipi-pdn\.json\. Run it with “(sipi run FILE (?:.*?)--output result\.json)”\.$/, m => `sipi-pdn.json을 저장했습니다. “${m[1]}”로 실행하세요.`, 'Saved sipi-pdn.json. Run it with “sipi run FILE --max-evaluations 1201 --output result.json”.'],
   [/^(Name|Role|Patch|x|y|Size|C|ESR|ESL|Mounting L|R|L) of port (\d+)$/,
     m => `포트 ${m[2]}의 ${{Name: '이름', Role: '역할', Patch: '패치', x: 'x', y: 'y', Size: '크기', C: 'C', ESR: 'ESR', ESL: 'ESL', 'Mounting L': '실장 L', R: 'R', L: 'L'}[m[1]]}`, 'Role of port 2'],
@@ -1223,7 +1343,7 @@ const PDN_TERMS = {outline: '외곽', 'the separation': '간격', 'the copper th
   'the supply voltage': '전원 전압', 'the ripple': '리플', 'the current step': '전류 변화', 'the added-frequency limit': '추가 주파수 한도', 'the refinement tolerance': '세분 허용오차',
   'the mode ratio': '모드 비율', 'cells per wavelength': '파장당 요소 수', 'cavity lobes': '공동 로브 수', 'the port edge size': '포트 요소 크기', 'the largest edge': '최대 요소 크기',
   'the mesh grade': '메시 증가율', 'the node budget': '절점 예산', 'the mode budget': '모드 예산', 'the port budget': '포트 예산', 'the frequency budget': '주파수 예산',
-  'the reference impedance': '기준 임피던스'};
+  'the reference impedance': '기준 임피던스', 'ε∞': 'ε∞', 'the Debye strengths': 'Debye 세기', 'the relaxation frequencies': '완화 주파수', 'a table row': '표 행', 'the terminal edge size': '단자 요소 크기', 'the smallest angle': '최소 각도'};
 const PDN_PORT_FIELDS = {x: 'x', y: 'y', size: '크기', segments: '분할 수', C: 'C', ESR: 'ESR', ESL: 'ESL', 'mounting L': '실장 L', R: 'R', L: 'L'};
 function pdnTerm(text, fallback = text) {
   if (Object.hasOwn(PDN_TERMS, text)) return PDN_TERMS[text];
@@ -1235,6 +1355,11 @@ function pdnTerm(text, fallback = text) {
   if (m) return `${pdnTerm(m[1])} 분할 수`;
   m = /^port (.+) (x|y|size|segments|C|ESR|ESL|mounting L|R|L)$/.exec(text);
   if (m) return `포트 ${m[1]}의 ${PDN_PORT_FIELDS[m[2]]}`;
+  // DC voltage drop (irdrop.js): terminal contacts and values.
+  m = /^contact of (.+?)(?: \(value (\d+)\)| (segments))?$/.exec(text);
+  if (m) return `${m[1]}의 접점${m[2] ? `(값 ${m[2]})` : m[3] ? ' 분할 수' : ''}`;
+  m = /^the (voltage|current) of (.+)$/.exec(text);
+  if (m) return `${m[2]}의 ${m[1] === 'voltage' ? '전압' : '전류'}`;
   return fallback;
 }
 function pdnSummaryKo(part) {

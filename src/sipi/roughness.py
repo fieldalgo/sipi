@@ -9,12 +9,29 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import math
+import warnings
 
 import numpy as np
 
 from .network import _real, _scalar
 
-__all__ = ['CausalHuray', 'GroissRMS', 'CannonballHuray']
+__all__ = ['CausalHuray', 'GroissRMS', 'CannonballHuray', 'RoughnessRangeWarning',
+           'CANNONBALL_COMPARED_RZ_M']
+
+#: Ten-point Rz range (m) over which SIPI's comparisons with published measured
+#: stripline loss agreed with CannonballHuray: electrodeposited HVLP, VLP and
+#: standard foils, 1.75-7.5 um (docs: cannonball). The source gives no range.
+CANNONBALL_COMPARED_RZ_M = (1.75e-6, 7.5e-6)
+
+
+class RoughnessRangeWarning(UserWarning):
+    """A roughness input lies outside the range compared with measured loss.
+
+    CannonballHuray issues it for a ten-point Rz (m) outside
+    CANNONBALL_COMPARED_RZ_M. The model and every computed value are unchanged.
+    Example: docs/packages/sipi/cannonball.md describes when CannonballHuray
+    issues it.
+    """
 
 
 def _sphere_response(radius, delta):
@@ -126,7 +143,8 @@ class CannonballHuray:
     over a 36*radius**2 tile give full-sphere area ratio 14*pi/9. This assumes
     the stated triangular-profile/FCC heuristic; it is not a general Rz/Rq/Ra
     conversion or a measured foil fit. One uniform surface model is applied.
-    Rz must be positive; select the smooth model for zero roughness.
+    Rz must be positive; select the smooth model for zero roughness. Rz
+    outside CANNONBALL_COMPARED_RZ_M issues RoughnessRangeWarning.
     """
     rz_10point_m: float
 
@@ -135,6 +153,16 @@ class CannonballHuray:
         if .06*value == 0:
             raise ValueError('Cannonball sphere radius cannot be represented')
         object.__setattr__(self, 'rz_10point_m', value)
+        low, high = CANNONBALL_COMPARED_RZ_M
+        if not low <= value <= high:
+            above = ('; above it, at 9.0 um (a reverse-treated foil, Rz converted from Rq), the '
+                     'computed loss was about twice the measurement' if value > high else '')
+            warnings.warn(RoughnessRangeWarning(
+                f'CannonballHuray rz_10point_m {value:.4g} m is outside 1.75-7.5 um, the ten-point Rz '
+                'range in which SIPI\'s comparisons with published measured stripline loss agreed '
+                f'(electrodeposited HVLP, VLP and standard foils){above}. The model is unchanged; '
+                'compare with a measured line or another roughness model for this foil '
+                '(docs: cannonball).'), stacklevel=3)
 
     @property
     def radius_m(self):

@@ -172,7 +172,8 @@ records on each runner, as exact binary values:
   between two runners is where their meshes part. meshine itself is unchanged.
 - with the `probe_templates` input, the same steps for chosen catalog templates (space-separated
   names; `NAME:refined` for the refined mesh without the point limit, hashes only), built as
-  `tools/point_limit/measure.py` builds them.
+  `tools/point_limit/measure.py` builds them; the name `ir_drop_guide` records the copper plane of
+  the DC voltage drop guide instead (default mesh only).
 
 The records are for comparing runners. The parity tolerances and references are unchanged.
 
@@ -219,3 +220,21 @@ The product keeps `stable`. On macOS, 17 drivers fail and stay visible as failur
 parity runs, from this difference, and `roundtrip-run` (`C parity`), not yet traced to it
 separately. Verdicts, tolerances and references are unchanged. Further work on the ordering
 belongs to the meshing engine (OpenPhysics).
+
+DC voltage drop (`irdrop`, added 2026-12-24) is a known difference (macOS native mesh, Qhull
+near-tie of a circle pad's vertices; first divergence at Delaunay call 0, run 51570484317). In the Browser drivers run 51557315598 (`main` `d25bd92d`), the browser receipt of the
+guide's plane and the native `sipi run` receipt agree on Linux and Windows (34,614 numbers, largest
+relative difference 4.5e-12 and 4.1e-12). On macOS the comparison covers 34,599 numbers: the macOS
+native mesh has another number of nodes or triangles, and the triangle order differs from element 8
+on. The Platform fingerprint run 51570484317 (`main` `16d2c6d0`, `probe_templates="ir_drop_guide"`;
+NumPy 2.5.5 and SciPy 1.18.1 on all three runners) shows where. The first call whose inputs agree
+and whose outputs differ is Delaunay call 0 on macOS. The 104 input points are bit for bit the
+same, but 30 of the 202 triangles differ: inside the 32-gon of the `mem` pad (centre (50, 8) mm,
+radius 1.5 mm) Linux fans from one vertex and macOS from its neighbour. These 32 points lie on one
+circle only to 1.2e-14 relative, so the tie is near, not exact. Qhull treats such near-ties as ties
+on every runner, so its output holds 43–44 edges that are not exactly Delaunay. The exact tie of
+the rectangular slot's four corners is resolved alike on all three. The macOS mesh has 3292 nodes
+against 3293, and the drops differ by 9e-7 and 1.4e-6 relative. Windows keeps the Linux topology in
+every Delaunay call. From call 14 on, the last digits of some angles, and later of circumcentres and
+centroids, differ, so the nodes move by about one unit in the last place. Its drops agree within
+8e-15. The driver keeps failing on macOS; the comparison and its tolerance are unchanged.

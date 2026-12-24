@@ -12,6 +12,15 @@
   보여 준다. 단면 모델은 준 TEM이므로 가장 높은 주파수에서 유효성을 따로 확인한다. 기판 높이보다
   훨씬 넓은 선로는 빠른 손실 경로를 쓸 수 없다([넓은 선로](COST.ko.md#넓은-선로)): 엔진의 거절을
   원문으로 보이고 안내 한 줄을 붙인다.
+- **Layer materials**(선로 모델 양식 아래)는 현재 설계의 층과 국소 영역을 엔진이 붙인 이름대로
+  보여 준다. `sipi.dielectric` 재료를 고르지 않은 층은 단면 값(일정한 εr과 tan δ)을 쓴다. 고를
+  수 있는 재료는 일정한 tan δ, 광대역(Djordjevic–Sarkar), 다항 Debye, 보간 표이며 양식에서
+  고친다. 저장된 주축(`/2`)·텐서(`/3`) 모델은 연 그대로 유지한다. **Open material…**과
+  **Save material…**은 재료 파일 하나(`<층>.sipi-dielectric.json`)를 엔진의 정규 형식으로 읽고
+  쓴다. 양식이 12자리로 보여 주는 연 수치는 바뀌지 않고 저장된다. **Show values**는 격자 양 끝의
+  엔진 εr과 tan δ를 보여 준다. 고른 재료는 선로 문서의 `materials`가 되고, 선로 이름에 적히며,
+  TDR·아이·비교는 전처럼 그 선로를 쓴다. 목록을 한 번도 열지 않은 양식은 전처럼
+  `materials: {}`를 만든다. 엔진은 표의 주파수 밖에서 계산되는 표와 그 밖의 잘못된 재료를 거부한다.
 - **Touchstone file**은 엔진의 엄격한 파서로 `.sNp` 파일을 읽는다. 포트 수는 파일 이름에서,
   포트 이름은 파일의 순서대로 입력한다. 이름을 붙여도 지그 배선이 바뀌지 않는다. 보간이나
   재정규화는 하지 않는다.
@@ -57,8 +66,10 @@
 
 어댑터 동작: `network-view`(표시 배열), `network-group-delay`(고른 항목의 엔진 군지연),
 `comparison-document`(정규 문서 텍스트), `comparison-run`(`sipi run` 영수증),
-`comparison-open`(문서 또는 영수증). `node --test workbench/tests/channel.test.mjs
-workbench/tests/network-comparison.test.mjs`, `node workbench/tests/channel-browser.mjs STAGED_DIR`,
+`comparison-open`(문서 또는 영수증), 재료용 `material-names`(설계의 층 재료),
+`material-document`(정규 문서와 텍스트, 선택한 주파수의 값), `material-open`(저장된 재료 파일을
+엄격하게 확인). `node --test workbench/tests/channel.test.mjs
+workbench/tests/network-comparison.test.mjs workbench/tests/materials.test.mjs`, `node workbench/tests/channel-browser.mjs STAGED_DIR`,
 `node workbench/tests/network-comparison-browser.mjs STAGED_DIR`(약 1분),
 `python -m pytest -q workbench/tests/test_network_view.py
-workbench/tests/test_network_comparison_adapter.py`(전계 풀이 없음, 약 3 s)로 확인한다.
+workbench/tests/test_network_comparison_adapter.py workbench/tests/test_material_adapter.py`(전계 풀이 없음, 약 4 s)로 확인한다.

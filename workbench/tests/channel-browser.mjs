@@ -7,7 +7,8 @@
 // a file without an .sNp name; suggested export names of Touchstone files (two Korean
 // names with the same data stay different, ASCII names and the network's extension are
 // kept, separators/control characters are replaced, a name without letters gets one);
-// keyboard focus returned to the control that started a task; no remote request.
+// keyboard focus returned to the control that started a task; layer materials (engine
+// layers, a Debye edited and saved, a wideband file opened and used by a line); no remote request.
 import {spawn, spawnSync} from 'node:child_process';
 import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -182,9 +183,49 @@ try {
   await settled(/Line calculated/, 'line by keyboard');
   assert.equal(await cdp.evaluate(`document.activeElement?.id || document.activeElement?.tagName`), 'ch-line-run', 'focus returns to Calculate line after the calculation');
 
+  // 11. Layer materials: the engine's layers of the current design; a multi-term Debye edited
+  // in the form shows the engine's values and is saved as a sipi.dielectric file; a saved
+  // wideband file opens into the form; the next line uses it (named in the label, G > 0).
+  const firstG = () => cdp.evaluate(`(() => { const head = [...document.querySelectorAll('#ch-rlgc-head th')].map(t => t.textContent); const k = head.findIndex(t => t.startsWith('G(')); return Number(document.querySelector('#ch-rlgc-rows tr').children[k].textContent); })()`);
+  const plainG = await firstG();   // the line just calculated by keyboard, same settings, section values
+  await cdp.evaluate(`document.getElementById('ch-materials-box').open = true`);
+  await until(() => cdp.evaluate(`document.querySelectorAll('#ch-materials .mat-layer').length >= 2`), 'material layers', 60000);
+  const layer = await cdp.evaluate(`document.querySelector('#ch-materials .mat-layer').dataset.name`);
+  const inLayer = sel => `#ch-materials .mat-layer[data-name="${layer}"] ${sel}`;
+  await set(inLayer('.mat-kind'), 'debye');
+  const exists = selector => cdp.callFunction(function (selector) { return !!document.querySelector(selector); }, selector);
+  const text = selector => cdp.callFunction(function (selector) { return document.querySelector(selector)?.textContent ?? ''; }, selector);
+  await until(() => exists(inLayer('.mat-eps_inf')), 'Debye fields', 10000);
+  await set(inLayer('.mat-eps_inf'), '3.9', 'input'); await set(inLayer('.mat-strengths'), '0.3, 0.1', 'input'); await set(inLayer('.mat-relaxation_hz'), '1e8, 1e10', 'input');
+  await click(inLayer('.mat-check'));
+  await until(async () => /engine values/.test(await text(inLayer('.mat-values'))), 'material values', 60000);
+  const beforeSave = await cdp.evaluate('window.downloads.length');
+  await click(inLayer('.mat-save'));
+  await until(async () => await cdp.evaluate('window.downloads.length') > beforeSave, 'material save', 60000);
+  const savedMaterial = await lastDownload();
+  assert.equal(savedMaterial.name, `${layer}.sipi-dielectric.json`);
+  assert.deepEqual(JSON.parse(savedMaterial.text), {kind: 'debye', parameters: {eps_inf: 3.9, relaxation_hz: [1e8, 1e10], strengths: [0.3, 0.1]}, schema: 'sipi.dielectric/1'});
+  const wideband = {schema: 'sipi.dielectric/1', kind: 'wideband', parameters: {eps_ref: 4.1, tan_delta_ref: 0.02, reference_hz: 1e9, low_hz: 1e3, high_hz: 1e12}};
+  await click(inLayer('.mat-open'));
+  {
+    const path = join(files, 'fr4.json'); await writeFile(path, JSON.stringify(wideband));
+    const {root} = await cdp.call('DOM.getDocument', {depth: 0});
+    const {nodeId} = await cdp.call('DOM.querySelector', {nodeId: root.nodeId, selector: '#ch-materials .mat-file'});
+    await cdp.call('DOM.setFileInputFiles', {nodeId, files: [path]});
+    await cdp.evaluate(`document.querySelector('#ch-materials .mat-file').dispatchEvent(new Event('change')) || true`);
+  }
+  await until(async () => /^Opened fr4\.json for /.test(await q('#ch-materials .mat-status', el => el.textContent)), 'material open', 60000);
+  assert.equal(await q(inLayer('.mat-kind'), el => el.value), 'wideband');
+  assert.equal(await q(inLayer('.mat-eps_r'), el => el.value), '4.1');
+  await click('#ch-line-run');
+  assert.match(await settled(/Line calculated/, 'line with a material'), /Line calculated at 11 frequencies/);
+  assert.ok((await q('#ch-view-heading', el => el.textContent)).endsWith(`· materials ${layer}`), 'the line names its layer material');
+  const g = await firstG();
+  assert.ok(g > 0 && Math.abs(g - plainG) > 1e-3 * Math.abs(g), `the material changes G (${plainG} → ${g} S/m)`);
+
   assert.deepEqual(remote, [], 'no requests leave the local origin');
   assert.deepEqual(errors, [], 'no uncaught exceptions');
-  console.log(JSON.stringify({staged, checks: 10}));
+  console.log(JSON.stringify({staged, checks: 11}));
 } finally {
   for (const child of owned.reverse()) child.kill('SIGTERM');
   await pause(300); await rm(profile, {recursive: true, force: true, maxRetries: 5}); await rm(files, {recursive: true, force: true});

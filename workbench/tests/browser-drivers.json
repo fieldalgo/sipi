@@ -54,6 +54,14 @@
    "timeout_s": 900
   },
   {
+   "id": "ibis",
+   "driver": "workbench/tests/ibis-browser.mjs",
+   "args": [
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
    "id": "i18n",
    "driver": "workbench/tests/i18n-browser.mjs",
    "args": [
@@ -76,6 +84,22 @@
     "{staged}"
    ],
    "timeout_s": 1500
+  },
+  {
+   "id": "irdrop",
+   "driver": "workbench/tests/irdrop-browser.mjs",
+   "args": [
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "plane-pair",
+   "driver": "workbench/tests/plane-pair-browser.mjs",
+   "args": [
+    "{staged}"
+   ],
+   "timeout_s": 900
   },
   {
    "id": "project-workspace",
@@ -309,6 +333,14 @@
    "driver": "workbench/tests/saved-browser.mjs",
    "args": [
     "{out}",
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
+   "id": "table",
+   "driver": "workbench/tests/table-browser.mjs",
+   "args": [
     "{staged}"
    ],
    "timeout_s": 900

@@ -121,7 +121,11 @@ const ADVICE_PARTS = ['Refinement shift \u0000 Ω at \u0000 (refined minus searc
 // Power delivery: parts of the input, cost and summary messages, translated as wholes.
 const PDN_PARTS = ['port \u0000 size', 'port \u0000 segments', ', judged from \u0000 to \u0000', 'Heavy: saved for a computer on phones and small devices.',
   '\u0000 mesh nodes', '--max-input-bytes \u0000', '--max-evaluations \u0000'];
-const NOT_TEXT = new Set([...ADVICE_PARTS, ...PDN_PARTS, '· expected about \u0000 s, up to \u0000 s\u0000\u0000', 'the termination of \u0000', 'the PRBS order of aggressor \u0000', 'the bit rate of aggressor \u0000', 'the drive of aggressor \u0000',
+// DC voltage drop: parts of the input and summary messages, translated as wholes.
+const IR_DROP_PARTS = ['the voltage of \u0000', 'the current of \u0000', 'copper loss \u0000 W'];
+// IBIS model summary: parts of one line, translated as a whole (ibis.js modelSummary).
+const IBIS_PARTS = ['ramp rise \u0000, fall \u0000'];
+const NOT_TEXT = new Set([...ADVICE_PARTS, ...PDN_PARTS, ...IBIS_PARTS, ...IR_DROP_PARTS, '· expected about \u0000 s, up to \u0000 s\u0000\u0000', 'the termination of \u0000', 'the PRBS order of aggressor \u0000', 'the bit rate of aggressor \u0000', 'the drive of aggressor \u0000',
   'the offset of aggressor \u0000', 'the pattern length of aggressor \u0000', 'the swing of aggressor \u0000', 'No limits set', 'All \u0000 limits met', 'Limits not met', 'result from \u0000',
   'largest singular value \u0000 at \u0000 GHz, \u0000 samples above one, largest |S − Sᵀ| \u0000', 'Last calculation finished', 'Last calculation failed', '(changed to \u0000 Ω on request)', 'Design 1', 'AbortError', 'HandoffRequired', 'ArrowUp', 'ArrowDown', 'Enter', 'Content-Type', 'Escape']);
 const wildcard = s => new RegExp('^' + s.split('\u0000').map(p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[\\s\\S]*?') + '$');
@@ -146,7 +150,7 @@ test('every text of sipi.html and the impedance form page has an entry', async (
 
 test('every interface message of the module scripts has an entry', async () => {
   const missing = [];
-  for (const file of ['shell.js', 'pair-preview.js', 'catalog.js', 'section-library.js', 'channel.js', 'comparison.js', 'eye.js', 'tdr.js', 'power.js', 'dc.js', 'search-advice.js', 'jobs.js', 'workspace.js']) {
+  for (const file of ['shell.js', 'pair-preview.js', 'catalog.js', 'section-library.js', 'channel.js', 'materials.js', 'ibis.js', 'comparison.js', 'eye.js', 'tdr.js', 'power.js', 'irdrop.js', 'dc.js', 'search-advice.js', 'jobs.js', 'workspace.js']) {
     for (const literal of literals(await ui(file))) {
       const texts = literal.includes('<') && /<\/?[a-z]/.test(literal) ? htmlTexts(literal.replace(/\u0000/g, '')) : [literal];
       for (const text of texts) {

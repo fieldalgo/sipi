@@ -235,6 +235,11 @@ the file suffix (the input for `import`, the output otherwise) or from
 `--format xlsx`; `--bom` and `--section` apply to CSV only. Input is limited by
 `--max-input-bytes`, and a workbook that unpacks to more than 64 MiB is refused.
 
+The web workbench offers the CSV commands in **Saved analysis → Tables (CSV)**. Its files
+are the same bytes as the CLI writes (without `--bom`), checked by the browser driver
+`workbench/tests/table-browser.mjs`. `.xlsx` is not available there, because the browser
+runtime does not include openpyxl.
+
 ## IPC-2581 stackup drafts
 
 `sipi table ipc2581 board.xml --output draft.csv` (or `read_ipc2581_stackup`)

@@ -5,6 +5,7 @@
 // this file builds requests, lays out ports and draws the returned arrays.
 import {dcNoteKind, DC_GUIDANCE} from './dc.js';
 import {mountComparison} from './comparison.js';
+import {mountMaterials} from './materials.js';
 
 export const MAX_LINE_FREQUENCIES = 201;
 const COLORS = ['#17705f', '#bb722b', '#3a5fa8', '#a83a6e', '#6b7d1f', '#7a4bb3', '#1f7f9a', '#9a5a1f'];
@@ -15,10 +16,12 @@ export function linspace(start, stop, points) {
   return Array.from({length: points}, (_, i) => i === points - 1 ? stop : start + (stop - start) * i / (points - 1));
 }
 // A transmission-line/8 document for a cross-section document returned by the engine.
-export function lineDocument(section, {frequency_hz, length_m, reference_ohms, conductivity, roughness, ground_thickness}) {
+// materials maps layer names to sipi.dielectric documents (materials.js); {} keeps every
+// layer's section value, as before.
+export function lineDocument(section, {frequency_hz, length_m, reference_ohms, conductivity, roughness, ground_thickness, materials = {}}) {
   if (!(length_m > 0) || !(reference_ohms > 0) || !(conductivity > 0) || !(ground_thickness >= 0)) throw new Error('Enter a positive length, reference, conductivity and a ground thickness ≥ 0.');
   if (frequency_hz.length > MAX_LINE_FREQUENCIES) throw new Error(`At most ${MAX_LINE_FREQUENCIES} frequencies.`);
-  return {schema: 'sipi.transmission-line/8', cross_section: section, frequency_hz, materials: {}, length_m, reference_ohms,
+  return {schema: 'sipi.transmission-line/8', cross_section: section, frequency_hz, materials, length_m, reference_ohms,
     conductor: {kind: 'surface', conductivity, ground_thickness, relative_permeability: 1, roughness}};
 }
 // Touchstone port count from the file name (.s4p → 4); names default to p1…pN.
@@ -157,7 +160,8 @@ export function mountChannel(root, {transport: session, crossSection, onNetworks
           <label>Ground thickness · mm<input id="ch-ground" type="number" value="0.035" min="0" step="any" required></label>
           <label>Frequencies from<select id="ch-match"><option value="">This grid</option></select></label></div>
           <p class="hint">The engine extracts R, L, G, C at each frequency with one surface metal for traces and ground, then forms the line S-parameters. Quasi-TEM cross-section model; check validity at the highest frequency.</p>
-          </details><button id="ch-line-run" class="primary" type="submit">Calculate line</button></form></details>
+          </details><details class="analysis-advanced" id="ch-materials-box"><summary>Layer materials</summary><div id="ch-materials"></div></details>
+          <button id="ch-line-run" class="primary" type="submit">Calculate line</button></form></details>
       <details><summary>Touchstone file</summary>
         <div class="fields"><label>Port names<input id="ch-names" type="text" placeholder="p1, p2, …" autocomplete="off"></label></div>
         <p class="hint">Name the ports in the file's own order; naming does not rewire a fixture. The engine reads Touchstone 1.x/2.0 single-ended S data without interpolation or renormalisation.</p>
@@ -194,12 +198,21 @@ export function mountChannel(root, {transport: session, crossSection, onNetworks
     const kind = tone === 'error' ? dcNoteKind(text) : null;
     $('ch-guidance').hidden = kind !== 'wide-line'; $('ch-guidance').textContent = kind === 'wide-line' ? DC_GUIDANCE['wide-line'] : ''; };
   const cascade = []; // {network, pairs: [[current, new]]}
+  // Layer materials of the model line (sipi.dielectric documents), read from the current design.
+  const gridEnds = () => {
+    const match = networks.find(n => n.id === $('ch-match').value);
+    const f = match ? match.view.network.frequency_hz : [Number($('ch-start').value) * 1e9, Number($('ch-stop').value) * 1e9];
+    return [f[0], f.at(-1)];
+  };
+  const materials = mountMaterials($('ch-materials'), {transport, frequencies: gridEnds, download: (name, text) => download(name, text),
+    names: async () => (await transport.run({action: 'material-names', document: (await crossSection()).document})).materials});
   // Disabling the focused control drops keyboard focus to the page; afterwards it returns to the
   // control that started the task, unless the user has moved focus elsewhere meanwhile.
   let returnFocus = null;
   function lock(on) {
     if (on) { const active = document.activeElement; returnFocus = active && root.contains(active) ? active : null; }
-    busy = on; for (const el of root.querySelectorAll('button, input, select')) if (!el.closest('#ch-compare-root')) el.disabled = on;
+    busy = on; for (const el of root.querySelectorAll('button, input, select, textarea')) if (!el.closest('#ch-compare-root') && !el.closest('#ch-materials')) el.disabled = on;
+    materials.setDisabled(on);
     if (!on) {
       refreshControls();
       const current = document.activeElement;
@@ -330,6 +343,7 @@ export function mountChannel(root, {transport: session, crossSection, onNetworks
     $('ch-length-mark').textContent = Number(length) > 0 ? length + ' mm' : '—';
   };
   $('ch-length').addEventListener('input', showLength);
+  $('ch-materials-box').addEventListener('toggle', () => { if ($('ch-materials-box').open && !materials.states().length) root.querySelector('#ch-materials .mat-refresh').click(); });
   showLength();
   $('ch-line-form').addEventListener('submit', event => {
     event.preventDefault();
@@ -339,14 +353,17 @@ export function mountChannel(root, {transport: session, crossSection, onNetworks
       if (frequency_hz.length > MAX_LINE_FREQUENCIES) throw new Error(`The matched grid has ${frequency_hz.length} points; at most ${MAX_LINE_FREQUENCIES} are extracted.`);
       const section = await crossSection();
       const roughness = $('ch-rough').value === 'hammerstad' ? {kind: 'hammerstad', rms_m: Number($('ch-rms').value) * 1e-6} : {kind: 'smooth'};
+      // Materials only once the list was opened: an untouched form builds the same document as before.
+      const layerMaterials = $('ch-materials-box').open || materials.states().length ? await materials.materials() : {};
       const doc = lineDocument(section.document, {frequency_hz, length_m: Number($('ch-length').value) * 1e-3, reference_ohms: Number($('ch-zref').value),
-        conductivity: Number($('ch-sigma').value) * 1e6, roughness, ground_thickness: Number($('ch-ground').value) * 1e-3});
+        conductivity: Number($('ch-sigma').value) * 1e6, roughness, ground_thickness: Number($('ch-ground').value) * 1e-3, materials: layerMaterials});
       const reply = await transport.run({action: 'saved-analyze', text: JSON.stringify(doc),
         ...(section.template ? {_cost: {template: section.template, operation: 'lossy', frequencies: frequency_hz.length}} : {})});
       if (!current()) return;
       const result = reply.execution?.result;
       if (reply.execution?.status !== 'complete' || !result?.network) throw new Error(reply.execution?.error?.message ?? 'The engine returned no line network.');
-      const entry = {id: `n${networks.length + 1}`, label: `Line ${section.label} · ${(doc.length_m * 1e3).toPrecision(4)} mm`, line: result,
+      const named = Object.keys(doc.materials);
+      const entry = {id: `n${networks.length + 1}`, label: `Line ${section.label} · ${(doc.length_m * 1e3).toPrecision(4)} mm${named.length ? ` · materials ${named.join(', ')}` : ''}`, line: result,
         component: {kind: 'transmission-line', document: doc}, viewSource: {network: {...result.network, s: result.network.s}}, viewNames: result.network.port_names};
       entry.view = await view(entry);
       if (!current()) return;

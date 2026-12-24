@@ -137,7 +137,7 @@ separate Linux, macOS and Windows jobs, with twenty-four partitions per suite (1
 examples, twenty-four partitions) and one quick installed check each on macOS and Windows,
 which runs from the installed wheels only the units recorded at most 5 s on that platform
 (`tools/check_installed.py --quick-seconds 5`, through `tools/pytest_shard.py
---sipi-quick-seconds`; 666 and 653 of 1105 units on macOS and Windows, about 8 minutes of recorded time). The
+--sipi-quick-seconds`; 663 and 644 of 1105 units on macOS and Windows, about 7.5 minutes of recorded time). The
 coverage job then requires every Linux installed partition. A failure that only the full macOS
 or Windows suites show is therefore found by the next daily run, up to a day after merging,
 and fixed on `main`; run the full matrix on a branch with
@@ -191,25 +191,31 @@ installed runner, use `--shard-count=24 --shard-index=0`; it copies the plugin a
 durations tables outside the checkout and still audits all four wheels and clears
 PYTHONPATH.
 
-The table entries of `tests/docs/test_examples.py` are recorded by CI: about 44, 48 and 53
-minutes in all on Linux, macOS and Windows, including the slow examples, the longest page 4.6,
-4.0 and 4.6 minutes (the 2026-11-29 tables recorded 37, 47 and 48 minutes; the local estimates
-before them summed to 65, 74 and 85). The largest recorded part is 22.7/24.6/31.1 minutes on
-Linux/macOS/Windows.
+The table entries of `tests/docs/test_examples.py` are recorded by CI: about 43, 48 and 54
+minutes in all on Linux, macOS and Windows, including the slow examples, the longest page 4.0,
+4.1 and 4.5 minutes (the 2026-11-29 tables recorded 37, 47 and 48 minutes; the local estimates
+before them summed to 65, 74 and 85). The largest recorded part is 22.7/24.7/30.4 minutes on
+Linux/macOS/Windows; a run's parts vary more, because large units vary between runs.
 
 Refresh the tables about once a month, or when the coverage job warns about missing units
 (user decision, 2026-12-22; a person runs it, no workflow does). From the repository root,
-with `gh` signed in, pick a completed daily Validate run with every partition and run
-`python tools/refresh_durations.py download --run <id> --dir <empty directory>`, then
-`python tools/refresh_durations.py build --dir <that directory>`, and open a pull request
-with the three changed tables. `download` refuses a run without every
-`validation-<os>-<source|installed>-<0..23>` artifact. It unpacks only the report files and
-records the run, event, branch, commit, date and engine pin in `run.json`. `build` reads
-only that directory. For each platform (`ubuntu-latest` and `linux`, `macos-15` and
-`darwin`, `windows-latest` and `win32`) it joins the manifests' `all_nodeids` (the node IDs
-collected now) and runs `tools/pytest_shard.py`'s update with the source and installed XML
-as two complete suite runs and the current table's split modules, so the same directory
-gives the same tables byte for byte. The same by hand is `python tools/pytest_shard.py
+with `gh` signed in, download several recent completed daily Validate runs (about five), each
+with `python tools/refresh_durations.py download --run <id> --dir <empty directory>`, then run
+`python tools/refresh_durations.py build --dir <directory> <directory> ...` and open a pull
+request with the three changed tables. Large units vary from run to run by up to about half
+their time, so one run predicts the next run's partitions poorly. Averaged over several runs
+(user decision, 2026-12-23), the longest partition of a run not used for the table came out
+1.8 to 3.3 minutes shorter on average. `download` refuses a run without every
+`validation-<os>-<source|installed>-<0..23>` artifact unless `--allow-incomplete` is given
+(for example when one runner never started). It unpacks only the report files and records
+the run, event, branch, commit, date, engine pin and missing artifacts in `run.json`.
+`build` reads only those directories. For each platform (`ubuntu-latest` and `linux`,
+`macos-15` and `darwin`, `windows-latest` and `win32`) each complete suite of each run is
+one `--update` group of `tools/pytest_shard.py`, so a unit's time is the mean over the
+suite runs that have it. A suite with a missing partition or a collection error is left out
+of that run only, and the table's source line names it. The collected node IDs are the
+manifests' `all_nodeids` of the newest run, and the split modules are the current table's.
+The same directories give the same tables byte for byte. The same by hand is `python tools/pytest_shard.py
 --table <table> --update <os>-source-*/source.xml --update <os>-installed-*/installed.xml
 --split <the split modules> --collected collected.txt --source "<run, commit, date, files>"`.
 A unit's time is the mean over the runs that have it; cases no longer collected are left
@@ -357,12 +363,12 @@ locally and requires it to match the variant of its own mesh.
 
 The durations tables leave out the study cases (`--collected` with the node IDs collected
 now); the reproduction tests are recorded with their modules. Computed from the current
-tables (`tools/shards/durations-<linux|darwin|win32>.json`, from the daily full Validate run
-50677446979 of 2026-12-20), the installed suite records about 544, 590 and 745 minutes on
-Linux, macOS and Windows, a mean of 22.7, 24.6 and 31.1 minutes per partition of
-twenty-four. That includes about 12, 11 and 17 minutes of slow documentation examples, which
+tables (`tools/shards/durations-<linux|darwin|win32>.json`, the mean of the daily full
+Validate runs of 2026-12-18 to 12-22), the installed suite records about 545, 593 and 730
+minutes on Linux, macOS and Windows, a mean of 22.7, 24.7 and 30.4 minutes per partition of
+twenty-four. That includes about 12, 11 and 18 minutes of slow documentation examples, which
 only the daily run executes; without any documentation examples, which the source suite does
-not run, about 500, 542 and 693 minutes. Earlier figures are in the changelog.
+not run, about 502, 545 and 676 minutes. Earlier figures are in the changelog.
 
 Five further heavy tests compared several resolutions or ran a study through another path.
 Each was read and decided as below. Times are minutes in Validate run 46099046636 (main
