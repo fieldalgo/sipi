@@ -647,6 +647,48 @@ export const STRINGS = [
   ['Port edge · mm (empty: default)', '포트 요소 크기 · mm (비우면 기본값)'],
   ['Largest edge · mm (empty: default)', '최대 요소 크기 · mm (비우면 기본값)'],
   ['Grade', '증가율'],
+  // Module 4: DC voltage drop (irdrop.js)
+  ['DC voltage drop (IR drop)', 'DC 전압 강하(IR drop)'],
+  ['The engine solves the steady DC current in one copper plane: sources hold their contact at a voltage, sinks draw their current spread over their contact edge (sipi.ir-drop/1). Every number comes from the engine.',
+    '엔진이 구리 전원면 하나의 정상 DC 전류를 풉니다. 전원(source)은 접점을 정한 전압으로 유지하고, 부하(sink)는 접점 가장자리에 고르게 퍼진 전류를 끌어갑니다(sipi.ir-drop/1). 모든 수치는 엔진에서 옵니다.'],
+  ['Cutouts · mm (one per line: circle x y r [segments], rect x0 y0 x1 y1 or polygon x1 y1 …)', '구멍 · mm (한 줄에 하나: circle x y r [분할 수], rect x0 y0 x1 y1 또는 polygon x1 y1 …)'],
+  ['Copper conductivity · S/m', '구리 전도도 · S/m'],
+  ['Terminals', '단자'],
+  ['A contact is a pad (circle x y r [segments], rect x0 y0 x1 y1 or polygon x1 y1 …), a straight piece of the outline (edge x0 y0 x1 y1) or the whole outline (outline). A source holds its contact at its voltage; a sink draws its current.',
+    '접점은 패드(circle x y r [분할 수], rect x0 y0 x1 y1 또는 polygon x1 y1 …), 외곽의 곧은 한 토막(edge x0 y0 x1 y1) 또는 외곽 전체(outline)입니다. 전원은 접점을 그 전압으로 유지하고, 부하는 그 전류를 끌어갑니다.'],
+  ['Contact · mm', '접점 · mm'],
+  ['Voltage · V or current · A', '전압 · V 또는 전류 · A'],
+  ['Add terminal', '단자 추가'],
+  ['Mesh and output', '메시와 출력'],
+  ['Terminal edge · mm (empty: default)', '단자 요소 크기 · mm (비우면 기본값)'],
+  ['Smallest angle · degrees', '최소 각도 · 도'],
+  ['Drop map in the result', '결과에 전압 강하 지도 포함'],
+  ['Empty sizes take the engine’s defaults: the smallest terminal size / 12 at the terminals and the outline extent / 30 elsewhere. A peak current density depends on the mesh; refine the terminal edge before reading one.',
+    '비운 크기는 엔진 기본값을 씁니다: 단자 근처는 가장 작은 단자 크기 / 12, 그 밖은 외곽 크기 / 30. 최대 전류 밀도는 메시에 따라 달라지므로 읽기 전에 단자 요소를 더 잘게 나누세요.'],
+  ['Calculate voltage drop', '전압 강하 계산'],
+  ['Describe the plane and its terminals, then calculate.', '전원면과 단자를 입력한 뒤 계산하세요.'],
+  ['Voltage drop files', '전압 강하 파일'],
+  ['Save voltage drop analysis', '전압 강하 분석 저장'],
+  ['Open voltage drop analysis or result…', '전압 강하 분석 또는 결과 열기…'],
+  ['Terminal', '단자'],
+  ['Mean', '평균'],
+  ['Lowest', '최저'],
+  ['Highest', '최고'],
+  ['Current · A', '전류 · A'],
+  ['Drop', '전압 강하'],
+  ['Resistance · mΩ', '저항 · mΩ'],
+  ['Voltage drop across the copper plane', '구리 전원면의 전압 강하'],
+  ['Source', '전원'],
+  ['Sink', '부하'],
+  ['Contact', '접점'],
+  ['Value', '값'],
+  ['Several sources: no drop from a single source', '전원이 여럿: 한 전원 기준의 전압 강하 없음'],
+  ['Calculating the voltage drop in the engine…', '엔진에서 전압 강하를 계산하는 중…'],
+  ['The voltage drop analysis did not complete.', '전압 강하 분석이 끝나지 않았습니다.'],
+  ['Preparing the voltage drop analysis file…', '전압 강하 분석 파일을 준비하는 중…'],
+  ['Saved sipi-ir-drop.json. Run it with “sipi run FILE --output result.json”.', 'sipi-ir-drop.json을 저장했습니다. “sipi run FILE --output result.json”으로 실행하세요.'],
+  ['Voltage drop files must be at most 12 MiB.', '전압 강하 파일은 12 MiB 이하여야 합니다.'],
+  ['The receipt records a failed voltage drop analysis.', '이 영수증은 실패한 전압 강하 분석을 기록합니다.'],
   ['Mode ratio', '모드 비율'],
   ['Cells per wavelength', '파장당 요소 수'],
   ['Cavity lobes', '공동 로브 수'],
@@ -1037,6 +1079,14 @@ export const STRINGS = [
 // unchanged; `tr` translates a captured English fragment that is itself a key.
 // Each entry carries a sample used by the tests.
 export const PATTERNS = [
+  // Module 4: DC voltage drop (irdrop.js)
+  [/^Write the (.+) as “edge x0 y0 x1 y1”\.$/, m => `${pdnTerm(m[1])}을(를) “edge x0 y0 x1 y1”로 쓰세요.`, 'Write the contact of vrm as “edge x0 y0 x1 y1”.'],
+  [/^(Name|Role|Contact|Value) of terminal (\d+)$/, m => `단자 ${m[2]}의 ${{Name: '이름', Role: '역할', Contact: '접점', Value: '값'}[m[1]]}`, 'Contact of terminal 2'],
+  [/^Remove terminal (\d+)$/, m => `단자 ${m[1]} 삭제`, 'Remove terminal 3'],
+  [/^Largest drop (\S+ mV) at (.+?) · copper loss (\S+) W · largest current density (\S+) A\/mm² · (\d+) mesh nodes$/,
+    m => `최대 전압 강하 ${m[1]}(${m[2]}) · 구리 손실 ${m[3]} W · 최대 전류 밀도 ${m[4]} A/mm² · 메시 절점 ${m[5]}개`, 'Largest drop 13.20 mV at cpu · copper loss 0.1686 W · largest current density 46.38 A/mm² · 3293 mesh nodes'],
+  [/^Several sources: no drop from a single source · copper loss (\S+) W · largest current density (\S+) A\/mm² · (\d+) mesh nodes$/,
+    m => `전원이 여럿: 한 전원 기준의 전압 강하 없음 · 구리 손실 ${m[1]} W · 최대 전류 밀도 ${m[2]} A/mm² · 메시 절점 ${m[3]}개`, 'Several sources: no drop from a single source · copper loss 0.1686 W · largest current density 46.38 A/mm² · 3293 mesh nodes'],
   // Module 4: power delivery (power.js)
   [/^Write the (.+) as “circle x y radius \[segments\]”\.$/, m => `${pdnTerm(m[1])}을(를) “circle x y 반지름 [분할 수]”로 쓰세요.`, 'Write the hole 1 as “circle x y radius [segments]”.'],
   [/^Write the (.+) as “rect x0 y0 x1 y1”\.$/, m => `${pdnTerm(m[1])}을(를) “rect x0 y0 x1 y1”로 쓰세요.`, 'Write the hole 2 as “rect x0 y0 x1 y1”.'],
@@ -1223,7 +1273,7 @@ const PDN_TERMS = {outline: '외곽', 'the separation': '간격', 'the copper th
   'the supply voltage': '전원 전압', 'the ripple': '리플', 'the current step': '전류 변화', 'the added-frequency limit': '추가 주파수 한도', 'the refinement tolerance': '세분 허용오차',
   'the mode ratio': '모드 비율', 'cells per wavelength': '파장당 요소 수', 'cavity lobes': '공동 로브 수', 'the port edge size': '포트 요소 크기', 'the largest edge': '최대 요소 크기',
   'the mesh grade': '메시 증가율', 'the node budget': '절점 예산', 'the mode budget': '모드 예산', 'the port budget': '포트 예산', 'the frequency budget': '주파수 예산',
-  'the reference impedance': '기준 임피던스'};
+  'the reference impedance': '기준 임피던스', 'the terminal edge size': '단자 요소 크기', 'the smallest angle': '최소 각도'};
 const PDN_PORT_FIELDS = {x: 'x', y: 'y', size: '크기', segments: '분할 수', C: 'C', ESR: 'ESR', ESL: 'ESL', 'mounting L': '실장 L', R: 'R', L: 'L'};
 function pdnTerm(text, fallback = text) {
   if (Object.hasOwn(PDN_TERMS, text)) return PDN_TERMS[text];
@@ -1235,6 +1285,11 @@ function pdnTerm(text, fallback = text) {
   if (m) return `${pdnTerm(m[1])} 분할 수`;
   m = /^port (.+) (x|y|size|segments|C|ESR|ESL|mounting L|R|L)$/.exec(text);
   if (m) return `포트 ${m[1]}의 ${PDN_PORT_FIELDS[m[2]]}`;
+  // DC voltage drop (irdrop.js): terminal contacts and values.
+  m = /^contact of (.+?)(?: \(value (\d+)\)| (segments))?$/.exec(text);
+  if (m) return `${m[1]}의 접점${m[2] ? `(값 ${m[2]})` : m[3] ? ' 분할 수' : ''}`;
+  m = /^the (voltage|current) of (.+)$/.exec(text);
+  if (m) return `${m[2]}의 ${m[1] === 'voltage' ? '전압' : '전류'}`;
   return fallback;
 }
 function pdnSummaryKo(part) {
