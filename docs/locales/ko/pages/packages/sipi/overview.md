@@ -256,6 +256,7 @@ CPU 강하는 13.2 mV, 판 손실은 0.17 W입니다.
 [분석을 저장하고 다시 실행하기](../../../../../power-plane-drop.ko.md#분석을-저장하고-다시-실행하기).
 전원/접지 평면 쌍의 교류 임피던스는 별도 모듈인 [평면 쌍 임피던스](plane_pair.md)가 다룹니다.
 그 평면 쌍 위의 디커플링 커패시터, 레귤레이터, 목표 임피던스는 실험 모듈 [전원 분배망](pdn.md)과 저장 문서 `sipi.pdn/1`이 다룹니다.
+작은 부품 목록에서 목표에 맞는 커패시터를 고르는 일은 실험 기능인 [디커플링 커패시터 선택](decap_selection.md)(`sipi.decap-selection/1`)이 합니다.
 평면 결과에 대한 전기 이동(electromigration) 상대 지표(기준 조건 대비 Black 식, 수명 예측 아님)는
 [`sipi.electromigration`](electromigration.md)에 있습니다.
 
