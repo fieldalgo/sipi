@@ -34,7 +34,7 @@ __all__ = ['prbs', 'Cursors', 'cursors', 'Aggressor', 'tx_ffe', 'ctle_spectrum',
            'StatisticalEye', 'statistical_eye', 'EyeCancelled', 'pam4_symbols', 'pam4_levels',
            'Pam4BitEye', 'pam4_bit_eye', 'Pam4PeakDistortion', 'pam4_peak_distortion',
            'EyeOpening', 'Pam4StatisticalEye', 'pam4_statistical_eye', 'AsyncAggressor',
-           'EyeMask', 'MaskResult', 'EqualizationCandidate', 'EqualizationSearch',
+           'EyeMask', 'MaskResult', 'CtleSetting', 'EqualizationCandidate', 'EqualizationSearch',
            'search_equalization', 'MAX_SEARCH_CANDIDATES',
            'MAX_SAMPLES_PER_UI', 'MAX_BITS', 'MAX_POST_CURSORS', 'MAX_VOLTAGE_BINS',
            'DEFAULT_MAX_SECONDS']
@@ -296,17 +296,44 @@ def tx_ffe(pulse: TimeResponse, taps, main) -> TimeResponse:
     return TimeResponse(grid, pulse.time, _readonly(out), 'pulse')
 
 
-def ctle_spectrum(frequency, *, dc_gain_db, fz, fp1, fp2):
+def ctle_spectrum(frequency, *, dc_gain_db, fz, fp1, fp2, dc_gain2_db=None, f_lf=None):
     """CTLE H(f) = (g + j f/fz)/((1 + j f/fp1)(1 + j f/fp2)), g = 10**(dc_gain_db/20).
 
     The Annex 93A form of IEEE 802.3 with frequencies in Hz; multiply it into
-    a transfer before ``pulse_response``.
+    a transfer before ``pulse_response``. With ``dc_gain2_db`` and ``f_lf``
+    (both or neither) the form gains a low-frequency pole-zero pair,
+    (g2 + j f/f_lf)/(1 + j f/f_lf) with g2 = 10**(dc_gain2_db/20), so its DC
+    gain is g*g2 and it approaches the 93A form well above f_lf.
     """
     f = _real('frequency', frequency)
     gain = 10**(float(_real('dc_gain_db', dc_gain_db))/20)
     zero, pole1, pole2 = (_scalar(n, v) for n, v in (('fz', fz), ('fp1', fp1), ('fp2', fp2)))
     jf = 1j*f
-    return (gain+jf/zero)/((1+jf/pole1)*(1+jf/pole2))
+    out = (gain+jf/zero)/((1+jf/pole1)*(1+jf/pole2))
+    if (dc_gain2_db is None) != (f_lf is None):
+        raise ValueError('dc_gain2_db and f_lf go together')
+    if dc_gain2_db is not None:
+        gain2 = 10**(float(_real('dc_gain2_db', dc_gain2_db))/20)
+        low = _scalar('f_lf', f_lf)
+        out = out*((gain2+jf/low)/(1+jf/low))
+    return out
+
+
+@dataclass(frozen=True)
+class CtleSetting:
+    """One CTLE setting for ``search_equalization``: the ``ctle_spectrum``
+    arguments (frequencies in Hz); ``dc_gain2_db`` and ``f_lf`` select the
+    form with the low-frequency pole-zero pair."""
+    dc_gain_db: float
+    fz: float
+    fp1: float
+    fp2: float
+    dc_gain2_db: float | None = None
+    f_lf: float | None = None
+
+    def spectrum(self, frequency):
+        return ctle_spectrum(frequency, dc_gain_db=self.dc_gain_db, fz=self.fz, fp1=self.fp1,
+                             fp2=self.fp2, dc_gain2_db=self.dc_gain2_db, f_lf=self.f_lf)
 
 
 @dataclass(frozen=True)
@@ -1018,12 +1045,15 @@ def pam4_statistical_eye(pulse: TimeResponse, *, amplitude=1., inner_level=1/3, 
 class EqualizationCandidate:
     """One evaluated setting: CTLE DC gain [dB] (None when no CTLE is
     searched), FFE taps and main index, the objective height [V] and width
-    [UI] (for PAM4 the smallest eye)."""
+    [UI] (for PAM4 the smallest eye); with a ``ctle`` search the whole
+    CtleSetting, with a ``dfe_tap_counts`` search the DFE tap count."""
     ctle_dc_gain_db: float | None
     ffe_taps: tuple[float, ...]
     ffe_main: int
     height: float
     width: float
+    ctle: CtleSetting | None = None
+    dfe_taps: int | None = None
 
 
 @dataclass(frozen=True)
@@ -1044,14 +1074,19 @@ def search_equalization(make_pulse: Callable[[float | None], TimeResponse], *,
                         aggressors=(), post_cursors=None, statistical=None,
                         max_candidates=MAX_SEARCH_CANDIDATES, max_seconds=DEFAULT_MAX_SECONDS,
                         should_stop: Callable[[], bool] | None = None,
-                        make_aggressors: Callable | None = None) -> EqualizationSearch:
+                        make_aggressors: Callable | None = None, ctle=None,
+                        dfe_tap_counts=None) -> EqualizationSearch:
     """Deterministic grid search for the equalization with the tallest eye.
 
     ``make_pulse(gain_db)`` returns the received pulse (before FFE) with the
     CTLE at ``gain_db`` (None: the caller's fixed receiver); every FFE
-    candidate ``(taps, main)`` is applied with ``tx_ffe``. Candidates run CTLE
-    gains in the outer loop and FFE settings in the inner loop, in the given
-    order; the first of equal heights wins. ``objective`` is
+    candidate ``(taps, main)`` is applied with ``tx_ffe``. Instead of the
+    gains, ``ctle`` may list CtleSetting values (zero, poles and either form),
+    and ``make_pulse(setting)`` then receives each one. ``dfe_tap_counts``
+    lists ideal DFE tap counts to search instead of the fixed ``dfe_taps``.
+    Candidates run the CTLE in the outer loop, FFE settings in the middle and
+    DFE tap counts in the inner loop, each in the given order; the first of
+    equal heights wins. ``objective`` is
     'peak-distortion' (worst-case height) or 'statistical' (height at the
     target BER, with ``statistical`` holding the statistical_eye keywords:
     noise_sigma, rj, dj, sj, voltage_bins, isi_oversample, target_ber).
@@ -1064,9 +1099,22 @@ def search_equalization(make_pulse: Callable[[float | None], TimeResponse], *,
         raise ValueError("objective must be 'peak-distortion' or 'statistical'")
     if modulation not in ('nrz', 'pam4'):
         raise ValueError('modulation must be nrz or pam4')
-    gains = list(ctle_dc_gains_db)
+    if ctle is not None:
+        if list(ctle_dc_gains_db) != [None]:
+            raise ValueError('give ctle_dc_gains_db or ctle, not both')
+        gains = list(ctle)
+        if not all(isinstance(c, CtleSetting) for c in gains):
+            raise ValueError('ctle must list CtleSetting values')
+    else:
+        gains = list(ctle_dc_gains_db)
     settings = [(tuple(float(x) for x in _real('ffe taps', taps)), int(main)) for taps, main in ffe]
-    count = len(gains)*len(settings)
+    counts = [None] if dfe_tap_counts is None else [
+        _integer('dfe tap count', n, 0, MAX_POST_CURSORS) for n in dfe_tap_counts]
+    if post_cursors is not None and dfe_tap_counts is not None:
+        limit = _integer('post_cursors', post_cursors, 0, MAX_POST_CURSORS)
+        if any(n > limit for n in counts):
+            raise ValueError('dfe_tap_counts exceed post_cursors')
+    count = len(gains)*len(settings)*len(counts)
     if not count or count > min(_integer('max_candidates', max_candidates, 1),
                                 MAX_SEARCH_CANDIDATES):
         raise ValueError(f'the search needs 1..{min(max_candidates, MAX_SEARCH_CANDIDATES)} '
@@ -1081,25 +1129,34 @@ def search_equalization(make_pulse: Callable[[float | None], TimeResponse], *,
     rows = []
     for gain in gains:
         base = make_pulse(gain)
+        setting = gain if isinstance(gain, CtleSetting) else None
+        gain_db = setting.dc_gain_db if setting is not None else gain
         for taps, main in settings:
-            check()
-            pulse = tx_ffe(base, taps, main)
-            if make_aggressors is not None:
-                common['aggressors'] = make_aggressors(gain, taps, main)
-            if objective == 'peak-distortion':
-                if modulation == 'pam4':
-                    worst = min(pam4_peak_distortion(pulse, **common).eyes, key=lambda m: m.height)
+            pulse = None
+            for taps_dfe in counts:
+                check()
+                if pulse is None:
+                    pulse = tx_ffe(base, taps, main)
+                    if make_aggressors is not None:
+                        common['aggressors'] = make_aggressors(gain, taps, main)
+                if taps_dfe is not None:
+                    common['dfe_taps'] = taps_dfe
+                if objective == 'peak-distortion':
+                    if modulation == 'pam4':
+                        worst = min(pam4_peak_distortion(pulse, **common).eyes,
+                                    key=lambda m: m.height)
+                    else:
+                        worst = peak_distortion(pulse, **common).metrics
+                    height, width = worst.height, worst.width
                 else:
-                    worst = peak_distortion(pulse, **common).metrics
-                height, width = worst.height, worst.width
-            else:
-                if modulation == 'pam4':
-                    eye = min(pam4_statistical_eye(pulse, **statistical, **common).eyes,
-                              key=lambda o: o.height)
-                else:
-                    eye = statistical_eye(pulse, **statistical, **common)
-                height, width = eye.height, eye.width
-            rows.append(EqualizationCandidate(None if gain is None else float(gain), taps, main,
-                                              float(height), float(width)))
+                    if modulation == 'pam4':
+                        eye = min(pam4_statistical_eye(pulse, **statistical, **common).eyes,
+                                  key=lambda o: o.height)
+                    else:
+                        eye = statistical_eye(pulse, **statistical, **common)
+                    height, width = eye.height, eye.width
+                rows.append(EqualizationCandidate(None if gain_db is None else float(gain_db), taps,
+                                                  main, float(height), float(width), setting,
+                                                  taps_dfe))
     best = max(range(len(rows)), key=lambda i: (rows[i].height, -i))
     return EqualizationSearch(objective, tuple(rows), best)

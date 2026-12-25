@@ -35,7 +35,7 @@ of the experimental function each field becomes.
 | | `rise` | `{"kind": "gaussian", "t20_80_s"}` [s] | `gaussian_limit(f, t20_80)` |
 | | `ffe` | `null` or `{"taps": [...], "main"}` (1..64 taps) | `tx_ffe` |
 | | `edge_jitter` | optional, absent unless used: `{"rj_ui", "dj_ui", "sj_ui", "sj_frequency_hz", "seed"}` | `edge_jitter_waveform` |
-| `rx` | `ctle` | `null` or `{"dc_gain_db", "fz_hz", "fp1_hz", "fp2_hz"}` | `ctle_spectrum` |
+| `rx` | `ctle` | `null` or `{"dc_gain_db", "fz_hz", "fp1_hz", "fp2_hz"}`; optional `"dc_gain2_db"` and `"f_lf_hz"` (both or neither) add the low-frequency pole-zero pair | `ctle_spectrum` |
 | | `dfe` | `null` or `{"taps": n, "phase": "main-cursor"}`; weights are the post-cursors at the main cursor phase | `dfe_taps` |
 | `time_domain` | `window_ui`, `pre_ui` | transform period and the part before t = 0 [UI] | `TimeGrid` |
 | | `post_cursors` | 0..1000 used post-cursors | `post_cursors` |
@@ -45,7 +45,7 @@ of the experimental function each field becomes.
 | `analysis` | `bit_eye` | `null` or `{"voltage_bins": 2..1024, "block_bits"}` | `bit_eye` |
 | | `statistical_eye` | `null` or `{"target_ber", "noise_sigma_v", "rj_ui", "dj_ui", "sj_ui", "voltage_bins", "isi_oversample"}` | `statistical_eye` |
 | | `mask` | optional, absent unless used: `{"shape": {"kind": "hexagon", "width_ui", "height_v", "flat_ui"} or {"kind": "polygon", "points": [[ui, v], ...]}, "centre_ui"}`; applied to every requested eye | `EyeMask`, `mask_centre_ui` |
-| | `equalization_search` | optional, absent unless used: `{"ctle_dc_gain_db": [..] or null, "ffe": [{"taps", "main"}, ...] or null, "objective": "peak-distortion" or "statistical"}`; a gain list needs `rx.ctle`, the statistical objective needs `statistical_eye`, at most 256 candidates; aggressors are re-equalized with each candidate (every lane shares the CTLE and FFE), so crosstalk is part of the objective. The best setting replaces the CTLE gain and FFE for every eye | `search_equalization` |
+| | `equalization_search` | optional, absent unless used: `{"ctle_dc_gain_db": [..] or null, "ffe": [{"taps", "main"}, ...] or null, "objective": "peak-distortion" or "statistical"}`; a gain list needs `rx.ctle`, the statistical objective needs `statistical_eye`, at most 256 candidates; aggressors are re-equalized with each candidate (every lane shares the CTLE and FFE), so crosstalk is part of the objective. Optional lists `"ctle_dc_gain2_db"`, `"ctle_fz_hz"`, `"ctle_fp1_hz"`, `"ctle_fp2_hz"` (each needs `rx.ctle`; the first needs its second form) search the CTLE as a grid with the gain list (loop order: gain, gain2, fz, fp1, fp2, then FFE), and `"dfe_taps"` (counts 0..`post_cursors`, innermost loop) searches the DFE; the 256 limit counts the product of all lists. The best setting replaces the CTLE, FFE and DFE for every eye | `search_equalization` |
 | `budgets` | `max_waveform_samples` | at most 2^25; `bits*samples_per_ui` and `window_ui*samples_per_ui` must fit | |
 | | `max_seconds` | (0, 3600]; measured from the start of the analysis (extraction included), checked between bit blocks and statistical phases | `max_seconds` |
 
@@ -117,7 +117,9 @@ length.
 - With `analysis.equalization_search`, `equalization_search` lists every
   candidate (`ctle_dc_gain_db`, `ffe_taps`, `ffe_main`, `height_v`,
   `width_ui`) in evaluation order and the `best` index, whose setting the
-  other eyes used; the saved input keeps its original values.
+  other eyes used; the saved input keeps its original values. A search over
+  zero, poles or the second form adds each candidate's whole `ctle`, a DFE
+  search its `dfe_taps`.
 - With `analysis.mask`, `bit_eye` and `statistical_eye` gain `mask` (NRZ)
   or `masks` (PAM4): `centre_phase_ui`, `centre_v`, `violations` (`null` for
   the statistical eye), `margin_v` and `passed`.
@@ -314,6 +316,8 @@ reason in the message.
 | synchronous aggressor whose symbols do not divide the victim's, with edge jitter | B | rejected | no steady state over one victim period; repeat or shorten its pattern, or give it `bit_rate_bps` |
 | aggressor transmitter jitter | B | not modelled (aggressors carry no jitter) | needs a jitter model for each lane |
 | CTLE gain search without `rx.ctle` | B | rejected | it needs fz/fp1/fp2 |
+| CTLE zero, pole or DFE tap-count search | A | supported, each candidate equals a document with that setting written in, exactly | grid search, at most 256 candidates |
+| DFE tap-weight limits, adaptive equalization, CDR, COM, IBIS-AMI | - | not modelled | outside this module's scope |
 | statistical objective without `statistical_eye` | B | rejected | it needs noise, jitter and target BER |
 | mask without any eye | B | rejected | nothing to judge |
 | edge jitter over more than 2^30 edge-frequency terms (PRBS15) | C | rejected before work | use a shorter pattern |

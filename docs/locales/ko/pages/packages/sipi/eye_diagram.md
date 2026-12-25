@@ -123,6 +123,11 @@ BER 영역이 다른 여유를 줄 수 있습니다.
 - `ctle_spectrum(f, dc_gain_db=, fz=, fp1=, fp2=)`는
   `(g + j f/fz)/((1 + j f/fp1)(1 + j f/fp2))`, `g = 10**(dc_gain_db/20)`인 IEEE
   802.3 Annex 93A 형태입니다. `pulse_response` 전에 전달 함수에 곱합니다.
+  `dc_gain2_db=`와 `f_lf=`를 함께 주면 저주파 극·영점 쌍
+  `(g2 + j f/f_lf)/(1 + j f/f_lf)`(`g2 = 10**(dc_gain2_db/20)`)이 더해집니다. DC 이득은
+  `g*g2`이고 `f_lf`보다 훨씬 높은 주파수에서는 93A 형태에 가까워집니다.
+  `CtleSetting(dc_gain_db, fz, fp1, fp2, dc_gain2_db=None, f_lf=None)`은 설정 하나와 그
+  `spectrum(f)`를 담습니다.
 - `dfe_taps=n`은 이상적 DFE로, 위상 0의 후행 커서 1..n(`dfe_weights`)에 판정
   비트를 곱해 창 전체에서 뺍니다.
 - `aggressors=[Aggressor(pulse, bits, offset=0, amplitude=1.)]`는 동기 누화를
@@ -147,6 +152,16 @@ FFE 설정(안쪽 반복)의 모든 조합을 평가해 후보 전체와 최적 
 이기므로 결과는 결정적입니다. 후보는 최대 `MAX_SEARCH_CANDIDATES = 256`개이고 후보마다
 시간 예산을 확인합니다. 정확한 RC 펄스에서 FFE 탭 `[1, -x]`는 `2(1-a) - 2|a-x|`를 주고
 탐색은 `x = a`를 고릅니다.
+
+`ctle_dc_gains_db` 대신 `ctle=[CtleSetting(...), ...]`를 주면 CTLE 설정 전체(영점, 극,
+두 형태)를 탐색합니다. 그때 `make_pulse(setting)`이 설정을 하나씩 받고, 후보마다
+`ctle`에 그 설정이 담깁니다. `dfe_tap_counts=[n, ...]`는 고정 `dfe_taps` 대신 이상적
+DFE 탭 수를 탐색하며, 후보에 `dfe_taps`가 담깁니다. 반복은 CTLE(바깥), FFE, DFE 탭
+수(안쪽) 순이고 각각 준 순서를 따르며, 높이가 같으면 여전히 먼저 나온 후보가 이깁니다.
+256개 상한은 모든 목록 길이의 곱으로 셉니다. 빈 목록, `post_cursors`를 넘는 탭 수,
+`ctle`과 `ctle_dc_gains_db`를 함께 준 경우는 펄스를 만들기 전에 거부합니다. 정확한 RC
+펄스에서 이상적 DFE 탭 `n`개는 `2((1-a) - a^(n+1))`를 주므로 탭 수 탐색은 가장 큰 `n`을
+고릅니다.
 
 ## 상한과 예산
 
@@ -218,6 +233,9 @@ assert worst.metrics.height <= eye.metrics.height
 | 무잡음 통계 대 비트 마스크 여유 | 최악 궤적 | 전압 한 칸 이내 | 한 칸 |
 | RC에서 FFE `[1, -x]` 탐색 | `2(1-a) - 2abs(a-x)`, 최적 `x = a` | 1e-14 | 1e-14 |
 | CTLE 이득 x FFE 탐색, 통계 | 전수 통계 아이 | 동일 | 정확 |
+| CTLE 설정 x FFE x DFE 탭 수 탐색 | 전수 최대 왜곡 | 동일 | 정확 |
+| RC에서 DFE 탭 수 탐색 | `2((1-a) - a^(n+1))`, 최적은 가장 큰 `n` | 0 | 1e-14 |
+| 두 번째 CTLE 형태 | `dc_gain2_db = 0`에서 93A 형태; 손 계산식 | 2.2e-16; 1.5e-16 | 1e-15; 1e-14 |
 
 독립 프로토타입은 RC 폭 0.9657 대 0.9658 UI, 열거 비교 0.004, 2^20 비트에서
 블록 없이 1.8 GB 대 스트리밍 36 MB를 측정했습니다. 런타임에 제3자 라이브러리를

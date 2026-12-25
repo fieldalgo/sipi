@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import copy
+import itertools
 import json
 import math
 import time as _time
@@ -33,7 +34,7 @@ from .eye_engine import TimeResponse
 from .eye_diagram import _async_terms, _async_wave
 from .eye_diagram import (pam4_symbols, prbs, tx_ffe, ctle_spectrum, bit_eye, peak_distortion,
                           statistical_eye, cursors, Aggressor, AsyncAggressor, EyeCancelled, EyeMask,
-                          search_equalization, MAX_SEARCH_CANDIDATES, pam4_bit_eye,
+                          search_equalization, CtleSetting, MAX_SEARCH_CANDIDATES, pam4_bit_eye,
                           pam4_peak_distortion, pam4_statistical_eye, pam4_levels,
                           MAX_SAMPLES_PER_UI, MAX_BITS, MAX_POST_CURSORS, MAX_VOLTAGE_BINS)
 
@@ -42,6 +43,10 @@ __all__ = ['EyeDocument', 'EyeResult', 'MAX_WAVEFORM_SAMPLES', 'MAX_SECONDS', 'B
 SCHEMA = 'sipi.eye/1'
 MAX_WAVEFORM_SAMPLES = MAX_BITS*32
 MAX_SECONDS = 3600.
+# Optional equalization_search lists, in their loop order after ctle_dc_gain_db (slowest first).
+SEARCH_LISTS = ('ctle_dc_gain2_db', 'ctle_fz_hz', 'ctle_fp1_hz', 'ctle_fp2_hz', 'dfe_taps')
+_CTLE_SEARCH = {'ctle_dc_gain2_db': 'dc_gain2_db', 'ctle_fz_hz': 'fz_hz', 'ctle_fp1_hz': 'fp1_hz',
+                'ctle_fp2_hz': 'fp2_hz'}
 _PRBS_ORDERS = (7, 9, 11, 15, 20, 23, 31)
 _FIELD_KINDS = ('transmission-line', 'volume-line')
 
@@ -234,10 +239,17 @@ class EyeDocument:
         _keys(r, ('ctle', 'dfe'), where='rx')
 
         def ctle(value):
-            _keys(value, ('dc_gain_db', 'fz_hz', 'fp1_hz', 'fp2_hz'), where='rx ctle')
-            return dict(dc_gain_db=_real(value['dc_gain_db'], 'dc_gain_db', low=-60, high=60),
-                        **{key: _real(value[key], key, low=0, low_open=True)
-                           for key in ('fz_hz', 'fp1_hz', 'fp2_hz')})
+            _keys(value, ('dc_gain_db', 'fz_hz', 'fp1_hz', 'fp2_hz'), ('dc_gain2_db', 'f_lf_hz'),
+                  where='rx ctle')
+            out = dict(dc_gain_db=_real(value['dc_gain_db'], 'dc_gain_db', low=-60, high=60),
+                       **{key: _real(value[key], key, low=0, low_open=True)
+                          for key in ('fz_hz', 'fp1_hz', 'fp2_hz')})
+            if ('dc_gain2_db' in value) != ('f_lf_hz' in value):
+                raise ValueError('rx ctle dc_gain2_db and f_lf_hz go together')
+            if 'dc_gain2_db' in value:  # optional second form: absent documents keep their bytes
+                out['dc_gain2_db'] = _real(value['dc_gain2_db'], 'dc_gain2_db', low=-60, high=60)
+                out['f_lf_hz'] = _real(value['f_lf_hz'], 'f_lf_hz', low=0, low_open=True)
+            return out
 
         def dfe(value):
             _keys(value, ('taps', 'phase'), where='rx dfe')
@@ -318,7 +330,7 @@ class EyeDocument:
             analysis['mask'] = dict(shape=shape, centre_ui=centre)
         if 'equalization_search' in a:     # optional: absent documents keep their bytes
             q = a['equalization_search']
-            _keys(q, ('ctle_dc_gain_db', 'ffe', 'objective'), where='equalization_search')
+            _keys(q, ('ctle_dc_gain_db', 'ffe', 'objective'), SEARCH_LISTS, where='equalization_search')
             gains = q['ctle_dc_gain_db']
             if gains is not None:
                 if rx['ctle'] is None:
@@ -334,11 +346,34 @@ class EyeDocument:
             objective = _choice(q['objective'], ('peak-distortion', 'statistical'), 'objective')
             if objective == 'statistical' and analysis['statistical_eye'] is None:
                 raise ValueError('the statistical objective needs analysis.statistical_eye')
+            lists = {}                  # optional lists: absent documents keep their bytes
+            for key in SEARCH_LISTS:
+                if key not in q:
+                    continue
+                values = q[key]
+                if values is not None:
+                    if not isinstance(values, list) or not values:
+                        raise ValueError(f'{key} must be null or a nonempty array')
+                    if key == 'dfe_taps':
+                        values = [_integer('equalization_search dfe_taps', n, 0,
+                                           time_domain['post_cursors']) for n in values]
+                    else:
+                        if rx['ctle'] is None:
+                            raise ValueError(f'searching {key} needs rx.ctle')
+                        if key == 'ctle_dc_gain2_db' and 'dc_gain2_db' not in rx['ctle']:
+                            raise ValueError('searching ctle_dc_gain2_db needs rx.ctle '
+                                             'dc_gain2_db and f_lf_hz')
+                        values = ([_real(v, key, low=-60, high=60) for v in values]
+                                  if key == 'ctle_dc_gain2_db' else
+                                  [_real(v, key, low=0, low_open=True) for v in values])
+                lists[key] = values
             total = len(gains or [None])*len(candidates or [None])
+            for values in lists.values():
+                total *= len(values or [None])
             if total > MAX_SEARCH_CANDIDATES:
                 raise ValueError(f'{total} equalization candidates exceed {MAX_SEARCH_CANDIDATES}')
             analysis['equalization_search'] = dict(ctle_dc_gain_db=gains, ffe=candidates,
-                                                   objective=objective)
+                                                   objective=objective, **lists)
 
         b = data['budgets']
         _keys(b, ('max_waveform_samples', 'max_seconds'), where='budgets')
@@ -516,10 +551,26 @@ class EyeDocument:
         base = resample_transfer(network.frequency, transfer.transfer, grid, dc=_engine_dc(td['dc']),
                                  band_taper=td['band_taper']).transfer
         current = data['tx']['ffe'] or dict(taps=[1.], main=0)
+        # With any zero, pole or second-form list the CTLE is searched as whole settings: the
+        # Cartesian grid of the saved values and the lists, dc_gain_db slowest.
+        settings = None
+        if any(q.get(key) is not None for key in _CTLE_SEARCH):
+            saved = data['rx']['ctle']
+            axes = [('dc_gain_db', q['ctle_dc_gain_db'] or [saved['dc_gain_db']])]
+            axes += [(field, q.get(key) or [saved[field]]) for key, field in _CTLE_SEARCH.items()
+                     if field in saved]
+            settings = []
+            for values in itertools.product(*(v for _, v in axes)):
+                ctle = dict(saved, **dict(zip((k for k, _ in axes), values)))
+                settings.append(CtleSetting(ctle['dc_gain_db'], ctle['fz_hz'], ctle['fp1_hz'],
+                                            ctle['fp2_hz'], ctle.get('dc_gain2_db'),
+                                            ctle.get('f_lf_hz')))
 
         def trial_data(gain, taps=None, main=None):
             trial = copy.deepcopy(data)
-            if gain is not None:
+            if isinstance(gain, CtleSetting):
+                trial['rx']['ctle'].update(_ctle_fields(gain, trial['rx']['ctle']))
+            elif gain is not None:
                 trial['rx']['ctle']['dc_gain_db'] = gain
             if taps is not None:
                 trial['tx']['ffe'] = dict(taps=list(taps), main=main)
@@ -538,7 +589,8 @@ class EyeDocument:
             voltage_bins=o['voltage_bins'], isi_oversample=o['isi_oversample'],
             target_ber=o['target_ber'])
         result = search_equalization(
-            make_pulse, ctle_dc_gains_db=q['ctle_dc_gain_db'] or [None],
+            make_pulse, ctle_dc_gains_db=[None] if settings else q['ctle_dc_gain_db'] or [None],
+            ctle=settings, dfe_tap_counts=q.get('dfe_taps'),
             ffe=[(c['taps'], c['main']) for c in (q['ffe'] or [current])],
             objective=q['objective'], modulation=s['modulation'],
             inner_level=s['pam4']['inner_level'] if pam4 else 1/3, amplitude=s['swing_v']/2,
@@ -547,8 +599,13 @@ class EyeDocument:
             make_aggressors=make_aggressors if link['aggressors'] else None)
         best = result.best_candidate
         chosen = copy.deepcopy(data)
-        if best.ctle_dc_gain_db is not None:
+        if best.ctle is not None:
+            chosen['rx']['ctle'].update(_ctle_fields(best.ctle, chosen['rx']['ctle']))
+        elif best.ctle_dc_gain_db is not None:
             chosen['rx']['ctle']['dc_gain_db'] = best.ctle_dc_gain_db
+        if best.dfe_taps is not None:
+            chosen['rx']['dfe'] = (None if best.dfe_taps == 0 else
+                                   dict(taps=best.dfe_taps, phase='main-cursor'))
         if q['ffe'] is not None or data['tx']['ffe'] is not None:
             chosen['tx']['ffe'] = dict(taps=list(best.ffe_taps), main=best.ffe_main)
         return result, chosen
@@ -653,6 +710,15 @@ def _build_aggressors(network, grid, data):
     return out
 
 
+def _ctle_fields(setting, saved):
+    """The rx.ctle fields of a CtleSetting (the second-form ones only when the saved CTLE has them)."""
+    out = dict(dc_gain_db=setting.dc_gain_db, fz_hz=setting.fz, fp1_hz=setting.fp1,
+               fp2_hz=setting.fp2)
+    if 'dc_gain2_db' in saved:
+        out.update(dc_gain2_db=setting.dc_gain2_db, f_lf_hz=setting.f_lf)
+    return out
+
+
 def _shaping(data, grid):
     """Transmitter Gaussian rise times the optional CTLE on a grid's frequencies."""
     f = grid.frequency
@@ -660,8 +726,21 @@ def _shaping(data, grid):
     ctle = data['rx']['ctle']
     if ctle is not None:
         shaping = shaping*ctle_spectrum(f, dc_gain_db=ctle['dc_gain_db'], fz=ctle['fz_hz'],
-                                        fp1=ctle['fp1_hz'], fp2=ctle['fp2_hz'])
+                                        fp1=ctle['fp1_hz'], fp2=ctle['fp2_hz'],
+                                        dc_gain2_db=ctle.get('dc_gain2_db'),
+                                        f_lf=ctle.get('f_lf_hz'))
     return shaping
+
+
+def _candidate(c):
+    """One search candidate; the whole CTLE and the DFE tap count only when they were searched."""
+    out = dict(ctle_dc_gain_db=c.ctle_dc_gain_db, ffe_taps=list(c.ffe_taps), ffe_main=c.ffe_main,
+               height_v=c.height, width_ui=c.width)
+    if c.ctle is not None:
+        out['ctle'] = _ctle_fields(c.ctle, {} if c.ctle.dc_gain2_db is None else {'dc_gain2_db': 0})
+    if c.dfe_taps is not None:
+        out['dfe_taps'] = c.dfe_taps
+    return out
 
 
 def _mask(m):
@@ -787,9 +866,7 @@ class EyeResult:
             q = self.equalization_search
             out['equalization_search'] = dict(
                 objective=q.objective, best=q.best,
-                candidates=[dict(ctle_dc_gain_db=c.ctle_dc_gain_db, ffe_taps=list(c.ffe_taps),
-                                 ffe_main=c.ffe_main, height_v=c.height, width_ui=c.width)
-                            for c in q.candidates])
+                candidates=[_candidate(c) for c in q.candidates])
         for key, eye in (('bit_eye', self.bit_eye), ('statistical_eye', self.statistical_eye)):
             if eye is not None and getattr(eye, 'mask', None) is not None:
                 out[key]['mask'] = _mask(eye.mask)
