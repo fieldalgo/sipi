@@ -44,6 +44,7 @@
         "sipi.debye-capacitive-startup/1",
         "sipi.debye-reactive-startup/1",
         "sipi.debye-rlgc-startup/1",
+        "sipi.decap-selection/1",
         "sipi.dielectric-fit/1",
         "sipi.differential-via/1",
         "sipi.eye/1",
@@ -835,6 +836,21 @@
       },
       "then": {
         "$ref": "debye-rlgc-startup/1.schema.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
+            "const": "sipi.decap-selection/1"
+          }
+        },
+        "required": [
+          "schema"
+        ]
+      },
+      "then": {
+        "$ref": "decap-selection/1.schema.json"
       }
     },
     {
