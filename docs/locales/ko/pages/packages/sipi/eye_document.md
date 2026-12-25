@@ -31,7 +31,7 @@
 | | `rise` | `{"kind": "gaussian", "t20_80_s"}`[s] | `gaussian_limit(f, t20_80)` |
 | | `ffe` | `null` 또는 `{"taps": [...], "main"}`(탭 1..64) | `tx_ffe` |
 | | `edge_jitter` | 선택, 쓸 때만 존재: `{"rj_ui", "dj_ui", "sj_ui", "sj_frequency_hz", "seed"}` | `edge_jitter_waveform` |
-| `rx` | `ctle` | `null` 또는 `{"dc_gain_db", "fz_hz", "fp1_hz", "fp2_hz"}` | `ctle_spectrum` |
+| `rx` | `ctle` | `null` 또는 `{"dc_gain_db", "fz_hz", "fp1_hz", "fp2_hz"}`. 선택 `"dc_gain2_db"`와 `"f_lf_hz"`(함께만)는 저주파 극·영점 쌍을 더함 | `ctle_spectrum` |
 | | `dfe` | `null` 또는 `{"taps": n, "phase": "main-cursor"}`, 가중치는 주 커서 위상의 후행 커서 | `dfe_taps` |
 | `time_domain` | `window_ui`, `pre_ui` | 변환 주기와 t = 0 이전 부분[UI] | `TimeGrid` |
 | | `post_cursors` | 사용할 후행 커서 0..1000 | `post_cursors` |
@@ -41,7 +41,7 @@
 | `analysis` | `bit_eye` | `null` 또는 `{"voltage_bins": 2..1024, "block_bits"}` | `bit_eye` |
 | | `statistical_eye` | `null` 또는 `{"target_ber", "noise_sigma_v", "rj_ui", "dj_ui", "sj_ui", "voltage_bins", "isi_oversample"}` | `statistical_eye` |
 | | `mask` | 선택, 쓸 때만 존재: `{"shape": {"kind": "hexagon", "width_ui", "height_v", "flat_ui"} 또는 {"kind": "polygon", "points": [[ui, v], ...]}, "centre_ui"}`, 요청한 모든 아이에 적용 | `EyeMask`, `mask_centre_ui` |
-| | `equalization_search` | 선택, 쓸 때만 존재: `{"ctle_dc_gain_db": [..] 또는 null, "ffe": [{"taps", "main"}, ...] 또는 null, "objective": "peak-distortion" 또는 "statistical"}`. 이득 목록은 `rx.ctle`, 통계 목적은 `statistical_eye`가 필요하고 후보는 최대 256개. 공격자는 후보마다 다시 등화되어(모든 레인이 CTLE·FFE 공유) 누화가 목적에 들어감. 최적 설정이 모든 아이의 CTLE 이득과 FFE를 대신함 | `search_equalization` |
+| | `equalization_search` | 선택, 쓸 때만 존재: `{"ctle_dc_gain_db": [..] 또는 null, "ffe": [{"taps", "main"}, ...] 또는 null, "objective": "peak-distortion" 또는 "statistical"}`. 이득 목록은 `rx.ctle`, 통계 목적은 `statistical_eye`가 필요하고 후보는 최대 256개. 공격자는 후보마다 다시 등화되어(모든 레인이 CTLE·FFE 공유) 누화가 목적에 들어감. 선택 목록 `"ctle_dc_gain2_db"`, `"ctle_fz_hz"`, `"ctle_fp1_hz"`, `"ctle_fp2_hz"`(모두 `rx.ctle` 필요, 첫째는 두 번째 형태 필요)는 이득 목록과 함께 CTLE를 격자로 탐색하고(반복 순서: gain, gain2, fz, fp1, fp2, 그다음 FFE), `"dfe_taps"`(0..`post_cursors`, 가장 안쪽)는 DFE를 탐색함. 256 상한은 모든 목록 길이의 곱으로 셈. 최적 설정이 모든 아이의 CTLE, FFE, DFE를 대신함 | `search_equalization` |
 | `budgets` | `max_waveform_samples` | 최대 2^25, `bits*samples_per_ui`와 `window_ui*samples_per_ui`가 들어가야 함 | |
 | | `max_seconds` | (0, 3600], 해석 시작부터 잼(추출 포함), 비트 블록·통계 위상 사이에서 확인 | `max_seconds` |
 
@@ -100,7 +100,8 @@
   위상·높이·폭을 담은 `eyes`, `levels_v`가 있습니다. NRZ 문서와 결과는 바뀌지 않습니다.
 - `analysis.equalization_search`가 있으면 `equalization_search`에 평가 순서대로 모든
   후보(`ctle_dc_gain_db`, `ffe_taps`, `ffe_main`, `height_v`, `width_ui`)와 다른 아이가 쓴
-  설정의 `best` 번호가 있습니다. 저장 입력은 원래 값을 유지합니다.
+  설정의 `best` 번호가 있습니다. 저장 입력은 원래 값을 유지합니다. 영점·극·두 번째 형태를
+  탐색하면 후보마다 `ctle` 전체가, DFE를 탐색하면 `dfe_taps`가 더해집니다.
 - `analysis.mask`가 있으면 `bit_eye`·`statistical_eye`에 `mask`(NRZ) 또는
   `masks`(PAM4)가 더해집니다: `centre_phase_ui`, `centre_v`, `violations`(통계 아이는
   `null`), `margin_v`, `passed`.
@@ -272,6 +273,8 @@ Linux(4코어, Python 3.13, numpy 2.5.3, scipy 1.18.1)에서 결합 마이크로
 | 에지 지터가 있고 피해선의 기호 수가 공격자 기호 수의 배수가 아닌 동기 공격자 | 나 | 거부 | 피해선 패턴 한 주기에서 정상 상태가 성립하지 않음; 공격자 패턴을 반복·단축하거나 `bit_rate_bps`를 지정 |
 | 공격자 송신 지터 | 나 | 모델링하지 않음(공격자는 지터 없음) | 레인별 지터 모델 필요 |
 | `rx.ctle` 없는 CTLE 이득 탐색 | 나 | 거부 | fz/fp1/fp2 필요 |
+| CTLE 영점·극 또는 DFE 탭 수 탐색 | 가 | 지원, 각 후보가 그 설정을 적어 넣은 문서와 정확히 같음 | 격자 탐색, 후보 최대 256개 |
+| DFE 탭 크기 한계, 적응 등화, CDR, COM, IBIS-AMI | - | 모형 없음 | 이 모듈 범위 밖 |
 | `statistical_eye` 없는 통계 목적 | 나 | 거부 | 잡음·지터·목표 BER 필요 |
 | 아이 없는 마스크 | 나 | 거부 | 판정 대상 없음 |
 | 에지-주파수 항 2^30 초과 에지 지터(PRBS15) | 다 | 작업 전 거부 | 더 짧은 패턴 |

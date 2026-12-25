@@ -5,8 +5,8 @@ import numpy as np
 import pytest
 
 from sipi.eye_engine import TimeGrid, gaussian_limit, pulse_response
-from sipi.eye_diagram import (ctle_spectrum, pam4_peak_distortion, peak_distortion,
-                              search_equalization, statistical_eye, tx_ffe)
+from sipi.eye_diagram import (CtleSetting, EyeCancelled, ctle_spectrum, pam4_peak_distortion,
+                              peak_distortion, search_equalization, statistical_eye, tx_ffe)
 from test_eye_diagram import UI, rc_pulse
 
 A = np.exp(-1/.4)
@@ -64,3 +64,71 @@ def test_pam4_objective_is_the_smallest_eye_and_limits():
                             ffe=[([1.], 0)]*16)
     with pytest.raises(ValueError, match='statistical'):
         search_equalization(lambda gain: pulse, objective='statistical')
+
+
+def test_dfe_tap_count_search_follows_the_rc_closed_form():
+    # n ideal DFE taps on the exact RC pulse (cursors (1-a)a^k): height 2((1-a) - a^(n+1));
+    # more taps never lower it here, and the search returns the largest count.
+    pulse = rc_pulse(.4*UI)
+    result = search_equalization(lambda gain: pulse, dfe_tap_counts=list(range(6)), post_cursors=40)
+    for n, row in enumerate(result.candidates):
+        assert row.dfe_taps == n and abs(row.height-2*((1-A)-A**(n+1))) < 1e-14
+    assert result.best == 5
+    fixed = search_equalization(lambda gain: pulse, dfe_taps=3, post_cursors=40)
+    listed = search_equalization(lambda gain: pulse, dfe_tap_counts=[3], post_cursors=40)
+    assert listed.candidates[0].height == fixed.candidates[0].height
+
+
+def test_ctle_settings_search_matches_brute_force_and_order():
+    g = TimeGrid(UI, 16, 64)
+    f = g.frequency
+    channel = gaussian_limit(f, 30e-12).spectrum/(1+1j*f/1.2e9)
+    settings = [CtleSetting(gain, fz, 3e9, 8e9, gain2, 2e8)
+                for gain in (-9., -3.) for gain2 in (-4., 0.) for fz in (1.5e9, 2.5e9)]
+    ffe = [([1., -.1], 0), ([1.], 0)]
+    result = search_equalization(lambda s: pulse_response(g, channel*s.spectrum(f)), ctle=settings,
+                                 ffe=ffe, dfe_tap_counts=[0, 2])
+    brute = [peak_distortion(tx_ffe(pulse_response(g, channel*s.spectrum(f)), taps, main),
+                             dfe_taps=n).metrics.height
+             for s in settings for taps, main in ffe for n in (0, 2)]
+    assert [c.height for c in result.candidates] == brute
+    assert [(c.ctle, c.dfe_taps) for c in result.candidates] == [
+        (s, n) for s in settings for _ in ffe for n in (0, 2)]
+    assert result.candidates[0].ctle_dc_gain_db == -9.
+    assert result.best == brute.index(max(brute))
+    tie = search_equalization(lambda s: pulse_response(g, channel*s.spectrum(f)),
+                              ctle=[settings[0], settings[0]], dfe_tap_counts=[1, 1])
+    assert tie.best == 0
+
+
+def test_second_ctle_form_reduces_to_annex_93a_and_matches_its_formula():
+    f = np.array([0., 1e8, 2e9, 2e10])
+    h93 = ctle_spectrum(f, dc_gain_db=-6., fz=2e9, fp1=3e9, fp2=8e9)
+    assert np.max(np.abs(ctle_spectrum(f, dc_gain_db=-6., fz=2e9, fp1=3e9, fp2=8e9, dc_gain2_db=0.,
+                                       f_lf=2e8)-h93)/np.abs(h93)) <= 1e-15
+    hand = h93*(10**(-4/20)+1j*f/2e8)/(1+1j*f/2e8)
+    got = CtleSetting(-6., 2e9, 3e9, 8e9, -4., 2e8).spectrum(f)
+    assert np.max(np.abs(got-hand)/np.abs(hand)) <= 1e-14
+    assert abs(got[0]-10**(-10/20)) <= 1e-14
+    with pytest.raises(ValueError, match='go together'):
+        ctle_spectrum(f, dc_gain_db=0., fz=1e9, fp1=2e9, fp2=4e9, dc_gain2_db=0.)
+
+
+def test_extended_search_limits_are_checked_before_work():
+    pulse = rc_pulse(.4*UI)
+    calls = []
+
+    def make(gain):
+        calls.append(gain)
+        return pulse
+    for kwargs, message in ((dict(ffe=[([1.], 0)]*129, dfe_tap_counts=[0, 1]), 'not 258'),
+                            (dict(dfe_tap_counts=[]), 'not 0'),
+                            (dict(dfe_tap_counts=[50], post_cursors=40), 'exceed post_cursors'),
+                            (dict(ctle=[CtleSetting(0., 1e9, 2e9, 4e9)], ctle_dc_gains_db=[0.]),
+                             'not both'),
+                            (dict(ctle=[0.]), 'CtleSetting')):
+        with pytest.raises(ValueError, match=message):
+            search_equalization(make, **kwargs)
+    assert calls == []
+    with pytest.raises(EyeCancelled):
+        search_equalization(make, dfe_tap_counts=[0, 1, 2], max_seconds=1e-9)

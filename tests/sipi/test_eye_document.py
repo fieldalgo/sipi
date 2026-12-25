@@ -661,3 +661,56 @@ def test_equalization_search_includes_reequalized_crosstalk(asynchronous, object
     alone['link']['aggressors'] = []
     quiet = execute_saved(EyeDocument(network(), **alone).dumps())['result']['equalization_search']
     assert [c['height_v'] for c in q['candidates']] != [c['height_v'] for c in quiet['candidates']]
+
+
+def test_equalization_search_over_ctle_zero_poles_second_form_and_dfe_taps():
+    # Each candidate equals a document with that CTLE (second form included) and DFE tap count
+    # written in (an independent path through the whole pipeline); exact equality.
+    ctle = dict(fields()['rx']['ctle'], dc_gain2_db=-3., f_lf_hz=3e8)
+    data = fields(rx=dict(fields()['rx'], ctle=ctle), analysis=dict(fields()['analysis'], bit_eye=None))
+    data['analysis']['equalization_search'] = dict(
+        ctle_dc_gain_db=[-6., -3.], ffe=None, objective='peak-distortion', ctle_dc_gain2_db=[-3., 0.],
+        ctle_fz_hz=[ctle['fz_hz'], 2*ctle['fz_hz']], dfe_taps=[0, 2])
+    doc = EyeDocument(network(), **data)
+    assert normalize_saved(doc.dumps()) == doc.dumps()
+    r = execute_saved(doc.dumps())['result']
+    q = r['equalization_search']
+    assert len(q['candidates']) == 16
+    order = [(c['ctle']['dc_gain_db'], c['ctle']['dc_gain2_db'], c['ctle']['fz_hz'], c['dfe_taps'])
+             for c in q['candidates']]
+    assert order == [(g, g2, fz, n) for g in (-6., -3.) for g2 in (-3., 0.)
+                     for fz in (ctle['fz_hz'], 2*ctle['fz_hz']) for n in (0, 2)]
+    heights = [c['height_v'] for c in q['candidates']]
+    assert q['best'] == heights.index(max(heights))
+    for row in q['candidates']:
+        fixed = copy.deepcopy(data)
+        del fixed['analysis']['equalization_search']
+        fixed['rx']['ctle'] = row['ctle']
+        fixed['rx']['dfe'] = None if row['dfe_taps'] == 0 else dict(taps=row['dfe_taps'], phase='main-cursor')
+        direct = execute_saved(EyeDocument(network(), **fixed).dumps())['result']
+        assert row['height_v'] == direct['peak_distortion']['height_v']
+    best = q['candidates'][q['best']]
+    assert r['peak_distortion']['height_v'] == best['height_v']
+
+
+def test_equalization_search_lists_are_checked_before_work():
+    data = fields()
+    data['analysis'] = dict(data['analysis'], equalization_search=dict(
+        ctle_dc_gain_db=None, ffe=None, objective='peak-distortion'))
+    for change, message in ((dict(ctle_dc_gain2_db=[0.]), 'dc_gain2_db and f_lf_hz'),
+                            (dict(ctle_fp1_hz=[]), 'nonempty'), (dict(ctle_fp2_hz=[0.]), 'ctle_fp2_hz'),
+                            (dict(dfe_taps=[10**6]), 'dfe_taps'),
+                            (dict(ctle_fz_hz=[1e9]*16, ctle_fp1_hz=[2e10]*17), 'exceed 256')):
+        broken = copy.deepcopy(data)
+        broken['analysis']['equalization_search'].update(change)
+        with pytest.raises(ValueError, match=message):
+            EyeDocument(network(), **broken)
+    no_ctle = copy.deepcopy(data)
+    no_ctle['rx']['ctle'] = None
+    no_ctle['analysis']['equalization_search']['ctle_fz_hz'] = [1e9]
+    with pytest.raises(ValueError, match='needs rx.ctle'):
+        EyeDocument(network(), **no_ctle)
+    half = copy.deepcopy(data)
+    half['rx']['ctle'] = dict(half['rx']['ctle'], dc_gain2_db=0.)
+    with pytest.raises(ValueError, match='go together'):
+        EyeDocument(network(), **half)

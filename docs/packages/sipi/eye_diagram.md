@@ -141,7 +141,11 @@ margins.
 - `ctle_spectrum(f, dc_gain_db=, fz=, fp1=, fp2=)` is
   `(g + j f/fz)/((1 + j f/fp1)(1 + j f/fp2))`, `g = 10**(dc_gain_db/20)`, the
   IEEE 802.3 Annex 93A form; multiply it into the transfer before
-  `pulse_response`.
+  `pulse_response`. With `dc_gain2_db=` and `f_lf=` (both or neither) it gains
+  a low-frequency pole-zero pair, `(g2 + j f/f_lf)/(1 + j f/f_lf)` with
+  `g2 = 10**(dc_gain2_db/20)`: the DC gain is `g*g2` and the form approaches
+  the 93A one well above `f_lf`. `CtleSetting(dc_gain_db, fz, fp1, fp2,
+  dc_gain2_db=None, f_lf=None)` holds one setting and its `spectrum(f)`.
 - `dfe_taps=n` applies an ideal DFE: the phase-0 post-cursors 1..n
   (`dfe_weights`) times the decided bits are removed over the whole window.
 - `aggressors=[Aggressor(pulse, bits, offset=0, amplitude=1.)]` adds
@@ -173,6 +177,17 @@ so the result is deterministic. At most `MAX_SEARCH_CANDIDATES = 256`
 candidates; the time budget is checked before each one. On the exact RC
 pulse, FFE taps `[1, -x]` give `2(1-a) - 2|a-x|` and the search returns
 `x = a`.
+
+Instead of `ctle_dc_gains_db`, `ctle=[CtleSetting(...), ...]` searches whole
+CTLE settings (zero, poles, either form); `make_pulse(setting)` then receives
+each one, and every candidate carries it as `ctle`. `dfe_tap_counts=[n, ...]`
+searches ideal DFE tap counts instead of the fixed `dfe_taps`; candidates
+carry `dfe_taps`. The loops run CTLE (outer), FFE, then DFE tap count
+(inner), each in the given order, and the first of equal heights still wins.
+The 256-candidate limit counts the product of all lists; an empty list, a
+tap count above `post_cursors` and both `ctle` and `ctle_dc_gains_db` are
+refused before any pulse is built. On the exact RC pulse, `n` ideal DFE taps
+give `2((1-a) - a^(n+1))`, so the count search returns the largest `n`.
 
 ## Limits and budget
 
@@ -245,6 +260,9 @@ implementation with margin.
 | Statistical vs bit mask margin, noiseless | worst-case traces | within one voltage bin | one bin |
 | FFE search `[1, -x]` on RC | `2(1-a) - 2abs(a-x)`, best `x = a` | 1e-14 | 1e-14 |
 | CTLE gain x FFE search, statistical | brute-force statistical eyes | identical | exact |
+| CTLE setting x FFE x DFE count search | brute-force peak distortion | identical | exact |
+| DFE count search on RC | `2((1-a) - a^(n+1))`, best the largest `n` | 0 | 1e-14 |
+| second CTLE form | 93A form at `dc_gain2_db = 0`; hand formula | 2.2e-16; 1.5e-16 | 1e-15; 1e-14 |
 
 An independent prototype measured 0.9657 vs 0.9658 UI for the RC width,
 0.004 for the enumeration comparison and 36 MB streamed against 1.8 GB
