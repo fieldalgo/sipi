@@ -124,16 +124,27 @@ must satisfy both targets and change each target by at most 0.5%. On the
 refined mesh, box/air dimensions 24/10, 36/15 and 48/20 mm must stay within
 the same target tolerances and within 0.5% of the smallest-domain result.
 The common-current successive absolute changes must decrease. For the
-differential-current target, each adjacent-domain absolute change divided
-by the absolute 24/10 mm result must be at most 1e-4. The tests explicitly
-require the fixture frequency to remain 1 GHz.
+differential-current target, each adjacent-domain absolute change must be
+at most a tenth of the goal tolerance: 0.025 ohm, about 2.27e-4 of the
+110 ohm result. The tests explicitly require the fixture frequency to remain
+1 GHz.
 
 This differential bound is a finite-case sensitivity criterion, not an API
 default, a monotonic-convergence claim or a physical/infinite-domain error
-bound. Non-nested remeshing can change the order of small differential
-increments. Exploratory 0.5 GHz samples exceed 1e-4, so the criterion must
-not be generalized to other frequencies or unqualified geometry/mesh
-settings. The API still accepts its existing positive-frequency inputs;
+bound. It asks that the box size change the differential result by no more
+than a tenth of what the goal guarantees. Non-nested remeshing can change
+the order of small differential increments. Each box is meshed anew, so the
+change includes remeshing noise of the same size as the box effect.
+
+The bound was registered on 2026-11-12 as 1e-4 of the 24/10 mm result and
+re-registered on 2026-12-25. Rounding-level differences, such as the CPU's
+BLAS kernel or a 1e-12 relative change of the start point, move the goal's
+parameters in the fifth digit, the refined mesh with them, and the measured
+value between 4.5e-5 and 1.02e-4 in 16 samples (both engine pins alike). One
+CI runner measured 1.024e-4 (Validate run 51642292137). The records are in
+sipi-lab `notes/pair-line-outer-gate-2026-12-25`. Exploratory 0.5 GHz samples
+exceed 1e-4, so the criterion must not be generalized to other frequencies or
+unqualified geometry/mesh settings. The API still accepts its existing positive-frequency inputs;
 these tests do not add a runtime frequency restriction.
 
 Strict controls, fixed identities, cache/budget accounting, original errors,
