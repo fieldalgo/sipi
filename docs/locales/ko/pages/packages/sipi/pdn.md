@@ -1,6 +1,6 @@
 # 평면 쌍 위의 전원 분배망 (실험)
 
-[English](../../../../../packages/sipi/pdn.md) · [평면 쌍 임피던스](plane_pair.md) · [저장 실행](execution.md)
+[English](../../../../../packages/sipi/pdn.md) · [평면 쌍 임피던스](plane_pair.md) · [저장 실행](execution.md) · [디캡 선택](decap_selection.md)
 
 `sipi.pdn`은 [평면 쌍](plane_pair.md) 하나의 포트에 디커플링 커패시터와
 레귤레이터를 연결해 부하가 보는 임피던스를 구하고, 목표 임피던스와 견주어

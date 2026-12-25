@@ -1,6 +1,6 @@
 # Power distribution network on a plane pair (experimental)
 
-[한국어](../../locales/ko/pages/packages/sipi/pdn.md) · [Plane-pair impedance](plane_pair.md) · [Saved execution](execution.md)
+[한국어](../../locales/ko/pages/packages/sipi/pdn.md) · [Plane-pair impedance](plane_pair.md) · [Saved execution](execution.md) · [Decap selection](decap_selection.md)
 
 `sipi.pdn` connects decoupling capacitors and a regulator to the ports of one
 [plane pair](plane_pair.md), gives the impedance a load sees, and judges it
