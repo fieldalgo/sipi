@@ -28,6 +28,7 @@ with any comparison or design study.
 ../packages/sipi/plane_thermal
 ../packages/sipi/stack
 ../packages/sipi/pdn
+../packages/sipi/decap_selection
 ../packages/sipi/plane_pair
 ../packages/sipi/via
 ../packages/sipi/via_board
