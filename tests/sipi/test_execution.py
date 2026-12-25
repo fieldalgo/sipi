@@ -105,6 +105,14 @@ def documents():
         [dict(name='vrm', role='source', contact=dict(edge=[[0, 0], [0, .005]]), voltage_v=1.),
          dict(name='load', role='sink', contact=dict(circle=dict(center=[.015, .0025], radius_m=5e-4, segments=16)),
               current_a=1.)]))
+    from sipi.decap_selection import DecapSelectionDocument
+    base.append(DecapSelectionDocument(
+        dict(start_hz=1e5, stop_hz=1e8, points=31), dict(impedance_ohms=0.05),
+        [dict(name='10u', capacitance_f=10e-6, esr_ohms=5e-3, esl_h=6e-10, mounting_inductance_h=3e-10,
+              max_count=3, cost=None),
+         dict(name='100n', capacitance_f=1e-7, esr_ohms=2e-2, esl_h=4e-10, mounting_inductance_h=3e-10,
+              max_count=4, cost=None)],
+        max_parts=5, vrm=dict(resistance_ohms=2e-3, inductance_h=2e-8)))
     second = cross().to_dict(); second['schema'] = 'sipi.cross-section/2'
     for trace in second['traces']:
         trace['top_width'] = trace['width']
