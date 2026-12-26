@@ -72,6 +72,11 @@ def prbs(order, bits=None):
 
     ``order`` is 7, 9, 11, 15, 20, 23 or 31; ``bits`` defaults to one period
     and is at most MAX_BITS.
+
+    Returns:
+        uint8 array of 0/1 bits.
+
+    Raises ValueError for another order or a ``bits`` count outside 1..MAX_BITS.
     """
     if order not in _PRBS or isinstance(order, bool):
         raise ValueError(f'order must be one of {sorted(_PRBS)}')
@@ -116,6 +121,10 @@ class Cursors:
 
     ``phase`` is in UI (-1..1-1/spui); ``lags`` lists j; ``main`` is the
     column of j = 0; ``peak`` is the main cursor sample index in the pulse.
+
+    ``values`` are in V per V of symbol amplitude (the pulse's units).
+
+    Example: docs/packages/sipi/eye_diagram.md runs cursors, which returns it.
     """
     phase: np.ndarray
     lags: np.ndarray
@@ -147,6 +156,13 @@ def cursors(pulse: TimeResponse, *, peak=None, post_cursors=None) -> Cursors:
     period of a circular transform, so its tail must have decayed. All
     post-cursors in the window are used unless ``post_cursors`` truncates
     them; more than MAX_POST_CURSORS is an error.
+
+    Returns:
+        Cursors with ``values[phase, lag]`` in the pulse's units.
+
+    Raises TypeError when ``pulse`` is not a pulse TimeResponse and ValueError
+    for a ``peak`` outside the window, a nonpositive main cursor, or
+    ``post_cursors`` outside 0..MAX_POST_CURSORS.
     """
     grid, values = _pulse(pulse)
     spui = grid.samples_per_ui
@@ -291,6 +307,12 @@ def tx_ffe(pulse: TimeResponse, taps, main) -> TimeResponse:
 
     Shifts are circular in the pulse window (one transform period); taps are
     used as given (no normalization).
+
+    Returns:
+        TimeResponse of kind 'pulse' on the same grid.
+
+    Raises TypeError when ``pulse`` is not a pulse TimeResponse and ValueError
+    for empty or nonfinite ``taps`` or a ``main`` outside them.
     """
     grid, values = _pulse(pulse)
     weights = _real('taps', taps)
@@ -310,6 +332,12 @@ def ctle_spectrum(frequency, *, dc_gain_db, fz, fp1, fp2, dc_gain2_db=None, f_lf
     (both or neither) the form gains a low-frequency pole-zero pair,
     (g2 + j f/f_lf)/(1 + j f/f_lf) with g2 = 10**(dc_gain2_db/20), so its DC
     gain is g*g2 and it approaches the 93A form well above f_lf.
+
+    Returns:
+        complex ndarray H(f) (V/V) at ``frequency``.
+
+    Raises ValueError for a nonfinite or non-numeric frequency or gain, a
+    nonpositive fz, fp1, fp2 or f_lf, or only one of dc_gain2_db and f_lf.
     """
     f = _real('frequency', frequency)
     gain = 10**(_gain_db('dc_gain_db', dc_gain_db)/20)
@@ -353,7 +381,14 @@ class CtleSetting:
 @dataclass(frozen=True)
 class EyeMetrics:
     """Per-phase vertical opening [V] and the best phase, height [V] and
-    contiguous width [UI] around it (zero when the eye is closed)."""
+    contiguous width [UI] around it (zero when the eye is closed).
+
+    ``phase`` is in UI and ``heights`` in V per phase; ``best_phase`` [UI] is where
+    ``height`` is largest.
+
+    Example: docs/packages/sipi/eye_diagram.md runs peak_distortion, which returns it
+    as ``metrics``.
+    """
     phase: np.ndarray
     heights: np.ndarray
     best_phase: float
@@ -453,7 +488,13 @@ class EyeMask:
     closed boundary; a non-convex (simple, not self-intersecting) mask uses
     the even-odd rule, so a phase can cross it in several voltage intervals.
     ``EyeMask.hexagon(width_ui, height_v, flat_ui)`` is the usual hexagon
-    (flat_ui = 0 gives a diamond)."""
+    (flat_ui = 0 gives a diamond).
+
+    Raises ValueError for fewer than three points, nonfinite points, a
+    self-intersecting polygon or one that does not contain the centre.
+
+    Example: docs/packages/sipi/eye_diagram.md runs bit_eye with an EyeMask.hexagon mask.
+    """
     points: object
 
     def __post_init__(self):
@@ -531,7 +572,14 @@ class MaskResult:
     it passed. Bit eyes: the smallest signed vertical distance from any sample
     to the mask edge at its phase (negative: the deepest intrusion).
     Statistical eyes: the same signed distance to the threshold voltages whose
-    BER exceeds the target (resolution one voltage bin)."""
+    BER exceeds the target (resolution one voltage bin).
+
+    ``violations`` counts the bit-eye samples strictly inside the mask (None for a
+    statistical eye) and ``margin_v`` is that margin in V.
+
+    Example: docs/packages/sipi/eye_diagram.md runs bit_eye, which returns it as
+    ``BitEye.mask``.
+    """
     centre_phase_ui: float
     centre_v: float
     violations: int | None
@@ -557,6 +605,11 @@ class BitEye:
     ``histogram[phase, bin]`` counts samples between ``voltage_edges`` [V];
     ``metrics`` uses min(v | bit 1) - max(v | bit 0) per phase. ``dfe_weights``
     are the ideal DFE taps [V per V of symbol amplitude] removed.
+
+    ``bits`` is the number of bits evaluated (one period); ``mask`` is the
+    MaskResult when a mask was given, else None.
+
+    Example: docs/packages/sipi/eye_diagram.md runs bit_eye, which returns it.
     """
     metrics: EyeMetrics
     histogram: np.ndarray
@@ -686,6 +739,19 @@ def bit_eye(pulse: TimeResponse, bits, *, amplitude=1., dfe_taps=0, aggressors=(
     DFE phase) at the level midpoint (0 V for NRZ); every sample strictly
     inside counts as a violation, and the margin is the smallest signed
     vertical distance from a sample to the mask edge (see MaskResult).
+
+    ``pulse`` is the received pulse TimeResponse and ``bits`` the 0/1 pattern;
+    ``amplitude`` [V] scales the symbols +-1; ``aggressors`` are Aggressor or
+    AsyncAggressor crosstalk lanes; ``post_cursors`` limits the cursor table;
+    ``voltage_bins`` is the histogram resolution; ``max_seconds`` [s] and
+    ``should_stop`` (a callable, or None) bound the time.
+
+    Returns:
+        BitEye with the histogram and metrics in V and UI.
+
+    Raises TypeError when ``pulse`` is not a pulse TimeResponse or ``mask`` not an
+    EyeMask, ValueError for invalid bits, counts or aggressors, and EyeCancelled
+    when the budget runs out.
     """
     index, levels = _symbol_source('nrz', bits, None)
     grid, low, high, histogram, edges, weights, masks = _level_eye(
@@ -735,7 +801,13 @@ def pam4_bit_eye(pulse: TimeResponse, bits, *, amplitude=1., inner_level=1/3, df
 
 @dataclass(frozen=True)
 class PeakDistortion:
-    """Worst-case (peak distortion) eye: per phase 2*(a*c0 - sum |other terms|)."""
+    """Worst-case (peak distortion) eye: per phase 2*(a*c0 - sum |other terms|).
+
+    ``metrics`` is the EyeMetrics (heights in V, phases in UI) and
+    ``dfe_weights`` the ideal DFE taps removed (V per V of symbol amplitude).
+
+    Example: docs/packages/sipi/eye_diagram.md runs peak_distortion, which returns it.
+    """
     metrics: EyeMetrics
     dfe_weights: np.ndarray
 
@@ -746,6 +818,17 @@ def peak_distortion(pulse: TimeResponse, *, amplitude=1., dfe_taps=0,
 
     Equals the bit eye of a pattern that contains each cursor's worst
     combination; aggressor terms add their absolute cursor sums.
+
+    ``pulse`` is the received pulse TimeResponse; ``amplitude`` [V] scales the
+    symbols; ``dfe_taps`` ideal DFE taps subtract the phase-0 post-cursors;
+    ``aggressors`` are Aggressor or AsyncAggressor lanes; ``post_cursors``
+    limits the cursor table.
+
+    Returns:
+        PeakDistortion with heights in V and widths in UI.
+
+    Raises TypeError when ``pulse`` is not a pulse TimeResponse and ValueError
+    for counts out of range or invalid aggressors.
     """
     grid, c0, distortion, weights = _distortion(pulse, amplitude, np.array([-1., 1.]),
                                                 dfe_taps, aggressors, post_cursors)
@@ -797,6 +880,12 @@ class StatisticalEye:
     ``height`` [V] is the contiguous threshold range around 0 V with
     BER <= target at the best phase; ``width`` [UI] is the contiguous phase
     range around it with BER(0 V) <= target, resolved to 1/samples_per_ui.
+
+    ``target_ber`` is the BER that sets ``height`` and ``width``; ``best_phase`` is
+    in UI; ``dfe_weights`` are the ideal DFE taps removed (V per V of symbol
+    amplitude); ``mask`` is the MaskResult when a mask was given, else None.
+
+    Example: docs/packages/sipi/eye_diagram.md runs statistical_eye, which returns it.
     """
     phase: np.ndarray
     voltage: np.ndarray
@@ -1006,6 +1095,22 @@ def statistical_eye(pulse: TimeResponse, *, amplitude=1., noise_sigma=0., dfe_ta
     transmitted-edge jitter is in ``eye_edge_jitter``. A ``mask`` placed as in
     ``bit_eye`` passes when no threshold voltage inside it has BER > target
     (voltage resolution one bin).
+
+    ``pulse`` is the received pulse TimeResponse; ``amplitude`` [V] scales the
+    symbols; ``dfe_taps`` ideal DFE taps subtract the phase-0 post-cursors;
+    ``aggressors`` are Aggressor or AsyncAggressor lanes; ``post_cursors``
+    limits the cursor table; ``voltage_bins`` and ``isi_oversample`` set the
+    voltage resolution and the ISI grid refinement; ``target_ber`` is the BER of
+    the reported opening; ``max_seconds`` [s] and ``should_stop`` (a callable,
+    or None) bound the time; ``mask_centre_ui`` places the mask from the
+    main-cursor phase.
+
+    Returns:
+        StatisticalEye with the BER map, height in V and width in UI.
+
+    Raises TypeError when ``pulse`` is not a pulse TimeResponse or ``mask`` not an
+    EyeMask, ValueError for counts, jitter or a target BER out of range, and
+    EyeCancelled when the budget runs out.
     """
     grid, voltage, maps, target, openings, weights, centres = _statistical_maps(
         pulse, np.array([-1., 1.]), amplitude, noise_sigma, dfe_taps, aggressors, post_cursors,

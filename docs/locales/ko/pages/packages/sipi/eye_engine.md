@@ -159,6 +159,16 @@ R = 1e-3*sqrt(f) ohm/m 1.8e-3, 둘 다 2.9e-3. 거친 데이터를 재표본하�
 임계값은 이 사례들을 가르는 값이며 인과성의 증명이 아닙니다. 임계값을 1e-3으로
 하면 0.1 m 선로의 일정 tan(delta)만 있는 경우(1.1e-3)가 겨우 10 % 위라서 1e-4를 씁니다.
 
+## 결과 형
+
+이 이름들은 `sipi`에서 내보냅니다(아이 문서 [상태](eye_document.md#상태)의 안정 목록).
+`terminated_transfer`는 `TerminatedTransfer`(망 주파수에서 V/V인 `transfer`), `resample_transfer`는
+`ResampledTransfer`(격자 위 전달 함수, s 단위 맞춤 지연, DC 값, 안내), `gaussian_limit`은
+`GaussianLimit`(`spectrum`, s 단위 `sigma`·`delay`), `pulse_response`와 `impulse_response`는
+`TimeResponse`(s 단위 `time`과 `values`), `network_diagnostics`는 `NetworkDiagnostics`,
+`causality_report`는 `CausalityReport`, `mode_conversion`은 `ModeConversion`을 돌려줍니다. 모두
+읽기 전용 배열을 가진 고정 dataclass입니다.
+
 ## 검증
 
 `tests/sipi/test_eye_engine.py`는 닫힌 답과 독립 계산으로 비교합니다. 허용오차는

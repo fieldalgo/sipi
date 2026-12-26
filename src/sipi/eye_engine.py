@@ -83,6 +83,12 @@ class TimeGrid:
     samples at ``dt = unit_interval/samples_per_ui``. ``pre_ui`` UI of the
     window are placed before t = 0 so energy arriving early is visible instead
     of wrapping onto the end. ``frequency`` is the real-FFT grid [Hz].
+
+    Raises ValueError for a nonpositive ``unit_interval``, ``samples_per_ui`` or
+    ``window_ui`` below 2, a negative ``pre_ui`` or one not smaller than
+    ``window_ui``.
+
+    Example: docs/packages/sipi/eye_engine.md runs TimeGrid.from_bit_rate, which returns it.
     """
     unit_interval: float
     samples_per_ui: int
@@ -154,6 +160,10 @@ class TerminatedTransfer:
     ``drive`` holds the Thevenin EMF weights [V/V] and ``observe`` the terminal
     voltage weights; both and ``terminations`` [ohm] use ``port_names`` order.
     ``condition_number`` comes from the existing terminal solve.
+
+    ``frequency`` [Hz] is the network's frequency grid.
+
+    Example: docs/packages/sipi/eye_engine.md runs terminated_transfer, which returns it.
     """
     frequency: np.ndarray
     transfer: np.ndarray
@@ -197,6 +207,13 @@ def terminated_transfer(network: LineNetwork, *, drive, observe,
     included; Sdd21 alone is only correct when terminations equal the mode
     references and there is no mode conversion. Existing terminate_network
     condition (1e12) and residual (1e-10) gates apply.
+
+    Returns:
+        TerminatedTransfer with ``transfer`` [V/V] on the network's frequencies.
+
+    Raises TypeError when ``network`` is not a LineNetwork and ValueError for a
+    mixed-mode network, an unknown port name, a nonfinite or active termination
+    or a terminal solve beyond the condition or residual gates.
     """
     if not isinstance(network, LineNetwork):
         raise TypeError('network must be a LineNetwork')
@@ -222,6 +239,13 @@ class NetworkDiagnostics:
 
     For power waves with positive real references, a passive network has
     sigma_max <= 1 and a reciprocal one has S = S^T. These are reports only.
+
+    ``frequency`` is in Hz; ``sigma_max`` and ``reciprocity_error`` (max |S - S^T|)
+    are dimensionless. ``warnings`` names the frequency of the largest sigma_max when
+    the network is not passive; ``passive(tolerance)`` raises ValueError for a
+    negative tolerance.
+
+    Example: docs/packages/sipi/eye_engine.md runs network_diagnostics, which returns it.
     """
     frequency: np.ndarray
     sigma_max: np.ndarray
@@ -249,7 +273,15 @@ class NetworkDiagnostics:
 
 
 def network_diagnostics(network: LineNetwork) -> NetworkDiagnostics:
-    """Report passivity (sigma_max) and reciprocity of sampled S; no repair."""
+    """Report passivity (sigma_max) and reciprocity of sampled S; no repair.
+
+    ``network`` is a single-ended LineNetwork.
+
+    Returns:
+        NetworkDiagnostics per frequency [Hz].
+
+    Raises TypeError when ``network`` is not a LineNetwork.
+    """
     if not isinstance(network, LineNetwork):
         raise TypeError('network must be a LineNetwork')
     sigma = np.linalg.svd(network.s, compute_uv=False)[:, 0]
@@ -260,7 +292,12 @@ def network_diagnostics(network: LineNetwork) -> NetworkDiagnostics:
 @dataclass(frozen=True)
 class GaussianLimit:
     """Gaussian band limit spectrum with time standard deviation ``sigma`` [s]
-    and pure ``delay`` [s]; unit DC gain."""
+    and pure ``delay`` [s]; unit DC gain.
+
+    ``frequency`` [Hz] is where ``spectrum`` (dimensionless) is sampled.
+
+    Example: docs/packages/sipi/eye_engine.md runs gaussian_limit, which returns it.
+    """
     frequency: np.ndarray
     spectrum: np.ndarray
     sigma: float
@@ -273,6 +310,14 @@ def gaussian_limit(frequency, t20_80, *, delay=None) -> GaussianLimit:
     sigma = t20_80/(2*Phi^-1(0.8)) = t20_80/1.6832. The default delay of
     5*sigma leaves Phi(-5) = 2.9e-7 of the impulse before t = 0, so the filter
     is effectively causal; it is not exactly causal at any finite delay.
+
+    ``frequency`` [Hz] is where the filter is evaluated, for example
+    ``grid.frequency``; ``delay`` [s] defaults to 5*sigma.
+
+    Returns:
+        GaussianLimit whose ``spectrum`` multiplies a transfer.
+
+    Raises ValueError for a nonpositive ``t20_80`` or a negative ``delay``.
     """
     f = _real('frequency', frequency)
     if f.ndim != 1 or np.any(f < 0):
@@ -288,7 +333,13 @@ def gaussian_limit(frequency, t20_80, *, delay=None) -> GaussianLimit:
 class ResampledTransfer:
     """Transfer on ``grid.frequency``, fitted linear-phase delay [s], highest
     data frequency ``data_band`` [Hz], grid ``nyquist`` [Hz], the DC value and
-    ``dc_method`` ('given' or 'extrapolate'), and plain-language notes."""
+    ``dc_method`` ('given' or 'extrapolate'), and plain-language notes.
+
+    ``transfer`` is dimensionless (V/V); ``fitted_delay`` [s] is the removed linear
+    phase; ``dc_value`` is the DC transfer used (V/V).
+
+    Example: docs/packages/sipi/eye_engine.md runs resample_transfer, which returns it.
+    """
     frequency: np.ndarray
     transfer: np.ndarray
     fitted_delay: float
@@ -340,6 +391,16 @@ def resample_transfer(frequency, transfer, grid: TimeGrid, *, dc,
     where slowly decaying tails can wrap around the window, and when
     extrapolated data start above ``EXTRAPOLATED_BAND_WARNING`` of the symbol
     rate (bandpass data cannot represent a baseband channel).
+
+    ``frequency`` [Hz] and ``transfer`` (V/V, complex) are the sampled data, for
+    example ``TerminatedTransfer.frequency`` and ``.transfer``.
+
+    Returns:
+        ResampledTransfer on ``grid.frequency``.
+
+    Raises TypeError when ``grid`` is not a TimeGrid and ValueError for
+    nonincreasing or nonfinite data, a ``dc`` that disagrees with a 0 Hz
+    sample, an unknown ``dc`` or a ``band_taper`` outside [0, 1).
     """
     f = _real('frequency', frequency)
     if f.ndim != 1 or len(f) < 2 or np.any(f < 0) or np.any(np.diff(f) <= 0):
@@ -433,6 +494,11 @@ class TimeResponse:
 
     ``kind`` is 'impulse' (dimensionless discrete weights per sample, which
     sum to the DC transfer) or 'pulse' (V per V of a one-UI rectangular EMF).
+
+    ``values`` are on ``time`` [s]: dimensionless weights for an impulse, V/V
+    for a pulse.
+
+    Example: docs/packages/sipi/eye_engine.md runs pulse_response, which returns it.
     """
     grid: TimeGrid
     time: np.ndarray
@@ -468,6 +534,12 @@ def impulse_response(grid: TimeGrid, spectrum) -> TimeResponse:
 
     For an even count the Nyquist bin's imaginary part is discarded by the
     real inverse transform; band limit the spectrum so that bin is negligible.
+
+    Returns:
+        TimeResponse of kind 'impulse' (dimensionless weights) on ``grid.time`` [s].
+
+    Raises TypeError when ``grid`` is not a TimeGrid and ValueError when
+    ``spectrum`` is not a finite array of ``len(grid.frequency)`` values.
     """
     return _time(grid, _spectrum(grid, spectrum), 'impulse')
 
@@ -478,6 +550,12 @@ def pulse_response(grid: TimeGrid, spectrum) -> TimeResponse:
     The rectangle's spectrum T*sinc(f*T)*exp(-j*pi*f*T) multiplies ``spectrum``
     analytically, so samples are exact when the product is band limited below
     the grid Nyquist frequency and the response fits in one window.
+
+    Returns:
+        TimeResponse of kind 'pulse' (V per V of EMF) on ``grid.time`` [s].
+
+    Raises TypeError when ``grid`` is not a TimeGrid and ValueError when
+    ``spectrum`` is not a finite array of ``len(grid.frequency)`` values.
     """
     s = _spectrum(grid, spectrum)
     f, ui = grid.frequency, grid.unit_interval
@@ -491,6 +569,10 @@ class CausalityReport:
     precursor_energy_fraction = sum(h^2, t<0)/sum(h^2);
     precursor_area_fraction = |sum(h, t<0)|/|sum(h)|;
     window_tail_energy_fraction = energy in the last 1/16 of the window.
+
+    All fractions are dimensionless.
+
+    Example: docs/packages/sipi/eye_engine.md runs causality_report, which returns it.
     """
     precursor_energy_fraction: float
     precursor_area_fraction: float
@@ -506,6 +588,13 @@ def causality_report(response: TimeResponse) -> CausalityReport:
     constant capacitance, or sqrt(f) resistance without its matching internal
     inductance. Delay-free data, a too-short ``pre_ui`` or aliasing can also
     produce it. A tail above WINDOW_TAIL_WARNING warns of wraparound.
+
+    ``response`` is an impulse or pulse TimeResponse.
+
+    Returns:
+        CausalityReport with the fractions and warnings.
+
+    Raises TypeError when ``response`` is not a TimeResponse.
     """
     if not isinstance(response, TimeResponse):
         raise TypeError('response must be a TimeResponse')
@@ -533,7 +622,12 @@ def causality_report(response: TimeResponse) -> CausalityReport:
 @dataclass(frozen=True)
 class ModeConversion:
     """Mode conversion of a single-ended 4-port pair at the mixed-mode
-    references: ``scd21`` (differential in, common out) and ``sdc21``."""
+    references: ``scd21`` (differential in, common out) and ``sdc21``.
+
+    ``frequency`` is in Hz; ``scd21`` and ``sdc21`` are dimensionless complex S.
+
+    Example: docs/packages/sipi/eye_engine.md runs mode_conversion, which returns it.
+    """
     frequency: np.ndarray
     scd21: np.ndarray
     sdc21: np.ndarray
@@ -553,6 +647,14 @@ def mode_conversion(network: LineNetwork) -> ModeConversion:
     Requires four equal-reference single-ended ports near+, near-, far+, far-.
     These are referenced to 2*Zref/Zref/2 modes; terminated_transfer gives the
     actual terminated conversion for other terminations.
+
+    ``network`` is a single-ended four-port LineNetwork.
+
+    Returns:
+        ModeConversion per frequency [Hz].
+
+    Raises TypeError when ``network`` is not a LineNetwork; LineNetwork.mixed_mode
+    raises ValueError when it is not a four-port pair.
     """
     if not isinstance(network, LineNetwork):
         raise TypeError('network must be a LineNetwork')

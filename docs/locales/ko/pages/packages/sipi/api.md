@@ -9,7 +9,7 @@ docstring 원문은 [영문 페이지](../../../../../packages/sipi/api.md)에 �
 고치지 마세요. 개별 설명에서 별도 단위를 명시하지 않으면 길이는 미터이며
 모든 물리량은 SI 단위를 사용합니다.
 
-모듈 131개, 이름 356개.
+모듈 132개, 이름 386개.
 
 ## `sipi`
 
@@ -763,6 +763,46 @@ CrossSectionDocument(section: 'CrossSection', *, mesh=None)
 
 ## `sipi.eye_diagram`
 
+### `bit_eye`
+
+```text
+bit_eye(pulse: 'TimeResponse', bits, *, amplitude=1.0, dfe_taps=0, aggressors=(), post_cursors=None, voltage_bins=256, block_bits=4096, max_seconds=30.0, should_stop: 'Callable[[], bool] | None' = None, mask: 'EyeMask | None' = None, mask_centre_ui=0.0) -> 'BitEye'
+```
+
+함수. 설명: [eye_document](eye_document.md).
+
+### `BitEye`
+
+```text
+BitEye(metrics: 'EyeMetrics', histogram: 'np.ndarray', voltage_edges: 'np.ndarray', dfe_weights: 'np.ndarray', bits: 'int', mask: 'MaskResult | None' = None) -> None
+```
+
+클래스. 설명: [eye_diagram](eye_diagram.md).
+
+### `ctle_spectrum`
+
+```text
+ctle_spectrum(frequency, *, dc_gain_db, fz, fp1, fp2, dc_gain2_db=None, f_lf=None)
+```
+
+함수. 설명: [eye_diagram](eye_diagram.md).
+
+### `Cursors`
+
+```text
+Cursors(phase: 'np.ndarray', lags: 'np.ndarray', values: 'np.ndarray', peak: 'int') -> None
+```
+
+클래스. 설명: [eye_diagram](eye_diagram.md).
+
+### `cursors`
+
+```text
+cursors(pulse: 'TimeResponse', *, peak=None, post_cursors=None) -> 'Cursors'
+```
+
+함수. 설명: [eye_diagram](eye_diagram.md).
+
 ### `EyeCancelled`
 
 ```text
@@ -770,6 +810,78 @@ EyeCancelled(...)
 ```
 
 클래스. 설명: [eye_document](eye_document.md).
+
+### `EyeMask`
+
+```text
+EyeMask(points: 'object') -> None
+```
+
+클래스. 설명: [eye_diagram](eye_diagram.md).
+
+### `EyeMetrics`
+
+```text
+EyeMetrics(phase: 'np.ndarray', heights: 'np.ndarray', best_phase: 'float', height: 'float', width: 'float') -> None
+```
+
+클래스. 설명: [eye_diagram](eye_diagram.md).
+
+### `MaskResult`
+
+```text
+MaskResult(centre_phase_ui: 'float', centre_v: 'float', violations: 'int | None', margin_v: 'float', passed: 'bool') -> None
+```
+
+클래스. 설명: [eye_diagram](eye_diagram.md).
+
+### `peak_distortion`
+
+```text
+peak_distortion(pulse: 'TimeResponse', *, amplitude=1.0, dfe_taps=0, aggressors=(), post_cursors=None) -> 'PeakDistortion'
+```
+
+함수. 설명: [eye_diagram](eye_diagram.md).
+
+### `PeakDistortion`
+
+```text
+PeakDistortion(metrics: 'EyeMetrics', dfe_weights: 'np.ndarray') -> None
+```
+
+클래스. 설명: [eye_diagram](eye_diagram.md).
+
+### `prbs`
+
+```text
+prbs(order, bits=None)
+```
+
+함수. 설명: [eye_diagram](eye_diagram.md).
+
+### `statistical_eye`
+
+```text
+statistical_eye(pulse: 'TimeResponse', *, amplitude=1.0, noise_sigma=0.0, dfe_taps=0, aggressors=(), post_cursors=None, rj=0.0, dj=0.0, sj=0.0, voltage_bins=512, isi_oversample=16, target_ber=1e-12, max_seconds=30.0, should_stop: 'Callable[[], bool] | None' = None, mask: 'EyeMask | None' = None, mask_centre_ui=0.0) -> 'StatisticalEye'
+```
+
+함수. 설명: [eye_document](eye_document.md).
+
+### `StatisticalEye`
+
+```text
+StatisticalEye(phase: 'np.ndarray', voltage: 'np.ndarray', ber: 'np.ndarray', target_ber: 'float', best_phase: 'float', height: 'float', width: 'float', dfe_weights: 'np.ndarray', mask: 'MaskResult | None' = None) -> None
+```
+
+클래스. 설명: [eye_diagram](eye_diagram.md).
+
+### `tx_ffe`
+
+```text
+tx_ffe(pulse: 'TimeResponse', taps, main) -> 'TimeResponse'
+```
+
+함수. 설명: [eye_diagram](eye_diagram.md).
 
 ## `sipi.eye_document`
 
@@ -784,10 +896,140 @@ EyeDocument(network, *, signal, link, tx, rx, time_domain, analysis, budgets)
 ### `EyeResult`
 
 ```text
-EyeResult(input_json: 'str', network: 'LineNetwork', extraction: 'object | None', grid: 'TimeGrid', transfer: 'object', resampled: 'object', pulse: 'object', cursors: 'object', network_diagnostics: 'object', causality: 'object', mode_conversion: 'object | None', peak_distortion: 'object', bit_eye: 'object | None', statistical_eye: 'object | None', aggressor_names: 'tuple[str, ...]', band_edge_fraction: 'float' = 0.0, edge_jitter_eye: 'dict | None' = None, equalization_search: 'object | None' = None) -> None
+EyeResult(input_json: 'str', network: 'LineNetwork', extraction: 'object | None', grid: 'TimeGrid', transfer: 'TerminatedTransfer', resampled: 'ResampledTransfer', pulse: 'TimeResponse', cursors: 'Cursors', network_diagnostics: 'NetworkDiagnostics', causality: 'CausalityReport', mode_conversion: 'ModeConversion | None', peak_distortion: 'PeakDistortion | Pam4PeakDistortion', bit_eye: 'BitEye | Pam4BitEye | None', statistical_eye: 'StatisticalEye | Pam4StatisticalEye | None', aggressor_names: 'tuple[str, ...]', band_edge_fraction: 'float' = 0.0, edge_jitter_eye: 'dict | None' = None, equalization_search: 'EqualizationSearch | None' = None) -> None
 ```
 
 클래스. 설명: [eye_document](eye_document.md).
+
+## `sipi.eye_engine`
+
+### `causality_report`
+
+```text
+causality_report(response: 'TimeResponse') -> 'CausalityReport'
+```
+
+함수. 설명: [eye_engine](eye_engine.md).
+
+### `CausalityReport`
+
+```text
+CausalityReport(precursor_energy_fraction: 'float', precursor_area_fraction: 'float', window_tail_energy_fraction: 'float', warnings: 'tuple[str, ...]') -> None
+```
+
+클래스. 설명: [eye_engine](eye_engine.md).
+
+### `gaussian_limit`
+
+```text
+gaussian_limit(frequency, t20_80, *, delay=None) -> 'GaussianLimit'
+```
+
+함수. 설명: [eye_engine](eye_engine.md).
+
+### `GaussianLimit`
+
+```text
+GaussianLimit(frequency: 'np.ndarray', spectrum: 'np.ndarray', sigma: 'float', delay: 'float') -> None
+```
+
+클래스. 설명: [eye_engine](eye_engine.md).
+
+### `impulse_response`
+
+```text
+impulse_response(grid: 'TimeGrid', spectrum) -> 'TimeResponse'
+```
+
+함수. 설명: [eye_engine](eye_engine.md).
+
+### `mode_conversion`
+
+```text
+mode_conversion(network: 'LineNetwork') -> 'ModeConversion'
+```
+
+함수. 설명: [eye_engine](eye_engine.md).
+
+### `ModeConversion`
+
+```text
+ModeConversion(frequency: 'np.ndarray', scd21: 'np.ndarray', sdc21: 'np.ndarray') -> None
+```
+
+클래스. 설명: [eye_engine](eye_engine.md).
+
+### `network_diagnostics`
+
+```text
+network_diagnostics(network: 'LineNetwork') -> 'NetworkDiagnostics'
+```
+
+함수. 설명: [eye_engine](eye_engine.md).
+
+### `NetworkDiagnostics`
+
+```text
+NetworkDiagnostics(frequency: 'np.ndarray', sigma_max: 'np.ndarray', reciprocity_error: 'np.ndarray') -> None
+```
+
+클래스. 설명: [eye_engine](eye_engine.md).
+
+### `pulse_response`
+
+```text
+pulse_response(grid: 'TimeGrid', spectrum) -> 'TimeResponse'
+```
+
+함수. 설명: [eye_diagram](eye_diagram.md).
+
+### `resample_transfer`
+
+```text
+resample_transfer(frequency, transfer, grid: 'TimeGrid', *, dc, band_taper=0.1) -> 'ResampledTransfer'
+```
+
+함수. 설명: [eye_engine](eye_engine.md).
+
+### `ResampledTransfer`
+
+```text
+ResampledTransfer(frequency: 'np.ndarray', transfer: 'np.ndarray', fitted_delay: 'float', data_band: 'float', nyquist: 'float', dc_value: 'float', dc_method: 'str', notes: 'tuple[str, ...]') -> None
+```
+
+클래스. 설명: [eye_engine](eye_engine.md).
+
+### `terminated_transfer`
+
+```text
+terminated_transfer(network: 'LineNetwork', *, drive, observe, terminations=None) -> 'TerminatedTransfer'
+```
+
+함수. 설명: [eye_engine](eye_engine.md).
+
+### `TerminatedTransfer`
+
+```text
+TerminatedTransfer(frequency: 'np.ndarray', transfer: 'np.ndarray', drive: 'np.ndarray', observe: 'np.ndarray', terminations: 'np.ndarray', port_names: 'tuple[str, ...]', condition_number: 'np.ndarray') -> None
+```
+
+클래스. 설명: [eye_engine](eye_engine.md).
+
+### `TimeGrid`
+
+```text
+TimeGrid(unit_interval: 'float', samples_per_ui: 'int', window_ui: 'int', pre_ui: 'int' = 4) -> None
+```
+
+클래스. 설명: [eye_engine](eye_engine.md).
+
+### `TimeResponse`
+
+```text
+TimeResponse(grid: 'TimeGrid', time: 'np.ndarray', values: 'np.ndarray', kind: 'str') -> None
+```
+
+클래스. 설명: [eye_engine](eye_engine.md).
 
 ## `sipi.fem_shape_adaptive_document`
 

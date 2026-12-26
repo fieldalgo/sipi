@@ -31,6 +31,10 @@ from .eye_engine import (TimeGrid, terminated_transfer, resample_transfer, gauss
                          causality_report, mode_conversion, extrapolated_band_message)
 from .eye_edge_jitter import edge_jitter_waveform, waveform_eye, MAX_EXACT_TERMS
 from .eye_engine import TimeResponse
+from .eye_engine import (TerminatedTransfer, ResampledTransfer, NetworkDiagnostics, CausalityReport,
+                         ModeConversion)
+from .eye_diagram import (Cursors, PeakDistortion, Pam4PeakDistortion, BitEye, Pam4BitEye,
+                          StatisticalEye, Pam4StatisticalEye, EqualizationSearch)
 from .eye_diagram import _async_terms, _async_wave
 from .eye_diagram import (pam4_symbols, prbs, tx_ffe, ctle_spectrum, bit_eye, peak_distortion,
                           statistical_eye, cursors, Aggressor, AsyncAggressor, EyeCancelled, EyeMask,
@@ -796,20 +800,20 @@ class EyeResult:
     network: LineNetwork
     extraction: object | None
     grid: TimeGrid
-    transfer: object
-    resampled: object
-    pulse: object
-    cursors: object
-    network_diagnostics: object
-    causality: object
-    mode_conversion: object | None
-    peak_distortion: object
-    bit_eye: object | None
-    statistical_eye: object | None
+    transfer: TerminatedTransfer
+    resampled: ResampledTransfer
+    pulse: TimeResponse
+    cursors: Cursors
+    network_diagnostics: NetworkDiagnostics
+    causality: CausalityReport
+    mode_conversion: ModeConversion | None
+    peak_distortion: PeakDistortion | Pam4PeakDistortion
+    bit_eye: BitEye | Pam4BitEye | None
+    statistical_eye: StatisticalEye | Pam4StatisticalEye | None
     aggressor_names: tuple[str, ...]
     band_edge_fraction: float = 0.
     edge_jitter_eye: dict | None = None
-    equalization_search: object | None = None
+    equalization_search: EqualizationSearch | None = None
 
     def to_dict(self):
         g, r, c, n = self.grid, self.resampled, self.causality, self.network_diagnostics

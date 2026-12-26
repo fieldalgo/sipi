@@ -170,15 +170,24 @@ DFE 탭 수를 탐색하며, 후보에 `dfe_taps`가 담깁니다. 반복은 CTL
 (기본 30)와 선택 `should_stop()`은 비트 블록과 통계 위상 사이에서 확인하며, 어느
 쪽이든 `EyeCancelled`를 냅니다.
 
+## 결과 형
+
+`prbs`, `cursors`, `tx_ffe`, `ctle_spectrum`, `bit_eye`, `peak_distortion`, `statistical_eye`,
+`EyeMask`는 `sipi`에서 내보냅니다. PAM4 함수, 누화 레인, 송신 에지 지터, 등화 탐색은
+`sipi.eye_diagram`에 남습니다(아이 문서 [상태](eye_document.md#상태)). `cursors`는
+`Cursors`(`values[phase, lag]`), `bit_eye`는 `BitEye`(히스토그램, `metrics`, `dfe_weights`),
+`peak_distortion`은 `PeakDistortion`, `statistical_eye`는 `StatisticalEye`를 돌려줍니다.
+`EyeMetrics`는 위상별 높이(V)와 최적 위상·높이(V)·폭(UI)을, `MaskResult`는 마스크 위반 수와
+V 단위 여유를 담습니다.
+
 ## 예
 
 ```python
 import numpy as np
 from sipi import rlgc_network
-from sipi.eye_engine import (TimeGrid, terminated_transfer, gaussian_limit,
-                             pulse_response)
-from sipi.eye_diagram import (prbs, tx_ffe, ctle_spectrum, bit_eye,
-                              peak_distortion, statistical_eye)
+from sipi import (TimeGrid, terminated_transfer, gaussian_limit, pulse_response,
+                  prbs, tx_ffe, ctle_spectrum, cursors, bit_eye, peak_distortion,
+                  statistical_eye)
 
 grid = TimeGrid.from_bit_rate(10e9, samples_per_ui=32, window_ui=128)
 f = grid.frequency
@@ -188,6 +197,8 @@ h = terminated_transfer(line, drive={'near:1': 1.}, observe={'far:1': 1.})
 spectrum = h.transfer*gaussian_limit(f, 30e-12).spectrum
 spectrum = spectrum*ctle_spectrum(f, dc_gain_db=-3., fz=2e9, fp1=8e9, fp2=20e9)
 pulse = tx_ffe(pulse_response(grid, spectrum), [1., -0.1], main=0)
+table = cursors(pulse, post_cursors=8)        # values[phase, lag], phase 0 at row 32
+assert table.values[32, list(table.lags).index(0)] == pulse.values[table.peak]
 
 eye = bit_eye(pulse, prbs(15), amplitude=0.5, dfe_taps=2)
 worst = peak_distortion(pulse, amplitude=0.5, dfe_taps=2)
