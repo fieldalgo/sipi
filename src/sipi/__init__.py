@@ -448,3 +448,17 @@ from .eye_diagram import EyeCancelled
 from .eye_document import EyeDocument, EyeResult
 from .tdr_document import TdrCancelled, TdrDocument, TdrResult
 __all__ += ["EyeDocument", "EyeResult", "EyeCancelled", "TdrDocument", "TdrResult", "TdrCancelled"]
+
+from .eye_engine import (TimeGrid, TerminatedTransfer, terminated_transfer, ResampledTransfer,
+                         resample_transfer, GaussianLimit, gaussian_limit, TimeResponse,
+                         pulse_response, impulse_response, NetworkDiagnostics, network_diagnostics,
+                         CausalityReport, causality_report, ModeConversion, mode_conversion)
+from .eye_diagram import (prbs, Cursors, cursors, tx_ffe, ctle_spectrum, EyeMetrics, BitEye, bit_eye,
+                          PeakDistortion, peak_distortion, StatisticalEye, statistical_eye, EyeMask,
+                          MaskResult)
+__all__ += ["TimeGrid", "TerminatedTransfer", "terminated_transfer", "ResampledTransfer",
+            "resample_transfer", "GaussianLimit", "gaussian_limit", "TimeResponse", "pulse_response",
+            "impulse_response", "NetworkDiagnostics", "network_diagnostics", "CausalityReport",
+            "causality_report", "ModeConversion", "mode_conversion", "prbs", "Cursors", "cursors",
+            "tx_ffe", "ctle_spectrum", "EyeMetrics", "BitEye", "bit_eye", "PeakDistortion",
+            "peak_distortion", "StatisticalEye", "statistical_eye", "EyeMask", "MaskResult"]

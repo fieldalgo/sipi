@@ -183,6 +183,17 @@ warnings appear. The thresholds separate these cases; they are not a proof of
 causality. A threshold of 1e-3 would leave constant tan(delta) alone on the
 0.1 m line (1.1e-3) only 10 % above it, so 1e-4 is used.
 
+## Result types
+
+These names are exported from `sipi` (the stable list in the eye document's
+[Status](eye_document.md#status)). `terminated_transfer` returns a `TerminatedTransfer`
+(`transfer` in V/V on the network's frequencies), `resample_transfer` a `ResampledTransfer`
+(the transfer on the grid, the fitted delay in s, the DC value and notes), `gaussian_limit` a
+`GaussianLimit` (`spectrum`, `sigma` and `delay` in s), `pulse_response` and
+`impulse_response` a `TimeResponse` (`time` in s and `values`), `network_diagnostics` a
+`NetworkDiagnostics`, `causality_report` a `CausalityReport` and `mode_conversion` a
+`ModeConversion`. All are frozen dataclasses with read-only arrays.
+
 ## Validation
 
 `tests/sipi/test_eye_engine.py` compares with closed forms and independent

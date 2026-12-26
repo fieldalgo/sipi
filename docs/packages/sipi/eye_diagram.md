@@ -197,15 +197,25 @@ post-cursors and `MAX_VOLTAGE_BINS = 1024` bins; larger inputs raise
 callable are checked between bit blocks and statistical phases; either
 raises `EyeCancelled`.
 
+## Result types
+
+`prbs`, `cursors`, `tx_ffe`, `ctle_spectrum`, `bit_eye`, `peak_distortion`,
+`statistical_eye` and `EyeMask` are exported from `sipi`; the PAM4 functions, crosstalk
+lanes, transmitted-edge jitter and the equalization search stay in `sipi.eye_diagram`
+(see the eye document's [Status](eye_document.md#status)). `cursors` returns a `Cursors`
+(`values[phase, lag]`), `bit_eye` a `BitEye` (histogram, `metrics`, `dfe_weights`),
+`peak_distortion` a `PeakDistortion` and `statistical_eye` a `StatisticalEye`. An
+`EyeMetrics` holds the per-phase heights in V with the best phase, height (V) and width
+(UI); a `MaskResult` holds a mask's violations and margin in V.
+
 ## Example
 
 ```python
 import numpy as np
 from sipi import rlgc_network
-from sipi.eye_engine import (TimeGrid, terminated_transfer, gaussian_limit,
-                             pulse_response)
-from sipi.eye_diagram import (prbs, tx_ffe, ctle_spectrum, bit_eye,
-                              peak_distortion, statistical_eye)
+from sipi import (TimeGrid, terminated_transfer, gaussian_limit, pulse_response,
+                  prbs, tx_ffe, ctle_spectrum, cursors, bit_eye, peak_distortion,
+                  statistical_eye)
 
 grid = TimeGrid.from_bit_rate(10e9, samples_per_ui=32, window_ui=128)
 f = grid.frequency
@@ -215,6 +225,8 @@ h = terminated_transfer(line, drive={'near:1': 1.}, observe={'far:1': 1.})
 spectrum = h.transfer*gaussian_limit(f, 30e-12).spectrum
 spectrum = spectrum*ctle_spectrum(f, dc_gain_db=-3., fz=2e9, fp1=8e9, fp2=20e9)
 pulse = tx_ffe(pulse_response(grid, spectrum), [1., -0.1], main=0)
+table = cursors(pulse, post_cursors=8)        # values[phase, lag], phase 0 at row 32
+assert table.values[32, list(table.lags).index(0)] == pulse.values[table.peak]
 
 eye = bit_eye(pulse, prbs(15), amplitude=0.5, dfe_taps=2)
 worst = peak_distortion(pulse, amplitude=0.5, dfe_taps=2)

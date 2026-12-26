@@ -286,10 +286,11 @@ Linux(4코어, Python 3.13, numpy 2.5.3, scipy 1.18.1)에서 결합 마이크로
 
 ## 상태
 
-저장 문서 `sipi.eye/1`이 지원 인터페이스입니다. Python 함수는 계속 실험이며 내보내지
-않습니다. 승격은 별도 결정이며, 그 판단 자료는 다음과 같습니다.
+저장 문서 `sipi.eye/1`(`EyeDocument`, `EyeResult`, `EyeCancelled`)과 아래 안정 함수, 그 결과 형이
+지원 인터페이스이며 `sipi`에서 내보냅니다. 다른 Python 이름(PAM4 함수, 누화 레인, 에지 지터, 등화
+탐색)은 각 모듈에서 실험 단계로 남고, 그 승격은 별도 결정입니다.
 
-- **동작·이름이 안정적:** `TimeGrid`(`from_bit_rate` 포함), `terminated_transfer`,
+- **동작·이름이 안정적(`sipi`에서 내보냄):** `TimeGrid`(`from_bit_rate` 포함), `terminated_transfer`,
   `resample_transfer`(`dc`, `band_taper`), `gaussian_limit`, `pulse_response`,
   `impulse_response`, `network_diagnostics`, `causality_report`, `mode_conversion`, `prbs`,
   `cursors`, `bit_eye`, `peak_distortion`, `statistical_eye`, `tx_ffe`, `ctle_spectrum`,
