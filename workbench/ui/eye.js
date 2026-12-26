@@ -51,8 +51,8 @@ const int = (text, what) => {
   if (!Number.isInteger(value)) throw new Error(`Enter a whole number for ${what}.`);
   return value;
 };
-// Mask shape: a hexagon (width, height, flat top) or a convex polygon of "UI, mV" points
-// relative to the eye centre, separated by semicolons.
+// Mask shape: a hexagon (width, height, flat top) or a simple polygon (convex or not, containing
+// the centre) of "UI, mV" points relative to the eye centre, separated by semicolons.
 export function maskShape(m) {
   if (m.kind === 'hexagon') return {kind: 'hexagon', width_ui: num(m.width_ui, 'the mask width'), height_v: num(m.height_mv, 'the mask height') * 1e-3, flat_ui: num(m.flat_ui, 'the mask flat top')};
   const points = String(m.points).split(';').map(t => t.trim()).filter(Boolean).map(pair => {

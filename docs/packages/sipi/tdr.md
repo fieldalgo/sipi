@@ -263,3 +263,22 @@ Conventions that differ and are accounted for:
   coarse: samples 2-3 give a DC 0.133 away, and a note says the
   extrapolation is unreliable. Provide a 0 Hz sample for TDR.
 
+
+## Status
+
+The saved `sipi.tdr/1` document (`TdrDocument`, `TdrResult`, `TdrCancelled`, exported from
+`sipi`) is the supported interface. The functions `tdr`, `tdt` and `StepResponse` in
+`sipi.tdr` remain experimental and unexported; promoting them is a separate decision.
+Assessment for that decision:
+
+- **Stable in behaviour and names:** `tdr(network, port, ...)` and
+  `tdt(network, input_port, output_port, ...)` with `t20_80`, `dt`, `duration`, `pre_time`,
+  `dc`, `mixed_mode`, `band_taper`, `velocity` and `eps_eff`; the first-order impedance
+  reading Z = Zref (1 + rho)/(1 - rho); time zero at the incident 50 % point; and the
+  `sipi.tdr/1` field set and result keys.
+- **Likely to change:** `peel_until` and `peeled_impedance` (lossless uniform layers only,
+  at most `MAX_PEEL_LAYERS`); the wording of `FIRST_ORDER_NOTE`, `PEELING_NOTE` and the other
+  notes; `StepResponse.entry` and `notes` as plain tuples.
+- **Not modelled:** loss correction of the path to a discontinuity, and multiple
+  reflections in the first-order profile; a distance without a given velocity or
+  effective permittivity.

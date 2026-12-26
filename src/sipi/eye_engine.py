@@ -2,13 +2,15 @@
 # SPDX-License-Identifier: Apache-2.0
 """Experimental time-domain engine for eye analysis; exp(+j omega t), SI units.
 
-Stage 0 only: terminated transfer functions of single-ended power-wave
-networks, resampling to a uniform time grid, Gaussian band limiting, spectral
-pulse responses and diagnostics. Causality and passivity are *reported*, never
-repaired. Bit/statistical eyes, equalization and jitter are not provided.
+Terminated transfer functions of single-ended power-wave networks, resampling
+to a uniform time grid, Gaussian band limiting, spectral pulse responses and
+diagnostics. Causality and passivity are *reported*, never repaired. The eyes,
+equalization and crosstalk are in ``sipi.eye_diagram``, jitter in
+``sipi.eye_edge_jitter``, and the saved document ``sipi.eye/1`` in
+``sipi.eye_document``.
 
-The API is experimental: names may change before a saved eye document schema
-is fixed. It is not exported from the ``sipi`` top-level namespace.
+The saved eye document is the supported interface; the status of each function
+is listed on docs/packages/sipi/eye_document.md (Status).
 """
 from __future__ import annotations
 

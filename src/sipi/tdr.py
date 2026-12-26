@@ -19,7 +19,9 @@ caller gives; nothing is estimated.
 Z(t) is the first-order (single-reflection) reading of rho(t): multiple
 reflections, the loss of the path to a discontinuity and the transmission
 through earlier discontinuities are not corrected, so it is exact only up to
-the first discontinuity and approximate after it. No layer peeling.
+the first discontinuity and approximate after it. With ``peel_until`` (s), ``tdr``
+also returns a layer-peeled profile, which assumes a lossless line of uniform
+layers (PEELING_NOTE).
 """
 from __future__ import annotations
 
