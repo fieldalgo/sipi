@@ -286,7 +286,8 @@ CPU 강하는 13.2 mV, 판 손실은 0.17 W입니다.
   극점·방향을 추정하거나 실측 재료 자료의 타당성을 보장하지 않습니다.
 - 시간 응답에는 서로 다른 규약이 있습니다. [주기 네트워크](periodic.md),
   [무손실 스칼라 기동](startup.md), [유한 RLGC 회로](rlgc_startup.md),
-  실험 기능인 [표본화 채널 아이](eye_diagram.md)와 [TDR/TDT](tdr.md)를
+  실험 기능인 [표본화 채널 아이](eye_diagram.md), [단일 채널 COM 추정](com_estimate.md),
+  [TDR/TDT](tdr.md)를
   구분하세요. 가진·경계·이산화 가정을 각각 확인해야 하며, 일반적인 Maxwell
   과도 응답 해석기를 제공하는 것은 아닙니다.
 - [신호 비아](via.md)와 [차동 비아 쌍](via_pair.md)은 상한 주파수가 명시된
