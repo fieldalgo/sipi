@@ -34,11 +34,29 @@ _MIXED = ('d_near', 'd_far', 'c_near', 'c_far')
 
 
 class TdrCancelled(RuntimeError):
-    """The calculation exceeded budgets.max_seconds."""
+    """The calculation exceeded budgets.max_seconds.
+
+    Example: docs/packages/sipi/tdr.md describes when TdrCancelled is raised.
+    """
 
 
 class TdrDocument:
-    """``sipi.tdr/1``: a saved TDR or TDT of one network. All fields are explicit."""
+    """``sipi.tdr/1``: a saved TDR or TDT of one network. All fields are explicit.
+
+    ``network`` is the saved network input (a ``sipi.network/1`` document, a
+    Touchstone or model document, or a field extraction); ``measurement``
+    (kind, basis and ports), ``rise`` (Gaussian 20-80 % rise time in s),
+    ``time_domain`` (time step, duration and pre-time in s, DC handling, band
+    taper),
+    ``distance`` (velocity in m/s or effective permittivity, or none) and
+    ``budgets`` (time samples, time in seconds) are the JSON blocks of
+    docs/packages/sipi/tdr.md, which gives every field, unit and limit.
+
+    Raises ValueError for a field that fails validation, for example
+    "unsupported tdr schema" or "mixed-mode needs a four-port network"; a JSON
+    value of the wrong type raises TypeError. ``analyze`` raises TdrCancelled
+    when ``budgets.max_seconds`` has run out.
+    """
 
     def __init__(self, network, *, measurement, rise, time_domain, distance, budgets):
         self._assign(dict(schema=SCHEMA, network=network, measurement=measurement, rise=rise,
@@ -210,7 +228,16 @@ class TdrDocument:
 
 @dataclass(frozen=True)
 class TdrResult:
-    """Retained input, the evaluated network and the step response."""
+    """Retained input, the evaluated network and the step response.
+
+    ``input_json`` is the canonical saved document, ``network`` the evaluated
+    LineNetwork, ``extraction`` the field-extraction result it came from (None
+    for a saved network) and ``step`` the StepResponse (time in s, reflection
+    or transmission dimensionless, impedance in ohms). ``to_dict`` gives the
+    JSON result recorded by common execution.
+
+    Example: docs/packages/sipi/tdr.md runs TdrDocument.analyze, which returns it.
+    """
     input_json: str
     network: LineNetwork
     extraction: object | None

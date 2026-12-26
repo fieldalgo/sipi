@@ -136,10 +136,23 @@ def _nullable(value, check):
 
 
 class EyeDocument:
-    """``sipi.eye/1``: a saved NRZ eye analysis of one terminated network.
+    """``sipi.eye/1``: a saved NRZ or PAM4 eye analysis of one terminated network.
 
-    All fields are explicit in the canonical form. See the eye document
-    page for field meanings, units and limits.
+    ``network`` is the saved network input (a ``sipi.network/1`` document, a
+    Touchstone or model document, or a field extraction); ``signal`` (bit rate
+    in Hz, samples per UI, pattern, swing in V, modulation), ``link`` (drive,
+    observe, terminations in ohms, aggressors), ``tx`` (rise time in s, FFE),
+    ``rx`` (CTLE in dB and Hz, DFE), ``time_domain`` (window and pre-cursor in
+    UI, post-cursors, DC handling), ``analysis`` (bit eye, statistical eye,
+    mask, equalization search) and ``budgets`` (waveform samples, time in
+    seconds) are the JSON blocks of docs/packages/sipi/eye_document.md, which
+    gives every field, unit and limit. All fields are explicit in the
+    canonical form.
+
+    Raises ValueError for a field that fails validation, for example
+    "unsupported eye schema" or "rx dfe taps exceed post_cursors"; a JSON
+    value of the wrong type (a list where a number belongs) raises TypeError.
+    ``analyze`` raises EyeCancelled when ``budgets.max_seconds`` runs out.
     """
 
     def __init__(self, network, *, signal, link, tx, rx, time_domain, analysis, budgets):
@@ -759,8 +772,25 @@ def _list(value):
 class EyeResult:
     """Retained input and every stage of one eye calculation.
 
+    ``input_json`` is the canonical saved document; ``network`` the evaluated
+    LineNetwork and ``extraction`` the field-extraction result it came from
+    (None for a saved network); ``grid`` the TimeGrid; ``transfer`` the
+    terminated transfer and ``resampled`` it on the grid's frequencies;
+    ``pulse`` the received pulse response (V, time in s) and ``cursors`` its
+    cursor table; ``network_diagnostics``, ``causality`` and
+    ``mode_conversion`` (None unless the network is a single pair) the checks
+    of the network and impulse; ``peak_distortion``, ``bit_eye`` and
+    ``statistical_eye`` the eyes (None when not asked for), heights in V and
+    widths in UI; ``aggressor_names`` the crosstalk lanes;
+    ``band_edge_fraction`` the dimensionless shaped-transfer magnitude at the
+    band taper; ``edge_jitter_eye`` the exact edge-jitter eye and
+    ``equalization_search`` the search, each None when not asked for.
     ``to_dict`` gives the JSON result recorded by common execution; arrays are
-    lists and names carry units.
+    lists and names carry units. It raises ValueError when a result holds a
+    nonfinite number.
+
+    Example: docs/packages/sipi/eye_document.md runs EyeDocument.analyze, which
+    returns it.
     """
     input_json: str
     network: LineNetwork

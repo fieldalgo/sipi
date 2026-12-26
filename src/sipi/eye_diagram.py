@@ -51,7 +51,11 @@ _PRBS = {7: 6, 9: 5, 11: 9, 15: 14, 20: 3, 23: 18, 31: 28}
 
 
 class EyeCancelled(RuntimeError):
-    """The time budget ran out or ``should_stop`` returned True."""
+    """The time budget ran out or ``should_stop`` returned True.
+
+    Example: docs/packages/sipi/eye_diagram.md describes when EyeCancelled is
+    raised (the budget is checked between bit blocks and statistical phases).
+    """
 
 
 def _integer(name, value, low, high=None):
