@@ -25,6 +25,7 @@
 ../packages/sipi/eye_document
 ../packages/sipi/eye_engine
 ../packages/sipi/eye_diagram
+../packages/sipi/com_estimate
 ../packages/sipi/tdr
 ```
 
