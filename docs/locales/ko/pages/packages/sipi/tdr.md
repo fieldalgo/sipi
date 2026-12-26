@@ -222,3 +222,18 @@ dt = 0.5 ps에서 5e-5 안, 2차 수렴, 느린 에지에서 피크 감소), 결
   규칙도 DC를 복원하지 못합니다. 표본 2-3으로는 DC가 0.133 어긋나며, 외삽을 믿을 수 없다는 메모가 나옵니다.
   TDR에는 0 Hz 표본을 주십시오.
 
+
+## 상태
+
+저장 문서 `sipi.tdr/1`(`sipi`에서 내보내는 `TdrDocument`, `TdrResult`, `TdrCancelled`)이 지원
+인터페이스입니다. `sipi.tdr`의 함수 `tdr`, `tdt`와 `StepResponse`는 실험 단계이며 내보내지 않습니다.
+이들을 올리는 것은 별도 결정입니다. 그 결정을 위한 평가:
+
+- **동작과 이름이 안정:** `tdr(network, port, ...)`와 `tdt(network, input_port, output_port, ...)`의
+  `t20_80`, `dt`, `duration`, `pre_time`, `dc`, `mixed_mode`, `band_taper`, `velocity`, `eps_eff`.
+  1차 임피던스 읽기 Z = Zref (1 + rho)/(1 - rho), 입사 50 % 점을 시간 0으로 하는 것, `sipi.tdr/1`의
+  필드와 결과 키.
+- **바뀔 수 있음:** `peel_until`과 `peeled_impedance`(무손실 균일 층만, 최대 `MAX_PEEL_LAYERS`),
+  `FIRST_ORDER_NOTE`·`PEELING_NOTE`와 다른 안내 문구, 맨 튜플인 `StepResponse.entry`와 `notes`.
+- **모형 없음:** 불연속까지 경로의 손실 보정, 1차 프로파일의 다중 반사, 속도나 유효 유전율을 주지
+  않은 거리.
