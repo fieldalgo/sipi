@@ -132,3 +132,19 @@ def test_extended_search_limits_are_checked_before_work():
     assert calls == []
     with pytest.raises(EyeCancelled):
         search_equalization(make, dfe_tap_counts=[0, 1, 2], max_seconds=1e-9)
+
+
+def test_search_and_ctle_inputs_are_checked_with_value_errors():
+    pulse = rc_pulse(.4*UI)
+    for kwargs, message in ((dict(ffe=[([1., -.1], 1.5)]), 'ffe main'),
+                            (dict(ffe=[([1., -.1], 2)]), 'ffe main'),
+                            (dict(ctle_dc_gains_db=['high']), 'ctle_dc_gains_db'),
+                            (dict(objective='statistical', statistical=dict(noise=.1)), 'unknown keywords'),
+                            (dict(statistical=[('rj', .01)]), 'dict')):
+        with pytest.raises(ValueError, match=message):
+            search_equalization(lambda gain: pulse, **kwargs)
+    f = np.array([1e9, 2e9])
+    with pytest.raises(ValueError, match='one real number'):
+        ctle_spectrum(f, dc_gain_db=[0., 1.], fz=1e9, fp1=2e9, fp2=4e9)
+    with pytest.raises(ValueError, match='one real number'):
+        ctle_spectrum(f, dc_gain_db=0., fz=1e9, fp1=2e9, fp2=4e9, dc_gain2_db=[0., 1.], f_lf=1e8)

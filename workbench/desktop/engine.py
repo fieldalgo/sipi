@@ -396,7 +396,7 @@ def comparison(request):
 
 
 def eye(request):
-    """Saved NRZ eye analysis (sipi.eye/1): document, run (its own max_seconds budget), open."""
+    """Saved NRZ or PAM4 eye analysis (sipi.eye/1): document, run (its own max_seconds budget), open."""
     from sipi.eye_document import EyeDocument
     if request.get('action') not in ('eye-document', 'eye-run', 'eye-open'):
         raise ValueError('Unknown eye action.')

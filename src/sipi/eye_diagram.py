@@ -44,6 +44,9 @@ MAX_POST_CURSORS = 1000
 MAX_VOLTAGE_BINS = 1024
 DEFAULT_MAX_SECONDS = 30.
 MAX_SEARCH_CANDIDATES = 256
+# The statistical_eye keywords search_equalization passes through ``statistical``.
+_STATISTICAL_KEYS = frozenset({'noise_sigma', 'rj', 'dj', 'sj', 'voltage_bins', 'isi_oversample',
+                               'target_ber'})
 
 # ITU-T O.150 generators x^p + x^q + 1: out[n] = out[n-p] xor out[n-q].
 _PRBS = {7: 6, 9: 5, 11: 9, 15: 14, 20: 3, 23: 18, 31: 28}
@@ -309,17 +312,25 @@ def ctle_spectrum(frequency, *, dc_gain_db, fz, fp1, fp2, dc_gain2_db=None, f_lf
     gain is g*g2 and it approaches the 93A form well above f_lf.
     """
     f = _real('frequency', frequency)
-    gain = 10**(float(_real('dc_gain_db', dc_gain_db))/20)
+    gain = 10**(_gain_db('dc_gain_db', dc_gain_db)/20)
     zero, pole1, pole2 = (_scalar(n, v) for n, v in (('fz', fz), ('fp1', fp1), ('fp2', fp2)))
     jf = 1j*f
     out = (gain+jf/zero)/((1+jf/pole1)*(1+jf/pole2))
     if (dc_gain2_db is None) != (f_lf is None):
         raise ValueError('dc_gain2_db and f_lf go together')
     if dc_gain2_db is not None:
-        gain2 = 10**(float(_real('dc_gain2_db', dc_gain2_db))/20)
+        gain2 = 10**(_gain_db('dc_gain2_db', dc_gain2_db)/20)
         low = _scalar('f_lf', f_lf)
         out = out*((gain2+jf/low)/(1+jf/low))
     return out
+
+
+def _gain_db(name, value):
+    """One real gain in dB; an array of several values raises ValueError, not TypeError."""
+    try:
+        return float(_real(name, value))
+    except TypeError:
+        raise ValueError(f'{name} must be one real number in dB') from None
 
 
 @dataclass(frozen=True)
@@ -1116,7 +1127,20 @@ def search_equalization(make_pulse: Callable[[float | None], TimeResponse], *,
             raise ValueError('ctle must list CtleSetting values')
     else:
         gains = list(ctle_dc_gains_db)
-    settings = [(tuple(float(x) for x in _real('ffe taps', taps)), int(main)) for taps, main in ffe]
+    settings = []
+    for taps, main in ffe:
+        weights = tuple(float(x) for x in _real('ffe taps', taps))
+        settings.append((weights, _integer('ffe main', main, 0, max(len(weights)-1, 0))))
+    for gain in gains:
+        if gain is not None and not isinstance(gain, CtleSetting):
+            _gain_db('ctle_dc_gains_db', gain)
+    if statistical is not None:
+        if not isinstance(statistical, dict):
+            raise ValueError('statistical must be a dict of statistical_eye keywords')
+        unknown = sorted(set(statistical) - _STATISTICAL_KEYS)
+        if unknown:
+            raise ValueError(f'statistical has unknown keywords {unknown}; it takes '
+                             f'{sorted(_STATISTICAL_KEYS)}')
     counts = [None] if dfe_tap_counts is None else [
         _integer('dfe tap count', n, 0, MAX_POST_CURSORS) for n in dfe_tap_counts]
     if post_cursors is not None and dfe_tap_counts is not None:
