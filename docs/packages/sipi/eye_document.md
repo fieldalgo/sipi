@@ -329,11 +329,13 @@ reason in the message.
 
 ## Status
 
-The saved `sipi.eye/1` document is the supported interface. The Python
-functions remain experimental and unexported; promoting them is a separate
-decision. Assessment for that decision:
+The saved `sipi.eye/1` document (`EyeDocument`, `EyeResult`, `EyeCancelled`) and the
+stable functions below, with their result types, are the supported interface and are
+exported from `sipi`. The other Python names (PAM4 functions, crosstalk lanes, edge
+jitter, the equalization search) remain experimental in their modules; promoting them is
+a separate decision.
 
-- **Stable in behaviour and names:** `TimeGrid` (with `from_bit_rate`),
+- **Stable in behaviour and names (exported from `sipi`):** `TimeGrid` (with `from_bit_rate`),
   `terminated_transfer`, `resample_transfer` (`dc`, `band_taper`),
   `gaussian_limit`, `pulse_response`, `impulse_response`,
   `network_diagnostics`, `causality_report`, `mode_conversion`, `prbs`,
