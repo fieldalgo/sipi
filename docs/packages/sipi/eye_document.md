@@ -92,6 +92,10 @@ length.
 
 ## Result
 
+In Python, `EyeDocument.loads(text).analyze()` returns an `EyeResult` that keeps every
+stage (network, grid, pulse, cursors, eyes); its `to_dict()` is the `result` below.
+`EyeDocument`, `EyeResult` and `EyeCancelled` are exported from `sipi`.
+
 `result` holds:
 
 - `grid`: `unit_interval_s`, `dt_s`, `samples_per_ui`, `window_ui`, `pre_ui`, `nyquist_hz`;

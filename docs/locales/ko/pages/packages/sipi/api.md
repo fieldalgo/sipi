@@ -9,7 +9,7 @@ docstring 원문은 [영문 페이지](../../../../../packages/sipi/api.md)에 �
 고치지 마세요. 개별 설명에서 별도 단위를 명시하지 않으면 길이는 미터이며
 모든 물리량은 SI 단위를 사용합니다.
 
-모듈 128개, 이름 350개.
+모듈 131개, 이름 356개.
 
 ## `sipi`
 
@@ -760,6 +760,34 @@ CrossSectionDocument(section: 'CrossSection', *, mesh=None)
 ```
 
 클래스. 설명: [default_line](default_line.md).
+
+## `sipi.eye_diagram`
+
+### `EyeCancelled`
+
+```text
+EyeCancelled(...)
+```
+
+클래스. 설명: [eye_document](eye_document.md).
+
+## `sipi.eye_document`
+
+### `EyeDocument`
+
+```text
+EyeDocument(network, *, signal, link, tx, rx, time_domain, analysis, budgets)
+```
+
+클래스. 설명: [eye_document](eye_document.md).
+
+### `EyeResult`
+
+```text
+EyeResult(input_json: 'str', network: 'LineNetwork', extraction: 'object | None', grid: 'TimeGrid', transfer: 'object', resampled: 'object', pulse: 'object', cursors: 'object', network_diagnostics: 'object', causality: 'object', mode_conversion: 'object | None', peak_distortion: 'object', bit_eye: 'object | None', statistical_eye: 'object | None', aggressor_names: 'tuple[str, ...]', band_edge_fraction: 'float' = 0.0, edge_jitter_eye: 'dict | None' = None, equalization_search: 'object | None' = None) -> None
+```
+
+클래스. 설명: [eye_document](eye_document.md).
 
 ## `sipi.fem_shape_adaptive_document`
 
@@ -2156,6 +2184,32 @@ StripGridCapacitanceDocument(*, pitch, grid_width, trace_width, height, top_clea
 ```
 
 클래스. 설명: [strip_grid_document](strip_grid_document.md).
+
+## `sipi.tdr_document`
+
+### `TdrCancelled`
+
+```text
+TdrCancelled(...)
+```
+
+클래스. 설명: [tdr](tdr.md).
+
+### `TdrDocument`
+
+```text
+TdrDocument(network, *, measurement, rise, time_domain, distance, budgets)
+```
+
+클래스. 설명: [tdr](tdr.md).
+
+### `TdrResult`
+
+```text
+TdrResult(input_json: 'str', network: 'LineNetwork', extraction: 'object | None', step: 'StepResponse') -> None
+```
+
+클래스. 설명: [tdr](tdr.md).
 
 ## `sipi.templates`
 

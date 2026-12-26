@@ -50,6 +50,9 @@ assert any(note.startswith('Z(t) is a first-order') for note in profile.notes)
 `TdrDocument` (`sipi.tdr_document`) saves one TDR or TDT so it can be
 validated, run and reopened like `sipi.eye/1`: `sipi validate`, `sipi run`
 and `SavedExecutionRequest` accept it, and the receipt holds the result.
+In Python, `TdrDocument.loads(text).analyze()` returns a `TdrResult` (the evaluated network
+and the `StepResponse`) whose `to_dict()` is that result. `TdrDocument`, `TdrResult` and
+`TdrCancelled` are exported from `sipi`.
 
 ```python
 import json

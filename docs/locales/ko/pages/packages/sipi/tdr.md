@@ -45,7 +45,9 @@ assert any(note.startswith('Z(t) is a first-order') for note in profile.notes)
 
 `TdrDocument`(`sipi.tdr_document`)는 TDR이나 TDT 하나를 저장해 `sipi.eye/1`처럼 검증·실행·다시
 열기를 할 수 있게 합니다. `sipi validate`, `sipi run`, `SavedExecutionRequest`가 받고 영수증에 결과가
-담깁니다.
+담깁니다. 파이썬에서 `TdrDocument.loads(text).analyze()`는 평가한 망과 `StepResponse`를 담은
+`TdrResult`를 돌려주며, 그 `to_dict()`가 그 결과입니다. `TdrDocument`, `TdrResult`, `TdrCancelled`는
+`sipi`에서 내보냅니다.
 
 ```python
 import json
