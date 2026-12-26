@@ -80,6 +80,10 @@
 
 ## 결과
 
+파이썬에서 `EyeDocument.loads(text).analyze()`는 모든 단계(망, 격자, 펄스, 커서, 아이)를 담은
+`EyeResult`를 돌려주며, 그 `to_dict()`가 아래 `result`입니다. `EyeDocument`, `EyeResult`,
+`EyeCancelled`는 `sipi`에서 내보냅니다.
+
 `result`에는 다음이 있습니다.
 
 - `grid`: `unit_interval_s`, `dt_s`, `samples_per_ui`, `window_ui`, `pre_ui`, `nyquist_hz`

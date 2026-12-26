@@ -443,3 +443,8 @@ __all__ += ["GroupDelay", "group_delay"]
 
 from .network_repair import NetworkDiagnosis, NetworkRepair, diagnose_network, repair_network
 __all__ += ["NetworkDiagnosis", "NetworkRepair", "diagnose_network", "repair_network"]
+
+from .eye_diagram import EyeCancelled
+from .eye_document import EyeDocument, EyeResult
+from .tdr_document import TdrCancelled, TdrDocument, TdrResult
+__all__ += ["EyeDocument", "EyeResult", "EyeCancelled", "TdrDocument", "TdrResult", "TdrCancelled"]

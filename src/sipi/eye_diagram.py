@@ -23,7 +23,6 @@ from numbers import Integral, Real
 import time as _time
 
 import numpy as np
-from scipy.signal import oaconvolve
 from scipy.special import ndtr
 
 from .eye_engine import TimeGrid, TimeResponse, _readonly
@@ -51,7 +50,11 @@ _PRBS = {7: 6, 9: 5, 11: 9, 15: 14, 20: 3, 23: 18, 31: 28}
 
 
 class EyeCancelled(RuntimeError):
-    """The time budget ran out or ``should_stop`` returned True."""
+    """The time budget ran out or ``should_stop`` returned True.
+
+    Example: docs/packages/sipi/eye_diagram.md describes when EyeCancelled is
+    raised (the budget is checked between bit blocks and statistical phases).
+    """
 
 
 def _integer(name, value, low, high=None):
@@ -560,6 +563,9 @@ def _level_eye(pulse, index_seq, levels, amplitude, dfe_taps, aggressors, post_c
                voltage_bins, block_bits, max_seconds, should_stop, mask=None, mask_centre_ui=0.):
     """Per-level min and max of the sampled waveform, per phase, plus histogram
     and, with a mask, the samples strictly inside it for each eye."""
+    # scipy.signal is imported here, not at module level: `import sipi` must not load it
+    # (tests/sipi/test_import_footprint.py).
+    from scipy.signal import oaconvolve
     check = _clock(max_seconds, should_stop)
     grid, table, lags, matrix, weights, others, unsync = _prepare(
         pulse, aggressors, dfe_taps, post_cursors, with_async=True)
@@ -628,6 +634,9 @@ def _level_eye(pulse, index_seq, levels, amplitude, dfe_taps, aggressors, post_c
 def _async_wave(term, times):
     """Free-running aggressor waveform at ``times`` [s], linear interpolation of
     its exactly superposed samples on its own grid."""
+    # scipy.signal is imported here, not at module level: `import sipi` must not load it
+    # (tests/sipi/test_import_footprint.py).
+    from scipy.signal import oaconvolve
     grid, values, index, levels, start = term
     spui, dt, pre = grid.samples_per_ui, grid.dt, grid.pre_samples
     u = (times-start)/dt                              # aggressor sample coordinate
