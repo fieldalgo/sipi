@@ -340,7 +340,8 @@ alongside. It is a plain dictionary and adds no dependency. See [the adapters](h
   those choices or establish the validity of measured material data.
 - Time responses have separate contracts: [periodic networks](periodic.md),
   [lossless scalar startup](startup.md), [finite RLGC circuits](rlgc_startup.md)
-  and experimental [sampled-channel eyes](eye_diagram.md) and [TDR/TDT](tdr.md).
+  and experimental [sampled-channel eyes](eye_diagram.md), a
+  [single-channel COM estimate](com_estimate.md) and [TDR/TDT](tdr.md).
   Their excitation, boundary and discretization assumptions must be checked
   separately; they do not provide a general Maxwell transient solver.
 - [Signal vias](via.md) and [differential via pairs](via_pair.md) have

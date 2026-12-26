@@ -1,0 +1,144 @@
+# NRZ 채널 하나의 COM 추정(실험)
+
+[English](../../../../../packages/sipi/com_estimate.md) · [비트 아이와 통계 아이](eye_diagram.md) · [시간 영역 엔진](eye_engine.md)
+
+`sipi.com_estimate`는 차동 스루 하나에 대해 IEEE 802.3 Clause 93 / Annex 93A
+(100GBASE-KR4) 방식의 채널 동작 여유 **추정**(COM estimate)을 계산합니다.
+누화, 패키지 모델, 송신기·수신기 다이 모델은 없습니다. Python API는
+**실험** 기능이며 `sipi` 이름공간에서 내보내지 않습니다. 이 계산은 공개된
+방법 설명으로 만들었고, 기준 구현 하나와 채널 몇 개에서만 비교했습니다.
+규격 본문과는 대조하지 않았으므로 "추정"이라고 부릅니다. 아래 비교표에는
+맞지 않은 경우도 들어 있습니다.
+
+## 사용
+
+`com_estimate(frequency, sdd21, parameters)`는 0 Hz보다 큰 증가 주파수에서
+차동 삽입 손실 SDD21(V/V, 복소수)을 받습니다. `ComParameters()`에는
+Clause 93 매개변수 표가 들어 있습니다. 기본값은 CTLE 설정 13개 × 송신 FFE
+설정 155개를 탐색하며 몇 초가 걸립니다. 아래 예제는 탐색 범위를 줄였습니다.
+
+```python
+import numpy as np
+from sipi import rlgc_network
+from sipi.com_estimate import ComParameters, com_estimate
+
+f = np.round(np.arange(5, 4001)*1e7)                    # 0.05-40 GHz, 10 MHz step
+L = np.array([[300e-9, 30e-9], [30e-9, 300e-9]])
+C = np.array([[120e-12, -10e-12], [-10e-12, 120e-12]])
+r = np.hypot(5., 1.72e-3*np.sqrt(f))                    # DC plus skin-effect resistance
+R = np.array([[[x, .1*x], [.1*x, x]] for x in r])
+G = np.array([2*np.pi*fi*.015*C for fi in f])          # loss tangent 0.015
+net = rlgc_network(f, R=R, L=L, G=G, C=C, length=.3, names=['p', 'n']).mixed_mode()
+sdd21 = net.s[:, 1, 0]
+
+small = ComParameters(window_ui=512, pre_ui=32, ctle_dc_gains_db=(-8., -4., 0.),
+                      tx_pre_values=(-.1, 0.), tx_post_values=(-.2, -.1, 0.))
+result = com_estimate(f, sdd21, small)
+print(f'COM {result.com_db:.2f} dB, FOM {result.fom_db:.2f} dB, '
+      f'g_DC {result.ctle_dc_gain_db:g} dB, FFE {result.tx_ffe}')
+assert result.com_db > 0
+```
+
+`result`에는 A_s(`signal`)와 A_ni(`interference`)가 V 단위로 들어 있고,
+잡음 항 `sigma_tx`, `sigma_isi`, `sigma_n`, `sigma_jitter_rj`,
+`sigma_jitter_dd`도 있습니다. DFE 탭, 표본화 시점(`sample_index`와 펄스
+최댓값에서 잰 `sample_offset_ui`), 등화된 펄스 응답도 들어 있습니다. `notes`에는
+DC 외삽 같은 [`resample_transfer`](eye_engine.md)의 재표본 메모가 있습니다.
+
+## 방법
+
+1. SDD21을 단위 간격당 M = 32 표본, 길이 `window_ui` 단위 간격의 주기 격자로
+   다시 표본화합니다. DC는 외삽하고, 마지막 자료 주파수 위에서는 전달이
+   0입니다(`band_taper` 0).
+2. 수신 필터 H_r는 f_r = 0.75 f_b의 4차 버터워스입니다
+   (`rx_filter_spectrum`, |H_r|² = 1/(1 + (f/f_r)⁸)). SDD21에 H_r와
+   Annex 93A CTLE(`ctle_spectrum`, 아이 모듈 것을 그대로 재사용)를 곱합니다.
+3. 진폭 A_v의 펄스 응답은 임펄스 응답을 연속한 M개 표본에 걸쳐 더한 값,
+   곧 표본 격자 위의 1 단위 간격 상자입니다. `eye_engine.pulse_response`는
+   연속 직사각형을 쓰므로 반 표본 늦습니다. 기준 대조에서 이 반 표본 때문에
+   h(+1)이 약 4% 달라졌습니다.
+4. 송신 FFE 격자는 c(0) = 1 − |c(−1)| − |c(1)| ≥ 0.62입니다(`tx_ffe_grid`).
+5. 표본화 시점 t_s는 수정 Mueller-Muller 규칙
+   h(t_s − T) = h(t_s + T) − b(1)h(t_s)를 따릅니다. 최댓값에서 1 단위 간격
+   안에서 부호가 바뀌는 두 표본 가운데 0에 더 가까운 쪽을 고릅니다.
+6. DFE는 N_b = 14 탭입니다: b(n) = clip(h(n)/h(0), ±b_max(n))(`dfe_weights`).
+7. FOM = 10 log10(A_s²/(σ_TX² + σ_ISI² + σ_J² + σ_N²))입니다. 각 항은 다음과 같습니다.
+   - A_s = h(t_s)
+   - σ_TX = A_s·10^(−SNR_TX/20)
+   - σ_J² = (σ_RJ² + A_DD²)·Σh′(n)²(h′은 중앙 차분 기울기, V/UI)
+   - σ_N² = η₀∫₀^Nyquist |H_r H_CTLE|² df(`rx_noise_sigma`)
+
+   탐색은 FOM이 가장 큰 설정을 고릅니다.
+8. COM은 그 설정에서만 계산합니다: COM = 20 log10(A_s/A_ni). A_ni
+   (`interference_amplitude`)는 아래쪽 꼬리 확률이 DER₀인 준위입니다. 그
+   분포는 두 부분으로 이루어집니다.
+   - 남은 ISI와 커서마다 두 점 ±A_DD·h′(n)인 이중 디랙 항. `voltage_step`
+     간격으로 묶어 합성곱합니다(`interference_pmf`).
+   - 분산 σ_TX² + σ_N² + σ_RJ²·Σh′(n)²인 가우스 잡음
+
+   이 혼합의 꼬리는 구간 탐색으로 풉니다.
+
+| 매개변수(Clause 93) | `ComParameters` 필드 | 기본값 |
+|---|---|---|
+| f_b | `bit_rate` | 25.78125e9 Bd |
+| M | `samples_per_ui` | 32 |
+| DER₀ | `der0` | 1e-5 |
+| A_v | `amplitude` | 0.4 V |
+| SNR_TX | `snr_tx_db` | 27 dB |
+| η₀ | `eta0` | 5.2e-17 V²/Hz (5.2e-8 V²/GHz) |
+| σ_RJ, A_DD | `sigma_rj`, `a_dd` | 0.01 UI, 0.05 UI |
+| f_r/f_b | `rx_filter_ratio` | 0.75 |
+| g_DC | `ctle_dc_gains_db` | −12 ~ 0 dB, 1 dB 간격 |
+| f_z, f_p1, f_p2 | `ctle_fz`, `ctle_fp1`, `ctle_fp2` | f_b/4, f_b/4, f_b |
+| c(−1), c(1), c(0) 최소 | `tx_pre_values`, `tx_post_values`, `tx_main_min` | −0.18:0.02:0, −0.38:0.02:0, 0.62 |
+| N_b, b_max(n) | `dfe_bmax` | 14 탭, 각 1 |
+
+## 검사
+
+구성 요소 검사는 구현 전에 sipi-lab
+`notes/com-estimate-2026-12-26/registration.md`에 등록했고
+`tests/sipi/test_com_estimate.py`에서 실행합니다.
+
+| 검사 | 결과 |
+|---|---|
+| H_r | \|H_r(f_r)\|² = 1/2, 1e-12까지; ∫\|H_r\|² df = π f_r/(8 sin(π/8)), 1e-6까지 |
+| CTLE | 아이 모듈의 `ctle_spectrum`과 비트 단위로 같음 |
+| 송신 FFE 격자 | 설정 155개, 손으로 센 Σ_{i=0}^{9}(20 − i)와 같음 |
+| DFE | clip이 정확히 같음 |
+| ISI PDF | 2^K 전수 열거(항 10개 이하)와 1e-12까지 같음 |
+| A_ni | 가우스만: σ·Q⁻¹(DER₀)와 상대 1e-9; 이중 디랙만: Σ\|a_k\|와 1e-9 V |
+| σ_N | H_r만: √(η₀ π f_r/(8 sin(π/8)))와 1e-6 |
+
+**기준 대조.** 기준은 SiCoPR 1.3.2(BSD-3-Clause)입니다. 기본 4p18p0 흉내,
+길이 0 패키지, 같은 통합 문서와 Touchstone 파일로 소스를 보지 않고 입력과 출력만으로 실행했습니다.
+채널은 합성 결합 RLGC 쌍입니다. 등록한 허용오차는 |ΔCOM| ≤ 0.1 dB,
+|ΔFOM| ≤ 0.1 dB, 같은 등화 선택입니다.
+
+| 채널(f_b/2 삽입 손실) | COM 추정 / 기준 | ΔCOM | ΔFOM | g_DC, c(−1), c(1) 같음 |
+|---|---|---|---|---|
+| 0.3 m (14.4 dB) | 11.040 / 11.053 dB | −0.013 ✓ | +0.025 ✓ | 아님: g_DC −5 대 −4 dB |
+| 0.5 m (24.0 dB) | 4.004 / 4.192 dB | −0.188 ✗ | +0.618 ✗ | 아님: g_DC −2 대 −10 dB |
+| 0.5 m 부정합 (16.3 dB) | 10.516 / 10.505 dB | +0.011 ✓ | +0.013 ✓ | 같음 |
+| 0.8 m (38.4 dB) | −3.56 dB / 기준 실패 | — | — | — |
+
+맞지 않는 원인은 두 가지입니다.
+- **버려지는 후보.** 기준 도구는 문서에 설명하지 않은 규칙으로 일부 등화
+  설정을 버립니다. 0.5 m 채널에서는 g_DC ≥ −8 dB를 모두 버리고, 0.8 m
+  채널에서는 모든 설정을 버려 결과 없이 멈춥니다. 기준 도구가 남긴 설정에서는
+  두 FOM이 0.003 dB 안에서 같습니다. 추정한 버림 규칙은 이 계산에 넣지 않았습니다.
+- **표본화 동점.** 0.3 m 채널 g_DC −5 dB에서는 부호가 바뀌는 두 표본이 거의
+  동점입니다: |d|가 기준에서 0.574와 0.580 mV, 여기서 0.603과 0.547 mV입니다.
+  두 도구가 서로 이웃한 표본을 고르고, 거기서는 M = 32의 표본 하나가 FOM을
+  0.26 dB 바꿉니다.
+
+## 한계
+
+- NRZ(L = 2)만 지원합니다. PAM4, 누화(NEXT/FEXT), 패키지, 다이 종단, ERL은
+  없습니다. Clause 162 이후 COM 기능(802.3ck g_DC_HP, 긴 FFE, 떠 있는 DFE)도
+  모델링하지 않습니다.
+- 이 추정은 적합성 판정이 아닙니다. 같은 매개변수에서 채널끼리 비교하는 데
+  쓰세요.
+- 탐색은 `ctle_dc_gains_db` × `tx_ffe_grid` 전체를 돌고, `max_seconds`를
+  넘거나 `should_stop()`이 True를 돌려주면 멈춥니다(`EyeCancelled`).
+
+[비트 아이와 통계 아이](eye_diagram.md) · [시간 영역 엔진](eye_engine.md) · [네트워크](network.md)
