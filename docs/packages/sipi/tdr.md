@@ -1,4 +1,4 @@
-# TDR/TDT and impedance profiles (experimental)
+# TDR/TDT and impedance profiles
 
 [한국어](../../locales/ko/pages/packages/sipi/tdr.md) · [Eye analysis time-domain engine](eye_engine.md) · [Network connection](connection.md)
 
@@ -11,7 +11,7 @@ differential and common-mode entries.
 import numpy as np
 from sipi import rlgc_network
 from sipi.connection import cascade_networks
-from sipi.tdr import tdr
+from sipi import tdr, tdt
 
 v = 1.5e8                                     # m/s, for the lines below
 f = np.arange(0, 100e9 + 1, 0.1e9)
@@ -25,6 +25,9 @@ profile = tdr(board, 'near', t20_80=20e-12, dt=1e-12, duration=4e-9, velocity=v)
 late = profile.time > 1e-9
 assert np.allclose(profile.impedance[late & (profile.time < 2e-9)], 75.0)
 assert any(note.startswith('Z(t) is a first-order') for note in profile.notes)
+through = tdt(board, 'near', 'far', t20_80=20e-12, dt=1e-12, duration=4e-9, velocity=v)
+# The transmitted power-wave step across the 50/75 ohm junction is 2 sqrt(50*75)/125.
+assert np.allclose(through.values[through.time > 2e-9], 2*np.sqrt(50*75)/125)
 ```
 
 ## Inputs
@@ -266,10 +269,9 @@ Conventions that differ and are accounted for:
 
 ## Status
 
-The saved `sipi.tdr/1` document (`TdrDocument`, `TdrResult`, `TdrCancelled`, exported from
-`sipi`) is the supported interface. The functions `tdr`, `tdt` and `StepResponse` in
-`sipi.tdr` remain experimental and unexported; promoting them is a separate decision.
-Assessment for that decision:
+The saved `sipi.tdr/1` document (`TdrDocument`, `TdrResult`, `TdrCancelled`) and the
+functions `tdr`, `tdt` with their `StepResponse` are the supported interface and are
+exported from `sipi`.
 
 - **Stable in behaviour and names:** `tdr(network, port, ...)` and
   `tdt(network, input_port, output_port, ...)` with `t20_80`, `dt`, `duration`, `pre_time`,
