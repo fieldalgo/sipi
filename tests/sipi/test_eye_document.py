@@ -714,3 +714,25 @@ def test_equalization_search_lists_are_checked_before_work():
     half['rx']['ctle'] = dict(half['rx']['ctle'], dc_gain2_db=0.)
     with pytest.raises(ValueError, match='go together'):
         EyeDocument(network(), **half)
+
+
+def test_rx_dfe_limit_runs_like_the_direct_call_and_is_checked():
+    data = fields(analysis=dict(fields()['analysis'], bit_eye=None))
+    data['rx'] = dict(data['rx'], dfe=dict(taps=2, phase='main-cursor', limit=.05))
+    doc = EyeDocument(network(), **data)
+    assert normalize_saved(doc.dumps()) == doc.dumps() and '"limit": 0.05' in doc.dumps()
+    result = doc.analyze()
+    direct = peak_distortion(result.pulse, amplitude=data['signal']['swing_v']/2, dfe_taps=2,
+                             dfe_limit=.05, post_cursors=data['time_domain']['post_cursors'])
+    assert result.peak_distortion.metrics.height == direct.metrics.height
+    for limit, message in ((-.1, 'limit'), ([.1, .1, .1], 'one per tap')):
+        broken = copy.deepcopy(data)
+        broken['rx']['dfe']['limit'] = limit
+        with pytest.raises(ValueError, match=message):
+            EyeDocument(network(), **broken)
+    search = copy.deepcopy(data)
+    search['rx']['dfe']['limit'] = [.1, .05]
+    search['analysis']['equalization_search'] = dict(ctle_dc_gain_db=None, ffe=None,
+                                                     objective='peak-distortion', dfe_taps=[1, 2])
+    with pytest.raises(ValueError, match='one number'):
+        EyeDocument(network(), **search)

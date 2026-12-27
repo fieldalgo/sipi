@@ -148,6 +148,12 @@ margins.
   dc_gain2_db=None, f_lf=None)` holds one setting and its `spectrum(f)`.
 - `dfe_taps=n` applies an ideal DFE: the phase-0 post-cursors 1..n
   (`dfe_weights`) times the decided bits are removed over the whole window.
+  `dfe_limit=L` (one number, or one per tap, each >= 0; b_max in IEEE 802.3
+  Annex 93A) caps each weight: `w_k = clip(c_k, -L_k c_0, +L_k c_0)` with
+  `c_0` the phase-0 main cursor, and what is not cancelled stays as ISI.
+  The default `None` is the unlimited DFE; a limit of 0 equals no DFE. Every
+  eye and `search_equalization` take it (the search applies one number to
+  every tap count).
 - `aggressors=[Aggressor(pulse, bits, offset=0, amplitude=1.)]` adds
   synchronous crosstalk: the aggressor's pulse at the victim's observation (on
   the same grid, for example from `terminated_transfer` with the aggressor's
@@ -254,6 +260,8 @@ implementation with margin.
 | Jitter kernel | mean 0, variance `rj^2 + 1/(12 spui^2)` | 1.2e-12 relative | 1e-9 |
 | FFE `[1, -a]` on RC | phase-0 post-cursors 0, height `2(1-a)` | 4e-18 | 1e-15 |
 | Ideal DFE, 1-3 taps | `2(1-a-a^(n+1))` | 6.7e-16 | 1e-12 |
+| DFE limit on RC, n = 0..5, L = 0, 0.01, 0.05, 1 | `2((1-a) - (1-a) sum max(a^k - L, 0) - a^(n+1))` | 2.2e-16 | 1e-14 |
+| DFE limit vs independent clipping of the cursor table | peak-distortion height, best phase, weights | equal | 1e-12 relative, exact |
 | CTLE zero on the RC pole | `1/(1+jf/fp)^2`; pulse 2nd order in samples/UI | 2.5e-16; 8.8e-5 at 64/UI | 1e-15; 2e-4 |
 | Crosstalk, scaled victim pulse | `2(1-2a-b)`; one-UI offset = pattern delayed one bit | 1e-12 gates | |
 | 2^20 bits, 32 samples/UI | traced peak memory | 21 MB, 1.8 s | 64 MB |

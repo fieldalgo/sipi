@@ -36,7 +36,7 @@ of the experimental function each field becomes.
 | | `ffe` | `null` or `{"taps": [...], "main"}` (1..64 taps) | `tx_ffe` |
 | | `edge_jitter` | optional, absent unless used: `{"rj_ui", "dj_ui", "sj_ui", "sj_frequency_hz", "seed"}` | `edge_jitter_waveform` |
 | `rx` | `ctle` | `null` or `{"dc_gain_db", "fz_hz", "fp1_hz", "fp2_hz"}`; optional `"dc_gain2_db"` and `"f_lf_hz"` (both or neither) add the low-frequency pole-zero pair | `ctle_spectrum` |
-| | `dfe` | `null` or `{"taps": n, "phase": "main-cursor"}`; weights are the post-cursors at the main cursor phase | `dfe_taps` |
+| | `dfe` | `null` or `{"taps": n, "phase": "main-cursor"}`; weights are the post-cursors at the main cursor phase. Optional `"limit"`: one number or `taps` numbers (>= 0), each weight's cap relative to the main cursor (b_max); with a `dfe_taps` search list it must be one number | `dfe_taps`, `dfe_limit` |
 | `time_domain` | `window_ui`, `pre_ui` | transform period and the part before t = 0 [UI] | `TimeGrid` |
 | | `post_cursors` | 0..1000 used post-cursors | `post_cursors` |
 | | `dc` | `"given"` when the data have 0 Hz, `"extrapolate"` when not, `"model"` to evaluate the nested model at 0 Hz ([choosing `dc`](#choosing-dc)) | `dc` |

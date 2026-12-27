@@ -32,7 +32,7 @@
 | | `ffe` | `null` 또는 `{"taps": [...], "main"}`(탭 1..64) | `tx_ffe` |
 | | `edge_jitter` | 선택, 쓸 때만 존재: `{"rj_ui", "dj_ui", "sj_ui", "sj_frequency_hz", "seed"}` | `edge_jitter_waveform` |
 | `rx` | `ctle` | `null` 또는 `{"dc_gain_db", "fz_hz", "fp1_hz", "fp2_hz"}`. 선택 `"dc_gain2_db"`와 `"f_lf_hz"`(함께만)는 저주파 극·영점 쌍을 더함 | `ctle_spectrum` |
-| | `dfe` | `null` 또는 `{"taps": n, "phase": "main-cursor"}`, 가중치는 주 커서 위상의 후행 커서 | `dfe_taps` |
+| | `dfe` | `null` 또는 `{"taps": n, "phase": "main-cursor"}`, 가중치는 주 커서 위상의 후행 커서. 선택 `"limit"`: 수 하나 또는 `taps`개(0 이상), 주 커서 기준 각 가중치 상한(b_max). `dfe_taps` 탐색 목록과 함께면 수 하나여야 함 | `dfe_taps`, `dfe_limit` |
 | `time_domain` | `window_ui`, `pre_ui` | 변환 주기와 t = 0 이전 부분[UI] | `TimeGrid` |
 | | `post_cursors` | 사용할 후행 커서 0..1000 | `post_cursors` |
 | | `dc` | 데이터에 0 Hz가 있으면 `"given"`, 없으면 `"extrapolate"`, 중첩 모델을 0 Hz에서 평가하려면 `"model"`([`dc` 고르기](#dc-고르기)) | `dc` |
