@@ -205,4 +205,7 @@ search above 16 parts or 1,000,000 combinations before calculating.
 
 On 2026-12-27 (Linux, Pyodide 0.29.5, engine `51fa5e89`) the example in the
 browser and a native `sipi run` agreed in 404 numbers with the largest relative
-difference 4.5e-16, and chose the same parts. macOS and Windows have not been run.
+difference 4.5e-16, and chose the same parts. The Browser drivers run 52046772656
+on main `af5f140c` passed the same check on all three systems, with 404 numbers each
+and the same parts: Linux 4.5e-16, macOS 3.8e-16 and Windows 2.6e-16 largest relative
+difference. The model uses no mesh, so the macOS mesh difference above does not apply.
