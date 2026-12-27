@@ -4,8 +4,8 @@
 
 `sipi.com_estimate` computes a channel operating margin **estimate** in the
 style of IEEE 802.3 Clause 93 / Annex 93A (100GBASE-KR4) for one differential
-thru. It has no crosstalk, no package model and no transmitter or receiver
-die model. The Python API is **experimental** and is not exported from the
+thru, optionally with the Annex 93A transmitter and receiver packages and
+die terminations. It has no crosstalk. The Python API is **experimental** and is not exported from the
 `sipi` namespace. It is called an estimate because it was written from public
 descriptions of the method and compared with one reference implementation on
 a few channels. It has not been checked against the standard's text. The
@@ -140,10 +140,86 @@ Two causes explain the disagreements:
   reference, 0.603 and 0.547 mV here. The tools pick neighbouring samples,
   and one sample at M = 32 moves FOM by 0.26 dB there.
 
+## Package model
+
+`Package()` holds the Clause 93 package values from the public COM Quick
+Guide:
+- die and ball capacitances C_d 2.5e-13 F and C_p 1.8e-13 F per pad;
+- die termination R_d 55 Ω, with reference R_0 50 Ω;
+- the package line: length z_p (`length_mm`, 12 mm by default), Z_c 78.2 Ω,
+  and γ₀, a₁, a₂, τ = 0, 1.734e-3, 1.455e-4, 6.141e-3 in the table units.
+
+Values are (TX, RX) pairs or one value for both. A package needs the
+channel's full differential two-port S, [[SDD11, SDD12], [SDD21, SDD22]] with
+reference 2R_0, instead of SDD21 alone.
+
+```python
+from dataclasses import replace
+from sipi.com_estimate import Package
+
+s = net.s[:, :2, :2]                                    # [[SDD11, SDD12], [SDD21, SDD22]]
+packaged = com_estimate(f, s, replace(small, package=Package(length_mm=30.)))
+print(f'with 30 mm packages: COM {packaged.com_db:.2f} dB')
+assert packaged.com_db < result.com_db
+```
+
+The package chain is built by `package_transfer`:
+- From each die outward: R_d, shunt C_d (C/2 across the pair), the line,
+  then shunt C_p. The TX package comes before the channel and the mirrored
+  RX package after it.
+- The line propagates with `package_gamma`:
+  γ(f) = γ₀ + a₁(1 + j)√f + a₂f(1 − j(2/π) ln f) + j2πfτ, with f in GHz,
+  per mm.
+- The sections are cascaded as ABCD matrices in reference 2R_0.
+- The die terminations give Γᵢ = (R_d,i − R_0)/(R_d,i + R_0) and
+  H = S21(1 − Γ1)(1 + Γ2)/((1 − S11Γ1)(1 − S22Γ2) − S12S21Γ1Γ2), which is
+  twice the load voltage per source EMF.
+- Elements of value zero are left out. With R_d = R_0, H is S21, so
+  `Package(c_d=0, c_p=0, length_mm=0, r_d=50)` gives the same result as
+  SDD21 alone, bit for bit.
+
+**Checks.** These were registered in sipi-lab
+`notes/com-extension-2026-12-27/registration-package.md` and run in
+`tests/sipi/test_com_estimate.py`:
+- the shunt C against the Annex 93A per-pad form, and losslessness;
+- a lossless matched line, and a zero-length line;
+- Re γ against γ₀ + a₁√f + a₂f;
+- the cascade against an independent scattering-matrix cascade;
+- the termination closed forms;
+- the package switched off, against the result without a package.
+
+All pass to 1e-12 or exactly.
+
+**Reference comparison.** The reference is SiCoPR 1.3.2 with the same
+package values and z_p of 12 and 30 mm. Its reported package length, Z_c,
+C_d and R_d matched the settings.
+
+| Channel, z_p | COM estimate / reference | ΔCOM | ΔFOM | Same g_DC, c(−1), c(1) |
+|---|---|---|---|---|
+| 0.3 m, 12 mm | 9.806 / 9.799 dB | +0.007 ✓ | +0.004 ✓ | yes |
+| 0.3 m, 30 mm | 9.353 / 9.347 dB | +0.005 ✓ | +0.004 ✓ | yes |
+| 0.5 m mismatched, 12 mm | 8.646 / 8.641 dB | +0.005 ✓ | +0.008 ✓ | yes |
+| 0.5 m mismatched, 30 mm | 7.618 / 7.882 dB | −0.264 ✗ | +0.017 ✓ | g_DC −4 vs −10 dB (FOM 0.006 dB apart in both tools) |
+| 0.5 m and 0.8 m, both z_p | reference failed | — | — | — |
+
+- **Channel transfer:** H·H_r matches the reference's exported channel
+  transfer to 3.1e-7 relative up to 40 GHz on all four comparable cases
+  (registered: 1e-6).
+- **Die-to-die insertion loss:** the registered comparison against
+  `IL_db_die_to_die_at_Fnq` fails by 2.4 to 4.2 dB. That column is not the
+  die-to-die |H| this package chain gives. |H| at f_b/2 equals the
+  reference's `VIP_to_VMP_IL_dB_at_Fnq` within 1e-4 dB.
+- **COM on the mismatched channel at 30 mm:** the miss is a FOM near-tie.
+  The two settings differ by 0.006 dB in FOM in both tools, but by 0.27 dB
+  (here) and 0.29 dB (reference) in COM.
+- **0.5 m and 0.8 m:** with packages, the reference rejects every equalizer
+  setting on these channels and stops without a result.
+
 ## Limits
 
-- NRZ only (L = 2). There is no PAM4, crosstalk (NEXT/FEXT), package, die
-  termination or ERL. Clause 162 and later COM features (802.3ck g_DC_HP,
+- NRZ only (L = 2). There is no PAM4, crosstalk (NEXT/FEXT) or ERL. The
+  package is the single-line Clause 93 form; there is no board model (z_bp)
+  and no multi-segment package. Clause 162 and later COM features (802.3ck g_DC_HP,
   long FFE, floating DFE) are not modelled.
 - The estimate is not a compliance result. Use it to compare channels under
   the same parameters.
