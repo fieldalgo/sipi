@@ -12,7 +12,7 @@ from sipi.pair_line_goal import seek_forward_pair_impedances, ForwardPairGoalErr
 from sipi.pair_line_goal_document import ForwardPairDesignDocument
 from sipi.execution import execute_saved, normalize_saved, saved_schemas
 from sipi.dielectric import ConstantDielectric, PrincipalAxisDielectric, dielectric_to_dict
-from test_pair_line_goal import document as line, factory, quantities, synthetic, MESH, reference_record
+from test_pair_line_goal import document as line, factory, quantities, synthetic, MESH, reference_record, outer_gate_mean_changes
 
 SCHEMA='sipi.forward-pair-design/1'
 Q=('differential_forward_impedance_real','common_forward_impedance_real')
@@ -221,7 +221,7 @@ def test_actual_saved_search_matches_direct_full_history_and_rlgc(solved):
 def test_saved_goal_finite_outer_gates_and_independent_eigenspaces(solved):
     from crosscheck import require_tool,Stopwatch
     scipy=require_tool('scipy');clock=Stopwatch();result=solved[1]
-    base=np.array(result.refined_impedances);previous=base.copy();changes=[]
+    base=np.array(result.refined_impedances)
     lines=[result.result,result.refined_result]
     for box,air in [(36e-3,15e-3),(48e-3,20e-3)]:
         raw=line(*result.parameters,box=box,air=air).to_dict()
@@ -230,15 +230,14 @@ def test_saved_goal_finite_outer_gates_and_independent_eigenspaces(solved):
         values=np.diag(current.characteristic().mixed_mode().z_characteristic[0]).real
         assert np.all(abs(values-result.targets)<=result.tolerances)
         assert np.all(abs(values/base-1)<=.005)
-        changes.append(abs(values-previous));previous=values
     # This finite-domain criterion is specific to the fixed 1 GHz fixture.
     np.testing.assert_array_equal(result.refined_result.frequency, [1e9])
-    assert changes[1][1] < changes[0][1]
-    # Differential target: each adjacent-domain change is at most a tenth of the goal tolerance
-    # (0.025 ohm, about 2.27e-4 of the 110 ohm result). Re-registered 2026-12-25 from the
-    # 2026-11-12 bound of 1e-4 of the 24/10 mm result, which remeshing noise of the same size
-    # crossed on some runners (sipi-lab notes/pair-line-outer-gate-2026-12-25).
-    assert np.all(np.asarray(changes)[:, 0] <= 0.1 * result.tolerances[0])
+    changes=outer_gate_mean_changes(line,result)
+    assert abs(changes[1][1]) < abs(changes[0][1])
+    # Differential target: G4 ensemble mean of each adjacent-domain change at most a tenth of the
+    # goal tolerance (0.025 ohm), as in test_pair_line_goal (user decision 2026-12-27; until then
+    # one sample, re-registered 2026-12-25 from 1e-4 of the 24/10 mm result).
+    assert np.all(abs(changes[:, 0]) <= 0.1 * result.tolerances[0])
     errors=dict(Zc=0.,Zdd=0.,Zcc=0.);a=np.array([[1.,-1.],[.5,.5]])
     for current in lines:
         with clock('openphysics'):actual=current.characteristic().z_characteristic[0]

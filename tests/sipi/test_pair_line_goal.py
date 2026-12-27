@@ -320,6 +320,28 @@ def test_refinement_miss_keeps_both_original_rows(monkeypatch):
     assert err.input_json==err.history[-1].input_json
 
 
+# Outer-box gate (G4): both goal parameters scaled by (1 + eps) for these four eps. Each box is
+# meshed anew, and a geometry change of 1e-12 already moves each box's result by about 1e-5
+# relative; the mean of the signed adjacent changes over the four geometries is reproducible
+# where one sample is not (sipi-lab notes/pair-line-chaos-free-gate-2026-12-27).
+OUTER_GATE_EPS=(-1e-8,-1e-10,1e-10,1e-8)
+OUTER_GATE_BOXES=((24e-3,10e-3),(36e-3,15e-3),(48e-3,20e-3))
+
+
+def outer_gate_mean_changes(build,result):
+    """Mean signed adjacent-box changes of the mixed-mode diagonal (rows: box pairs)."""
+    mesh=result.refined_document.to_dict()['cross_section']['mesh'];members=[]
+    for eps in OUTER_GATE_EPS:
+        rows=[]
+        for box,air in OUTER_GATE_BOXES:
+            raw=build(*(np.asarray(result.parameters)*(1+eps)),box=box,air=air).to_dict()
+            raw['cross_section']['mesh']=mesh
+            line=TransmissionLineDocument.from_dict(raw).analyze()
+            rows.append(np.diag(line.characteristic().mixed_mode().z_characteristic[0]).real)
+        members.append(np.diff(rows,axis=0))
+    return np.mean(members,axis=0)
+
+
 @pytest.fixture(scope='module')
 def physical_goal():
     return seek_forward_pair_impedances(document,[[.4e-3,.9e-3],[.2e-3,.6e-3]],
@@ -344,7 +366,7 @@ def test_real_asymmetric_two_target_goal_replay_and_refinement(physical_goal):
 
 
 def test_both_real_goals_have_separate_finite_outer_gates(physical_goal):
-    result=physical_goal;base=np.array(result.refined_impedances);previous=base.copy();changes=[]
+    result=physical_goal;base=np.array(result.refined_impedances)
     for box,air in [(36e-3,15e-3),(48e-3,20e-3)]:
         raw=document(*result.parameters,box=box,air=air).to_dict()
         raw['cross_section']['mesh']=result.refined_document.to_dict()['cross_section']['mesh']
@@ -352,15 +374,18 @@ def test_both_real_goals_have_separate_finite_outer_gates(physical_goal):
         values=np.diag(line.characteristic().mixed_mode().z_characteristic[0]).real
         assert np.all(abs(values-result.targets)<=result.tolerances)
         assert np.all(abs(values/base-1)<=.005)
-        changes.append(abs(values-previous));previous=values
     # This finite-domain criterion is specific to the fixed 1 GHz fixture.
     np.testing.assert_array_equal(result.refined_result.frequency, [1e9])
-    assert changes[1][1] < changes[0][1]
-    # Differential target: each adjacent-domain change is at most a tenth of the goal tolerance
-    # (0.025 ohm, about 2.27e-4 of the 110 ohm result). Re-registered 2026-12-25 from the
-    # 2026-11-12 bound of 1e-4 of the 24/10 mm result, which remeshing noise of the same size
-    # crossed on some runners (sipi-lab notes/pair-line-outer-gate-2026-12-25).
-    assert np.all(np.asarray(changes)[:, 0] <= 0.1 * result.tolerances[0])
+    changes=outer_gate_mean_changes(document,result)
+    # Common target: the mean successive change decreases.
+    assert abs(changes[1][1]) < abs(changes[0][1])
+    # Differential target: each mean adjacent-domain change is at most a tenth of the goal
+    # tolerance (0.025 ohm, about 2.27e-4 of the 110 ohm result). G4 ensemble mean, user decision
+    # 2026-12-27 (sipi-lab notes/pair-line-chaos-free-gate-2026-12-27). Until then the same
+    # bound applied to one sample (re-registered 2026-12-25 from 1e-4 of the 24/10 mm result;
+    # sipi-lab notes/pair-line-outer-gate-2026-12-25), which a 1e-12 change of the start point
+    # moved by about +-40%.
+    assert np.all(abs(changes[:, 0]) <= 0.1 * result.tolerances[0])
 
 
 def test_physical_selected_and_refined_matrices_against_independent_2n(physical_goal):
