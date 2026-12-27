@@ -1,15 +1,19 @@
-"""Decap selection (sipi.decap-selection/1) through the workbench's Saved analysis.
+"""Decap selection (sipi.decap-selection/1) through the workbench adapter.
 
-There is no dedicated panel yet. Saved analysis runs any saved document with the
-engine's ``execute_saved``, so the browser and the installed app take this document as
-JSON; the receipt's result is the ``sipi run`` result of the same text (native here).
+The power module's decap panel (ui/decap.js) uses the decap-document, decap-run and
+decap-open actions; Saved analysis runs the same document as raw JSON. The adapter adds no
+numerics: a document is the engine's canonical text, a run is the ``sipi run`` receipt of the
+same document (on the same platform, byte for byte), and reopening checks a receipt against
+its own input without running it.
 """
 import json
 from pathlib import Path
 import sys
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'desktop'))
-from engine import execute_interactive  # noqa: E402
+from engine import execute, execute_interactive  # noqa: E402
 from sipi import cli  # noqa: E402
 from sipi.decap_selection import DecapSelectionDocument  # noqa: E402
 
@@ -41,3 +45,38 @@ def test_saved_analysis_runs_the_document_as_sipi_run_does(tmp_path):
     assert cli.main(['run', str(path), '--output', str(out)]) == 0
     native = json.loads(out.read_text(encoding='utf-8'))['execution']['result']
     assert json.dumps(result, sort_keys=True) == json.dumps(native, sort_keys=True)
+
+
+def test_panel_documents_are_the_engine_canonical_text_without_any_solve():
+    built = execute(dict(action='decap-document', document=DOCUMENT))
+    assert built['document_text'] == DecapSelectionDocument.from_dict(DOCUMENT).dumps()
+    assert built['controls'] == dict(max_input_bytes=262144, max_evaluations=128, diagnostics=[])
+    opened = execute(dict(action='decap-open', text=built['document_text']))
+    assert opened['kind'] == 'document' and opened['document_text'] == built['document_text']
+    assert opened['document'] == built['document']
+
+
+@pytest.mark.parametrize('request_', [dict(action='decap-delete', text='{}'),
+                                      dict(action='decap-run', text='{"schema": "sipi.pdn/1"}'),
+                                      dict(action='decap-open', text='{"schema": "sipi.tdr/1"}'),
+                                      dict(action='decap-document', document=DOCUMENT, extra=1)])
+def test_wrong_panel_requests_are_refused(request_):
+    with pytest.raises(ValueError):
+        execute(request_)
+
+
+def test_a_panel_run_is_the_cli_receipt_and_reopens_checked(tmp_path):
+    built = execute(dict(action='decap-document', document=DOCUMENT))
+    reply = execute_interactive(dict(action='decap-run', text=built['document_text']), lambda event: None)
+    execution = reply['receipt']['execution']
+    assert execution['status'] == 'complete' and execution['result']['status'] == 'selected'
+    source, out = tmp_path / 'decaps.json', tmp_path / 'r.json'
+    source.write_text(built['document_text'], encoding='utf-8')
+    assert cli.main(['run', str(source), '--output', str(out)]) == 0
+    assert out.read_text(encoding='utf-8') == reply['receipt_text']     # same platform: byte for byte
+    opened = execute(dict(action='decap-open', text=reply['receipt_text']))
+    assert opened['kind'] == 'receipt' and opened['consistent'] and opened['result'] == execution['result']
+    again = execute(dict(action='decap-run', text=execute(dict(action='decap-document', document=opened['document']))['document_text']))
+    assert again['receipt_text'] == reply['receipt_text']
+    edited = json.loads(reply['receipt_text']); edited['request']['input']['search']['max_parts'] = 3
+    assert execute(dict(action='decap-open', text=json.dumps(edited)))['consistent'] is False

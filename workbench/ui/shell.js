@@ -7,6 +7,7 @@ import {mountChannel, serialTransport, plot} from './channel.js';
 import {mountEye} from './eye.js';
 import {mountPower} from './power.js';
 import {mountIrDrop} from './irdrop.js';
+import {mountDecap} from './decap.js';
 import {mountTdr} from './tdr.js';
 import {formatSeconds, expectation, handoffLimitNote} from './cost.js';
 import {startLanguage, t} from './i18n.js';
@@ -136,10 +137,20 @@ function mountChannelModule() {
   drop.append(Object.assign(document.createElement('summary'), {textContent: 'DC voltage drop (IR drop)'}));
   const dropBody = document.createElement('div');
   drop.append(dropBody); dropHolder.append(drop);
-  powerSection.classList.remove('placeholder'); powerSection.removeAttribute('aria-labelledby'); powerSection.setAttribute('aria-label', 'Power delivery'); powerSection.replaceChildren(powerHolder, dropHolder);
+  // Decoupling capacitor selection (sipi.decap-selection/1) below that; #/power/decap opens it.
+  const decapHolder = Object.assign(document.createElement('div'), {className: 'channel catalog-main'});
+  const decap = Object.assign(document.createElement('details'), {className: 'analysis-extra', id: 'decap-section', open: location.hash === '#/power/decap'});
+  decap.append(Object.assign(document.createElement('summary'), {textContent: 'Decoupling capacitor selection'}));
+  const decapBody = document.createElement('div');
+  decap.append(decapBody); decapHolder.append(decap);
+  powerSection.classList.remove('placeholder'); powerSection.removeAttribute('aria-labelledby'); powerSection.setAttribute('aria-label', 'Power delivery'); powerSection.replaceChildren(powerHolder, dropHolder, decapHolder);
   mountPower(powerHolder, {transport: queue, cancel: () => session.cancel(), download});
   mountIrDrop(dropBody, {transport: queue, cancel: () => session.cancel(), download});
-  addEventListener('hashchange', () => { if (location.hash === '#/power/irdrop') drop.open = true; });
+  mountDecap(decapBody, {transport: queue, cancel: () => session.cancel(), download});
+  addEventListener('hashchange', () => {
+    if (location.hash === '#/power/irdrop') drop.open = true;
+    if (location.hash === '#/power/decap') decap.open = true;
+  });
 }
 async function mountImpedance() {
   const section = document.querySelector('#routes > section[data-route="impedance"]');

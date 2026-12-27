@@ -94,6 +94,14 @@
    "timeout_s": 900
   },
   {
+   "id": "decap",
+   "driver": "workbench/tests/decap-browser.mjs",
+   "args": [
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
    "id": "plane-pair",
    "driver": "workbench/tests/plane-pair-browser.mjs",
    "args": [
