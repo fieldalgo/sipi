@@ -30,14 +30,14 @@ export function defaultState() {
   return {
     signal: {gbps: '10', modulation: 'nrz', inner_level: '0.333333333333', samples_per_ui: '16', pattern: 'prbs', prbs_order: '7', prbs_bits: '', bits: '', swing_v: '0.8'},
     tx: {rise_ps: '30', ffe: false, ffe_taps: '-0.1, 0.9', ffe_main: '1'},
-    rx: {ctle: false, dc_gain_db: '-3', fz_ghz: '2', fp1_ghz: '8', fp2_ghz: '20', dfe: false, dfe_taps: '2'},
+    rx: {ctle: false, dc_gain_db: '-3', fz_ghz: '2', fp1_ghz: '8', fp2_ghz: '20', dc_gain2_db: '', f_lf_ghz: '', dfe: false, dfe_taps: '2', dfe_limit: ''},
     time: {window_ui: '64', pre_ui: '4', post_cursors: '50', dc: 'auto', band_taper: '0.1'},
     bit: {on: true, voltage_bins: '128', block_bits: '4096'},
     stat: {on: true, target_ber: '1e-12', noise_mv: '1', rj_ui: '0.01', dj_ui: '0.05', sj_ui: '0', voltage_bins: '256', isi_oversample: '16'},
     budgets: {max_waveform_samples: String(2 ** 20), max_seconds: '30'},
     edge: {on: false, rj_ui: '0.01', dj_ui: '0', sj_ui: '0', sj_mhz: '0', seed: '1'},
     mask: {on: false, kind: 'hexagon', width_ui: '0.4', height_mv: '100', flat_ui: '0.2', points: '-0.2, 0; 0, -50; 0.2, 0; 0, 50', centre_ui: '0'},
-    search: {on: false, ctle_gains: '', ffe: '', objective: 'peak-distortion'},
+    search: {on: false, ctle_gains: '', ffe: '', objective: 'peak-distortion', ctle_gains2: '', ctle_fz: '', ctle_fp1: '', ctle_fp2: '', dfe_taps: ''},
     aggressors: [],
   };
 }
@@ -92,17 +92,41 @@ export function maskOutline(shape, result) {
   return pts.map(([u, v]) => [result.centre_phase_ui + u, (result.centre_v + v) * 1e3]);
 }
 // Equalization search: a CTLE DC-gain list (dB) and FFE candidates, one per line as
-// "taps | main tap"; an empty list leaves that part fixed (null).
+// "taps | main tap"; an empty list leaves that part fixed (null). The optional lists (second CTLE
+// gain in dB, zeros and poles in GHz, DFE tap counts) are written only when filled in, so other
+// documents keep their bytes.
+const numbers = (text, what, scale = 1) => String(text ?? '').trim() === '' ? null : String(text).split(',').map(t => num(t, what) * scale);
 export function searchBlock(q) {
-  const gains = String(q.ctle_gains).trim() === '' ? null : String(q.ctle_gains).split(',').map(t => num(t, 'the CTLE gain list'));
+  const gains = numbers(q.ctle_gains, 'the CTLE gain list');
   const lines = String(q.ffe).split('\n').map(t => t.trim()).filter(Boolean);
   const ffe = lines.length ? lines.map(line => {
     const [taps, main] = line.split('|').map(t => t.trim());
     if (main === undefined) throw new Error('Enter each FFE candidate as “taps | main tap”.');
     return {taps: taps.split(',').map(t => num(t, 'the FFE candidates')), main: int(main, 'the FFE main tap')};
   }) : null;
-  if (!gains && !ffe) throw new Error('Enter CTLE gains or FFE candidates to search.');
-  return {ctle_dc_gain_db: gains, ffe, objective: q.objective};
+  const lists = {
+    ctle_dc_gain2_db: numbers(q.ctle_gains2, 'the second CTLE gain list'),
+    ctle_fz_hz: numbers(q.ctle_fz, 'the CTLE zero list', 1e9),
+    ctle_fp1_hz: numbers(q.ctle_fp1, 'the first CTLE pole list', 1e9),
+    ctle_fp2_hz: numbers(q.ctle_fp2, 'the second CTLE pole list', 1e9),
+    dfe_taps: String(q.dfe_taps ?? '').trim() === '' ? null : String(q.dfe_taps).split(',').map(t => int(t, 'the DFE tap counts')),
+  };
+  const extra = Object.fromEntries(Object.entries(lists).filter(([, v]) => v !== null));
+  if (!gains && !ffe && !Object.keys(extra).length) throw new Error('Enter CTLE gains, poles, FFE candidates or DFE tap counts to search.');
+  return {ctle_dc_gain_db: gains, ffe, objective: q.objective, ...extra};
+}
+// The receiver blocks: the CTLE (with the optional low-frequency pair) and the DFE (with the
+// optional tap limit), each absent from the document unless filled in.
+function ctleBlock(rx) {
+  const second = [String(rx.dc_gain2_db ?? '').trim(), String(rx.f_lf_ghz ?? '').trim()];
+  if ((second[0] === '') !== (second[1] === '')) throw new Error('Enter both the second CTLE gain and its pole-zero frequency, or neither.');
+  return {dc_gain_db: num(rx.dc_gain_db, 'the CTLE DC gain'), fz_hz: num(rx.fz_ghz, 'the CTLE zero') * 1e9,
+    fp1_hz: num(rx.fp1_ghz, 'the first CTLE pole') * 1e9, fp2_hz: num(rx.fp2_ghz, 'the second CTLE pole') * 1e9,
+    ...(second[0] === '' ? {} : {dc_gain2_db: num(second[0], 'the second CTLE gain'), f_lf_hz: num(second[1], 'the CTLE pole-zero frequency') * 1e9})};
+}
+function dfeBlock(rx) {
+  const limit = numbers(rx.dfe_limit, 'the DFE tap limit');
+  return {taps: int(rx.dfe_taps, 'the DFE taps'), phase: 'main-cursor', ...(limit === null ? {} : {limit: limit.length === 1 ? limit[0] : limit})};
 }
 // The sipi.eye/1 document for a network object and the form state (display units → SI).
 export function eyeDocument(network, link, s) {
@@ -125,9 +149,7 @@ export function eyeDocument(network, link, s) {
       // Optional engine blocks are absent unless used, so other documents keep their bytes.
       ...(s.edge?.on ? {edge_jitter: {rj_ui: num(s.edge.rj_ui, 'the edge RJ'), dj_ui: num(s.edge.dj_ui, 'the edge DJ'), sj_ui: num(s.edge.sj_ui, 'the edge SJ'),
         sj_frequency_hz: num(s.edge.sj_mhz, 'the SJ frequency') * 1e6, seed: int(s.edge.seed, 'the seed')}} : {})},
-    rx: {ctle: s.rx.ctle ? {dc_gain_db: num(s.rx.dc_gain_db, 'the CTLE DC gain'), fz_hz: num(s.rx.fz_ghz, 'the CTLE zero') * 1e9,
-      fp1_hz: num(s.rx.fp1_ghz, 'the first CTLE pole') * 1e9, fp2_hz: num(s.rx.fp2_ghz, 'the second CTLE pole') * 1e9} : null,
-    dfe: s.rx.dfe ? {taps: int(s.rx.dfe_taps, 'the DFE taps'), phase: 'main-cursor'} : null},
+    rx: {ctle: s.rx.ctle ? ctleBlock(s.rx) : null, dfe: s.rx.dfe ? dfeBlock(s.rx) : null},
     time_domain: {window_ui: int(s.time.window_ui, 'the window'), pre_ui: int(s.time.pre_ui, 'the pre-window'), post_cursors: int(s.time.post_cursors, 'post-cursors'),
       dc: s.time.dc === 'auto' ? 'extrapolate' : s.time.dc, band_taper: num(s.time.band_taper, 'the band taper'), causality: 'report', passivity: 'report'},
     analysis: {
@@ -157,7 +179,9 @@ export function stateFromDocument(doc) {
     tx: {rise_ps: g(doc.tx.rise.t20_80_s * 1e12), ffe: Boolean(doc.tx.ffe), ffe_taps: doc.tx.ffe ? doc.tx.ffe.taps.map(g).join(', ') : d.tx.ffe_taps, ffe_main: doc.tx.ffe ? String(doc.tx.ffe.main) : d.tx.ffe_main},
     rx: {ctle: Boolean(doc.rx.ctle), dc_gain_db: doc.rx.ctle ? g(doc.rx.ctle.dc_gain_db) : d.rx.dc_gain_db, fz_ghz: doc.rx.ctle ? g(doc.rx.ctle.fz_hz / 1e9) : d.rx.fz_ghz,
       fp1_ghz: doc.rx.ctle ? g(doc.rx.ctle.fp1_hz / 1e9) : d.rx.fp1_ghz, fp2_ghz: doc.rx.ctle ? g(doc.rx.ctle.fp2_hz / 1e9) : d.rx.fp2_ghz,
-      dfe: Boolean(doc.rx.dfe), dfe_taps: doc.rx.dfe ? String(doc.rx.dfe.taps) : d.rx.dfe_taps},
+      dc_gain2_db: doc.rx.ctle?.dc_gain2_db !== undefined ? g(doc.rx.ctle.dc_gain2_db) : '', f_lf_ghz: doc.rx.ctle?.f_lf_hz !== undefined ? g(doc.rx.ctle.f_lf_hz / 1e9) : '',
+      dfe: Boolean(doc.rx.dfe), dfe_taps: doc.rx.dfe ? String(doc.rx.dfe.taps) : d.rx.dfe_taps,
+      dfe_limit: doc.rx.dfe?.limit === undefined ? '' : [doc.rx.dfe.limit].flat().map(g).join(', ')},
     time: {window_ui: String(doc.time_domain.window_ui), pre_ui: String(doc.time_domain.pre_ui), post_cursors: String(doc.time_domain.post_cursors), dc: doc.time_domain.dc, band_taper: g(doc.time_domain.band_taper)},
     bit: a.bit_eye ? {on: true, voltage_bins: String(a.bit_eye.voltage_bins), block_bits: String(a.bit_eye.block_bits)} : {...d.bit, on: false},
     stat: a.statistical_eye ? {on: true, target_ber: String(a.statistical_eye.target_ber), noise_mv: g(a.statistical_eye.noise_sigma_v * 1e3), rj_ui: g(a.statistical_eye.rj_ui),
@@ -172,8 +196,24 @@ export function stateFromDocument(doc) {
       points: a.mask.shape.kind === 'polygon' ? a.mask.shape.points.map(([u, v]) => `${g(u)}, ${g(v * 1e3)}`).join('; ') : d.mask.points} : {...d.mask},
     search: a.equalization_search ? {on: true, objective: a.equalization_search.objective,
       ctle_gains: a.equalization_search.ctle_dc_gain_db ? a.equalization_search.ctle_dc_gain_db.map(g).join(', ') : '',
-      ffe: a.equalization_search.ffe ? a.equalization_search.ffe.map(c => `${c.taps.map(g).join(', ')} | ${c.main}`).join('\n') : ''} : {...d.search},
+      ffe: a.equalization_search.ffe ? a.equalization_search.ffe.map(c => `${c.taps.map(g).join(', ')} | ${c.main}`).join('\n') : '',
+      ctle_gains2: (a.equalization_search.ctle_dc_gain2_db ?? []).map(g).join(', '),
+      ctle_fz: (a.equalization_search.ctle_fz_hz ?? []).map(v => g(v / 1e9)).join(', '),
+      ctle_fp1: (a.equalization_search.ctle_fp1_hz ?? []).map(v => g(v / 1e9)).join(', '),
+      ctle_fp2: (a.equalization_search.ctle_fp2_hz ?? []).map(v => g(v / 1e9)).join(', '),
+      dfe_taps: (a.equalization_search.dfe_taps ?? []).join(', ')} : {...d.search},
   }};
+}
+// The CTLE zero/poles and DFE tap count a search candidate carries, when they were searched.
+export function candidateSetting(c) {
+  const parts = [];
+  if (c.ctle) {
+    const ghz = v => String(Number((v / 1e9).toPrecision(6)));
+    parts.push(`fz ${ghz(c.ctle.fz_hz)} · fp1 ${ghz(c.ctle.fp1_hz)} · fp2 ${ghz(c.ctle.fp2_hz)} GHz`);
+    if (c.ctle.dc_gain2_db !== undefined) parts.push(`${c.ctle.dc_gain2_db} dB @ ${ghz(c.ctle.f_lf_hz)} GHz`);
+  }
+  if (c.dfe_taps !== undefined) parts.push(`DFE ${c.dfe_taps}`);
+  return parts.join('; ') || '—';
 }
 // One eye of a statistical-eye result: NRZ has one map around 0 V; PAM4 has a lower,
 // middle and upper map, each around the midpoint of its two levels.
@@ -327,7 +367,9 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
       <div class="fields">${field('Rise time 20–80 % · ps', 'eye-rise')}
         <label><span><input id="eye-ffe" type="checkbox"> Transmit FFE</span></label>${field('FFE taps', 'eye-ffe-taps', 'placeholder="-0.1, 0.9"')}${field('FFE main tap index', 'eye-ffe-main')}
         <label><span><input id="eye-ctle" type="checkbox"> Receive CTLE</span></label>${field('CTLE DC gain · dB', 'eye-ctle-dc')}${field('CTLE zero · GHz', 'eye-ctle-fz')}${field('CTLE pole 1 · GHz', 'eye-ctle-fp1')}${field('CTLE pole 2 · GHz', 'eye-ctle-fp2')}
-        <label><span><input id="eye-dfe" type="checkbox"> Receive DFE</span></label>${field('DFE taps', 'eye-dfe-taps')}</div>
+        ${field('CTLE second DC gain · dB', 'eye-ctle-dc2', 'placeholder="none"')}${field('CTLE low-frequency pole-zero · GHz', 'eye-ctle-flf', 'placeholder="none"')}
+        <label><span><input id="eye-dfe" type="checkbox"> Receive DFE</span></label>${field('DFE taps', 'eye-dfe-taps')}${field('DFE tap limit · × main cursor', 'eye-dfe-limit', 'placeholder="none"')}</div>
+      <p class="hint">The second CTLE gain and its pole-zero frequency add a low-frequency pair to the CTLE (leave both empty for the Annex 93A form). The DFE tap limit (b_max) caps each DFE weight at that multiple of the main cursor: one number for every tap, or one per tap separated by commas; empty means no limit.</p>
       </details><details class="analysis-advanced" id="eye-ibis-box"><summary>Transmitter from IBIS</summary><div id="eye-ibis"></div>
       </details><details class="analysis-advanced"><summary>Time grid, jitter &amp; analysis</summary>
       <div class="fields">${field('Window · UI', 'eye-window')}${field('Before the pulse · UI', 'eye-pre')}${field('Post-cursors used', 'eye-post')}${field('Band taper', 'eye-taper')}
@@ -346,8 +388,10 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
       <p class="hint">The mask is centred at that phase from the main cursor and at the eye's level midpoint, and applied to every eye; the engine counts bit-eye samples inside it and reports the margin. A polygon may be non-convex but must be simple (no crossing edges) and contain its centre.</p>
       <div class="fields"><label><span><input id="eye-search" type="checkbox"> Equalization search</span></label>${field('CTLE DC gains · dB', 'eye-search-gains', 'placeholder="-9, -6, -3, 0"')}
         <label>FFE candidates<textarea id="eye-search-ffe" rows="3" autocomplete="off" spellcheck="false"></textarea></label>
-        <label>Objective<select id="eye-search-objective"><option value="peak-distortion">Peak distortion</option><option value="statistical">Statistical eye</option></select></label></div>
-      <p class="hint">The engine tries every CTLE gain with every FFE candidate (one per line as “taps | main tap”, for example “-0.1, 0.8, -0.1 | 1”), at most 256, and uses the best for the eyes. A gain list needs the CTLE on; the statistical objective needs the statistical eye. DFE taps and CTLE poles are not searched by the engine.</p>
+        <label>Objective<select id="eye-search-objective"><option value="peak-distortion">Peak distortion</option><option value="statistical">Statistical eye</option></select></label>
+        ${field('CTLE second DC gains · dB', 'eye-search-gains2', 'placeholder="-6, -3, 0"')}${field('CTLE zeros · GHz', 'eye-search-fz', 'placeholder="1.5, 2.5"')}
+        ${field('CTLE first poles · GHz', 'eye-search-fp1', 'placeholder="4, 8"')}${field('CTLE second poles · GHz', 'eye-search-fp2', 'placeholder="20"')}${field('DFE tap counts', 'eye-search-dfe', 'placeholder="0, 2, 4"')}</div>
+      <p class="hint">The engine tries every CTLE gain with every FFE candidate (one per line as “taps | main tap”, for example “-0.1, 0.8, -0.1 | 1”), at most 256, and uses the best for the eyes. The CTLE lists (gains, second gains, zeros, poles) are searched together as a grid, then the FFE candidates, then the DFE tap counts; at most 256 settings in all. CTLE lists need the CTLE on (second gains need its second gain filled in); the statistical objective needs the statistical eye; a DFE tap limit must be one number when DFE tap counts are searched.</p>
       <p class="hint">The engine stops a run between bit blocks or statistical phases once the time budget is spent. On phones and small devices, eyes over 262144 waveform samples, statistical grids over 16384 cells or channels that solve fields are saved for a computer instead of running.</p>
       </details>
       <details class="analysis-advanced"><summary>Analysis files</summary><div class="files"><button id="eye-save" type="button">Save eye analysis</button><button id="eye-open" type="button">Open eye analysis or result…</button><button id="eye-export" type="button" disabled>Export result</button>
@@ -359,7 +403,7 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
       <div class="table-scroll"><table><thead><tr><th scope="col">Eye</th><th scope="col">Height · mV</th><th scope="col">Width · UI</th><th scope="col">Best phase · UI</th><th scope="col">DFE weights · mV</th></tr></thead><tbody id="eye-metrics"></tbody></table></div>
       <div id="eye-mask-box" hidden><h3>Mask</h3><div class="table-scroll"><table><thead><tr><th scope="col">Eye</th><th scope="col">Centre · UI</th><th scope="col">Centre · mV</th><th scope="col">Violations</th><th scope="col">Margin · mV</th><th scope="col">Result</th></tr></thead><tbody id="eye-mask-rows"></tbody></table></div></div>
       <div id="eye-search-box" hidden><h3>Equalization search</h3><p class="hint" id="eye-search-note"></p>
-        <div class="table-scroll"><table><thead><tr><th scope="col">#</th><th scope="col">CTLE DC gain · dB</th><th scope="col">FFE taps</th><th scope="col">Main tap</th><th scope="col">Height · mV</th><th scope="col">Width · UI</th><th scope="col">Setting</th></tr></thead><tbody id="eye-search-rows"></tbody></table></div></div>
+        <div class="table-scroll"><table><thead><tr><th scope="col">#</th><th scope="col">CTLE DC gain · dB</th><th scope="col">FFE taps</th><th scope="col">Main tap</th><th scope="col">CTLE · DFE</th><th scope="col">Height · mV</th><th scope="col">Width · UI</th><th scope="col">Setting</th></tr></thead><tbody id="eye-search-rows"></tbody></table></div></div>
       <p class="hint" id="eye-edge-note" hidden></p>
       <h3>Pulse response</h3><svg id="eye-pulse" class="ch-plot" role="img" aria-label="Pulse response"></svg>
       <h3 id="eye-bit-heading">Bit eye</h3><svg id="eye-bit-map" class="ch-plot eye-map" role="img" aria-label="Bit eye histogram"></svg><p id="eye-bit-note" class="hint"></p>
@@ -377,14 +421,15 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
   const say = (text, tone = '') => { const s = $('eye-status'); s.textContent = text; s.classList.toggle('error', tone === 'error'); s.classList.toggle('busy', tone === 'busy'); s.classList.toggle('success', tone === 'success'); };
   const IDS = {signal: {gbps: 'eye-gbps', modulation: 'eye-modulation', inner_level: 'eye-inner', samples_per_ui: 'eye-spu', pattern: 'eye-pattern', prbs_order: 'eye-prbs-order', prbs_bits: 'eye-prbs-bits', bits: 'eye-bits', swing_v: 'eye-swing'},
     tx: {rise_ps: 'eye-rise', ffe: 'eye-ffe', ffe_taps: 'eye-ffe-taps', ffe_main: 'eye-ffe-main'},
-    rx: {ctle: 'eye-ctle', dc_gain_db: 'eye-ctle-dc', fz_ghz: 'eye-ctle-fz', fp1_ghz: 'eye-ctle-fp1', fp2_ghz: 'eye-ctle-fp2', dfe: 'eye-dfe', dfe_taps: 'eye-dfe-taps'},
+    rx: {ctle: 'eye-ctle', dc_gain_db: 'eye-ctle-dc', fz_ghz: 'eye-ctle-fz', fp1_ghz: 'eye-ctle-fp1', fp2_ghz: 'eye-ctle-fp2', dc_gain2_db: 'eye-ctle-dc2', f_lf_ghz: 'eye-ctle-flf', dfe: 'eye-dfe', dfe_taps: 'eye-dfe-taps', dfe_limit: 'eye-dfe-limit'},
     time: {window_ui: 'eye-window', pre_ui: 'eye-pre', post_cursors: 'eye-post', dc: 'eye-dc', band_taper: 'eye-taper'},
     bit: {on: 'eye-bit', voltage_bins: 'eye-bit-bins', block_bits: 'eye-bit-block'},
     stat: {on: 'eye-stat', target_ber: 'eye-ber', noise_mv: 'eye-noise', rj_ui: 'eye-rj', dj_ui: 'eye-dj', sj_ui: 'eye-sj', voltage_bins: 'eye-stat-bins', isi_oversample: 'eye-isi'},
     budgets: {max_waveform_samples: 'eye-max-samples', max_seconds: 'eye-max-seconds'},
     edge: {on: 'eye-edge', rj_ui: 'eye-edge-rj', dj_ui: 'eye-edge-dj', sj_ui: 'eye-edge-sj', sj_mhz: 'eye-edge-sjf', seed: 'eye-edge-seed'},
     mask: {on: 'eye-mask', kind: 'eye-mask-kind', width_ui: 'eye-mask-w', height_mv: 'eye-mask-h', flat_ui: 'eye-mask-flat', points: 'eye-mask-points', centre_ui: 'eye-mask-centre'},
-    search: {on: 'eye-search', ctle_gains: 'eye-search-gains', ffe: 'eye-search-ffe', objective: 'eye-search-objective'}};
+    search: {on: 'eye-search', ctle_gains: 'eye-search-gains', ffe: 'eye-search-ffe', objective: 'eye-search-objective', ctle_gains2: 'eye-search-gains2',
+      ctle_fz: 'eye-search-fz', ctle_fp1: 'eye-search-fp1', ctle_fp2: 'eye-search-fp2', dfe_taps: 'eye-search-dfe'}};
   let link = {}, aggressors = [], saved = [], result = null, resultDoc = null, receiptText = '', busy = false, sourceId = '';
   function writeForm(state) {
     for (const [group, ids] of Object.entries(IDS)) for (const [key, id] of Object.entries(ids)) {
@@ -418,14 +463,14 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
     const off = (ids, on) => ids.forEach(id => { $(id).closest('label').classList.toggle('field-off', !on); $(id).disabled = busy || !on; });
     off(['eye-ffe-taps', 'eye-ffe-main'], $('eye-ffe').checked);
     off(['eye-ctle-dc', 'eye-ctle-fz', 'eye-ctle-fp1', 'eye-ctle-fp2'], $('eye-ctle').checked);
-    off(['eye-dfe-taps'], $('eye-dfe').checked);
+    off(['eye-dfe-taps', 'eye-dfe-limit'], $('eye-dfe').checked);
     off(['eye-bit-bins', 'eye-bit-block'], $('eye-bit').checked);
     off(['eye-ber', 'eye-noise', 'eye-rj', 'eye-dj', 'eye-sj', 'eye-stat-bins', 'eye-isi'], $('eye-stat').checked);
     off(['eye-inner'], $('eye-modulation').value === 'pam4');
     off(['eye-edge-rj', 'eye-edge-dj', 'eye-edge-sj', 'eye-edge-sjf', 'eye-edge-seed'], $('eye-edge').checked);
     const mask = $('eye-mask').checked, hex = $('eye-mask-kind').value === 'hexagon';
     off(['eye-mask-kind', 'eye-mask-centre'], mask); off(['eye-mask-w', 'eye-mask-h', 'eye-mask-flat'], mask && hex); off(['eye-mask-points'], mask && !hex);
-    off(['eye-search-gains', 'eye-search-ffe', 'eye-search-objective'], $('eye-search').checked);
+    off(['eye-search-gains', 'eye-search-ffe', 'eye-search-objective', 'eye-search-gains2', 'eye-search-fz', 'eye-search-fp1', 'eye-search-fp2', 'eye-search-dfe'], $('eye-search').checked);
     const bits = $('eye-pattern').value === 'bits';
     off(['eye-prbs-order', 'eye-prbs-bits'], !bits); off(['eye-bits'], bits);
   }
@@ -602,7 +647,7 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
         const cell = document.createElement('td'); cell.append(use);
         tr.append(Object.assign(document.createElement('th'), {scope: 'row', textContent: String(i + 1)}),
           ...[c.ctle_dc_gain_db === null ? '—' : String(c.ctle_dc_gain_db), c.ffe_taps ? c.ffe_taps.join(', ') : '—', c.ffe_main === null || c.ffe_main === undefined ? '—' : String(c.ffe_main),
-            mv(c.height_v), ui(c.width_ui)].map(t => Object.assign(document.createElement('td'), {textContent: t})), cell);
+            candidateSetting(c), mv(c.height_v), ui(c.width_ui)].map(t => Object.assign(document.createElement('td'), {textContent: t})), cell);
         return tr;
       }));
     }
@@ -646,11 +691,16 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
       return row;
     }));
   }
-  // A search candidate becomes the form's CTLE gain and FFE; the result is then out of date.
+  // A search candidate becomes the form's CTLE, FFE and DFE; the result is then out of date.
   function applyCandidate(c) {
     // Only the searched parts change: a fixed CTLE or FFE keeps the form's own values.
     const searched = resultDoc?.analysis?.equalization_search ?? {};
-    if (searched.ctle_dc_gain_db && c.ctle_dc_gain_db !== null) { $('eye-ctle').checked = true; $('eye-ctle-dc').value = String(c.ctle_dc_gain_db); }
+    if (c.ctle) {
+      $('eye-ctle').checked = true; $('eye-ctle-dc').value = String(c.ctle.dc_gain_db);
+      $('eye-ctle-fz').value = String(c.ctle.fz_hz / 1e9); $('eye-ctle-fp1').value = String(c.ctle.fp1_hz / 1e9); $('eye-ctle-fp2').value = String(c.ctle.fp2_hz / 1e9);
+      if (c.ctle.dc_gain2_db !== undefined) { $('eye-ctle-dc2').value = String(c.ctle.dc_gain2_db); $('eye-ctle-flf').value = String(c.ctle.f_lf_hz / 1e9); }
+    } else if (searched.ctle_dc_gain_db && c.ctle_dc_gain_db !== null) { $('eye-ctle').checked = true; $('eye-ctle-dc').value = String(c.ctle_dc_gain_db); }
+    if (c.dfe_taps !== undefined) { $('eye-dfe').checked = c.dfe_taps > 0; if (c.dfe_taps > 0) $('eye-dfe-taps').value = String(c.dfe_taps); }
     if (searched.ffe && c.ffe_taps) { $('eye-ffe').checked = true; $('eye-ffe-taps').value = c.ffe_taps.join(', '); $('eye-ffe-main').value = String(c.ffe_main); }
     $('eye-search').checked = false;
     toggles(); stale();

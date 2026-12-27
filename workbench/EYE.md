@@ -42,7 +42,9 @@ reported, never repaired.
   for equal spacing, other values model level mismatch), samples per UI, PRBS
   (order and optional length) or explicit bits, peak-to-peak swing.
 - **Transmitter & receiver**: Gaussian 20–80 % rise, optional FFE taps, CTLE
-  (DC gain, zero, two poles) and DFE taps at the main-cursor phase.
+  (DC gain, zero, two poles, and an optional second gain with its low-frequency
+  pole-zero) and DFE taps at the main-cursor phase with an optional tap limit
+  (b_max, one number or one per tap, relative to the main cursor).
 - **Transmitter from IBIS** (experimental, [IBIS buffer data](../docs/packages/sipi/ibis.md)):
   **Open .ibs…** reads the non-AMI content of an IBIS file in the engine and shows its
   version, components, models and the keywords it does not read. For a model, corner
@@ -71,7 +73,10 @@ reported, never repaired.
     (each PAM4 eye), the centre, the bit-eye violations, the margin and
     pass/fail, and the page draws the mask on both maps.
   - *Equalization search*: a CTLE DC-gain list and FFE candidates (one per line,
-    "taps | main tap"), objective peak distortion or statistical eye; the engine
+    "taps | main tap"), and optional lists of second CTLE gains, CTLE zeros, first
+    and second poles and DFE tap counts; objective peak distortion or statistical
+    eye. The CTLE lists form one grid, then the FFE candidates, then the DFE
+    counts; the engine
     tries every combination (at most 256) and uses the best for the eyes. The
     table lists every candidate with its height and width; **Use this setting**
     writes a candidate's CTLE gain and FFE into the form (the result is then out
@@ -128,8 +133,7 @@ objective); edge jitter costs symbols² × samples per UI / 2 and is heavy above
 record an 8 MiB input limit; run them with `sipi run FILE --max-input-bytes 8388608
 --output result.json`.
 
-Not supported by the engine, so not offered: searching DFE taps or CTLE poles
-(the search covers CTLE DC gain and FFE only). Not included in the page:
+Not included in the page:
 measured jitter decomposition, compliance
 masks, and saving eyes in projects. The eye functions are experimental in the
 engine; `sipi.eye/1` is the supported path.
