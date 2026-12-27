@@ -1,6 +1,6 @@
 # Copyright 2026 Yongha Kim (FieldAlgo)
 # SPDX-License-Identifier: Apache-2.0
-"""Experimental TDR/TDT step responses and impedance profiles from S-parameters.
+"""TDR/TDT step responses and impedance profiles from S-parameters.
 
 A matched source launches a step with a Gaussian 20-80 % rise into one port.
 TDR is the band-limited step response of S[port, port]: the reflection
@@ -82,9 +82,19 @@ class StepResponse:
     incident step). ``impedance`` (TDR only) is Zref (1 + rho)/(1 - rho), NaN
     where rho >= 1. ``distance`` [m] is v t/2 (TDR) or v t (TDT) when a
     velocity was given, else None.
+
+    ``kind`` is 'tdr' or 'tdt'; ``entry`` names the S entry (the port, or the
+    output and input ports); ``basis`` is 'single-ended' or 'mixed-mode';
+    ``reference_ohms`` is Zref [ohm]; ``t20_80`` [s] the incident rise;
+    ``time`` [s] the axis; ``velocity`` [m/s] the one used for ``distance``;
+    ``data_band`` [Hz] the highest data frequency; ``notes`` the plain-language
+    notes; ``peeled_impedance`` [ohm] the layer-peeled profile when
+    ``peel_until`` was given, else None. ``to_dict`` gives the JSON result.
+
+    Example: docs/packages/sipi/tdr.md runs tdr, which returns it.
     """
     kind: str
-    entry: tuple
+    entry: tuple[str, ...]
     basis: str
     reference_ohms: float
     t20_80: float
@@ -94,7 +104,7 @@ class StepResponse:
     distance: np.ndarray | None
     velocity: float | None
     data_band: float
-    notes: tuple
+    notes: tuple[str, ...]
     peeled_impedance: np.ndarray | None = None
 
     def to_dict(self):
@@ -224,7 +234,19 @@ def tdr(network, port, *, t20_80, dt, duration, pre_time=0.0, dc='given', mixed_
     ``velocity`` [m/s] or ``eps_eff`` converts time to distance v t/2.
     ``peel_until`` [s] adds ``peeled_impedance``: the layer-peeled profile
     (lossless assumption, multiple reflections removed) from the first
-    sample up to that time, at most MAX_PEEL_LAYERS samples.
+    sample up to that time, at most MAX_PEEL_LAYERS samples. ``band_taper``
+    is the raised-cosine fraction of the data band (resample_transfer).
+
+    Returns:
+        StepResponse of kind 'tdr' with rho(t) and Z(t) [ohm].
+
+    Raises TypeError when ``network`` is not a LineNetwork and ValueError for
+    an unknown port, nonpositive ``t20_80``, ``dt`` or ``duration``, a negative
+    ``pre_time`` or one not shorter than ``duration``, both ``velocity`` and
+    ``eps_eff``, ``eps_eff`` below 1, a ``peel_until`` covering fewer than 2 or
+    more than MAX_PEEL_LAYERS samples, a ``dc`` or ``band_taper`` that
+    resample_transfer refuses, or a non-four-port network with
+    ``mixed_mode``.
     """
     return _step(network, port, port, kind='tdr', mixed_mode=mixed_mode, t20_80=t20_80, dt=dt,
                  duration=duration, pre_time=pre_time, dc=dc, band_taper=band_taper,
@@ -233,7 +255,26 @@ def tdr(network, port, *, t20_80, dt, duration, pre_time=0.0, dc='given', mixed_
 
 def tdt(network, input_port, output_port, *, t20_80, dt, duration, pre_time=0.0, dc='given',
         mixed_mode=False, band_taper=0.1, velocity=None, eps_eff=None):
-    """Transmitted step response of S[output_port, input_port]; distance v t."""
+    """Transmitted step response of S[output_port, input_port]; distance v t.
+
+    ``network`` is a LineNetwork; ``t20_80`` is the incident Gaussian 20-80 %
+    rise [s]; ``dt`` [s] and ``duration`` [s] set the uniform time grid, and
+    ``pre_time`` [s] of it lies before t = 0. ``dc`` and ``band_taper`` are
+    passed to resample_transfer. With ``mixed_mode=True`` a four-port near+,
+    near-, far+, far- network is converted first and the ports are 'd_near',
+    'd_far', 'c_near' or 'c_far'. ``velocity`` [m/s] or ``eps_eff`` converts
+    time to distance v t.
+
+    Returns:
+        StepResponse of kind 'tdt' with the transmitted step (V/V).
+
+    Raises TypeError when ``network`` is not a LineNetwork and ValueError for
+    an unknown port, nonpositive ``t20_80``, ``dt`` or ``duration``, a negative
+    ``pre_time`` or one not shorter than ``duration``, both ``velocity`` and
+    ``eps_eff``, ``eps_eff`` below 1, a ``dc`` or ``band_taper`` that
+    resample_transfer refuses, or a non-four-port network with
+    ``mixed_mode``.
+    """
     return _step(network, output_port, input_port, kind='tdt', mixed_mode=mixed_mode, t20_80=t20_80,
                  dt=dt, duration=duration, pre_time=pre_time, dc=dc, band_taper=band_taper,
                  velocity=velocity, eps_eff=eps_eff)
