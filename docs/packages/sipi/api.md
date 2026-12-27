@@ -928,7 +928,7 @@ Class. Units named: metres. See [default_line](default_line.md).
 ### `bit_eye`
 
 ```text
-bit_eye(pulse: 'TimeResponse', bits, *, amplitude=1.0, dfe_taps=0, aggressors=(), post_cursors=None, voltage_bins=256, block_bits=4096, max_seconds=30.0, should_stop: 'Callable[[], bool] | None' = None, mask: 'EyeMask | None' = None, mask_centre_ui=0.0) -> 'BitEye'
+bit_eye(pulse: 'TimeResponse', bits, *, amplitude=1.0, dfe_taps=0, aggressors=(), post_cursors=None, voltage_bins=256, block_bits=4096, max_seconds=30.0, should_stop: 'Callable[[], bool] | None' = None, mask: 'EyeMask | None' = None, mask_centre_ui=0.0, dfe_limit=None) -> 'BitEye'
 ```
 
 NRZ bit eye: y_k(phase) = sum_j a_(k-j) c_j(phase) + aggressor terms.
@@ -1018,7 +1018,7 @@ Class. Units named: V. See [eye_diagram](eye_diagram.md).
 ### `peak_distortion`
 
 ```text
-peak_distortion(pulse: 'TimeResponse', *, amplitude=1.0, dfe_taps=0, aggressors=(), post_cursors=None) -> 'PeakDistortion'
+peak_distortion(pulse: 'TimeResponse', *, amplitude=1.0, dfe_taps=0, aggressors=(), post_cursors=None, dfe_limit=None) -> 'PeakDistortion'
 ```
 
 Worst-case eye over all symbol sequences (BER-0 eye without noise).
@@ -1048,7 +1048,7 @@ Function. See [eye_diagram](eye_diagram.md).
 ### `statistical_eye`
 
 ```text
-statistical_eye(pulse: 'TimeResponse', *, amplitude=1.0, noise_sigma=0.0, dfe_taps=0, aggressors=(), post_cursors=None, rj=0.0, dj=0.0, sj=0.0, voltage_bins=512, isi_oversample=16, target_ber=1e-12, max_seconds=30.0, should_stop: 'Callable[[], bool] | None' = None, mask: 'EyeMask | None' = None, mask_centre_ui=0.0) -> 'StatisticalEye'
+statistical_eye(pulse: 'TimeResponse', *, amplitude=1.0, noise_sigma=0.0, dfe_taps=0, aggressors=(), post_cursors=None, rj=0.0, dj=0.0, sj=0.0, voltage_bins=512, isi_oversample=16, target_ber=1e-12, max_seconds=30.0, should_stop: 'Callable[[], bool] | None' = None, mask: 'EyeMask | None' = None, mask_centre_ui=0.0, dfe_limit=None) -> 'StatisticalEye'
 ```
 
 Statistical NRZ eye from cursors with independent equiprobable symbols.

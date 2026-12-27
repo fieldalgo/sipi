@@ -269,9 +269,18 @@ class EyeDocument:
             return out
 
         def dfe(value):
-            _keys(value, ('taps', 'phase'), where='rx dfe')
-            return dict(taps=_integer('rx dfe taps', value['taps'], 1, MAX_POST_CURSORS),
-                        phase=_choice(value['phase'], ('main-cursor',), 'rx dfe phase'))
+            _keys(value, ('taps', 'phase'), ('limit',), where='rx dfe')
+            out = dict(taps=_integer('rx dfe taps', value['taps'], 1, MAX_POST_CURSORS),
+                       phase=_choice(value['phase'], ('main-cursor',), 'rx dfe phase'))
+            if 'limit' in value:        # optional b_max: absent documents keep their bytes
+                limit = value['limit']
+                if isinstance(limit, list):
+                    if len(limit) != out['taps']:
+                        raise ValueError('rx dfe limit must be one number or one per tap')
+                    out['limit'] = [_real(x, 'rx dfe limit', low=0) for x in limit]
+                else:
+                    out['limit'] = _real(limit, 'rx dfe limit', low=0)
+            return out
         rx = dict(ctle=_nullable(r['ctle'], ctle), dfe=_nullable(r['dfe'], dfe))
 
         d = data['time_domain']
@@ -389,6 +398,9 @@ class EyeDocument:
                 total *= len(values or [None])
             if total > MAX_SEARCH_CANDIDATES:
                 raise ValueError(f'{total} equalization candidates exceed {MAX_SEARCH_CANDIDATES}')
+            if (lists.get('dfe_taps') is not None and rx['dfe'] is not None
+                    and isinstance(rx['dfe'].get('limit'), list)):
+                raise ValueError('searching dfe_taps needs rx dfe limit as one number, not one per tap')
             analysis['equalization_search'] = dict(ctle_dc_gain_db=gains, ffe=candidates,
                                                    objective=objective, **lists)
 
@@ -523,7 +535,7 @@ class EyeDocument:
         amplitude = s['swing_v']/2
         taps = 0 if data['rx']['dfe'] is None else data['rx']['dfe']['taps']
         common = dict(amplitude=amplitude, dfe_taps=taps, aggressors=aggressors,
-                      post_cursors=td['post_cursors'])
+                      post_cursors=td['post_cursors'], **_dfe_limit_of(data))
         table = cursors(pulse, post_cursors=td['post_cursors'])
         level_options = dict(inner_level=inner) if pam4 else {}
         mask_options = {}
@@ -612,6 +624,7 @@ class EyeDocument:
             objective=q['objective'], modulation=s['modulation'],
             inner_level=s['pam4']['inner_level'] if pam4 else 1/3, amplitude=s['swing_v']/2,
             dfe_taps=0 if data['rx']['dfe'] is None else data['rx']['dfe']['taps'],
+            **_dfe_limit_of(data),
             post_cursors=td['post_cursors'], statistical=statistical, max_seconds=remaining(),
             make_aggressors=make_aggressors if link['aggressors'] else None)
         best = result.best_candidate
@@ -621,8 +634,10 @@ class EyeDocument:
         elif best.ctle_dc_gain_db is not None:
             chosen['rx']['ctle']['dc_gain_db'] = best.ctle_dc_gain_db
         if best.dfe_taps is not None:
+            limit = {} if data['rx']['dfe'] is None or 'limit' not in data['rx']['dfe'] else {
+                'limit': data['rx']['dfe']['limit']}
             chosen['rx']['dfe'] = (None if best.dfe_taps == 0 else
-                                   dict(taps=best.dfe_taps, phase='main-cursor'))
+                                   dict(taps=best.dfe_taps, phase='main-cursor', **limit))
         if q['ffe'] is not None or data['tx']['ffe'] is not None:
             chosen['tx']['ffe'] = dict(taps=list(best.ffe_taps), main=best.ffe_main)
         return result, chosen
@@ -725,6 +740,13 @@ def _build_aggressors(network, grid, data):
                              amplitude=item['swing_v']/2, modulation=s['modulation'],
                              inner_level=inner))
     return out
+
+
+def _dfe_limit_of(data):
+    """The ``dfe_limit`` keyword of the saved rx.dfe: empty when there is no limit, so a
+    document without one calls the eye functions exactly as before."""
+    dfe = data['rx']['dfe']
+    return {} if dfe is None or 'limit' not in dfe else {'dfe_limit': dfe['limit']}
 
 
 def _ctle_fields(setting, saved):

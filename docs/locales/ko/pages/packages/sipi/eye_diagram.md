@@ -129,7 +129,11 @@ BER 영역이 다른 여유를 줄 수 있습니다.
   `CtleSetting(dc_gain_db, fz, fp1, fp2, dc_gain2_db=None, f_lf=None)`은 설정 하나와 그
   `spectrum(f)`를 담습니다.
 - `dfe_taps=n`은 이상적 DFE로, 위상 0의 후행 커서 1..n(`dfe_weights`)에 판정
-  비트를 곱해 창 전체에서 뺍니다.
+  비트를 곱해 창 전체에서 뺍니다. `dfe_limit=L`(수 하나 또는 탭마다 하나, 각각 0 이상;
+  IEEE 802.3 Annex 93A의 b_max)은 가중치를 `w_k = clip(c_k, -L_k c_0, +L_k c_0)`로
+  제한합니다. `c_0`는 위상 0의 주 커서이고, 지우지 못한 나머지는 ISI로 남습니다. 기본값
+  `None`은 제한 없는 DFE이고, 0은 DFE가 없는 것과 같습니다. 모든 아이와
+  `search_equalization`이 받습니다(탐색은 수 하나를 모든 탭 수에 씁니다).
 - `aggressors=[Aggressor(pulse, bits, offset=0, amplitude=1.)]`는 동기 누화를
   더합니다. 공격자 펄스는 피해선 관측 단자에서의 응답(같은 격자, 예: 공격자 drive로
   `terminated_transfer`), 비트는 비트 단위로 맞춘 자체 반복 패턴, offset은 정수
@@ -226,6 +230,8 @@ assert worst.metrics.height <= eye.metrics.height
 | 지터 커널 | 평균 0, 분산 `rj^2 + 1/(12 spui^2)` | 상대 1.2e-12 | 1e-9 |
 | RC에 FFE `[1, -a]` | 위상 0 후행 커서 0, 높이 `2(1-a)` | 4e-18 | 1e-15 |
 | 이상적 DFE 1-3 탭 | `2(1-a-a^(n+1))` | 6.7e-16 | 1e-12 |
+| RC에서 DFE 한계, n = 0..5, L = 0, 0.01, 0.05, 1 | `2((1-a) - (1-a) sum max(a^k - L, 0) - a^(n+1))` | 2.2e-16 | 1e-14 |
+| DFE 한계 대 커서 표를 따로 자른 참조 | 최대 왜곡 높이, 최적 위상, 가중치 | 같음 | 상대 1e-12, 정확 |
 | RC 극점 위 CTLE 영점 | `1/(1+jf/fp)^2`; 펄스는 UI당 표본에 2차 수렴 | 2.5e-16; 64/UI에서 8.8e-5 | 1e-15; 2e-4 |
 | 누화, 피해선 펄스의 배수 | `2(1-2a-b)`; 1 UI offset = 1비트 늦춘 패턴 | 1e-12 한도 | |
 | 2^20 비트, UI당 32 표본 | 추적 최대 메모리 | 21 MB, 1.8 s | 64 MB |

@@ -766,7 +766,7 @@ CrossSectionDocument(section: 'CrossSection', *, mesh=None)
 ### `bit_eye`
 
 ```text
-bit_eye(pulse: 'TimeResponse', bits, *, amplitude=1.0, dfe_taps=0, aggressors=(), post_cursors=None, voltage_bins=256, block_bits=4096, max_seconds=30.0, should_stop: 'Callable[[], bool] | None' = None, mask: 'EyeMask | None' = None, mask_centre_ui=0.0) -> 'BitEye'
+bit_eye(pulse: 'TimeResponse', bits, *, amplitude=1.0, dfe_taps=0, aggressors=(), post_cursors=None, voltage_bins=256, block_bits=4096, max_seconds=30.0, should_stop: 'Callable[[], bool] | None' = None, mask: 'EyeMask | None' = None, mask_centre_ui=0.0, dfe_limit=None) -> 'BitEye'
 ```
 
 함수. 설명: [eye_document](eye_document.md).
@@ -838,7 +838,7 @@ MaskResult(centre_phase_ui: 'float', centre_v: 'float', violations: 'int | None'
 ### `peak_distortion`
 
 ```text
-peak_distortion(pulse: 'TimeResponse', *, amplitude=1.0, dfe_taps=0, aggressors=(), post_cursors=None) -> 'PeakDistortion'
+peak_distortion(pulse: 'TimeResponse', *, amplitude=1.0, dfe_taps=0, aggressors=(), post_cursors=None, dfe_limit=None) -> 'PeakDistortion'
 ```
 
 함수. 설명: [eye_diagram](eye_diagram.md).
@@ -862,7 +862,7 @@ prbs(order, bits=None)
 ### `statistical_eye`
 
 ```text
-statistical_eye(pulse: 'TimeResponse', *, amplitude=1.0, noise_sigma=0.0, dfe_taps=0, aggressors=(), post_cursors=None, rj=0.0, dj=0.0, sj=0.0, voltage_bins=512, isi_oversample=16, target_ber=1e-12, max_seconds=30.0, should_stop: 'Callable[[], bool] | None' = None, mask: 'EyeMask | None' = None, mask_centre_ui=0.0) -> 'StatisticalEye'
+statistical_eye(pulse: 'TimeResponse', *, amplitude=1.0, noise_sigma=0.0, dfe_taps=0, aggressors=(), post_cursors=None, rj=0.0, dj=0.0, sj=0.0, voltage_bins=512, isi_oversample=16, target_ber=1e-12, max_seconds=30.0, should_stop: 'Callable[[], bool] | None' = None, mask: 'EyeMask | None' = None, mask_centre_ui=0.0, dfe_limit=None) -> 'StatisticalEye'
 ```
 
 함수. 설명: [eye_document](eye_document.md).

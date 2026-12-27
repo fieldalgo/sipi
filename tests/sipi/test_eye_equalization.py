@@ -148,3 +148,32 @@ def test_search_and_ctle_inputs_are_checked_with_value_errors():
         ctle_spectrum(f, dc_gain_db=[0., 1.], fz=1e9, fp1=2e9, fp2=4e9)
     with pytest.raises(ValueError, match='one real number'):
         ctle_spectrum(f, dc_gain_db=0., fz=1e9, fp1=2e9, fp2=4e9, dc_gain2_db=[0., 1.], f_lf=1e8)
+
+
+@pytest.mark.parametrize('taps', range(6))
+def test_dfe_limit_follows_the_rc_closed_form(taps):
+    # b_max on the exact RC pulse (cursors (1-a)a^k): each weight is min(c_k, L c_0), so the
+    # worst-case height is 2((1-a) - (1-a) sum_{k<=n} max(a^k - L, 0) - a^(n+1)).
+    pulse = rc_pulse(.4*UI)
+    for limit in (0., .01, .05, 1.):
+        height = peak_distortion(pulse, dfe_taps=taps, post_cursors=40, dfe_limit=limit).metrics.height
+        expected = 2*((1-A)-(1-A)*sum(max(A**k-limit, 0) for k in range(1, taps+1))-A**(taps+1))
+        assert abs(height-expected) < 1e-14
+
+
+def test_dfe_limit_edges_equal_no_limit_and_no_dfe_exactly():
+    pulse = rc_pulse(.4*UI)
+    free = peak_distortion(pulse, dfe_taps=3, post_cursors=40)
+    wide = peak_distortion(pulse, dfe_taps=3, post_cursors=40, dfe_limit=1.)
+    assert wide.metrics.height == free.metrics.height and np.array_equal(wide.dfe_weights, free.dfe_weights)
+    none = peak_distortion(pulse, post_cursors=40)
+    zero = peak_distortion(pulse, dfe_taps=3, post_cursors=40, dfe_limit=[0., 0., 0.])
+    assert zero.metrics.height == none.metrics.height and not np.any(zero.dfe_weights)
+    for limit, message in ((-.1, '>= 0'), ([.1, .1], 'one per DFE tap'), ([[.1]], 'one per DFE tap')):
+        with pytest.raises(ValueError, match=message):
+            peak_distortion(pulse, dfe_taps=3, post_cursors=40, dfe_limit=limit)
+    with pytest.raises(ValueError, match='one number'):
+        search_equalization(lambda gain: pulse, dfe_tap_counts=[1, 2], dfe_limit=[.1, .1])
+    listed = search_equalization(lambda gain: pulse, dfe_tap_counts=[1, 2], dfe_limit=.05, post_cursors=40)
+    assert [c.height for c in listed.candidates] == [
+        peak_distortion(pulse, dfe_taps=n, dfe_limit=.05, post_cursors=40).metrics.height for n in (1, 2)]
