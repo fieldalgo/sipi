@@ -305,3 +305,83 @@ def test_package_input_validation():
         Package(r_d=0)
     with pytest.raises(TypeError):
         ComParameters(package={'c_d': 1e-13})
+
+
+# Crosstalk (stage 2, registered in sipi-lab notes/com-extension-2026-12-27/registration-crosstalk.md)
+
+from sipi.com_estimate import crosstalk_phase, icn, _phase_lags
+from sipi.eye_diagram import tx_ffe as _tx_ffe
+from sipi.eye_engine import TimeGrid, TimeResponse
+
+
+def test_worst_phase_is_the_exhaustive_maximum_and_sigma_is_the_closed_form():
+    rng = np.random.default_rng(5)
+    v = rng.normal(size=32*64)
+    phase, cur = crosstalk_phase(v, 32)
+    sums = [np.sum(v[k::32]**2) for k in range(32)]
+    assert phase == int(np.argmax(sums))
+    assert np.array_equal(cur, v[phase::32])
+    # A known single-phase aggressor: cursors 3, -4 at phase 7 give sigma_xt = 5.
+    w = np.zeros(32*16)
+    w[7], w[7+32] = 3., -4.
+    phase, cur = crosstalk_phase(w, 32)
+    assert phase == 7 and abs(np.sqrt(np.sum(cur**2))-5.) <= 1e-12
+
+
+def test_ffe_crosstalk_energy_quadratic_form_matches_direct_filtering():
+    rng = np.random.default_rng(6)
+    grid = TimeGrid(1/FB, 32, 128, 8)
+    base = TimeResponse(grid, grid.time, rng.normal(size=grid.count), 'pulse')
+    lags = _phase_lags(base.values, 32)
+    for taps in ((-.18, .64, -.18), (0., 1., 0.), (-.1, .7, -.2)):
+        c = np.array(taps)
+        weights = np.array([np.sum(c**2), 2*(c[0]*c[1]+c[1]*c[2]), 2*c[0]*c[2]])
+        direct = np.sum(_tx_ffe(base, c, 1).values.reshape(-1, 32)**2, axis=0)
+        np.testing.assert_allclose(weights @ lags, direct, rtol=1e-12, atol=1e-12)
+
+
+def test_crosstalk_is_linear_in_aggressor_amplitude():
+    f, sdd21 = _channel(.3)
+    one = ComParameters(**{**SMALL.__dict__, 'ctle_dc_gains_db': (-4.,), 'tx_pre_values': (-.1,),
+                           'tx_post_values': (-.1,)})
+    a = com_estimate(f, sdd21, one, fext=[.05*sdd21], next=[.02*sdd21])
+    b = com_estimate(f, sdd21, ComParameters(**{**one.__dict__, 'fext_amplitude': .8, 'next_amplitude': 1.2}),
+                     fext=[.05*sdd21], next=[.02*sdd21])
+    assert abs(b.sigma_xt/a.sigma_xt-2) <= 1e-12
+    assert abs(b.icn/a.icn-2) <= 1e-12
+
+
+def test_distribution_with_crosstalk_cursors_matches_enumeration():
+    rng = np.random.default_rng(7)
+    step = 1e-5
+    isi = rng.integers(-200, 201, 5)*step
+    xt = rng.integers(-300, 301, 5)*step
+    level, pmf = interference_pmf(np.concatenate([isi, xt]), [], step)
+    exact = {}
+    values = np.concatenate([isi, xt])
+    for signs in itertools.product((-1, 1), repeat=len(values)):
+        key = int(round(np.dot(signs, values)/step))
+        exact[key] = exact.get(key, 0.)+.5**len(values)
+    got = dict(zip(np.round(level/step).astype(int).tolist(), pmf))
+    assert set(got) == set(exact)
+    assert max(abs(got[k]-exact[k]) for k in exact) <= 1e-12
+
+
+def test_icn_is_a_power_sum():
+    f = np.arange(5, 4001)*1e7
+    rng = np.random.default_rng(8)
+    a, b, c = ((rng.normal(size=len(f))+1j*rng.normal(size=len(f)))*.01 for _ in range(3))
+    both = icn(f, [a, b], [c])
+    parts = icn(f, [a])**2+icn(f, [b])**2+icn(f, next=[c])**2
+    assert abs(both**2/parts-1) <= 1e-12
+    assert icn(f) == 0.
+    with pytest.raises(ValueError):
+        icn(f[::-1], [a])
+
+
+def test_no_aggressors_is_bit_identical():
+    f, sdd21 = _channel(.3)
+    plain = com_estimate(f, sdd21, SMALL)
+    empty = com_estimate(f, sdd21, SMALL, fext=[], next=[])
+    assert (empty.com_db, empty.fom_db, empty.sigma_xt, empty.icn) == (plain.com_db, plain.fom_db, 0., 0.)
+    assert np.array_equal(empty.pulse.values, plain.pulse.values)
