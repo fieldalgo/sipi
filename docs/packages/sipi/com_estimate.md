@@ -5,7 +5,7 @@
 `sipi.com_estimate` computes a channel operating margin **estimate** in the
 style of IEEE 802.3 Clause 93 / Annex 93A (100GBASE-KR4) for one differential
 thru, optionally with the Annex 93A transmitter and receiver packages and
-die terminations. It has no crosstalk. The Python API is **experimental** and is not exported from the
+die terminations, and with NEXT and FEXT crosstalk aggressors. The Python API is **experimental** and is not exported from the
 `sipi` namespace. It is called an estimate because it was written from public
 descriptions of the method and compared with one reference implementation on
 a few channels. It has not been checked against the standard's text. The
@@ -215,9 +215,80 @@ C_d and R_d matched the settings.
 - **0.5 m and 0.8 m:** with packages, the reference rejects every equalizer
   setting on these channels and stops without a result.
 
+## Crosstalk
+
+`com_estimate(..., fext=[...], next=[...])` adds crosstalk aggressors. Each
+one is the coupling to the victim's receiver, in the same form as the thru:
+SDD21, or the full S when a package is used. Each coupling passes through
+the same package, receiver filter and CTLE as the victim.
+
+- **FEXT:** the aggressor uses the victim's transmitter FFE, at amplitude
+  `fext_amplitude` (A_fe 0.4 V).
+- **NEXT:** the aggressor has no FFE, at amplitude `next_amplitude`
+  (A_ne 0.6 V).
+- **Phase:** for each aggressor, `crosstalk_phase` takes the sample phase
+  whose UI-spaced samples have the largest sum of squares.
+- **FOM:** those samples add σ_XT² = Σh² to the FOM. In the search this is
+  done with each phase's autocorrelation at lags of 0, 1 and 2 UI, so no
+  aggressor is re-filtered per candidate.
+- **COM:** the same samples add two-point terms to the A_ni distribution.
+
+`icn` reports the integrated crosstalk noise from the couplings without
+packages:
+
+ICN² = 2Δf Σ_{f ≤ f_b} [W_ft |MDFEXT|² + W_nt |MDNEXT|²], where
+W = (A²/f_b) sinc²(f/f_b)/(1 + (f/f_b)⁸)/(1 + (f/f_r)⁸).
+
+The 8th power is `icn_order` 4.
+
+```python
+xt = com_estimate(f, sdd21, small, fext=[0.03*sdd21], next=[0.01*sdd21])
+print(f'with crosstalk: COM {xt.com_db:.2f} dB, sigma_xt {xt.sigma_xt*1e3:.2f} mV, ICN {xt.icn*1e3:.2f} mV')
+assert xt.com_db < result.com_db and xt.icn > 0
+```
+
+**Checks.** These were registered in sipi-lab
+`notes/com-extension-2026-12-27/registration-crosstalk.md` and run in
+`tests/sipi/test_com_estimate.py`:
+- linearity in A_fe and A_ne;
+- σ_XT closed form;
+- the worst phase against an exhaustive maximum;
+- the FFE quadratic form against direct filtering;
+- the distribution with crosstalk terms against 2^K enumeration;
+- ICN as a power sum;
+- no aggressors, bit for bit.
+
+All pass to 1e-12 or exactly.
+
+**Reference comparison.** The reference is SiCoPR 1.3.2 with `--fext` and
+`--next`. The channels are three coupled pairs with victim B, and the
+aggressor counts in its log matched the files passed.
+
+| Case | COM estimate / reference | ΔCOM | ΔFOM | ICN | Same g_DC, c(−1), c(1) |
+|---|---|---|---|---|---|
+| 0.3 m, FEXT A | 8.375 / 8.403 dB | −0.028 ✓ | −0.508 ✗ | −0.14% ✓ | g_DC 0 vs −1 dB |
+| 0.3 m, FEXT A, C + NEXT A | 6.274 / 6.273 dB | +0.001 ✓ | −0.661 ✗ | −0.14% ✓ | g_DC 0 vs −1 dB |
+| 0.5 m, FEXT A | 1.673 / 0.863 dB | +0.810 ✗ | +1.634 ✗ | −0.04% ✓ | g_DC −1 vs −10 dB |
+| 0.5 m, FEXT A, C + NEXT A | −0.343 / −1.984 dB | +1.641 ✗ | +1.963 ✗ | −0.04% ✓ | g_DC −1 vs −10 dB |
+| 0.3 m, three aggressors, 12 mm packages | 5.884 / 5.874 dB | +0.010 ✓ | −0.200 ✗ | −0.14% ✓ | g_DC 0 vs −2 dB, FFE differs |
+
+- **Coupling transfers:** the transfers through H_r match the reference
+  export to 3.1e-7 (registered: 1e-6).
+- **σ_XT:** at the reference's own equalizer setting, σ_XT matches its
+  reported value within 0.01% for one aggressor and 0.07–0.10% for three. At
+  each tool's chosen setting it differs by 3–19% (registered: 1%) because
+  the settings differ.
+- **0.3 m FOM:** the reference's FOM counts less crosstalk than its own
+  reported σ_XT. Its FOM implies 0.88–0.96× the reported value. That moves its choice of g_DC. Its COM then agrees with
+  this estimate within 0.03 dB.
+- **0.5 m:** the reference again rejects every g_DC ≥ −8 dB on this channel
+  (as in the comparison without crosstalk).
+- **ICN:** all cases are 0.04–0.14% low (registered: 1%), consistent with a
+  constant normalization difference.
+
 ## Limits
 
-- NRZ only (L = 2). There is no PAM4, crosstalk (NEXT/FEXT) or ERL. The
+- NRZ only (L = 2). There is no PAM4, asynchronous crosstalk or ERL. The
   package is the single-line Clause 93 form; there is no board model (z_bp)
   and no multi-segment package. Clause 162 and later COM features (802.3ck g_DC_HP,
   long FFE, floating DFE) are not modelled.
