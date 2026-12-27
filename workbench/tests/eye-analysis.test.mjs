@@ -4,7 +4,7 @@
 //   node --test workbench/tests/eye-analysis.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {EYE_SCHEMA, linkPreset, dcMode, defaultState, eyeDocument, stateFromDocument, bathtubs, statEye, contourSegments, logBer, LOG_FLOOR, berColor, warningKind, WARNING_GUIDANCE, eyeCost, maskShape, searchBlock, maskOutline, aggressorDoc, aggressorRow} from '../ui/eye.js';
+import {EYE_SCHEMA, linkPreset, dcMode, defaultState, eyeDocument, stateFromDocument, bathtubs, statEye, contourSegments, logBer, LOG_FLOOR, berColor, warningKind, WARNING_GUIDANCE, eyeCost, maskShape, searchBlock, maskOutline, aggressorDoc, aggressorRow, candidateSetting} from '../ui/eye.js';
 
 const network = {kind: 'touchstone', text: '# GHz S RI R 50\n1 0 0 1 0 1 0 0 0\n', ports: 2, port_names: ['in', 'out']};
 
@@ -140,7 +140,7 @@ test('mask shapes, outlines and search lists', () => {
     [[-0.1, 2], [0.1, -48], [0.3, 2], [0.1, 52]], 'a diamond like the engine EyeMask.hexagon with flat 0');
   assert.equal(maskOutline({kind: 'hexagon', width_ui: 0.4, height_v: 0.1, flat_ui: 0.2}, centre).length, 6);
   assert.deepEqual(searchBlock({ctle_gains: '', ffe: '1 | 0', objective: 'peak-distortion'}), {ctle_dc_gain_db: null, ffe: [{taps: [1], main: 0}], objective: 'peak-distortion'});
-  assert.throws(() => searchBlock({ctle_gains: '', ffe: '', objective: 'peak-distortion'}), /CTLE gains or FFE candidates/);
+  assert.throws(() => searchBlock({ctle_gains: '', ffe: '', objective: 'peak-distortion'}), /CTLE gains, poles, FFE candidates or DFE tap counts/);
   assert.throws(() => searchBlock({ctle_gains: '', ffe: '0.1, 0.9', objective: 'peak-distortion'}), /taps \| main tap/);
 });
 
@@ -164,4 +164,33 @@ test('aggressors: synchronous without a bit rate, asynchronous with one; rows ro
   const base = eyeDocument(network, linkPreset(['in', 'out']), defaultState());
   assert.equal(eyeCost({...base, network: {kind: 'network-assembly', document: {network: {kind: 'touchstone'}}}}), 'light');
   assert.equal(eyeCost({...base, network: {kind: 'network-assembly', document: {network: {kind: 'transmission-line'}}}}), 'heavy');
+});
+
+test('CTLE second form, DFE limit and extended search lists: written only when filled in, and they reopen', () => {
+  const plain = eyeDocument(network, linkPreset(['in', 'out']), defaultState());
+  const s = defaultState();
+  s.rx = {...s.rx, ctle: true, dfe: true, dfe_taps: '3'};
+  const base = eyeDocument(network, linkPreset(['in', 'out']), s);
+  assert.deepEqual(Object.keys(base.rx.ctle), ['dc_gain_db', 'fz_hz', 'fp1_hz', 'fp2_hz'], 'no second form unless filled in');
+  assert.deepEqual(base.rx.dfe, {taps: 3, phase: 'main-cursor'}, 'no limit unless filled in');
+  assert.deepEqual(plain.rx, {ctle: null, dfe: null});
+  s.rx = {...s.rx, dc_gain2_db: '-4', f_lf_ghz: '0.2', dfe_limit: '0.1'};
+  s.search = {...s.search, on: true, ctle_gains: '-6, -3', ctle_fz: '1.5, 2.5', ctle_fp2: '20', dfe_taps: '0, 2'};
+  const doc = eyeDocument(network, linkPreset(['in', 'out']), s);
+  assert.deepEqual(doc.rx.ctle, {dc_gain_db: -3, fz_hz: 2e9, fp1_hz: 8e9, fp2_hz: 20e9, dc_gain2_db: -4, f_lf_hz: 0.2e9});
+  assert.deepEqual(doc.rx.dfe, {taps: 3, phase: 'main-cursor', limit: 0.1});
+  assert.deepEqual(doc.analysis.equalization_search, {ctle_dc_gain_db: [-6, -3], ffe: null, objective: 'peak-distortion',
+    ctle_fz_hz: [1.5e9, 2.5e9], ctle_fp2_hz: [20e9], dfe_taps: [0, 2]});
+  const again = stateFromDocument(JSON.parse(JSON.stringify(doc)));
+  assert.deepEqual(eyeDocument(network, again.link, again.state), doc, 'the saved document reopens to the same document');
+  const perTap = defaultState();
+  perTap.rx = {...perTap.rx, dfe: true, dfe_taps: '2', dfe_limit: '0.1, 0.05'};
+  assert.deepEqual(eyeDocument(network, linkPreset(['in', 'out']), perTap).rx.dfe.limit, [0.1, 0.05]);
+  const half = defaultState();
+  half.rx = {...half.rx, ctle: true, dc_gain2_db: '-4'};
+  assert.throws(() => eyeDocument(network, linkPreset(['in', 'out']), half), /second CTLE gain and its pole-zero frequency/);
+  assert.deepEqual(searchBlock({ctle_gains: '', ffe: '', objective: 'peak-distortion', dfe_taps: '1, 2'}),
+    {ctle_dc_gain_db: null, ffe: null, objective: 'peak-distortion', dfe_taps: [1, 2]});
+  assert.equal(candidateSetting({ctle: {dc_gain_db: -3, fz_hz: 2e9, fp1_hz: 8e9, fp2_hz: 20e9}, dfe_taps: 2}), 'fz 2 · fp1 8 · fp2 20 GHz; DFE 2');
+  assert.equal(candidateSetting({ctle_dc_gain_db: -3}), '—');
 });
