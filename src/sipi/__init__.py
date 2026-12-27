@@ -462,3 +462,6 @@ __all__ += ["TimeGrid", "TerminatedTransfer", "terminated_transfer", "ResampledT
             "causality_report", "ModeConversion", "mode_conversion", "prbs", "Cursors", "cursors",
             "tx_ffe", "ctle_spectrum", "EyeMetrics", "BitEye", "bit_eye", "PeakDistortion",
             "peak_distortion", "StatisticalEye", "statistical_eye", "EyeMask", "MaskResult"]
+
+from .tdr import StepResponse, tdr, tdt
+__all__ += ["StepResponse", "tdr", "tdt"]
