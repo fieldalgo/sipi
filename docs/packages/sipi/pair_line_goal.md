@@ -123,9 +123,12 @@ The 1 GHz asymmetric section above is searched from (.7,.35) mm toward
 must satisfy both targets and change each target by at most 0.5%. On the
 refined mesh, box/air dimensions 24/10, 36/15 and 48/20 mm must stay within
 the same target tolerances and within 0.5% of the smallest-domain result.
-The common-current successive absolute changes must decrease. For the
-differential-current target, each adjacent-domain absolute change must be
-at most a tenth of the goal tolerance: 0.025 ohm, about 2.27e-4 of the
+The outer-box gates use the mean of four geometries: both goal parameters
+scaled by (1 + eps), eps in {-1e-8, -1e-10, 1e-10, 1e-8}, each analyzed at
+the three domains on the refined mesh. The mean signed successive change of
+the common-current target must decrease in magnitude. For the
+differential-current target, each mean adjacent-domain change must be at
+most a tenth of the goal tolerance: 0.025 ohm, about 2.27e-4 of the
 110 ohm result. The tests explicitly require the fixture frequency to remain
 1 GHz.
 
@@ -136,8 +139,22 @@ than a tenth of what the goal guarantees. Non-nested remeshing can change
 the order of small differential increments. Each box is meshed anew, so the
 change includes remeshing noise of the same size as the box effect.
 
+Each box is meshed anew, and a geometry change of 1e-12 already moves each
+box's differential result by about 1e-5 relative, so one sample of the
+adjacent change moved by about +-40% with a 1e-12 change of the start point.
+The four-geometry mean (G4) is reproducible: over 8 start points on each of
+Linux, macOS and Windows its largest value was 0.00908 ohm and its spread
+(largest minus smallest, over the median) 0.12, against 0.65 for one sample.
+The mean is still mostly a systematic difference between the meshes of the
+three box sizes (the mean changes alternate in sign), so the gate makes the
+check reproducible but does not resolve domain truncation below about
+0.008 ohm. The G4 mean replaced the single sample on 2026-12-27 (user
+decision; the preregistration and measurements are in sipi-lab
+`notes/pair-line-chaos-free-gate-2026-12-27`). It adds 12 analyses to each of
+the two tests, about 5-7 minutes each.
+
 The bound was registered on 2026-11-12 as 1e-4 of the 24/10 mm result and
-re-registered on 2026-12-25. Rounding-level differences, such as the CPU's
+re-registered on 2026-12-25 as a tenth of the goal tolerance, on one sample. Rounding-level differences, such as the CPU's
 BLAS kernel or a 1e-12 relative change of the start point, move the goal's
 parameters in the fifth digit, the refined mesh with them, and the measured
 value between 4.5e-5 and 1.02e-4 in 16 samples (both engine pins alike). One

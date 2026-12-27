@@ -120,9 +120,12 @@ inputs and history exactly, and full requested/refined RLGC within 1e-10.
 Both targets satisfy (.25,.125) ohm on both meshes, with each mesh change
 at most 0.5%. Refined 36/15 and 48/20 mm box/air domains meet the same
 target tolerances and 0.5% relative gates. At this explicitly checked 1 GHz,
-common-current successive absolute changes decrease; both differential-current
-adjacent changes stay within a tenth of the goal tolerance (0.025 ohm; 1e-4 of
-the smallest-domain result until it was re-registered on 2026-12-25).
+the outer-box gates use the mean over four geometries scaled by (1 + eps),
+eps in {-1e-8, -1e-10, 1e-10, 1e-8}: the common-current mean successive
+change decreases in magnitude, and both differential-current mean adjacent
+changes stay within a tenth of the goal tolerance (0.025 ohm). Until
+2026-12-27 the same bound applied to one sample; until 2026-12-25 the bound
+was 1e-4 of the smallest-domain result.
 This is the [direct fixture sensitivity criterion](pair_line_goal.md), not
 a general frequency or infinite-domain error bound. Independent balanced 2N
 eigenspaces compare Zc/Zdd/Zcc within 1e-10.
