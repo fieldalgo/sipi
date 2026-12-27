@@ -233,7 +233,8 @@ merged, on branch `measure/canonical-candidate-order`) found:
 - the accuracy-estimate factors still meeting their registered criteria.
 
 The product keeps `stable`. On macOS, 17 drivers fail and stay visible as failures: the 16 Worker
-parity runs and `roundtrip-run` (`C parity`), all from this difference (see below). Verdicts,
+parity runs and `roundtrip-run` (`C parity`), all from this difference (see below); `irdrop` and
+`plane-pair`, below, fail there for the same reason. Verdicts,
 tolerances and references are unchanged. Further work on the ordering belongs to the meshing
 engine (OpenPhysics).
 
@@ -270,6 +271,19 @@ every Delaunay call. From call 14 on, the last digits of some angles, and later 
 centroids, differ, so the nodes move by about one unit in the last place. Its drops agree within
 8e-15. The driver keeps failing on macOS; the comparison and its tolerance are unchanged.
 
+The bare plane network driver (`plane-pair`) is a known difference on macOS too, from the same Delaunay
+tie choice. In the Browser drivers run 52046772656 (`main` `af5f140c`) it fails on macOS only: the
+macOS native mesh of its document has 4466 nodes and 8737 triangles, the browser mesh 4472 and 8749,
+the Linux native mesh byte for byte. The mode eigenvalues then differ by up to 2.3e-5 relative and S
+at the 25 given frequencies by up to 5.6e-5 relative (2.4e-7 absolute), and the two resonance seeds by
+4.8e-7 and 1.2e-7 relative. The Platform fingerprint run 51705672538 already recorded this macOS mesh
+(4466 nodes). A trace of every Delaunay call of the document's native mesh on the three runners
+(OpenPhysics measurement run 52058141452, engine at the pin plus a measurement branch; SIPI `abb70736`)
+shows where: the first call, Delaunay call 0, gets bit-identical input points on macOS and Linux and
+returns another set of triangles. The size targets of that first round differ from Linux in their last
+digits on macOS and on Windows, but Windows keeps the Linux topology in every call and builds the Linux
+mesh. The driver keeps failing on macOS; the comparison and its tolerance are unchanged.
+
 ## Resolved platform mesh difference (Windows native, plane pair)
 
 **Resolved** from the engine pin OpenPhysics `51fa5e89` (openphysics#907). `meshine.Circle` now computes
@@ -279,8 +293,8 @@ above Linux's, so vertex 4 of the hole, mesh node 20, moved by one ulp and the m
 node on (Platform fingerprint run 51623547249). With the fix, the Platform fingerprint run 51636341692
 (a branch pinned to the fix, not merged) gives the same Circle vertices on Linux, macOS and Windows.
 Windows native then builds the Linux plane-pair mesh, byte for byte (`d6b9e6d2…`, `1791b3b1…`), as the
-browser does. The driver's own pass on Windows is to be confirmed by the first Browser drivers run with
-this pin. The record below is kept as it was found.
+browser does. The driver passes on Windows from this pin (Browser drivers run 52044780265, `main`
+`abb70736`). The record below is kept as it was found.
 
 The bare plane network driver (`plane-pair`, added 2026-12-24) fails on Windows only. On Windows,
 the native mesh of its document (the example plane pair with every port open, a 25-point sweep and

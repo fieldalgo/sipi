@@ -202,7 +202,8 @@ Delaunay 동점을 다르게 골라 다른 메시를 만들고(11252 노드, 좌
 - 정확도 추정 계수는 등록된 기준을 그대로 만족.
 
 제품은 `stable`을 유지한다. macOS에서는 드라이버 17개가 실패하며 실패로 보이게 둔다: Worker 일치 실행
-16개와 `roundtrip-run`(`C parity`)이고, 모두 이 차이 때문이다(아래 참고). 판정·허용치·기준값은 바꾸지
+16개와 `roundtrip-run`(`C parity`)이고, 모두 이 차이 때문이다(아래 참고). 아래의 `irdrop`과 `plane-pair`도 같은
+이유로 macOS에서 실패한다. 판정·허용치·기준값은 바꾸지
 않는다. 순서에 관한 후속 작업은 메시 엔진(OpenPhysics) 몫이다.
 
 Platform fingerprint 실행 51705672538(`main` `c8eb4c09`, `parity_fixtures: true`; 세 러너 모두 NumPy
@@ -233,6 +234,17 @@ macOS에서는 비교된 수가 34,599개다: macOS 네이티브 메시의 절�
 한 단위쯤 움직인다. 전압 강하는 8e-15 안에서 일치한다. 이 드라이버는 macOS에서 계속 실패하며, 비교와
 허용치는 바뀌지 않는다.
 
+맨 평면 네트워크 드라이버(`plane-pair`)도 같은 Delaunay 동률 선택 때문에 macOS에서 알려진 차이다. Browser drivers
+실행 52046772656(`main` `af5f140c`)에서 이 드라이버는 macOS에서만 실패한다: 문서의 macOS 네이티브 메시는 절점 4466개,
+삼각형 8737개이고, 브라우저 메시는 4472개, 8749개로 Linux 네이티브 메시와 바이트까지 같다. 그래서 모드 고윳값은 상대
+2.3e-5까지, 주어진 25개 주파수의 S는 상대 5.6e-5까지(절대 2.4e-7) 다르고, 공진 씨앗 둘은 상대 4.8e-7과 1.2e-7 다르다.
+Platform fingerprint 실행 51705672538에 이미 이 macOS 메시(절점 4466개)가 기록되어 있었다. 문서의 네이티브 메시에서
+Delaunay 호출을 모두 세 러너에서 추적한 기록(OpenPhysics 측정 실행 52058141452, pin의 엔진과 측정 가지; SIPI
+`abb70736`)이 어디서 갈리는지 보여 준다: 첫 호출인 Delaunay 호출 0이 macOS와 Linux에서 비트까지 같은 입력점을 받고
+다른 삼각형 집합을 낸다. 그 첫 라운드의 크기 목표는 macOS와 Windows 모두 Linux와 마지막 자리가 다르지만, Windows는
+모든 호출에서 Linux 위상을 유지해 Linux 메시를 만든다. 이 드라이버는 macOS에서 계속 실패하며, 비교와 허용치는
+바뀌지 않는다.
+
 ## 해결된 플랫폼 메시 차이(Windows 네이티브, 평면 쌍)
 
 엔진 pin OpenPhysics `51fa5e89`(openphysics#907)부터 **해결**되었다. `meshine.Circle`은 이제 꼭짓점과 투영을 libm의
@@ -240,8 +252,8 @@ macOS에서는 비교된 수가 34,599개다: macOS 네이티브 메시의 절�
 π/4에 가장 가까운 꼭짓점 각에서 Linux보다 1 ulp 컸고, 그래서 구멍의 꼭짓점 4(메시 절점 20)가 1 ulp 옮겨져 그 절점부터
 메시가 갈라졌다(Platform fingerprint 실행 51623547249). 고친 뒤 Platform fingerprint 실행 51636341692(고침에 pin을 둔
 병합하지 않는 가지)는 Linux, macOS, Windows에서 같은 Circle 꼭짓점을 준다. Windows 네이티브는 브라우저처럼 Linux와
-바이트까지 같은 평면 쌍 메시(`d6b9e6d2…`, `1791b3b1…`)를 만든다. Windows에서 드라이버 자체의 통과는 이 pin의 첫
-Browser drivers 실행으로 확인한다. 아래 기록은 발견한 그대로 둔다.
+바이트까지 같은 평면 쌍 메시(`d6b9e6d2…`, `1791b3b1…`)를 만든다. 이 pin부터 드라이버는 Windows에서 통과한다(Browser
+drivers 실행 52044780265, `main` `abb70736`). 아래 기록은 발견한 그대로 둔다.
 
 맨 평면 네트워크 드라이버(`plane-pair`, 2026-12-24 추가)는 Windows에서만 실패한다. 이 드라이버 문서(모든 포트를
 open으로 둔 예제 평면 쌍, 25점 훑기, (75, 20) mm·반지름 5 mm·32분할의 원형 구멍, `meshine.Circle`)의 Windows 네이티브
