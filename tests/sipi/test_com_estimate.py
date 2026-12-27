@@ -181,3 +181,127 @@ def test_cancellation_and_validation():
 def test_not_exported_from_sipi():
     import sipi
     assert not {'com_estimate', 'ComParameters', 'ComEstimate'} & set(sipi.__all__)
+
+
+# Package model (stage 1, registered in sipi-lab notes/com-extension-2026-12-27/registration-package.md)
+
+from sipi.com_estimate import Package, abcd_to_s, package_gamma, package_transfer, s_to_abcd
+
+R0 = 50.
+
+
+def _star(a, b):
+    """Cascade two-port S matrices by the scattering (Redheffer) formula, independent of ABCD."""
+    d = 1-a[:, 1, 1]*b[:, 0, 0]
+    out = np.empty_like(a)
+    out[:, 0, 0] = a[:, 0, 0]+a[:, 0, 1]*b[:, 0, 0]*a[:, 1, 0]/d
+    out[:, 0, 1] = a[:, 0, 1]*b[:, 0, 1]/d
+    out[:, 1, 0] = b[:, 1, 0]*a[:, 1, 0]/d
+    out[:, 1, 1] = b[:, 1, 1]+b[:, 1, 0]*a[:, 1, 1]*b[:, 0, 1]/d
+    return out
+
+
+def _shunt_s(f, c):
+    """S of a differential shunt C/2 in reference 2 R0: the Annex 93A per-pad form."""
+    x = 1j*2*np.pi*f*c*R0
+    out = np.empty((len(f), 2, 2), dtype=complex)
+    out[:, 0, 0] = out[:, 1, 1] = -x/(2+x)
+    out[:, 0, 1] = out[:, 1, 0] = 2/(2+x)
+    return out
+
+
+F = np.linspace(1e7, 5e10, 501)
+
+
+def test_shunt_capacitance_matches_closed_form_and_is_lossless():
+    c = 2.5e-13
+    m = np.zeros((len(F), 2, 2), dtype=complex)
+    m[:, 0, 0] = m[:, 1, 1] = 1
+    m[:, 1, 0] = 1j*2*np.pi*F*c/2
+    s = abcd_to_s(m, 2*R0)
+    np.testing.assert_allclose(s, _shunt_s(F, c), rtol=0, atol=1e-12)
+    np.testing.assert_allclose(np.abs(s[:, 0, 0])**2+np.abs(s[:, 1, 0])**2, 1, rtol=0, atol=1e-12)
+    np.testing.assert_allclose(s_to_abcd(s, 2*R0), m, rtol=0, atol=1e-12)
+
+
+def test_lossless_matched_line_and_zero_length():
+    p = Package(c_d=0, c_p=0, r_d=R0, length_mm=30., z_c=2*R0, a1=0., a2=0.)
+    thru = np.zeros((len(F), 2, 2), dtype=complex)
+    thru[:, 0, 1] = thru[:, 1, 0] = 1
+    h = package_transfer(F, thru, p)
+    np.testing.assert_allclose(np.abs(h), 1, rtol=0, atol=1e-12)
+    zero = Package(c_d=0, c_p=0, r_d=R0, length_mm=0.)
+    rng = np.random.default_rng(1)
+    s = (rng.normal(size=(len(F), 2, 2))+1j*rng.normal(size=(len(F), 2, 2)))*.3
+    assert np.array_equal(package_transfer(F, s, zero), s[:, 1, 0])
+    # One lossless matched line alone: S11 = 0 and |S21| = 1 through the ABCD form.
+    gl = package_gamma(F, 0, 0, 0, 6.141e-3)*30
+    m = np.empty((len(F), 2, 2), dtype=complex)
+    m[:, 0, 0] = m[:, 1, 1] = np.cosh(gl)
+    m[:, 0, 1] = 2*R0*np.sinh(gl)
+    m[:, 1, 0] = np.sinh(gl)/(2*R0)
+    sl = abcd_to_s(m, 2*R0)
+    assert np.max(np.abs(sl[:, 0, 0])) <= 1e-12
+    np.testing.assert_allclose(np.abs(sl[:, 1, 0]), 1, rtol=0, atol=1e-12)
+
+
+def test_line_attenuation_is_the_published_real_part():
+    g0, a1, a2, tau = 1e-4, 1.734e-3, 1.455e-4, 6.141e-3
+    g = package_gamma(F, g0, a1, a2, tau)
+    fg = F/1e9
+    np.testing.assert_allclose(g.real, g0+a1*np.sqrt(fg)+a2*fg, rtol=1e-12, atol=0)
+    assert package_gamma([0.], g0, a1, a2, tau)[0] == g0
+
+
+def test_cascade_matches_independent_scattering_cascade():
+    p = Package(c_d=(2.5e-13, 0), c_p=(0, 0), r_d=R0, length_mm=(12., 0.), z_c=78.2)
+    thru = np.zeros((len(F), 2, 2), dtype=complex)
+    thru[:, 0, 1] = thru[:, 1, 0] = 1
+    rng = np.random.default_rng(2)
+    ch = (rng.normal(size=(len(F), 2, 2))+1j*rng.normal(size=(len(F), 2, 2)))*.2
+    ch[:, 0, 1] = ch[:, 1, 0]
+    # Independent: shunt (Annex 93A form) then the line in S, by the scattering cascade.
+    gl = package_gamma(F, p.gamma0, p.a1, p.a2, p.tau)*12.
+    rho = (p.z_c-2*R0)/(p.z_c+2*R0)
+    e = np.exp(-gl)
+    den = 1-rho**2*e**2
+    line = np.empty((len(F), 2, 2), dtype=complex)
+    line[:, 0, 0] = line[:, 1, 1] = rho*(1-e**2)/den
+    line[:, 0, 1] = line[:, 1, 0] = (1-rho**2)*e/den
+    expect = _star(_star(_shunt_s(F, 2.5e-13), line), ch)
+    np.testing.assert_allclose(package_transfer(F, ch, p), expect[:, 1, 0], rtol=0, atol=1e-12)
+
+
+def test_termination_transfer_closed_forms():
+    rng = np.random.default_rng(3)
+    s = (rng.normal(size=(len(F), 2, 2))+1j*rng.normal(size=(len(F), 2, 2)))*.3
+    same = Package(c_d=0, c_p=0, length_mm=0., r_d=R0)
+    assert np.array_equal(package_transfer(F, s, same), s[:, 1, 0])
+    thru = np.zeros((len(F), 2, 2), dtype=complex)
+    thru[:, 0, 1] = thru[:, 1, 0] = 1
+    for rd in ((55., 55.), (40., 70.), (100., 30.)):
+        h = package_transfer(F, thru, Package(c_d=0, c_p=0, length_mm=0., r_d=rd))
+        # EMF behind 2 r_d,TX into 2 r_d,RX: twice the load voltage per EMF.
+        np.testing.assert_allclose(h, 2*rd[1]/(rd[0]+rd[1]), rtol=0, atol=1e-12)
+
+
+def test_package_off_reproduces_the_minimum_estimate_bit_for_bit():
+    f, sdd21 = _channel(.3)
+    s = np.zeros((len(f), 2, 2), dtype=complex)
+    s[:, 1, 0] = s[:, 0, 1] = sdd21
+    plain = com_estimate(f, sdd21, SMALL)
+    off = com_estimate(f, s, ComParameters(**{**SMALL.__dict__,
+                                                'package': Package(c_d=0, c_p=0, length_mm=0., r_d=R0)}))
+    assert (off.com_db, off.fom_db, off.ctle_dc_gain_db, off.tx_ffe) == \
+        (plain.com_db, plain.fom_db, plain.ctle_dc_gain_db, plain.tx_ffe)
+    assert np.array_equal(off.pulse.values, plain.pulse.values)
+
+
+def test_package_input_validation():
+    f, sdd21 = _channel(.3)
+    with pytest.raises(ValueError):
+        com_estimate(f, sdd21, ComParameters(**{**SMALL.__dict__, 'package': Package()}))
+    with pytest.raises(ValueError):
+        Package(r_d=0)
+    with pytest.raises(TypeError):
+        ComParameters(package={'c_d': 1e-13})
