@@ -161,3 +161,48 @@ On macOS the native mesh differs and the check fails, a known difference (macOS 
 Qhull near-tie of a circle pad's vertices, first divergence at Delaunay call 0, run 51570484317;
 [browser drivers](BROWSER_DRIVERS.md#known-platform-mesh-difference-macos-native));
 the criterion is recorded as not met there.
+
+## Decoupling capacitor selection
+
+Below the voltage drop, **Decoupling capacitor selection** (`#/power/decap` opens
+it) picks decoupling capacitors from a small parts list so that the impedance a
+load sees stays at or below a target at every frequency sample. It builds a saved
+`sipi.decap-selection/1` document and runs it in the engine, which tries every
+combination ([model and ranking](../docs/packages/sipi/decap_selection.md)). The model
+is one lumped node: placement, via inductance and plane spreading inductance are not
+in it. Every number comes from the engine.
+
+| Group | Fields |
+|---|---|
+| Band and target | start and stop (Hz) and the number of log-spaced points; the target as one value (mΩ) or a table of `frequency_Hz, impedance_mΩ` lines, interpolated in log f and log Z |
+| Regulator and planes | regulator resistance (mΩ) and inductance (nH), both empty for no regulator; plane capacitance (nF) |
+| Candidate parts | name, C (µF), ESR (mΩ), ESL (nH), mounting L (nH), the most of that part, and the cost of one (empty for every part: no cost); the most parts in a combination |
+| Capacitors already on the board | the same values with a count, always placed |
+
+A new document is the example of the guide (a 1.0 V rail with 3 % ripple and a
+1.2 A step, 25 mΩ from 10 kHz to 20 MHz, a 1 mΩ + 20 nH regulator, 5 nF of plane
+capacitance and four parts). Units are converted by moving the decimal point, so
+0.1 µF is saved as 1e-7 exactly as written, and an opened document keeps every
+number it holds, so saving it unedited gives the same bytes. The result shows
+whether the target is met, the parts, cost, margin (largest |Z| / target) and where
+it occurs, the number of combinations tried, the count of each part, and |Z| of the
+chosen parts against the target. When no combination meets the target, the same
+lines show the closest combination.
+
+**Save decap selection** writes `sipi-decap-selection.json` (`sipi run FILE
+--output result.json` runs it); **Export result** writes the receipt; **Open decap
+selection or result…** opens either, a receipt checked against its own input and
+not run again. An edited input marks the result out of date and stops its export.
+The calculation is light (the example: 1,385 combinations at 121 frequencies, well
+under a second) and is not handed to a computer on phones. The engine refuses a
+search above 16 parts or 1,000,000 combinations before calculating.
+
+| Command | Needs | Covers |
+|---|---|---|
+| `node --test workbench/tests/decap.test.mjs` | Node | the new document in SI units, the target table, exact unit conversion and reopening, the summary, Korean |
+| `python -m pytest -q workbench/tests/test_decap_selection_adapter.py` | SIPI importable | canonical documents, refused requests, the receipt equal to `sipi run` byte for byte on the same platform, reopening and edit detection, Saved analysis on the same document |
+| `node workbench/tests/decap-browser.mjs STAGED_DIR` | staged workspace, Chrome, the CLI | the form, the browser's file equal to `sipi validate` output, select, the parts, summary and plot, the exported receipt against `sipi run` of the saved file (`compare_receipts.py`: request byte for byte, numbers within 1e-9 relative or 1e-12 absolute; the status and counts exactly the same), reopen and run again, an edited receipt, a target no combination meets, out-of-date marking, Korean |
+
+On 2026-12-27 (Linux, Pyodide 0.29.5, engine `51fa5e89`) the example in the
+browser and a native `sipi run` agreed in 404 numbers with the largest relative
+difference 4.5e-16, and chose the same parts. macOS and Windows have not been run.
