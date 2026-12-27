@@ -9,7 +9,7 @@ docstring 원문은 [영문 페이지](../../../../../packages/sipi/api.md)에 �
 고치지 마세요. 개별 설명에서 별도 단위를 명시하지 않으면 길이는 미터이며
 모든 물리량은 SI 단위를 사용합니다.
 
-모듈 132개, 이름 386개.
+모듈 133개, 이름 389개.
 
 ## `sipi`
 
@@ -2426,6 +2426,32 @@ StripGridCapacitanceDocument(*, pitch, grid_width, trace_width, height, top_clea
 ```
 
 클래스. 설명: [strip_grid_document](strip_grid_document.md).
+
+## `sipi.tdr`
+
+### `StepResponse`
+
+```text
+StepResponse(kind: 'str', entry: 'tuple[str, ...]', basis: 'str', reference_ohms: 'float', t20_80: 'float', time: 'np.ndarray', values: 'np.ndarray', impedance: 'np.ndarray | None', distance: 'np.ndarray | None', velocity: 'float | None', data_band: 'float', notes: 'tuple[str, ...]', peeled_impedance: 'np.ndarray | None' = None) -> None
+```
+
+클래스. 설명: [tdr](tdr.md).
+
+### `tdr`
+
+```text
+tdr(network, port, *, t20_80, dt, duration, pre_time=0.0, dc='given', mixed_mode=False, band_taper=0.1, velocity=None, eps_eff=None, peel_until=None)
+```
+
+함수. 설명: [tdr](tdr.md).
+
+### `tdt`
+
+```text
+tdt(network, input_port, output_port, *, t20_80, dt, duration, pre_time=0.0, dc='given', mixed_mode=False, band_taper=0.1, velocity=None, eps_eff=None)
+```
+
+함수. 설명: [tdr](tdr.md).
 
 ## `sipi.tdr_document`
 

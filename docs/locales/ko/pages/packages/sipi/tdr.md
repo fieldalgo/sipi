@@ -1,4 +1,4 @@
-# TDR/TDT와 임피던스 프로파일 (실험)
+# TDR/TDT와 임피던스 프로파일
 
 [English](../../../../../packages/sipi/tdr.md) · [아이 해석 시간 영역 엔진](eye_engine.md) · [네트워크 연결](connection.md)
 
@@ -10,7 +10,7 @@
 import numpy as np
 from sipi import rlgc_network
 from sipi.connection import cascade_networks
-from sipi.tdr import tdr
+from sipi import tdr, tdt
 
 v = 1.5e8                                     # m/s, for the lines below
 f = np.arange(0, 100e9 + 1, 0.1e9)
@@ -24,6 +24,9 @@ profile = tdr(board, 'near', t20_80=20e-12, dt=1e-12, duration=4e-9, velocity=v)
 late = profile.time > 1e-9
 assert np.allclose(profile.impedance[late & (profile.time < 2e-9)], 75.0)
 assert any(note.startswith('Z(t) is a first-order') for note in profile.notes)
+through = tdt(board, 'near', 'far', t20_80=20e-12, dt=1e-12, duration=4e-9, velocity=v)
+# The transmitted power-wave step across the 50/75 ohm junction is 2 sqrt(50*75)/125.
+assert np.allclose(through.values[through.time > 2e-9], 2*np.sqrt(50*75)/125)
 ```
 
 ## 입력
@@ -225,9 +228,8 @@ dt = 0.5 ps에서 5e-5 안, 2차 수렴, 느린 에지에서 피크 감소), 결
 
 ## 상태
 
-저장 문서 `sipi.tdr/1`(`sipi`에서 내보내는 `TdrDocument`, `TdrResult`, `TdrCancelled`)이 지원
-인터페이스입니다. `sipi.tdr`의 함수 `tdr`, `tdt`와 `StepResponse`는 실험 단계이며 내보내지 않습니다.
-이들을 올리는 것은 별도 결정입니다. 그 결정을 위한 평가:
+저장 문서 `sipi.tdr/1`(`TdrDocument`, `TdrResult`, `TdrCancelled`)과 함수 `tdr`, `tdt`, 그 결과
+`StepResponse`가 지원 인터페이스이며 `sipi`에서 내보냅니다.
 
 - **동작과 이름이 안정:** `tdr(network, port, ...)`와 `tdt(network, input_port, output_port, ...)`의
   `t20_80`, `dt`, `duration`, `pre_time`, `dc`, `mixed_mode`, `band_taper`, `velocity`, `eps_eff`.

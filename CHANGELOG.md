@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- TDR functions in the public API: `tdr`, `tdt` and their result `StepResponse` are exported from `sipi`. Their docstrings give every argument and field with units, what they return and what they raise, and the [TDR page](docs/packages/sipi/tdr.md) example also runs `tdt`. Its Status section now lists them as supported; layer peeling (`peel_until`) is still marked likely to change. Results and saved documents are unchanged.
+  TDR 함수를 공개 API에: `tdr`, `tdt`와 그 결과 `StepResponse`를 `sipi`에서 내보냅니다. docstring이 모든 인자·필드와 단위, 반환값과 오류를 밝히고, [TDR 문서](docs/packages/sipi/tdr.md) 예제가 `tdt`도 실행합니다. 상태 절은 이들을 지원으로 적고, 층 벗겨내기(`peel_until`)는 여전히 바뀔 수 있다고 둡니다. 결과와 저장 문서는 그대로입니다.
+
 - Web Eye module: the receiver section takes the CTLE's optional second gain with its low-frequency pole-zero frequency and a DFE tap limit (one number or one per tap). The equalization search takes optional lists of second CTLE gains, CTLE zeros, first and second poles and DFE tap counts. Each is written to `sipi.eye/1` only when filled in, so other documents keep their bytes, and a saved document reopens to the same fields. The search table shows each candidate's CTLE zero/poles and DFE tap count, and **Use this setting** applies them. [Eye module](workbench/EYE.md).
   웹 Eye 모듈: 수신기 칸이 CTLE의 선택적 둘째 이득과 그 저주파 극·영점 주파수, DFE 탭 한계(수 하나 또는 탭마다 하나)를 받고, 등화 탐색은 CTLE 둘째 이득, CTLE 영점, 첫째·둘째 극점, DFE 탭 수의 선택 목록을 받습니다. 각각 채웠을 때만 `sipi.eye/1`에 쓰므로 다른 문서는 바이트가 그대로이고, 저장 문서는 같은 칸으로 다시 열립니다. 탐색 표는 후보마다 CTLE 영점·극점과 DFE 탭 수를 보여 주고, **이 설정 사용**이 그것을 적용합니다.
 
