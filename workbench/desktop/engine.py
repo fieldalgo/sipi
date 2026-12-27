@@ -510,6 +510,14 @@ def ir_drop(request):
     return saved_input(request, 'sipi.ir-drop/1', IRDropDocument)
 
 
+def decap_selection(request):
+    """Saved decoupling capacitor selection (sipi.decap-selection/1): document, run, open."""
+    from sipi.decap_selection import DecapSelectionDocument
+    if request.get('action') not in ('decap-document', 'decap-run', 'decap-open'):
+        raise ValueError('Unknown decap selection action.')
+    return saved_input(request, 'sipi.decap-selection/1', DecapSelectionDocument)
+
+
 def tdr(request):
     """Saved TDR/TDT (sipi.tdr/1): document, run (its own max_seconds budget), open."""
     from sipi.tdr_document import TdrDocument
@@ -1272,6 +1280,8 @@ def execute(request, *, record_provider=None):
         return pdn(request)
     if action in ('irdrop-document', 'irdrop-run', 'irdrop-open'):
         return ir_drop(request)
+    if action in ('decap-document', 'decap-run', 'decap-open'):
+        return decap_selection(request)
     if action == 'dc-choice':
         return dc_choice(request)
     if action in ('material-document', 'material-open', 'material-names'):
