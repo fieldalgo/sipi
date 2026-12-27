@@ -233,9 +233,24 @@ merged, on branch `measure/canonical-candidate-order`) found:
 - the accuracy-estimate factors still meeting their registered criteria.
 
 The product keeps `stable`. On macOS, 17 drivers fail and stay visible as failures: the 16 Worker
-parity runs, from this difference, and `roundtrip-run` (`C parity`), not yet traced to it
-separately. Verdicts, tolerances and references are unchanged. Further work on the ordering
-belongs to the meshing engine (OpenPhysics).
+parity runs and `roundtrip-run` (`C parity`), all from this difference (see below). Verdicts,
+tolerances and references are unchanged. Further work on the ordering belongs to the meshing
+engine (OpenPhysics).
+
+The Platform fingerprint run 51705672538 (`main` `c8eb4c09`, `parity_fixtures: true`; NumPy 2.5.5
+and SciPy 1.18.1 on all three runners) ran the fixture scripts of the 16 Worker parity drivers
+natively and recorded each mesh and each output. All 162 meshes of the 15 scripts differ on macOS
+from Linux, 159 of them already in the number of nodes or triangles, and each script differs from
+its first mesh on. In the traced case the first step whose inputs agree and whose outputs differ is
+the Delaunay call: the same points give other triangles. Delaunay uses only additions,
+multiplications and comparisons, so this is the tie choice described above, not a math-library
+difference. Windows builds all 162 meshes bit for bit as Linux does, although 24 of its math and
+BLAS functions give other last digits; 9 of the scripts' outputs differ from Linux in their last
+digits, within the drivers' 1e-10 relative tolerance. The Worker differences on macOS are of the
+size of a mesh difference (1.7e-5 relative in `browser:worker`, Browser drivers run 51656682997). `roundtrip-run` is traced by
+inference: its fixture is built in the browser, so the probe cannot run it, but the same template
+is meshed natively by `sipi run`. Making the native mesh the same on every platform needs a change
+in the mesher; until then these 16 drivers and `roundtrip-run` are known failures on macOS.
 
 DC voltage drop (`irdrop`, added 2026-12-24) is a known difference (macOS native mesh, Qhull
 near-tie of a circle pad's vertices; first divergence at Delaunay call 0, run 51570484317). In the Browser drivers run 51557315598 (`main` `d25bd92d`), the browser receipt of the
