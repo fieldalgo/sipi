@@ -44,7 +44,8 @@ from .eye_diagram import EyeCancelled, _clock, _isi_pmf, ctle_spectrum, tx_ffe
 from .eye_engine import TimeGrid, TimeResponse, impulse_response, resample_transfer
 from .network import _real, _scalar
 
-__all__ = ['ComParameters', 'ComEstimate', 'TxFfe', 'com_estimate', 'rx_filter_spectrum',
+__all__ = ['ComParameters', 'ComEstimate', 'TxFfe', 'Package', 'com_estimate', 'rx_filter_spectrum',
+           'package_gamma', 'package_transfer', 's_to_abcd', 'abcd_to_s',
            'tx_ffe_grid', 'rx_noise_sigma', 'dfe_weights', 'interference_pmf', 'interference_amplitude',
            'EyeCancelled', 'MAX_COM_CANDIDATES']
 
@@ -55,6 +56,147 @@ def _grid_values(start, stop, step):
     """start, start+step, ..., stop with values rounded to 12 decimals (no float drift)."""
     count = int(round((stop-start)/step))
     return tuple(float(np.round(start+i*step, 12)) for i in range(count+1))
+
+
+def _pair(name, value, *, zero=True):
+    values = _real(name, value).ravel()
+    if values.shape not in ((1,), (2,)) or np.any(values < 0) or (not zero and np.any(values == 0)):
+        raise ValueError(f'{name} must be one or two (TX, RX) {"nonnegative" if zero else "positive"} values')
+    return tuple(float(v) for v in np.broadcast_to(values, (2,)))
+
+
+@dataclass(frozen=True)
+class Package:
+    """Annex 93A transmitter and receiver package; defaults are the Clause 93 table.
+
+    From each die outward: termination ``r_d`` [ohm] per single-ended pad, a
+    shunt die capacitance ``c_d`` [F] per pad, a package line of length
+    ``length_mm`` [mm] and differential characteristic impedance ``z_c``
+    [ohm], and a shunt ball capacitance ``c_p`` [F] per pad. ``c_d``,
+    ``c_p``, ``r_d`` and ``length_mm`` are (TX, RX) pairs or one value for
+    both. The line propagates with gamma(f) [1/mm] of ``package_gamma``
+    (``gamma0`` [1/mm], ``a1`` [1/(mm sqrt(GHz))], ``a2`` [1/(mm GHz)],
+    ``tau`` [ns/mm], the table units). ``r_0`` [ohm] is the single-ended
+    reference: the differential network reference is 2 r_0.
+    """
+    c_d: tuple = (2.5e-13, 2.5e-13)
+    c_p: tuple = (1.8e-13, 1.8e-13)
+    r_d: tuple = (55., 55.)
+    length_mm: tuple = (12., 12.)
+    z_c: float = 78.2
+    r_0: float = 50.
+    gamma0: float = 0.
+    a1: float = 1.734e-3
+    a2: float = 1.455e-4
+    tau: float = 6.141e-3
+
+    def __post_init__(self):
+        object.__setattr__(self, 'c_d', _pair('c_d', self.c_d))
+        object.__setattr__(self, 'c_p', _pair('c_p', self.c_p))
+        object.__setattr__(self, 'r_d', _pair('r_d', self.r_d, zero=False))
+        object.__setattr__(self, 'length_mm', _pair('length_mm', self.length_mm))
+        object.__setattr__(self, 'z_c', float(_scalar('z_c', self.z_c)))
+        object.__setattr__(self, 'r_0', float(_scalar('r_0', self.r_0)))
+        for name in ('gamma0', 'a1', 'a2', 'tau'):
+            object.__setattr__(self, name, float(_scalar(name, getattr(self, name), zero=True)))
+
+
+def package_gamma(frequency, gamma0, a1, a2, tau):
+    """Package line propagation gamma(f) [1/mm], f in Hz (table units, f_GHz = f/1e9):
+
+    gamma0 + a1 (1 + j) sqrt(f_GHz) + a2 f_GHz (1 - j (2/pi) ln f_GHz) + j 2 pi f_GHz tau.
+    The real part is gamma0 + a1 sqrt(f_GHz) + a2 f_GHz; the a2 f ln f term is 0 at 0 Hz.
+    """
+    f = _real('frequency', frequency)/1e9
+    if np.any(f < 0):
+        raise ValueError('frequency must be nonnegative')
+    with np.errstate(divide='ignore', invalid='ignore'):
+        log_term = np.where(f > 0, f*np.log(np.where(f > 0, f, 1.)), 0.)
+    return (gamma0+a1*(1+1j)*np.sqrt(f)+a2*(f-1j*(2/np.pi)*log_term)+1j*2*np.pi*f*tau)
+
+
+def s_to_abcd(s, z0):
+    """ABCD matrices (..., 2, 2) of two-port S (..., 2, 2) with real reference ``z0`` [ohm]."""
+    s = np.asarray(s, dtype=complex)
+    s11, s12, s21, s22 = s[..., 0, 0], s[..., 0, 1], s[..., 1, 0], s[..., 1, 1]
+    d = 2*s21
+    out = np.empty(s.shape, dtype=complex)
+    out[..., 0, 0] = ((1+s11)*(1-s22)+s12*s21)/d
+    out[..., 0, 1] = z0*((1+s11)*(1+s22)-s12*s21)/d
+    out[..., 1, 0] = ((1-s11)*(1-s22)-s12*s21)/(d*z0)
+    out[..., 1, 1] = ((1-s11)*(1+s22)+s12*s21)/d
+    return out
+
+
+def abcd_to_s(abcd, z0):
+    """Two-port S (..., 2, 2) with real reference ``z0`` [ohm] of ABCD matrices (..., 2, 2)."""
+    m = np.asarray(abcd, dtype=complex)
+    a, b, c, d = m[..., 0, 0], m[..., 0, 1], m[..., 1, 0], m[..., 1, 1]
+    den = a+b/z0+c*z0+d
+    out = np.empty(m.shape, dtype=complex)
+    out[..., 0, 0] = (a+b/z0-c*z0-d)/den
+    out[..., 0, 1] = 2*(a*d-b*c)/den
+    out[..., 1, 0] = 2/den
+    out[..., 1, 1] = (-a+b/z0-c*z0+d)/den
+    return out
+
+
+def _shunt(frequency, capacitance):
+    """ABCD of a differential shunt of ``capacitance`` per pad (C/2 across the pair)."""
+    out = np.zeros((len(frequency), 2, 2), dtype=complex)
+    out[:, 0, 0] = out[:, 1, 1] = 1
+    out[:, 1, 0] = 1j*2*np.pi*frequency*capacitance/2
+    return out
+
+
+def _line(frequency, package, length_mm):
+    gl = package_gamma(frequency, package.gamma0, package.a1, package.a2, package.tau)*length_mm
+    out = np.empty((len(frequency), 2, 2), dtype=complex)
+    out[:, 0, 0] = out[:, 1, 1] = np.cosh(gl)
+    out[:, 0, 1] = package.z_c*np.sinh(gl)
+    out[:, 1, 0] = np.sinh(gl)/package.z_c
+    return out
+
+
+def package_transfer(frequency, s, package: Package):
+    """Die-to-die voltage transfer of a differential channel with packages and die terminations.
+
+    ``s`` is the channel's differential two-port S, shape (F, 2, 2) as
+    [[SDD11, SDD12], [SDD21, SDD22]], with reference 2 r_0. The TX package
+    (c_d, line, c_p) precedes and the mirrored RX package follows it; elements
+    of zero value are left out, so a package of zeros leaves ``s`` unchanged.
+    The die terminations give Gamma_i = (r_d,i - r_0)/(r_d,i + r_0) and
+
+        H = S21 (1 - G1)(1 + G2) / ((1 - S11 G1)(1 - S22 G2) - S12 S21 G1 G2),
+
+    twice the load voltage per source EMF; with r_d = r_0 it is S21.
+    """
+    f = _real('frequency', frequency)
+    s = np.asarray(s)
+    if f.ndim != 1 or s.shape != (len(f), 2, 2) or s.dtype.kind not in 'iufc' or not np.all(np.isfinite(s)):
+        raise ValueError('s must be finite with shape (len(frequency), 2, 2)')
+    if not isinstance(package, Package):
+        raise TypeError('package must be a Package')
+    z0 = 2*package.r_0
+    tx = [m for m, keep in ((_shunt(f, package.c_d[0]), package.c_d[0]),
+                            (_line(f, package, package.length_mm[0]), package.length_mm[0]),
+                            (_shunt(f, package.c_p[0]), package.c_p[0])) if keep]
+    rx = [m for m, keep in ((_shunt(f, package.c_p[1]), package.c_p[1]),
+                            (_line(f, package, package.length_mm[1]), package.length_mm[1]),
+                            (_shunt(f, package.c_d[1]), package.c_d[1])) if keep]
+    total = s.astype(complex)
+    if tx or rx:
+        chain = s_to_abcd(total, z0)
+        for m in reversed(tx):
+            chain = m @ chain
+        for m in rx:
+            chain = chain @ m
+        total = abcd_to_s(chain, z0)
+    g1, g2 = ((r-package.r_0)/(r+package.r_0) for r in package.r_d)
+    s11, s12, s21, s22 = total[:, 0, 0], total[:, 0, 1], total[:, 1, 0], total[:, 1, 1]
+    if g1 == 0 and g2 == 0:
+        return s21.copy()
+    return s21*(1-g1)*(1+g2)/((1-s11*g1)*(1-s22*g2)-s12*s21*g1*g2)
 
 
 @dataclass(frozen=True)
@@ -68,7 +210,9 @@ class ComParameters:
     per DFE tap (N_b = its length). ``window_ui``/``pre_ui`` set the periodic
     time grid, ``voltage_step`` [V] the bin of the ISI and jitter PMF and
     ``band_taper`` the raised-cosine taper of ``resample_transfer`` (0: the
-    transfer stops at the last data frequency).
+    transfer stops at the last data frequency). ``package`` (a ``Package``)
+    adds Annex 93A packages and die terminations; it needs the channel's full
+    differential two-port S. None (the default) uses SDD21 alone.
     """
     bit_rate: float = 25.78125e9
     samples_per_ui: int = 32
@@ -91,6 +235,7 @@ class ComParameters:
     pre_ui: int = 64
     voltage_step: float = 1e-5
     band_taper: float = 0.
+    package: Package | None = None
 
     def __post_init__(self):
         for name in ('bit_rate', 'amplitude', 'eta0', 'rx_filter_ratio', 'voltage_step'):
@@ -135,6 +280,8 @@ class ComParameters:
         if taper >= 1:
             raise ValueError('band_taper must be in [0, 1)')
         object.__setattr__(self, 'band_taper', taper)
+        if self.package is not None and not isinstance(self.package, Package):
+            raise TypeError('package must be a Package or None')
 
     @property
     def unit_interval(self):
@@ -324,7 +471,11 @@ def _evaluate(values, peak, spui, parameters, noise_sigma):
 
 def com_estimate(frequency, transfer, parameters: ComParameters | None = None, *,
                  max_seconds=60., should_stop=None) -> ComEstimate:
-    """COM estimate of a differential thru ``transfer`` (SDD21) sampled at ``frequency`` [Hz].
+    """COM estimate of a differential thru sampled at ``frequency`` [Hz].
+
+    ``transfer`` is SDD21 (shape (F,)) or the full differential two-port S
+    (shape (F, 2, 2), [[SDD11, SDD12], [SDD21, SDD22]]); a ``parameters.package``
+    needs the full S and uses ``package_transfer``.
 
     ``frequency`` must start above 0 Hz (DC is extrapolated by
     ``resample_transfer``). The equalizer search evaluates every CTLE DC gain
@@ -337,7 +488,15 @@ def com_estimate(frequency, transfer, parameters: ComParameters | None = None, *
         raise TypeError('parameters must be ComParameters')
     check = _clock(max_seconds, should_stop)
     grid = TimeGrid(p.unit_interval, p.samples_per_ui, p.window_ui, p.pre_ui)
-    resampled = resample_transfer(frequency, transfer, grid, dc='extrapolate', band_taper=p.band_taper)
+    channel = np.asarray(transfer)
+    if channel.ndim == 3:
+        if p.package is not None:
+            channel = package_transfer(frequency, channel, p.package)
+        else:
+            channel = channel[:, 1, 0]
+    elif p.package is not None:
+        raise ValueError('a package needs the full differential S, shape (F, 2, 2)')
+    resampled = resample_transfer(frequency, channel, grid, dc='extrapolate', band_taper=p.band_taper)
     f = grid.frequency
     receiver = rx_filter_spectrum(f, p.rx_filter_frequency)
     ffe = tx_ffe_grid(p)
