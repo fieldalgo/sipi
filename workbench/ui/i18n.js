@@ -689,6 +689,45 @@ export const STRINGS = [
   ['Saved sipi-ir-drop.json. Run it with “sipi run FILE --output result.json”.', 'sipi-ir-drop.json을 저장했습니다. “sipi run FILE --output result.json”으로 실행하세요.'],
   ['Voltage drop files must be at most 12 MiB.', '전압 강하 파일은 12 MiB 이하여야 합니다.'],
   ['The receipt records a failed voltage drop analysis.', '이 영수증은 실패한 전압 강하 분석을 기록합니다.'],
+  // Module 4: decoupling capacitor selection (decap.js)
+  ['Decoupling capacitor selection', '디커플링 커패시터 선택'],
+  ['The engine tries every combination of the candidate parts on one lumped node with the regulator and the plane capacitance, and keeps the one that holds |Z| at or below the target at every frequency sample: fewest parts, then lowest cost, then the largest headroom (sipi.decap-selection/1, experimental). Placement, via inductance and plane spreading inductance are not modelled. Every number comes from the engine.',
+    '엔진이 레귤레이터, 평면 정전용량과 함께 집중 마디 하나에 놓인 후보 부품의 모든 조합을 시험하고, 모든 주파수 표본에서 |Z|를 목표 이하로 유지하는 조합을 고릅니다. 부품 수가 적은 순, 그다음 비용이 낮은 순, 그다음 여유가 큰 순입니다(sipi.decap-selection/1, 실험 기능). 배치, 비아 인덕턴스, 평면 퍼짐 인덕턴스는 모델링하지 않습니다. 모든 수치는 엔진에서 옵니다.'],
+  ['Band and target', '대역과 목표'],
+  ['Points (log-spaced)', '점 수(로그 간격)'],
+  ['One value', '값 하나'],
+  ['Table over frequency', '주파수별 표'],
+  ['Target impedance · mΩ', '목표 임피던스 · mΩ'],
+  ['Target table · one “frequency_Hz, impedance_mΩ” per line, interpolated in log f and log Z', '목표 표 · 한 줄에 “주파수_Hz, 임피던스_mΩ” 하나, log f와 log Z에서 보간'],
+  ['Regulator and planes', '레귤레이터와 평면'],
+  ['Regulator resistance · mΩ (both empty: no regulator)', '레귤레이터 저항 · mΩ (둘 다 비우면 레귤레이터 없음)'],
+  ['Regulator inductance · nH', '레귤레이터 인덕턴스 · nH'],
+  ['Plane capacitance · nF', '평면 정전용량 · nF'],
+  ['Candidate parts', '후보 부품'],
+  ['Most placed', '최대 개수'],
+  ['Cost each (empty: none)', '개당 비용(비우면 없음)'],
+  ['Count', '개수'],
+  ['Add part', '부품 추가'],
+  ['Most parts in a combination', '조합당 최대 부품 수'],
+  ['Give a cost for every part or for none. A search holds at most 16 parts and 1,000,000 combinations; the engine refuses a larger one before calculating.',
+    '비용은 모든 부품에 주거나 하나도 주지 마세요. 한 번의 탐색은 부품 16개, 조합 1,000,000개까지이며, 더 크면 엔진이 계산 전에 거부합니다.'],
+  ['Capacitors already on the board', '이미 보드에 있는 커패시터'],
+  ['Add board capacitor', '보드 커패시터 추가'],
+  ['Select capacitors', '커패시터 고르기'],
+  ['Enter the target and the candidate parts, then select.', '목표와 후보 부품을 입력한 뒤 고르세요.'],
+  ['Decap selection files', '디캡 선택 파일'],
+  ['Save decap selection', '디캡 선택 저장'],
+  ['Open decap selection or result…', '디캡 선택 또는 결과 열기…'],
+  ['Part', '부품'],
+  ['Impedance of the chosen parts against the target', '고른 부품의 임피던스와 목표'],
+  ['|Z| of the chosen parts', '고른 부품의 |Z|'],
+  ['Trying every combination in the engine…', '엔진에서 모든 조합을 시험하는 중…'],
+  ['The decap selection did not complete.', '디캡 선택이 끝나지 않았습니다.'],
+  ['Calculated: no combination meets the target.', '계산했습니다: 목표를 만족하는 조합이 없습니다.'],
+  ['Preparing the decap selection file…', '디캡 선택 파일을 준비하는 중…'],
+  ['Saved sipi-decap-selection.json. Run it with “sipi run FILE --output result.json”.', 'sipi-decap-selection.json을 저장했습니다. “sipi run FILE --output result.json”으로 실행하세요.'],
+  ['Decap selection files must be at most 12 MiB.', '디캡 선택 파일은 12 MiB 이하여야 합니다.'],
+  ['The receipt records a failed decap selection.', '이 영수증은 실패한 디캡 선택을 기록합니다.'],
   ['Mode ratio', '모드 비율'],
   ['Cells per wavelength', '파장당 요소 수'],
   ['Cavity lobes', '공동 로브 수'],
@@ -1154,6 +1193,15 @@ export const PATTERNS = [
     m => `최대 전압 강하 ${m[1]}(${m[2]}) · 구리 손실 ${m[3]} W · 최대 전류 밀도 ${m[4]} A/mm² · 메시 절점 ${m[5]}개`, 'Largest drop 13.20 mV at cpu · copper loss 0.1686 W · largest current density 46.38 A/mm² · 3293 mesh nodes'],
   [/^Several sources: no drop from a single source · copper loss (\S+) W · largest current density (\S+) A\/mm² · (\d+) mesh nodes$/,
     m => `전원이 여럿: 한 전원 기준의 전압 강하 없음 · 구리 손실 ${m[1]} W · 최대 전류 밀도 ${m[2]} A/mm² · 메시 절점 ${m[3]}개`, 'Several sources: no drop from a single source · copper loss 0.1686 W · largest current density 46.38 A/mm² · 3293 mesh nodes'],
+  // Module 4: decoupling capacitor selection (decap.js)
+  [/^Write target table line (\d+) as “frequency_Hz, impedance_mΩ”\.$/, m => `목표 표 ${m[1]}번째 줄을 “주파수_Hz, 임피던스_mΩ”로 쓰세요.`, 'Write target table line 2 as “frequency_Hz, impedance_mΩ”.'],
+  [/^(Name|C · µF|ESR · mΩ|ESL · nH|Mounting L · nH|Most placed|Cost each \(empty: none\)|Count) of (part|board capacitor) (\d+)$/,
+    m => `${m[2] === 'part' ? '부품' : '보드 커패시터'} ${m[3]}의 ${{Name: '이름', 'C · µF': 'C · µF', 'ESR · mΩ': 'ESR · mΩ', 'ESL · nH': 'ESL · nH', 'Mounting L · nH': '실장 L · nH', 'Most placed': '최대 개수', 'Cost each (empty: none)': '개당 비용', Count: '개수'}[m[1]]}`, 'ESR · mΩ of part 2'],
+  [/^Remove (part|board capacitor) (\d+)$/, m => `${m[1] === 'part' ? '부품' : '보드 커패시터'} ${m[2]} 삭제`, 'Remove part 3'],
+  [/^Target met with (\d+) parts( · cost \S+)? · (margin \S+ at .+|margin infinite) · (\d+) combinations$/,
+    m => `부품 ${m[1]}개로 목표 충족${m[2] ? m[2].replace('cost', '비용') : ''} · ${decapMarginKo(m[3])} · 조합 ${m[4]}개`, 'Target met with 7 parts · cost 1.07 · margin 0.997 at 63.1 kHz · 1385 combinations'],
+  [/^No combination meets the target\. Closest: (\d+) parts( · cost \S+)? · (margin \S+ at .+|margin infinite) · (\d+) combinations$/,
+    m => `목표를 만족하는 조합이 없습니다. 가장 가까운 조합: 부품 ${m[1]}개${m[2] ? m[2].replace('cost', '비용') : ''} · ${decapMarginKo(m[3])} · 조합 ${m[4]}개`, 'No combination meets the target. Closest: 9 parts · cost 1.39 · margin 1.094 at 52 kHz · 1385 combinations'],
   // Module 4: power delivery (power.js)
   [/^Write the (.+) as “circle x y radius \[segments\]”\.$/, m => `${pdnTerm(m[1])}을(를) “circle x y 반지름 [분할 수]”로 쓰세요.`, 'Write the hole 1 as “circle x y radius [segments]”.'],
   [/^Write the (.+) as “rect x0 y0 x1 y1”\.$/, m => `${pdnTerm(m[1])}을(를) “rect x0 y0 x1 y1”로 쓰세요.`, 'Write the hole 2 as “rect x0 y0 x1 y1”.'],
@@ -1343,7 +1391,8 @@ const PDN_TERMS = {outline: '외곽', 'the separation': '간격', 'the copper th
   'the supply voltage': '전원 전압', 'the ripple': '리플', 'the current step': '전류 변화', 'the added-frequency limit': '추가 주파수 한도', 'the refinement tolerance': '세분 허용오차',
   'the mode ratio': '모드 비율', 'cells per wavelength': '파장당 요소 수', 'cavity lobes': '공동 로브 수', 'the port edge size': '포트 요소 크기', 'the largest edge': '최대 요소 크기',
   'the mesh grade': '메시 증가율', 'the node budget': '절점 예산', 'the mode budget': '모드 예산', 'the port budget': '포트 예산', 'the frequency budget': '주파수 예산',
-  'the reference impedance': '기준 임피던스', 'ε∞': 'ε∞', 'the Debye strengths': 'Debye 세기', 'the relaxation frequencies': '완화 주파수', 'a table row': '표 행', 'the terminal edge size': '단자 요소 크기', 'the smallest angle': '최소 각도'};
+  'the reference impedance': '기준 임피던스', 'ε∞': 'ε∞', 'the Debye strengths': 'Debye 세기', 'the relaxation frequencies': '완화 주파수', 'a table row': '표 행', 'the terminal edge size': '단자 요소 크기', 'the smallest angle': '최소 각도',
+  'the regulator resistance': '레귤레이터 저항', 'the regulator inductance': '레귤레이터 인덕턴스', 'the plane capacitance': '평면 정전용량', 'the most parts': '최대 부품 수'};
 const PDN_PORT_FIELDS = {x: 'x', y: 'y', size: '크기', segments: '분할 수', C: 'C', ESR: 'ESR', ESL: 'ESL', 'mounting L': '실장 L', R: 'R', L: 'L'};
 function pdnTerm(text, fallback = text) {
   if (Object.hasOwn(PDN_TERMS, text)) return PDN_TERMS[text];
@@ -1360,7 +1409,19 @@ function pdnTerm(text, fallback = text) {
   if (m) return `${m[1]}의 접점${m[2] ? `(값 ${m[2]})` : m[3] ? ' 분할 수' : ''}`;
   m = /^the (voltage|current) of (.+)$/.exec(text);
   if (m) return `${m[2]}의 ${m[1] === 'voltage' ? '전압' : '전류'}`;
+  // Decoupling capacitor selection (decap.js): part fields.
+  m = /^the (capacitance|ESR|ESL|mounting inductance|cost) of (part|board part) (.+)$/.exec(text);
+  if (m) return `${m[2] === 'part' ? '부품' : '보드 부품'} ${m[3]}의 ${{capacitance: '정전용량', ESR: 'ESR', ESL: 'ESL', 'mounting inductance': '실장 인덕턴스', cost: '비용'}[m[1]]}`;
+  m = /^the (most|count) of (part|board part) (.+)$/.exec(text);
+  if (m) return `${m[2] === 'part' ? '부품' : '보드 부품'} ${m[3]}의 ${m[1] === 'most' ? '최대 개수' : '개수'}`;
+  m = /^target table line (\d+)$/.exec(text);
+  if (m) return `목표 표 ${m[1]}번째 줄`;
   return fallback;
+}
+// Decoupling capacitor selection: the margin part of the summary.
+function decapMarginKo(text) {
+  const m = /^margin (\S+) at (.+)$/.exec(text);
+  return m ? `${m[2]}에서 여유 ${m[1]}` : '여유 무한대';
 }
 function pdnSummaryKo(part) {
   let m;

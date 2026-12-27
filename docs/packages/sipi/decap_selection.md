@@ -151,6 +151,7 @@ The pre-registered study of 306 cases (V1–V5) is kept with the research record
   coupling between several planes.
 - The regulator is a linear output impedance.
 - Only the frequency samples are judged.
-- The web app has no panel for it yet. Its Saved analysis runs the document as JSON
-  through the same engine call (`workbench/tests/test_decap_selection_adapter.py` checks the
-  installed adapter; no browser run is recorded).
+- In the web app, the power module's **Decoupling capacitor selection** panel builds and runs
+  this document through the same engine call; its browser result agrees with `sipi run`
+  within 1e-9 relative or 1e-12 absolute and chooses the same parts
+  ([power delivery](../../../workbench/POWER.md#decoupling-capacitor-selection)).
