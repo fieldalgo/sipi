@@ -45,7 +45,7 @@ from .eye_engine import TimeGrid, TimeResponse, impulse_response, resample_trans
 from .network import _real, _scalar
 
 __all__ = ['ComParameters', 'ComEstimate', 'TxFfe', 'Package', 'com_estimate', 'rx_filter_spectrum',
-           'package_gamma', 'package_transfer', 's_to_abcd', 'abcd_to_s',
+           'package_gamma', 'package_transfer', 's_to_abcd', 'abcd_to_s', 'icn', 'crosstalk_phase',
            'tx_ffe_grid', 'rx_noise_sigma', 'dfe_weights', 'interference_pmf', 'interference_amplitude',
            'EyeCancelled', 'MAX_COM_CANDIDATES']
 
@@ -213,6 +213,9 @@ class ComParameters:
     transfer stops at the last data frequency). ``package`` (a ``Package``)
     adds Annex 93A packages and die terminations; it needs the channel's full
     differential two-port S. None (the default) uses SDD21 alone.
+    ``fext_amplitude`` and ``next_amplitude`` [V] are A_fe and A_ne of the
+    crosstalk aggressors; ``icn_order`` is the order n of the ICN weights'
+    low pass 1/(1 + (f/f_b)^(2n)).
     """
     bit_rate: float = 25.78125e9
     samples_per_ui: int = 32
@@ -236,6 +239,9 @@ class ComParameters:
     voltage_step: float = 1e-5
     band_taper: float = 0.
     package: Package | None = None
+    fext_amplitude: float = 0.4
+    next_amplitude: float = 0.6
+    icn_order: int = 4
 
     def __post_init__(self):
         for name in ('bit_rate', 'amplitude', 'eta0', 'rx_filter_ratio', 'voltage_step'):
@@ -280,6 +286,10 @@ class ComParameters:
         if taper >= 1:
             raise ValueError('band_taper must be in [0, 1)')
         object.__setattr__(self, 'band_taper', taper)
+        for name in ('fext_amplitude', 'next_amplitude'):
+            object.__setattr__(self, name, float(_scalar(name, getattr(self, name), zero=True)))
+        if isinstance(self.icn_order, bool) or not isinstance(self.icn_order, Integral) or self.icn_order < 1:
+            raise ValueError('icn_order must be a positive integer')
         if self.package is not None and not isinstance(self.package, Package):
             raise TypeError('package must be a Package or None')
 
@@ -311,6 +321,8 @@ class ComEstimate:
     sqrt(sum h'^2)); ``sample_offset_ui`` is t_s minus the pulse peak time;
     ``pulse`` the equalized pulse response (CTLE and FFE, before DFE) for
     amplitude A_v; ``evaluated`` the number of equalizer settings searched.
+    ``sigma_xt`` [V] is the crosstalk term of the FOM and ``icn`` [V] the
+    integrated crosstalk noise (0 without aggressors).
     """
     com_db: float
     fom_db: float
@@ -329,6 +341,8 @@ class ComEstimate:
     pulse: TimeResponse
     sample_index: int
     notes: tuple[str, ...]
+    sigma_xt: float = 0.
+    icn: float = 0.
 
 
 def rx_filter_spectrum(frequency, f_r):
@@ -410,6 +424,57 @@ def interference_amplitude(isi, jitter, sigma, der0, voltage_step):
     return float(brentq(tail, -high, high, xtol=1e-15, rtol=4*np.finfo(float).eps))
 
 
+def crosstalk_phase(values, spui):
+    """(phase, cursors) of an aggressor pulse: the sample phase in [0, spui)
+    whose UI-spaced samples have the largest sum of squares, and those samples."""
+    v = _real('values', values)
+    if v.ndim != 1 or len(v) % spui:
+        raise ValueError('values must be 1D with a whole number of unit intervals')
+    table = v.reshape(-1, spui)
+    phase = int(np.argmax(np.sum(table**2, axis=0)))
+    return phase, table[:, phase].copy()
+
+
+def icn(frequency, fext=(), next=(), *, bit_rate=25.78125e9, fext_amplitude=.4, next_amplitude=.6,
+        rx_filter_ratio=.75, order=4):
+    """Integrated crosstalk noise [V] of FEXT and NEXT couplings (SDD21, V/V) at ``frequency`` [Hz].
+
+    sqrt(2 df sum_f [W_ft |MDFEXT|^2 + W_nt |MDNEXT|^2]) over the samples with
+    f <= f_b, where |MDFEXT|^2 and |MDNEXT|^2 are power sums over aggressors,
+    df is the (uniform) sample spacing and
+    W(f) = (A^2/f_b) sinc^2(f/f_b) / (1 + (f/f_b)^(2 order)) / (1 + (f/f_r)^8)
+    with A the FEXT or NEXT amplitude and f_r = rx_filter_ratio f_b.
+    """
+    f = _real('frequency', frequency)
+    if f.ndim != 1 or len(f) < 2:
+        raise ValueError('frequency must be a 1D array')
+    step = np.diff(f)
+    if np.any(step <= 0) or np.ptp(step) > 1e-9*step.mean():
+        raise ValueError('frequency must be uniformly spaced')
+    fb = _scalar('bit_rate', bit_rate)
+
+    def power(items, name):
+        total = np.zeros(len(f))
+        for item in items:
+            h = np.asarray(item)
+            if h.shape != f.shape or not np.all(np.isfinite(h)):
+                raise ValueError(f'each {name} coupling must be finite, one value per frequency')
+            total = total+np.abs(h)**2
+        return total
+
+    def weight(amplitude):
+        return (amplitude**2/fb)*np.sinc(f/fb)**2/(1+(f/fb)**(2*order))/(1+(f/(rx_filter_ratio*fb))**8)
+    keep = f <= fb
+    density = weight(fext_amplitude)*power(fext, 'fext')+weight(next_amplitude)*power(next, 'next')
+    return float(np.sqrt(2*step.mean()*np.sum(density[keep])))
+
+
+def _phase_lags(values, spui):
+    """(3, spui) circular autocorrelations at 0, 1 and 2 UI of each sample phase's UI-spaced samples."""
+    table = values.reshape(-1, spui)
+    return np.stack([np.sum(table*np.roll(table, -lag, axis=0), axis=0) for lag in range(3)])
+
+
 def _box_spectrum(grid):
     """Spectrum of the sum of samples_per_ui consecutive impulse samples (k = 0..M-1)."""
     x = np.pi*grid.frequency*grid.dt
@@ -441,7 +506,7 @@ def _sample_point(values, peak, spui, bmax1):
     return int(t[np.argmin(best)] % n)
 
 
-def _evaluate(values, peak, spui, parameters, noise_sigma):
+def _evaluate(values, peak, spui, parameters, noise_sigma, xt_power=None):
     """Per-candidate quantities at t_s: dict with fom, signal, sigmas and the
     cursor arrays needed for COM; None when the main cursor is not positive."""
     nb = len(parameters.dfe_bmax)
@@ -462,20 +527,32 @@ def _evaluate(values, peak, spui, parameters, noise_sigma):
     sigma_isi = float(np.sqrt(np.sum(residual**2)))
     sigma_rj = parameters.sigma_rj*slope_rss
     sigma_dd = parameters.a_dd*slope_rss
+    sigma_xt = float(np.sqrt(xt_power)) if xt_power is not None else 0.
     total = sigma_tx**2+sigma_isi**2+sigma_rj**2+sigma_dd**2+noise_sigma**2
+    if xt_power is not None:
+        total = total+xt_power
     fom = 10*np.log10(main**2/total) if total > 0 else np.inf
     return dict(fom=float(fom), ts=ts, signal=float(main), weights=weights, residual=residual,
                 slope=slope, sigma_tx=float(sigma_tx), sigma_isi=sigma_isi,
-                sigma_rj=float(sigma_rj), sigma_dd=float(sigma_dd))
+                sigma_rj=float(sigma_rj), sigma_dd=float(sigma_dd), sigma_xt=sigma_xt)
 
 
 def com_estimate(frequency, transfer, parameters: ComParameters | None = None, *,
-                 max_seconds=60., should_stop=None) -> ComEstimate:
+                 fext=(), next=(), max_seconds=60., should_stop=None) -> ComEstimate:
     """COM estimate of a differential thru sampled at ``frequency`` [Hz].
 
     ``transfer`` is SDD21 (shape (F,)) or the full differential two-port S
     (shape (F, 2, 2), [[SDD11, SDD12], [SDD21, SDD22]]); a ``parameters.package``
     needs the full S and uses ``package_transfer``.
+
+    ``fext`` and ``next`` are crosstalk aggressors: couplings to the victim's
+    receiver in the same form as ``transfer`` (SDD21 or full S, packaged the
+    same way), on the same frequencies. A FEXT aggressor uses the victim's
+    transmitter FFE and amplitude A_fe; a NEXT aggressor has no FFE and
+    amplitude A_ne. Each aggressor's UI-spaced samples at its worst phase
+    (``crosstalk_phase``) add sigma_xt^2 = sum h^2 to the FOM and two-point
+    terms to the A_ni distribution; ``icn`` is reported from SDD21 without
+    packages.
 
     ``frequency`` must start above 0 Hz (DC is extrapolated by
     ``resample_transfer``). The equalizer search evaluates every CTLE DC gain
@@ -488,15 +565,23 @@ def com_estimate(frequency, transfer, parameters: ComParameters | None = None, *
         raise TypeError('parameters must be ComParameters')
     check = _clock(max_seconds, should_stop)
     grid = TimeGrid(p.unit_interval, p.samples_per_ui, p.window_ui, p.pre_ui)
-    channel = np.asarray(transfer)
-    if channel.ndim == 3:
+    def through(item):
+        h = np.asarray(item)
+        if h.ndim == 3:
+            return package_transfer(frequency, h, p.package) if p.package is not None else h[:, 1, 0]
         if p.package is not None:
-            channel = package_transfer(frequency, channel, p.package)
-        else:
-            channel = channel[:, 1, 0]
-    elif p.package is not None:
-        raise ValueError('a package needs the full differential S, shape (F, 2, 2)')
+            raise ValueError('a package needs the full differential S, shape (F, 2, 2)')
+        return h
+
+    def raw(item):
+        h = np.asarray(item)
+        return h[:, 1, 0] if h.ndim == 3 else h
+    channel = through(transfer)
     resampled = resample_transfer(frequency, channel, grid, dc='extrapolate', band_taper=p.band_taper)
+    aggressors = [(item, p.fext_amplitude, True) for item in fext]+[(item, p.next_amplitude, False) for item in next]
+    xt_spectra = [(resample_transfer(frequency, through(item), grid, dc='extrapolate',
+                                     band_taper=p.band_taper).transfer, amp, uses_ffe)
+                  for item, amp, uses_ffe in aggressors]
     f = grid.frequency
     receiver = rx_filter_spectrum(f, p.rx_filter_frequency)
     ffe = tx_ffe_grid(p)
@@ -513,25 +598,47 @@ def com_estimate(frequency, transfer, parameters: ComParameters | None = None, *
         noise = rx_noise_sigma(f, receiver*ctle, p.eta0)
         impulse = impulse_response(grid, p.amplitude*resampled.transfer*receiver*ctle*box)
         base = TimeResponse(grid, impulse.time, impulse.values, 'pulse')
-        for taps in ffe:
+        xt_base = []
+        for spectrum, amp, uses_ffe in xt_spectra:
+            xi = impulse_response(grid, amp*spectrum*receiver*ctle*box)
+            xt_base.append((TimeResponse(grid, xi.time, xi.values, 'pulse'), uses_ffe))
+        xt_power = None
+        if xt_base:
+            # Energy of an FFE-filtered aggressor at each phase: a quadratic form in the taps
+            # over the phase's autocorrelation at lags 0, 1, 2 UI (shifts by whole UIs move rows).
+            weights = np.stack([np.sum(ffe**2, axis=1), 2*(ffe[:, 0]*ffe[:, 1]+ffe[:, 1]*ffe[:, 2]),
+                                2*ffe[:, 0]*ffe[:, 2]], axis=1)
+            xt_power = np.zeros(len(ffe))
+            for b, uses_ffe in xt_base:
+                lags = _phase_lags(b.values, spui)
+                xt_power += np.max(weights @ lags, axis=1) if uses_ffe else np.max(lags[0])
+        for index, taps in enumerate(ffe):
             check()
             pulse = tx_ffe(base, taps, 1)
             values = pulse.values
-            result = _evaluate(values, int(np.argmax(values)), spui, p, noise)
+            result = _evaluate(values, int(np.argmax(values)), spui, p, noise,
+                               None if xt_power is None else float(xt_power[index]))
             evaluated += 1
             if result is not None and (best is None or result['fom'] > best[0]['fom']):
-                best = (result, float(gain), tuple(float(t) for t in taps), noise, pulse)
+                best = (result, float(gain), tuple(float(t) for t in taps), noise, pulse, xt_base)
     if best is None:
         raise ValueError('no equalizer setting gives a positive main cursor')
-    result, gain, taps, noise, pulse = best
+    result, gain, taps, noise, pulse, xt_base = best
+    xt_cursors = [crosstalk_phase(tx_ffe(b, taps, 1).values if uses_ffe else b.values, spui)[1]
+                  for b, uses_ffe in xt_base]
     check()
     gaussian = float(np.sqrt(result['sigma_tx']**2+noise**2+result['sigma_rj']**2))
-    interference = interference_amplitude(result['residual'], p.a_dd*result['slope'], gaussian,
-                                          p.der0, p.voltage_step)
+    isi = np.concatenate([result['residual'], *xt_cursors])
+    interference = interference_amplitude(isi, p.a_dd*result['slope'], gaussian, p.der0, p.voltage_step)
+    crosstalk_noise = icn(frequency, [raw(item) for item in fext], [raw(item) for item in next],
+                          bit_rate=p.bit_rate, fext_amplitude=p.fext_amplitude,
+                          next_amplitude=p.next_amplitude, rx_filter_ratio=p.rx_filter_ratio,
+                          order=p.icn_order) if aggressors else 0.
     signal = result['signal']
     com = 20*np.log10(signal/interference) if interference > 0 else np.inf
     peak = int(np.argmax(pulse.values))
     return ComEstimate(float(com), result['fom'], signal, float(interference), TxFfe(*taps), gain,
                        np.array(result['weights']), (result['ts']-peak)/spui,
                        result['sigma_tx'], result['sigma_isi'], float(noise), result['sigma_rj'],
-                       result['sigma_dd'], evaluated, pulse, int(result['ts']), resampled.notes)
+                       result['sigma_dd'], evaluated, pulse, int(result['ts']), resampled.notes,
+                       result['sigma_xt'], crosstalk_noise)
