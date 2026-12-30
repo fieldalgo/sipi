@@ -1,14 +1,17 @@
 # Copyright 2026 Yongha Kim (FieldAlgo)
 # SPDX-License-Identifier: Apache-2.0
-"""Experimental read-only IBIS (.ibs) reader for basic, non-AMI I/O models.
+"""Experimental read-only IBIS (.ibs) reader for basic I/O models.
 
 Reads the header, [Component] with [Package] and [Pin] RLC, and [Model] with
 its parameters, [Voltage Range], V-I tables ([Pulldown], [Pullup],
 [GND Clamp], [POWER Clamp]), [Ramp] and [Rising/Falling Waveform] tables, with
-typ/min/max columns. Every other keyword, including [Algorithmic Model],
-[External Model], package-model and board-description keywords, is not read
-but listed in ``unsupported`` with its line number; nothing is dropped
-silently. [Comment Char] is honoured and lines longer than the limit are
+typ/min/max columns. [Algorithmic Model] (IBIS-AMI) executable lines are read
+into ``IbisModel.algorithmic`` as AmiExecutable entries; a block that breaks
+the file rules is reported (see loads_ibis). The files they name are never
+opened or run (sipi.ibis_ami reads the .ami parameter file). Every
+other keyword, including [External Model], [Submodel], package-model and
+board-description keywords, is not read but listed in ``unsupported`` with its
+line number; nothing is dropped silently. [Comment Char] is honoured and lines longer than the limit are
 refused. Keyword names follow the IBIS file format; no specification text is
 reproduced. Standard library and NumPy only; no file I/O.
 
@@ -25,6 +28,8 @@ import math
 import re
 
 import numpy as np
+
+from .ibis_ami import AmiExecutable
 
 __all__ = ['IbisFile', 'IbisComponent', 'IbisModel', 'IbisPin', 'loads_ibis',
            'edge_times', 'output_resistance', 'eye_tx_draft', 'package_draft']
@@ -93,6 +98,7 @@ class IbisModel:
     vi: dict                # 'Pulldown' etc. -> (n, 4) array: V, I typ, I min, I max (NaN for NA)
     ramp: dict | None       # {'rise': ((dv, dt) per corner), 'fall': ..., 'r_load': ohms or None}
     waveforms: tuple        # dicts: kind, fixture {name: value}, table (n, 4) t, V typ, V min, V max
+    algorithmic: tuple = () # AmiExecutable per [Algorithmic Model] line; empty without the keyword
 
 
 @dataclass(frozen=True)
@@ -103,20 +109,80 @@ class IbisFile:
     models: dict
     unsupported: tuple      # (keyword, first line, occurrences)
     comment_char: str = field(default='|')
+    problems: tuple = ()    # '[Algorithmic Model] (line N: reason)' for each block not read
+
+
+_IO_TYPES = {'i/o', 'i/o_open_drain', 'i/o_open_sink', 'i/o_open_source', 'i/o_ecl'}
+_NO_AMI_TYPES = {'terminator', 'series', 'series_switch'}
+_EXECUTABLE = {'executable': ('Executable', None), 'executable_tx': ('Executable_Tx', 'tx'),
+               'executable_rx': ('Executable_Rx', 'rx')}
+
+
+def _relative(path, where):
+    if re.match(r'^([A-Za-z]:|[/\\])', path) or '..' in re.split(r'[/\\]', path):
+        raise ValueError(f'{where}: {path!r} must be a relative path under the .ibs folder')
+    return path
+
+
+def _algorithmic(lines, model_type, where):
+    kind = (model_type or '').lower()
+    if not kind:
+        raise ValueError(f'{where}: the [Model] needs Model_type before [Algorithmic Model]')
+    if kind in _NO_AMI_TYPES:
+        raise ValueError(f'{where}: [Algorithmic Model] is not allowed for Model_type {model_type}')
+    found, seen = [], set()
+    for n, line in lines:
+        tokens = line.split()
+        name = tokens[0].lower()
+        if name not in _EXECUTABLE:
+            raise ValueError(f'line {n}: [Algorithmic Model] accepts Executable, Executable_Tx and Executable_Rx')
+        display, direction = _EXECUTABLE[name]
+        if len(tokens) != 4:
+            raise ValueError(f'line {n}: {display} needs Platform_Compiler_Bits, the executable and the .ami file')
+        if (direction is None) == (kind in _IO_TYPES):
+            raise ValueError(f'line {n}: Model_type {model_type} takes '
+                             + ('Executable_Tx/Executable_Rx' if kind in _IO_TYPES else 'Executable') + f', not {display}')
+        platform, executable, ami_file = tokens[1:]
+        fields = platform.split('_')
+        if len(fields) != 3 or not all(fields) or fields[2] not in ('32', '64'):
+            raise ValueError(f'line {n}: Platform_Compiler_Bits {platform!r} is os_compiler_bits with bits 32 or 64')
+        _relative(executable, f'line {n}')
+        _relative(ami_file, f'line {n}')
+        if not ami_file.lower().endswith('.ami'):
+            raise ValueError(f'line {n}: {ami_file!r} needs the .ami extension')
+        if (direction, platform) in seen:
+            raise ValueError(f'line {n}: {display} {platform} repeated')
+        seen.add((direction, platform))
+        found.append(AmiExecutable(display, direction, platform, fields[0], fields[1], int(fields[2]),
+                                   executable, ami_file, n))
+    if not found:
+        raise ValueError(f'{where}: [Algorithmic Model] needs at least one executable line')
+    tx = {e.ami_file for e in found if e.direction == 'tx'}
+    if tx & {e.ami_file for e in found if e.direction == 'rx'}:
+        raise ValueError(f'{where}: Executable_Tx and Executable_Rx need different .ami files')
+    return tuple(found)
 
 
 def _key(name):
     return re.sub(r'[ _]+', ' ', name.strip()).lower()
 
 
-def loads_ibis(text, *, max_line_length=120):
+def loads_ibis(text, *, max_line_length=120, algorithmic='report'):
     """Parse IBIS text into IbisFile; malformed files raise ValueError with a line.
 
     max_line_length (default 120 characters) refuses longer lines; None
     disables the check. [IBIS Ver] must come first and [End] last.
+
+    algorithmic says what to do with an [Algorithmic Model] block that breaks
+    the file rules: 'report' (default) does not read it, lists it in
+    ``unsupported`` as before and adds '[Algorithmic Model] (line N: reason)'
+    to ``problems``; 'strict' raises ValueError. A valid block is read into
+    ``IbisModel.algorithmic`` in both modes and is not listed.
     """
     if not isinstance(text, str):
         raise TypeError('IBIS input must be text')
+    if algorithmic not in ('report', 'strict'):
+        raise ValueError("algorithmic must be 'report' or 'strict'")
     if any(ord(c) > 126 or (ord(c) < 32 and c not in '\t\r\n') for c in text):
         raise ValueError('IBIS files are ASCII text')
     comment = '|'
@@ -154,8 +220,38 @@ def loads_ibis(text, *, max_line_length=120):
     if not 5 <= float(version) < 8:
         unsupported['IBIS Ver ' + version] = [blocks[0][3], 1]
     component = model = None
+    in_submodel = False
+    pending = None          # (line, read) of an [Algorithmic Model] awaiting its end keyword
+    problems = []
+
+    def problem(message, unread_line):
+        """Raise in strict mode; else record the reason and list the unread block."""
+        if algorithmic == 'strict':
+            raise ValueError(message)
+        match = re.match(r'^line (\d+)(?: \[[^\]]*\])?: (.*)$', message, re.S)
+        n, reason = (match.group(1), match.group(2)) if match else (str(unread_line), message)
+        problems.append(f'[Algorithmic Model] (line {n}: {reason})')
+        if unread_line is not None:
+            unsupported.setdefault('[Algorithmic Model]', [unread_line, 0])[1] += 1
+
     for key, display, argument, number, lines in blocks[1:-1]:
         where = f'line {number} [{display}]'
+        if pending is not None:
+            block_line, read = pending
+            pending = None
+            if key == 'end algorithmic model':
+                if lines or argument:
+                    if read is not None:
+                        read['algorithmic'] = None
+                    problem(f'{where}: [End Algorithmic Model] takes no content', block_line if read else None)
+                    read = None
+                if read is None:
+                    unsupported.setdefault('[End Algorithmic Model]', [number, 0])[1] += 1
+                continue
+            if read is not None:
+                read['algorithmic'] = None
+            problem(f'{where}: [Algorithmic Model] must be closed by [End Algorithmic Model]',
+                    block_line if read else None)
         if key in _TEXT:
             text_value = '\n'.join([argument] + [l for _, l in lines]).strip()
             if key == 'manufacturer' and component is not None:
@@ -189,8 +285,9 @@ def loads_ibis(text, *, max_line_length=120):
                 raise ValueError(f'{where}: needs a model name')
             if argument in models:
                 raise ValueError(f'{where}: duplicate model {argument!r}')
-            component = None
-            model = dict(name=argument, model_type=None, parameters={}, ranges={}, vi={}, ramp=None, waveforms=[])
+            component, in_submodel = None, False
+            model = dict(name=argument, model_type=None, parameters={}, ranges={}, vi={}, ramp=None, waveforms=[],
+                         algorithmic=None, ami_blocks=0)
             models[argument] = model
             for n, line in lines:
                 tokens = re.split(r'\s*=\s*|\s+', line, maxsplit=1)
@@ -208,6 +305,24 @@ def loads_ibis(text, *, max_line_length=120):
                     model['parameters'][name] = (value, None, None)
                 else:
                     model['parameters'][name] = _corners(rest, f'line {n} {tokens[0]}')
+        elif key == 'algorithmic model':
+            read = None
+            try:
+                if model is None or in_submodel:
+                    raise ValueError(f'{where}: [Algorithmic Model] belongs inside a [Model], not a [Submodel]')
+                if model['ami_blocks']:
+                    raise ValueError(f'{where}: a [Model] holds at most one [Algorithmic Model]')
+                model['ami_blocks'] += 1
+                if argument:
+                    raise ValueError(f'{where}: executable lines go below the keyword')
+                model['algorithmic'] = _algorithmic(lines, model['model_type'], where)
+                read = model
+            except ValueError as error:
+                problem(str(error), number)
+            pending = (number, read)
+        elif key == 'end algorithmic model':
+            problem(f'{where}: [End Algorithmic Model] without [Algorithmic Model]', None)
+            unsupported.setdefault('[End Algorithmic Model]', [number, 0])[1] += 1
         elif model is not None and key in _MODEL_RANGES:
             values = argument.split() or (lines[0][1].split() if lines else [])
             model['ranges'][key] = _corners(values, where)
@@ -273,7 +388,15 @@ def loads_ibis(text, *, max_line_length=120):
                 raise ValueError(f'{where}: needs at least two rows with increasing time')
             model['waveforms'].append(dict(kind=key.split()[0], fixture=fixture, table=table))
         else:
+            if key == 'submodel':
+                in_submodel = True
             unsupported.setdefault(f'[{display}]', [number, 0])[1] += 1
+    if pending is not None:
+        block_line, read = pending
+        if read is not None:
+            read['algorithmic'] = None
+        problem(f'line {blocks[-1][3]} [End]: [Algorithmic Model] must be closed by [End Algorithmic Model]',
+                block_line if read else None)
     for table_owner in models.values():
         for value in table_owner['vi'].values():
             value.setflags(write=False)
@@ -283,8 +406,8 @@ def loads_ibis(text, *, max_line_length=120):
         {k: IbisComponent(v['name'], v['manufacturer'], dict(v['package']), tuple(v['pins']))
          for k, v in components.items()},
         {k: IbisModel(v['name'], v['model_type'], dict(v['parameters']), dict(v['ranges']), dict(v['vi']),
-                      v['ramp'], tuple(v['waveforms'])) for k, v in models.items()},
-        tuple((k, v[0], v[1]) for k, v in unsupported.items()), comment)
+                      v['ramp'], tuple(v['waveforms']), v['algorithmic'] or ()) for k, v in models.items()},
+        tuple((k, v[0], v[1]) for k, v in unsupported.items()), comment, tuple(problems))
 
 
 def _column(corner):

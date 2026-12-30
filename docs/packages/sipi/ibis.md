@@ -2,7 +2,7 @@
 
 [한국어](../../locales/ko/pages/packages/sipi/ibis.md) · [Lumped networks](lumped_network.md) · [Network assemblies](network_assembly.md)
 
-`sipi.ibis` reads the basic, non-AMI content of an IBIS `.ibs` file so that the
+`sipi.ibis` reads the basic content of an IBIS `.ibs` file so that the
 values a practitioner already has (edge times, output resistance, die and
 package capacitance and inductance) can be reused. It is experimental and
 read-only: nothing is simulated from the buffer model, and the drafts it makes
@@ -68,12 +68,106 @@ assert package['status'] == 'draft-needs-review'
 ## What is not read (reported)
 
 Any other keyword or `[Model]` parameter is listed in `unsupported` with its
-first line and count: for example `[Algorithmic Model]` (IBIS-AMI),
-`[External Model]`, `[External Circuit]`, `[Model Selector]`, `[Submodel]`,
+first line and count: for example `[External Model]`, `[External Circuit]`, `[Model Selector]`, `[Submodel]`,
 `[Diff Pin]`, `[Series Pin Mapping]`, `[Driver Schedule]`, `[Receiver
 Thresholds]`, `[Model Spec]`, `[Composite Current]`, `[ISSO PU]`/`[ISSO PD]`,
 package-model keywords such as `[Define Package Model]` and EBD board
 descriptions. Separate package (`.pkg`) and EBD files are not read.
+
+## IBIS-AMI parameter files
+
+An IBIS-AMI model comes as an `.ibs` file whose `[Model]` holds an
+`[Algorithmic Model]` block, an `.ami` parameter definition file and compiled
+executables (`.dll`/`.so`). SIPI reads the two text files and **never loads or
+runs an executable**, so this also works in the browser. Running AMI models is
+not supported.
+
+```python
+from sipi.ibis import loads_ibis
+from sipi.ibis_ami import loads_ami, ami_parameters_in, parse_parameter_string, ami_capabilities
+
+ibs = """[IBIS Ver] 7.1
+[File Name] serdes.ibs
+[Component] SERDES
+[Pin] signal_name model_name
+1 TXP tx
+[Model] tx
+Model_type Output
+C_comp 1.0pF 0.8pF 1.2pF
+[Algorithmic Model]
+Executable Linux_gcc12_64 tx.so tx.ami
+Executable Windows_VisualStudio17_64 tx.dll tx.ami
+[End Algorithmic Model]
+[End]
+"""
+ami_text = """(tx
+  (Reserved_Parameters
+    (AMI_Version (Usage Info) (Type String) (Value "7.1"))
+    (Init_Returns_Impulse (Usage Info) (Type Boolean) (Value True))
+    (GetWave_Exists (Usage Info) (Type Boolean) (Value False))
+  )
+  (Model_Specific
+    (taps
+      (-1 (Usage In) (Type Tap) (Range -0.1 -0.25 0))
+      (0 (Usage In) (Type Tap) (Range 0.8 0.5 1.0))
+    )
+    (swing (Usage In) (Type Integer) (List 600 800 1000) (Default 800)
+      (List_Tip "low" "mid" "high"))
+  )
+)
+"""
+executables = loads_ibis(ibs).models['tx'].algorithmic
+assert [(e.os, e.bits, e.executable) for e in executables] == [('Linux', 64, 'tx.so'),
+                                                              ('Windows', 64, 'tx.dll')]
+ami = loads_ami(ami_text)
+report = ami_capabilities(ami, executables)
+assert report.init_returns_impulse and not report.getwave_exists
+text = ami_parameters_in(ami, {('Model_Specific', 'swing'): 1000})
+assert text == '(tx (taps (-1 -0.1) (0 0.8)) (swing 1000))'
+assert parse_parameter_string(text, ami)[('Model_Specific', 'swing')] == 1000
+```
+
+- `loads_ibis` reads each `Executable`, `Executable_Tx` and `Executable_Rx` line
+  of `[Algorithmic Model]` into `IbisModel.algorithmic` (`AmiExecutable`:
+  direction, the `Platform_Compiler_Bits` fields os, compiler and bits, the
+  executable and the `.ami` file). A block that breaks the file rules is not
+  read: `Executable` on an I/O model or `Executable_Tx/_Rx` on another one, a
+  `Platform_Compiler_Bits` that is not `os_compiler_32|64`, an absolute path or
+  `..`, a repeated platform, the same `.ami` file for Tx and Rx, a second
+  `[Algorithmic Model]` in one `[Model]`, one under `[Submodel]` or a missing
+  `[End Algorithmic Model]`. By default (`algorithmic='report'`) such a block
+  is listed in `unsupported` and `IbisFile.problems` gives
+  `[Algorithmic Model] (line N: reason)`, so the rest of the file still reads;
+  `algorithmic='strict'` raises `ValueError` instead. Models without a read
+  block have `algorithmic == ()`.
+- `sipi.ibis_ami.loads_ami(text)` parses the parameter tree into `AmiFile`
+  (`Reserved_Parameters`, optional `Model_Specific`, groups and `AmiParameter`
+  entries with Usage, Type, Format and typed values). It checks the Usage
+  (In, Out, Info, InOut, Dep), Type (Float, Integer, String, Boolean, Tap,
+  UI) and Format (Value, Range, List with List_Tip, Corner, Increment, Steps,
+  Table with Labels and per-column Types, Gaussian, Dual-Dirac, DjRj) words,
+  which Types each Format takes, the Default rules (member of the allowed
+  values, not with Value, Usage Out or the Table and jitter formats), that
+  `Init_Returns_Impulse` and `GetWave_Exists` are present, and that
+  Reserved_Parameters comes first from AMI_Version 5.1. A file without
+  AMI_Version is read as older than 5.1. Errors give the line and column. Files
+  are ASCII, at most 4 MiB and 64 levels deep. `dumps_ami` writes the tree back.
+- `ami_parameters_in(ami, selections, corner='typ')` builds the
+  `AMI_parameters_in` string for `AMI_Init`: the root name and the Usage In and
+  InOut parameters with the chosen or default values, grouping kept, Table rows
+  flattened. Selections are checked against the List, Range, Corner and
+  Increment/Steps values. `parse_parameter_string` reads such a string (or an
+  `AMI_parameters_out` string with `usages=('Out', 'InOut')`) back.
+- `ami_capabilities(ami, executables)` reports AMI_Version, whether `AMI_Init`
+  returns an impulse response and whether `AMI_GetWave` exists, the platforms
+  of the executables and the Reserved_Parameters names it does not recognise.
+  Only the three required reserved parameters are checked for meaning; other
+  reserved names are recognised by name, and version limits of individual
+  reserved parameters (other than Usage Dep from 6.1) are not checked.
+
+The module uses only the Python standard library and is not exported from
+`sipi`. The IBIS 8.0 rules are used as interface facts; no specification text
+is reproduced. Its tests use hand-written files only.
 
 ## Helpers
 
