@@ -108,6 +108,7 @@ from .network_comparison import NetworkComparisonDocument, NetworkComparisonResu
 from .pdn import PdnDocument
 from .ir_drop_document import IRDropDocument, IRDropStackDocument
 from .decap_selection import DecapSelectionDocument
+from .com_document import ComEstimateDocument
 from .length_design import LineLengthDesignDocument, LengthGoalError
 from .ports3d_document import TEMPorts3DDocument
 from .boundary_conductor import BoundaryConductorLoss
@@ -323,6 +324,7 @@ _REGISTRY = {
     'sipi.ir-drop/1': IRDropDocument,
     'sipi.ir-drop/2': IRDropStackDocument,
     'sipi.decap-selection/1': DecapSelectionDocument,
+    'sipi.com-estimate/1': ComEstimateDocument,
     'sipi.network-assembly/1': NetworkAssemblyDocument,
     'sipi.network-assembly/2': NetworkAssemblyDocument,
     'sipi.network-assembly/3': NetworkAssemblyDocument,
@@ -839,6 +841,11 @@ def _execute_saved(text, max_input_bytes, max_evaluations, diagnostics, max_poin
         try:
             out['result'] = doc.analyze(max_evaluations=budget).to_dict()
         except TdrCancelled as exc:
+            out.update(status='failed', error=dict(type=type(exc).__name__, message=str(exc)))
+    elif isinstance(doc, ComEstimateDocument):
+        try:
+            out['result'] = doc.result_record(doc.analyze())
+        except EyeCancelled as exc:
             out.update(status='failed', error=dict(type=type(exc).__name__, message=str(exc)))
     elif isinstance(doc, PeriodicNetworkDocument):
         out['result'] = _periodic(doc.analyze(max_evaluations=budget))
