@@ -20,7 +20,7 @@ The API is experimental and not exported from the ``sipi`` namespace.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from numbers import Integral, Real
 import time as _time
 
@@ -187,13 +187,22 @@ def cursors(pulse: TimeResponse, *, peak=None, post_cursors=None) -> Cursors:
 class Aggressor:
     """A synchronous aggressor: its pulse at the victim's observation (same
     grid), its bits (repeated periodically), a whole-sample ``offset`` of its
-    data edges relative to the victim and its symbol ``amplitude`` [V]."""
+    data edges relative to the victim and its symbol ``amplitude`` [V].
+
+    ``timing_jitter`` is None or ``(rj, dj, sj)`` [UI]: the lane's timing
+    relative to the victim's sampling clock, constant over one pulse span and
+    independent of the victim's jitter and of every other lane's. Only
+    statistical eyes use it: at every victim phase the lane's ISI distribution
+    is the mixture, over the same kernel as the victim's ``rj``/``dj``/``sj``
+    (integer sample shifts), of the distributions with ``offset + shift``.
+    """
     pulse: TimeResponse
     bits: object
     offset: int = 0
     amplitude: float = 1.
     modulation: str = 'nrz'
     inner_level: float = 1/3
+    timing_jitter: tuple | None = None
 
 
 # IEEE 802.3 PAM4 Gray coding of (first, second) bit to level index 0..3.
@@ -246,6 +255,10 @@ class AsyncAggressor:
     victim phase. Bit eyes run its ``bits`` freely from ``start`` seconds
     (its first edge, victim symbol 0 starting at 0) and interpolate its
     waveform linearly at the victim sample times.
+
+    ``timing_jitter`` (None or ``(rj, dj, sj)`` [UI]) is accepted for symmetry
+    with ``Aggressor`` and has no effect: the phase is already uniform, and a
+    uniform phase moved by an independent amount stays uniform.
     """
     pulse: TimeResponse
     bits: object
@@ -253,6 +266,7 @@ class AsyncAggressor:
     amplitude: float = 1.
     modulation: str = 'nrz'
     inner_level: float = 1/3
+    timing_jitter: tuple | None = None
 
 
 def _split(aggressors):
@@ -265,10 +279,23 @@ def _split(aggressors):
             [a for a in aggressors if isinstance(a, AsyncAggressor)])
 
 
+def _timing_jitter(item):
+    """``(rj, dj, sj)`` [UI] of an aggressor's ``timing_jitter``; None when absent or all zero."""
+    value = item.timing_jitter
+    if value is None:
+        return None
+    if isinstance(value, (str, bytes)) or not isinstance(value, Sequence) or len(value) != 3:
+        raise ValueError('aggressor timing_jitter must be None or (rj, dj, sj) in UI')
+    rj, dj, sj = (_scalar(f'aggressor timing_jitter {n}', v, zero=True)
+                  for n, v in zip(('rj', 'dj', 'sj'), value))
+    return (rj, dj, sj) if (rj or dj or sj) else None
+
+
 def _async_terms(aggressors):
     """(grid, values*amplitude, level index, levels, start) per async aggressor."""
     result = []
     for item in aggressors:
+        _timing_jitter(item)        # checked; no effect on a uniform phase
         grid, values = _pulse(item.pulse)
         start = _real('aggressor start', item.start)
         if start.ndim:
@@ -749,6 +776,53 @@ def _async_wave(term, times):
     return wave[i]*(1-frac)+wave[i+1]*frac
 
 
+def _async_jittered_wave(term, times, jitter, bound):
+    """Free-running aggressor waveform at ``times`` [s] with every edge moved.
+
+    ``jitter(k)`` gives the shift [aggressor UI] of the edge into symbol k for an
+    increasing integer array k (symbol 0 starts at ``start``); every shift must stay
+    within ``bound`` [UI]. With S(tau) = sum_(i >= 0) p(tau - i T) the step response,
+    y(t) = sum_k a_k [S(t - (k + j_k) T) - S(t - (k + 1 + j_(k+1)) T)], with S
+    interpolated linearly between its samples on the aggressor grid.
+    """
+    grid, values, index, levels, start = term
+    spui, dt, pre = grid.samples_per_ui, grid.dt, grid.pre_samples
+    u = (times-start)/dt                              # aggressor sample coordinate
+    lo, hi = float(u.min()), float(u.max())
+    reach = int(np.ceil(bound))+2
+    first = int(np.floor((lo+pre-(len(values)-1))/spui))-reach
+    last = int(np.ceil((hi+pre)/spui))+reach
+    k = np.arange(first, last+2)                      # edges into symbols first..last+1
+    shift = np.asarray(jitter(k), dtype=float)
+    if shift.shape != k.shape or not np.all(np.isfinite(shift)):
+        raise ValueError('aggressor edge jitter must give one finite shift per edge')
+    if np.any(np.abs(shift) > bound):
+        raise ValueError('aggressor edge jitter exceeds its bound')
+    edges = (k+shift)*spui                            # edge sample coordinates
+    tau_low = -pre
+    tau_high = int(np.ceil(hi-edges.min()))+2
+    pulse = np.zeros(tau_high-tau_low+1)
+    pulse[:len(values)] = values[:len(pulse)]         # p(tau) at tau = tau_low + i
+    step = np.zeros_like(pulse)
+    for r in range(spui):
+        step[r::spui] = np.cumsum(pulse[r::spui])     # S(tau) = p(tau) + S(tau - T)
+
+    def at(tau):
+        x = tau-tau_low
+        base = np.floor(x).astype(np.int64)
+        frac = x-base
+        inside = base >= 0
+        b = np.clip(base, 0, len(step)-2)
+        return np.where(inside, step[b]*(1-frac)+step[b+1]*frac,
+                        np.where(base == -1, step[0]*frac, 0.))
+    symbols = levels[index[np.arange(first, last+1) % len(index)]]
+    wave = np.zeros(u.shape)
+    for i, a in enumerate(symbols):
+        if a:
+            wave += a*(at(u-edges[i])-at(u-edges[i+1]))
+    return wave
+
+
 def _opening(low, high):
     heights = low-high
     return np.where(np.isfinite(heights), heights, 0.)
@@ -1017,8 +1091,20 @@ def _statistical_maps(pulse, levels, amplitude, noise_sigma, dfe_taps, aggressor
         raise ValueError('target_ber must be in (0, 0.5)')
     spui = grid.samples_per_ui
     main = lags == 0
-    terms = [(level*matrix[:, ~main], levels)]+[(m, lv) for _, m, _, lv in others]
-    isi = max(np.max(np.abs(lv))*np.max(np.sum(np.abs(t), axis=1)) for t, lv in terms)
+    # Timing-jittered synchronous aggressors: one cursor table per kernel shift of the offset.
+    sync = _split(aggressors)[0]
+    jittered = {}
+    for i, item in enumerate(sync):
+        kernel = _timing_jitter(item)
+        if kernel is not None:
+            shifts_i, weights_i = _jitter_kernel(spui, *kernel)
+            tables = [_aggressors(grid, table.peak, [replace(item, offset=int(item.offset)+int(o))],
+                                  int(table.lags.max()))[0][1] for o in shifts_i]
+            jittered[i] = (weights_i, tables, others[i][3])
+    terms = [(level*matrix[:, ~main], levels)]+[(m, lv) for i, (_, m, _, lv) in enumerate(others)
+                                                 if i not in jittered]
+    isi = max(np.max(np.abs(lv))*np.max(np.sum(np.abs(t), axis=1))
+              for t, lv in terms+[(t, lv) for _, ts, lv in jittered.values() for t in ts])
     sets = [(_phase_sets(g, v), lv) for g, v, _, lv, _ in unsync]
     isi += sum(np.max(np.abs(lv))*np.max(np.sum(np.abs(p), axis=1)) for p, lv in sets)
     signal = level*np.max(np.abs(levels))*np.max(np.abs(matrix[:, main]))
@@ -1037,15 +1123,25 @@ def _statistical_maps(pulse, levels, amplitude, noise_sigma, dfe_taps, aggressor
         width = 2*int(np.max(np.sum(np.max(np.abs(steps), axis=2), axis=1)))+3
         mixtures.append(np.mean([_isi_pmf(row, width) for row in steps], axis=0))
         size += width-1
+    # Jittered aggressors: per victim phase, the kernel-weighted mixture over offset shifts.
+    lanes = []
+    for weights_i, tables, lv in jittered.values():
+        steps = [np.rint(lv[None, None, :]*(t/fine)[:, :, None]).astype(np.int64) for t in tables]
+        width = 2*max(int(np.max(np.sum(np.max(np.abs(st), axis=2), axis=1))) for st in steps)+3
+        lanes.append((weights_i, steps, width))
+        size += width-1
     support = (np.arange(size)-size//2)*fine
     count = len(levels)
     norm = count*np.log2(count)
     maps = np.empty((count-1, 2*spui, nbins))
     for row in range(2*spui):
         check()
-        pmf = _isi_pmf(shifts[row], size-sum(len(m)-1 for m in mixtures))
+        pmf = _isi_pmf(shifts[row], size-sum(len(m)-1 for m in mixtures)
+                       - sum(width-1 for _, _, width in lanes))
         for mixture in mixtures:
             pmf = np.convolve(pmf, mixture)
+        for weights_i, steps, width in lanes:
+            pmf = np.convolve(pmf, sum(w*_isi_pmf(st[row], width) for w, st in zip(weights_i, steps)))
         nonzero = pmf > 0
         x, w = support[nonzero], pmf[nonzero]
         c0 = level*matrix[row, main][0]

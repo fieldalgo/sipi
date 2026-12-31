@@ -34,7 +34,7 @@ from .eye_engine import (TerminatedTransfer, ResampledTransfer, NetworkDiagnosti
                          ModeConversion)
 from .eye_diagram import (Cursors, PeakDistortion, Pam4PeakDistortion, BitEye, Pam4BitEye,
                           StatisticalEye, Pam4StatisticalEye, EqualizationSearch)
-from .eye_diagram import _async_terms, _async_wave
+from .eye_diagram import _async_terms, _async_wave, _async_jittered_wave
 from .eye_diagram import (pam4_symbols, prbs, tx_ffe, ctle_spectrum, bit_eye, peak_distortion,
                           statistical_eye, cursors, Aggressor, AsyncAggressor, EyeCancelled, EyeMask,
                           search_equalization, CtleSetting, MAX_SEARCH_CANDIDATES, pam4_bit_eye,
@@ -129,6 +129,26 @@ def _pattern(value, where):
     raise ValueError(f'{where} kind must be prbs or bits')
 
 
+def _edge_jitter(e, where):
+    """Checked ``{rj_ui, dj_ui, sj_ui, sj_frequency_hz, seed}`` of one lane."""
+    _keys(e, ('rj_ui', 'dj_ui', 'sj_ui', 'sj_frequency_hz', 'seed'), where=where)
+    prefix = '' if where == 'tx edge_jitter' else where[:-len('edge_jitter')]
+    return dict(rj_ui=_real(e['rj_ui'], f'{prefix}edge_jitter rj_ui', low=0, high=.5),
+                dj_ui=_real(e['dj_ui'], f'{prefix}edge_jitter dj_ui', low=0, high=1),
+                sj_ui=_real(e['sj_ui'], f'{prefix}edge_jitter sj_ui', low=0, high=1),
+                sj_frequency_hz=_real(e['sj_frequency_hz'], f'{prefix}sj_frequency_hz', low=0),
+                seed=_integer(f'{prefix}edge_jitter seed', e['seed'], 0, 2**32-1))
+
+
+def _jitter_draws(e, k, bit_rate):
+    """Edge shifts [UI] of one lane at symbol numbers ``k`` (count len(k)), drawn in order."""
+    rng = np.random.default_rng(e['seed'])
+    n = len(k)
+    return (e['rj_ui']*rng.standard_normal(n)
+            + e['dj_ui']/2*(2*rng.integers(0, 2, n)-1)
+            + e['sj_ui']*np.sin(2*np.pi*e['sj_frequency_hz']*k/bit_rate))
+
+
 def _pattern_bits(pattern):
     if pattern['kind'] == 'prbs':
         return prbs(pattern['order'], pattern['bits'])
@@ -204,8 +224,8 @@ class EyeDocument:
             raise ValueError('aggressors must be an array')
         for i, item in enumerate(k['aggressors']):
             where = f'aggressor {i}'
-            _keys(item, ('name', 'drive', 'pattern', 'offset_ui', 'swing_v'), ('bit_rate_bps',),
-                  where=where)
+            _keys(item, ('name', 'drive', 'pattern', 'offset_ui', 'swing_v'),
+                  ('bit_rate_bps', 'edge_jitter', 'timing_jitter'), where=where)
             if not isinstance(item['name'], str) or not item['name'].strip() or item['name'] in names:
                 raise ValueError(f'{where} needs a unique nonempty name')
             names.add(item['name'])
@@ -220,6 +240,13 @@ class EyeDocument:
             if asynchronous:
                 entry['bit_rate_bps'] = _real(item['bit_rate_bps'], f'{where} bit_rate_bps',
                                               low=0, low_open=True)
+            if 'edge_jitter' in item:   # optional: absent keeps the bytes
+                entry['edge_jitter'] = _edge_jitter(item['edge_jitter'], f'{where} edge_jitter')
+            if 'timing_jitter' in item:     # optional: absent keeps the bytes
+                t = item['timing_jitter']
+                _keys(t, ('rj_ui', 'dj_ui', 'sj_ui'), where=f'{where} timing_jitter')
+                entry['timing_jitter'] = {key: _real(t[key], f'{where} timing_jitter {key}', low=0, high=1)
+                                          for key in ('rj_ui', 'dj_ui', 'sj_ui')}
             aggressors.append(entry)
         link = dict(drive=_weights(k['drive'], ports, 'drive'),
                     observe=_weights(k['observe'], ports, 'observe'),
@@ -243,14 +270,7 @@ class EyeDocument:
                             t20_80_s=_real(t['rise']['t20_80_s'], 't20_80_s', low=0, low_open=True)),
                   ffe=_nullable(t['ffe'], ffe))
         if 'edge_jitter' in t:      # optional: absent documents keep their bytes
-            e = t['edge_jitter']
-            _keys(e, ('rj_ui', 'dj_ui', 'sj_ui', 'sj_frequency_hz', 'seed'), where='tx edge_jitter')
-            tx['edge_jitter'] = dict(
-                rj_ui=_real(e['rj_ui'], 'edge_jitter rj_ui', low=0, high=.5),
-                dj_ui=_real(e['dj_ui'], 'edge_jitter dj_ui', low=0, high=1),
-                sj_ui=_real(e['sj_ui'], 'edge_jitter sj_ui', low=0, high=1),
-                sj_frequency_hz=_real(e['sj_frequency_hz'], 'sj_frequency_hz', low=0),
-                seed=_integer('edge_jitter seed', e['seed'], 0, 2**32-1))
+            tx['edge_jitter'] = _edge_jitter(t['edge_jitter'], 'tx edge_jitter')
 
         r = data['rx']
         _keys(r, ('ctle', 'dfe'), where='rx')
@@ -410,6 +430,22 @@ class EyeDocument:
                                                      1, MAX_WAVEFORM_SAMPLES),
                        max_seconds=_real(b['max_seconds'], 'max_seconds', low=0, high=MAX_SECONDS,
                                          low_open=True))
+        seeds = {tx['edge_jitter']['seed']: 'tx'} if 'edge_jitter' in tx else {}
+        for i, item in enumerate(link['aggressors']):
+            if 'edge_jitter' in item:
+                if 'edge_jitter' not in tx:
+                    raise ValueError(f'aggressor {i} edge_jitter needs tx.edge_jitter: edge jitter is '
+                                     'evaluated in the edge-jitter eye; give tx.edge_jitter (all zero '
+                                     'for a jitter-free victim)')
+                seed = item['edge_jitter']['seed']
+                if seed in seeds:
+                    raise ValueError(f'aggressor {i} edge_jitter seed {seed} equals that of '
+                                     f'{seeds[seed]}: equal seeds draw identical jitter, so the lanes '
+                                     'would not be independent; give each lane its own seed')
+                seeds[seed] = f'aggressor {i}'
+            if 'timing_jitter' in item and analysis['statistical_eye'] is None:
+                raise ValueError(f'aggressor {i} timing_jitter needs analysis.statistical_eye: only '
+                                 'the statistical eye uses it')
         window = time_domain['window_ui']*spui
         waveform = count*spui if analysis['bit_eye'] is not None else 0
         if 'edge_jitter' in tx:
@@ -658,9 +694,10 @@ class EyeDocument:
 
     def _edge_jitter_eye(self, data, network, transfer, *, shaping_of, worst, remaining,
                          aggressors=()):
-        """Exact transmitted-edge jitter over one pattern period. Aggressors carry
-        no jitter: synchronous ones are superposed on the same period grid,
-        free-running ones are evaluated at the victim sample times."""
+        """Exact transmitted-edge jitter over one pattern period. Synchronous
+        aggressors are superposed on the same period grid, free-running ones are
+        evaluated at the victim sample times; an aggressor's own ``edge_jitter``
+        moves its edges, drawn from its own generator."""
         s, td, e = data['signal'], data['time_domain'], data['tx']['edge_jitter']
         pam4 = s['modulation'] == 'pam4'
         bits = _pattern_bits(s['pattern'])
@@ -678,11 +715,7 @@ class EyeDocument:
         ffe = data['tx']['ffe']
         if ffe is not None:
             symbols = sum(w*np.roll(symbols, i-ffe['main']) for i, w in enumerate(ffe['taps']))
-        rng = np.random.default_rng(e['seed'])
-        k = np.arange(n)
-        jitter = (e['rj_ui']*rng.standard_normal(n)
-                  + e['dj_ui']/2*(2*rng.integers(0, 2, n)-1)
-                  + e['sj_ui']*np.sin(2*np.pi*e['sj_frequency_hz']*k/s['bit_rate_bps']))
+        jitter = _jitter_draws(e, np.arange(n), s['bit_rate_bps'])
         wave = edge_jitter_waveform(grid, spectrum, symbols, jitter, max_seconds=remaining())
         pulse = pulse_response(grid, spectrum)
         if ffe is not None:
@@ -693,10 +726,21 @@ class EyeDocument:
         crosstalk = None
         link = data['link']
         for item, agg in zip(link['aggressors'], aggressors):
+            moved = item.get('edge_jitter')
+            if moved is not None and not (moved['rj_ui'] or moved['dj_ui'] or moved['sj_ui']):
+                moved = None            # all zero: the unjittered path, bit for bit
             if isinstance(agg, AsyncAggressor):
                 times = (np.arange(n)[None, :]*grid.unit_interval
                          + (peak+np.arange(-spui, spui))[:, None]*grid.dt)
-                term = _async_wave(_async_terms([agg])[0], times)
+                if moved is None:
+                    term = _async_wave(_async_terms([agg])[0], times)
+                else:
+                    # Each edge moves by its own draw [aggressor UI], drawn in order from the
+                    # earliest aggressor symbol that reaches the victim period.
+                    term = _async_jittered_wave(
+                        _async_terms([agg])[0], times,
+                        lambda k, e=moved, rate=item['bit_rate_bps']: _jitter_draws(e, k, rate),
+                        10*moved['rj_ui']+moved['dj_ui']/2+moved['sj_ui'])
                 crosstalk = term if crosstalk is None else crosstalk+term
                 continue
             h = terminated_transfer(network, drive=item['drive'], observe=link['observe'],
@@ -709,7 +753,9 @@ class EyeDocument:
             if ffe is not None:
                 agg_symbols = sum(w*np.roll(agg_symbols, i-ffe['main'])
                                   for i, w in enumerate(ffe['taps']))
-            agg_wave = edge_jitter_waveform(grid, agg_spectrum, agg_symbols, None,
+            agg_jitter = None if moved is None else _jitter_draws(moved, np.arange(n),
+                                                                  s['bit_rate_bps'])
+            agg_wave = edge_jitter_waveform(grid, agg_spectrum, agg_symbols, agg_jitter,
                                             max_seconds=remaining())
             total += np.roll(agg_wave.values, agg.offset)
         wave = TimeResponse(grid, wave.time, total, 'waveform')
@@ -747,15 +793,37 @@ def _build_aggressors(network, grid, data, pulses=None):
                                       _pattern_bits(item['pattern']),
                                       start=item['offset_ui']/s['bit_rate_bps'],
                                       amplitude=item['swing_v']/2, modulation=s['modulation'],
-                                      inner_level=inner))
+                                      inner_level=inner, **_timing_of(item)))
             continue
         out.append(Aggressor(_aggressor_pulse(network, data, item['drive'], grid) if pulses is None
                              else pulses[len(out)],
                              _pattern_bits(item['pattern']),
                              offset=int(round(item['offset_ui']*s['samples_per_ui'])),
                              amplitude=item['swing_v']/2, modulation=s['modulation'],
-                             inner_level=inner))
+                             inner_level=inner, **_timing_of(item)))
     return out
+
+
+def _aggressor_jitter_notes(aggressors):
+    """One note per aggressor jitter field: which eye uses it, or that it has no effect.
+    Empty when no aggressor has one, so such documents keep their results."""
+    notes = []
+    for item in aggressors:
+        name = item['name']
+        if 'edge_jitter' in item:
+            notes.append(f'aggressor {name!r}: edge_jitter is used by the edge-jitter eye only')
+        if 'timing_jitter' in item:
+            notes.append(f'aggressor {name!r}: timing_jitter has no effect: a free-running '
+                         'aggressor\'s phase is already uniform in the statistical eye'
+                         if 'bit_rate_bps' in item else
+                         f'aggressor {name!r}: timing_jitter is used by the statistical eye only')
+    return notes
+
+
+def _timing_of(item):
+    """``timing_jitter`` keyword of an aggressor entry (empty when absent)."""
+    t = item.get('timing_jitter')
+    return {} if t is None else dict(timing_jitter=(t['rj_ui'], t['dj_ui'], t['sj_ui']))
 
 
 def _dfe_limit_of(data):
@@ -863,6 +931,7 @@ class EyeResult:
             notes.insert(0, 'DC from the network model evaluated at 0 Hz')
         elif r.dc_method == 'extrapolate' and has_surface_conductor(saved['network']):
             notes.append(SURFACE_DC_NOTE)
+        notes += _aggressor_jitter_notes(saved['link']['aggressors'])
         if self.band_edge_fraction > BAND_EDGE_WARNING:
             warnings.append(f'the shaped transfer is still {self.band_edge_fraction:.3g} of its '
                             f'maximum where the data band ends ({r.data_band:.6g} Hz): the band '
