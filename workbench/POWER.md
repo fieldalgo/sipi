@@ -161,9 +161,12 @@ name, height (mm), thickness (µm), conductivity and, when they differ from the 
 layer's, an outline and cutouts (`;` between shapes). **Vias** have a name, a contact
 (a pad or `edge`), the layers they join in order, and a drill (mm) and plating (µm),
 or given segment resistances (mΩ). A terminal names its layer, and a sink can name a
-return layer: its current then returns through the same contact on that layer (a
-ground plane). With other layers, vias or a return the panel saves `sipi.ir-drop/2`;
-otherwise it saves `sipi.ir-drop/1` exactly as before, and either version opens. The
+return layer: its current then returns on that layer (a ground plane), through its
+**Return contact** or, when that is empty, the same contact. With other layers, vias or
+a return the panel saves `sipi.ir-drop/2`; otherwise it saves `sipi.ir-drop/1` exactly
+as before, and either version opens. A `sipi.ir-drop/2` file that the form would write
+back differently (a layer name with a comma, for example) is refused with a message
+instead of being changed; run it with `sipi run` or in Saved analysis. The
 result then lists every load (current, supply, return, voltage across it and drop),
 every layer (lowest and highest voltage, copper loss) and every via segment (current,
 resistance), and draws the map of the layer chosen under **Map of layer**.

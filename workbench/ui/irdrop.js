@@ -88,7 +88,7 @@ function stackDocument(s) {
     else {
       const ret = String(row.ret ?? '').trim();
       loads.push({name, current_a: num(row.value, `the current of ${name}`), supply: {layer: layerOf(row), contact},
-        return: ret ? {layer: ret, contact: contactShape(row.contact, name)} : null});
+        return: ret ? {layer: ret, contact: contactShape(String(row.ret_contact ?? '').trim() || row.contact, name)} : null});
     }
   }
   const vias = s.vias.map(row => {
@@ -134,7 +134,8 @@ export function stateFromIrDropDocument(doc) {
       layers: others.map(l => ({name: l.name, z_mm: mm(l.z_m), thickness_um: g(l.thickness_m * 1e6), conductivity: g(l.conductivity_s_per_m),
         outline: same(l.outline, first.outline) ? '' : shapeText(l.outline, {lines: false}), holes: l.holes.map(h => shapeText(h, {lines: false})).join('; ')})),
       terminals: [...doc.sources.map(t => ({name: t.name, role: 'source', layer: t.layer, ret: '', contact: contactText(t.contact), value: g(t.voltage_v)})),
-        ...doc.loads.map(t => ({name: t.name, role: 'sink', layer: t.supply.layer, ret: t.return ? t.return.layer : '', contact: contactText(t.supply.contact), value: g(t.current_a)}))],
+        ...doc.loads.map(t => ({name: t.name, role: 'sink', layer: t.supply.layer, ret: t.return ? t.return.layer : '', contact: contactText(t.supply.contact),
+          ret_contact: t.return && !same(t.return.contact, t.supply.contact) ? contactText(t.return.contact) : '', value: g(t.current_a)}))],
       vias: doc.vias.map(v => ({name: v.name, contact: contactText(v.contact), layers: v.layers.join(', '),
         drill_mm: v.barrel ? g(v.barrel.drill_m * 1e3) : '0.3', plating_um: v.barrel ? g(v.barrel.plating_m * 1e6) : '25',
         sigma: v.barrel ? g(v.barrel.conductivity_s_per_m) : '5.8e7', r_mohm: v.resistances_ohms ? v.resistances_ohms.map(r => g(r * 1e3)).join(', ') : ''})),
@@ -151,6 +152,23 @@ export function stateFromIrDropDocument(doc) {
     field: doc.output.field, source: structuredClone(doc),
     plane_name: 'top', plane_z_mm: '0', layers: [], vias: [],
   };
+}
+
+// JSON values compared regardless of key order.
+const canonical = v => Array.isArray(v) ? v.map(canonical) : v && typeof v === 'object'
+  ? Object.fromEntries(Object.keys(v).sort().map(k => [k, canonical(v[k])])) : v;
+export const sameDocument = (a, b) => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
+// The form state of an opened document; a sipi.ir-drop/2 document the form would write back
+// differently (a layer name with a comma, for example) is refused rather than changed.
+export function openableState(doc) {
+  const state = stateFromIrDropDocument(doc);
+  if (doc.schema === IR_DROP_STACK_SCHEMA) {
+    let built = null;
+    try { built = irDropDocument(state); } catch { built = null; }
+    if (!built || !sameDocument(built, doc))
+      throw new Error('This sipi.ir-drop/2 document cannot be shown in the panel without changing it. Run it with “sipi run” or in Saved analysis.');
+  }
+  return state;
 }
 
 // A sequential ramp (light to dark) for the drop from the highest voltage on the plane.
@@ -212,11 +230,11 @@ export function mountIrDrop(root, {transport, cancel, download}) {
       ${field('Copper thickness · µm', 'ir-thickness')}${field('Copper conductivity · S/m', 'ir-sigma')}</div>
     <h3>Terminals</h3>
     <p class="hint">A contact is a pad (circle x y r [segments], rect x0 y0 x1 y1 or polygon x1 y1 …), a straight piece of the outline (edge x0 y0 x1 y1) or the whole outline (outline). A source holds its contact at its voltage; a sink draws its current.</p>
-    <div class="table-scroll"><table class="ir-terminals"><thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Contact · mm</th><th scope="col">Voltage · V or current · A</th><th scope="col">Layer (empty: first)</th><th scope="col">Return layer (sinks; empty: none)</th><th scope="col"><span class="visually-hidden">Remove</span></th></tr></thead>
+    <div class="table-scroll"><table class="ir-terminals"><thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Contact · mm</th><th scope="col">Voltage · V or current · A</th><th scope="col">Layer (empty: first)</th><th scope="col">Return layer (sinks; empty: none)</th><th scope="col">Return contact · mm (empty: the same as the contact)</th><th scope="col"><span class="visually-hidden">Remove</span></th></tr></thead>
       <tbody id="ir-rows"></tbody></table></div>
     <div class="files"><button id="ir-add" type="button">Add terminal</button></div>
     <details class="analysis-advanced" id="ir-stack"><summary>Several layers and vias</summary>
-      <p class="hint">The plane above is the first layer. Other layers share its outline unless one is given; vias join the listed layers through a barrel (drill and plating) or given segment resistances. A sink with a return layer returns its current through the same contact on that layer (a ground plane). With other layers, vias or a return the analysis is saved as sipi.ir-drop/2. The spreading around a via contact is a high estimate (1.3 to 2.2 times an independent 3D model). Each layer is solved once per via contact plus twice: 100 vias took about 3.7 minutes in the browser on a fast computer, close to the five-minute limit. Not modelled: AC, current through the thickness, temperature.</p>
+      <p class="hint">The plane above is the first layer. Other layers share its outline unless one is given; vias join the listed layers through a barrel (drill and plating) or given segment resistances. A sink with a return layer returns its current on that layer (a ground plane), through its own return contact or, when that is empty, the same contact. With other layers, vias or a return the analysis is saved as sipi.ir-drop/2. The spreading around a via contact is a high estimate (1.3 to 2.2 times an independent 3D model). Each layer is solved once per via contact plus twice: 100 vias took about 3.7 minutes in the browser on a fast computer, close to the five-minute limit. Not modelled: AC, current through the thickness, temperature.</p>
       <div class="fields">${field('First layer name', 'ir-plane-name')}${field('First layer height · mm', 'ir-plane-z')}</div>
       <h3>Other layers</h3>
       <div class="table-scroll"><table class="ir-layers"><thead><tr>${LAYER_COLUMNS.map(([, t]) => `<th scope="col">${t}</th>`).join('')}<th scope="col"><span class="visually-hidden">Remove</span></th></tr></thead><tbody id="ir-layer-rows"></tbody></table></div>
@@ -277,7 +295,8 @@ export function mountIrDrop(root, {transport, cancel, download}) {
     role.replaceChildren(...[['source', 'Source'], ['sink', 'Sink']].map(([v, t]) => Object.assign(document.createElement('option'), {value: v, textContent: t}))); role.value = row.role;
     const remove = Object.assign(document.createElement('button'), {type: 'button', className: 'ir-remove', textContent: 'Remove'}); remove.ariaLabel = `Remove terminal ${index + 1}`;
     const ret = input('ret', 'Return layer'); ret.disabled = row.role !== 'sink' || busy;
-    tr.append(cell(input('name', 'Name')), cell(role), cell(input('contact', 'Contact')), cell(input('value', 'Value')), cell(input('layer', 'Layer')), cell(ret), cell(remove));
+    const retContact = input('ret_contact', 'Return contact'); retContact.disabled = row.role !== 'sink' || busy;
+    tr.append(cell(input('name', 'Name')), cell(role), cell(input('contact', 'Contact')), cell(input('value', 'Value')), cell(input('layer', 'Layer')), cell(ret), cell(retContact), cell(remove));
     return tr;
   }
   const renderRows = () => $('ir-rows').replaceChildren(...state.terminals.map(rowElement));
@@ -300,7 +319,7 @@ export function mountIrDrop(root, {transport, cancel, download}) {
   }
   function controls() {
     for (const el of root.querySelectorAll('input, select, textarea, #ir-add, #ir-add-layer, #ir-add-via, #ir-run, #ir-save, #ir-open, .ir-remove, .ir-remove-row')) el.disabled = busy;
-    for (const tr of $('ir-rows').children) { const ret = tr.querySelector('.ir-ret'); if (ret) ret.disabled = busy || tr.querySelector('.ir-role').value !== 'sink'; }
+    for (const tr of $('ir-rows').children) for (const el of tr.querySelectorAll('.ir-ret, .ir-ret_contact')) el.disabled = busy || tr.querySelector('.ir-role').value !== 'sink';
     $('ir-map-layer').disabled = busy;
     $('ir-cancel').disabled = !busy;
     $('ir-export').disabled = busy || !receiptText || $('ir-result').classList.contains('stale');
@@ -420,7 +439,7 @@ export function mountIrDrop(root, {transport, cancel, download}) {
       if (file.size > 12 * 1024 * 1024) throw new Error('Voltage drop files must be at most 12 MiB.');
       const text = await file.text();
       const reply = await transport.run({action: 'irdrop-open', text});
-      writeForm(stateFromIrDropDocument(reply.document));
+      writeForm(openableState(reply.document));
       if (reply.kind === 'receipt') {
         if (reply.status !== 'complete') { clearResult(); throw new Error(reply.error?.message ?? 'The receipt records a failed voltage drop analysis.'); }
         renderResult(reply.result);

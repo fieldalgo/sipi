@@ -93,3 +93,32 @@ test('other layers, vias or a return make a sipi.ir-drop/2 document', async () =
   assert.equal(translate('Largest drop 21.86 mV at cpu · copper and barrel loss 0.2541 W · 3 layers, 4 via segments'),
     '최대 전압 강하 21.86 mV(cpu) · 구리·배럴 손실 0.2541 W · 층 3개, 비아 토막 4개');
 });
+
+test('a return contact of its own round-trips; an empty one is the contact itself', async () => {
+  const {newLayer, openableState} = await import('../ui/irdrop.js');
+  const s = defaultIrDropState();
+  s.layers.push({...newLayer(0), name: 'gnd', z_mm: '0.4'});
+  s.terminals[1].ret = 'gnd';
+  let doc = irDropDocument(s);
+  assert.deepEqual(doc.loads[0].return.contact, doc.loads[0].supply.contact, 'empty: the same contact as today');
+  s.terminals[1].ret_contact = 'circle 20 4 2 32';
+  doc = irDropDocument(s);
+  assert.deepEqual(doc.loads[0].return.contact, {circle: {center: [0.02, 0.004], radius_m: 0.002, segments: 32}});
+  assert.deepEqual(doc.loads[0].supply.contact, {circle: {center: [0.048, 0.026], radius_m: 0.003, segments: 32}});
+  // Opened and written back, the return contact stays where it was (4544cd86 moved it onto the supply's).
+  assert.deepEqual(irDropDocument(openableState(doc)), doc);
+  assert.equal(openableState(doc).terminals.find(t => t.name === 'cpu').ret_contact, 'circle 20 4 2 32');
+});
+
+test('a sipi.ir-drop/2 document the form cannot write back unchanged is refused', async () => {
+  const {newLayer, newVia, openableState} = await import('../ui/irdrop.js');
+  const s = defaultIrDropState();
+  s.layers.push({...newLayer(0), name: 'gnd'});
+  s.vias.push(newVia(0, ['top', 'gnd']));
+  const doc = irDropDocument(s);
+  doc.layers[1].name = 'gnd, inner'; doc.vias[0].layers[1] = 'gnd, inner';   // a comma breaks the via's layer list
+  assert.throws(() => openableState(doc), /cannot be shown in the panel without changing it/);
+  assert.doesNotThrow(() => openableState(irDropDocument(s)));
+  assert.equal(translate('This sipi.ir-drop/2 document cannot be shown in the panel without changing it. Run it with “sipi run” or in Saved analysis.'),
+    '이 sipi.ir-drop/2 문서는 바꾸지 않고는 패널에 보일 수 없습니다. “sipi run”이나 저장 분석으로 실행하세요.');
+});
