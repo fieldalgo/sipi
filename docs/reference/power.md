@@ -26,6 +26,7 @@ with any comparison or design study.
 
 ../packages/sipi/electromigration
 ../packages/sipi/plane_thermal
+../packages/sipi/plane_stack
 ../packages/sipi/stack
 ../packages/sipi/pdn
 ../packages/sipi/decap_selection
