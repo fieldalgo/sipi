@@ -348,10 +348,9 @@ a separate decision.
   (linear, second order); `search_equalization`'s callable interface;
   `edge_jitter_waveform` taking jitter in UI only; the result dataclasses'
   optional fields (`mask`/`masks`).
-- **Naming proposals:** merge `pam4_bit_eye`/`pam4_peak_distortion`/
-  `pam4_statistical_eye` into the NRZ functions with `modulation=` and a
-  uniform `eyes` tuple; rename `network_input` to `load_network`; keep the
-  repository's British spelling (`centre`) used by `mask_centre_ui`; move
-  `eye_edge_jitter` into `eye_diagram` if it stays small.
+- **Names:** the PAM4 functions keep their names, and the NRZ results read
+  like them through `eyes` (one eye). Proposals: rename `network_input` to
+  `load_network`; keep the repository's British spelling (`centre`) used by
+  `mask_centre_ui`; move `eye_edge_jitter` into `eye_diagram` if it stays small.
 
 [Bit and statistical eyes](eye_diagram.md) · [Time-domain engine](eye_engine.md) · [Commands](cli.md)

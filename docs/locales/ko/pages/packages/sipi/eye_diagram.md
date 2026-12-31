@@ -79,6 +79,10 @@ map_i(v) = [P(L_i c0 + X + N > v) + P(L_(i+1) c0 + X + N < v)] / 8
 각 아이의 높이·폭은 준위 중점 `amplitude*c0*(L_i + L_(i+1))/2` 둘레에서 잽니다.
 공격자는 자기 `modulation`과 `inner_level`을 가집니다.
 
+PAM4 결과는 세 아이를 `eyes`에 담습니다. NRZ 결과에도 아이 하나를 담은 `eyes` 속성이
+있어 두 결과를 같은 방식으로 읽을 수 있습니다. `BitEye.eyes`와 `PeakDistortion.eyes`는
+`(metrics,)`, `StatisticalEye.eyes`는 `(EyeOpening(best_phase, height, width),)`입니다.
+
 ## 송신 에지 지터
 
 `sipi.eye_edge_jitter.edge_jitter_waveform(grid, spectrum, symbols, jitter, method='exact')`는

@@ -90,6 +90,11 @@ eye's height and width are measured around its level midpoint
 `amplitude*c0*(L_i + L_(i+1))/2`. Aggressors carry their own `modulation` and
 `inner_level`.
 
+The PAM4 results hold their three eyes in `eyes`. The NRZ results have an
+`eyes` attribute too, holding their one eye, so code can read both alike:
+`BitEye.eyes` and `PeakDistortion.eyes` are `(metrics,)`, and
+`StatisticalEye.eyes` is `(EyeOpening(best_phase, height, width),)`.
+
 ## Transmitted-edge jitter
 
 `sipi.eye_edge_jitter.edge_jitter_waveform(grid, spectrum, symbols, jitter, method='exact')`
