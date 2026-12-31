@@ -286,6 +286,129 @@ aggressor counts in its log matched the files passed.
 - **ICN:** all cases are 0.04–0.14% low (registered: 1%), consistent with a
   constant normalization difference.
 
+## Saved document and the web app
+
+A COM estimate is also a saved document, `sipi.com-estimate/1`
+(`sipi.com_document.ComEstimateDocument`, experimental). It holds the
+networks, every parameter and the time budget, so `sipi validate` and
+`sipi run` give the same numbers as the Python call, and the web app's
+COM estimate panel builds and runs the same document
+([workbench guide](../../../workbench/COM.md)). The document calls
+`com_estimate` unchanged: its result is the direct call's, number for number.
+
+```python
+import json
+import numpy as np
+from sipi.com_document import ComEstimateDocument, default_parameters
+from sipi.execution_request import SavedExecutionRequest
+
+line = dict(kind='rlgc', frequency_hz=[float(x) for x in np.linspace(5e7, 3e10, 61)],
+            R=[[5., .5], [.5, 5.]], L=[[3e-7, 3e-8], [3e-8, 3e-7]], G=[[0., 0.], [0., 0.]],
+            C=[[1.2e-10, -1e-11], [-1e-11, 1.2e-10]], length_m=.2, reference_ohms=50., names=['p', 'n'])
+pairs = dict(tx=['near:p', 'near:n'], rx=['far:p', 'far:n'])
+parameters = {**default_parameters(), 'window_ui': 256, 'samples_per_ui': 8, 'pre_ui': 16,
+              'ctle_dc_gains_db': [-6., -3., 0.], 'tx_pre_values': [-.1, 0.],
+              'tx_post_values': [-.2, 0.], 'dfe_bmax': [1., 1., 1.]}
+doc = ComEstimateDocument(dict(network=line, pairs=pairs), parameters=parameters,
+                          fext=[dict(name='A', network={**line, 'length_m': .05}, pairs=pairs)])
+receipt = SavedExecutionRequest(doc.dumps()).run()
+result = receipt['execution']['result']
+print(f"COM {result['com_db']:.2f} dB, sigma_xt {result['sigma_xt_v']*1e3:.3f} mV")
+assert receipt['execution']['status'] == 'complete' and result['evaluated'] == 12
+```
+
+The same text in a file runs with the CLI. A document with Touchstone
+networks is usually larger than the CLI's default input limit of 256 KiB;
+the error then names the flag that raises it (up to 64 MiB):
+
+```
+sipi run com.json --max-input-bytes 8388608 --output result.json
+```
+
+| Block | Field | Meaning |
+|---|---|---|
+| `channel` | `reference_ohms` | single-ended reference R₀ [Ω]. Every network is renormalized to it; the package's r₀ is this value |
+| | `thru` | `network` and `pairs`: the victim channel |
+| | `fext`, `next` | lists of `name`, `network` and `pairs`: the aggressors' couplings to the victim's receiver |
+| `parameters` | see below | every `ComParameters` field, all explicit in the canonical text |
+| `package` | `null` or the fields below | Annex 93A packages and die terminations |
+| `budgets` | `max_seconds` | time limit of the calculation, (0, 3600] s |
+
+A `network` is a saved Touchstone (`kind: "touchstone"`, with `text`,
+`ports` and `port_names`) or RLGC (`kind: "rlgc"`) network of **four
+single-ended ports** that share one reference impedance. `pairs` names the
+ports: `tx: [p, n]` and `rx: [p, n]`. For an aggressor, `tx` is the
+aggressor's transmitter pair and `rx` the victim's receiver pair. The
+differential S is [[SDD11, SDD12], [SDD21, SDD22]] of the ports in the order
+tx p, tx n, rx p, rx n (`LineNetwork.mixed_mode`, reference 2R₀). Every
+aggressor must have the thru's frequencies, which must start above 0 Hz.
+
+The `parameters` names carry their units:
+
+| JSON name | `ComParameters` | | JSON name | `ComParameters` |
+|---|---|---|---|---|
+| `bit_rate_bps` | `bit_rate` | | `tx_pre_values`, `tx_post_values` | same |
+| `samples_per_ui` | same | | `tx_main_min` | same |
+| `der0` | same | | `dfe_bmax` | same (0–32 taps) |
+| `amplitude_v` | `amplitude` | | `window_ui`, `pre_ui` | same |
+| `snr_tx_db` | same | | `voltage_step_v` | `voltage_step` |
+| `eta0_v2_per_hz` | `eta0` | | `band_taper` | same |
+| `sigma_rj_ui`, `a_dd_ui` | `sigma_rj`, `a_dd` | | `fext_amplitude_v`, `next_amplitude_v` | `fext_amplitude`, `next_amplitude` |
+| `rx_filter_ratio` | same | | `icn_order` | same |
+| `ctle_dc_gains_db` | same | | `ctle_fz_hz`, `ctle_fp1_hz`, `ctle_fp2_hz` | `ctle_fz`, `ctle_fp1`, `ctle_fp2`; `null` is f_b/4, f_b/4, f_b |
+
+`default_parameters()` and `default_package()` give the Clause 93 tables.
+The `package` fields are `c_d_f`, `c_p_f`, `r_d_ohms` and `length_mm` as
+[TX, RX] pairs, and `z_c_ohms`, `gamma0_per_mm`, `a1_per_mm_sqrt_ghz`,
+`a2_per_mm_ghz` and `tau_ns_per_mm`.
+
+**Size limits.** They are checked when the document is loaded, before any
+calculation:
+
+| Item | Limit |
+|---|---|
+| frequencies per network | 2 to 10,000, none at 0 Hz |
+| aggressors (FEXT and NEXT together) | 8 |
+| equalizer settings (CTLE gains × `tx_ffe_grid`) | 4096 |
+| `samples_per_ui` | 4 to 64 |
+| `window_ui` | 8192; `window_ui` × `samples_per_ui` at most 262,144 |
+| `voltage_step_v` | 1e-5 to 1e-2 V |
+| amplitudes | 2 V |
+| `max_seconds` | (0, 3600] |
+| input size | `--max-input-bytes` of the CLI; 8 MiB in the web app |
+
+A document over a limit is refused with a message that names the item and
+the limit; nothing is calculated. Past `max_seconds` the run stops: its
+status is `failed` with the error type `EyeCancelled`, and there is no result.
+On one Linux computer the defaults took about 10 s natively, and a document at
+the limits (4096 settings, a 2^18-sample grid, 8 aggressors) about 41 s.
+
+**Result.** `com_db`, `fom_db`, `signal_v`, `interference_v`, `tx_ffe`
+(`pre`, `main`, `post`), `ctle_dc_gain_db`, `dfe_weights`,
+`sample_offset_ui`, the noise terms `sigma_tx_v`, `sigma_isi_v`,
+`sigma_n_v`, `sigma_jitter_rj_v`, `sigma_jitter_dd_v` and `sigma_xt_v`,
+`icn_v`, `evaluated` and `notes`. `pulse` holds the equalized pulse from
+8 UI before the sampling point to (DFE taps + 16) UI after it
+(`samples_per_ui`, `first_sample` relative to the sampling point,
+`values_v`). An infinite COM or FOM is `null`.
+
+**What the number is.** Wherever it is shown, the result is an estimate,
+not a compliance result. Against SiCoPR 1.3.2 on the synthetic channels of
+this page, COM agreed within 0.1 dB in 8 of 12 comparisons (without
+crosstalk, with packages and with crosstalk). All 4 misses were 0.5 m
+channels, where the reference tool discarded equalizer settings. On 5
+higher-loss cases (0.8 m without packages, and 0.5 m and 0.8 m with 12 mm and
+30 mm packages) the reference gave no result, so those are unchecked. Even
+where COM agrees, the chosen equalizer can differ from the one the reference
+chose. The document and the web app show no pass/fail against a COM threshold.
+
+**In the workbench.** A COM run in the web app or the installed app also
+stops at the workbench's five-minute limit, whatever `max_seconds` says; the
+user then sees "Calculation exceeded the five-minute limit." and no result.
+`sipi run` applies `max_seconds` alone. The installed app accepts COM requests
+of up to 24 MiB (other requests keep 256 KiB), so documents up to the 8 MiB
+text limit open there as in the browser.
+
 ## Limits
 
 - NRZ only (L = 2). There is no PAM4, asynchronous crosstalk or ERL. The
@@ -294,6 +417,9 @@ aggressor counts in its log matched the files passed.
   long FFE, floating DFE) are not modelled.
 - The estimate is not a compliance result. Use it to compare channels under
   the same parameters.
+- The saved document takes four-port Touchstone or RLGC networks only (no
+  field extractions, no ports left over) and refuses inputs above the size
+  limits above instead of running them partially.
 - The search is exhaustive over `ctle_dc_gains_db` × `tx_ffe_grid` and stops
   at `max_seconds` or when `should_stop()` returns True (`EyeCancelled`).
 

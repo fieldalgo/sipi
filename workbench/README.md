@@ -16,7 +16,7 @@ The [application shell](SHELL.md) (`sipi.html`) puts the differential-pair works
 The [static site build](STATIC_SITE.md) lays out a staged workspace in versioned, integrity-pinned paths without deploying it.
 The [loss & channel module](CHANNEL.md) shows model lines and Touchstone networks with mixed-mode, crosstalk, group delay, cascades and measured-versus-model comparison.
 [TDR and TDT](TDR.md) in module 2 show the step response and impedance profile of any channel.
-The [eye & signal quality module](EYE.md) runs saved NRZ and PAM4 eye analyses (`sipi.eye/1`) on channels of module 2.
+The [eye & signal quality module](EYE.md) runs saved NRZ and PAM4 eye analyses (`sipi.eye/1`) on channels of module 2, and below them a [COM estimate](COM.md) (`sipi.com-estimate/1`).
 [Power delivery](POWER.md) (module 4) gives the plane-pair PDN impedance against a target impedance (`sipi.pdn/1`) the DC voltage drop of one copper plane (`sipi.ir-drop/1`) and the choice of decoupling capacitors from a parts list (`sipi.decap-selection/1`).
 [Calculation cost](COST.md) shows the expected browser time from the measured cost table and explains failed width searches.
 [File round trips](ROUNDTRIP.md) check that web files open unchanged in `sipi` and the other way round.
