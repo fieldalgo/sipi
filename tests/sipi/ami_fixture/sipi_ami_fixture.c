@@ -16,6 +16,11 @@
  *   exit_crash  works as fir, then aborts when the process exits, after
  *            AMI_Close (an exit-time crash, as during library unloading).
  *   chatter  works as fir and first writes 8 MiB to stdout and stderr.
+ *   adapt    chooses its equalizer from the impulse it receives: with c0 the
+ *            first column, p the first index of max |c0| and s = one symbol in
+ *            samples, k = -c0[(p+s) mod rows]/c0[p]; every column cj becomes
+ *            cj + k*roll(cj, s) (circular), which zeroes c0's first
+ *            post-cursor. AMI_parameters_out also reports adapt_k.
  * AMI_parameters_out reports input_area, the sum of the column-0 samples the
  * model received times sample_interval. AMI_Close appends one line to the
  * file named by the close_log parameter, when one is given.
@@ -88,7 +93,7 @@ EXPORT long AMI_Init(double *impulse_matrix, long number_of_rows, long aggressor
                      void **AMI_memory_handle, char **msg) {
     fixture_state *state = (fixture_state *)calloc(1, sizeof *state);
     char mode[32] = "fir";
-    double taps[3], area = 0.0;
+    double taps[3], area = 0.0, k = 0.0;
     long spui, rows = number_of_rows, columns = aggressors + 1, r, c;
     if (!state) return 0;
     *AMI_memory_handle = state;
@@ -139,6 +144,16 @@ EXPORT long AMI_Init(double *impulse_matrix, long number_of_rows, long aggressor
     taps[1] = number_value(AMI_parameters_in, "tap_0", 1.0);
     taps[2] = number_value(AMI_parameters_in, "tap_p1", 0.0);
     spui = (long)floor(symbol_time / sample_interval + 0.5);
+    if (strcmp(mode, "adapt") == 0) {
+        long peak = 0;
+        for (r = 1; r < rows; r++)
+            if (fabs(impulse_matrix[r]) > fabs(impulse_matrix[peak])) peak = r;
+        if (impulse_matrix[peak] == 0.0) return 0;
+        k = -impulse_matrix[(peak + spui) % rows] / impulse_matrix[peak];
+        taps[0] = 0.0;
+        taps[1] = 1.0;
+        taps[2] = k;
+    }
     {
         double *copy = (double *)malloc((size_t)rows * sizeof *copy);
         if (!copy) return 0;
@@ -154,7 +169,10 @@ EXPORT long AMI_Init(double *impulse_matrix, long number_of_rows, long aggressor
     }
     state->parameters_out = (char *)malloc(128);
     if (state->parameters_out) {
-        snprintf(state->parameters_out, 128, "(sipi_fixture (input_area %.17g))", area);
+        if (strcmp(mode, "adapt") == 0)
+            snprintf(state->parameters_out, 128, "(sipi_fixture (input_area %.17g) (adapt_k %.17g))", area, k);
+        else
+            snprintf(state->parameters_out, 128, "(sipi_fixture (input_area %.17g))", area);
         *AMI_parameters_out = state->parameters_out;
     }
     state->message = (char *)malloc(64);

@@ -179,8 +179,8 @@ It runs only from a regular Python installation (the command line or your own
 scripts), because it starts a second Python interpreter. The browser engine
 cannot load native libraries, and the packaged desktop program (a compiled
 Windows executable) has no interpreter to start; both raise
-`AmiNativeCodeUnavailable`. There is no `sipi` subcommand or desktop screen for
-it yet: it is a Python function only.
+`AmiNativeCodeUnavailable`. The `sipi ami-eye` command below runs a saved eye
+document through it; there is no desktop screen for it yet.
 
 `sipi.ibis_ami_run.run_ami_init(ibs_folder, executable, impulse, parameters_in,
 aggressors=(), allow_native_code=False, timeout=60.0)` calls a model's
@@ -236,6 +236,67 @@ print(result.message, eye.height, eye.width)
   inside the `sipi.eye/1` document. The module is experimental and not exported
   from `sipi`. SIPI's tests run only a small model of our own, compiled during
   the tests; no vendor model is included or run.
+
+## Eye with AMI models: `sipi ami-eye` (regular Python installation)
+
+> **Warning.** As above: the model's native code runs with your user's rights,
+> and the separate process is **not** a security sandbox. Run only models you
+> trust. `--allow-native-code` must be typed on every run; no saved document,
+> `.ibs` or `.ami` file, environment variable or setting can give it.
+
+`sipi ami-eye` reads a saved `sipi.eye/1` document (unchanged) and runs the
+`AMI_Init` of a Tx model, an Rx model or both, then the document's eye. The AMI
+choice is given on the command line only, never stored in the document.
+
+```sh
+sipi ami-eye eye.json --allow-native-code \
+    --rx-ibs kit/serdes.ibs --rx-model serdes_rx --rx-param Model_Specific.ctle_boost=6 \
+    --output ami-eye.json
+```
+
+- **Direction.** `--tx-…` and `--rx-…` name the side; the file must agree:
+  `Executable_Tx` serves only Tx and `Executable_Rx` only Rx; a plain
+  `Executable` serves Rx for Model_type Input or Input_ECL and Tx for the other
+  types. When several executables suit this system, name one with
+  `--tx-executable`/`--rx-executable`. `--tx-param`/`--rx-param PATH=VALUE` set
+  In and InOut parameters by their `.ami` path and are checked against their
+  Type, Format and range.
+- **Chain** (IBIS 8.0 section 10.2, Statistical Simulation Reference Flow). The
+  Tx model receives the channel impulse without any equalization (network
+  transfer times the document's `tx.rise`); the Rx model receives the Tx output
+  (the Tx model's, or the document's `tx.ffe`); the eye uses the last output. A
+  side given as a model **replaces** that side's document equalizers, which must
+  then be null: `tx.ffe` for a Tx model, `rx.ctle` and `rx.dfe` for an Rx model.
+  With a Tx model only, the document's `rx.ctle` and `rx.dfe` still apply after
+  it. The command prints the chain, for example
+  `channel -> tx.rise -> tx AMI_Init -> rx.ctle -> rx.dfe`.
+- **Crosstalk.** Synchronous aggressors become extra columns of the same
+  `AMI_Init` call; the model's filtering applies to them too. For an Rx model
+  this is the reference flow. For a Tx model, the aggressor transmitters are
+  taken to be copies of the victim's (as the document's `tx.ffe` already
+  assumes): exact for a Tx model that does not adapt to its input. This
+  assumption is printed and recorded (`aggressor_tx: "victim-copy"`). More
+  aggressors than the model's `Max_Init_Aggressors` (0 when absent) is refused.
+- **Refused before anything runs**, with the reason: a model declaring
+  `Init_Returns_Impulse` False (it needs `AMI_GetWave`, which SIPI does not
+  support); `analysis.equalization_search`, `tx.edge_jitter` or a free-running
+  aggressor in the document; a document equalizer on a model's side. A model
+  with `GetWave_Exists` True runs on `AMI_Init` alone, and the result says so.
+- **Before the run** it prints each library's resolved path and SHA-256 and the
+  statement; the hash is checked again right before each `AMI_Init`.
+- **Result.** A new `sipi.ibis-ami-eye/1` JSON: `eye` is the same object as an
+  eye run's result; `ami` holds the chain, `aggressor_tx`, each side's `.ibs`
+  and library SHA-256, model, direction, `parameters_in`, `parameters_out`, the
+  model's message, `close_returned` and `getwave_not_used`, the statement, notes
+  and limits. It is a result only; `sipi run` and `sipi validate` refuse it.
+- **Exit status**: 0 success; 2 without `--allow-native-code` (nothing runs, not
+  even a field solve), in a compiled program, or for a refused input; 1 when the
+  model or the calculation fails; 3 when the output cannot be written (an
+  existing path is never overwritten).
+- **Limits**: the library hash and its load are separate steps, so a file
+  swapped between them is not caught; libraries the model loads itself are not
+  hashed; one `AMI_Init` per side, `AMI_GetWave` is never called. The runner's
+  limits above also apply.
 
 ## Helpers
 

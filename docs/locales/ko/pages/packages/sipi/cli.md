@@ -7,6 +7,9 @@
 대응 의존성을 사용합니다. PyPI 출시 안내는 아닙니다. `run`과 `validate`는 브라우저·서버를
 시작하지 않습니다. 하위 명령 없는 `sipi`는 [설치된 로컬 UI](local_ui.md)를 엽니다.
 브라우저를 열지 않고 URL만 표시하려면 `sipi gui --no-browser`를 사용합니다.
+실험 기능인 `sipi ami-eye`는 저장된 아이 문서를 IBIS-AMI 모델의 `AMI_Init`으로
+실행하며, 실행할 때마다 `--allow-native-code`가 필요합니다.
+[IBIS](ibis.md#ami-모델로-본-아이-sipi-ami-eye-일반-python-설치)를 보세요.
 
 기존 API로 입력을 만듭니다.
 
