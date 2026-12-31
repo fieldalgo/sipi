@@ -137,10 +137,13 @@ def kit(tmp_path_factory):
     return build_kit(tmp_path_factory.mktemp('ami_kit'), 'C3, C4, C6, C7, C8, C9, C10 and C11')
 
 
-def side(kit, which, model, mode='fir', taps=(0., 1., 0.)):
+def side(kit, which, model, mode='fir', taps=(0., 1., 0.), offset=None):
     from sipi.ibis_ami_eye import ami_side
-    return ami_side(kit, which, model, settings=[f'Model_Specific.mode={mode}', f'Model_Specific.tap_m1={taps[0]}',
-                                                 f'Model_Specific.tap_0={taps[1]}', f'Model_Specific.tap_p1={taps[2]}'])
+    settings = [f'Model_Specific.mode={mode}', f'Model_Specific.tap_m1={taps[0]}',
+                f'Model_Specific.tap_0={taps[1]}', f'Model_Specific.tap_p1={taps[2]}']
+    if offset is not None:
+        settings.append(f'Model_Specific.adapt_offset_ui={offset}')
+    return ami_side(kit, which, model, settings=settings)
 
 
 def run(doc, **sides):
@@ -183,7 +186,7 @@ def values(grid, spectrum):
     return np.asarray(impulse_response(grid, spectrum).values)
 
 
-def adapt_k(c, s=16):
+def adapt_k(c, s=16):  # s: the zero-forced cursor's distance from the peak, in samples
     p = int(np.argmax(np.abs(c)))
     return -c[(p + s) % len(c)]/c[p]
 
@@ -239,16 +242,30 @@ def test_rx_model_sees_the_transmitter_equalization(kit):  # C7 (b)
     same_eye(out, document(ffe=dict(taps=[1., k + ffe[1], k*ffe[1]], main=0)).analyze())
 
 
-def test_rx_model_sees_the_tx_model_output(kit):  # C7 (c)
+def test_rx_model_sees_the_tx_model_output(kit):  # C7 (c): Tx k, eye and chain; its Rx k check is C7 (c')
+    # Both models zero-force the cursor 1 UI after the peak, so the Rx k is exactly 0 in closed form, and
+    # the registered relative comparison of it cannot be judged (C7 (c) not met; addendum C7 (c')).
     out = run(document(), tx=side(kit, 'tx', 'tx', mode='adapt'), rx=side(kit, 'rx', 'rx', mode='adapt'))
     grid, spectrum = step1()
     c = values(grid, spectrum)
     k1 = adapt_k(c)
     k2 = adapt_k(c + k1*np.roll(c, 16))
-    assert close(k_of(out, 'tx'), k1) and close(k_of(out, 'rx'), k2)
-    assert abs(k1 - k2) > 1e-3*abs(k2)  # the Step 1 impulse would give a different k
+    assert close(k_of(out, 'tx'), k1)
     same_eye(out, document(ffe=dict(taps=[1., k1 + k2, k1*k2], main=0)).analyze())
     assert out['ami']['chain'] == ['channel', 'tx.rise', 'tx AMI_Init', 'rx AMI_Init']  # C8
+
+
+def test_rx_model_sees_the_tx_model_output_at_another_cursor(kit):  # C7 (c'), addendum 2026-12-31
+    out = run(document(), tx=side(kit, 'tx', 'tx', mode='adapt'), rx=side(kit, 'rx', 'rx', mode='adapt', offset=2))
+    grid, spectrum = step1()
+    c = values(grid, spectrum)
+    k1 = adapt_k(c)                                 # Tx: 1 UI after the peak
+    k2 = adapt_k(c + k1*np.roll(c, 16), s=32)       # Rx: 2 UI after the peak of the Tx output
+    assert abs(k1) > 1e-3 and abs(k2) > 1e-3        # registered values 0.0121481 and 0.0055320
+    assert close(k_of(out, 'tx'), k1) and close(k_of(out, 'rx'), k2)
+    assert abs(adapt_k(c, s=32) - k2) > 1e-3*abs(k2)  # the Step 1 impulse would give a different k
+    same_eye(out, document(ffe=dict(taps=[1., k1, k2, k1*k2], main=0)).analyze())
+    assert out['ami']['chain'] == ['channel', 'tx.rise', 'tx AMI_Init', 'rx AMI_Init']
 
 
 # --- C8: no silent double equalization ----------------------------------------

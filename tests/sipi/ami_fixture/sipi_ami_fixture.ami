@@ -14,6 +14,7 @@
     (tap_p1 (Usage In) (Type Tap) (Range 0 -1 1))
     (close_log (Usage In) (Type String) (Value ""))
     (pid_file (Usage In) (Type String) (Value ""))
+    (adapt_offset_ui (Usage In) (Type Integer) (Range 1 1 8))
     (input_area (Usage Out) (Type Float) (Value 0))
     (adapt_k (Usage Out) (Type Float) (Value 0))
   )
