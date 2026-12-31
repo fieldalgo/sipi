@@ -25,7 +25,7 @@ LIMIT_BYTES = 8*1024*1024
 
 
 def channels(length, count):
-    # Whole-Hz steps from 50 MHz, so the grid is exactly uniform (ICN needs it): 800 points are 50 MHz apart.
+    # Whole-Hz steps from 50 MHz, so the grid is exactly uniform (ICN needs it): 1001 points are 39.95 MHz apart.
     f = 5e7 + np.arange(count)*np.floor(3.995e10/(count-1))
     n = 6
     def k(i, j, own, inner, cross):

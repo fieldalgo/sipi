@@ -46,7 +46,9 @@ The installed app accepts COM requests of up to 24 MiB, so the same documents op
 there; other requests keep its 256 KiB limit. The engine refuses a document above its size
 limits before calculating: more than 8 aggressors, 4096 equalizer settings, 10,000
 frequencies per network, a window × samples per UI above 262,144, or 8 MiB of text
-in the web app.
+in the web app. With aggressors the frequencies must also be evenly spaced (steps within
+1e-9 of their mean); files with whole-hertz or rounded frequencies often are not, and the
+message gives their measured variation. A thru alone runs on any grid.
 
 | Command | Needs | Covers |
 |---|---|---|

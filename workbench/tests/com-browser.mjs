@@ -26,8 +26,8 @@ import {connect, pageEvents} from './cdp.mjs';
 import {staticServer} from './static-server.mjs';
 const staged = resolve(process.argv[2] || '.validation/sipi-web');
 const largestRun = process.argv.includes('--largest');
-// --count N: frequencies of the channels (default 800, 50 MHz apart; ICN needs uniform steps).
-const count = process.argv.find(a => a.startsWith('--count='))?.slice(8) ?? '800';
+// --count N: frequencies of the channels (default 1001, exactly 39.95 MHz apart; ICN needs even steps).
+const count = process.argv.find(a => a.startsWith('--count='))?.slice(8) ?? '1001';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const python = process.env.SIPI_PYTHON || 'python';
 const cliCommand = (process.env.SIPI_CLI || `${python} -m sipi`).split(' ').filter(Boolean);

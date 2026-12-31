@@ -211,6 +211,18 @@ def test_refused_before_any_calculation(name, monkeypatch):
         ComEstimateDocument.from_dict(_variants()[name])
 
 
+def test_uneven_frequencies_are_refused_only_with_aggressors():
+    thru, a, _ = _pairs()
+    uneven = lambda net: LineNetwork(F*(1+1e-8*(np.arange(len(F)) % 2)), net.s, np.full(4, 50.), ['p1', 'p2', 'p3', 'p4'])
+    data = json.loads(_document().dumps())
+    data['channel']['thru']['network'] = _touchstone(uneven(thru))
+    ComEstimateDocument.from_dict(data)                         # a thru alone runs on any increasing grid
+    data['channel']['fext'] = [dict(name='A', network=_touchstone(uneven(a)), pairs=PAIRS)]
+    with pytest.raises(ValueError, match=r'^crosstalk needs evenly spaced frequencies .*the limit of 1e-09 .*'
+                                         r'a thru without aggressors is not affected$'):
+        ComEstimateDocument.from_dict(data)
+
+
 def test_nonfinite_numbers_are_refused():
     text = _document().dumps().replace('"max_seconds": 60.0', '"max_seconds": NaN')
     with pytest.raises(ValueError):
