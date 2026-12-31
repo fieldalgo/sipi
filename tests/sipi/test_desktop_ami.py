@@ -2,7 +2,10 @@
 
 Pre-registered criteria L1-L9 and the host part of C5 (sipi-lab
 notes/ibis-ami-cli-local-2026-12-31). The only model run here is our own
-Apache-2.0 fixture, compiled by tests/sipi/test_ibis_ami_eye.py's kit fixture.
+Apache-2.0 fixture, compiled by tests/sipi/test_ibis_ami_eye.py's build_kit.
+
+The source suite imports the host from workbench/desktop; the installed suite,
+which has no workbench/ folder, from the installed sipi._workbench package.
 """
 import http.client
 import json
@@ -15,14 +18,17 @@ import time
 import numpy as np
 import pytest
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / 'workbench' / 'desktop'))
-sys.path.insert(0, str(ROOT / 'tests' / 'sipi'))
-import ami_local  # noqa: E402
-import main  # noqa: E402
-from test_ibis_ami_eye import CTLE, build_kit, document  # noqa: E402
+from test_ibis_ami_eye import CTLE, build_kit, document
 
-UI = ROOT / 'workbench' / 'ui'
+DESKTOP = Path(__file__).resolve().parents[2] / 'workbench' / 'desktop'
+if (DESKTOP / 'main.py').is_file():  # source checkout
+    sys.path.insert(0, str(DESKTOP))
+    import ami_local  # noqa: E402
+    import main  # noqa: E402
+    UI = DESKTOP.parent / 'ui'
+else:  # installed wheel (tools/check_installed.py copies tests, not workbench/)
+    from sipi._workbench import ami_local, main  # noqa: E402
+    UI = Path(main.__file__).resolve().parent / 'ui'
 
 
 def serve(ami=None):
