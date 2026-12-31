@@ -122,3 +122,21 @@ test('a sipi.ir-drop/2 document the form cannot write back unchanged is refused'
   assert.equal(translate('This sipi.ir-drop/2 document cannot be shown in the panel without changing it. Run it with “sipi run” or in Saved analysis.'),
     '이 sipi.ir-drop/2 문서는 바꾸지 않고는 패널에 보일 수 없습니다. “sipi run”이나 저장 분석으로 실행하세요.');
 });
+
+test('a return contact without a return layer is refused on one layer and on several', async () => {
+  const {newLayer} = await import('../ui/irdrop.js');
+  const one = defaultIrDropState();
+  one.terminals[1].ret_contact = 'circle 20 4 2 32';          // one layer: would otherwise save /1 and drop it
+  assert.throws(() => irDropDocument(one), /^Error: Give cpu a return layer, or empty its return contact\.$/);
+  const several = defaultIrDropState();
+  several.layers.push({...newLayer(0), name: 'gnd'});
+  several.terminals[1].ret_contact = 'circle 20 4 2 32';
+  assert.throws(() => irDropDocument(several), /Give cpu a return layer, or empty its return contact\./);
+  several.terminals[1].ret = 'gnd';
+  assert.equal(irDropDocument(several).loads[0].return.layer, 'gnd');
+  // A source row's leftover value is ignored: its field is disabled.
+  const source = defaultIrDropState();
+  source.terminals[0].ret_contact = 'circle 20 4 2 32';
+  assert.equal(irDropDocument(source).schema, 'sipi.ir-drop/1');
+  assert.equal(translate('Give cpu a return layer, or empty its return contact.'), 'cpu에 귀환 층을 주거나 귀환 접점을 비우세요.');
+});

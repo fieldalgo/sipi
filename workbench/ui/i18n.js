@@ -1290,6 +1290,7 @@ export const PATTERNS = [
     m => `최대 전압 강하 ${m[1]}(${m[2]}) · 구리 손실 ${m[3]} W · 최대 전류 밀도 ${m[4]} A/mm² · 메시 절점 ${m[5]}개`, 'Largest drop 13.20 mV at cpu · copper loss 0.1686 W · largest current density 46.38 A/mm² · 3293 mesh nodes'],
   [/^Several sources: no drop from a single source · copper loss (\S+) W · largest current density (\S+) A\/mm² · (\d+) mesh nodes$/,
     m => `전원이 여럿: 한 전원 기준의 전압 강하 없음 · 구리 손실 ${m[1]} W · 최대 전류 밀도 ${m[2]} A/mm² · 메시 절점 ${m[3]}개`, 'Several sources: no drop from a single source · copper loss 0.1686 W · largest current density 46.38 A/mm² · 3293 mesh nodes'],
+  [/^Give (.+) a return layer, or empty its return contact\.$/, m => `${m[1]}에 귀환 층을 주거나 귀환 접점을 비우세요.`, 'Give cpu a return layer, or empty its return contact.'],
   // Module 4: decoupling capacitor selection (decap.js)
   [/^Write target table line (\d+) as “frequency_Hz, impedance_mΩ”\.$/, m => `목표 표 ${m[1]}번째 줄을 “주파수_Hz, 임피던스_mΩ”로 쓰세요.`, 'Write target table line 2 as “frequency_Hz, impedance_mΩ”.'],
   [/^(Name|C · µF|ESR · mΩ|ESL · nH|Mounting L · nH|Most placed|Cost each \(empty: none\)|Count) of (part|board capacitor) (\d+)$/,

@@ -8,7 +8,8 @@ import {timedWait} from './waits.mjs';
 // tables and the per-layer map; the exported receipt against `sipi run` of the same file on this
 // computer (request byte for byte, every number within compare_receipts.py's 1e-9 relative or
 // 1e-12 absolute, the ROUNDTRIP.md criterion, and the same via segments); a document whose
-// return contact differs from its supply contact opens, saves unchanged and runs; Korean.
+// return contact differs from its supply contact opens, saves unchanged, and its exported
+// receipt agrees with `sipi run` by the same comparison; Korean, against that native drop.
 // Set SIPI_CLI to the command that runs the CLI (default: SIPI_PYTHON -m sipi).
 import {spawn, spawnSync} from 'node:child_process';
 import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
@@ -129,11 +130,22 @@ try {
   await click('#ir-run');
   await settled();
   assert.equal(await status(), 'Calculated.');
+  const exported = await cdp.evaluate('window.downloads.length');
+  await click('#ir-export');
+  await until(async () => (await cdp.evaluate('window.downloads.length')) === exported + 1, 'own-return result exported');
+  const ownBrowser = join(files, 'own-browser.json'), ownCli = join(files, 'own-cli.json');
+  await writeFile(ownBrowser, (await download(-1)).text);
+  run(cliCommand, ['run', ownPath, '--output', ownCli]);
+  console.log('own return contact, browser vs native sipi run:',
+    run([python], [join(root, 'workbench/packaging/compare_receipts.py'), ownBrowser, ownCli]).trim());
+  const ownDrop = JSON.parse(await readFile(ownCli, 'utf8')).execution.result.loads.find(l => l.name === 'cpu').drop_v;
 
-  // 5. Korean (the summary of the last document run, the own-return case).
+  // 5. Korean: the summary of the own-return case, whose drop is the native one.
   await cdp.evaluate(`document.getElementById('lang-toggle').click()`); await pause(300);
   assert.equal(await q('#ir-stack > summary', el => el.textContent), '여러 층과 비아');
-  assert.match(await q('#ir-summary', el => el.textContent), /^최대 전압 강하 \d+\.\d\d mV\(cpu\) · 구리·배럴 손실 \S+ W · 층 3개, 비아 토막 4개$/);
+  const korean = await q('#ir-summary', el => el.textContent);
+  assert.match(korean, /^최대 전압 강하 \d+\.\d\d mV\(cpu\) · 구리·배럴 손실 \S+ W · 층 3개, 비아 토막 4개$/);
+  assert.ok(korean.startsWith(`최대 전압 강하 ${(ownDrop * 1e3).toFixed(2)} mV(cpu)`), `${korean} vs native ${ownDrop}`);
 
   assert.deepEqual(errors, [], 'no page errors');
   assert.deepEqual(remote, [], 'no remote requests');
