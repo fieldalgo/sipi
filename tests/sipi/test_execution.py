@@ -105,6 +105,16 @@ def documents():
         [dict(name='vrm', role='source', contact=dict(edge=[[0, 0], [0, .005]]), voltage_v=1.),
          dict(name='load', role='sink', contact=dict(circle=dict(center=[.015, .0025], radius_m=5e-4, segments=16)),
               current_a=1.)]))
+    from sipi.ir_drop_document import IRDropStackDocument
+    strip = lambda x0, x1: dict(polygon=[[x0, 0], [x1, 0], [x1, .002], [x0, .002]])  # noqa: E731
+    base.append(IRDropStackDocument(
+        [dict(name='top', outline=strip(0, .02), holes=[], thickness_m=35e-6, conductivity_s_per_m=5.8e7, z_m=0.),
+         dict(name='bottom', outline=strip(.02, .05), holes=[], thickness_m=35e-6, conductivity_s_per_m=5.8e7, z_m=1.6e-3)],
+        [dict(name='vrm', layer='top', contact=dict(edge=[[0, 0], [0, .002]]), voltage_v=1.)],
+        [dict(name='load', current_a=1., supply=dict(layer='bottom', contact=dict(edge=[[.05, 0], [.05, .002]])),
+              **{'return': None})],
+        [dict(name='v1', contact=dict(edge=[[.02, 0], [.02, .002]]), layers=['top', 'bottom'],
+              barrel=dict(drill_m=3e-4, plating_m=25e-6, conductivity_s_per_m=5.8e7), resistances_ohms=None)]))
     from sipi.decap_selection import DecapSelectionDocument
     base.append(DecapSelectionDocument(
         dict(start_hz=1e5, stop_hz=1e8, points=31), dict(impedance_ohms=0.05),

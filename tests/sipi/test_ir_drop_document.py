@@ -139,7 +139,7 @@ def test_saving_reopening_and_running_again(tmp_path):
 
 
 @pytest.mark.parametrize('change, message', [
-    (dict(schema='sipi.ir-drop/2'), 'unsupported saved schema'),
+    (dict(schema='sipi.ir-drop/9'), 'unsupported saved schema'),
     (dict(extra=1), 'missing or unknown'),
     (dict(terminals=[]), 'terminals must hold'),
     (dict(terminals=[dict(name='cpu', role='sink', contact=disc(.048, .026, .003), current_a=1.)]),

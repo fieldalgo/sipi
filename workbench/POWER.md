@@ -154,6 +154,37 @@ mesher's 300,000-point limit applies.
 | `python -m pytest -q workbench/tests/test_irdrop_adapter.py` | SIPI importable | canonical documents, refused requests, the receipt equal to `sipi run` byte for byte on the same platform, reopening and edit detection, the reopened document run again gives the same receipt |
 | `node workbench/tests/irdrop-browser.mjs STAGED_DIR` | staged workspace, Chrome, the CLI | the form, the browser's file equal to `sipi validate` output, calculate, table and map, the exported receipt against `sipi run` of the saved file (`compare_receipts.py`: request byte for byte, numbers within 1e-9 relative or 1e-12 absolute), reopen and run again, an edited receipt, out-of-date marking, Korean |
 
+**Several layers and vias** (under the terminals) turns the plane into a stack of
+copper layers joined by vias ([multilayer model](../docs/packages/sipi/plane_stack.md)).
+The plane above is the first layer, with a name and a height. **Other layers** have a
+name, height (mm), thickness (µm), conductivity and, when they differ from the first
+layer's, an outline and cutouts (`;` between shapes). **Vias** have a name, a contact
+(a pad or `edge`), the layers they join in order, and a drill (mm) and plating (µm),
+or given segment resistances (mΩ). A terminal names its layer, and a sink can name a
+return layer: its current then returns through the same contact on that layer (a
+ground plane). With other layers, vias or a return the panel saves `sipi.ir-drop/2`;
+otherwise it saves `sipi.ir-drop/1` exactly as before, and either version opens. The
+result then lists every load (current, supply, return, voltage across it and drop),
+every layer (lowest and highest voltage, copper loss) and every via segment (current,
+resistance), and draws the map of the layer chosen under **Map of layer**.
+
+Each layer is solved once per via contact plus twice, so many vias take time: on the
+multilayer guide's board with the default mesh, 25 vias took 26 s and 100 vias 225 s in
+the browser (2026-12-31, Linux), inside the five-minute limit there but close to it; a
+slower computer can reach it. The spreading resistance around a via contact is a high
+estimate, 2.24 and 1.31 times an independent 3D model in two checks
+([limits](../docs/packages/sipi/plane_stack.md#limits)).
+
+| Command | Needs | Covers |
+|---|---|---|
+| `node --test workbench/tests/irdrop.test.mjs` | Node | also: other layers, vias and a return give `sipi.ir-drop/2`, written back exactly |
+| `python -m pytest -q workbench/tests/test_irdrop_adapter.py` | SIPI importable | also: a stack document through the same actions, its receipt equal to `sipi run` byte for byte, `sipi.ir-drop/1` still opening as before |
+| `node workbench/tests/irdrop-stack-browser.mjs STAGED_DIR` | staged workspace, Chrome, the CLI | Add layer and Add via save `sipi.ir-drop/2`; the multilayer guide's stack opened, calculated, its tables and per-layer map; the exported receipt against `sipi run` (`compare_receipts.py`: request byte for byte, numbers within 1e-9 relative or 1e-12 absolute; the same via segments); Korean |
+
+On 2026-12-31 (Linux, Pyodide 0.29.5, engine `51fa5e89`) the multilayer guide's stack
+(three layers, four vias, a ground return) in the browser and a native `sipi run`
+agreed in 352,311 numbers with the largest relative difference 4.2e-12.
+
 On 2026-12-24 (Linux, Pyodide 0.29.5, engine `38b01574`) the guide's plane in
 the browser and a native `sipi run` agreed in 34,614 numbers with the largest
 relative difference 4.4e-12; the mesh was the same.

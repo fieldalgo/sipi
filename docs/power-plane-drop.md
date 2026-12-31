@@ -87,6 +87,29 @@ sipi run sipi-ir-drop.json --output result.json
 
 In the SIPI web app and the installed application the same document is built and run under **Power delivery → DC voltage drop (IR drop)** (`#/power/irdrop`), which draws the drop map and opens saved files and receipts: see [the workbench guide](../workbench/POWER.md#dc-voltage-drop).
 
+## Several layers joined by vias
+
+A supply often runs on more than one copper layer, with vias between them and a
+ground plane for the return. The experimental [multilayer voltage drop](packages/sipi/plane_stack.md)
+(`sipi.plane_stack`) solves such a stack.
+- Every layer is a plane like the one above, with its own outline, cutouts, thickness
+  and height.
+- A via joins layers through a finite barrel contact and has the barrel's DC resistance.
+- A load can return its current through a ground layer.
+
+Its saved form is `sipi.ir-drop/2`: `layers`, `sources` (each on a layer), `loads` (a
+`supply` contact and an optional `return` contact on another layer), `vias` (a
+contact, the layers in order, and a `barrel` of drill, plating and conductivity or
+`resistances_ohms`), with `mesh` and `output` as above. `sipi validate` and `sipi run`
+take it. The result lists the voltage across every load and its drop, every layer's
+voltages and loss, and every via's current. A one-layer `sipi.ir-drop/2` without vias
+gives the numbers of the same plane in `sipi.ir-drop/1`, which keeps its meaning.
+The spreading resistance around a via contact is a high estimate (2.24 and 1.31 times an
+independent 3D model in two checks; [limits](packages/sipi/plane_stack.md#limits)).
+
+The web panel builds the same document under **Several layers and vias**: see
+[the workbench guide](../workbench/POWER.md#dc-voltage-drop).
+
 ## What this calculation covers
 
 This model solves for steady DC current in one thin conducting plane. The currents at the loads are spread along their contact edges. Local peak current density depends on mesh resolution; refine the contact mesh before interpreting a peak. The [plane model and its reference cases](packages/sipi/overview.md#power-planes-dc-voltage-drop-ir-drop) document these conditions.

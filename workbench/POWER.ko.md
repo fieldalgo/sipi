@@ -129,6 +129,28 @@ PDN 화면 아래의 **DC 전압 강하(IR drop)**(`#/power/irdrop`로 열림)�
 | `python -m pytest -q workbench/tests/test_irdrop_adapter.py` | SIPI import | 표준 문서, 거부되는 요청, 같은 플랫폼에서 `sipi run`과 바이트 단위로 같은 영수증, 다시 열기와 편집 감지, 다시 연 문서를 다시 실행하면 같은 영수증 |
 | `node workbench/tests/irdrop-browser.mjs STAGED_DIR` | 스테이징, Chrome, CLI | 양식, 브라우저 파일이 `sipi validate` 출력과 같음, 계산, 표와 지도, 내보낸 영수증과 저장 파일의 `sipi run` 비교(`compare_receipts.py`: 요청은 바이트 단위, 수치는 상대 1e-9 또는 절대 1e-12 안), 다시 열고 다시 실행, 편집된 영수증, 최신 아님 표시, 한국어 |
 
+단자 아래의 **여러 층과 비아**는 전원면을 비아로 이은 구리 층들의 적층으로 바꾼다([여러 층 모델](../docs/locales/ko/pages/packages/sipi/plane_stack.md)).
+위 전원면이 이름과 높이를 가진 첫 층이다. **다른 층**에는 이름, 높이(mm), 두께(µm), 전도도, 그리고 첫 층과 다르면 외곽과 구멍(모양 사이는 `;`)을 준다.
+**비아**에는 이름, 접점(패드 또는 `edge`), 순서대로 잇는 층, 드릴(mm)과 도금(µm) 또는 직접 준 토막 저항(mΩ)을 준다.
+단자는 자기 층을 적고, 부하는 귀환 층을 적을 수 있다. 그러면 전류가 그 층의 같은 접점으로 돌아간다(접지면).
+다른 층, 비아, 귀환이 있으면 `sipi.ir-drop/2`로 저장하고, 없으면 전처럼 `sipi.ir-drop/1`로 저장하며 두 버전 모두 연다.
+결과는 부하마다(전류, 공급, 귀환, 양단 전압, 강하), 층마다(최저·최고 전압, 구리 손실), 비아 토막마다(전류, 저항) 보여 주고,
+**지도의 층**에서 고른 층의 지도를 그린다.
+
+층마다 비아 접점 수에 2를 더한 만큼 풀기 때문에 비아가 많으면 시간이 걸린다. 여러 층 안내의 보드를 기본 메시로
+풀면 브라우저에서 비아 25개가 26초, 100개가 225초 걸렸다(2026-12-31, Linux). 그곳에서는 5분 한도 안이지만
+가깝고, 느린 컴퓨터는 한도에 닿을 수 있다. 비아 접점 둘레의 퍼짐 저항은 높게 잡은 값으로, 두 검사에서 독립 3D
+모델의 2.24배, 1.31배였다([한계](../docs/locales/ko/pages/packages/sipi/plane_stack.md#한계)).
+
+| 명령 | 필요 | 확인 내용 |
+|---|---|---|
+| `node --test workbench/tests/irdrop.test.mjs` | Node | 추가로: 다른 층·비아·귀환이 `sipi.ir-drop/2`를 만들고 그대로 다시 씀 |
+| `python -m pytest -q workbench/tests/test_irdrop_adapter.py` | SIPI import | 추가로: 적층 문서가 같은 동작을 지나고, 영수증이 `sipi run`과 바이트 단위로 같으며, `sipi.ir-drop/1`이 전처럼 열림 |
+| `node workbench/tests/irdrop-stack-browser.mjs STAGED_DIR` | 스테이징, Chrome, CLI | 층 추가·비아 추가가 `sipi.ir-drop/2`를 저장; 여러 층 안내의 적층을 열고 계산, 표와 층별 지도; 내보낸 영수증과 `sipi run` 비교(`compare_receipts.py`: 요청은 바이트 단위, 수치는 상대 1e-9 또는 절대 1e-12 안; 같은 비아 토막); 한국어 |
+
+2026-12-31(Linux, Pyodide 0.29.5, 엔진 `51fa5e89`)에 여러 층 안내의 적층(층 셋, 비아 넷, 접지 귀환)을 브라우저와 네이티브 `sipi run`으로
+계산하니 수치 352,311개가 일치했고 가장 큰 상대 차이는 4.2e-12였다.
+
 2026-12-24(Linux, Pyodide 0.29.5, 엔진 `38b01574`)에 안내의 전원면을 브라우저와 네이티브
 `sipi run`으로 계산하니 수치 34,614개가 일치했고 가장 큰 상대 차이는 4.4e-12였다. 메시는 같았다.
 macOS에서는 네이티브 메시가 달라 검사가 실패한다. 알려진 차이(macOS 네이티브 메시, 원 패드 꼭짓점의 Qhull 근사 동률, 첫 갈림은 Delaunay 호출 0, 실행 51570484317;
