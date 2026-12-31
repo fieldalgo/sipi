@@ -194,3 +194,15 @@ test('CTLE second form, DFE limit and extended search lists: written only when f
   assert.equal(candidateSetting({ctle: {dc_gain_db: -3, fz_hz: 2e9, fp1_hz: 8e9, fp2_hz: 20e9}, dfe_taps: 2}), 'fz 2 · fp1 8 · fp2 20 GHz; DFE 2');
   assert.equal(candidateSetting({ctle_dc_gain_db: -3}), '—');
 });
+
+test('aggressor jitter: empty groups are absent, filled groups round-trip, a seed is required', () => {
+  const row = {name: 'n', drive: 'in=1', pattern: 'prbs', order: '7', length: '', bits: '', offset_ui: '0.5', swing_v: '0.3', gbps: ''};
+  assert.deepEqual(Object.keys(aggressorDoc({...row, ej_rj: ' ', tj_dj: ''})).sort(), ['drive', 'name', 'offset_ui', 'pattern', 'swing_v']);
+  const doc = aggressorDoc({...row, ej_rj: '0.02', ej_seed: '8', tj_dj: '0.05'});
+  assert.deepEqual(doc.edge_jitter, {rj_ui: 0.02, dj_ui: 0, sj_ui: 0, sj_frequency_hz: 0, seed: 8});
+  assert.deepEqual(doc.timing_jitter, {rj_ui: 0, dj_ui: 0.05, sj_ui: 0});
+  const full = {...doc, bit_rate_bps: 7.7e9, edge_jitter: {rj_ui: 0.02, dj_ui: 0.04, sj_ui: 0.01, sj_frequency_hz: 2e8, seed: 9}};
+  assert.deepEqual(aggressorDoc(aggressorRow(full)), full);
+  assert.throws(() => aggressorDoc({...row, ej_rj: '0.02'}), /edge-jitter seed of aggressor n/);
+  assert.throws(() => aggressorDoc({...row, tj_rj: 'x'}), /timing RJ of aggressor n/);
+});

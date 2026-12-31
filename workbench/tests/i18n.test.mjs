@@ -130,7 +130,9 @@ const DECAP_PARTS = ['the capacitance of \u0000', 'the ESR of \u0000', 'the ESL 
 // IBIS model summary: parts of one line, translated as a whole (ibis.js modelSummary).
 const IBIS_PARTS = ['ramp rise \u0000, fall \u0000'];
 const NOT_TEXT = new Set([...ADVICE_PARTS, ...PDN_PARTS, ...IBIS_PARTS, ...IR_DROP_PARTS, ...DECAP_PARTS, '· expected about \u0000 s, up to \u0000 s\u0000\u0000', 'the termination of \u0000', 'the PRBS order of aggressor \u0000', 'the bit rate of aggressor \u0000', 'the drive of aggressor \u0000',
-  'the offset of aggressor \u0000', 'the pattern length of aggressor \u0000', 'the swing of aggressor \u0000', 'No limits set', 'All \u0000 limits met', 'Limits not met', 'result from \u0000',
+  'the offset of aggressor \u0000', 'the pattern length of aggressor \u0000', 'the swing of aggressor \u0000',
+  'the edge RJ of aggressor \u0000', 'the edge DJ of aggressor \u0000', 'the edge SJ of aggressor \u0000', 'the edge SJ frequency of aggressor \u0000',
+  'the edge-jitter seed of aggressor \u0000', 'the timing RJ of aggressor \u0000', 'the timing DJ of aggressor \u0000', 'the timing SJ of aggressor \u0000', 'No limits set', 'All \u0000 limits met', 'Limits not met', 'result from \u0000',
   'largest singular value \u0000 at \u0000 GHz, \u0000 samples above one, largest |S − Sᵀ| \u0000', 'Last calculation finished', 'Last calculation failed', '(changed to \u0000 Ω on request)', 'Design 1', 'AbortError', 'HandoffRequired', 'ArrowUp', 'ArrowDown', 'Enter', 'Content-Type', 'Escape']);
 const wildcard = s => new RegExp('^' + s.split('\u0000').map(p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[\\s\\S]*?') + '$');
 const KEYS = STRINGS.map(([en]) => en);

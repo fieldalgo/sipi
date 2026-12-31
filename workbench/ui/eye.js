@@ -73,14 +73,27 @@ export function aggressorDoc(row) {
   }));
   const pattern = row.pattern === 'bits' ? {kind: 'bits', bits: String(row.bits).replace(/\s+/g, '')}
     : {kind: 'prbs', order: int(row.order, `the PRBS order of aggressor ${name}`), bits: String(row.length).trim() === '' ? null : int(row.length, `the pattern length of aggressor ${name}`)};
+  // Jitter (optional): a group with any value filled in is present; its empty numbers are 0.
+  const blank = v => String(v ?? '').trim() === '';
+  const or0 = (v, what, scale = 1) => blank(v) ? 0 : num(v, what) * scale;
+  const edge = ['ej_rj', 'ej_dj', 'ej_sj', 'ej_mhz', 'ej_seed'].some(k => !blank(row[k]));
+  const timing = ['tj_rj', 'tj_dj', 'tj_sj'].some(k => !blank(row[k]));
   return {name, drive, pattern, offset_ui: num(row.offset_ui, `the offset of aggressor ${name}`), swing_v: num(row.swing_v, `the swing of aggressor ${name}`),
-    ...(String(row.gbps).trim() === '' ? {} : {bit_rate_bps: num(row.gbps, `the bit rate of aggressor ${name}`) * 1e9})};
+    ...(String(row.gbps).trim() === '' ? {} : {bit_rate_bps: num(row.gbps, `the bit rate of aggressor ${name}`) * 1e9}),
+    ...(edge ? {edge_jitter: {rj_ui: or0(row.ej_rj, `the edge RJ of aggressor ${name}`), dj_ui: or0(row.ej_dj, `the edge DJ of aggressor ${name}`),
+      sj_ui: or0(row.ej_sj, `the edge SJ of aggressor ${name}`), sj_frequency_hz: or0(row.ej_mhz, `the edge SJ frequency of aggressor ${name}`, 1e6),
+      seed: int(row.ej_seed ?? '', `the edge-jitter seed of aggressor ${name}`)}} : {}),
+    ...(timing ? {timing_jitter: {rj_ui: or0(row.tj_rj, `the timing RJ of aggressor ${name}`), dj_ui: or0(row.tj_dj, `the timing DJ of aggressor ${name}`),
+      sj_ui: or0(row.tj_sj, `the timing SJ of aggressor ${name}`)}} : {})};
 }
 export function aggressorRow(a) {
   const g = v => String(Number(Number(v).toPrecision(12)));
   return {name: a.name, drive: Object.entries(a.drive).map(([p, w]) => `${p}=${g(w)}`).join(', '), pattern: a.pattern.kind,
     order: a.pattern.kind === 'prbs' ? String(a.pattern.order) : '9', length: a.pattern.kind === 'prbs' && a.pattern.bits !== null ? String(a.pattern.bits) : '',
-    bits: a.pattern.kind === 'bits' ? a.pattern.bits : '', offset_ui: g(a.offset_ui), swing_v: g(a.swing_v), gbps: a.bit_rate_bps === undefined ? '' : g(a.bit_rate_bps / 1e9)};
+    bits: a.pattern.kind === 'bits' ? a.pattern.bits : '', offset_ui: g(a.offset_ui), swing_v: g(a.swing_v), gbps: a.bit_rate_bps === undefined ? '' : g(a.bit_rate_bps / 1e9),
+    ...(a.edge_jitter ? {ej_rj: g(a.edge_jitter.rj_ui), ej_dj: g(a.edge_jitter.dj_ui), ej_sj: g(a.edge_jitter.sj_ui), ej_mhz: g(a.edge_jitter.sj_frequency_hz / 1e6), ej_seed: String(a.edge_jitter.seed)}
+      : {}),
+    ...(a.timing_jitter ? {tj_rj: g(a.timing_jitter.rj_ui), tj_dj: g(a.timing_jitter.dj_ui), tj_sj: g(a.timing_jitter.sj_ui)} : {})};
 }
 // Mask outline for drawing, in UI and mV around an engine mask result's centre;
 // the hexagon has the engine's EyeMask.hexagon vertices.
@@ -670,11 +683,25 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
     }));
     controls();
   }
+  // An aggressor's jitter, folded: empty is no jitter. The hint says which eye uses each group.
+  function jitterFields(a, field) {
+    const box = document.createElement('details'); box.className = 'aggr-jitter';
+    box.open = ['ej_rj', 'ej_dj', 'ej_sj', 'ej_mhz', 'ej_seed', 'tj_rj', 'tj_dj', 'tj_sj'].some(k => String(a[k] ?? '').trim() !== '');
+    const summary = document.createElement('summary'); summary.textContent = 'Jitter';
+    const dec = {inputMode: 'decimal', placeholder: '0'};
+    const hint = Object.assign(document.createElement('p'), {className: 'hint', textContent: 'Edge jitter moves this aggressor’s transitions in the edge-jitter eye only; it needs the victim’s edge jitter, and each lane needs its own seed. Timing jitter is this lane’s timing against the victim’s clock, used by the statistical eye only; with its own bit rate the aggressor’s phase is already uniform, so timing jitter changes nothing. Each lane’s jitter is independent of the others’.'});
+    const grid = document.createElement('div'); grid.className = 'fields';
+    grid.append(field('Edge RJ σ · UI', 'ej_rj', dec), field('Edge DJ · UI peak-to-peak', 'ej_dj', dec), field('Edge SJ · UI amplitude', 'ej_sj', dec),
+      field('Edge SJ frequency · MHz', 'ej_mhz', dec), field('Edge seed', 'ej_seed', {inputMode: 'numeric', placeholder: 'off'}),
+      field('Timing RJ σ · UI', 'tj_rj', dec), field('Timing DJ · UI peak-to-peak', 'tj_dj', dec), field('Timing SJ · UI amplitude', 'tj_sj', dec));
+    box.append(summary, grid, hint);
+    return box;
+  }
   function renderAggressors() {
-    $('eye-aggr-rows').replaceChildren(...aggressors.map((a, k) => {
+    $('eye-aggr-rows').replaceChildren(...aggressors.flatMap((a, k) => {
       const row = document.createElement('div'); row.className = 'fields cmp-row';
       const field = (label, key, attrs = {}) => {
-        const l = document.createElement('label'), input = Object.assign(document.createElement('input'), {type: 'text', value: a[key], autocomplete: 'off', ...attrs});
+        const l = document.createElement('label'), input = Object.assign(document.createElement('input'), {type: 'text', value: a[key] ?? '', autocomplete: 'off', ...attrs});
         input.addEventListener('input', () => { a[key] = input.value; stale(); }); l.append(label, input); return l;
       };
       const kind = document.createElement('select');
@@ -687,8 +714,9 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
         ...(a.pattern === 'bits' ? [field('Bits', 'bits')] : [field('PRBS order', 'order', {inputMode: 'numeric'}), field('Pattern length · bits', 'length', {placeholder: 'one period'})]),
         field('Offset · UI', 'offset_ui', {inputMode: 'decimal'}), field('Swing · V peak-to-peak', 'swing_v', {inputMode: 'decimal'}),
         field('Own bit rate · Gb/s', 'gbps', {inputMode: 'decimal', placeholder: 'synchronous'}), remove);
-      for (const el of row.querySelectorAll('input, select, button')) el.disabled = busy;
-      return row;
+      const jitter = jitterFields(a, field);         // below its row, so the row's own fields keep their order
+      for (const el of [...row.querySelectorAll('input, select, button'), ...jitter.querySelectorAll('input')]) el.disabled = busy;
+      return [row, jitter];
     }));
   }
   // A search candidate becomes the form's CTLE, FFE and DFE; the result is then out of date.

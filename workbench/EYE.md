@@ -37,7 +37,14 @@ reported, never repaired.
   (for example edge jitter with a synchronous aggressor whose symbol count does
   not divide the victim's) are not blocked by the page: the engine refuses them
   and its message is shown as written. An equalization search and edge jitter
-  work with aggressors.
+  work with aggressors. Each aggressor's folded **Jitter** fields are empty (no
+  jitter) unless filled in. Edge RJ, DJ, SJ, SJ frequency and seed move that
+  aggressor's own transitions in the edge-jitter eye; they need the victim's edge
+  jitter and a seed different from every other lane's. Timing RJ, DJ and SJ are
+  that lane's timing against the victim's clock; only the statistical eye uses
+  them, and an aggressor with its own bit rate is unchanged by them because its
+  phase is already uniform. A group with any value filled in is saved, its empty
+  numbers as 0; the result's notes say which eye uses each group.
 - **Signal**: bit rate, NRZ or PAM4 (Gray-coded levels; the inner level is 1/3
   for equal spacing, other values model level mismatch), samples per UI, PRBS
   (order and optional length) or explicit bits, peak-to-peak swing.
