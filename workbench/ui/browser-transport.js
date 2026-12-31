@@ -32,6 +32,8 @@ function pageEngineBase() {
   const value = globalThis.document?.querySelector?.('meta[name="sipi-engine-base"]')?.content;
   return value ? new URL(value, globalThis.document.baseURI).href : undefined;
 }
+// The browser app cannot load native libraries: it offers no IBIS-AMI runs (ami.js shows why).
+export const AMI_WEB_REASON = 'AMI models run only in sipi gui from a regular Python installation, started with --allow-native-code; this browser app cannot load native libraries.';
 export class BrowserTransport {
   constructor({releaseAfterMs = RELEASE_AFTER_MS, releaseHeapBytes = RELEASE_HEAP_BYTES,
                manifestSha256 = pinnedManifest(), onProgress = null, engineBase = pageEngineBase()} = {}) {
@@ -43,6 +45,11 @@ export class BrowserTransport {
   }
   // True when the next run reuses an engine that has already loaded.
   get engineLoaded() { return this.worker !== null && this.loaded; }
+  // No AMI runs here: GET /api/ami answers disabled with the reason; nothing else is sent.
+  async ami(path) {
+    if (path === '/api/ami') return {enabled: false, reason: AMI_WEB_REASON};
+    throw new Error(AMI_WEB_REASON);
+  }
   post(message, onProgress, seconds = LIMIT_SECONDS) {
     if (!this.worker) {
       const script = new URL('./worker.js', import.meta.url);

@@ -18,12 +18,17 @@ export class LocalTransport {
     if (!response.ok) throw new Error(value.message || 'The calculation service could not complete the request.');
     return value;
   }
-  async run(input, {onProgress} = {}) {
+  // IBIS-AMI: only the host's /api/ami endpoints; a run starts with POST /api/ami/confirm.
+  async ami(path, body) {
+    if (!/^\/api\/ami(?:\/prepare)?$/.test(path)) throw new Error('Not an AMI request.');
+    return this.request(path, body);
+  }
+  async run(input, {onProgress, path = '/api/job'} = {}) {
     if (input && typeof input === 'object' && '_cost' in input) { const {_cost, ...request} = input; input = request; }  // page-side cost hint only
     if (this.stopping) await this.stopping;
     if (this.closed) throw new Error('The application is closed.');
     const generation = ++this.generation;
-    const start = this.request('/api/job', input);
+    const start = this.request(path, input);
     this.pendingStart = start;
     try { await start; }
     catch (error) { if (generation === this.generation) throw error; }

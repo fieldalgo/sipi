@@ -101,6 +101,8 @@ SVG 사각형을 쓰는 방식보다 느리지 않았고, 전압 구간 1024에�
 | 검사 | 필요 | 시간 | 확인 내용 |
 |---|---|---|---|
 | `node --test workbench/tests/eye-analysis.test.mjs workbench/tests/jobs.test.mjs` | Node | 1 s 미만 | SI 단위의 명시적 문서(PAM4·마스크·탐색·에지 지터 블록은 쓸 때만; 같은 문서로 복원), 엔진 육각형과 같은 마스크 윤곽, 탐색 목록, 엔진 전 거부, 저장 문서의 같은 문서 복원, 욕조 곡선·윤곽선이 각 아이 BER 지도의 선택임, 경고 종류, 크기 기준 넘김과 `sipi-eye.json` |
+| `node --test workbench/tests/ami.test.mjs` | Node | 1 s 미만 | IBIS-AMI 패널: 저장소를 읽거나 쓰지 않음; 브라우저 앱은 이유와 함께 AMI를 끈 상태로 답하고 엔진을 띄우지 않음; 데스크톱 전송은 AMI 엔드포인트만 보내고 확인으로 실행을 시작함; 매개변수 값, 확인 행, AMI 결과의 아이 |
+| `python -m pytest -q workbench/tests/test_desktop_ami.py` | SIPI import, C 컴파일러 | 약 15 s | 로컬 호스트의 IBIS-AMI: `--allow-native-code` 없이는 꺼짐(`--ami-ibs`, URL, 어떤 요청으로도 켜지지 않음); 화면이 보낸 경로는 받지 않음; 준비 단계가 경로·SHA-256·경고 문장을 보여 줌; 한 번만 쓰이고 만료되는 확인; 바뀐 라이브러리 거부; Host/Origin/token; 처음부터 끝까지 `sipi ami-eye`와 같음; 취소하면 5 s 안에 모델 프로세스가 끝남 |
 | `python -m pytest -q workbench/tests/test_eye_adapter.py` | SIPI import | 약 5 s | 같은 플랫폼에서 영수증이 `sipi run`과 바이트 단위로 같음(NRZ, PAM4, 마스크·탐색·에지 지터 포함); 최적 후보가 가장 높음; 동기·비동기 공격자; 맞지 않는 탐색·마스크 거부와 공격자+탐색에 대한 엔진 원문 메시지; 채널의 엔진 Touchstone 텍스트가 원래 네트워크와 같은 아이를 줌; 다시 열기와 변조 감지; 시간 예산; 계산 전 거부 |
 | `python -m pytest -q workbench/tests/test_ibis_table_adapter.py` | SIPI import | 약 2 s | IBIS: 요약의 에지·저항과 tx 초안이 `sipi.ibis`와 같고, 패키지 초안이 `sipi validate` 출력과 같음(IBIS 시험의 합성 파일과 IBIS 문서의 예제; 공급사 모델은 라이선스 때문에 포함하지 않음); 저장 분석의 CSV 표도 확인 |
 | `node workbench/tests/ibis-browser.mjs STAGED_DIR` | 스테이징, Chrome, `SIPI_PYTHON` | 약 1분 | 패널을 거쳐: 요약, 모델마다 램프·파형 에지를 상승 시간으로 쓰고 저장한 아이 문서에 정확한 초 값, 없는 에지는 거부, 패키지 초안이 네이티브 `package_draft`·`sipi validate`와 같음; 한국어 표시 |

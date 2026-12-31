@@ -126,7 +126,7 @@ function mountChannelModule() {
     const url = URL.createObjectURL(new Blob([text], {type: 'application/json'}));
     const a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
-  eye = mountEye(eyeHolder, {transport: queue, cancel: () => session.cancel(), sources: channel.sources, plot, download});
+  eye = mountEye(eyeHolder, {transport: queue, cancel: () => session.cancel(), sources: channel.sources, plot, download, ami: session.transport});
   tdr = mountTdr(timeDomain, {transport: queue, cancel: () => session.cancel(), sources: channel.sources, plot, download});
   // Module 4: power delivery on one plane pair (sipi.pdn/1), on the same queue.
   const powerHolder = Object.assign(document.createElement('div'), {className: 'channel catalog-main'});
