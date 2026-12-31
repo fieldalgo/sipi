@@ -77,6 +77,32 @@ test('an opened document keeps its own numbers and networks', async () => {
   assert.equal((await comDocument(s, async id => nets[id].network)).package, null);
 });
 
+// Every field away from its default (the probe of 2026-12-31): opening the document and building it
+// from the untouched form gives back every value, never a default or another field's value.
+test('a document with every field changed round-trips through the form', async () => {
+  const net = text => ({kind: 'touchstone', text, ports: 4, port_names: ['p1', 'p2', 'p3', 'p4']});
+  const swapped = {tx: ['p2', 'p1'], rx: ['p4', 'p3']}, straight = {tx: ['p1', 'p2'], rx: ['p3', 'p4']};
+  const doc = {schema: COM_SCHEMA,
+    channel: {reference_ohms: 42.5, thru: {network: net('T'), pairs: swapped},
+      fext: [{name: 'fext C', network: net('C'), pairs: swapped}, {name: 'A far', network: net('A'), pairs: straight}],
+      next: [{name: 'near A', network: net('N'), pairs: swapped}]},
+    parameters: {bit_rate_bps: 26.5625e9, samples_per_ui: 16, der0: 3.3e-6, amplitude_v: 0.4123456789012345, snr_tx_db: 26.9,
+      eta0_v2_per_hz: 1.2345678901234567e-17, sigma_rj_ui: 0.0123, a_dd_ui: 0.047, rx_filter_ratio: 0.73,
+      ctle_fz_hz: 6.64e9, ctle_fp1_hz: 6.5e9, ctle_fp2_hz: null, ctle_dc_gains_db: [-9.5, -6.25, -3, -0, 0],
+      tx_pre_values: [-0.15, -0.075, -0], tx_post_values: [-0.3, -0.1 - 0.2, 0], tx_main_min: 0.1 + 0.2,
+      dfe_bmax: [0.7, 0.35, 0.2, 0.1, 0.05], window_ui: 1024, pre_ui: 40, voltage_step_v: 2.5e-5, band_taper: 0.15,
+      fext_amplitude_v: 0.37, next_amplitude_v: 0.65, icn_order: 3},
+    package: {c_d_f: [2.6e-13, 1.1e-13], c_p_f: [1.9e-13, 0], r_d_ohms: [54, 47.5], length_mm: [11, 31.5], z_c_ohms: 85,
+      gamma0_per_mm: 1e-4, a1_per_mm_sqrt_ghz: 0.0017, a2_per_mm_ghz: 0.00015, tau_ns_per_mm: 0.0062},
+    budgets: {max_seconds: 250.5}};
+  const nets = {t: doc.channel.thru.network, c: doc.channel.fext[0].network, a: doc.channel.fext[1].network, n: doc.channel.next[0].network};
+  const s = stateFromComDocument(doc, {thru: 't', fext: ['c', 'a'], next: ['n']});
+  assert.deepStrictEqual(await comDocument(s, async id => nets[id]), doc);   // deepStrictEqual also tells -0 from 0
+  const bare = {...doc, channel: {...doc.channel, fext: [], next: []}, package: null,
+    parameters: {...doc.parameters, dfe_bmax: [], ctle_fp2_hz: 2.6e10, ctle_fz_hz: null}};
+  assert.deepStrictEqual(await comDocument(stateFromComDocument(bare, {thru: 't', fext: [], next: []}), async id => nets[id]), bare);
+});
+
 test('result lines come from the engine record', () => {
   const r = {com_db: 4.1234, fom_db: null, signal_v: 0.0123, interference_v: 0.0077, ctle_dc_gain_db: -7, tx_ffe: {pre: -0.1, main: 0.7, post: -0.2},
     sample_offset_ui: 0.03125, dfe_weights: [0.5, -0.25], sigma_tx_v: 1e-4, sigma_isi_v: 2e-4, sigma_n_v: 3e-4, sigma_jitter_rj_v: 4e-4, sigma_jitter_dd_v: 5e-4,
