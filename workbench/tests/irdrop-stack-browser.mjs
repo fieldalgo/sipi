@@ -7,7 +7,8 @@ import {timedWait} from './waits.mjs';
 // return) from a file, calculate it in the browser engine (WebAssembly), the load, layer and via
 // tables and the per-layer map; the exported receipt against `sipi run` of the same file on this
 // computer (request byte for byte, every number within compare_receipts.py's 1e-9 relative or
-// 1e-12 absolute, the ROUNDTRIP.md criterion, and the same via segments); Korean.
+// 1e-12 absolute, the ROUNDTRIP.md criterion, and the same via segments); a document whose
+// return contact differs from its supply contact opens, saves unchanged and runs; Korean.
 // Set SIPI_CLI to the command that runs the CLI (default: SIPI_PYTHON -m sipi).
 import {spawn, spawnSync} from 'node:child_process';
 import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
@@ -114,7 +115,22 @@ try {
   const [web, native] = [JSON.parse(receipt.text), JSON.parse(await readFile(cliPath, 'utf8'))].map(r => r.execution.result);
   assert.deepEqual(web.vias.map(v => [v.via, v.upper, v.lower]), native.vias.map(v => [v.via, v.upper, v.lower]));
 
-  // 4. Korean.
+  // 4. A return contact of its own: opened, saved unchanged and run (the form keeps it).
+  const ownPath = join(files, 'own-return.json');
+  run([python], [join(root, 'workbench/tests/irdrop_stack_case.py'), ownPath, '--own-return']);
+  const ownText = await readFile(ownPath, 'utf8');
+  await setFile('own-return.json', ownText);
+  await until(async () => /^Opened own-return\.json\. Calculate to run it\.$/.test(await status()), 'own-return document opened');
+  assert.equal(await cdp.evaluate(`[...document.querySelectorAll('#ir-rows .ir-ret_contact')].map(el => el.value).join('|')`), '||circle 20 4 2 32|');
+  const before = await cdp.evaluate('window.downloads.length');
+  await click('#ir-save');
+  await until(async () => (await cdp.evaluate('window.downloads.length')) === before + 1, 'own-return document saved');
+  assert.equal((await download(-1)).text, ownText + '\n', 'the saved file is the opened one');
+  await click('#ir-run');
+  await settled();
+  assert.equal(await status(), 'Calculated.');
+
+  // 5. Korean.
   await cdp.evaluate(`document.getElementById('lang-toggle').click()`); await pause(300);
   assert.equal(await q('#ir-stack > summary', el => el.textContent), '여러 층과 비아');
   assert.match(await q('#ir-summary', el => el.textContent), /^최대 전압 강하 21\.\d\d mV\(cpu\) · 구리·배럴 손실 \S+ W · 층 3개, 비아 토막 4개$/);
