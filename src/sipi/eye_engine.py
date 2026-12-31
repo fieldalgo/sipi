@@ -5,8 +5,8 @@
 Terminated transfer functions of single-ended power-wave networks, resampling
 to a uniform time grid, Gaussian band limiting, spectral pulse responses and
 diagnostics. Causality and passivity are *reported*, never repaired. The eyes,
-equalization and crosstalk are in ``sipi.eye_diagram``, jitter in
-``sipi.eye_edge_jitter``, and the saved document ``sipi.eye/1`` in
+equalization, crosstalk and transmitted-edge jitter are in
+``sipi.eye_diagram``, and the saved document ``sipi.eye/1`` in
 ``sipi.eye_document``.
 
 The saved eye document is the supported interface; the status of each function
