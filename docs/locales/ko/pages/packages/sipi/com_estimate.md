@@ -263,6 +263,125 @@ assert xt.com_db < result.com_db and xt.icn > 0
 - **ICN:** 모든 경우가 0.04~0.14% 낮습니다(등록 1%). 일정한 정규화 차이와
   들어맞습니다.
 
+## 저장 문서와 웹 앱
+
+COM 추정도 저장 문서 `sipi.com-estimate/1`
+(`sipi.com_document.ComEstimateDocument`, 실험)로 남길 수 있습니다. 문서에
+네트워크, 모든 매개변수, 시간 예산이 들어 있으므로 `sipi validate`와
+`sipi run`이 Python 호출과 같은 수치를 내고, 웹 앱의 COM 추정 화면도 같은
+문서를 만들어 실행합니다([워크벤치 안내](../../../../../../workbench/COM.ko.md)).
+문서는 `com_estimate`를 바꾸지 않고 부르므로 결과가 직접 호출과 수치 하나하나까지
+같습니다.
+
+```python
+import json
+import numpy as np
+from sipi.com_document import ComEstimateDocument, default_parameters
+from sipi.execution_request import SavedExecutionRequest
+
+line = dict(kind='rlgc', frequency_hz=[float(x) for x in np.linspace(5e7, 3e10, 61)],
+            R=[[5., .5], [.5, 5.]], L=[[3e-7, 3e-8], [3e-8, 3e-7]], G=[[0., 0.], [0., 0.]],
+            C=[[1.2e-10, -1e-11], [-1e-11, 1.2e-10]], length_m=.2, reference_ohms=50., names=['p', 'n'])
+pairs = dict(tx=['near:p', 'near:n'], rx=['far:p', 'far:n'])
+parameters = {**default_parameters(), 'window_ui': 256, 'samples_per_ui': 8, 'pre_ui': 16,
+              'ctle_dc_gains_db': [-6., -3., 0.], 'tx_pre_values': [-.1, 0.],
+              'tx_post_values': [-.2, 0.], 'dfe_bmax': [1., 1., 1.]}
+doc = ComEstimateDocument(dict(network=line, pairs=pairs), parameters=parameters,
+                          fext=[dict(name='A', network={**line, 'length_m': .05}, pairs=pairs)])
+receipt = SavedExecutionRequest(doc.dumps()).run()
+result = receipt['execution']['result']
+print(f"COM {result['com_db']:.2f} dB, sigma_xt {result['sigma_xt_v']*1e3:.3f} mV")
+assert receipt['execution']['status'] == 'complete' and result['evaluated'] == 12
+```
+
+같은 텍스트를 파일로 두면 CLI로 실행합니다. Touchstone 네트워크가 든
+문서는 대개 CLI 기본 입력 한도 256 KiB를 넘으며, 그때 오류가 한도를 올리는
+플래그를 알려 줍니다(최대 64 MiB).
+
+```
+sipi run com.json --max-input-bytes 8388608 --output result.json
+```
+
+| 블록 | 필드 | 뜻 |
+|---|---|---|
+| `channel` | `reference_ohms` | 단일 종단 기준 R₀ [Ω]. 모든 네트워크를 이 값으로 다시 정규화하고, 패키지의 r₀도 이 값입니다 |
+| | `thru` | `network`와 `pairs`: 피해 채널 |
+| | `fext`, `next` | `name`, `network`, `pairs`의 목록: 공격자에서 피해 수신기로 가는 결합 |
+| `parameters` | 아래 표 | `ComParameters`의 모든 필드. 정규형 텍스트에 모두 드러남 |
+| `package` | `null` 또는 아래 필드 | Annex 93A 패키지와 다이 종단 |
+| `budgets` | `max_seconds` | 계산 시간 제한, (0, 3600] s |
+
+`network`는 저장된 Touchstone(`kind: "touchstone"`, `text`, `ports`,
+`port_names`) 또는 RLGC(`kind: "rlgc"`) 네트워크이며, 기준 임피던스 하나를
+함께 쓰는 **단일 종단 4포트**여야 합니다. `pairs`는 포트 이름을 적습니다:
+`tx: [p, n]`, `rx: [p, n]`. 공격자에서는 `tx`가 공격자의 송신 쌍, `rx`가
+피해 선로의 수신 쌍입니다. 차동 S는 포트를 tx p, tx n, rx p, rx n 순서로 놓은
+[[SDD11, SDD12], [SDD21, SDD22]]입니다(`LineNetwork.mixed_mode`, 기준 2R₀).
+모든 공격자는 스루와 같은 주파수를 가져야 하고, 그 주파수는 0 Hz보다 커야
+합니다.
+
+`parameters`의 이름에는 단위가 붙습니다.
+
+| JSON 이름 | `ComParameters` | | JSON 이름 | `ComParameters` |
+|---|---|---|---|---|
+| `bit_rate_bps` | `bit_rate` | | `tx_pre_values`, `tx_post_values` | 같음 |
+| `samples_per_ui` | 같음 | | `tx_main_min` | 같음 |
+| `der0` | 같음 | | `dfe_bmax` | 같음(0–32탭) |
+| `amplitude_v` | `amplitude` | | `window_ui`, `pre_ui` | 같음 |
+| `snr_tx_db` | 같음 | | `voltage_step_v` | `voltage_step` |
+| `eta0_v2_per_hz` | `eta0` | | `band_taper` | 같음 |
+| `sigma_rj_ui`, `a_dd_ui` | `sigma_rj`, `a_dd` | | `fext_amplitude_v`, `next_amplitude_v` | `fext_amplitude`, `next_amplitude` |
+| `rx_filter_ratio` | 같음 | | `icn_order` | 같음 |
+| `ctle_dc_gains_db` | 같음 | | `ctle_fz_hz`, `ctle_fp1_hz`, `ctle_fp2_hz` | `ctle_fz`, `ctle_fp1`, `ctle_fp2`; `null`이면 f_b/4, f_b/4, f_b |
+
+`default_parameters()`와 `default_package()`가 Clause 93 표를 줍니다.
+`package` 필드는 [TX, RX] 쌍인 `c_d_f`, `c_p_f`, `r_d_ohms`, `length_mm`와
+`z_c_ohms`, `gamma0_per_mm`, `a1_per_mm_sqrt_ghz`, `a2_per_mm_ghz`,
+`tau_ns_per_mm`입니다.
+
+**크기 한도.** 문서를 읽을 때, 계산 전에 확인합니다.
+
+| 항목 | 한도 |
+|---|---|
+| 네트워크당 주파수 | 2~10,000개, 0 Hz 없음 |
+| 공격자(FEXT와 NEXT 합) | 8개 |
+| 등화 설정(CTLE 이득 × `tx_ffe_grid`) | 4096개 |
+| `samples_per_ui` | 4~64 |
+| `window_ui` | 8192; `window_ui` × `samples_per_ui`는 262,144 이하 |
+| `voltage_step_v` | 1e-5~1e-2 V |
+| 진폭 | 2 V |
+| `max_seconds` | (0, 3600] |
+| 입력 크기 | CLI의 `--max-input-bytes`; 웹 앱은 8 MiB |
+
+한도를 넘은 문서는 넘은 항목과 한도를 말하는 메시지와 함께 거부되며 아무것도
+계산하지 않습니다. `max_seconds`를 넘으면 실행이 멈추고 상태는 `failed`, 오류
+종류는 `EyeCancelled`이며 결과는 없습니다. Linux 컴퓨터 한 대에서 기본값은
+네이티브로 약 10 s, 한도에 닿은 문서(설정 4096개, 2^18 표본 격자, 공격자 8개)는
+약 41 s 걸렸습니다.
+
+**결과.** `com_db`, `fom_db`, `signal_v`, `interference_v`, `tx_ffe`
+(`pre`, `main`, `post`), `ctle_dc_gain_db`, `dfe_weights`,
+`sample_offset_ui`, 잡음 항 `sigma_tx_v`, `sigma_isi_v`, `sigma_n_v`,
+`sigma_jitter_rj_v`, `sigma_jitter_dd_v`, `sigma_xt_v`, 그리고 `icn_v`,
+`evaluated`, `notes`. `pulse`는 표본점 8 UI 앞부터 (DFE 탭 수 + 16) UI
+뒤까지의 등화된 펄스입니다(`samples_per_ui`, 표본점에 대한 `first_sample`,
+`values_v`). COM이나 FOM이 무한대이면 `null`입니다.
+
+**이 수치의 뜻.** 결과는 어디에 보이든 추정치이며 규격 적합 판정이 아닙니다.
+이 문서의 합성 채널에서 SiCoPR 1.3.2와 비교하면 COM은 비교 12건(누화 없음,
+패키지, 누화) 중 8건에서 0.1 dB 안으로 맞았습니다. 맞지 않은 4건은 모두
+0.5 m 채널이었고, 그 채널에서 기준 도구가 등화 설정 일부를 버렸습니다.
+손실이 더 큰 5건(패키지 없는 0.8 m, 그리고 12 mm·30 mm 패키지의 0.5 m와
+0.8 m)은 기준 도구가 결과를 내지 않아 대조하지 못했습니다. COM이 맞는
+경우에도 고른 등화 설정은 기준과 다를 수 있습니다. 문서와 웹 앱은 COM 문턱에
+대한 합격·불합격을 보이지 않습니다.
+
+**작업대에서.** 웹 앱이나 설치판에서 COM 실행은 `max_seconds`와 상관없이
+작업대의 5분 한도에서도 멈춥니다. 그러면 "Calculation exceeded the
+five-minute limit." 메시지가 나오고 결과는 없습니다. `sipi run`에는 `max_seconds`만
+적용됩니다. 설치판은 COM 요청을 24 MiB까지 받으므로(다른 요청은 256 KiB),
+8 MiB 텍스트 한도 안의 문서는 브라우저에서처럼 열립니다.
+
 ## 한계
 
 - NRZ(L = 2)만 지원합니다. PAM4, 비동기 누화, ERL은 없습니다. 패키지는
@@ -271,6 +390,8 @@ assert xt.com_db < result.com_db and xt.icn > 0
   모델링하지 않습니다.
 - 이 추정은 적합성 판정이 아닙니다. 같은 매개변수에서 채널끼리 비교하는 데
   쓰세요.
+- 저장 문서는 4포트 Touchstone 또는 RLGC 네트워크만 받고(필드 추출 없음,
+  남는 포트 없음), 위 크기 한도를 넘는 입력은 일부만 계산하지 않고 거부합니다.
 - 탐색은 `ctle_dc_gains_db` × `tx_ffe_grid` 전체를 돌고, `max_seconds`를
   넘거나 `should_stop()`이 True를 돌려주면 멈춥니다(`EyeCancelled`).
 
