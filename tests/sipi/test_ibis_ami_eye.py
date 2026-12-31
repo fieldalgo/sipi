@@ -492,3 +492,26 @@ def test_command_line_result_and_messages(kit, tmp_path, capsys):  # C6
     for command in ('validate', 'run'):  # the result is never an input
         assert cli.main([command, str(out)]) == 2
     assert cli.main(['ami-eye', str(out), '--allow-native-code', '--tx-ibs', str(kit), '--tx-model', 'tx']) == 2
+
+
+# --- aggressor transmitter jitter with an AMI model ---------------------------
+
+def test_timing_jitter_of_a_synchronous_aggressor_with_an_ami_model(kit):
+    # timing_jitter moves a synchronous aggressor's timing; the statistical eye mixes that lane's
+    # distribution over offset shifts of its final (here AMI-equalized) pulse. AMI_Init returns
+    # a linear equalization, so this is defined: the Tx fixed FIR with a jittered aggressor gives
+    # the eye of the built-in FFE with the same taps and the same kernel, and jitter changes it.
+    # Aggressor edge_jitter needs tx.edge_jitter, which AMI runs refuse, so it never reaches AMI.
+    taps = (-.1, .8, -.1)
+    lanes = [dict(AGGRESSORS[0], timing_jitter=dict(rj_ui=.02, dj_ui=.04, sj_ui=0.)), AGGRESSORS[1]]
+
+    def jittered(ffe=None):
+        data = document(ffe=ffe, ctle=CTLE, aggressors=2).to_dict()
+        data['link']['aggressors'] = lanes
+        return EyeDocument.from_dict(data)
+    out = run(jittered(), tx=side(kit, 'tx', 'tx', taps=taps))
+    same_eye(out, jittered(dict(taps=list(taps), main=1)).analyze())
+    plain = run(document(ctle=CTLE, aggressors=2), tx=side(kit, 'tx', 'tx', taps=taps))
+    assert out['eye']['statistical_eye']['ber'] != plain['eye']['statistical_eye']['ber']
+    assert out['eye']['bit_eye'] == plain['eye']['bit_eye']
+    assert "aggressor 'b-lane': timing_jitter is used by the statistical eye only" in out['eye']['diagnostics']['notes']

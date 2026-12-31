@@ -115,6 +115,9 @@ lane's; jitter shared between lanes (a common clock) is not modelled.
   jitter can open or close the measured eye depending on the seed. Over 30
   seeds at RJ 0.05 UI, an NRZ height moved by -10 to +15 mV and went down in
   16 of them. Compare several seeds, and do not read one height as a bound.
+  Averaged over seeds, the jitter slightly smooths the aggressor's crosstalk,
+  so the mean height can rise a little (about 1 to 2 mV in a PAM4 example at
+  RJ 0.15 UI), well below the scatter between seeds.
 - `timing_jitter` is the lane's timing relative to the victim's sampling clock,
   constant over one pulse span: the low-frequency part of its transmitter
   jitter. The statistical eye uses it with the same kernel as its own
