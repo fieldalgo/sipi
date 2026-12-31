@@ -29,7 +29,8 @@ def _read_bytes(path, limit):
         with open(path, 'rb') as stream:
             data = stream.read(limit + 1)
     if len(data) > limit:
-        raise ValueError('saved input exceeds max_input_bytes')
+        raise ValueError(f'saved input exceeds max_input_bytes ({limit} bytes); '
+                         'allow more with --max-input-bytes N (at most 67108864)')
     return data
 
 
