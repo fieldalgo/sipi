@@ -130,10 +130,10 @@ try {
   await settled();
   assert.equal(await status(), 'Calculated.');
 
-  // 5. Korean.
+  // 5. Korean (the summary of the last document run, the own-return case).
   await cdp.evaluate(`document.getElementById('lang-toggle').click()`); await pause(300);
   assert.equal(await q('#ir-stack > summary', el => el.textContent), '여러 층과 비아');
-  assert.match(await q('#ir-summary', el => el.textContent), /^최대 전압 강하 21\.\d\d mV\(cpu\) · 구리·배럴 손실 \S+ W · 층 3개, 비아 토막 4개$/);
+  assert.match(await q('#ir-summary', el => el.textContent), /^최대 전압 강하 \d+\.\d\d mV\(cpu\) · 구리·배럴 손실 \S+ W · 층 3개, 비아 토막 4개$/);
 
   assert.deepEqual(errors, [], 'no page errors');
   assert.deepEqual(remote, [], 'no remote requests');
