@@ -291,7 +291,8 @@ def _check(document, tx, rx):
     return [stage for stage in chain if stage is not None], data
 
 
-def ami_eye(document, *, tx=None, rx=None, allow_native_code=False, timeout=60.0, max_evaluations=128):
+def ami_eye(document, *, tx=None, rx=None, allow_native_code=False, timeout=60.0, max_evaluations=128,
+            cancel=None):
     """Run a document's eye with a Tx and/or Rx AMI model's AMI_Init.
 
     Args:
@@ -300,6 +301,8 @@ def ami_eye(document, *, tx=None, rx=None, allow_native_code=False, timeout=60.0
         allow_native_code: must be True for this run.
         timeout: seconds per AMI_Init call, 0.1 to 3600.
         max_evaluations: as EyeDocument.analyze.
+        cancel: optional Event; when set, a running AMI_Init child is killed
+            (sipi.ibis_ami_run.run_ami_init).
 
     Returns:
         The ``sipi.ibis-ami-eye/1`` result dict: ``eye`` is the same object
@@ -325,7 +328,7 @@ def ami_eye(document, *, tx=None, rx=None, allow_native_code=False, timeout=60.0
             raise ValueError(f'{side.library} changed after it was checked; nothing was run')
         result = run_ami_init(side.ibs_folder, side.executable, lanes[0], side.parameters_in,
                               aggressors=[lane.values for lane in lanes[1:]], allow_native_code=True,
-                              timeout=timeout)
+                              timeout=timeout, cancel=cancel)
         sides[side.side] = dict(side.record(), parameters_out=result.parameters_out, message=result.message,
                                 close_returned=result.close_returned)
         grid = lanes[0].grid

@@ -160,8 +160,9 @@ assert parse_parameter_string(text, ami)[('Model_Specific', 'swing')] == 1000
 스크립트)에서만 동작합니다. 브라우저 엔진은 네이티브 라이브러리를 불러올 수
 없고, 패키지된 데스크톱 프로그램(컴파일된 Windows 실행 파일)은 띄울
 인터프리터가 없어서 둘 다 `AmiNativeCodeUnavailable`을 올립니다. 저장된 아이
-문서를 이 함수로 돌리는 `sipi ami-eye` 명령은 아래에 있고, 데스크톱 화면은 아직
-없습니다.
+문서를 이 함수로 돌리는 `sipi ami-eye` 명령은 아래에 있고, `sipi gui
+--allow-native-code`는 같은 실행을 아이 모듈에서 제공합니다([로컬 작업
+화면](local_ui.md#ibis-ami-모델-실험-일반-python-설치)).
 
 `sipi.ibis_ami_run.run_ami_init(ibs_folder, executable, impulse, parameters_in,
 aggressors=(), allow_native_code=False, timeout=60.0)`은 모델의 `AMI_Init`과
@@ -267,6 +268,9 @@ sipi ami-eye eye.json --allow-native-code \
 - **종료 상태**: 0 성공. 2는 `--allow-native-code`가 없을 때(필드 계산을 포함해
   아무것도 실행하지 않음), 컴파일된 프로그램에서, 거절된 입력일 때. 1은 모델이나
   계산이 실패했을 때. 3은 출력을 쓸 수 없을 때(이미 있는 경로는 덮어쓰지 않음).
+- `sipi gui --allow-native-code --ami-ibs FILE.ibs`로 시작한 로컬 작업 화면도 같은
+  실행을 제공하며, 실행마다 확인을 묻습니다([로컬 작업
+  화면](local_ui.md#ibis-ami-모델-실험-일반-python-설치)).
 - **한계**: 라이브러리 해시와 로드는 따로 일어나므로 그 사이에 바뀐 파일은 잡지
   못합니다. 모델이 스스로 싣는 라이브러리는 해시하지 않습니다. 쪽마다 `AMI_Init`
   한 번이며 `AMI_GetWave`는 부르지 않습니다. 위의 실행기 한계도 적용됩니다.

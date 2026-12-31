@@ -180,7 +180,8 @@ scripts), because it starts a second Python interpreter. The browser engine
 cannot load native libraries, and the packaged desktop program (a compiled
 Windows executable) has no interpreter to start; both raise
 `AmiNativeCodeUnavailable`. The `sipi ami-eye` command below runs a saved eye
-document through it; there is no desktop screen for it yet.
+document through it, and `sipi gui --allow-native-code` offers the same run in the
+eye module ([local workbench](local_ui.md#ibis-ami-models-experimental-regular-python-installation)).
 
 `sipi.ibis_ami_run.run_ami_init(ibs_folder, executable, impulse, parameters_in,
 aggressors=(), allow_native_code=False, timeout=60.0)` calls a model's
@@ -293,6 +294,9 @@ sipi ami-eye eye.json --allow-native-code \
   even a field solve), in a compiled program, or for a refused input; 1 when the
   model or the calculation fails; 3 when the output cannot be written (an
   existing path is never overwritten).
+- The same run is offered by the local workbench started with
+  `sipi gui --allow-native-code --ami-ibs FILE.ibs`, with a confirmation before
+  every run ([local workbench](local_ui.md#ibis-ami-models-experimental-regular-python-installation)).
 - **Limits**: the library hash and its load are separate steps, so a file
   swapped between them is not caught; libraries the model loads itself are not
   hashed; one `AMI_Init` per side, `AMI_GetWave` is never called. The runner's

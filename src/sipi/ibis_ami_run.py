@@ -40,6 +40,7 @@ import struct
 import sys
 import tempfile
 import threading
+import time
 
 import numpy as np
 
@@ -68,8 +69,8 @@ class AmiNativeCodeUnavailable(RuntimeError):
 class AmiRunError(RuntimeError):
     """The model failed, crashed, timed out or returned unusable output.
 
-    kind is 'crashed', 'timeout', 'failed', 'output_too_large', 'bad_output'
-    or 'load_failed'; model_message is the model's msg when one came back;
+    kind is 'crashed', 'timeout', 'cancelled', 'failed', 'output_too_large',
+    'bad_output' or 'load_failed'; model_message is the model's msg when one came back;
     stderr_tail holds at most 64 KiB of the child's standard error.
     """
 
@@ -210,7 +211,7 @@ def _compiled_program():
 
 
 def run_ami_init(ibs_folder, executable, impulse, parameters_in, *, aggressors=(), allow_native_code=False,
-                 timeout=60.0):
+                 timeout=60.0, cancel=None):
     """Call a model's AMI_Init and AMI_Close in a child process.
 
     Args:
@@ -229,6 +230,9 @@ def run_ami_init(ibs_folder, executable, impulse, parameters_in, *, aggressors=(
             your user's rights and the child process is no sandbox.
         timeout: seconds, 0.1 to 3600 (default 60); the child is killed
             when it expires.
+        cancel: optional object with ``is_set()`` (a threading or
+            multiprocessing Event); when it is set the child is killed as
+            on timeout and AmiRunError kind 'cancelled' is raised.
 
     Returns:
         AmiInitResult with the equalized impulse on the same grid.
@@ -241,8 +245,8 @@ def run_ami_init(ibs_folder, executable, impulse, parameters_in, *, aggressors=(
             an AmiExecutable or parameters_in is not a str.
         ValueError: a path, platform or input check fails; nothing has run.
         AmiRunError: the model failed (AMI_Init or AMI_Close returned 0),
-            crashed, timed out, could not be loaded, or returned output over
-            1 MiB or of the wrong size.
+            crashed, timed out, was cancelled, could not be loaded, or
+            returned output over 1 MiB or of the wrong size.
 
     Limits: the child's standard output and error are drained as it runs
     and only their last 64 KiB are kept; there is no memory limit; on
@@ -287,12 +291,19 @@ def run_ami_init(ibs_folder, executable, impulse, parameters_in, *, aggressors=(
             options['start_new_session'] = True
         process = subprocess.Popen([sys.executable, '-I', child, work], **options)
         out, err = _Tail(process.stdout), _Tail(process.stderr)
-        try:
-            code = process.wait(timeout=timeout)
-        except subprocess.TimeoutExpired:
-            _kill(process)
-            raise AmiRunError('timeout', f'the model did not finish within {timeout} s',
-                              stderr_tail=err.text()) from None
+        deadline = time.monotonic() + timeout
+        while True:
+            try:
+                code = process.wait(timeout=max(0., min(.1, deadline - time.monotonic())))
+                break
+            except subprocess.TimeoutExpired:
+                if cancel is not None and cancel.is_set():
+                    _kill(process)
+                    raise AmiRunError('cancelled', 'the run was cancelled', stderr_tail=err.text()) from None
+                if time.monotonic() >= deadline:
+                    _kill(process)
+                    raise AmiRunError('timeout', f'the model did not finish within {timeout} s',
+                                      stderr_tail=err.text()) from None
         out.text()
         return _result(work, code, impulse, rows, columns, dt, err.text())
     finally:

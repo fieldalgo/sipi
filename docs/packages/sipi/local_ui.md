@@ -72,6 +72,50 @@ again. A saved input is not proof of convergence. See
 [saved inputs and receipts](tutorials/05-saved-inputs-and-receipts.md) for the
 headless route and [CLI reference](cli.md) for `sipi run` and `sipi validate`.
 
+## IBIS-AMI models (experimental, regular Python installation)
+
+> **Warning.** An AMI model library runs as native code with your user's
+> rights. A separate process isolates crashes; it is **not** a sandbox. Run only
+> models you trust.
+
+The eye module can run the `AMI_Init` of IBIS-AMI models only when you start the
+local workbench for that purpose:
+
+```sh
+sipi gui --allow-native-code --ami-ibs kit/serdes.ibs [--ami-ibs other.ibs ...]
+```
+
+- **This launch only.** The flag and the `.ibs` list live in that process. They
+  are never stored, and no saved document, `.ibs`/`.ami` file, URL or browser
+  setting can turn AMI runs on. `sipi` and `sipi gui` without the flag keep them
+  off, as do the web app and the packaged Windows program.
+- **You choose the files, at launch.** The terminal prints the statement and
+  each `.ibs`. The page lists their models by an id the host makes for this
+  launch; it never sends a file or library path, and the host refuses any
+  request that tries.
+- **Every run is confirmed.** **Check and run with AMI models…** in *IBIS-AMI
+  models* (eye module) asks the host to check the eye document, the model and its
+  parameters. A dialog then shows each library's full path and SHA-256, the
+  `AMI_parameters_in` string it will receive, the corner, the order of stages and
+  the warning, and nothing runs until you press **Run the model**. The
+  confirmation expires after two minutes and works once; before the start the
+  host checks again that the library, its SHA-256 and the parameter string are
+  those shown (an `.ami` edited in between is refused). This dialog keeps a document or a
+  stray click from starting a run; it is not a barrier against programs that
+  already run with your rights.
+- The run follows the same rules as [`sipi ami-eye`](ibis.md#eye-with-ami-models-sipi-ami-eye-regular-python-installation):
+  the model replaces its side's equalizers (turn off the transmit FFE for a
+  transmitter model, the receive CTLE and DFE for a receiver model), and with a
+  transmitter model and aggressors the aggressor transmitters are taken to be
+  copies of the victim's; the dialog and the result say so. The eye appears in
+  the usual eye results; **Export AMI result** saves the `sipi.ibis-ami-eye/1`
+  JSON. **Cancel calculation** ends the model's process too.
+- **Limit.** **Exit**, Ctrl+C and **Cancel calculation** end a running model. If
+  the host process is killed outright (for example from a task manager), its job
+  process can keep running the model until the run's 60 s timeout ends it, and
+  longer if that job process is killed too. Do not rely on killing the host to
+  stop a model.
+
 ## Stop or troubleshoot
 
 Press Ctrl+C in the launching terminal to stop the local server and its

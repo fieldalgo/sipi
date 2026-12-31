@@ -82,6 +82,11 @@ def _parser():
     gui = subcommands.add_parser('gui', help='Open the installed local UI (the default without a subcommand).')
     gui.add_argument('--no-browser', action='store_true', help='Print the local URL without opening a browser.')
     gui.add_argument('--port', type=_port, default=0, help='Loopback port, 0 selects an available port.')
+    gui.add_argument('--allow-native-code', action='store_true',
+                     help='Experimental: let this session run the IBIS-AMI models of the --ami-ibs files (native '
+                          'code with your user rights; not a sandbox). Needed on every launch; never stored.')
+    gui.add_argument('--ami-ibs', action='append', default=[], metavar='FILE.ibs',
+                     help='An .ibs file whose AMI models the eye page may offer (repeatable, at most 16).')
     for name, help_text in [('run', 'Run an input and write an execution receipt.'),
                             ('validate', 'Validate and write canonical input without a field solve.')]:
         command = subcommands.add_parser(name, help=help_text)
@@ -242,6 +247,10 @@ def _launch_gui(args):
     options = [] if args.command is None else ['--port', str(args.port)]
     if args.command == 'gui' and args.no_browser:
         options.append('--no-browser')
+    if args.command == 'gui' and args.allow_native_code:
+        options.append('--allow-native-code')
+    for path in (args.ami_ibs if args.command == 'gui' else ()):
+        options += ['--ami-ibs', path]
     try:
         host_main(options)
     except (OSError, ValueError) as exc:

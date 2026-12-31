@@ -9,7 +9,8 @@
  *            applied as circular shifts within every column, the same
  *            definition as sipi.eye_diagram.tx_ffe with main = 1.
  *   crash    writes through a null pointer.
- *   hang     never returns.
+ *   hang     never returns; it first writes its process id to the file named
+ *            by the pid_file parameter, when one is given.
  *   fail     returns 0 with a message.
  *   big_msg  returns a 2 MiB message.
  *   big_out  returns a 2 MiB AMI_parameters_out.
@@ -31,9 +32,13 @@
 #include <string.h>
 
 #ifdef _WIN32
+#include <process.h>
 #define EXPORT __declspec(dllexport)
+#define PROCESS_ID _getpid
 #else
+#include <unistd.h>
 #define EXPORT __attribute__((visibility("default")))
+#define PROCESS_ID getpid
 #endif
 
 #define BIG (2u * 1024u * 1024u)
@@ -108,6 +113,14 @@ EXPORT long AMI_Init(double *impulse_matrix, long number_of_rows, long aggressor
     }
     if (strcmp(mode, "hang") == 0) {
         volatile unsigned long spin = 0;
+        char pid_file[1024] = "";
+        if (string_value(AMI_parameters_in, "pid_file", pid_file, sizeof pid_file) && pid_file[0]) {
+            FILE *out = fopen(pid_file, "w");
+            if (out) {
+                fprintf(out, "%ld\n", (long)PROCESS_ID());
+                fclose(out);
+            }
+        }
         for (;;) spin++;
     }
     if (strcmp(mode, "fail") == 0) {

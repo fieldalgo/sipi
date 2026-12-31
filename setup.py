@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parent
 UI_FILES = ('sipi-logo-dark.svg', 'sipi-mark.svg',
             'app.js', 'browser-transport.js', 'index.html', 'model.js',
             'pair-preview.html', 'pair-preview.js', 'pair-preview.css', 'pair-preview-page.js',
-            'sipi.html', 'shell.js', 'shell.css', 'jobs.js', 'workspace.js', 'catalog.js', 'section-library.js', 'dimension-drawing.js', 'number-control.js', 'channel.js', 'i18n.js', 'comparison.js', 'eye.js', 'tdr.js', 'cost.js', 'cost-table.js', 'search-advice.js', 'power.js', 'irdrop.js', 'decap.js', 'dc.js', 'materials.js', 'ibis.js',
+            'sipi.html', 'shell.js', 'shell.css', 'jobs.js', 'workspace.js', 'catalog.js', 'section-library.js', 'dimension-drawing.js', 'number-control.js', 'channel.js', 'i18n.js', 'comparison.js', 'eye.js', 'tdr.js', 'cost.js', 'cost-table.js', 'search-advice.js', 'power.js', 'irdrop.js', 'decap.js', 'dc.js', 'materials.js', 'ibis.js', 'ami.js',
             'saved.css', 'saved.html', 'saved.js', 'saved-examples.js', 'material-results.js', 'material-goal-form.js', 'tables.js',
             'styles.css', 'transport.js', 'worker.js')
 
@@ -16,7 +16,7 @@ class BuildPy(build_py):
     def _copies(self):
         target = Path(self.build_lib) / 'sipi' / '_workbench'
         return [(ROOT / 'workbench' / 'desktop' / name, target / name)
-                for name in ('engine.py', 'main.py', 'artifacts.py', 'recording.py', 'browser_recording.py',
+                for name in ('engine.py', 'main.py', 'ami_local.py', 'artifacts.py', 'recording.py', 'browser_recording.py',
                              'frozen_recording.py')] + [
             (ROOT / 'workbench' / 'ui' / name, target / 'ui' / name) for name in UI_FILES]
 
