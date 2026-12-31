@@ -359,7 +359,7 @@ def test_edge_jitter_without_jitter_reproduces_bit_eye(modulation):
 
 
 def test_edge_jitter_document_matches_engine_and_is_deterministic():
-    from sipi.eye_edge_jitter import edge_jitter_waveform, waveform_eye
+    from sipi.eye_diagram import edge_jitter_waveform, waveform_eye
     from sipi.eye_diagram import peak_distortion
     spec = dict(rj_ui=.02, dj_ui=.04, sj_ui=.01, sj_frequency_hz=1e8, seed=7)
     doc = EyeDocument(network(), **jitter_fields(jitter=spec))

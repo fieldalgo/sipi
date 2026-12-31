@@ -301,7 +301,8 @@ Linux(4코어, Python 3.13, numpy 2.5.3, scipy 1.18.1)에서 결합 마이크로
   받는 `edge_jitter_waveform`의 지터, 결과 데이터클래스의 선택 필드(`mask`/`masks`).
 - **이름:** PAM4 함수 이름은 그대로 두고, NRZ 결과도 `eyes`(아이 하나)로 같은 방식으로
   읽습니다. `load_network`가 `network_input`을 대신하며, 옛 이름은 경고를 내고 지금부터
-  두 번째로 나오는 출시에서 지웁니다. 제안: `mask_centre_ui`가 쓰는 저장소의 영국식
-  철자(`centre`) 유지, 작게 남으면 `eye_edge_jitter`를 `eye_diagram`으로 합치기.
+  두 번째로 나오는 출시에서 지웁니다. 에지 지터 함수는 `sipi.eye_diagram`에 있고, 옛 모듈
+  `sipi.eye_edge_jitter`는 다시 내보내기만 하며 경고를 냅니다. `mask_centre_ui`가 쓰는
+  저장소의 영국식 철자(`centre`)는 그대로입니다.
 
 [비트·통계 아이](eye_diagram.md) · [시간 영역 엔진](eye_engine.md) · [명령](cli.md)

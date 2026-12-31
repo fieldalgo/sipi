@@ -350,8 +350,9 @@ a separate decision.
   optional fields (`mask`/`masks`).
 - **Names:** the PAM4 functions keep their names, and the NRZ results read
   like them through `eyes` (one eye); `load_network` replaced `network_input`,
-  which warns and goes away in the release after next to ship. Proposals: keep
-  the repository's British spelling (`centre`) used by `mask_centre_ui`; move
-  `eye_edge_jitter` into `eye_diagram` if it stays small.
+  which warns; `sipi.eye_diagram` holds `edge_jitter_waveform` and
+  `waveform_eye`, and the old module `sipi.eye_edge_jitter` only re-exports them
+  and warns. The old names go away in the release after next to ship. The
+  repository's British spelling (`centre`) used by `mask_centre_ui` stays.
 
 [Bit and statistical eyes](eye_diagram.md) · [Time-domain engine](eye_engine.md) · [Commands](cli.md)

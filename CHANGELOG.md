@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Eye: `edge_jitter_waveform`, `waveform_eye` and `MAX_EXACT_TERMS` moved from `sipi.eye_edge_jitter` to `sipi.eye_diagram`. The old module still imports, re-exports the same objects and raises a `DeprecationWarning`; it goes away in the release after next to ship. `import sipi` still loads no deferred SciPy subpackage.
+  아이: `edge_jitter_waveform`, `waveform_eye`, `MAX_EXACT_TERMS`를 `sipi.eye_edge_jitter`에서 `sipi.eye_diagram`으로 옮깁니다. 옛 모듈은 아직 import되며 같은 객체를 다시 내보내고 `DeprecationWarning`을 냅니다. 지금부터 두 번째로 나오는 출시에서 지웁니다. `import sipi`는 여전히 미뤄 둔 SciPy 하위 패키지를 읽지 않습니다.
+
 - Eye engine: `sipi.eye_engine.network_input` is renamed `load_network`. The old name stays as an alias that raises a `DeprecationWarning` and returns the same network; it goes away in the release after next to ship.
   아이 엔진: `sipi.eye_engine.network_input`의 이름을 `load_network`로 바꿉니다. 옛 이름은 `DeprecationWarning`을 내고 같은 네트워크를 돌려주는 별칭으로 남으며, 지금부터 두 번째로 나오는 출시에서 지웁니다.
 

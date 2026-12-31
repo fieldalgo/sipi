@@ -29,7 +29,6 @@ from .network import LineNetwork
 from .eye_engine import (TimeGrid, terminated_transfer, resample_transfer, gaussian_limit,
                          impulse_response, pulse_response, network_diagnostics,
                          causality_report, mode_conversion, extrapolated_band_message)
-from .eye_edge_jitter import edge_jitter_waveform, waveform_eye, MAX_EXACT_TERMS
 from .eye_engine import TimeResponse
 from .eye_engine import (TerminatedTransfer, ResampledTransfer, NetworkDiagnostics, CausalityReport,
                          ModeConversion)
@@ -40,7 +39,8 @@ from .eye_diagram import (pam4_symbols, prbs, tx_ffe, ctle_spectrum, bit_eye, pe
                           statistical_eye, cursors, Aggressor, AsyncAggressor, EyeCancelled, EyeMask,
                           search_equalization, CtleSetting, MAX_SEARCH_CANDIDATES, pam4_bit_eye,
                           pam4_peak_distortion, pam4_statistical_eye, pam4_levels,
-                          MAX_SAMPLES_PER_UI, MAX_BITS, MAX_POST_CURSORS, MAX_VOLTAGE_BINS)
+                          MAX_SAMPLES_PER_UI, MAX_BITS, MAX_POST_CURSORS, MAX_VOLTAGE_BINS,
+                          edge_jitter_waveform, waveform_eye, MAX_EXACT_TERMS)
 
 __all__ = ['EyeDocument', 'EyeResult', 'MAX_WAVEFORM_SAMPLES', 'MAX_SECONDS', 'BAND_EDGE_WARNING']
 

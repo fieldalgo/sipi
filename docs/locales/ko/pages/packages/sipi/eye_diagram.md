@@ -4,8 +4,8 @@
 
 `sipi.eye_diagram`은 [시간 영역 엔진](eye_engine.md)의 펄스 응답으로 NRZ·PAM4
 아이를 만듭니다. 블록 처리 비트 아이, 피크 왜곡 해석, 잡음·타이밍 지터를 넣은 통계
-아이, 송신 FFE, CTLE 전달 함수, 이상적 DFE, 동기 누화를 제공하고
-`sipi.eye_edge_jitter`가 송신 에지 지터를 더합니다. 이 함수들은 **실험** API로
+아이, 송신 FFE, CTLE 전달 함수, 이상적 DFE, 동기 누화와 주기 파형의
+송신 에지 지터를 제공합니다. 이 함수들은 **실험** API로
 `sipi`에서 내보내지 않으며, 저장 문서 [`sipi.eye/1`](eye_document.md)이 이를 실행하는
 지원 방법입니다.
 
@@ -57,7 +57,7 @@ BER(v) = 1/2 P(a c0 + X + N < v) + 1/2 P(-a c0 + X + N > v)
 1/samples_per_ui입니다.
 
 통계 아이 지터는 표본화 클록 지터입니다. 송신 에지 지터는 아래
-`sipi.eye_edge_jitter`에 있습니다.
+`edge_jitter_waveform`입니다.
 
 ## PAM4
 
@@ -85,7 +85,7 @@ PAM4 결과는 세 아이를 `eyes`에 담습니다. NRZ 결과에도 아이 하
 
 ## 송신 에지 지터
 
-`sipi.eye_edge_jitter.edge_jitter_waveform(grid, spectrum, symbols, jitter, method='exact')`는
+`sipi.eye_diagram.edge_jitter_waveform(grid, spectrum, symbols, jitter, method='exact')`는
 기호 k로 들어가는 에지가 `jitter[k]` UI만큼 움직인 패턴 전체의 주기 수신 파형을
 만듭니다(`grid.window_ui`는 기호 수). 정확 방식은 에지마다 자기 스펙트럼 위상
 `exp(-j 2 pi f (k + j_k) T)`를 주며 비용은 (준위가 바뀌는 에지 수) × (주파수 수)이고
@@ -98,6 +98,10 @@ PAM4 결과는 세 아이를 `eyes`에 담습니다. NRZ 결과에도 아이 하
 가우스 RJ 0.005, 0.01, 0.02, 0.05 UI에서 1.7, 3.4, 6.7, 16.6 %였고(PRBS7, 30 ps
 가우스 채널) RJ에 선형으로 커집니다. 독립 프로토타입은 3-16 %를 보고했습니다.
 그래서 아이에는 정확 방식을 씁니다.
+
+이 함수들은 `sipi.eye_edge_jitter`에 있었습니다. 그 모듈은 아직 import되지만
+`sipi.eye_diagram`의 함수를 다시 내보내기만 하고 `DeprecationWarning`을 내며, 지금부터
+두 번째로 나오는 출시에서 지웁니다.
 
 ## 아이 마스크
 

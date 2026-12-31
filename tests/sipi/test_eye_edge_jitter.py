@@ -7,7 +7,7 @@ from scipy.special import ndtr
 
 from sipi.eye_engine import TimeGrid, gaussian_limit, pulse_response
 from sipi.eye_diagram import bit_eye, cursors, pam4_bit_eye, pam4_symbols, pam4_levels, prbs
-from sipi.eye_edge_jitter import edge_jitter_waveform, waveform_eye
+from sipi.eye_diagram import edge_jitter_waveform, waveform_eye
 
 UI = 100e-12
 DELAY = .5e-9
@@ -129,3 +129,36 @@ def test_jittered_victim_with_free_running_aggressor_matches_closed_form():
     no_agg = waveform_eye(wave, bits, peak)[0]
     ref_victim = victim[:, one].min(axis=1)-victim[:, ~one].max(axis=1)
     assert np.max(abs(no_agg.heights-ref_victim)) < 1e-12
+
+
+def test_old_module_path_still_imports_warns_and_reexports():
+    # 1D-3: the functions moved to sipi.eye_diagram; sipi.eye_edge_jitter only re-exports
+    # them for one release and warns on first import. A fresh interpreter sees the
+    # first import; `import sipi` and the eye document must not touch the old module.
+    import json
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+    import sipi
+    source = str(Path(sipi.__file__).resolve().parents[1])
+    env = {**os.environ, 'PYTHONPATH': os.pathsep.join(filter(None, [source, os.environ.get('PYTHONPATH')]))}
+    code = ('import json, sys, warnings\n'
+            'with warnings.catch_warnings():\n'
+            '    warnings.simplefilter("error")\n'
+            '    import sipi, sipi.eye_document, sipi.eye_diagram\n'
+            'clean = "sipi.eye_edge_jitter" not in sys.modules\n'
+            'with warnings.catch_warnings(record=True) as caught:\n'
+            '    warnings.simplefilter("always")\n'
+            '    import sipi.eye_edge_jitter as old\n'
+            'import sipi.eye_diagram as new\n'
+            'same = [getattr(old, n) is getattr(new, n) for n in old.__all__]\n'
+            'print(json.dumps(dict(clean=clean, same=same, names=old.__all__,\n'
+            '    warnings=[(w.category.__name__, str(w.message)) for w in caught])))')
+    out = subprocess.run([sys.executable, '-c', code], env=env, capture_output=True, text=True, check=True)
+    report = json.loads(out.stdout)
+    assert report['clean']
+    assert report['names'] == ['edge_jitter_waveform', 'waveform_eye', 'MAX_EXACT_TERMS']
+    assert report['same'] == [True, True, True]
+    assert [w[0] for w in report['warnings']] == ['DeprecationWarning']
+    assert 'sipi.eye_diagram' in report['warnings'][0][1]

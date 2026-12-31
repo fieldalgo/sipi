@@ -6,7 +6,7 @@
 [time-domain engine](eye_engine.md): a block-processed bit eye, peak
 distortion analysis, a statistical eye with noise and timing jitter,
 transmitter FFE, a CTLE transfer function, an ideal DFE and synchronous
-crosstalk; `sipi.eye_edge_jitter` adds transmitted-edge jitter. These
+crosstalk, and transmitted-edge jitter on a periodic waveform. These
 functions are **experimental** and not exported from `sipi`; the saved
 [`sipi.eye/1` document](eye_document.md) is the supported way to run them.
 
@@ -63,7 +63,7 @@ BER <= target at the best phase and `width` the contiguous phase range with
 BER(0 V) <= target, resolved to 1/samples_per_ui.
 
 Statistical-eye jitter is sampling-clock jitter. Jitter of the transmitted
-edges is in `sipi.eye_edge_jitter` (below).
+edges is `edge_jitter_waveform` (below).
 
 ## PAM4
 
@@ -97,7 +97,7 @@ The PAM4 results hold their three eyes in `eyes`. The NRZ results have an
 
 ## Transmitted-edge jitter
 
-`sipi.eye_edge_jitter.edge_jitter_waveform(grid, spectrum, symbols, jitter, method='exact')`
+`sipi.eye_diagram.edge_jitter_waveform(grid, spectrum, symbols, jitter, method='exact')`
 builds the received periodic waveform of a whole pattern (`grid.window_ui`
 equals the symbol count) whose edge into symbol k moves by `jitter[k]` UI.
 The exact method gives every edge its own spectral phase
@@ -113,6 +113,10 @@ rms(linear - exact)/rms(exact - unjittered), was 1.7, 3.4, 6.7 and 16.6 %
 for Gaussian RJ of 0.005, 0.01, 0.02 and 0.05 UI (PRBS7, 30 ps Gaussian
 channel), growing linearly with RJ; an independent prototype reported
 3-16 %. The exact form is therefore used for eyes.
+
+These functions were in `sipi.eye_edge_jitter`. That module still imports, but
+it only re-exports them from `sipi.eye_diagram` and raises a
+`DeprecationWarning`; it goes away in the release after next to ship.
 
 ## Eye masks
 
