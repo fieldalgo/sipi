@@ -105,6 +105,10 @@ function stackDocument(s) {
 // when the form has other layers, vias or a return. Where the form still shows a saved
 // value, the saved number itself is kept (as for sipi.pdn/1).
 export function irDropDocument(s) {
+  // A return contact without a return layer would be dropped (the current would leave the copper).
+  for (const row of s.terminals)
+    if (row.role === 'sink' && String(row.ret_contact ?? '').trim() !== '' && String(row.ret ?? '').trim() === '')
+      throw new Error(`Give ${String(row.name).trim()} a return layer, or empty its return contact.`);
   if (isStack(s)) {
     const built = stackDocument(s);
     return s.source?.schema === IR_DROP_STACK_SCHEMA ? reconcile(built, s.source) : built;
