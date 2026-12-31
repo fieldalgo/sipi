@@ -290,7 +290,8 @@ prints this plane. The CPU drop is 13.2 mV and the plane loss 0.17 W.
     sets the default `edge_size`; outline and hole vertices closer than the
     merge distance are named in the refusal and are not moved.
 
-Not modelled: vias and several layers, current through the thickness, AC effects.
+Not modelled in `PowerPlane`: vias and several layers (see
+[multilayer voltage drop](plane_stack.md)), current through the thickness, AC effects.
 Temperature-dependent copper is optional: `PowerPlane(..., thermal=PlaneThermal(...))`
 adds Joule heating, a layer-averaged heat solve with cooling per unit area and the
 σ(T) feedback, and returns the plane temperature; see
@@ -302,6 +303,8 @@ A plane with its terminals and mesh settings is also a saved document, `sipi.ir-
 (`sipi.ir_drop_document.IRDropDocument`), that `sipi run` runs with the same numbers as
 `solve()` and the web app's Power delivery module builds:
 [save the analysis and run it again](../../power-plane-drop.md#save-the-analysis-and-run-it-again).
+Several copper layers joined by vias, with a ground return, are the experimental
+[multilayer voltage drop](plane_stack.md) (`sipi.plane_stack`).
 The AC impedance of a power/ground plane pair is a separate module:
 [plane-pair impedance](plane_pair.md). Decoupling capacitors, a regulator
 and a target impedance on that pair are in the experimental
