@@ -137,16 +137,16 @@ installed suite in full (wheel build, every test and the documentation examples,
 partitions) and one quick installed check each on macOS and Windows, which runs from the
 installed wheels only the units recorded at most 5 s on that platform
 (`tools/check_installed.py --quick-seconds 5`, through `tools/pytest_shard.py
---sipi-quick-seconds`; 663 and 644 of 1105 units on macOS and Windows, about 7.5 minutes of recorded time); the
+--sipi-quick-seconds`; with the tables of 2026-12-31, 668 and 656 of 1116 units on macOS and Windows, about 8 minutes of recorded time); the
 coverage job then requires every Linux installed partition. Ready pull requests run less
 still (user decision, 2026-12-23, `decisions/2026-12-23-sipi-pr-fast-tests-main-full.md`):
 only the Linux source suite, in eight parts, of the units recorded at most 30 s in
 `durations-linux.json`, every unit the table does not record (a new test) and every unit of
 the test modules the pull request changes (`tools/pytest_shard.py --sipi-fast-seconds=30
 --sipi-changed-files=PATH`, the changed files listed by `git diff --name-only HEAD^1 HEAD` on
-the merge commit). With the tables of 2026-12-22 that is 473 of 685 source units (469 recorded
-at most 30 s and 4 the table does not record yet), 19,417 of 27,011 cases, about 43 minutes of
-recorded time, 4–6 minutes per part. The first such run (pull request #149, run 51514664875)
+the merge commit). With the tables of 2026-12-31 that is 475 of 690 source units, all recorded
+at most 30 s, 19,900 of 27,276 cases, about 42 minutes of recorded time, about 5 minutes per
+part. The first such run (pull request #149, run 51514664875)
 took 14.5 minutes from start to finish, 8 test jobs and 84 runner minutes, against 32–39
 minutes, 27 jobs and about 600 runner minutes for the earlier pull-request set. A pull request builds no wheel and runs no installed
 suite, documentation example or macOS and Windows check; its parts install the pinned engine
