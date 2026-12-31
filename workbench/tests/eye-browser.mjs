@@ -11,7 +11,8 @@ import {timedWait} from './waits.mjs';
 import {spawn, spawnSync} from 'node:child_process';
 import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
-import {join, resolve} from 'node:path';
+import {join, resolve, dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 
 import {chromiumEnv} from './chromium-env.mjs';
@@ -22,6 +23,14 @@ const profile = await mkdtemp(join(tmpdir(), 'sipi-eye-'));
 const files = await mkdtemp(join(tmpdir(), 'sipi-eye-files-'));
 const owned = [], errors = [], remote = [];
 const pause = ms => new Promise(r => setTimeout(r, ms));
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const python = process.env.SIPI_PYTHON || 'python';
+const cliCommand = (process.env.SIPI_CLI || `${python} -m sipi`).split(' ').filter(Boolean);
+function run(command, args) {
+  const r = spawnSync(command[0], [...command.slice(1), ...args], {encoding: 'utf8', cwd: root});
+  assert.equal(r.status, 0, `${command.join(' ')} ${args.join(' ')}\n${r.stdout}\n${r.stderr}`);
+  return r.stdout;
+}
 // Each wait's start and duration go to the drivers runner's record (waits.mjs); the wait itself is unchanged.
 async function until(fn, label, timeout = 180000) { return timedWait(label, timeout, () => untilInner(fn, label, timeout)); }
 async function untilInner(fn, label, timeout = 180000) {
@@ -206,6 +215,42 @@ try {
   assert.match(await settled(/Opened result\.json: /, 'open receipt'), /checked against its own input/);
   assert.equal(await q('#eye-result', el => el.hidden), false);
   assert.equal(await q('#eye-export', el => el.disabled), false);
+
+  // 4b. Aggressor jitter: the form reads and writes both fields (the document saved after
+  // opening equals its canonical form byte for byte), and the browser engine's receipt agrees
+  // with `sipi run` of the same file within compare_receipts.py's 1e-9 relative / 1e-12 absolute
+  // (sipi-lab notes/aggressor-jitter-2026-12-31, J11).
+  const jitterDoc = JSON.parse(saved.text);
+  jitterDoc.tx.edge_jitter = {rj_ui: 0.02, dj_ui: 0, sj_ui: 0, sj_frequency_hz: 0, seed: 1};
+  jitterDoc.link.aggressors = [
+    {name: 'near', drive: {'near:n': 1}, pattern: {kind: 'prbs', order: 7, bits: null}, offset_ui: 0.5, swing_v: 0.3,
+      edge_jitter: {rj_ui: 0.03, dj_ui: 0.02, sj_ui: 0.01, sj_frequency_hz: 1e8, seed: 2}, timing_jitter: {rj_ui: 0.02, dj_ui: 0.04, sj_ui: 0}},
+    {name: 'far', drive: {'near:p': 1}, pattern: {kind: 'bits', bits: '0110100'}, offset_ui: 0.37, swing_v: 0.2, bit_rate_bps: 12.5e9,
+      edge_jitter: {rj_ui: 0.02, dj_ui: 0, sj_ui: 0, sj_frequency_hz: 0, seed: 3}, timing_jitter: {rj_ui: 0.01, dj_ui: 0, sj_ui: 0}}];
+  const jitterPath = join(files, 'jitter-input.json'), canonicalPath = join(files, 'jitter.json');
+  await writeFile(jitterPath, JSON.stringify(jitterDoc));
+  run(cliCommand, ['validate', jitterPath, '--output', canonicalPath]);
+  const canonical = await readFile(canonicalPath, 'utf8');
+  await setFile('#eye-file', 'jitter.json', canonical);
+  assert.match(await settled(/Opened jitter\.json\./, 'open aggressor jitter'), /Calculate to run it/);
+  assert.equal(await cdp.evaluate(`document.querySelectorAll('#eye-aggr-rows details.aggr-jitter[open]').length`), 2, 'filled jitter fields open');
+  const downloads = await cdp.evaluate('window.downloads.length');
+  await click('#eye-save');
+  await until(() => cdp.callFunction(function (n) { return window.downloads.length === n; }, downloads + 1), 'save with jitter', 10000);
+  assert.equal((await lastDownload()).text, canonical, 'the form writes both jitter fields back unchanged');
+  await click('#eye-run'); await settled(/Eye calculated/, 'aggressor jitter', 240000);
+  await click('#eye-export');
+  await until(() => cdp.callFunction(function (n) { return window.downloads.length === n; }, downloads + 2), 'export with jitter', 10000);
+  const jitterReceipt = await lastDownload();
+  const browserPath = join(files, 'browser.json'), cliPath = join(files, 'cli.json');
+  await writeFile(browserPath, jitterReceipt.text);
+  run(cliCommand, ['run', canonicalPath, '--output', cliPath]);
+  console.log('aggressor jitter, browser (WebAssembly) vs native sipi run:',
+    run([python], [join(root, 'workbench/packaging/compare_receipts.py'), browserPath, cliPath]).trim());
+  const notes = JSON.parse(jitterReceipt.text).execution.result.diagnostics.notes;
+  assert.ok(notes.includes("aggressor 'far': timing_jitter has no effect: a free-running aggressor's phase is already uniform in the statistical eye"));
+  await setFile('#eye-file', 'saved-eye-again.json', saved.text);    // back to the document without jitter
+  assert.match(await settled(/Opened saved-eye-again\.json\./, 'reopen without jitter'), /Calculate to run it/);
 
   // 5. The engine's time budget stops a run.
   await set('#eye-max-seconds', '0.000001');

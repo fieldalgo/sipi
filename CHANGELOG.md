@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Web Eye module: each aggressor has folded jitter fields, edge RJ, DJ, SJ, SJ frequency and seed for the edge-jitter eye and timing RJ, DJ and SJ for the statistical eye, with a hint on which eye uses each and that a free-running aggressor is unchanged by timing jitter.
+  웹 Eye 모듈: 공격자마다 접힌 지터 칸이 생깁니다. 에지 지터 아이용 에지 RJ, DJ, SJ, SJ 주파수, seed와 통계 아이용 시각 RJ, DJ, SJ이며, 각 칸을 쓰는 아이와 자유 진행 공격자는 시각 지터로 바뀌지 않는다는 안내가 함께 있습니다.
+
 - Eye: aggressor transmitter jitter. Each `sipi.eye/1` aggressor takes optional `edge_jitter` (the victim's five fields, moving its own edges in the edge-jitter eye; synchronous lanes exactly, free-running lanes by interpolated step responses; each lane its own seed) and `timing_jitter` (`rj_ui`, `dj_ui`, `sj_ui`: its timing relative to the victim's clock, constant over a pulse span, mixed over offset shifts in the statistical eye; no effect on a free-running lane, whose phase is already uniform). Each lane's jitter is independent of the others'. The fields are rejected where no eye would use them, and the result notes which eye uses each. `Aggressor` and `AsyncAggressor` take `timing_jitter`. Documents without the fields keep their bytes.
   아이: 공격자 송신 지터. `sipi.eye/1`의 공격자마다 선택 필드 `edge_jitter`(피해선과 같은 다섯 값, 에지 지터 아이에서 자기 에지를 옮김; 동기 레인은 정확히, 자유 진행 레인은 보간한 계단 응답으로; 레인마다 다른 seed)와 `timing_jitter`(`rj_ui`, `dj_ui`, `sj_ui`: 피해선 클록에 대한 시각, 펄스 한 길이 동안 일정, 통계 아이에서 offset 이동에 대해 혼합; 위상이 이미 균일한 자유 진행 레인에는 효과 없음)를 받습니다. 레인마다 지터는 서로 독립입니다. 쓰는 아이가 없으면 거부하고, 결과에 각 필드를 쓰는 아이를 적습니다. `Aggressor`와 `AsyncAggressor`가 `timing_jitter`를 받습니다. 이 필드가 없는 문서는 바이트가 그대로입니다.
 
