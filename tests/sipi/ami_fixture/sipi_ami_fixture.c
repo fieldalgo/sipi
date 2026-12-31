@@ -18,10 +18,11 @@
  *            AMI_Close (an exit-time crash, as during library unloading).
  *   chatter  works as fir and first writes 8 MiB to stdout and stderr.
  *   adapt    chooses its equalizer from the impulse it receives: with c0 the
- *            first column, p the first index of max |c0| and s = one symbol in
- *            samples, k = -c0[(p+s) mod rows]/c0[p]; every column cj becomes
- *            cj + k*roll(cj, s) (circular), which zeroes c0's first
- *            post-cursor. AMI_parameters_out also reports adapt_k.
+ *            first column, p the first index of max |c0| and s =
+ *            adapt_offset_ui symbols in samples (default 1),
+ *            k = -c0[(p+s) mod rows]/c0[p]; every column cj becomes
+ *            cj + k*roll(cj, s) (circular), which zeroes that post-cursor of c0.
+ *            AMI_parameters_out also reports adapt_k.
  * AMI_parameters_out reports input_area, the sum of the column-0 samples the
  * model received times sample_interval. AMI_Close appends one line to the
  * file named by the close_log parameter, when one is given.
@@ -158,7 +159,9 @@ EXPORT long AMI_Init(double *impulse_matrix, long number_of_rows, long aggressor
     taps[2] = number_value(AMI_parameters_in, "tap_p1", 0.0);
     spui = (long)floor(symbol_time / sample_interval + 0.5);
     if (strcmp(mode, "adapt") == 0) {
-        long peak = 0;
+        long peak = 0, offset = (long)number_value(AMI_parameters_in, "adapt_offset_ui", 1.0);
+        if (offset < 1) return 0;
+        spui *= offset;
         for (r = 1; r < rows; r++)
             if (fabs(impulse_matrix[r]) > fabs(impulse_matrix[peak])) peak = r;
         if (impulse_matrix[peak] == 0.0) return 0;
