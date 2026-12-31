@@ -1,3 +1,4 @@
+const COM_ACTIONS = new Set(['com-document', 'com-run', 'com-open']);
 export class LocalTransport {
   constructor() {
     const params = new URLSearchParams(location.hash.slice(1));
@@ -23,7 +24,8 @@ export class LocalTransport {
     if (this.stopping) await this.stopping;
     if (this.closed) throw new Error('The application is closed.');
     const generation = ++this.generation;
-    const start = this.request('/api/job', input);
+    // COM estimate documents carry networks: their own path allows a larger body (desktop/main.py).
+    const start = this.request(COM_ACTIONS.has(input?.action) ? '/api/com-job' : '/api/job', input);
     this.pendingStart = start;
     try { await start; }
     catch (error) { if (generation === this.generation) throw error; }

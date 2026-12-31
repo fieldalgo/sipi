@@ -22,6 +22,13 @@ else:
 from sipi._validation import _json_loads  # sipi is already loaded by engine
 
 MAX_BODY = 256 * 1024
+# The COM estimate actions carry Touchstone networks in their document: its text may reach
+# 8 MiB (engine.py com_controls), and a request repeats it as an escaped JSON string. They are
+# posted to their own path, so the body limit follows from the path and Content-Length before
+# any byte of the body is read: LARGE_BODY on LARGE_PATH (COM actions only), MAX_BODY elsewhere.
+LARGE_BODY = 24 * 1024 * 1024
+LARGE_PATH = '/api/com-job'
+LARGE_ACTIONS = frozenset(('com-document', 'com-run', 'com-open'))
 # The time limit of one calculation (user decision, 2026-12-01): fifteen minutes for width
 # searches, parameter studies and yield, live or saved, and five minutes for everything else;
 # the browser applies the same rule (ui/browser-transport.js limitSeconds).
@@ -279,7 +286,11 @@ class Handler(BaseHTTPRequestHandler):
             length = int(self.headers.get('Content-Length', '0'))
         except ValueError:
             length = -1
-        if not 0 < length <= MAX_BODY:
+        path = urlsplit(self.path).path
+        if path == LARGE_PATH and not 0 < length <= LARGE_BODY:
+            self.respond({'message': 'Input exceeds the 24 MiB limit of a COM estimate or is empty.'}, 413)
+            return
+        if path != LARGE_PATH and not 0 < length <= MAX_BODY:
             self.respond({'message': 'Input exceeds the 256 KiB limit or is empty.'}, 413)
             return
         if self.headers.get_content_type() != 'application/json':
@@ -298,8 +309,10 @@ class Handler(BaseHTTPRequestHandler):
             return
         finally:
             self.connection.settimeout(self.timeout)  # back to the idle limit between requests
-        path = urlsplit(self.path).path
-        if path == '/api/job':
+        if path == LARGE_PATH and request.get('action') not in LARGE_ACTIONS:
+            self.respond({'message': f'Only COM estimate requests use {LARGE_PATH}.'}, 400)
+            return
+        if path in ('/api/job', LARGE_PATH):
             try:
                 self.respond(self.server.job.start(request), 202)
             except RuntimeError as exc:
