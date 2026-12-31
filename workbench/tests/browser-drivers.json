@@ -94,6 +94,14 @@
    "timeout_s": 900
   },
   {
+   "id": "irdrop-stack",
+   "driver": "workbench/tests/irdrop-stack-browser.mjs",
+   "args": [
+    "{staged}"
+   ],
+   "timeout_s": 900
+  },
+  {
    "id": "decap",
    "driver": "workbench/tests/decap-browser.mjs",
    "args": [

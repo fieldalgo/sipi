@@ -65,3 +65,31 @@ test('messages read in Korean with their numbers and names', () => {
     ['Remove terminal 3', '단자 3 삭제'], ['DC voltage drop (IR drop)', 'DC 전압 강하(IR drop)']])
     assert.equal(translate(en), ko);
 });
+
+test('other layers, vias or a return make a sipi.ir-drop/2 document', async () => {
+  const {IR_DROP_STACK_SCHEMA, isStack, newLayer, newVia} = await import('../ui/irdrop.js');
+  const s = defaultIrDropState();
+  assert.equal(isStack(s), false);
+  s.terminals[1].ret = 'gnd';
+  assert.equal(isStack(s), true);
+  s.layers.push({...newLayer(0), name: 'gnd', z_mm: '0.4'}, {...newLayer(1), name: 'inner', z_mm: '0.2', outline: 'rect 0 0 60 40', holes: 'circle 10 10 1 16; rect 1 1 2 2'});
+  s.terminals[1].layer = 'inner';
+  s.vias.push({...newVia(0, ['top', 'inner']), contact: 'circle 40 20 0.15 32'}, {...newVia(1, ['top', 'inner']), r_mohm: '0.2'});
+  const doc = irDropDocument(s);
+  assert.equal(doc.schema, IR_DROP_STACK_SCHEMA);
+  assert.deepEqual(doc.layers.map(l => [l.name, l.z_m]), [['top', 0], ['gnd', 0.0004], ['inner', 0.0002]]);
+  assert.deepEqual(doc.layers[1].outline, doc.layers[0].outline, 'an empty outline is the first layer’s');
+  assert.equal(doc.layers[2].holes.length, 2);
+  assert.deepEqual(doc.sources.map(t => [t.name, t.layer]), [['vrm', 'top']]);
+  assert.deepEqual(doc.loads.map(t => [t.name, t.supply.layer, t.return?.layer ?? null]), [['cpu', 'inner', 'gnd'], ['mem', 'top', null]]);
+  assert.deepEqual(doc.loads[0].return.contact, doc.loads[0].supply.contact);
+  assert.deepEqual(doc.vias[0].barrel, {drill_m: 0.0003, plating_m: 0.000025, conductivity_s_per_m: 5.8e7});
+  assert.equal(doc.vias[0].resistances_ohms, null);
+  assert.deepEqual([doc.vias[1].barrel, doc.vias[1].resistances_ohms], [null, [0.0002]]);
+  // Reopened, it writes the same document back.
+  assert.deepEqual(irDropDocument(stateFromIrDropDocument(doc)), doc);
+  assert.throws(() => irDropDocument({...s, vias: [{...s.vias[0], drill_mm: ''}]}), /Enter a number for the drill of via v1\./);
+  assert.equal(translate('Enter a number for the drill of via v1.'), '비아 v1의 드릴에 숫자를 입력하세요.');
+  assert.equal(translate('Largest drop 21.86 mV at cpu · copper and barrel loss 0.2541 W · 3 layers, 4 via segments'),
+    '최대 전압 강하 21.86 mV(cpu) · 구리·배럴 손실 0.2541 W · 층 3개, 비아 토막 4개');
+});
