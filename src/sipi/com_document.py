@@ -275,9 +275,10 @@ class ComEstimateDocument:
             # refuse here, before the equalizer search, with the same rule.
             step = np.diff(frequency)
             if np.ptp(step) > 1e-9*step.mean():
-                raise ValueError('with aggressors, the network frequencies must be uniformly spaced '
-                                 f'(ICN): their steps differ by {np.ptp(step)/step.mean():.3g} of the mean step, '
-                                 'more than 1e-9')
+                raise ValueError('crosstalk needs evenly spaced frequencies (for the integrated crosstalk '
+                                 f'noise): the steps vary by {np.ptp(step)/step.mean():.2g} of the mean step, above '
+                                 'the limit of 1e-09 (largest minus smallest step over the mean); a thru without '
+                                 'aggressors is not affected')
         self._frequency, self._thru = frequency, s
         self._fext = tuple(s_k for _, s_k in aggressors['fext'])
         self._next = tuple(s_k for _, s_k in aggressors['next'])

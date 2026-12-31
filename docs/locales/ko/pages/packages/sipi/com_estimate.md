@@ -344,6 +344,7 @@ sipi run com.json --max-input-bytes 8388608 --output result.json
 | 항목 | 한도 |
 |---|---|
 | 네트워크당 주파수 | 2~10,000개, 0 Hz 없음 |
+| 주파수 간격(공격자가 있을 때) | 고르게: (가장 큰 간격 − 가장 작은 간격) / 평균 간격이 1e-9 이하(`icn`의 규칙). 스루만이면 증가하는 어떤 격자도 됨 |
 | 공격자(FEXT와 NEXT 합) | 8개 |
 | 등화 설정(CTLE 이득 × `tx_ffe_grid`) | 4096개 |
 | `samples_per_ui` | 4~64 |
