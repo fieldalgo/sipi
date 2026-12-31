@@ -109,15 +109,15 @@ IBS = ('[IBIS Ver]   7.1\n[File Name]  fixture.ibs\n[File Rev]   1\n'
        + '[End]\n')
 
 
-@pytest.fixture(scope='module')
-def kit(tmp_path_factory):
-    """A folder with the compiled fixture, fixture.ibs and its .ami files."""
+def build_kit(folder, criteria):
+    """Compile the fixture into folder with fixture.ibs and its .ami files; return the .ibs path.
+
+    Without a compiler it warns and skips, naming the criteria as not shown."""
     compiler = _compiler()
     if compiler is None:
-        reason = 'no C compiler on PATH: C3, C4, C6, C7, C8, C9, C10 and C11 are NOT SHOWN on this system'
+        reason = f'no C compiler on PATH: {criteria} are NOT SHOWN on this system'
         warnings.warn(reason)  # listed in pytest's warnings summary, so a skip cannot pass for a pass
         pytest.skip(reason)
-    folder = tmp_path_factory.mktemp('ami_kit')
     library = folder / ('lib' + SUFFIX)
     command = [compiler, '-shared', '-O1', str(HERE / 'sipi_ami_fixture.c'), '-o', str(library)]
     if sys.platform != 'win32':
@@ -129,6 +129,12 @@ def kit(tmp_path_factory):
         (folder / name).write_text(text, encoding='utf-8')
     (folder / 'fixture.ibs').write_text(IBS, encoding='utf-8')
     return folder / 'fixture.ibs'
+
+
+@pytest.fixture(scope='module')
+def kit(tmp_path_factory):
+    """A folder with the compiled fixture, fixture.ibs and its .ami files."""
+    return build_kit(tmp_path_factory.mktemp('ami_kit'), 'C3, C4, C6, C7, C8, C9, C10 and C11')
 
 
 def side(kit, which, model, mode='fir', taps=(0., 1., 0.)):

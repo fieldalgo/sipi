@@ -209,13 +209,24 @@ def test_eye_documents_still_refuse_an_ami_model(side, pattern):  # B7 (b)
         EyeDocument.from_dict(data)
 
 
-def test_web_engine_does_not_reference_the_runner():  # B7 (c)
+def test_web_engine_does_not_reference_the_runner():  # B7 (c), aligned with its registered text (L8)
+    # Registered: "workbench/desktop/engine.py and the web UI do not import or reference the runner".
+    # The files the browser engine loads are read from worker.js's own list, which the static
+    # build stages (packaging/browser.py); the desktop-only host (main.py, ami_local.py) may.
     root = Path(__file__).resolve().parents[2] / 'workbench'
     if not root.is_dir():  # tools/check_installed.py copies tests, docs and examples, not workbench/
         pytest.skip('workbench/ is not in the installed-artifact copy; B7 (c) is checked by the source suite')
-    texts = [p.read_text(encoding='utf-8', errors='replace') for p in list((root / 'desktop').glob('*.py'))
-             + list((root / 'ui').glob('*.js'))]
+    import re
+    worker = (root / 'ui' / 'worker.js').read_text(encoding='utf-8')
+    loaded = re.findall(r"'([a-z_]+\.py)'", re.search(r"for \(const name of \[([^\]]*'engine\.py'[^\]]*)\]\)", worker).group(1))
+    staged = re.findall(r"'([a-z_]+\.py)'", re.search(r"for name in \(([^)]*'engine\.py'[^)]*)\):",
+                                                     (root / 'packaging' / 'browser.py').read_text(encoding='utf-8')).group(1))
+    assert 'engine.py' in loaded and sorted(loaded) == sorted(staged)
+    assert 'ami_local.py' not in loaded and 'ami_local' not in (root / 'packaging' / 'browser.py').read_text(encoding='utf-8')
+    texts = [(root / 'desktop' / name).read_text(encoding='utf-8') for name in loaded] + [
+        p.read_text(encoding='utf-8', errors='replace') for p in (root / 'ui').glob('*.js')]
     assert texts and not [t for t in texts if 'ibis_ami_run' in t or '_ami_child' in t or 'run_ami_init' in t]
+    assert 'ami' not in re.findall(r"'([a-z]+)-", (root / 'desktop' / 'engine.py').read_text(encoding='utf-8'))
 
 
 @pytest.mark.parametrize('how', ['nuitka', 'frozen'])

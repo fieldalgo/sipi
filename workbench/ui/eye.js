@@ -5,6 +5,7 @@
 // comes from the engine; the bathtubs are rows and columns of the engine's BER map.
 
 import {mountIbis} from './ibis.js';
+import {mountAmi} from './ami.js';
 import {dcOptionsHtml, chooseDc, dcChoiceText, dcNoteKind, DC_GUIDANCE} from './dc.js';
 
 export const EYE_SCHEMA = 'sipi.eye/1';
@@ -329,7 +330,7 @@ export function heatmap(svg, {xs, ys, value, color, xLabel, yLabel, overlay, pol
 const BANDS = [[-3, [74, 20, 20]], [-6, [142, 42, 34]], [-9, [196, 83, 47]], [-12, [233, 137, 74]], [-15, [251, 217, 164]]];
 export const berColor = lg => BANDS.find(([edge]) => lg >= edge)?.[1] ?? null;
 
-export function mountEye(root, {transport, cancel, sources, plot, download}) {
+export function mountEye(root, {transport, cancel, sources, plot, download, ami}) {
   const field = (label, id, attrs = '') => `<label>${label}<input id="${id}" type="text" inputmode="decimal" autocomplete="off" ${attrs}></label>`;
   root.innerHTML = `<div class="channel catalog-main eye">
     <h1 class="analysis-title" id="eye-title">NRZ and PAM4 eye analysis</h1>
@@ -371,6 +372,7 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
         <label><span><input id="eye-dfe" type="checkbox"> Receive DFE</span></label>${field('DFE taps', 'eye-dfe-taps')}${field('DFE tap limit · × main cursor', 'eye-dfe-limit', 'placeholder="none"')}</div>
       <p class="hint">The second CTLE gain and its pole-zero frequency add a low-frequency pair to the CTLE (leave both empty for the Annex 93A form). The DFE tap limit (b_max) caps each DFE weight at that multiple of the main cursor: one number for every tap, or one per tap separated by commas; empty means no limit.</p>
       </details><details class="analysis-advanced" id="eye-ibis-box"><summary>Transmitter from IBIS</summary><div id="eye-ibis"></div>
+      </details><details class="analysis-advanced" id="eye-ami-box"><summary>IBIS-AMI models (local Python only)</summary><div id="eye-ami"></div>
       </details><details class="analysis-advanced"><summary>Time grid, jitter &amp; analysis</summary>
       <div class="fields">${field('Window · UI', 'eye-window')}${field('Before the pulse · UI', 'eye-pre')}${field('Post-cursors used', 'eye-post')}${field('Band taper', 'eye-taper')}
         <label><span><input id="eye-bit" type="checkbox"> Bit eye</span></label>${field('Bit-eye voltage bins', 'eye-bit-bins')}${field('Block · bits', 'eye-bit-block')}
@@ -730,6 +732,9 @@ export function mountEye(root, {transport, cancel, sources, plot, download}) {
   mountIbis($('eye-ibis'), {transport, download,
     frequencies: () => chosen()?.frequency_hz ?? Array.from({length: 41}, (_, k) => k * 0.5e9),
     onEdge: rise => { ibisRise = rise; $('eye-rise').value = rise.text; stale(); }});
+  if (ami) mountAmi($('eye-ami'), {client: ami, download, say: (text, kind) => say(text, kind),
+    buildDocument: async () => (await documentText()).document, renderEye: (eye, doc) => { receiptText = ''; renderResult(eye, doc); controls(); }});
+  else $('eye-ami-box').hidden = true;
   $('eye-run').addEventListener('click', () => task('Calculating the eye in the engine…', async () => {
     const built = await documentText();
     const reply = await transport.run({action: 'eye-run', text: built.document_text});

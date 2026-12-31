@@ -57,7 +57,7 @@ STATIC = {'/': 'index.html', '/app.js': 'app.js', '/model.js': 'model.js',
           '/pair-preview.css': 'pair-preview.css',
           '/pair-preview-page.js': 'pair-preview-page.js',
           '/sipi.html': 'sipi.html', '/shell.js': 'shell.js',
-          '/shell.css': 'shell.css', '/jobs.js': 'jobs.js', '/workspace.js': 'workspace.js', '/catalog.js': 'catalog.js', '/section-library.js': 'section-library.js', '/dimension-drawing.js': 'dimension-drawing.js', '/number-control.js': 'number-control.js', '/channel.js': 'channel.js', '/i18n.js': 'i18n.js', '/comparison.js': 'comparison.js', '/eye.js': 'eye.js', '/tdr.js': 'tdr.js', '/cost.js': 'cost.js', '/cost-table.js': 'cost-table.js', '/search-advice.js': 'search-advice.js', '/power.js': 'power.js', '/irdrop.js': 'irdrop.js', '/decap.js': 'decap.js', '/dc.js': 'dc.js', '/materials.js': 'materials.js', '/ibis.js': 'ibis.js',
+          '/shell.css': 'shell.css', '/jobs.js': 'jobs.js', '/workspace.js': 'workspace.js', '/catalog.js': 'catalog.js', '/section-library.js': 'section-library.js', '/dimension-drawing.js': 'dimension-drawing.js', '/number-control.js': 'number-control.js', '/channel.js': 'channel.js', '/i18n.js': 'i18n.js', '/comparison.js': 'comparison.js', '/eye.js': 'eye.js', '/tdr.js': 'tdr.js', '/cost.js': 'cost.js', '/cost-table.js': 'cost-table.js', '/search-advice.js': 'search-advice.js', '/power.js': 'power.js', '/irdrop.js': 'irdrop.js', '/decap.js': 'decap.js', '/dc.js': 'dc.js', '/materials.js': 'materials.js', '/ibis.js': 'ibis.js', '/ami.js': 'ami.js',
           '/saved.html': 'saved.html', '/saved.js': 'saved.js',
           '/saved-examples.js': 'saved-examples.js',
           '/material-results.js': 'material-results.js',
@@ -77,6 +77,7 @@ class Job:
         self.started = None
         self.limit = LIMIT_SECONDS
         self.state = {'status': 'idle'}
+        self.cancel_event = None  # set on cancel, so an AMI job can end its model process first
 
     def read(self):
         with self.lock:
@@ -100,13 +101,18 @@ class Job:
                     self._stop()
             return dict(self.state)
 
-    def start(self, request):
+    def start(self, request, target=None):
         with self.lock:
             if self.read()['status'] == 'running':
                 raise RuntimeError('A calculation is already running.')
             context = multiprocessing.get_context('spawn')
             self.connection, child = context.Pipe(duplex=False)
-            self.process = context.Process(target=worker, args=(request, child), daemon=True)
+            if target is None:
+                self.cancel_event = None
+                self.process = context.Process(target=worker, args=(request, child), daemon=True)
+            else:
+                self.cancel_event = context.Event()
+                self.process = context.Process(target=target, args=(request, child, self.cancel_event), daemon=True)
             self.state = {'status': 'running'}
             self.limit = limit_seconds(request)
             self.started = time.monotonic()
@@ -123,6 +129,9 @@ class Job:
 
     def _stop(self):
         if self.process is not None:
+            if self.cancel_event is not None and self.process.is_alive():
+                self.cancel_event.set()
+                self.process.join(timeout=5)
             self.process.join(timeout=0.1)
             if self.process.is_alive():
                 self.process.terminate()
@@ -141,8 +150,9 @@ class Job:
 class Server(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, ui, port=0):
+    def __init__(self, ui, port=0, ami=None):
         super().__init__(('127.0.0.1', port), Handler)
+        self.ami = ami  # an AmiLaunch only when started with --allow-native-code; never set later
         self.ui = Path(ui).resolve()
         self.token = secrets.token_urlsafe(32)
         self.origin = f'http://127.0.0.1:{self.server_port}'
@@ -246,6 +256,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/api/job':
             self.respond(self.server.job.read())
             return
+        if path == '/api/ami':
+            self.respond(ami_status(self.server.ami))
+            return
         if path not in STATIC:
             self.respond({'message': 'Not found.'}, 404)
             return
@@ -304,6 +317,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.respond(self.server.job.start(request), 202)
             except RuntimeError as exc:
                 self.respond({'message': str(exc)}, 409)
+        elif path in ('/api/ami/prepare', '/api/ami/confirm'):
+            self.ami_request(path, request)
         elif path == '/api/cancel':
             self.respond(self.server.job.cancel())
         elif path == '/api/shutdown':
@@ -313,18 +328,88 @@ class Handler(BaseHTTPRequestHandler):
         else:
             self.respond({'message': 'Not found.'}, 404)
 
+    def ami_request(self, path, request):
+        if self.server.ami is None:
+            self.respond({'message': ami_status(None)['reason']}, 403)
+            return
+        module = _ami_module()
+        try:
+            if path == '/api/ami/prepare':
+                self.respond(self.server.ami.prepare(request))
+                return
+            job = self.server.ami.confirm(request)
+        except module.AmiRefused as exc:
+            self.respond({'message': str(exc)}, exc.status)
+            return
+        try:
+            self.respond(self.server.job.start(job, target=module.worker), 202)
+        except RuntimeError as exc:
+            self.respond({'message': str(exc)}, 409)
 
-def main(argv=None):
+
+def _ami_module():
+    if __package__:
+        from . import ami_local
+    else:
+        import ami_local
+    return ami_local
+
+
+MISSING_AMI = 'This program does not include IBIS-AMI support; AMI models run only in sipi gui from a regular Python installation.'
+
+
+def ami_status(ami):
+    """GET /api/ami: AMI runs exist only for a host started with --allow-native-code."""
+    if ami is not None:
+        return ami.status()
+    try:
+        module = _ami_module()
+        return {'enabled': False, 'reason': module.unavailable_reason() or module.ENABLE_HINT}
+    except ImportError:  # a build that left the AMI module (or the sipi modules it needs) out
+        return {'enabled': False, 'reason': MISSING_AMI}
+
+
+def parser():
     parser = argparse.ArgumentParser(description='SIPI offline workbench')
     parser.add_argument('--no-browser', action='store_true')
     parser.add_argument('--port', type=int, default=0)
-    args = parser.parse_args(argv)
+    parser.add_argument('--allow-native-code', action='store_true',
+                        help='Let this session run IBIS-AMI models named with --ami-ibs (native code with your '
+                             'user rights; not a sandbox). Not stored: needed on every launch.')
+    parser.add_argument('--ami-ibs', action='append', default=[], metavar='FILE.ibs',
+                        help='An .ibs file whose AMI models the page may offer (repeatable, at most 16).')
+    return parser
+
+
+def ami_launch(args):
+    """The session's AmiLaunch: only with --allow-native-code on this launch, never otherwise."""
+    if not args.allow_native_code:
+        return None
+    try:
+        module = _ami_module()
+        reason = module.unavailable_reason()
+    except ImportError:
+        raise SystemExit('SIPI offline workbench: --allow-native-code refused: ' + MISSING_AMI) from None
+    if reason:
+        raise SystemExit('SIPI offline workbench: --allow-native-code refused: ' + reason)
+    return module.AmiLaunch(args.ami_ibs)
+
+
+def main(argv=None):
+    args = parser().parse_args(argv)
     ui = Path(__file__).resolve().parent / 'ui'
     if not ui.is_dir():
         ui = Path(__file__).resolve().parent.parent / 'ui'
-    server = Server(ui, args.port)
+    ami = ami_launch(args)
+    server = Server(ui, args.port, ami)
     url = server.origin+'/#token='+server.token
     print('SIPI offline workbench: '+url, flush=True)
+    if ami is not None:
+        print('IBIS-AMI runs are on for this session only. ' + ami.statement, flush=True)
+        for item in ami.models.values():
+            print(f"  {item['ibs']}: " + (item['model'] or 'not read: ' + item.get('reason', '')), flush=True)
+    elif args.ami_ibs:
+        print('IBIS-AMI runs are off: --ami-ibs needs --allow-native-code.', flush=True)
     print('Use Exit in the workbench or Ctrl+C here to stop.', flush=True)
     if not args.no_browser:
         webbrowser.open(url)
