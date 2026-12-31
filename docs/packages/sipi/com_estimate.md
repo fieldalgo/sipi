@@ -368,6 +368,7 @@ calculation:
 | Item | Limit |
 |---|---|
 | frequencies per network | 2 to 10,000, none at 0 Hz |
+| frequency spacing, with aggressors | even: (largest − smallest step) / mean step at most 1e-9, the rule of `icn`; a thru alone may use any increasing grid |
 | aggressors (FEXT and NEXT together) | 8 |
 | equalizer settings (CTLE gains × `tx_ffe_grid`) | 4096 |
 | `samples_per_ui` | 4 to 64 |
