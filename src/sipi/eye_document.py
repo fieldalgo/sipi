@@ -464,7 +464,7 @@ class EyeDocument:
         return json.loads(self.dumps())
 
     # -- calculation ------------------------------------------------------
-    def analyze(self, *, max_evaluations=128):
+    def analyze(self, *, max_evaluations=128, _lanes=None):
         """Run the eye; field extraction frequencies count against max_evaluations.
 
         Raises EyeCancelled when ``budgets.max_seconds`` runs out between
@@ -503,6 +503,14 @@ class EyeDocument:
             search, data = self._search(network, grid, data, remaining)
         shaping = _shaping(data, grid)
         ffe = data['tx']['ffe']
+        if _lanes is not None:
+            # Internal (sipi.ibis_ami_eye): every lane's impulse leaves with the transmitter
+            # rise only; _lanes(grid, impulses) returns the final pulses, equalized there.
+            if (search is not None or 'edge_jitter' in data['tx']
+                    or any('bit_rate_bps' in item for item in link['aggressors'])):
+                raise ValueError('external equalization needs no equalization_search, edge_jitter '
+                                 'or free-running aggressor')
+            shaping, ffe = gaussian_limit(f, data['tx']['rise']['t20_80_s']).spectrum, None
 
         def pulse_of(drive, grid=grid, shaping=shaping):
             f = grid.frequency
@@ -525,7 +533,13 @@ class EyeDocument:
         causality = causality_report(impulse_response(grid, spectrum))
         pam4 = s['modulation'] == 'pam4'
         inner = s['pam4']['inner_level'] if pam4 else 1/3
-        aggressors = _build_aggressors(network, grid, data)
+        lanes = None
+        if _lanes is not None:
+            drives = [item['drive'] for item in link['aggressors']]
+            lanes = list(_lanes(grid, [impulse_response(grid, spectrum)]
+                                + [impulse_response(grid, pulse_of(d)[2]) for d in drives]))
+            pulse = lanes.pop(0)
+        aggressors = _build_aggressors(network, grid, data, pulses=lanes)
         diagnostics = network_diagnostics(network)
         names = network.port_names
         pair = (len(names) == 4 and names[0].startswith('near:') and names[1].startswith('near:')
@@ -716,8 +730,9 @@ def _aggressor_pulse(network, data, drive, grid):
     return pulse if ffe is None else tx_ffe(pulse, ffe['taps'], ffe['main'])
 
 
-def _build_aggressors(network, grid, data):
-    """Aggressor objects of a document (its CTLE and FFE apply to every lane)."""
+def _build_aggressors(network, grid, data, pulses=None):
+    """Aggressor objects of a document (its CTLE and FFE apply to every lane); ``pulses``,
+    when given, are the synchronous aggressors' final pulses in document order."""
     s, td = data['signal'], data['time_domain']
     pam4 = s['modulation'] == 'pam4'
     inner = s['pam4']['inner_level'] if pam4 else 1/3
@@ -734,7 +749,8 @@ def _build_aggressors(network, grid, data):
                                       amplitude=item['swing_v']/2, modulation=s['modulation'],
                                       inner_level=inner))
             continue
-        out.append(Aggressor(_aggressor_pulse(network, data, item['drive'], grid),
+        out.append(Aggressor(_aggressor_pulse(network, data, item['drive'], grid) if pulses is None
+                             else pulses[len(out)],
                              _pattern_bits(item['pattern']),
                              offset=int(round(item['offset_ui']*s['samples_per_ui'])),
                              amplitude=item['swing_v']/2, modulation=s['modulation'],

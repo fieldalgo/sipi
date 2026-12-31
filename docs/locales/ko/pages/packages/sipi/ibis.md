@@ -159,8 +159,9 @@ assert parse_parameter_string(text, ami)[('Model_Specific', 'swing')] == 1000
 둘째 Python 인터프리터를 띄우므로 일반 Python 설치(명령줄이나 직접 쓴
 스크립트)에서만 동작합니다. 브라우저 엔진은 네이티브 라이브러리를 불러올 수
 없고, 패키지된 데스크톱 프로그램(컴파일된 Windows 실행 파일)은 띄울
-인터프리터가 없어서 둘 다 `AmiNativeCodeUnavailable`을 올립니다. 아직 `sipi`
-하위 명령이나 데스크톱 화면은 없고 Python 함수만 있습니다.
+인터프리터가 없어서 둘 다 `AmiNativeCodeUnavailable`을 올립니다. 저장된 아이
+문서를 이 함수로 돌리는 `sipi ami-eye` 명령은 아래에 있고, 데스크톱 화면은 아직
+없습니다.
 
 `sipi.ibis_ami_run.run_ami_init(ibs_folder, executable, impulse, parameters_in,
 aggressors=(), allow_native_code=False, timeout=60.0)`은 모델의 `AMI_Init`과
@@ -214,6 +215,61 @@ print(result.message, eye.height, eye.width)
   문서 안의 AMI 모델. 이 모듈은 실험 기능이며 `sipi`에서 내보내지 않습니다. SIPI
   시험은 시험 중에 컴파일하는 작은 자체 모델만 실행하며, 제조사 모델은 넣지도
   실행하지도 않습니다.
+
+## AMI 모델로 본 아이: `sipi ami-eye` (일반 Python 설치)
+
+> **경고.** 위와 같이 모델의 네이티브 코드는 사용자 권한으로 실행되고, 별도
+> 프로세스는 보안 격리가 **아닙니다**. 믿을 수 있는 모델만 실행하세요.
+> `--allow-native-code`는 실행할 때마다 직접 적어야 합니다. 저장 문서, `.ibs`나
+> `.ami` 파일, 환경 변수, 설정은 이 허용을 대신하지 못합니다.
+
+`sipi ami-eye`는 저장된 `sipi.eye/1` 문서(바뀌지 않음)를 읽고 Tx 모델, Rx 모델
+또는 둘 다의 `AMI_Init`을 실행한 뒤 문서의 아이를 계산합니다. AMI 선택은 명령줄로만
+주며 문서에 저장하지 않습니다.
+
+```sh
+sipi ami-eye eye.json --allow-native-code \
+    --rx-ibs kit/serdes.ibs --rx-model serdes_rx --rx-param Model_Specific.ctle_boost=6 \
+    --output ami-eye.json
+```
+
+- **방향.** `--tx-…`와 `--rx-…`가 쪽을 정하고, 파일과 맞아야 합니다.
+  `Executable_Tx`는 Tx에만, `Executable_Rx`는 Rx에만 쓰입니다. 그냥 `Executable`은
+  Model_type이 Input이나 Input_ECL이면 Rx, 다른 형이면 Tx입니다. 이 시스템에 맞는
+  실행 파일이 여럿이면 `--tx-executable`/`--rx-executable`로 하나를 고릅니다.
+  `--tx-param`/`--rx-param PATH=VALUE`는 In과 InOut 매개변수를 `.ami` 경로로
+  정하고, Type·Format·범위를 검사합니다.
+- **체인**(IBIS 8.0 10.2절, Statistical Simulation Reference Flow). Tx 모델은
+  등화가 전혀 없는 채널 임펄스(네트워크 전달 × 문서의 `tx.rise`)를 받습니다. Rx
+  모델은 Tx 출력(Tx 모델의 것, 또는 문서의 `tx.ffe`)을 받고, 아이는 마지막 출력을
+  씁니다. 모델로 준 쪽은 그 쪽의 문서 등화를 **대신**하므로 그 항목은 null이어야
+  합니다: Tx 모델이면 `tx.ffe`, Rx 모델이면 `rx.ctle`와 `rx.dfe`. Tx 모델만 쓰면
+  문서의 `rx.ctle`와 `rx.dfe`는 그 뒤에 그대로 적용됩니다. 명령은 체인을 출력합니다.
+  예: `channel -> tx.rise -> tx AMI_Init -> rx.ctle -> rx.dfe`.
+- **누화.** 동기 공격자는 같은 `AMI_Init` 호출의 추가 열이 되고, 모델의 필터가
+  그 열에도 적용됩니다. Rx 모델에서는 이것이 참조 흐름 그대로입니다. Tx 모델에서는
+  공격자 송신기를 피해자 송신기의 복사본으로 봅니다(문서의 `tx.ffe`도 이미 그렇게
+  가정함). 입력에 따라 바뀌지 않는 Tx 모델이면 정확합니다. 이 가정은 출력되고
+  결과에도 기록됩니다(`aggressor_tx: "victim-copy"`). 모델의
+  `Max_Init_Aggressors`(없으면 0)보다 공격자가 많으면 거절합니다.
+- **실행 전에 거절**하고 이유를 알려 줍니다: `Init_Returns_Impulse`가 False인
+  모델(`AMI_GetWave`가 필요하며 SIPI는 지원하지 않음), 문서의
+  `analysis.equalization_search`, `tx.edge_jitter`, 자유 동작 공격자, 모델 쪽의
+  문서 등화. `GetWave_Exists`가 True인 모델은 `AMI_Init`만으로 실행하고, 결과에 그
+  사실을 적습니다.
+- **실행 전에** 라이브러리마다 풀린 경로와 SHA-256, 그리고 경고 문장을 출력합니다.
+  해시는 각 `AMI_Init` 직전에 다시 확인합니다.
+- **결과.** 새 `sipi.ibis-ami-eye/1` JSON입니다. `eye`는 아이 실행 결과와 같은
+  객체이고, `ami`에는 체인, `aggressor_tx`, 쪽마다 `.ibs`와 라이브러리 SHA-256,
+  모델, 방향, `parameters_in`, `parameters_out`, 모델 메시지, `close_returned`,
+  `getwave_not_used`, 그리고 경고 문장, 메모, 한계가 들어 있습니다. 결과 전용이므로
+  `sipi run`과 `sipi validate`는 이를 거절합니다.
+- **종료 상태**: 0 성공. 2는 `--allow-native-code`가 없을 때(필드 계산을 포함해
+  아무것도 실행하지 않음), 컴파일된 프로그램에서, 거절된 입력일 때. 1은 모델이나
+  계산이 실패했을 때. 3은 출력을 쓸 수 없을 때(이미 있는 경로는 덮어쓰지 않음).
+- **한계**: 라이브러리 해시와 로드는 따로 일어나므로 그 사이에 바뀐 파일은 잡지
+  못합니다. 모델이 스스로 싣는 라이브러리는 해시하지 않습니다. 쪽마다 `AMI_Init`
+  한 번이며 `AMI_GetWave`는 부르지 않습니다. 위의 실행기 한계도 적용됩니다.
 
 ## 도우미
 

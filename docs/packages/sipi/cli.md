@@ -8,6 +8,9 @@ dependencies from [development](../../development.md). This is not a PyPI
 release announcement. The `run` and `validate` commands do not start a browser
 or server. Without a subcommand, `sipi` opens the [installed local UI](local_ui.md).
 Use `sipi gui --no-browser` to print its URL without opening a browser.
+The experimental `sipi ami-eye` runs a saved eye document with IBIS-AMI models'
+`AMI_Init` and needs `--allow-native-code` on every run; see
+[IBIS](ibis.md#eye-with-ami-models-sipi-ami-eye-regular-python-installation).
 
 Prepare an input using the existing API:
 

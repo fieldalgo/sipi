@@ -1,6 +1,6 @@
 | Hand-written AMI parameter file for SIPI's test model (sipi_ami_fixture.c).
 (sipi_fixture
-  (Description "SIPI test model: FIR and failure modes")
+  (Description "SIPI test model: FIR, an input-dependent FIR and failure modes")
   (Reserved_Parameters
     (AMI_Version (Usage Info) (Type String) (Value "7.1"))
     (Init_Returns_Impulse (Usage Info) (Type Boolean) (Value True))
@@ -8,11 +8,12 @@
     (Max_Init_Aggressors (Usage Info) (Type Integer) (Value 4))
   )
   (Model_Specific
-    (mode (Usage In) (Type String) (List "fir" "crash" "hang" "fail" "big_msg" "big_out" "exit_crash" "chatter"))
+    (mode (Usage In) (Type String) (List "fir" "crash" "hang" "fail" "big_msg" "big_out" "exit_crash" "chatter" "adapt"))
     (tap_m1 (Usage In) (Type Tap) (Range 0 -1 1))
     (tap_0 (Usage In) (Type Tap) (Range 1 -1 1))
     (tap_p1 (Usage In) (Type Tap) (Range 0 -1 1))
     (close_log (Usage In) (Type String) (Value ""))
     (input_area (Usage Out) (Type Float) (Value 0))
+    (adapt_k (Usage Out) (Type Float) (Value 0))
   )
 )
