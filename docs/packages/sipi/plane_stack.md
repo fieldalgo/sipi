@@ -90,6 +90,18 @@ every layer, and returns a `PlaneStackResult`:
 | `loads` | per load: `supply_v`, `return_v` (`None` without a return), `voltage` and `current` |
 | `power_loss` | copper loss of every layer plus every barrel (W) |
 
+## Saved document `sipi.ir-drop/2`
+
+`sipi.ir_drop_document.IRDropStackDocument` saves a stack as `sipi.ir-drop/2`. Its fields
+are described in the [DC voltage drop guide](../../power-plane-drop.md#several-layers-joined-by-vias).
+`sipi run` gives every load's `supply_v`, `return_v`, `voltage_v` and `drop_v` (the
+source voltage difference of the supply and return nets minus `voltage_v`, null when a net
+has several sources), every layer's voltages, loss, contacts and largest current density,
+and every via segment. `output.field` adds each layer's map. A one-layer document without
+vias gives the numbers of the same plane in `sipi.ir-drop/1`
+(`tests/sipi/test_ir_drop_stack_document.py`). The web app's **DC voltage drop** panel
+builds and runs it ([power delivery](../../../workbench/POWER.md#dc-voltage-drop)).
+
 ## Validation (`tests/sipi/test_plane_stack.py`)
 
 - **One layer.** The same plane as a one-layer stack gives `PowerPlane.solve` bit for
