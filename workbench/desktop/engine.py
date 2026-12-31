@@ -503,10 +503,28 @@ def pdn(request):
 
 
 def ir_drop(request):
-    """Saved DC voltage drop of one power plane (sipi.ir-drop/1): document, run, open."""
-    from sipi.ir_drop_document import IRDropDocument
+    """Saved DC voltage drop: one plane (sipi.ir-drop/1) or layers joined by vias (sipi.ir-drop/2).
+
+    document, run, open; the schema of the document or text picks the version.
+    """
+    from sipi.ir_drop_document import IRDropDocument, IRDropStackDocument
     if request.get('action') not in ('irdrop-document', 'irdrop-run', 'irdrop-open'):
         raise ValueError('Unknown IR drop action.')
+    schema = None
+    if isinstance(request.get('document'), dict):
+        schema = request['document'].get('schema')
+    elif isinstance(request.get('text'), str):
+        try:
+            data = json.loads(request['text'])
+        except ValueError:
+            data = None
+        if isinstance(data, dict):
+            schema = data.get('schema')
+            if schema == 'sipi.execution-receipt/1' and isinstance(data.get('request'), dict):
+                found = data['request'].get('input')
+                schema = found.get('schema') if isinstance(found, dict) else None
+    if schema == 'sipi.ir-drop/2':
+        return saved_input(request, 'sipi.ir-drop/2', IRDropStackDocument)
     return saved_input(request, 'sipi.ir-drop/1', IRDropDocument)
 
 

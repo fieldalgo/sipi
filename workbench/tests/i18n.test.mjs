@@ -124,12 +124,15 @@ const PDN_PARTS = ['port \u0000 size', 'port \u0000 segments', ', judged from \u
 // DC voltage drop: parts of the input and summary messages, translated as wholes.
 const IR_DROP_PARTS = ['the voltage of \u0000', 'the current of \u0000', 'copper loss \u0000 W'];
 // Decoupling capacitor selection: parts of the input and summary messages, translated as wholes.
+// DC voltage drop on several layers: parts of the input and summary messages, translated as wholes.
+const STACK_PARTS = ['the thickness of layer \u0000', 'the conductivity of layer \u0000', 'the height of layer \u0000', 'the drill of via \u0000', 'the plating of via \u0000',
+  'the barrel conductivity of via \u0000', 'resistance \u0000 of via \u0000', 'outline of layer \u0000', 'hole \u0000 of layer \u0000', 'copper and barrel loss \u0000 W', '\u0000 layers, \u0000 via segments'];
 const DECAP_PARTS = ['the capacitance of \u0000', 'the ESR of \u0000', 'the ESL of \u0000', 'the mounting inductance of \u0000', 'board part \u0000',
   'the count of board part \u0000', 'the most of part \u0000', 'the cost of part \u0000', 'target table line \u0000', ' · cost \u0000', 'margin \u0000 at \u0000', 'margin infinite',
   '\u0000 of \u0000 \u0000', 'Remove \u0000 \u0000'];
 // IBIS model summary: parts of one line, translated as a whole (ibis.js modelSummary).
 const IBIS_PARTS = ['ramp rise \u0000, fall \u0000'];
-const NOT_TEXT = new Set([...ADVICE_PARTS, ...PDN_PARTS, ...IBIS_PARTS, ...IR_DROP_PARTS, ...DECAP_PARTS, '· expected about \u0000 s, up to \u0000 s\u0000\u0000', 'the termination of \u0000', 'the PRBS order of aggressor \u0000', 'the bit rate of aggressor \u0000', 'the drive of aggressor \u0000',
+const NOT_TEXT = new Set([...ADVICE_PARTS, ...PDN_PARTS, ...IBIS_PARTS, ...IR_DROP_PARTS, ...DECAP_PARTS, ...STACK_PARTS, '· expected about \u0000 s, up to \u0000 s\u0000\u0000', 'the termination of \u0000', 'the PRBS order of aggressor \u0000', 'the bit rate of aggressor \u0000', 'the drive of aggressor \u0000',
   'the offset of aggressor \u0000', 'the pattern length of aggressor \u0000', 'the swing of aggressor \u0000',
   'the edge RJ of aggressor \u0000', 'the edge DJ of aggressor \u0000', 'the edge SJ of aggressor \u0000', 'the edge SJ frequency of aggressor \u0000',
   'the edge-jitter seed of aggressor \u0000', 'the timing RJ of aggressor \u0000', 'the timing DJ of aggressor \u0000', 'the timing SJ of aggressor \u0000', 'No limits set', 'All \u0000 limits met', 'Limits not met', 'result from \u0000',

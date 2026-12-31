@@ -689,6 +689,36 @@ export const STRINGS = [
   ['Saved sipi-ir-drop.json. Run it with “sipi run FILE --output result.json”.', 'sipi-ir-drop.json을 저장했습니다. “sipi run FILE --output result.json”으로 실행하세요.'],
   ['Voltage drop files must be at most 12 MiB.', '전압 강하 파일은 12 MiB 이하여야 합니다.'],
   ['The receipt records a failed voltage drop analysis.', '이 영수증은 실패한 전압 강하 분석을 기록합니다.'],
+  // Module 4: DC voltage drop on several layers (irdrop.js, sipi.ir-drop/2)
+  ['Several layers and vias', '여러 층과 비아'],
+  ['The plane above is the first layer. Other layers share its outline unless one is given; vias join the listed layers through a barrel (drill and plating) or given segment resistances. A sink with a return layer returns its current through the same contact on that layer (a ground plane). With other layers, vias or a return the analysis is saved as sipi.ir-drop/2. The spreading around a via contact is a high estimate (1.3 to 2.2 times an independent 3D model). Each layer is solved once per via contact plus twice: 100 vias took about 3.7 minutes in the browser on a fast computer, close to the five-minute limit. Not modelled: AC, current through the thickness, temperature.', '위 전원면이 첫 층입니다. 다른 층은 외곽을 따로 주지 않으면 첫 층의 외곽을 씁니다. 비아는 적은 층들을 배럴(드릴과 도금) 또는 직접 준 토막 저항으로 잇습니다. 귀환 층이 있는 부하는 그 층의 같은 접점으로 전류를 돌려보냅니다(접지면). 다른 층, 비아, 귀환이 있으면 분석을 sipi.ir-drop/2로 저장합니다. 비아 접점 둘레의 퍼짐은 높게 잡은 값입니다(독립 3D 모델의 1.3–2.2배). 층마다 비아 접점 수에 2를 더한 만큼 풉니다. 빠른 컴퓨터의 브라우저에서 비아 100개는 약 3.7분 걸려 5분 한도에 가깝습니다. 모델링하지 않는 것: AC, 두께 방향 전류, 온도.'],
+  ['First layer name', '첫 층 이름'],
+  ['First layer height · mm', '첫 층 높이 · mm'],
+  ['Other layers', '다른 층'],
+  ['Add layer', '층 추가'],
+  ['Vias', '비아'],
+  ['Add via', '비아 추가'],
+  ['Layer (empty: first)', '층(비우면 첫 층)'],
+  ['Return layer (sinks; empty: none)', '귀환 층(부하만; 비우면 없음)'],
+  ['Height · mm', '높이 · mm'],
+  ['Thickness · µm', '두께 · µm'],
+  ['Outline · mm (empty: the first layer’s)', '외곽 · mm (비우면 첫 층의 외곽)'],
+  ['Cutouts · mm (separated by ;)', '구멍 · mm (;로 구분)'],
+  ['Layers (in order, comma-separated)', '층(순서대로, 쉼표로 구분)'],
+  ['Drill · mm', '드릴 · mm'],
+  ['Plating · µm', '도금 · µm'],
+  ['Resistance · mΩ (empty: barrel)', '저항 · mΩ (비우면 배럴)'],
+  ['Map of layer', '지도의 층'],
+  ['Supply', '공급'],
+  ['Return', '귀환'],
+  ['Across the load', '부하 양단'],
+  ['Layer', '층'],
+  ['Copper loss · W', '구리 손실 · W'],
+  ['Via', '비아'],
+  ['From layer', '시작 층'],
+  ['To layer', '끝 층'],
+  ['Return layer', '귀환 층'],
+  ['Conductivity · S/m', '전도도 · S/m'],
   // Module 4: decoupling capacitor selection (decap.js)
   ['Decoupling capacitor selection', '디커플링 커패시터 선택'],
   ['The engine tries every combination of the candidate parts on one lumped node with the regulator and the plane capacitance, and keeps the one that holds |Z| at or below the target at every frequency sample: fewest parts, then lowest cost, then the largest headroom (sipi.decap-selection/1, experimental). Placement, via inductance and plane spreading inductance are not modelled. Every number comes from the engine.',
@@ -1244,7 +1274,14 @@ export const PATTERNS = [
   [/^Saved (.+\.sipi-dielectric\.json)\.$/, m => `${m[1]}을(를) 저장했습니다.`, 'Saved substrate.sipi-dielectric.json.'],
   // Module 4: DC voltage drop (irdrop.js)
   [/^Write the (.+) as “edge x0 y0 x1 y1”\.$/, m => `${pdnTerm(m[1])}을(를) “edge x0 y0 x1 y1”로 쓰세요.`, 'Write the contact of vrm as “edge x0 y0 x1 y1”.'],
-  [/^(Name|Role|Contact|Value) of terminal (\d+)$/, m => `단자 ${m[2]}의 ${{Name: '이름', Role: '역할', Contact: '접점', Value: '값'}[m[1]]}`, 'Contact of terminal 2'],
+  [/^(Name|Role|Contact|Value|Layer|Return layer) of terminal (\d+)$/, m => `단자 ${m[2]}의 ${{Name: '이름', Role: '역할', Contact: '접점', Value: '값', Layer: '층', 'Return layer': '귀환 층'}[m[1]]}`, 'Contact of terminal 2'],
+  [/^(Name|Height · mm|Thickness · µm|Conductivity · S\/m|Outline · mm \(empty: the first layer’s\)|Cutouts · mm \(separated by ;\)|Contact · mm|Layers \(in order, comma-separated\)|Drill · mm|Plating · µm|Resistance · mΩ \(empty: barrel\)) of (layer|via) (\d+)$/,
+    m => `${m[2] === 'layer' ? '층' : '비아'} ${m[3]}의 ${{Name: '이름', 'Height · mm': '높이 · mm', 'Thickness · µm': '두께 · µm', 'Conductivity · S/m': '전도도 · S/m', 'Outline · mm (empty: the first layer’s)': '외곽 · mm', 'Cutouts · mm (separated by ;)': '구멍 · mm', 'Contact · mm': '접점 · mm', 'Layers (in order, comma-separated)': '층', 'Drill · mm': '드릴 · mm', 'Plating · µm': '도금 · µm', 'Resistance · mΩ (empty: barrel)': '저항 · mΩ'}[m[1]]}`, 'Drill · mm of via 2'],
+  [/^Remove (layer|via) (\d+)$/, m => `${m[1] === 'layer' ? '층' : '비아'} ${m[2]} 삭제`, 'Remove via 3'],
+  [/^Largest drop (\S+ mV) at (.+?) · copper and barrel loss (\S+) W · (\d+) layers, (\d+) via segments$/,
+    m => `최대 전압 강하 ${m[1]}(${m[2]}) · 구리·배럴 손실 ${m[3]} W · 층 ${m[4]}개, 비아 토막 ${m[5]}개`, 'Largest drop 21.86 mV at cpu · copper and barrel loss 0.2541 W · 3 layers, 4 via segments'],
+  [/^Several sources: no drop from a single source · copper and barrel loss (\S+) W · (\d+) layers, (\d+) via segments$/,
+    m => `전원이 여럿: 한 전원 기준의 전압 강하 없음 · 구리·배럴 손실 ${m[1]} W · 층 ${m[2]}개, 비아 토막 ${m[3]}개`, 'Several sources: no drop from a single source · copper and barrel loss 0.2541 W · 3 layers, 4 via segments'],
   [/^Remove terminal (\d+)$/, m => `단자 ${m[1]} 삭제`, 'Remove terminal 3'],
   [/^Largest drop (\S+ mV) at (.+?) · copper loss (\S+) W · largest current density (\S+) A\/mm² · (\d+) mesh nodes$/,
     m => `최대 전압 강하 ${m[1]}(${m[2]}) · 구리 손실 ${m[3]} W · 최대 전류 밀도 ${m[4]} A/mm² · 메시 절점 ${m[5]}개`, 'Largest drop 13.20 mV at cpu · copper loss 0.1686 W · largest current density 46.38 A/mm² · 3293 mesh nodes'],
@@ -1451,7 +1488,8 @@ const PDN_TERMS = {outline: '외곽', 'the separation': '간격', 'the copper th
   'the mode ratio': '모드 비율', 'cells per wavelength': '파장당 요소 수', 'cavity lobes': '공동 로브 수', 'the port edge size': '포트 요소 크기', 'the largest edge': '최대 요소 크기',
   'the mesh grade': '메시 증가율', 'the node budget': '절점 예산', 'the mode budget': '모드 예산', 'the port budget': '포트 예산', 'the frequency budget': '주파수 예산',
   'the reference impedance': '기준 임피던스', 'ε∞': 'ε∞', 'the Debye strengths': 'Debye 세기', 'the relaxation frequencies': '완화 주파수', 'a table row': '표 행', 'the terminal edge size': '단자 요소 크기', 'the smallest angle': '최소 각도',
-  'the regulator resistance': '레귤레이터 저항', 'the regulator inductance': '레귤레이터 인덕턴스', 'the plane capacitance': '평면 정전용량', 'the most parts': '최대 부품 수'};
+  'the regulator resistance': '레귤레이터 저항', 'the regulator inductance': '레귤레이터 인덕턴스', 'the plane capacitance': '평면 정전용량', 'the most parts': '최대 부품 수',
+  'the height of the first layer': '첫 층 높이'};
 const PDN_PORT_FIELDS = {x: 'x', y: 'y', size: '크기', segments: '분할 수', C: 'C', ESR: 'ESR', ESL: 'ESL', 'mounting L': '실장 L', R: 'R', L: 'L'};
 function pdnTerm(text, fallback = text) {
   if (Object.hasOwn(PDN_TERMS, text)) return PDN_TERMS[text];
@@ -1473,6 +1511,15 @@ function pdnTerm(text, fallback = text) {
   if (m) return `${m[2] === 'part' ? '부품' : '보드 부품'} ${m[3]}의 ${{capacitance: '정전용량', ESR: 'ESR', ESL: 'ESL', 'mounting inductance': '실장 인덕턴스', cost: '비용'}[m[1]]}`;
   m = /^the (most|count) of (part|board part) (.+)$/.exec(text);
   if (m) return `${m[2] === 'part' ? '부품' : '보드 부품'} ${m[3]}의 ${m[1] === 'most' ? '최대 개수' : '개수'}`;
+  // DC voltage drop on several layers (irdrop.js): layer and via fields.
+  m = /^the (thickness|conductivity|height) of layer (.+)$/.exec(text);
+  if (m) return `층 ${m[2]}의 ${{thickness: '두께', conductivity: '전도도', height: '높이'}[m[1]]}`;
+  m = /^the (drill|plating|barrel conductivity) of via (.+)$/.exec(text);
+  if (m) return `비아 ${m[2]}의 ${{drill: '드릴', plating: '도금', 'barrel conductivity': '배럴 전도도'}[m[1]]}`;
+  m = /^resistance (\d+) of via (.+)$/.exec(text);
+  if (m) return `비아 ${m[2]}의 저항 ${m[1]}`;
+  m = /^(outline|hole (\d+)) of layer (.+?)(?: \(value (\d+)\)| (segments))?$/.exec(text);
+  if (m) return `층 ${m[3]}의 ${m[2] ? `구멍 ${m[2]}` : '외곽'}${m[4] ? `(값 ${m[4]})` : m[5] ? ' 분할 수' : ''}`;
   m = /^target table line (\d+)$/.exec(text);
   if (m) return `목표 표 ${m[1]}번째 줄`;
   return fallback;

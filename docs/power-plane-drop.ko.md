@@ -87,6 +87,22 @@ sipi run sipi-ir-drop.json --output result.json
 
 SIPI 웹 앱과 설치판 앱에서는 **전원 공급 → DC 전압 강하(IR drop)**(`#/power/irdrop`)에서 같은 문서를 만들고 실행합니다. 이 화면은 전압 강하 지도를 그리고 저장 파일과 영수증을 엽니다: [워크벤치 안내](../workbench/POWER.ko.md#dc-전압-강하)를 보세요.
 
+## 비아로 이은 여러 층
+
+전원은 흔히 여러 구리 층에 걸쳐 흐르고, 층 사이에 비아가 있으며, 귀환은 접지면으로 돌아옵니다.
+실험 기능인 [여러 층 전압 강하](locales/ko/pages/packages/sipi/plane_stack.md)(`sipi.plane_stack`)가 이런 적층을 풉니다.
+- 층마다 위와 같은 평면이며, 외곽, 구멍, 두께, 높이가 따로 있습니다.
+- 비아는 유한한 배럴 접점으로 층을 잇고, 배럴의 DC 저항을 가집니다.
+- 부하는 접지 층으로 전류를 돌려보낼 수 있습니다.
+
+저장 형식은 `sipi.ir-drop/2`입니다. `layers`, `sources`(각각 한 층에), `loads`(`supply` 접점과, 다른 층에 둘 수 있는 `return` 접점),
+`vias`(접점, 순서대로 적은 층, 드릴·도금·전도도의 `barrel` 또는 `resistances_ohms`)에 위와 같은 `mesh`와 `output`을 담습니다.
+`sipi validate`와 `sipi run`이 받습니다. 결과에는 부하마다 양단 전압과 강하, 층마다 전압과 손실, 비아마다 전류가 들어 있습니다.
+비아 없는 한 층의 `sipi.ir-drop/2`는 같은 평면의 `sipi.ir-drop/1`과 같은 수치를 냅니다. `sipi.ir-drop/1`의 뜻은 그대로입니다.
+비아 접점 둘레의 퍼짐 저항은 높게 잡은 값입니다(두 검사에서 독립 3D 모델의 2.24배, 1.31배; [한계](locales/ko/pages/packages/sipi/plane_stack.md#한계)).
+
+웹 패널은 **여러 층과 비아**에서 같은 문서를 만듭니다: [워크벤치 안내](../workbench/POWER.ko.md#dc-전압-강하)를 보세요.
+
 ## 이 계산을 적용할 수 있는 범위
 
 이 모델은 얇은 도체 평면 하나의 정상 상태 DC 전류를 계산합니다. 부하 전류는 접촉부 가장자리에 분포합니다. 국소 전류밀도의 최댓값은 메시 해상도에 민감하므로, 최댓값을 사용할 때는 접촉부 메시를 세분해 비교하세요. [전원 평면 모델과 기준 사례](locales/ko/pages/packages/sipi/overview.md#전원면-dc-전압강하ir-drop)에 이 조건들을 정리했습니다.

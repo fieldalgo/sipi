@@ -80,6 +80,15 @@ copper and barrel loss 0.2541 W
 | `loads` | 부하마다 `supply_v`, `return_v`(귀환이 없으면 `None`), `voltage`, `current` |
 | `power_loss` | 모든 층의 구리 손실과 모든 배럴 손실의 합(W) |
 
+## 저장 문서 `sipi.ir-drop/2`
+
+`sipi.ir_drop_document.IRDropStackDocument`는 스택을 `sipi.ir-drop/2`로 저장합니다. 필드는
+[DC 전압 강하 안내](../../../../../power-plane-drop.ko.md#비아로-이은-여러-층)에 있습니다. `sipi run`은 부하마다
+`supply_v`, `return_v`, `voltage_v`, `drop_v`(공급 그물과 귀환 그물의 전원 전압 차에서 `voltage_v`를 뺀 값, 그물에 전원이
+여럿이면 null), 층마다 전압, 손실, 접점, 최대 전류 밀도, 그리고 비아 토막마다 값을 줍니다. `output.field`는 층마다 지도를 더합니다.
+비아 없는 한 층 문서는 같은 평면의 `sipi.ir-drop/1`과 같은 수치를 냅니다(`tests/sipi/test_ir_drop_stack_document.py`).
+웹 앱의 **DC 전압 강하** 패널이 이 문서를 만들고 실행합니다([전원 공급](../../../../../../workbench/POWER.ko.md#dc-전압-강하)).
+
 ## 검증 (`tests/sipi/test_plane_stack.py`)
 
 - **한 층.** 같은 평면을 한 층 스택으로 풀면 `PowerPlane.solve`와 비트까지 같습니다. 전위, 전류
