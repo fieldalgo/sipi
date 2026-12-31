@@ -140,6 +140,18 @@ def _edge_jitter(e, where):
                 seed=_integer(f'{prefix}edge_jitter seed', e['seed'], 0, 2**32-1))
 
 
+def _finite_aggressor_jitter(data):
+    """Name the aggressor of a nonfinite jitter value before the whole-document finiteness check."""
+    link = data.get('link') if isinstance(data, dict) else None
+    lanes = link.get('aggressors') if isinstance(link, dict) else None
+    for i, item in enumerate(lanes if isinstance(lanes, list) else ()):
+        for field in ('edge_jitter', 'timing_jitter'):
+            block = item.get(field) if isinstance(item, dict) else None
+            for key, value in (block.items() if isinstance(block, dict) else ()):
+                if isinstance(value, float) and not np.isfinite(value):
+                    raise ValueError(f'aggressor {i} {field} {key} must be finite')
+
+
 def _jitter_draws(e, k, bit_rate):
     """Edge shifts [UI] of one lane at symbol numbers ``k`` (count len(k)), drawn in order."""
     rng = np.random.default_rng(e['seed'])
@@ -185,6 +197,7 @@ class EyeDocument:
 
     # -- validation -------------------------------------------------------
     def _assign(self, data):
+        _finite_aggressor_jitter(data)
         data = _json_copy(data)
         _keys(data, ('schema', 'network', 'signal', 'link', 'tx', 'rx', 'time_domain',
                      'analysis', 'budgets'), where='eye document')

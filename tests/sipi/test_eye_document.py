@@ -791,6 +791,10 @@ def test_aggressor_jitter_rejections():
         (_jittered([_lane(edge_jitter=dict(edge, rj_ui=.6))]), 'rj_ui'),
         (_jittered([_lane(timing_jitter=dict(_ZERO_TIMING, dj_ui=-.1))]), 'dj_ui'),
         (_jittered([_lane(timing_jitter=dict(_ZERO_TIMING, extra=1.))]), 'timing_jitter'),
+        (_jittered([_lane(timing_jitter=dict(_ZERO_TIMING, rj_ui=float('nan')))]),
+         'aggressor 0 timing_jitter rj_ui must be finite'),
+        (_jittered([_lane(edge_jitter=dict(edge, sj_frequency_hz=float('inf')))]),
+         'aggressor 0 edge_jitter sj_frequency_hz must be finite'),
     ]
     for data, message in cases:
         with pytest.raises(ValueError, match=message):
