@@ -77,3 +77,26 @@ def test_pam4_dfe_removes_level_weighted_cursors():
         for i in range(3):
             assert abs(worst.eyes[i].heights[32]-(2/3*(1-a)-2*a**(taps+1))) < 1e-14
             assert np.all(bit.eyes[i].heights >= worst.eyes[i].heights-1e-12)
+
+
+def test_nrz_results_have_one_eye_in_eyes_like_pam4():
+    # 1D-1: NRZ results gain a read-only `eyes` attribute holding their one eye, so
+    # code written for the PAM4 `eyes` tuples reads NRZ results too. Nothing else changes.
+    from dataclasses import fields
+    from sipi.eye_diagram import (BitEye, EyeOpening, PeakDistortion, StatisticalEye,
+                                  bit_eye, peak_distortion, statistical_eye)
+    pulse = rc_pulse(.4*UI)
+    bits = prbs(7)
+    bit = bit_eye(pulse, bits)
+    pda = peak_distortion(pulse)
+    stat = statistical_eye(pulse, noise_sigma=.01, voltage_bins=256)
+    assert len(bit.eyes) == 1 and bit.eyes[0] is bit.metrics
+    assert len(pda.eyes) == 1 and pda.eyes[0] is pda.metrics
+    assert stat.eyes == (EyeOpening(stat.best_phase, stat.height, stat.width),)
+    for cls in (BitEye, PeakDistortion, StatisticalEye):
+        assert 'eyes' not in {f.name for f in fields(cls)}    # a property, not a field
+    smallest = lambda result: min(e.height for e in result.eyes)
+    assert smallest(bit) == bit.metrics.height
+    assert smallest(stat) == stat.height
+    pam4 = pam4_bit_eye(pulse, bits)
+    assert len(pam4.eyes) == 3 and np.isfinite(smallest(pam4))

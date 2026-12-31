@@ -884,13 +884,13 @@ class EyeResult:
                                     response_v_per_v=_list(table.values[phase0]))),
             bit_eye=None, statistical_eye=None, aggressors=list(self.aggressor_names))
         w = self.peak_distortion
-        if hasattr(w, 'eyes'):     # PAM4: lower, middle and upper eyes
+        if isinstance(w, Pam4PeakDistortion):     # lower, middle and upper eyes
             out['peak_distortion'] = dict(eyes=[metrics(m) for m in w.eyes],
                                           dfe_weights_v=_list(w.dfe_weights))
         else:
             out['peak_distortion'] = dict(metrics(w.metrics), dfe_weights_v=_list(w.dfe_weights))
         b = self.bit_eye
-        if b is not None and hasattr(b, 'eyes'):
+        if isinstance(b, Pam4BitEye):
             out['bit_eye'] = dict(eyes=[metrics(m) for m in b.eyes], symbols=b.symbols,
                                   levels_v=_list(b.levels), histogram=_list(b.histogram),
                                   voltage_edges_v=_list(b.voltage_edges),
@@ -907,7 +907,7 @@ class EyeResult:
                                           peak_jitter_ui=float(np.max(np.abs(j['jitter']))),
                                           method='exact-edge-phase')
         e = self.statistical_eye
-        if e is not None and hasattr(e, 'eyes'):
+        if isinstance(e, Pam4StatisticalEye):
             out['statistical_eye'] = dict(phase_ui=_list(e.phase), voltage_v=_list(e.voltage),
                                           ber=_list(e.ber), target_ber=e.target_ber,
                                           eyes=[dict(best_phase_ui=o.best_phase, height_v=o.height,

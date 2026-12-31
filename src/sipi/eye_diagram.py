@@ -629,6 +629,7 @@ class BitEye:
 
     ``bits`` is the number of bits evaluated (one period); ``mask`` is the
     MaskResult when a mask was given, else None.
+    ``eyes`` is ``(metrics,)``, so NRZ and PAM4 results read alike.
 
     Example: docs/packages/sipi/eye_diagram.md runs bit_eye, which returns it.
     """
@@ -638,6 +639,11 @@ class BitEye:
     dfe_weights: np.ndarray
     bits: int
     mask: MaskResult | None = None
+
+    @property
+    def eyes(self) -> tuple[EyeMetrics]:
+        """``(metrics,)``: the one NRZ eye, read like ``Pam4BitEye.eyes``."""
+        return (self.metrics,)
 
 
 def _segment(symbols, start, stop):
@@ -830,11 +836,17 @@ class PeakDistortion:
 
     ``metrics`` is the EyeMetrics (heights in V, phases in UI) and
     ``dfe_weights`` the ideal DFE taps removed (V per V of symbol amplitude).
+    ``eyes`` is ``(metrics,)``, so NRZ and PAM4 results read alike.
 
     Example: docs/packages/sipi/eye_diagram.md runs peak_distortion, which returns it.
     """
     metrics: EyeMetrics
     dfe_weights: np.ndarray
+
+    @property
+    def eyes(self) -> tuple[EyeMetrics]:
+        """``(metrics,)``: the one NRZ eye, read like ``Pam4PeakDistortion.eyes``."""
+        return (self.metrics,)
 
 
 def peak_distortion(pulse: TimeResponse, *, amplitude=1., dfe_taps=0,
@@ -912,6 +924,8 @@ class StatisticalEye:
     ``target_ber`` is the BER that sets ``height`` and ``width``; ``best_phase`` is
     in UI; ``dfe_weights`` are the ideal DFE taps removed (V per V of symbol
     amplitude); ``mask`` is the MaskResult when a mask was given, else None.
+    ``eyes`` is ``(EyeOpening(best_phase, height, width),)``, so NRZ and PAM4
+    results read alike.
 
     Example: docs/packages/sipi/eye_diagram.md runs statistical_eye, which returns it.
     """
@@ -924,6 +938,12 @@ class StatisticalEye:
     width: float
     dfe_weights: np.ndarray
     mask: MaskResult | None = None
+
+    @property
+    def eyes(self) -> tuple[EyeOpening]:
+        """``(EyeOpening(best_phase, height, width),)``: the one NRZ eye, read
+        like ``Pam4StatisticalEye.eyes``."""
+        return (EyeOpening(self.best_phase, self.height, self.width),)
 
 
 def _isi_pmf(shift_sets, size):
