@@ -27,7 +27,7 @@
 | | `terminations_ohms` | 모든 포트, 유한 수동[ohm], 소스 임피던스이기도 함 | `terminations` |
 | | `aggressors` | `[{"name", "drive", "pattern", "offset_ui", "swing_v"}]`, offset은 정수 표본 | `Aggressor(pulse, bits, offset, swing_v/2)` |
 | | 공격자 `bit_rate_bps` | 선택, 쓸 때만 존재: 공격자 자체 비트율. 그러면 `offset_ui`(임의 실수, 피해선의 UI)부터 비동기로 흐르며, 피해선과 같은 UI당 표본 수와 같은 창·앞 창 시간의 격자를 씁니다 | `AsyncAggressor` |
-| | 공격자 `edge_jitter` | 선택, 쓸 때만 존재: `tx.edge_jitter`와 같은 `{"rj_ui", "dj_ui", "sj_ui", "sj_frequency_hz", "seed"}`, 공격자의 UI와 비트율 기준; `tx.edge_jitter` 필요; 레인마다 다른 seed ([공격자 지터](#공격자-지터)) | 에지 지터 아이 |
+| | 공격자 `edge_jitter` | 선택, 쓸 때만 존재: `tx.edge_jitter`와 같은 `{"rj_ui", "dj_ui", "sj_ui", "sj_frequency_hz", "seed"}`, 공격자의 UI와 비트율 기준; `tx.edge_jitter` 필요; 레인마다 다른 seed; 한 번의 추출이므로 seed를 비교 ([공격자 지터](#공격자-지터)) | 에지 지터 아이 |
 | | 공격자 `timing_jitter` | 선택, 쓸 때만 존재: `{"rj_ui", "dj_ui", "sj_ui"}`, 각각 0..1 [UI]; `statistical_eye` 필요 ([공격자 지터](#공격자-지터)) | `Aggressor(..., timing_jitter=(rj, dj, sj))` |
 | `tx` | `model` | `"builtin"` | |
 | | `rise` | `{"kind": "gaussian", "t20_80_s"}`[s] | `gaussian_limit(f, t20_80)` |
@@ -94,6 +94,10 @@
   추출은 피해선 주기에 닿을 수 있는 가장 이른 에지부터 차례로 합니다. 두 레인(피해선 포함)의
   seed가 같으면 지터가 똑같이 뽑히므로 거부합니다. `tx.edge_jitter`가 없으면 에지 지터 아이가
   없으므로 거부합니다. 값이 모두 0인 `tx.edge_jitter`는 지터 없는 피해선입니다.
+  `edge_jitter_eye`는 패턴 한 주기에 대한 한 번의 추출입니다. 자유 진행 공격자는 천이가 이미
+  피해선 UI 전체에 흩어져 있으므로, 그 지터가 seed에 따라 측정한 아이를 열 수도 닫을 수도
+  있습니다. RJ 0.05 UI에서 seed 30개로 보면 NRZ 높이가 -10에서 +15 mV까지 움직였고 그중
+  16개에서 낮아졌습니다. 여러 seed를 비교하고, 높이 하나를 한계로 읽지 마십시오.
 - `timing_jitter`는 피해선 표본 클록에 대한 그 레인의 시각이며 펄스 한 길이 동안 일정합니다.
   송신 지터의 저주파 부분입니다. 통계 아이는 자기 `rj_ui`/`dj_ui`/`sj_ui`와 같은 커널(정수 표본
   이동)로 씁니다. 피해선 위상마다 동기 공격자의 ISI 분포는 offset을 각 이동만큼 옮긴 분포의
