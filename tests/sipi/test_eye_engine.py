@@ -528,3 +528,21 @@ def test_mode_conversion_report():
                              G=[[0., 0.], [0., 0.]], C=[[110e-12, -20e-12], [-20e-12, 110e-12]],
                              length=.08, z_ref=50.)
     assert mode_conversion(symmetric).max_abs_scd21 < 1e-13   # measured roundoff 1.9e-14
+
+
+def test_load_network_replaces_network_input():
+    # 1D-2: load_network is the new name; network_input stays one release as an alias
+    # that warns and returns the same network.
+    from sipi.eye_engine import load_network
+    f = np.linspace(0, 2e10, 5)
+    data = dict(kind='rlgc', frequency_hz=f.tolist(), R=[[0.]], L=[[L]], G=[[0.]],
+                C=[[C]], length_m=.1, reference_ohms=50., names=['1'])
+    new = load_network(data)
+    with pytest.warns(DeprecationWarning, match='load_network'):
+        old = network_input(data)
+    np.testing.assert_array_equal(old.s, new.s)
+    np.testing.assert_array_equal(new.s, line(f, .1).s)
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter('error')
+        load_network(data)                    # the new name does not warn

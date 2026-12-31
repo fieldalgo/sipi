@@ -35,10 +35,12 @@ terminations that differ from the mixed-mode references are included. Sdd21
 alone gives the differential answer only when every wire is terminated by the
 mode references (for 50 ohm ports, 100 ohm differential and 25 ohm common);
 then `transfer = Sdd21/2` even with mode conversion. With asymmetric
-terminations it does not. `network_input(data)` reads one saved
+terminations it does not. `load_network(data)` reads one saved
 `sipi.circuit/1` network object (RLGC, Touchstone, lumped, line extraction
 and the other circuit kinds) and returns its `LineNetwork`; line extraction
-objects mesh and solve fields when read.
+objects mesh and solve fields when read. Its old name `network_input` still
+works but raises a `DeprecationWarning`; it goes away in the release after next
+to ship.
 
 ## Time grid, resampling and band limit
 
