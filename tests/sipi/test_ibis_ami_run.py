@@ -211,6 +211,8 @@ def test_eye_documents_still_refuse_an_ami_model(side, pattern):  # B7 (b)
 
 def test_web_engine_does_not_reference_the_runner():  # B7 (c)
     root = Path(__file__).resolve().parents[2] / 'workbench'
+    if not root.is_dir():  # tools/check_installed.py copies tests, docs and examples, not workbench/
+        pytest.skip('workbench/ is not in the installed-artifact copy; B7 (c) is checked by the source suite')
     texts = [p.read_text(encoding='utf-8', errors='replace') for p in list((root / 'desktop').glob('*.py'))
              + list((root / 'ui').glob('*.js'))]
     assert texts and not [t for t in texts if 'ibis_ami_run' in t or '_ami_child' in t or 'run_ami_init' in t]
