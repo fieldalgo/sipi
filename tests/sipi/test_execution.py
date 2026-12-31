@@ -113,6 +113,15 @@ def documents():
          dict(name='100n', capacitance_f=1e-7, esr_ohms=2e-2, esl_h=4e-10, mounting_inductance_h=3e-10,
               max_count=4, cost=None)],
         max_parts=5, vrm=dict(resistance_ohms=2e-3, inductance_h=2e-8)))
+    from sipi.com_document import ComEstimateDocument, default_parameters
+    com_parameters = default_parameters()
+    com_parameters.update(samples_per_ui=8, window_ui=128, pre_ui=8, ctle_dc_gains_db=[-3., 0.],
+                          tx_pre_values=[0.], tx_post_values=[-.1, 0.], dfe_bmax=[1., 1.])
+    com_line = dict(kind='rlgc', frequency_hz=[float(x) for x in np.linspace(1e8, 3e10, 31)],
+                    R=[[5., .5], [.5, 5.]], L=[[3e-7, 3e-8], [3e-8, 3e-7]], G=[[0., 0.], [0., 0.]],
+                    C=[[1.2e-10, -1e-11], [-1e-11, 1.2e-10]], length_m=.1, reference_ohms=50., names=['p', 'n'])
+    base.append(ComEstimateDocument(dict(network=com_line, pairs=dict(tx=['near:p', 'near:n'], rx=['far:p', 'far:n'])),
+                                    parameters=com_parameters))
     second = cross().to_dict(); second['schema'] = 'sipi.cross-section/2'
     for trace in second['traces']:
         trace['top_width'] = trace['width']

@@ -24,6 +24,7 @@
         "sipi.circuit/7",
         "sipi.circuit/8",
         "sipi.circular-aperture/1",
+        "sipi.com-estimate/1",
         "sipi.conductivity-profile/1",
         "sipi.corner-cross-section/1",
         "sipi.corner-fem-shape-line-quantity-design/1",
@@ -536,6 +537,21 @@
       },
       "then": {
         "$ref": "circular-aperture/1.schema.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema": {
+            "const": "sipi.com-estimate/1"
+          }
+        },
+        "required": [
+          "schema"
+        ]
+      },
+      "then": {
+        "$ref": "com-estimate/1.schema.json"
       }
     },
     {
