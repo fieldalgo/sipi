@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Eye engine: `sipi.eye_engine.network_input` is renamed `load_network`. The old name stays as an alias that raises a `DeprecationWarning` and returns the same network; it goes away in the release after next to ship.
+  아이 엔진: `sipi.eye_engine.network_input`의 이름을 `load_network`로 바꿉니다. 옛 이름은 `DeprecationWarning`을 내고 같은 네트워크를 돌려주는 별칭으로 남으며, 지금부터 두 번째로 나오는 출시에서 지웁니다.
+
 - NRZ eye results read like the PAM4 ones: `BitEye`, `PeakDistortion` and `StatisticalEye` have an `eyes` attribute holding their one eye (`(metrics,)`, or `(EyeOpening(best_phase, height, width),)` for the statistical eye), like the three-eye `eyes` of the PAM4 results. Additive; the `pam4_*` names and every existing field stay.
   NRZ 아이 결과를 PAM4 결과처럼 읽음: `BitEye`, `PeakDistortion`, `StatisticalEye`에 아이 하나를 담은 `eyes` 속성(`(metrics,)`, 통계 아이는 `(EyeOpening(best_phase, height, width),)`)이 생겨 PAM4 결과의 세 아이 `eyes`와 같은 방식으로 읽습니다. 더하기만 하며 `pam4_*` 이름과 기존 필드는 모두 그대로입니다.
 

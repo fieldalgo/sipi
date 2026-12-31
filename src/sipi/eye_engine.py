@@ -17,13 +17,14 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from numbers import Integral
+import warnings
 
 import numpy as np
 
 from .network import LineNetwork, _real, _scalar
 from .termination import terminate_network
 
-__all__ = ['TimeGrid', 'TerminatedTransfer', 'terminated_transfer', 'network_input',
+__all__ = ['TimeGrid', 'TerminatedTransfer', 'terminated_transfer', 'load_network', 'network_input',
            'NetworkDiagnostics', 'network_diagnostics', 'GaussianLimit', 'gaussian_limit',
            'ResampledTransfer', 'resample_transfer', 'TimeResponse', 'impulse_response',
            'pulse_response', 'CausalityReport', 'causality_report',
@@ -138,7 +139,7 @@ class TimeGrid:
         return (np.arange(self.count)-self.pre_samples)*self.dt
 
 
-def network_input(data):
+def load_network(data):
     """Return the LineNetwork of one saved ``sipi.circuit/1`` network object.
 
     Accepts the same ``kind`` objects as the circuit document (RLGC,
@@ -151,6 +152,17 @@ def network_input(data):
         return source
     result = source.analyze()
     return result if isinstance(result, LineNetwork) else result.network
+
+
+def network_input(data):
+    """Deprecated name of ``load_network``; warns and returns its result.
+
+    Kept for one release: it goes away in the release after next to ship.
+    """
+    warnings.warn('sipi.eye_engine.network_input is deprecated; use load_network '
+                  '(the old name goes away in the release after next to ship)',
+                  DeprecationWarning, stacklevel=2)
+    return load_network(data)
 
 
 @dataclass(frozen=True)
