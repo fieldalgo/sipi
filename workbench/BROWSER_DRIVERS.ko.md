@@ -202,8 +202,8 @@ Delaunay 동점을 다르게 골라 다른 메시를 만들고(11252 노드, 좌
 - 정확도 추정 계수는 등록된 기준을 그대로 만족.
 
 제품은 `stable`을 유지한다. macOS에서는 드라이버 17개가 실패하며 실패로 보이게 둔다: Worker 일치 실행
-16개와 `roundtrip-run`(`C parity`)이고, 모두 이 차이 때문이다(아래 참고). 아래의 `irdrop`과 `plane-pair`도 같은
-이유로 macOS에서 실패한다. 판정·허용치·기준값은 바꾸지
+16개와 `roundtrip-run`(`C parity`)이고, 모두 이 차이 때문이다(아래 참고). 아래의 `irdrop`, `irdrop-stack`,
+`plane-pair`도 macOS에서 실패해 모두 20개이며, `irdrop-stack`은 추정이다. 판정·허용치·기준값은 바꾸지
 않는다. 순서에 관한 후속 작업은 메시 엔진(OpenPhysics) 몫이다.
 
 Platform fingerprint 실행 51705672538(`main` `c8eb4c09`, `parity_fixtures: true`; 세 러너 모두 NumPy
@@ -244,6 +244,12 @@ Delaunay 호출을 모두 세 러너에서 추적한 기록(OpenPhysics 측정 �
 다른 삼각형 집합을 낸다. 그 첫 라운드의 크기 목표는 macOS와 Windows 모두 Linux와 마지막 자리가 다르지만, Windows는
 모든 호출에서 Linux 위상을 유지해 Linux 메시를 만든다. 이 드라이버는 macOS에서 계속 실패하며, 비교와 허용치는
 바뀌지 않는다.
+
+여러 층 DC 전압 강하 드라이버(`irdrop-stack`, 2026-12-31 추가)는 Browser drivers 실행 52956417893(`main` `38084906`)에서
+macOS에서 실패한다. 그곳의 비교는 수치 351,959개를 다루고, Linux에서는 352,311개를 다루며 브라우저와 네이티브 영수증이
+상대 2.8e-12 안에서 일치한다. 이는 `irdrop`과 같은 증상으로, macOS 네이티브 메시의 절점 또는 삼각형 수가 다르다는 뜻이다.
+메시를 직접 비교하지 않았으므로 공통 원인(원 패드의 Delaunay 동률 선택)은 추적한 것이 아니라 추정이다. 이 드라이버는
+macOS에서 계속 실패하며, 비교와 허용치는 바뀌지 않는다.
 
 ## 해결된 플랫폼 메시 차이(Windows 네이티브, 평면 쌍)
 
