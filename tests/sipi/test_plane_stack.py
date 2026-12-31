@@ -144,6 +144,24 @@ def test_one_layer_is_the_power_plane_solve():
             assert layer['contacts'][name][key] == expected.terminals[name][key]
 
 
+def reserved(load='cpu', via='v1'):
+    """Two 40 x 20 mm layers with a 4 mm cutout each, one via, a 5 A load on the lower layer."""
+    out = rectangle_outline(0, 0, .04, .02)
+    cut = circle((.03, .01), .004, 32)
+    return PlaneStack([Layer('A', out, 35e-6, z=0, holes=(cut,)), Layer('B', out, 35e-6, z=1e-3, holes=(cut,))],
+                      [StackSource('s', 'A', edge((0, 0), (0, .02)), 1.0)], [Load(load, 5.0, ('B', circle((.02, .01), .001, 32)))],
+                      [Via(via, circle((.01, .01), 2e-4, 32), ('A', 'B'), resistances=(1e-3,))])
+
+
+@pytest.mark.parametrize('names', [dict(load='outline'), dict(load='cutout'), dict(via='outline'), dict(via='cutout')])
+def test_names_that_tag_the_outline_or_a_cutout_are_refused(names):
+    # A contact with such a name would also take the outline or cutout edges (PowerPlane refuses them too).
+    with pytest.raises(ValueError, match="names must be nonempty strings other than 'outline' and 'cutout'"):
+        reserved(**names)
+    with pytest.raises(ValueError, match="other than 'outline'"):
+        PlaneStack([Layer('A', rectangle_outline(0, 0, 1, 1), 35e-6)], [StackSource('outline', 'A', edge((0, 0), (0, 1)), 1.0)])
+
+
 @pytest.mark.parametrize('build, message', [
     (lambda: PlaneStack([Layer('A', rectangle_outline(0, 0, 1, 1), 35e-6), Layer('A', rectangle_outline(0, 0, 1, 1), 35e-6)],
                         [StackSource('s', 'A', edge((0, 0), (0, 1)), 1.0)]), 'layer names must be unique'),
@@ -154,6 +172,10 @@ def test_one_layer_is_the_power_plane_solve():
     (lambda: planes(5.8e7, [Via('v', circle((.01, .005), 2e-4), ('A', 'B'), resistances=(1e-3, 1e-3))]), 'one resistance > 0 per'),
     (lambda: planes(5.8e7, [Via('v', 'outline', ('A', 'B'), resistances=(1e-3,))]), 'cannot be the whole outline'),
     (lambda: planes(5.8e7, [], current=0.0), 'current must be > 0'),
+    (lambda: PlaneStack([Layer('A', [[0, 0], [1, 0]], 35e-6)], [StackSource('s', 'A', edge((0, 0), (0, 1)), 1.0)]),
+     'outline must be a circle or a polygon'),
+    (lambda: PlaneStack([Layer(['A'], rectangle_outline(0, 0, 1, 1), 35e-6)], [StackSource('s', 'A', edge((0, 0), (0, 1)), 1.0)]),
+     'layer names must be nonempty strings'),
     (lambda: planes(5.8e7, [Via('v', circle((.01, .005), 2e-4), ('A', ['B']), resistances=(1e-3,))]), "via 'v': unknown layer"),
     (lambda: PlaneStack([Layer('A', rectangle_outline(0, 0, 1, 1), 35e-6)], [StackSource('s', ['A'], edge((0, 0), (0, 1)), 1.0)]),
      "source 's': unknown layer"),

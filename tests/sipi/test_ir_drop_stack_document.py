@@ -124,6 +124,8 @@ def test_save_validate_and_run_twice(tmp_path):
     (lambda d: d['loads'][0]['supply'].update(layer=['bottom']), "load 'load' supply layer must name a layer"),
     (lambda d: d['loads'][0].update(**{'return': dict(layer=7, contact=dict(edge=[[.05, 0], [.05, .002]]))}), "load 'load' return layer must name a layer"),
     (lambda d: d['layers'][1].update(name='top'), 'layer names must be unique'),
+    (lambda d: d['loads'][0].update(name='cutout'), "other than 'outline' and 'cutout'"),
+    (lambda d: d['vias'][0].update(name='outline'), "other than 'outline' and 'cutout'"),
     (lambda d: d['vias'][0].update(contact=dict(outline=True)), 'cannot be the whole outline'),
     (lambda d: d['loads'][0].update(current_a=-1.0), 'current must be > 0'),
     (lambda d: d['layers'][1].update(thickness_m=0.0), 'thickness_m must be > 0'),
