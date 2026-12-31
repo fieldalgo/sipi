@@ -31,6 +31,8 @@ of the experimental function each field becomes.
 | | `terminations_ohms` | every port, finite passive [ohm]; also the source impedance | `terminations` |
 | | `aggressors` | `[{"name", "drive", "pattern", "offset_ui", "swing_v"}]`; offset a whole number of samples | `Aggressor(pulse, bits, offset, swing_v/2)` |
 | | aggressor `bit_rate_bps` | optional, absent unless used: the aggressor's own rate; it then runs asynchronously from `offset_ui` (any real, victim UI), on a grid with the victim's samples per UI and the same window and pre-window duration | `AsyncAggressor` |
+| | aggressor `edge_jitter` | optional, absent unless used: `{"rj_ui", "dj_ui", "sj_ui", "sj_frequency_hz", "seed"}` as `tx.edge_jitter`, in the aggressor's UI and bit rate; needs `tx.edge_jitter`; each lane its own seed ([aggressor jitter](#aggressor-jitter)) | `edge_jitter_waveform` |
+| | aggressor `timing_jitter` | optional, absent unless used: `{"rj_ui", "dj_ui", "sj_ui"}`, each 0..1 [UI]; needs `statistical_eye` ([aggressor jitter](#aggressor-jitter)) | `Aggressor(..., timing_jitter=(rj, dj, sj))` |
 | `tx` | `model` | `"builtin"` | |
 | | `rise` | `{"kind": "gaussian", "t20_80_s"}` [s] | `gaussian_limit(f, t20_80)` |
 | | `ffe` | `null` or `{"taps": [...], "main"}` (1..64 taps) | `tx_ffe` |
@@ -74,11 +76,12 @@ reports `edge_jitter_eye`. Edge k into symbol k moves by
 where `z_k` are `numpy.random.default_rng(seed).standard_normal(n)` and then
 `s_k = 2*rng.integers(0, 2, n) - 1` from the same generator: the same seed
 gives the same eye. FFE is applied to the symbol levels and the DFE weights
-are those of the other eyes. Aggressors carry no jitter: a synchronous one is
-superposed exactly on the same pattern-period grid (its symbol count must
-divide the victim's, so that one victim period is a steady state); a
-free-running one (`bit_rate_bps`) is evaluated at the victim sample times as
-in the bit eye. The cost is
+are those of the other eyes. A synchronous aggressor is superposed exactly on
+the same pattern-period grid (its symbol count must divide the victim's, so
+that one victim period is a steady state); a free-running one (`bit_rate_bps`)
+is evaluated at the victim sample times as in the bit eye. An aggressor moves
+its own edges only with its `edge_jitter` ([aggressor jitter](#aggressor-jitter)).
+The cost is
 (symbols) x (symbols x samples_per_ui / 2) exponentials, limited to 2^30
 before work (PRBS7 to PRBS11 fit; PRBS15 does not).
 
@@ -89,6 +92,39 @@ moves each transmitted transition separately, so the channel filters it
 and its effect depends on the pattern and the pulse shape. Without jitter the
 edge-jitter eye equals the bit eye when `window_ui` equals the pattern
 length.
+
+## Aggressor jitter
+
+An aggressor can carry the same two kinds of jitter as the victim, each used by
+one eye. Each lane's jitter is independent of the victim's and of every other
+lane's; jitter shared between lanes (a common clock) is not modelled.
+
+- `edge_jitter` moves the aggressor's own transmitted edges in
+  `edge_jitter_eye`, drawn exactly as the victim's from
+  `numpy.random.default_rng(seed)`, in the aggressor's UI and with its bit
+  rate. A synchronous aggressor's edges move by their spectral phase on the
+  shared pattern-period grid. A free-running aggressor's waveform is the sum of
+  its step responses at the moved edges, interpolated linearly on its own grid
+  at the victim sample times; its draws are taken in order from the earliest
+  transition that can reach the victim period. Equal seeds on two lanes (the
+  victim included) would draw identical jitter, so they are rejected. Without
+  `tx.edge_jitter` there is no `edge_jitter_eye`, so the field is rejected;
+  all-zero `tx.edge_jitter` gives a jitter-free victim.
+- `timing_jitter` is the lane's timing relative to the victim's sampling clock,
+  constant over one pulse span: the low-frequency part of its transmitter
+  jitter. The statistical eye uses it with the same kernel as its own
+  `rj_ui`/`dj_ui`/`sj_ui` (integer sample shifts): at every victim phase, a
+  synchronous aggressor's ISI distribution is the kernel-weighted mixture of
+  its distributions with its offset moved by each shift. A free-running
+  aggressor's phase is already uniform over its UI, so its `timing_jitter` has
+  no effect. Without `statistical_eye` the field is rejected.
+
+The bit eye and peak distortion carry no jitter for any lane. Per-transition
+(high-frequency) aggressor jitter in the statistical eye is not modelled: the
+moved edges couple neighbouring symbols, and the exact distribution needs a
+trellis over the previous symbol and transition shift. For each aggressor with one of
+these fields, `diagnostics.notes` names the eye that uses it, or says that it
+has no effect.
 
 ## Result
 
@@ -318,7 +354,12 @@ reason in the message.
 | `equalization_search` with aggressors | A | supported, aggressors re-equalized per candidate | each candidate equals a document with that setting written in, exactly |
 | non-convex (simple polygon) masks | A | supported, even-odd rule | counts equal ray casting; margins to 1e-12 |
 | synchronous aggressor whose symbols do not divide the victim's, with edge jitter | B | rejected | no steady state over one victim period; repeat or shorten its pattern, or give it `bit_rate_bps` |
-| aggressor transmitter jitter | B | not modelled (aggressors carry no jitter) | needs a jitter model for each lane |
+| aggressor `timing_jitter`, synchronous | A | supported, statistical eye | equals the enumerated mixture over offset shifts; Monte Carlo within its 99.9 % interval |
+| aggressor `timing_jitter`, free-running | A | accepted, no effect (phase already uniform), noted in the result | statistical eye equal bit for bit |
+| aggressor `edge_jitter`, synchronous or free-running | A | supported, `edge_jitter_eye` | equals the direct composition; free-running within the step-interpolation bound of closed-form steps |
+| aggressor `edge_jitter` without `tx.edge_jitter`, or `timing_jitter` without `statistical_eye` | B | rejected | no eye would use it |
+| equal `edge_jitter` seeds on two lanes, jitter shared between lanes | B | rejected | the lanes would not be independent; give each its own seed |
+| per-transition aggressor jitter in the statistical eye | B | not modelled | needs a trellis over the previous symbol and transition shift |
 | CTLE gain search without `rx.ctle` | B | rejected | it needs fz/fp1/fp2 |
 | CTLE zero, pole or DFE tap-count search | A | supported, each candidate equals a document with that setting written in, exactly | grid search, at most 256 candidates |
 | DFE tap-weight limits, adaptive equalization, CDR, COM, IBIS-AMI | - | not modelled | outside this module's scope |
