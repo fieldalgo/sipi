@@ -379,7 +379,12 @@ calculation:
 | input size | `--max-input-bytes` of the CLI; 8 MiB in the web app |
 
 A document over a limit is refused with a message that names the item and
-the limit; nothing is calculated. Past `max_seconds` the run stops: its
+the limit; nothing is calculated. Two refusals come from the file rather than
+the channel. A Touchstone file that starts at 0 Hz is refused: drop that row
+(the estimate extrapolates the DC value). With aggressors, a file whose
+frequencies are written with 6 or 7 significant digits is usually refused,
+because the rounding makes the steps uneven (about 3e-4 to 3e-3 of the step):
+export the networks on an evenly spaced grid with full-precision frequencies. Past `max_seconds` the run stops: its
 status is `failed` with the error type `EyeCancelled`, and there is no result.
 On one Linux computer the defaults took about 10 s natively, and a document at
 the limits (4096 settings, a 2^18-sample grid, 8 aggressors) about 41 s.
