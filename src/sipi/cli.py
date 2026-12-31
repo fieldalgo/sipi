@@ -96,6 +96,7 @@ def _parser():
                      '(default: the mesher limit, 300000). Not part of the receipt; a mesh that fits is the same.')
     from .project_cli import add_parser as add_project_parser
     add_project_parser(subcommands)
+    _add_ami_eye(subcommands)
     table = subcommands.add_parser('table', help='Exchange stackup inputs and result tables as CSV or .xlsx.')
     actions = table.add_subparsers(dest='table_command', required=True)
     for name, help_text, source in [
@@ -122,6 +123,92 @@ def _parser():
         if name == 'results':
             command.add_argument('--section', help='Write only this table as plain CSV, e.g. propagation.')
     return parser
+
+
+def _add_ami_eye(subcommands):
+    command = subcommands.add_parser('ami-eye', help='Experimental: the eye of a saved sipi.eye/1 document with '
+                                     'IBIS-AMI models (AMI_Init); runs native code only with --allow-native-code.')
+    command.add_argument('input', help='sipi.eye/1 JSON path, or - for UTF-8 standard input.')
+    command.add_argument('--allow-native-code', action='store_true',
+                         help='Run the models\' native code for this command. It runs with your user rights; the '
+                              'separate process is not a sandbox. Needed on every run.')
+    for side, name in (('tx', 'Tx'), ('rx', 'Rx')):
+        command.add_argument(f'--{side}-ibs', help=f'{name} model: the .ibs file.')
+        command.add_argument(f'--{side}-model', help=f'{name} model: the [Model] name.')
+        command.add_argument(f'--{side}-component', help=f'{name} model: optional [Component] that uses it.')
+        command.add_argument(f'--{side}-executable', help=f'{name} model: the executable, when several suit '
+                             'this system.')
+        command.add_argument(f'--{side}-param', action='append', default=[], metavar='PATH=VALUE',
+                             help=f'{name} model parameter, e.g. Model_Specific.tap_0=0.8 (repeatable).')
+    command.add_argument('--corner', default='typ', choices=['typ', 'slow', 'fast'])
+    command.add_argument('--timeout', type=float, default=60., help='Seconds per AMI_Init call (0.1..3600).')
+    command.add_argument('--max-evaluations', type=int, default=128)
+    command.add_argument('--max-input-bytes', type=_input_limit, default=262144)
+    command.add_argument('--output', default='-', help='New output path, or - for standard output; existing '
+                         'paths are never overwritten.')
+
+
+def _ami_eye(args):
+    if not args.allow_native_code:
+        print('sipi: ami-eye runs the models\' native code with your user rights (a separate process, not a '
+              'sandbox); add --allow-native-code to this command to run it.', file=sys.stderr)
+        return 2
+    from . import ibis_ami_eye as ami
+    from .ibis_ami_run import AmiNativeCodeUnavailable, AmiRunError
+    try:
+        ami._refuse_unavailable()
+    except AmiNativeCodeUnavailable as exc:
+        print('sipi: ' + str(exc), file=sys.stderr)
+        return 2
+    if args.output != '-' and os.path.lexists(args.output):
+        print('sipi: output already exists; choose a new path.', file=sys.stderr)
+        return 3
+    try:
+        from .eye_document import EyeDocument
+        document = EyeDocument.loads(_read_input(args.input, args.max_input_bytes))
+        sides = {}
+        for side in ('tx', 'rx'):
+            ibs, model = getattr(args, side + '_ibs'), getattr(args, side + '_model')
+            if (ibs is None) != (model is None):
+                raise ValueError(f'--{side}-ibs and --{side}-model go together')
+            if ibs is not None:
+                sides[side] = ami.ami_side(ibs, side, model, component=getattr(args, side + '_component'),
+                                           executable=getattr(args, side + '_executable'),
+                                           settings=getattr(args, side + '_param'), corner=args.corner)
+        chain, _ = ami._check(document, sides.get('tx'), sides.get('rx'))
+    except (OSError, ValueError, TypeError) as exc:
+        print('sipi: input: ' + str(exc), file=sys.stderr)
+        return 2
+    for side in sides.values():
+        print(f'sipi: {side.side.capitalize()} model {side.model}: {side.library} (SHA-256 {side.library_sha256})',
+              file=sys.stderr)
+    print('sipi: chain: ' + ' -> '.join(chain), file=sys.stderr)
+    print('sipi: ' + ami.STATEMENT, file=sys.stderr)
+    try:
+        result = ami.ami_eye(document, tx=sides.get('tx'), rx=sides.get('rx'), allow_native_code=True,
+                             timeout=args.timeout, max_evaluations=args.max_evaluations)
+    except AmiRunError as exc:
+        detail = f' (model message: {exc.model_message})' if exc.model_message else ''
+        print(f'sipi: model: {exc}{detail}', file=sys.stderr)
+        return 1
+    except ValueError as exc:
+        print('sipi: input: ' + str(exc), file=sys.stderr)
+        return 2
+    except Exception as exc:
+        print('sipi: calculation: ' + str(exc), file=sys.stderr)
+        return 1
+    for note in result['ami']['notes']:
+        print('sipi: note: ' + note, file=sys.stderr)
+    eye = result['eye']['statistical_eye'] or result['eye']['bit_eye']
+    if eye is not None and 'height_v' in eye:
+        print(f"sipi: eye height {eye['height_v']:.6g} V, width {eye['width_ui']:.6g} UI", file=sys.stderr)
+    try:
+        _write_output(args.output, json.dumps(result, sort_keys=True, indent=2, ensure_ascii=False,
+                                              allow_nan=False) + '\n')
+    except OSError as exc:
+        print('sipi: output: ' + str(exc), file=sys.stderr)
+        return 3
+    return 0
 
 
 def _max_points(value):
@@ -201,6 +288,8 @@ def main(argv=None):
     try:
         if args.command in (None, 'gui'):
             return _launch_gui(args)
+        if args.command == 'ami-eye':
+            return _ami_eye(args)
         if args.command == 'project':
             from .project_cli import main as project_main
             return project_main(args)
