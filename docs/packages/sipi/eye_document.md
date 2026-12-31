@@ -31,7 +31,7 @@ of the experimental function each field becomes.
 | | `terminations_ohms` | every port, finite passive [ohm]; also the source impedance | `terminations` |
 | | `aggressors` | `[{"name", "drive", "pattern", "offset_ui", "swing_v"}]`; offset a whole number of samples | `Aggressor(pulse, bits, offset, swing_v/2)` |
 | | aggressor `bit_rate_bps` | optional, absent unless used: the aggressor's own rate; it then runs asynchronously from `offset_ui` (any real, victim UI), on a grid with the victim's samples per UI and the same window and pre-window duration | `AsyncAggressor` |
-| | aggressor `edge_jitter` | optional, absent unless used: `{"rj_ui", "dj_ui", "sj_ui", "sj_frequency_hz", "seed"}` as `tx.edge_jitter`, in the aggressor's UI and bit rate; needs `tx.edge_jitter`; each lane its own seed ([aggressor jitter](#aggressor-jitter)) | `edge_jitter_waveform` |
+| | aggressor `edge_jitter` | optional, absent unless used: `{"rj_ui", "dj_ui", "sj_ui", "sj_frequency_hz", "seed"}` as `tx.edge_jitter`, in the aggressor's UI and bit rate; needs `tx.edge_jitter`; each lane its own seed; one draw, so compare seeds ([aggressor jitter](#aggressor-jitter)) | `edge_jitter_waveform` |
 | | aggressor `timing_jitter` | optional, absent unless used: `{"rj_ui", "dj_ui", "sj_ui"}`, each 0..1 [UI]; needs `statistical_eye` ([aggressor jitter](#aggressor-jitter)) | `Aggressor(..., timing_jitter=(rj, dj, sj))` |
 | `tx` | `model` | `"builtin"` | |
 | | `rise` | `{"kind": "gaussian", "t20_80_s"}` [s] | `gaussian_limit(f, t20_80)` |
@@ -110,6 +110,11 @@ lane's; jitter shared between lanes (a common clock) is not modelled.
   victim included) would draw identical jitter, so they are rejected. Without
   `tx.edge_jitter` there is no `edge_jitter_eye`, so the field is rejected;
   all-zero `tx.edge_jitter` gives a jitter-free victim.
+  `edge_jitter_eye` is one draw over one pattern period. With a free-running
+  aggressor, whose transitions already fall all over the victim's UI, its
+  jitter can open or close the measured eye depending on the seed. Over 30
+  seeds at RJ 0.05 UI, an NRZ height moved by -10 to +15 mV and went down in
+  16 of them. Compare several seeds, and do not read one height as a bound.
 - `timing_jitter` is the lane's timing relative to the victim's sampling clock,
   constant over one pulse span: the low-frequency part of its transmitter
   jitter. The statistical eye uses it with the same kernel as its own
