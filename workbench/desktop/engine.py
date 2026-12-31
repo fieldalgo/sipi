@@ -518,6 +518,27 @@ def decap_selection(request):
     return saved_input(request, 'sipi.decap-selection/1', DecapSelectionDocument)
 
 
+COM_MAX_BYTES = 8*1024*1024
+
+
+def com_controls(text):
+    """Request controls of a saved COM estimate: the CLI default input limit when the text
+    fits it, otherwise 8 MiB (the Touchstone networks are in the document)."""
+    size = len(text.encode('utf-8'))
+    if size > COM_MAX_BYTES:
+        raise ValueError('COM estimate inputs must be UTF-8 text up to 8 MiB.')
+    return dict(max_input_bytes=COMPARISON_DEFAULT_BYTES if size <= COMPARISON_DEFAULT_BYTES else COM_MAX_BYTES,
+                max_evaluations=128, diagnostics=[])
+
+
+def com_estimate(request):
+    """Saved COM estimate (sipi.com-estimate/1): document, run (its own max_seconds budget), open."""
+    from sipi.com_document import ComEstimateDocument
+    if request.get('action') not in ('com-document', 'com-run', 'com-open'):
+        raise ValueError('Unknown COM estimate action.')
+    return saved_input(request, 'sipi.com-estimate/1', ComEstimateDocument, controls=com_controls)
+
+
 def tdr(request):
     """Saved TDR/TDT (sipi.tdr/1): document, run (its own max_seconds budget), open."""
     from sipi.tdr_document import TdrDocument
@@ -1282,6 +1303,8 @@ def execute(request, *, record_provider=None):
         return ir_drop(request)
     if action in ('decap-document', 'decap-run', 'decap-open'):
         return decap_selection(request)
+    if action in ('com-document', 'com-run', 'com-open'):
+        return com_estimate(request)
     if action == 'dc-choice':
         return dc_choice(request)
     if action in ('material-document', 'material-open', 'material-names'):

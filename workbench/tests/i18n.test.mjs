@@ -154,7 +154,7 @@ test('every text of sipi.html and the impedance form page has an entry', async (
 
 test('every interface message of the module scripts has an entry', async () => {
   const missing = [];
-  for (const file of ['shell.js', 'pair-preview.js', 'catalog.js', 'section-library.js', 'channel.js', 'materials.js', 'ibis.js', 'comparison.js', 'eye.js', 'tdr.js', 'power.js', 'irdrop.js', 'decap.js', 'dc.js', 'search-advice.js', 'jobs.js', 'workspace.js']) {
+  for (const file of ['shell.js', 'pair-preview.js', 'catalog.js', 'section-library.js', 'channel.js', 'materials.js', 'ibis.js', 'comparison.js', 'eye.js', 'tdr.js', 'power.js', 'irdrop.js', 'decap.js', 'com.js', 'dc.js', 'search-advice.js', 'jobs.js', 'workspace.js']) {
     for (const literal of literals(await ui(file))) {
       const texts = literal.includes('<') && /<\/?[a-z]/.test(literal) ? htmlTexts(literal.replace(/\u0000/g, '')) : [literal];
       for (const text of texts) {

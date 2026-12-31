@@ -8,6 +8,7 @@ import {mountEye} from './eye.js';
 import {mountPower} from './power.js';
 import {mountIrDrop} from './irdrop.js';
 import {mountDecap} from './decap.js';
+import {mountCom} from './com.js';
 import {mountTdr} from './tdr.js';
 import {formatSeconds, expectation, handoffLimitNote} from './cost.js';
 import {startLanguage, t} from './i18n.js';
@@ -120,13 +121,21 @@ function mountChannelModule() {
   section.replaceChildren(holder, tdrHolder);
   const eyeSection = document.querySelector('#routes > section[data-route="eye"]');
   eyeSection.classList.remove('placeholder'); eyeSection.removeAttribute('aria-labelledby'); eyeSection.setAttribute('aria-label', 'Eye and signal quality'); eyeSection.replaceChildren(eyeHolder);
-  let eye = null, tdr = null;
-  const channel = mountChannel(holder, {transport: queue, crossSection: currentCrossSection, onNetworks: () => { eye?.refresh(); tdr?.refresh(); }});
+  // COM estimate (sipi.com-estimate/1) below the eye, on the same networks; #/eye/com opens it.
+  const comHolder = Object.assign(document.createElement('div'), {className: 'channel catalog-main'});
+  const comDetails = Object.assign(document.createElement('details'), {className: 'analysis-extra', id: 'com-section', open: location.hash === '#/eye/com'});
+  comDetails.append(Object.assign(document.createElement('summary'), {textContent: 'COM estimate'}));
+  const comBody = document.createElement('div');
+  comDetails.append(comBody); comHolder.append(comDetails); eyeSection.append(comHolder);
+  addEventListener('hashchange', () => { if (location.hash === '#/eye/com') comDetails.open = true; });
+  let eye = null, tdr = null, com = null;
+  const channel = mountChannel(holder, {transport: queue, crossSection: currentCrossSection, onNetworks: () => { eye?.refresh(); tdr?.refresh(); com?.refresh(); }});
   const download = (name, text) => {
     const url = URL.createObjectURL(new Blob([text], {type: 'application/json'}));
     const a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   eye = mountEye(eyeHolder, {transport: queue, cancel: () => session.cancel(), sources: channel.sources, plot, download});
+  com = mountCom(comBody, {transport: queue, cancel: () => session.cancel(), sources: channel.sources, download});
   tdr = mountTdr(timeDomain, {transport: queue, cancel: () => session.cancel(), sources: channel.sources, plot, download});
   // Module 4: power delivery on one plane pair (sipi.pdn/1), on the same queue.
   const powerHolder = Object.assign(document.createElement('div'), {className: 'channel catalog-main'});

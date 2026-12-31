@@ -102,6 +102,14 @@
    "timeout_s": 900
   },
   {
+   "id": "com",
+   "driver": "workbench/tests/com-browser.mjs",
+   "args": [
+    "{staged}"
+   ],
+   "timeout_s": 1800
+  },
+  {
    "id": "plane-pair",
    "driver": "workbench/tests/plane-pair-browser.mjs",
    "args": [
