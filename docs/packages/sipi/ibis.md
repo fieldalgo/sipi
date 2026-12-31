@@ -79,8 +79,8 @@ descriptions. Separate package (`.pkg`) and EBD files are not read.
 An IBIS-AMI model comes as an `.ibs` file whose `[Model]` holds an
 `[Algorithmic Model]` block, an `.ami` parameter definition file and compiled
 executables (`.dll`/`.so`). SIPI reads the two text files and **never loads or
-runs an executable**, so this also works in the browser. Running AMI models is
-not supported.
+runs an executable**, so this also works in the browser. Running `AMI_Init` is a
+separate, opt-in step for the desktop app and command line (below).
 
 ```python
 from sipi.ibis import loads_ibis
@@ -168,6 +168,65 @@ assert parse_parameter_string(text, ami)[('Model_Specific', 'swing')] == 1000
 The module uses only the Python standard library and is not exported from
 `sipi`. The IBIS 8.0 rules are used as interface facts; no specification text
 is reproduced. Its tests use hand-written files only.
+
+## Running AMI_Init (desktop app and command line)
+
+> **Warning.** This runs native code from the model's library with your user's
+> rights. A separate process keeps a crashing or hanging model from stopping
+> SIPI; it is **not** a security sandbox. Run only models you trust. The browser
+> engine cannot load native libraries and refuses.
+
+`sipi.ibis_ami_run.run_ami_init(ibs_folder, executable, impulse, parameters_in,
+aggressors=(), allow_native_code=False, timeout=60.0)` calls a model's
+`AMI_Init` and then `AMI_Close` in a child Python process and returns
+`AmiInitResult`: the equalized impulse on the same grid, equalized aggressor
+columns, `AMI_parameters_out` and the model's message. `ami_pulse` turns the
+impulse into a pulse for `statistical_eye`, `bit_eye` and the other eye functions.
+
+<!-- example: not run, needs a compiled AMI model -->
+```python
+from pathlib import Path
+from sipi.eye_diagram import statistical_eye
+from sipi.eye_engine import TimeGrid, TimeResponse
+from sipi.ibis import loads_ibis
+from sipi.ibis_ami import loads_ami, ami_parameters_in
+from sipi.ibis_ami_run import run_ami_init, ami_pulse
+
+folder = Path('vendor_kit')                      # your own model kit, on your own computer
+model = loads_ibis((folder / 'serdes.ibs').read_text(encoding='ascii')).models['rx']
+entry = next(e for e in model.algorithmic if e.os.lower().startswith('linux') and e.bits == 64)
+ami = loads_ami((folder / entry.ami_file).read_text(encoding='ascii'))
+
+grid = TimeGrid(unit_interval=100e-12, samples_per_ui=32, window_ui=64)
+channel = TimeResponse(grid, grid.time, channel_weights, 'impulse')   # e.g. from impulse_response
+result = run_ami_init(folder, entry, channel, ami_parameters_in(ami), allow_native_code=True, timeout=60)
+eye = statistical_eye(ami_pulse(result.impulse))
+print(result.message, eye.height, eye.width)
+```
+
+- Nothing runs unless `allow_native_code=True` is passed; otherwise
+  `AmiNativeCodeNotAllowed` is raised. Reading `.ibs` and `.ami` files never
+  imports the runner, and in the browser engine it raises
+  `AmiNativeCodeUnavailable`.
+- Before anything runs, the executable must resolve inside the `.ibs` folder
+  (symbolic links included), be a regular file, have 64 bits like this Python,
+  and match this system's library format (ELF on Linux, PE on Windows, Mach-O
+  on macOS) and machine (x86-64 or arm64). Otherwise `ValueError` is raised.
+- Units: AMI models work on samples of a continuous impulse response (a unit
+  impulse is one sample of 1/sample_interval), SIPI on per-sample weights. The
+  runner passes weights/dt and returns samples·dt, with dt the grid's spacing;
+  `symbol_time` is the grid's unit interval.
+- Limits: `timeout` 0.1–3600 s (the child is killed when it expires);
+  `msg` and `AMI_parameters_out` at most 1 MiB each; 2–2^24 samples; at most 64
+  aggressor columns. There is no memory limit.
+- `AmiRunError.kind` says what went wrong: `crashed`, `timeout`, `failed` (a
+  function returned 0; the model's message is kept), `output_too_large`,
+  `bad_output` or `load_failed`. `AMI_Close` is called once after every
+  `AMI_Init` that returned.
+- Not supported: `AMI_GetWave`, `AMI_Resolve`, 32-bit models, and an AMI model
+  inside the `sipi.eye/1` document. The module is experimental and not exported
+  from `sipi`. SIPI's tests run only a small model of our own, compiled during
+  the tests; no vendor model is included or run.
 
 ## Helpers
 

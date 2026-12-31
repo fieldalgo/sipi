@@ -71,7 +71,8 @@ assert package['status'] == 'draft-needs-review'
 
 IBIS-AMI 모델은 `[Model]`에 `[Algorithmic Model]` 블록이 있는 `.ibs` 파일, `.ami` 매개변수 정의
 파일, 컴파일된 실행 파일(`.dll`/`.so`)로 옵니다. SIPI는 두 텍스트 파일만 읽고 **실행 파일은 불러오지도
-실행하지도 않으므로** 브라우저에서도 동작합니다. AMI 모델 실행은 지원하지 않습니다.
+실행하지도 않으므로** 브라우저에서도 동작합니다. `AMI_Init` 실행은 데스크톱 앱과 명령줄에서만 따로 켜는
+단계입니다(아래).
 
 ```python
 from sipi.ibis import loads_ibis
@@ -148,6 +149,63 @@ assert parse_parameter_string(text, ami)[('Model_Specific', 'swing')] == 1000
 
 이 모듈은 Python 표준 라이브러리만 쓰고 `sipi`에서 내보내지 않습니다. IBIS 8.0 규칙은 인터페이스
 사실로만 쓰고 규격 본문은 옮기지 않았습니다. 시험은 직접 쓴 파일만 씁니다.
+
+## AMI_Init 실행 (데스크톱 앱과 명령줄)
+
+> **경고.** 모델 라이브러리의 네이티브 코드를 사용자 권한으로 실행합니다. 별도
+> 프로세스는 모델이 죽거나 멈춰도 SIPI가 함께 멈추지 않게 할 뿐, 보안 격리가
+> **아닙니다**. 믿을 수 있는 모델만 실행하세요. 브라우저 엔진은 네이티브
+> 라이브러리를 불러올 수 없어 거절합니다.
+
+`sipi.ibis_ami_run.run_ami_init(ibs_folder, executable, impulse, parameters_in,
+aggressors=(), allow_native_code=False, timeout=60.0)`은 모델의 `AMI_Init`과
+`AMI_Close`를 자식 Python 프로세스에서 차례로 부르고 `AmiInitResult`를
+돌려줍니다: 같은 격자의 등화된 임펄스, 등화된 공격자 열, `AMI_parameters_out`,
+모델 메시지. `ami_pulse`는 그 임펄스를 `statistical_eye`, `bit_eye` 등 아이 함수에
+쓸 펄스로 바꿉니다.
+
+<!-- example: not run, needs a compiled AMI model -->
+```python
+from pathlib import Path
+from sipi.eye_diagram import statistical_eye
+from sipi.eye_engine import TimeGrid, TimeResponse
+from sipi.ibis import loads_ibis
+from sipi.ibis_ami import loads_ami, ami_parameters_in
+from sipi.ibis_ami_run import run_ami_init, ami_pulse
+
+folder = Path('vendor_kit')                      # your own model kit, on your own computer
+model = loads_ibis((folder / 'serdes.ibs').read_text(encoding='ascii')).models['rx']
+entry = next(e for e in model.algorithmic if e.os.lower().startswith('linux') and e.bits == 64)
+ami = loads_ami((folder / entry.ami_file).read_text(encoding='ascii'))
+
+grid = TimeGrid(unit_interval=100e-12, samples_per_ui=32, window_ui=64)
+channel = TimeResponse(grid, grid.time, channel_weights, 'impulse')   # e.g. from impulse_response
+result = run_ami_init(folder, entry, channel, ami_parameters_in(ami), allow_native_code=True, timeout=60)
+eye = statistical_eye(ami_pulse(result.impulse))
+print(result.message, eye.height, eye.width)
+```
+
+- `allow_native_code=True`를 넘기지 않으면 아무것도 실행하지 않고
+  `AmiNativeCodeNotAllowed`를 올립니다. `.ibs`·`.ami` 파일을 읽는 것만으로는
+  실행기를 import하지 않으며, 브라우저 엔진에서는 `AmiNativeCodeUnavailable`을
+  올립니다.
+- 실행하기 전에 실행 파일이 `.ibs` 폴더 안으로 풀려야 하고(심볼릭 링크 포함),
+  일반 파일이어야 하며, 이 Python처럼 64비트여야 하고, 이 시스템의 라이브러리
+  형식(Linux는 ELF, Windows는 PE, macOS는 Mach-O)과 머신(x86-64 또는 arm64)이
+  맞아야 합니다. 아니면 `ValueError`를 올립니다.
+- 단위: AMI 모델은 연속 임펄스 응답의 표본(단위 임펄스는 1/sample_interval인
+  표본 하나)을, SIPI는 표본마다의 가중치를 씁니다. 실행기는 가중치/dt를 넘기고
+  표본·dt를 돌려주며, dt는 격자 간격, `symbol_time`은 격자의 단위 구간입니다.
+- 한계: `timeout` 0.1–3600 s(넘으면 자식을 끝냄), `msg`와
+  `AMI_parameters_out`은 각각 최대 1 MiB, 표본 2–2^24개, 공격자 열 최대 64개.
+  메모리 한계는 없습니다.
+- `AmiRunError.kind`가 무엇이 잘못됐는지 알려 줍니다: `crashed`, `timeout`,
+  `failed`(함수가 0을 돌려줌, 모델 메시지는 보존), `output_too_large`,
+  `bad_output`, `load_failed`. `AMI_Close`는 돌아온 `AMI_Init`마다 한 번 부릅니다.
+- 지원하지 않는 것: `AMI_GetWave`, `AMI_Resolve`, 32비트 모델, `sipi.eye/1`
+  문서 안의 AMI 모델. 이 모듈은 실험 기능이며 `sipi`에서 내보내지 않습니다. SIPI
+  시험은 시험 중에 컴파일하는 작은 자체 모델만 실행하며, 제조사 모델은 넣지도
+  실행하지도 않습니다.
 
 ## 도우미
 

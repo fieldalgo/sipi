@@ -1,0 +1,17 @@
+[IBIS Ver]   7.1
+[File Name]  sipi_ami_fixture.ibs
+[File Rev]   1
+[Source]     Hand-written test file for SIPI (no vendor data).
+[Component]  sipi_fixture
+[Manufacturer] none
+[Pin] signal_name model_name
+1 txp tx
+[Model] tx
+Model_type Output
+C_comp 1p 1p 1p
+[Algorithmic Model]
+Executable Linux_gcc_64 sipi_ami_fixture.so sipi_ami_fixture.ami
+Executable Darwin_clang_64 sipi_ami_fixture.dylib sipi_ami_fixture.ami
+Executable Windows_gcc_64 sipi_ami_fixture.dll sipi_ami_fixture.ami
+[End Algorithmic Model]
+[End]
