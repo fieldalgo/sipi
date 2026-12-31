@@ -53,6 +53,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from galerkin.electric import solve_steady_electric
+from meshine import Circle
 
 from .plane import COPPER_CONDUCTIVITY, PowerPlane, Sink, Source, _is_edge, _is_outline
 
@@ -176,16 +177,22 @@ class PlaneStack:
         if not 1 <= len(self.layers) <= MAX_LAYERS:
             raise ValueError(f"a stack needs 1..{MAX_LAYERS} layers")
         names = [layer.name for layer in self.layers]
-        if len(set(names)) != len(names):
-            raise ValueError("layer names must be unique")
         if not all(isinstance(n, str) and n for n in names):
             raise ValueError("layer names must be nonempty strings")
+        if len(set(names)) != len(names):
+            raise ValueError("layer names must be unique")
         known = set(names)
 
         def check(layer, where):
             if not isinstance(layer, str) or layer not in known:
                 raise ValueError(f"{where}: unknown layer {layer!r}")
         terminal_names = [t.name for t in (*self.sources, *self.loads, *self.vias)]
+        for kind, group in (("source", self.sources), ("load", self.loads), ("via", self.vias)):
+            for t in group:
+                # PowerPlane's own rule: these names tag the outline and cutout edges of the mesh, so
+                # a contact with one of them would take those edges too.
+                if not isinstance(t.name, str) or not t.name or t.name in ("outline", "cutout"):
+                    raise ValueError(f"{kind} {t.name!r}: names must be nonempty strings other than 'outline' and 'cutout'")
         if len(set(terminal_names)) != len(terminal_names):
             raise ValueError("source, load and via names must be unique")
         for s in self.sources:
@@ -249,7 +256,10 @@ class PlaneStack:
                 if layer.name in via.layers:
                     sinks.append(Sink(via.name, via.shape, 1.0))
             plane = PowerPlane.__new__(PowerPlane)
-            plane.outline = layer.outline if not isinstance(layer.outline, (list, tuple)) else np.asarray(layer.outline, dtype=float)
+            plane.outline = layer.outline if isinstance(layer.outline, Circle) else np.asarray(layer.outline, dtype=float)
+            if not isinstance(plane.outline, Circle) and (
+                    plane.outline.ndim != 2 or plane.outline.shape[1] != 2 or len(plane.outline) < 3):
+                raise ValueError(f"layer {layer.name!r}: outline must be a circle or a polygon of >= 3 (x, y) vertices")
             plane.thickness = float(layer.thickness)
             plane.conductivity = float(layer.conductivity)
             if not (math.isfinite(plane.thickness) and plane.thickness > 0):
