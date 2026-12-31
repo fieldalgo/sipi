@@ -178,6 +178,17 @@ margins.
   sample times by linear interpolation; the interpolation error is second
   order in the aggressor's samples per UI (3.5e-3, 9.0e-4, 2.3e-4 at 8, 16,
   32 for a 0.2 V aggressor).
+- Both take `timing_jitter=None` or `(rj, dj, sj)` [UI]: the lane's timing
+  relative to the victim's sampling clock, constant over one pulse span and
+  independent of the victim's and the other lanes' jitter. Only the
+  statistical eyes use it. For an `Aggressor`, at every victim phase its ISI
+  distribution is the mixture, over the same kernel as `rj`/`dj`/`sj`
+  (integer sample shifts), of its distributions with `offset + shift`; with
+  noise 0 and a dual Dirac this equals the closed form exactly. For an
+  `AsyncAggressor` it has no effect: the phase is already uniform. The bit
+  eye and peak distortion ignore it. Jitter of each transmitted edge of an
+  aggressor is a saved-document option of the edge-jitter eye
+  ([aggressor jitter](eye_document.md#aggressor-jitter)).
 
 ## Equalization search
 

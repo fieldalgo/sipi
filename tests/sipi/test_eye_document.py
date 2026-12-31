@@ -736,3 +736,114 @@ def test_rx_dfe_limit_runs_like_the_direct_call_and_is_checked():
                                                      objective='peak-distortion', dfe_taps=[1, 2])
     with pytest.raises(ValueError, match='one number'):
         EyeDocument(network(), **search)
+
+
+# Aggressor transmitter jitter (sipi-lab notes/aggressor-jitter-2026-12-31).
+
+def _lane(**extra):
+    return dict(dict(name='n-lane', drive={'near:n': 1.}, pattern=dict(kind='prbs', order=7, bits=None),
+                     offset_ui=.5, swing_v=.3), **extra)
+
+
+_ZERO_EDGE = dict(rj_ui=0., dj_ui=0., sj_ui=0., sj_frequency_hz=0., seed=11)
+_ZERO_TIMING = dict(rj_ui=0., dj_ui=0., sj_ui=0.)
+_STAT = dict(target_ber=1e-12, noise_sigma_v=.005, rj_ui=.01, dj_ui=0., sj_ui=0., voltage_bins=128,
+             isi_oversample=4)
+
+
+def _jittered(lanes, modulation='nrz'):
+    data = jitter_fields(modulation)
+    data['link'] = dict(data['link'], aggressors=lanes)
+    data['analysis'] = dict(data['analysis'], statistical_eye=_STAT)
+    return data
+
+
+@pytest.mark.parametrize('modulation', ['nrz', 'pam4'])
+@pytest.mark.parametrize('free', [False, True], ids=['synchronous', 'free-running'])
+def test_zero_aggressor_jitter_is_today_with_a_note(modulation, free):
+    rate = dict(bit_rate_bps=7.7e9) if free else {}
+    base = EyeDocument(network(), **_jittered([_lane(**rate)], modulation)).analyze().to_dict()
+    zero = EyeDocument(network(), **_jittered([_lane(**rate, edge_jitter=_ZERO_EDGE,
+                                                     timing_jitter=_ZERO_TIMING)], modulation))
+    assert '"timing_jitter"' in zero.dumps() and normalize_saved(zero.dumps()) == zero.dumps()
+    zero = zero.analyze().to_dict()
+    notes = zero['diagnostics'].pop('notes')
+    assert notes[:-2] == base['diagnostics'].pop('notes')
+    assert zero == base
+    timing = ("timing_jitter has no effect: a free-running aggressor's phase is already uniform in "
+              "the statistical eye" if free else 'timing_jitter is used by the statistical eye only')
+    assert notes[-2:] == ["aggressor 'n-lane': edge_jitter is used by the edge-jitter eye only",
+                          f"aggressor 'n-lane': {timing}"]
+
+
+def test_aggressor_jitter_rejections():
+    edge = dict(_ZERO_EDGE, rj_ui=.02)
+    cases = [
+        (dict(fields(), link=dict(fields()['link'], aggressors=[_lane(edge_jitter=edge)])),
+         'needs tx.edge_jitter'),
+        (dict(jitter_fields(), link=dict(jitter_fields()['link'],
+                                         aggressors=[_lane(timing_jitter=_ZERO_TIMING)]),
+              analysis=dict(jitter_fields()['analysis'], statistical_eye=None)),
+         'needs analysis.statistical_eye'),
+        (_jittered([_lane(edge_jitter=dict(edge, seed=0))]), 'equals that of tx'),
+        (_jittered([_lane(edge_jitter=edge), _lane(name='m', edge_jitter=edge)]),
+         'equals that of aggressor 0'),
+        (_jittered([_lane(edge_jitter=dict(edge, rj_ui=.6))]), 'rj_ui'),
+        (_jittered([_lane(timing_jitter=dict(_ZERO_TIMING, dj_ui=-.1))]), 'dj_ui'),
+        (_jittered([_lane(timing_jitter=dict(_ZERO_TIMING, extra=1.))]), 'timing_jitter'),
+    ]
+    for data, message in cases:
+        with pytest.raises(ValueError, match=message):
+            EyeDocument(network(), **data)
+
+
+def test_each_aggressor_jitter_field_touches_only_its_eye():
+    edge = dict(_ZERO_EDGE, rj_ui=.03)
+    timing = dict(rj_ui=.02, dj_ui=.04, sj_ui=0.)
+    base = EyeDocument(network(), **_jittered([_lane()])).analyze().to_dict()
+    moved = EyeDocument(network(), **_jittered([_lane(edge_jitter=edge)])).analyze().to_dict()
+    shifted = EyeDocument(network(), **_jittered([_lane(timing_jitter=timing)])).analyze().to_dict()
+    for key in ('peak_distortion', 'bit_eye', 'statistical_eye'):
+        assert moved[key] == base[key]
+    assert moved['edge_jitter_eye'] != base['edge_jitter_eye']
+    for key in ('peak_distortion', 'bit_eye', 'edge_jitter_eye'):
+        assert shifted[key] == base[key]
+    assert shifted['statistical_eye']['ber'] != base['statistical_eye']['ber']
+
+
+def test_aggressor_edge_jitter_equals_the_direct_composition():
+    from sipi.eye_diagram import edge_jitter_waveform, waveform_eye
+    victim_spec = dict(rj_ui=.02, dj_ui=0., sj_ui=0., sj_frequency_hz=0., seed=7)
+    lane_spec = dict(rj_ui=.03, dj_ui=.02, sj_ui=.01, sj_frequency_hz=2e8, seed=8)
+    data = jitter_fields(jitter=victim_spec)
+    data['link'] = dict(data['link'], aggressors=[_lane(edge_jitter=lane_spec)])
+    doc = EyeDocument(network(), **data)
+    result = doc.analyze().to_dict()['edge_jitter_eye']
+    net = rlgc_network(np.array(FREQUENCY), length=.1, z_ref=50., names=['p', 'n'], **PAIR)
+    k = doc.to_dict()['link']
+    g = TimeGrid(1e-10, 16, 127, 0)
+    n = np.arange(127)
+
+    def spectrum(drive):
+        h = terminated_transfer(net, drive=drive, observe=k['observe'], terminations=k['terminations_ohms'])
+        return resample_transfer(net.frequency, h.transfer, g, dc='extrapolate',
+                                 band_taper=.1).transfer*_shape(g)
+
+    def draws(e):
+        rng = np.random.default_rng(e['seed'])
+        return (e['rj_ui']*rng.standard_normal(127)+e['dj_ui']/2*(2*rng.integers(0, 2, 127)-1)
+                + e['sj_ui']*np.sin(2*np.pi*e['sj_frequency_hz']*n/1e10))
+
+    def symbols(bits, swing):
+        a = swing/2*(2.*bits-1)
+        return a-.1*np.roll(a, 1)
+    bits = prbs(7)
+    wave = edge_jitter_waveform(g, spectrum(k['drive']), symbols(bits, .8), draws(victim_spec))
+    lane = edge_jitter_waveform(g, spectrum({'near:n': 1.}), symbols(bits, .3), draws(lane_spec))
+    total = wave.values+np.roll(lane.values, 8)            # 0.5 UI at 16 samples per UI
+    pulse = tx_ffe(pulse_response(g, spectrum(k['drive'])), [1., -.1], 0)
+    weights = doc.analyze().peak_distortion.dfe_weights
+    eye = waveform_eye(type(wave)(g, wave.time, total, 'waveform'), bits, int(np.argmax(pulse.values)),
+                       dfe=(weights, np.array([-1., 1.])))[0]
+    scale = abs(eye.height) or 1.
+    assert np.max(np.abs(np.array(result['eyes'][0]['heights_v'])-eye.heights)) <= 1e-12*scale
