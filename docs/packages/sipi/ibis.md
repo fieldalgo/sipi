@@ -80,7 +80,7 @@ An IBIS-AMI model comes as an `.ibs` file whose `[Model]` holds an
 `[Algorithmic Model]` block, an `.ami` parameter definition file and compiled
 executables (`.dll`/`.so`). SIPI reads the two text files and **never loads or
 runs an executable**, so this also works in the browser. Running `AMI_Init` is a
-separate, opt-in step for the desktop app and command line (below).
+separate, opt-in step for a regular Python installation (below).
 
 ```python
 from sipi.ibis import loads_ibis
@@ -169,12 +169,18 @@ The module uses only the Python standard library and is not exported from
 `sipi`. The IBIS 8.0 rules are used as interface facts; no specification text
 is reproduced. Its tests use hand-written files only.
 
-## Running AMI_Init (desktop app and command line)
+## Running AMI_Init (regular Python installation)
 
 > **Warning.** This runs native code from the model's library with your user's
 > rights. A separate process keeps a crashing or hanging model from stopping
-> SIPI; it is **not** a security sandbox. Run only models you trust. The browser
-> engine cannot load native libraries and refuses.
+> SIPI; it is **not** a security sandbox. Run only models you trust.
+
+It runs only from a regular Python installation (the command line or your own
+scripts), because it starts a second Python interpreter. The browser engine
+cannot load native libraries, and the packaged desktop program (a compiled
+Windows executable) has no interpreter to start; both raise
+`AmiNativeCodeUnavailable`. There is no `sipi` subcommand or desktop screen for
+it yet: it is a Python function only.
 
 `sipi.ibis_ami_run.run_ami_init(ibs_folder, executable, impulse, parameters_in,
 aggressors=(), allow_native_code=False, timeout=60.0)` calls a model's
@@ -187,7 +193,7 @@ impulse into a pulse for `statistical_eye`, `bit_eye` and the other eye function
 ```python
 from pathlib import Path
 from sipi.eye_diagram import statistical_eye
-from sipi.eye_engine import TimeGrid, TimeResponse
+from sipi.eye_engine import TimeGrid, impulse_response
 from sipi.ibis import loads_ibis
 from sipi.ibis_ami import loads_ami, ami_parameters_in
 from sipi.ibis_ami_run import run_ami_init, ami_pulse
@@ -198,7 +204,7 @@ entry = next(e for e in model.algorithmic if e.os.lower().startswith('linux') an
 ami = loads_ami((folder / entry.ami_file).read_text(encoding='ascii'))
 
 grid = TimeGrid(unit_interval=100e-12, samples_per_ui=32, window_ui=64)
-channel = TimeResponse(grid, grid.time, channel_weights, 'impulse')   # e.g. from impulse_response
+channel = impulse_response(grid, channel_spectrum)   # the channel's transfer on grid.frequency
 result = run_ami_init(folder, entry, channel, ami_parameters_in(ami), allow_native_code=True, timeout=60)
 eye = statistical_eye(ami_pulse(result.impulse))
 print(result.message, eye.height, eye.width)
@@ -206,8 +212,7 @@ print(result.message, eye.height, eye.width)
 
 - Nothing runs unless `allow_native_code=True` is passed; otherwise
   `AmiNativeCodeNotAllowed` is raised. Reading `.ibs` and `.ami` files never
-  imports the runner, and in the browser engine it raises
-  `AmiNativeCodeUnavailable`.
+  imports the runner.
 - Before anything runs, the executable must resolve inside the `.ibs` folder
   (symbolic links included), be a regular file, have 64 bits like this Python,
   and match this system's library format (ELF on Linux, PE on Windows, Mach-O
@@ -218,11 +223,15 @@ print(result.message, eye.height, eye.width)
   `symbol_time` is the grid's unit interval.
 - Limits: `timeout` 0.1–3600 s (the child is killed when it expires);
   `msg` and `AMI_parameters_out` at most 1 MiB each; 2–2^24 samples; at most 64
-  aggressor columns. There is no memory limit.
+  aggressor columns. The child's standard output and error are drained while it
+  runs and only their last 64 KiB are kept. There is no memory limit. On
+  Windows a timeout ends the child only, so processes a model starts itself may
+  keep running (on Linux and macOS the child's whole session is ended).
 - `AmiRunError.kind` says what went wrong: `crashed`, `timeout`, `failed` (a
   function returned 0; the model's message is kept), `output_too_large`,
-  `bad_output` or `load_failed`. `AMI_Close` is called once after every
-  `AMI_Init` that returned.
+  `bad_output` or `load_failed`; a child that exits with a nonzero status after
+  `AMI_Close` (for example while the library unloads) is also `crashed`.
+  `AMI_Close` is called once after every `AMI_Init` that returned.
 - Not supported: `AMI_GetWave`, `AMI_Resolve`, 32-bit models, and an AMI model
   inside the `sipi.eye/1` document. The module is experimental and not exported
   from `sipi`. SIPI's tests run only a small model of our own, compiled during

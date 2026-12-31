@@ -4,9 +4,14 @@
 
 **This runs native code from the model's library with your user's rights.**
 A separate process keeps a crashing or hanging model from taking SIPI down
-with it; it is not a security sandbox. Run only models you trust, and only
-on the desktop app or the command line: the browser engine (Pyodide) cannot
-load native libraries and refuses.
+with it; it is not a security sandbox. Run only models you trust.
+
+It runs only from a regular Python installation (the command line or your
+own scripts), because it starts a second Python interpreter. The browser
+engine (Pyodide) cannot load native libraries, and the packaged desktop
+program (a compiled Windows executable) has no separate interpreter to
+start; both refuse with AmiNativeCodeUnavailable. There is no command-line
+subcommand or desktop screen for it yet.
 
 run_ami_init calls AMI_Init on a channel impulse response (and optional
 aggressor columns), then AMI_Close, and returns the equalized impulse, the
@@ -34,6 +39,7 @@ import shutil
 import struct
 import sys
 import tempfile
+import threading
 
 import numpy as np
 
@@ -56,7 +62,7 @@ class AmiNativeCodeNotAllowed(PermissionError):
 
 
 class AmiNativeCodeUnavailable(RuntimeError):
-    """Native AMI libraries cannot run here (the browser engine)."""
+    """Native AMI libraries cannot run here (the browser engine or a compiled program)."""
 
 
 class AmiRunError(RuntimeError):
@@ -173,15 +179,34 @@ def _columns(impulse, aggressors):
     return matrix
 
 
-def _tail(path):
-    try:
-        with open(path, 'rb') as handle:
-            handle.seek(0, os.SEEK_END)
-            size = handle.tell()
-            handle.seek(max(0, size - _TAIL))
-            return handle.read().decode('utf-8', 'replace')
-    except OSError:
-        return ''
+class _Tail:
+    """Drains a pipe in a thread and keeps only its last 64 KiB in memory."""
+
+    def __init__(self, pipe):
+        self._pipe, self._data = pipe, bytearray()
+        self._thread = threading.Thread(target=self._read, daemon=True)
+        self._thread.start()
+
+    def _read(self):
+        for chunk in iter(lambda: self._pipe.read(65536), b''):
+            self._data += chunk
+            if len(self._data) > _TAIL:
+                del self._data[:len(self._data) - _TAIL]
+        self._pipe.close()
+
+    def text(self):
+        self._thread.join(timeout=5)
+        return bytes(self._data).decode('utf-8', 'replace')
+
+
+def _compiled_program():
+    """True in a compiled or frozen program, where sys.executable is not a Python.
+
+    Nuitka sets ``__compiled__`` in every module it compiles (the check
+    workbench/desktop/engine.py uses for the packaged Windows program);
+    PyInstaller and cx_Freeze set ``sys.frozen``.
+    """
+    return globals().get('__compiled__') is not None or bool(getattr(sys, 'frozen', False))
 
 
 def run_ami_init(ibs_folder, executable, impulse, parameters_in, *, aggressors=(), allow_native_code=False,
@@ -209,7 +234,8 @@ def run_ami_init(ibs_folder, executable, impulse, parameters_in, *, aggressors=(
         AmiInitResult with the equalized impulse on the same grid.
 
     Raises:
-        AmiNativeCodeUnavailable: in the browser engine (Pyodide).
+        AmiNativeCodeUnavailable: in the browser engine (Pyodide) or in a
+            compiled program such as the packaged desktop executable.
         AmiNativeCodeNotAllowed: allow_native_code is not True.
         TypeError: impulse is not an impulse TimeResponse, executable is not
             an AmiExecutable or parameters_in is not a str.
@@ -218,12 +244,21 @@ def run_ami_init(ibs_folder, executable, impulse, parameters_in, *, aggressors=(
             crashed, timed out, could not be loaded, or returned output over
             1 MiB or of the wrong size.
 
+    Limits: the child's standard output and error are drained as it runs
+    and only their last 64 KiB are kept; there is no memory limit; on
+    Windows a timeout ends the child only, so processes the model itself
+    started may keep running (POSIX ends the child's whole session).
+
     Example: docs/packages/sipi/ibis.md shows a call (not run in the docs
     tests, as it needs a compiled model).
     """
     if sys.platform == 'emscripten':
-        raise AmiNativeCodeUnavailable('AMI models run only in the SIPI desktop app or from the command line; '
-                                       'the browser engine cannot load native libraries')
+        raise AmiNativeCodeUnavailable('AMI models run only from a regular Python installation (the command line '
+                                       'or your own scripts); the browser engine cannot load native libraries')
+    if _compiled_program():
+        raise AmiNativeCodeUnavailable('AMI models run only from a regular Python installation (the command line '
+                                       'or your own scripts); this compiled program cannot start a separate '
+                                       'Python interpreter')
     if allow_native_code is not True:
         raise AmiNativeCodeNotAllowed(f'pass allow_native_code=True to run a model: it {_WARNING}')
     if not isinstance(parameters_in, str):
@@ -247,19 +282,19 @@ def run_ami_init(ibs_folder, executable, impulse, parameters_in, *, aggressors=(
             json.dump(dict(library=library, rows=rows, columns=columns, sample_interval=dt, symbol_time=symbol_time,
                            parameters_in=parameters_in, max_text_bytes=MAX_TEXT_BYTES), handle)
         child = str(Path(__file__).with_name('_ami_child.py'))
-        out_path, err_path = os.path.join(work, 'stdout.txt'), os.path.join(work, 'stderr.txt')
-        with open(out_path, 'wb') as out, open(err_path, 'wb') as err:
-            options = dict(stdin=subprocess.DEVNULL, stdout=out, stderr=err, cwd=work)
-            if sys.platform != 'win32':
-                options['start_new_session'] = True
-            process = subprocess.Popen([sys.executable, '-I', child, work], **options)
-            try:
-                code = process.wait(timeout=timeout)
-            except subprocess.TimeoutExpired:
-                _kill(process)
-                raise AmiRunError('timeout', f'the model did not finish within {timeout} s',
-                                  stderr_tail=_tail(err_path)) from None
-        return _result(work, code, impulse, rows, columns, dt, _tail(err_path))
+        options = dict(stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=work)
+        if sys.platform != 'win32':
+            options['start_new_session'] = True
+        process = subprocess.Popen([sys.executable, '-I', child, work], **options)
+        out, err = _Tail(process.stdout), _Tail(process.stderr)
+        try:
+            code = process.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            _kill(process)
+            raise AmiRunError('timeout', f'the model did not finish within {timeout} s',
+                              stderr_tail=err.text()) from None
+        out.text()
+        return _result(work, code, impulse, rows, columns, dt, err.text())
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
@@ -305,6 +340,9 @@ def _result(work, code, impulse, rows, columns, dt, stderr_tail):
     if close['returned'] != 1:
         raise AmiRunError('failed', f'AMI_Close returned {close["returned"]}', model_message=message,
                           stderr_tail=stderr_tail)
+    if code != 0:
+        raise AmiRunError('crashed', f'the child exited with status {code} after AMI_Close (for example while '
+                          'unloading the library)', model_message=message, stderr_tail=stderr_tail)
     path = os.path.join(work, 'output.bin')
     if os.path.getsize(path) != rows * columns * 8:
         raise AmiRunError('bad_output', 'the returned matrix has the wrong size', model_message=message,

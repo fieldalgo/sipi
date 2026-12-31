@@ -13,6 +13,9 @@
  *   fail     returns 0 with a message.
  *   big_msg  returns a 2 MiB message.
  *   big_out  returns a 2 MiB AMI_parameters_out.
+ *   exit_crash  works as fir, then aborts when the process exits, after
+ *            AMI_Close (an exit-time crash, as during library unloading).
+ *   chatter  works as fir and first writes 8 MiB to stdout and stderr.
  * AMI_parameters_out reports input_area, the sum of the column-0 samples the
  * model received times sample_interval. AMI_Close appends one line to the
  * file named by the close_log parameter, when one is given.
@@ -31,6 +34,7 @@
 #define BIG (2u * 1024u * 1024u)
 
 typedef struct {
+    int exit_crash;
     char *message;
     char *parameters_out;
     char close_log[1024];
@@ -64,6 +68,10 @@ static int string_value(const char *text, const char *name, char *out, size_t si
     memcpy(out, at, n);
     out[n] = '\0';
     return 1;
+}
+
+static void crash_at_exit(void) {
+    abort();
 }
 
 static char *filled(char c) {
@@ -114,6 +122,19 @@ EXPORT long AMI_Init(double *impulse_matrix, long number_of_rows, long aggressor
         return 1;
     }
 
+    if (strcmp(mode, "exit_crash") == 0) state->exit_crash = 1;
+    if (strcmp(mode, "chatter") == 0) {
+        static char line[1025];
+        int k;
+        memset(line, 'c', 1024);
+        line[1024] = '\0';
+        for (k = 0; k < 8 * 1024; k++) {
+            fputs(line, stdout);
+            fputs(line, stderr);
+        }
+        fflush(stdout);
+        fflush(stderr);
+    }
     taps[0] = number_value(AMI_parameters_in, "tap_m1", 0.0);
     taps[1] = number_value(AMI_parameters_in, "tap_0", 1.0);
     taps[2] = number_value(AMI_parameters_in, "tap_p1", 0.0);
@@ -154,6 +175,7 @@ EXPORT long AMI_Close(void *AMI_memory) {
             fclose(log);
         }
     }
+    if (state->exit_crash) atexit(crash_at_exit);
     free(state->message);
     free(state->parameters_out);
     free(state);

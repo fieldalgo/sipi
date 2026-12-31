@@ -71,7 +71,7 @@ assert package['status'] == 'draft-needs-review'
 
 IBIS-AMI 모델은 `[Model]`에 `[Algorithmic Model]` 블록이 있는 `.ibs` 파일, `.ami` 매개변수 정의
 파일, 컴파일된 실행 파일(`.dll`/`.so`)로 옵니다. SIPI는 두 텍스트 파일만 읽고 **실행 파일은 불러오지도
-실행하지도 않으므로** 브라우저에서도 동작합니다. `AMI_Init` 실행은 데스크톱 앱과 명령줄에서만 따로 켜는
+실행하지도 않으므로** 브라우저에서도 동작합니다. `AMI_Init` 실행은 일반 Python 설치에서만 따로 켜는
 단계입니다(아래).
 
 ```python
@@ -150,12 +150,17 @@ assert parse_parameter_string(text, ami)[('Model_Specific', 'swing')] == 1000
 이 모듈은 Python 표준 라이브러리만 쓰고 `sipi`에서 내보내지 않습니다. IBIS 8.0 규칙은 인터페이스
 사실로만 쓰고 규격 본문은 옮기지 않았습니다. 시험은 직접 쓴 파일만 씁니다.
 
-## AMI_Init 실행 (데스크톱 앱과 명령줄)
+## AMI_Init 실행 (일반 Python 설치)
 
 > **경고.** 모델 라이브러리의 네이티브 코드를 사용자 권한으로 실행합니다. 별도
 > 프로세스는 모델이 죽거나 멈춰도 SIPI가 함께 멈추지 않게 할 뿐, 보안 격리가
-> **아닙니다**. 믿을 수 있는 모델만 실행하세요. 브라우저 엔진은 네이티브
-> 라이브러리를 불러올 수 없어 거절합니다.
+> **아닙니다**. 믿을 수 있는 모델만 실행하세요.
+
+둘째 Python 인터프리터를 띄우므로 일반 Python 설치(명령줄이나 직접 쓴
+스크립트)에서만 동작합니다. 브라우저 엔진은 네이티브 라이브러리를 불러올 수
+없고, 패키지된 데스크톱 프로그램(컴파일된 Windows 실행 파일)은 띄울
+인터프리터가 없어서 둘 다 `AmiNativeCodeUnavailable`을 올립니다. 아직 `sipi`
+하위 명령이나 데스크톱 화면은 없고 Python 함수만 있습니다.
 
 `sipi.ibis_ami_run.run_ami_init(ibs_folder, executable, impulse, parameters_in,
 aggressors=(), allow_native_code=False, timeout=60.0)`은 모델의 `AMI_Init`과
@@ -168,7 +173,7 @@ aggressors=(), allow_native_code=False, timeout=60.0)`은 모델의 `AMI_Init`�
 ```python
 from pathlib import Path
 from sipi.eye_diagram import statistical_eye
-from sipi.eye_engine import TimeGrid, TimeResponse
+from sipi.eye_engine import TimeGrid, impulse_response
 from sipi.ibis import loads_ibis
 from sipi.ibis_ami import loads_ami, ami_parameters_in
 from sipi.ibis_ami_run import run_ami_init, ami_pulse
@@ -179,7 +184,7 @@ entry = next(e for e in model.algorithmic if e.os.lower().startswith('linux') an
 ami = loads_ami((folder / entry.ami_file).read_text(encoding='ascii'))
 
 grid = TimeGrid(unit_interval=100e-12, samples_per_ui=32, window_ui=64)
-channel = TimeResponse(grid, grid.time, channel_weights, 'impulse')   # e.g. from impulse_response
+channel = impulse_response(grid, channel_spectrum)   # the channel's transfer on grid.frequency
 result = run_ami_init(folder, entry, channel, ami_parameters_in(ami), allow_native_code=True, timeout=60)
 eye = statistical_eye(ami_pulse(result.impulse))
 print(result.message, eye.height, eye.width)
@@ -187,8 +192,7 @@ print(result.message, eye.height, eye.width)
 
 - `allow_native_code=True`를 넘기지 않으면 아무것도 실행하지 않고
   `AmiNativeCodeNotAllowed`를 올립니다. `.ibs`·`.ami` 파일을 읽는 것만으로는
-  실행기를 import하지 않으며, 브라우저 엔진에서는 `AmiNativeCodeUnavailable`을
-  올립니다.
+  실행기를 import하지 않습니다.
 - 실행하기 전에 실행 파일이 `.ibs` 폴더 안으로 풀려야 하고(심볼릭 링크 포함),
   일반 파일이어야 하며, 이 Python처럼 64비트여야 하고, 이 시스템의 라이브러리
   형식(Linux는 ELF, Windows는 PE, macOS는 Mach-O)과 머신(x86-64 또는 arm64)이
@@ -198,10 +202,14 @@ print(result.message, eye.height, eye.width)
   표본·dt를 돌려주며, dt는 격자 간격, `symbol_time`은 격자의 단위 구간입니다.
 - 한계: `timeout` 0.1–3600 s(넘으면 자식을 끝냄), `msg`와
   `AMI_parameters_out`은 각각 최대 1 MiB, 표본 2–2^24개, 공격자 열 최대 64개.
-  메모리 한계는 없습니다.
+  자식의 표준 출력과 오류는 실행 중에 비우고 마지막 64 KiB만 남깁니다. 메모리
+  한계는 없습니다. Windows에서는 시간 초과 때 자식만 끝내므로 모델이 직접 띄운
+  프로세스는 남을 수 있습니다(Linux와 macOS는 자식의 세션 전체를 끝냄).
 - `AmiRunError.kind`가 무엇이 잘못됐는지 알려 줍니다: `crashed`, `timeout`,
   `failed`(함수가 0을 돌려줌, 모델 메시지는 보존), `output_too_large`,
-  `bad_output`, `load_failed`. `AMI_Close`는 돌아온 `AMI_Init`마다 한 번 부릅니다.
+  `bad_output`, `load_failed`. `AMI_Close` 뒤에 0이 아닌 상태로 끝난 자식(예:
+  라이브러리를 내릴 때)도 `crashed`입니다. `AMI_Close`는 돌아온 `AMI_Init`마다
+  한 번 부릅니다.
 - 지원하지 않는 것: `AMI_GetWave`, `AMI_Resolve`, 32비트 모델, `sipi.eye/1`
   문서 안의 AMI 모델. 이 모듈은 실험 기능이며 `sipi`에서 내보내지 않습니다. SIPI
   시험은 시험 중에 컴파일하는 작은 자체 모델만 실행하며, 제조사 모델은 넣지도

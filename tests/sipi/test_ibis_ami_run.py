@@ -14,6 +14,7 @@ import struct
 import subprocess
 import sys
 import time
+import warnings
 
 import numpy as np
 import pytest
@@ -41,7 +42,9 @@ def model(tmp_path_factory):
     """The compiled fixture: (folder, executable entry, AmiFile)."""
     compiler = _compiler()
     if compiler is None:
-        pytest.skip('no C compiler on PATH: B1, B2, B3, B4, B5 and B9 are not shown on this system')
+        reason = 'no C compiler on PATH: B1, B2, B3, B4, B5 and B9 are NOT SHOWN on this system'
+        warnings.warn(reason)  # listed in pytest's warnings summary, so a skip cannot pass for a pass
+        pytest.skip(reason)
     folder = tmp_path_factory.mktemp('ami_fixture')
     for name in ('sipi_ami_fixture.ibs', 'sipi_ami_fixture.ami'):
         shutil.copy(HERE / name, folder / name)
@@ -121,7 +124,7 @@ def test_eye_through_the_model_equals_the_builtin_ffe(model, taps):  # B3
 
 
 @pytest.mark.parametrize('mode, kind', [('crash', 'crashed'), ('fail', 'failed'), ('big_msg', 'output_too_large'),
-                                        ('big_out', 'output_too_large')])
+                                        ('big_out', 'output_too_large'), ('exit_crash', 'crashed')])
 def test_failures_are_contained(model, mode, kind):  # B4
     from sipi.ibis_ami_run import AmiRunError
     with pytest.raises(AmiRunError) as error:
@@ -129,6 +132,21 @@ def test_failures_are_contained(model, mode, kind):  # B4
     assert error.value.kind == kind
     if mode == 'fail':
         assert error.value.model_message == 'fixture failure requested'
+
+
+def test_a_chatty_model_still_runs(model):  # output is drained, only a bounded tail is kept
+    result = _run(model, 'chatter', taps=TAPS[1])
+    assert np.allclose(result.impulse.values, _fir(THROUGH, TAPS[1]), rtol=0, atol=1e-15)
+
+
+def test_output_tail_keeps_only_64_kib():
+    from sipi.ibis_ami_run import _Tail
+    process = subprocess.Popen([sys.executable, '-c', 'import sys; sys.stdout.write("x" * 3000000 + "END")'],
+                               stdout=subprocess.PIPE)
+    tail = _Tail(process.stdout)
+    process.wait(timeout=60)
+    text = tail.text()
+    assert len(text) == 64*1024 and text.endswith('END')
 
 
 def test_hang_times_out_and_leaves_no_process(model):  # B4
@@ -175,7 +193,7 @@ def test_browser_engine_refuses_before_anything(monkeypatch, tmp_path):  # B7 (a
     calls = _forbid_processes(monkeypatch)
     monkeypatch.setattr(ibis_ami_run.sys, 'platform', 'emscripten')
     entry = AmiExecutable('Executable', None, 'Linux_gcc_64', 'Linux', 'gcc', 64, 'missing.so', 'm.ami')
-    with pytest.raises(ibis_ami_run.AmiNativeCodeUnavailable, match='desktop app or from the command line'):
+    with pytest.raises(ibis_ami_run.AmiNativeCodeUnavailable, match='regular Python installation'):
         ibis_ami_run.run_ami_init(tmp_path / 'nowhere', entry, _impulse(THROUGH), '(m)', allow_native_code=True)
     assert calls == []
 
@@ -196,6 +214,20 @@ def test_web_engine_does_not_reference_the_runner():  # B7 (c)
     texts = [p.read_text(encoding='utf-8', errors='replace') for p in list((root / 'desktop').glob('*.py'))
              + list((root / 'ui').glob('*.js'))]
     assert texts and not [t for t in texts if 'ibis_ami_run' in t or '_ami_child' in t or 'run_ami_init' in t]
+
+
+@pytest.mark.parametrize('how', ['nuitka', 'frozen'])
+def test_compiled_programs_refuse_before_anything(monkeypatch, tmp_path, how):  # B7 (packaged program)
+    from sipi import ibis_ami_run
+    calls = _forbid_processes(monkeypatch)
+    if how == 'nuitka':
+        monkeypatch.setitem(ibis_ami_run.__dict__, '__compiled__', object())
+    else:
+        monkeypatch.setattr(ibis_ami_run.sys, 'frozen', True, raising=False)
+    entry = AmiExecutable('Executable', None, 'Linux_gcc_64', 'Linux', 'gcc', 64, 'missing.so', 'm.ami')
+    with pytest.raises(ibis_ami_run.AmiNativeCodeUnavailable, match='regular Python installation'):
+        ibis_ami_run.run_ami_init(tmp_path / 'nowhere', entry, _impulse(THROUGH), '(m)', allow_native_code=True)
+    assert calls == []
 
 
 def test_running_needs_explicit_permission(monkeypatch, tmp_path):  # B8

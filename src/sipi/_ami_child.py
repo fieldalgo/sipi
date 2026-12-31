@@ -7,8 +7,9 @@ It uses the standard library and ctypes, loads the library named in
 job.json, calls AMI_Init on the matrix in input.bin, writes init.json and
 output.bin, then calls AMI_Close and writes close.json. Strings the model
 returns are read with strnlen up to the job's limit, before AMI_Close frees
-them. Exit status 0 means the files were written; anything else, or missing
-files, is reported by the parent as a crash.
+them. The parent reports a crash whenever the exit status is not 0, also
+after close.json was written (for example a crash while the library is
+unloaded at exit), and whenever init.json or close.json is missing.
 """
 import array
 import ctypes
