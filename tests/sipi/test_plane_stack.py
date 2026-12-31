@@ -119,7 +119,11 @@ def test_current_is_conserved_on_every_layer_and_via():
     cpu = result.loads['cpu']
     assert cpu['voltage'] == cpu['supply_v'] - cpu['return_v'] and 0.95 < cpu['voltage'] < 1.0
     assert result.loads['mem']['return_v'] is None
-    loss = sum(layer['power_loss'] for layer in result.layers.values()) + sum(s['power'] for s in result.segments)
+    loss = 0.0                                   # the solver's order: every layer, then every segment
+    for layer in result.layers.values():
+        loss += layer['power_loss']
+    for s in result.segments:
+        loss += s['power']
     assert result.power_loss == loss
 
 
