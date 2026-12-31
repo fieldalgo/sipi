@@ -61,6 +61,7 @@ def test_utf8_stdin_byte_boundary_and_canonical_expansion(tmp_path, monkeypatch,
         monkeypatch.setattr(sys, 'stdin', io.TextIOWrapper(io.BytesIO(data), encoding='utf-8'))
         assert cli.main([command, '-', '--max-input-bytes', str(len(data)-1)]) == 2
         output = capsys.readouterr(); assert not output.out and 'max_input_bytes' in output.err
+        assert '--max-input-bytes N' in output.err      # the error names the flag that raises the limit
 
 
 @pytest.mark.parametrize('text', ['[]', '{}', 'null', '{"schema":"unknown"}',
