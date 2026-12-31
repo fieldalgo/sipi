@@ -135,5 +135,5 @@ try {
   console.log(JSON.stringify({site, app_id: report.app_id, engine_id: report.engine_id, engine_files: Object.keys(listed).length, catalogEntry: true, checks: 6}));
 } finally {
   for (const child of owned.reverse()) child.kill('SIGTERM');
-  await pause(500); await rm(work, {recursive: true, force: true});
+  await pause(500); await rm(work, {recursive: true, force: true, maxRetries: 5});
 }

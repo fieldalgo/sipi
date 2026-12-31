@@ -35,5 +35,6 @@ def document(own_return=False):
 
 
 if __name__ == '__main__':
-    with open(sys.argv[1], 'w', encoding='utf-8') as fh:
+    # newline='\n': the panel saves LF, and Windows would otherwise write CRLF.
+    with open(sys.argv[1], 'w', encoding='utf-8', newline='\n') as fh:
         fh.write(document('--own-return' in sys.argv).dumps())

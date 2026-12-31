@@ -233,8 +233,9 @@ merged, on branch `measure/canonical-candidate-order`) found:
 - the accuracy-estimate factors still meeting their registered criteria.
 
 The product keeps `stable`. On macOS, 17 drivers fail and stay visible as failures: the 16 Worker
-parity runs and `roundtrip-run` (`C parity`), all from this difference (see below); `irdrop` and
-`plane-pair`, below, fail there for the same reason. Verdicts,
+parity runs and `roundtrip-run` (`C parity`), all from this difference (see below); `irdrop`,
+`irdrop-stack` and `plane-pair`, below, fail there too, 20 drivers in all, `irdrop-stack` by
+inference. Verdicts,
 tolerances and references are unchanged. Further work on the ordering belongs to the meshing
 engine (OpenPhysics).
 
@@ -283,6 +284,13 @@ shows where: the first call, Delaunay call 0, gets bit-identical input points on
 returns another set of triangles. The size targets of that first round differ from Linux in their last
 digits on macOS and on Windows, but Windows keeps the Linux topology in every call and builds the Linux
 mesh. The driver keeps failing on macOS; the comparison and its tolerance are unchanged.
+
+The multilayer DC voltage drop driver (`irdrop-stack`, added 2026-12-31) fails on macOS in the Browser
+drivers run 52956417893 (`main` `38084906`). Its comparison covers 351,959 numbers there against
+352,311 on Linux, where the browser and native receipts agree within 2.8e-12 relative. That is the
+symptom of `irdrop`: the macOS native mesh has another number of nodes or triangles. The meshes were not
+compared directly, so the shared cause, the Delaunay tie choice on the circle pads, is inferred, not
+traced. The driver keeps failing on macOS; the comparison and its tolerance are unchanged.
 
 ## Resolved platform mesh difference (Windows native, plane pair)
 
