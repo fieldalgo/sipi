@@ -62,7 +62,7 @@ an account or a third party.
 | --- | --- | --- |
 | Build | Done | `workbench/packaging/windows.py`: Nuitka onefile with CPython 3.13.17, Visual Studio 2022, build tools pinned in `requirements-windows.txt`, first-party wheels audited byte for byte before freezing, inventory and compilation report kept. |
 | Smoke | Done | `workbench/packaging/smoke.py` measures startup, a calculation, oversized-request rejection, exit and cleanup of the actual executable. |
-| CI | Fixable now | `workbench-candidate.yml` builds and smokes on `windows-2022` and uploads reports only (no executable), and has a manual dispatch. It builds the commit in `engine-ref.txt` and asserts that this commit's `dependencies.json` pins the openphysics commit of the dispatched commit. `engine-ref.txt` names `b91ef33` (pin `e7526cd`) while main pins `668d7a5`, so a dispatch on main fails until `engine-ref.txt` names a current commit. |
+| CI | Fixable now | `workbench-candidate.yml` builds and smokes on `windows-2022` and uploads reports only (no executable), and has a manual dispatch. It builds the commit in `engine-ref.txt` and asserts that this commit's `dependencies.json` pins the openphysics commit of the dispatched commit. `engine-ref.txt` names the 0.0.3 release commit `524a466`, whose pin `51fa5e8` is also main's, so a dispatch on main passes this check; after a later pin change it fails until `engine-ref.txt` names a commit with the new pin. The candidate has not yet been run on `524a466`. |
 | Version resource | Done | The file and product version come from the frozen sipi wheel instead of a fixed string: a `0.0.3` wheel gives `0.0.3.0`. |
 | Notices | Done | CPython, Nuitka's zstd, runtime wheel notices and supplemental notices go into `ui/notices.txt` inside the executable. |
 | Reproducibility | Fixable now | Two builds have not been compared. Record the executable hash of the build that is signed; byte-reproducible executables are not claimed. |
@@ -233,9 +233,9 @@ by that commit.
   recorder's expected SIPI wheel version, the Windows smoke test and the recording
   test constants (galerkin and meshine stay 0.0.2). The CHANGELOG's
   `## Unreleased` becomes `## 0.0.3 - 2027-01-01` with a new empty `## Unreleased`
-  above it. `workbench/packaging/engine-ref.txt` can name the release commit only
-  after that commit exists, so a follow-up change points it there (it names
-  `b91ef33`, which is not on main, until then).
+  above it. The release commit landed on main as `524a466`, and a follow-up change
+  points `workbench/packaging/engine-ref.txt` at it, because the file can name a
+  commit only after that commit exists.
 - **Wheel.** Built from the release commit: pure `py3-none-any`, 390 entries, 383
   files under `sipi/` (54 of them the local workbench), no tests and no bytecode.
 - **Latest additions.** The latest four, all experimental, with these limits; the

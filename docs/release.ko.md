@@ -60,7 +60,7 @@ Pages를 배포할 수 있습니다. 위의 세 제품 배포판을 출시하는
 | --- | --- | --- |
 | 빌드 | 됨 | `workbench/packaging/windows.py`: CPython 3.13.17, Visual Studio 2022, `requirements-windows.txt`로 고정한 빌드 도구의 Nuitka onefile. 동결 전에 1차 wheel을 바이트 단위로 감사하고 inventory와 컴파일 보고서를 남깁니다. |
 | 스모크 | 됨 | `workbench/packaging/smoke.py`가 실제 실행 파일의 시작, 계산, 과대 요청 거절, 종료, 정리를 잽니다. |
-| CI | 지금 고칠 수 있음 | `workbench-candidate.yml`이 `windows-2022`에서 빌드·스모크하고 보고서만 올리며(실행 파일 없음), 수동 실행도 있습니다. 이 워크플로는 `engine-ref.txt`의 커밋을 빌드하고, 그 커밋의 `dependencies.json`이 실행한 커밋의 openphysics 커밋을 고정하는지 확인합니다. `engine-ref.txt`는 `b91ef33`(고정 `e7526cd`)을 가리키고 main은 `668d7a5`를 고정하므로, `engine-ref.txt`가 현재 커밋을 가리키기 전까지 main에서 실행하면 실패합니다. |
+| CI | 지금 고칠 수 있음 | `workbench-candidate.yml`이 `windows-2022`에서 빌드·스모크하고 보고서만 올리며(실행 파일 없음), 수동 실행도 있습니다. 이 워크플로는 `engine-ref.txt`의 커밋을 빌드하고, 그 커밋의 `dependencies.json`이 실행한 커밋의 openphysics 커밋을 고정하는지 확인합니다. `engine-ref.txt`는 0.0.3 출시 커밋 `524a466`을 가리키고 그 고정 `51fa5e8`은 main의 고정과 같으므로, main에서 실행하면 이 확인을 통과합니다. 나중에 고정이 바뀌면 `engine-ref.txt`가 새 고정의 커밋을 가리킬 때까지 실패합니다. `524a466`으로 후보를 아직 실행하지 않았습니다. |
 | 버전 리소스 | 됨 | 파일·제품 버전을 고정 문자열 대신 동결하는 sipi wheel에서 가져옵니다. `0.0.3` wheel은 `0.0.3.0`이 됩니다. |
 | 고지 | 됨 | CPython, Nuitka의 zstd, 런타임 wheel 고지와 보충 고지가 실행 파일 안 `ui/notices.txt`에 들어갑니다. |
 | 재현성 | 지금 고칠 수 있음 | 두 빌드를 비교한 적이 없습니다. 서명한 빌드의 실행 파일 해시를 기록하며, 바이트 재현성은 주장하지 않습니다. |
@@ -217,9 +217,9 @@ license·copying·notice 파일이 `notices.txt`에 들어가는지를 확인합
   바꾸고, 그 값과 같아야 하는 문자열도 따라 바꿉니다: 브라우저 기록기가 기대하는 SIPI
   wheel 버전, Windows 스모크 시험, 기록 시험의 상수입니다(galerkin·meshine은 0.0.2
   그대로). CHANGELOG의 `## Unreleased`는 `## 0.0.3 - 2027-01-01`이 되고 그 위에 빈
-  `## Unreleased`를 새로 둡니다. `workbench/packaging/engine-ref.txt`는 출시 커밋이 생긴
-  뒤에야 그 커밋을 가리킬 수 있으므로 후속 변경에서 바꿉니다(그때까지는 main에 없는
-  `b91ef33`을 가리킴).
+  `## Unreleased`를 새로 둡니다. 출시 커밋은 main에 `524a466`으로 들어갔고,
+  `workbench/packaging/engine-ref.txt`는 커밋이 생긴 뒤에야 그 커밋을 가리킬 수 있으므로
+  후속 변경에서 그 커밋을 가리키게 합니다.
 - **Wheel.** 출시 커밋에서 빌드: 순수 `py3-none-any`, 항목 390개, `sipi/` 아래 파일
   383개(그중 54개가 로컬 작업 화면), 시험과 바이트코드 없음.
 - **최근 추가된 것.** 최근 네 가지이며 모두 실험 기능이고 한계는 다음과 같습니다. 0.0.2 이후의

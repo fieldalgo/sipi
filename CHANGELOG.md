@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Point the browser and Windows workbench candidates at the 0.0.3 release commit `524a466` (shared packages `51fa5e8`, the same pin as main) instead of `b91ef33` (shared `e7526cd`), which is not on main. A staging of `524a466` without `--allow-engine-ref` is no longer marked as a development staging and carries the internal redistribution review. [Version 0.0.3](docs/release.md#version-003-release-preparation).
+  브라우저·Windows workbench 후보가 main에 없는 `b91ef33`(공유 패키지 `e7526cd`) 대신 0.0.3 출시 커밋 `524a466`(공유 패키지 `51fa5e8`, main과 같은 고정)을 가리키게 합니다. `--allow-engine-ref` 없이 `524a466`을 스테이징하면 더 이상 개발 스테이징으로 표시되지 않고 내부 재배포 검토 문구가 들어갑니다. [0.0.3 버전](docs/release.ko.md#003-버전-출시-준비).
+
 ## 0.0.3 - 2027-01-01
 
 - Release 0.0.3: `pyproject.toml` and `sipi.__version__` are `0.0.3` (galerkin and meshine stay `0.0.2`), and so are the SIPI version the browser recorder expects, the Windows smoke test's executable component and the recording test constants. Nothing is published by this commit: PyPI waits for published galerkin and meshine versions. After upgrading, `sipi project status` shows the saved results of a project bundle as `stale` (`engine-changed`) until they are run again, as after any change of the installed engine; the saved records still open (`sipi project show --run`), and receipts and browser records saved by 0.0.2 development builds open and are reported consistent. [Version 0.0.3](docs/release.md#version-003-release-preparation).
