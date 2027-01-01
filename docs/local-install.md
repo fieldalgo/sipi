@@ -45,7 +45,7 @@ python -c "from sipi import microstrip; print('SIPI import OK')"
 The first install command installs `meshine` (meshing), `galerkin` (finite elements),
 and their dependencies; the next builds and installs SIPI, including its workbench
 assets. `pip check` should report **No broken requirements found**. This development
-checkout uses the planned product version **0.0.2**. Record `git -C sipi rev-parse HEAD`
+checkout uses the planned product version **0.0.3**. Record `git -C sipi rev-parse HEAD`
 as well when sharing results, because a version string alone does not identify a build.
 An internet connection is needed for cloning and the initial package installation.
 Keep the environment active when following the examples.

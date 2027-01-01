@@ -15,7 +15,7 @@ the development wheel opens the existing workbench with `sipi` or `sipi gui`.
 `sipi run` without a GUI, using the same versioned inputs and execution receipts.
 [Stackup and result tables](https://sipi.fieldalgo.com/docs/packages/sipi/table_exchange.html) ([한국어](https://sipi.fieldalgo.com/docs/ko/packages/sipi/table_exchange.html))
 convert CSV stackups to those inputs and receipts to CSV result tables with `sipi table`.
-These are development-wheel capabilities. The next planned SIPI product version is **0.0.2**.
+These are development-wheel capabilities. The next planned SIPI product version is **0.0.3**.
 
 Per-unit-length parameters of printed-circuit-board transmission lines from
 their cross-section: layered/local dielectrics, rectangular, tapered or polygonal traces, quasi-static
