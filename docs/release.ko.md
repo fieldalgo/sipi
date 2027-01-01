@@ -4,7 +4,7 @@
 
 SIPI의 출시 경로는 세 가지이며 같은 엔진과 같은 JSON 문서를 씁니다: PyPI의 `sipi`
 배포판(파이썬 패키지와 `sipi` 명령), `sipi.fieldalgo.com`용 정적 브라우저 번들,
-설치 없는 Windows x64 실행 파일입니다. **다음 SIPI 제품 출시 버전은 0.0.3입니다**([초안](#003-버전-초안)). 0.0.2는 게시되지 않았습니다.
+설치 없는 Windows x64 실행 파일입니다. **다음 SIPI 제품 출시 버전은 0.0.3입니다**([출시 준비](#003-버전-출시-준비)). 0.0.2는 게시되지 않았습니다.
 이 문서는 준비 상태의 근거, 남은 작업과
 유지보수자가 따를 절차를 적습니다. 아래의 패키지 게시,
 태그·릴리스 생성, 계산 앱 호스팅과 DNS 변경은 유지보수자가 직접 진행합니다.
@@ -27,7 +27,7 @@ Pages를 배포할 수 있습니다. 위의 세 제품 배포판을 출시하는
 | 메타데이터 | 됨 | PEP 639 `License-Expression: Apache-2.0`, `License-File` LICENSE·NOTICE, `Requires-Python >=3.12`, 분류자, `sipi` 진입점, 키워드, Documentation·Changelog URL. sdist와 wheel 모두 `twine check --strict` 통과. |
 | PyPI 설명 | 됨 | README 링크를 절대 주소로 바꿔 PyPI에서도 열립니다(`tools/check_release.py`가 상대 링크를 거절). |
 | 라이선스·NOTICE | 됨 | wheel(`dist-info/licenses/`)과 sdist 최상위에 바이트 단위로 같은 LICENSE·NOTICE. wheel의 `sipi/_workbench/ui/notices.txt`에 LICENSE, NOTICE, `workbench/PYTHON_NOTICES.md`가 들어 있습니다. |
-| wheel 내용 | 됨 | 순수 `py3-none-any`, `sipi/`와 그 `dist-info`만: `sipi/` 아래 파일 365개(그중 46개가 로컬 workbench, main `17ff688`), 시험·바이트코드 없음. |
+| wheel 내용 | 됨 | 순수 `py3-none-any`, `sipi/`와 그 `dist-info`만: `sipi/` 아래 파일 383개(그중 54개가 로컬 workbench, 0.0.3 출시 커밋), 시험·바이트코드 없음. |
 | sdist 내용 | 됨 | `src/sipi`, wheel이 복사하는 workbench 파일, `tests/sipi/reference_data` 아래 기준 데이터 5개, 빌드 파일, LICENSE, NOTICE, README. `.github`·`.validation`·`.git` 없음. |
 | 설치본 검사 | 됨 | wheel과 고정 커밋으로 만든 엔진 wheel을 체크아웃 밖 새 환경에 설치해 `tests/wheel/test_sipi_wheel.py` 통과. 전체 설치본 시험은 Validate에서 `tools/check_installed.py`로 실행합니다. |
 | 출시 규칙 | 됨 | `tools/check_release.py`(시험은 `tools/tests/test_check_release.py`). |
@@ -51,7 +51,7 @@ Pages를 배포할 수 있습니다. 위의 세 제품 배포판을 출시하는
 | 엔진 참조 | 지금 고칠 수 있음 | 기본 SIPI 패키징 커밋은 [engine-ref.txt](../workbench/packaging/engine-ref.txt)에 기록되어 있습니다. 출시 때는 출시 커밋을 가리켜야 하고, 그 커밋의 `dependencies.json`이 엔진을 정합니다. |
 | manifest 신뢰 | 지금 고칠 수 있음 | manifest는 같은 출처에서 왔다는 것만으로 믿습니다. 페이지에 SHA-256을 고정하거나 버전 경로의 불변 파일로 두면 바뀐 manifest를 알아챌 수 있습니다. |
 | CI 빌드 | 지금 고칠 수 있음 | 브라우저 번들을 만드는 워크플로가 없습니다. `workbench/README.md`의 node/Chromium 브라우저 검사는 로컬에서 돌립니다. |
-| 출시 상태 | 외부 | manifest가 `local validation candidate`, `redistribution_review: incomplete`입니다. Pyodide 런타임(MPL-2.0)과 그 패키지의 네이티브 라이브러리(GEOS LGPL-2.1 포함) 재배포 검토 완료는 유지보수자·법무 결정입니다. 사실과 선택지는 [재배포 검토 자료](#재배포-검토-자료-브라우저-번들)에 있습니다. |
+| 출시 상태 | 외부 | manifest가 `local validation candidate`입니다. `redistribution_review`에는 검토한 digest의 번들에만 내부 검토 문구(법무 검토 아님)가, 다른 번들에는 `incomplete; internal validation only`가 들어갑니다([0.0.3 버전](#003-버전-출시-준비)). Pyodide 런타임(MPL-2.0)과 그 패키지의 네이티브 라이브러리(GEOS LGPL-2.1 포함) 재배포 검토 완료는 유지보수자·법무 결정입니다. 사실과 선택지는 [재배포 검토 자료](#재배포-검토-자료-브라우저-번들)에 있습니다. |
 | 호스팅 | 사용 가능 | [웹 계산기](https://sipi.fieldalgo.com/calculator/?lang=ko#/impedance/catalog)를 열 수 있습니다. [빌드 보고서](https://sipi.fieldalgo.com/calculator/build-report.json)에 배포된 앱, 엔진 커밋과 Pyodide 런타임이 기록되어 있습니다. |
 
 ### Windows 단일 실행 파일
@@ -61,7 +61,7 @@ Pages를 배포할 수 있습니다. 위의 세 제품 배포판을 출시하는
 | 빌드 | 됨 | `workbench/packaging/windows.py`: CPython 3.13.17, Visual Studio 2022, `requirements-windows.txt`로 고정한 빌드 도구의 Nuitka onefile. 동결 전에 1차 wheel을 바이트 단위로 감사하고 inventory와 컴파일 보고서를 남깁니다. |
 | 스모크 | 됨 | `workbench/packaging/smoke.py`가 실제 실행 파일의 시작, 계산, 과대 요청 거절, 종료, 정리를 잽니다. |
 | CI | 지금 고칠 수 있음 | `workbench-candidate.yml`이 `windows-2022`에서 빌드·스모크하고 보고서만 올리며(실행 파일 없음), 수동 실행도 있습니다. 이 워크플로는 `engine-ref.txt`의 커밋을 빌드하고, 그 커밋의 `dependencies.json`이 실행한 커밋의 openphysics 커밋을 고정하는지 확인합니다. `engine-ref.txt`는 `b91ef33`(고정 `e7526cd`)을 가리키고 main은 `668d7a5`를 고정하므로, `engine-ref.txt`가 현재 커밋을 가리키기 전까지 main에서 실행하면 실패합니다. |
-| 버전 리소스 | 됨 | 파일·제품 버전을 고정 문자열 대신 동결하는 sipi wheel에서 가져옵니다. `0.0.2` wheel은 `0.0.2.0`이 됩니다. |
+| 버전 리소스 | 됨 | 파일·제품 버전을 고정 문자열 대신 동결하는 sipi wheel에서 가져옵니다. `0.0.3` wheel은 `0.0.3.0`이 됩니다. |
 | 고지 | 됨 | CPython, Nuitka의 zstd, 런타임 wheel 고지와 보충 고지가 실행 파일 안 `ui/notices.txt`에 들어갑니다. |
 | 재현성 | 지금 고칠 수 있음 | 두 빌드를 비교한 적이 없습니다. 서명한 빌드의 실행 파일 해시를 기록하며, 바이트 재현성은 주장하지 않습니다. |
 | 엔진 참조 | 지금 고칠 수 있음 | 브라우저 번들과 같은 [engine-ref.txt](../workbench/packaging/engine-ref.txt)를 사용합니다. |
@@ -71,7 +71,8 @@ Pages를 배포할 수 있습니다. 위의 세 제품 배포판을 출시하는
 ## 재배포 검토 자료 (브라우저 번들)
 
 이 절은 브라우저 번들의 재배포 검토를 위한 사실을 모읍니다. 법률 자문이 아니며 법률
-결론을 내리지 않고, 검토를 완료로 표시하지도 않습니다. 유지보수자가 정할 때까지
+결론을 내리지 않고, 검토를 완료로 표시하지도 않습니다. `browser.py`가 검토한 digest에
+쓰는 내부 검토 문구([0.0.3 버전](#003-버전-출시-준비))를 빼면, 유지보수자가 정할 때까지
 `redistribution_review`는 `incomplete`로 둡니다. 정할 사항은
 [유지보수자에게 묻는 질문](#유지보수자에게-묻는-질문)에 있습니다.
 
@@ -196,11 +197,12 @@ license·copying·notice 파일이 `notices.txt`에 들어가는지를 확인합
 5. 검토 완료는 누가 어디에 기록합니까(`redistribution_review` 필드는 `THIRD-PARTY.json`과
    `build-report.json`에 그대로 복사됩니다)?
 
-## 0.0.3 버전 (초안)
+## 0.0.3 버전 (출시 준비)
 
-이 절은 다음 출시를 위한 초안이며, 여기 적은 것은 아무것도 출시되지 않았습니다.
-`pyproject.toml`과 `sipi.__version__`의 버전은 아직 `0.0.2`이고, 태그도 없고 게시한
-것도 없습니다.
+이 절은 0.0.3 출시를 준비하며, 여기 적은 것은 아무것도 출시되지 않았습니다. 출시 커밋은
+`pyproject.toml`과 `sipi.__version__`을 `0.0.3`으로, CHANGELOG 제목을
+`## 0.0.3 - 2027-01-01`로 바꿉니다. 태그와 GitHub Release는 없고, 그 커밋으로 PyPI,
+실행 파일, 웹사이트에 게시하는 것도 없습니다.
 
 - **버전 번호.** 유지보수자가 2026-12-14에 0.0.3으로 정했습니다. 0.0.2 이후 변경에는
   기본값 변경(템플릿 상자 규칙 v2, 새 저장 단면의 `sipi.template-section/2`, 단면에서
@@ -210,20 +212,54 @@ license·copying·notice 파일이 `notices.txt`에 들어가는지를 확인합
   0.0.2라는 이름은 호스팅 계산기와 패키징 기준선에만 쓰였습니다.
 - **순서.** 웹 계산기를 먼저 갱신합니다. galerkin·meshine의 PyPI 게시를 미뤘고, `sipi`
   wheel에는 게시된 엔진 버전이 필요하므로([엔진 요구](#엔진-요구)) SIPI의 PyPI 출시도
-  함께 미룹니다. Windows 실행 파일은 코드 서명을 기다립니다.
+  galerkin·meshine 버전이 게시될 때까지 기다립니다. Windows 실행 파일은 코드 서명을 기다립니다.
 - **출시 커밋에서 할 일.** `pyproject.toml`과 `sipi.__version__`의 버전을 0.0.3으로
-  바꾸고, CHANGELOG의 `## Unreleased`를 `## 0.0.3 - YYYY-MM-DD`로 바꾸고,
-  `workbench/packaging/engine-ref.txt`가 출시 커밋을 가리키게 합니다(지금은 main에
-  없는 `b91ef33`을 가리킴).
+  바꾸고, 그 값과 같아야 하는 문자열도 따라 바꿉니다: 브라우저 기록기가 기대하는 SIPI
+  wheel 버전, Windows 스모크 시험, 기록 시험의 상수입니다(galerkin·meshine은 0.0.2
+  그대로). CHANGELOG의 `## Unreleased`는 `## 0.0.3 - 2027-01-01`이 되고 그 위에 빈
+  `## Unreleased`를 새로 둡니다. `workbench/packaging/engine-ref.txt`는 출시 커밋이 생긴
+  뒤에야 그 커밋을 가리킬 수 있으므로 후속 변경에서 바꿉니다(그때까지는 main에 없는
+  `b91ef33`을 가리킴).
+- **Wheel.** 출시 커밋에서 빌드: 순수 `py3-none-any`, 항목 390개, `sipi/` 아래 파일
+  383개(그중 54개가 로컬 작업 화면), 시험과 바이트코드 없음.
+- **0.0.3에 새로 들어간 것.** 네 가지이며 모두 실험 기능이고 한계는 다음과 같습니다.
+  - *COM 추정*: 저장 문서 `sipi.com-estimate/1`과 웹 앱 아이 모듈의 화면
+    ([COM 추정](locales/ko/pages/packages/sipi/com_estimate.md#저장-문서와-웹-앱)).
+    기준 구현 하나와 합성 채널로만 대조한 추정치입니다. COM은 비교 12건 중 8건에서
+    0.1 dB 안이고, 맞지 않은 4건은 모두 0.5 m 채널입니다. 합격·불합격은 보이지 않으며
+    `com_estimate`는 `sipi`에서 내보내지 않습니다.
+  - *여러 층 DC 전압 강하*: 비아와 귀환 층을 담는 `sipi.ir-drop/2`를 `sipi run`과 웹 앱의
+    DC 전압 강하 화면에서 씁니다([안내](power-plane-drop.ko.md#비아로-이은-여러-층)).
+    DC만 다루며, 비아 접촉부 주변의 퍼짐 저항은 높게 잡은 추정치입니다(두 확인에서 독립
+    3D 모델의 2.24배와 1.31배).
+  - *공격자 송신 지터*: `sipi.eye/1`에서 에지 지터 아이에는 `edge_jitter`, 통계 아이에는
+    `timing_jitter`를 씁니다([공격자 지터](locales/ko/pages/packages/sipi/eye_document.md#공격자-지터)).
+    각 레인의 지터는 서로 독립이며(공통 클록 없음), 비트 아이와 최대 왜곡에는 지터가
+    없고, 통계 아이에서 천이마다의 공격자 지터는 모델링하지 않습니다. 에지 지터 아이는
+    한 번의 추출이므로 여러 시드를 비교하세요.
+  - *IBIS-AMI 모델*: `sipi ami-eye`와 `sipi gui --allow-native-code --ami-ibs`가 일반
+    Python 설치에서 별도 프로세스로 모델의 `AMI_Init`을 실행합니다
+    ([IBIS 버퍼 자료](locales/ko/pages/packages/sipi/ibis.md#ami-모델로-본-아이-sipi-ami-eye-일반-python-설치),
+    [로컬 작업 화면](locales/ko/pages/packages/sipi/local_ui.md#ibis-ami-모델-실험-일반-python-설치)).
+    **모델의 네이티브 코드는 사용자 권한으로 실행되며, 별도 프로세스는 보안 격리가
+    아닙니다.** 실행할 때마다 `--allow-native-code`가 필요하고, 브라우저 계산기와 Windows
+    실행 파일은 AMI 실행을 거부합니다. `AMI_GetWave`는 부르지 않으며, 모델이 스스로
+    불러오는 라이브러리는 해시하지 않습니다.
+- **올리고 나서.** 0.0.2 개발 빌드로 저장한 receipt와 record는 0.0.3에서 열립니다.
+  receipt는 일치한다고 표시되고, record는 작업 화면과 브라우저에서 프로젝트에 붙습니다.
+  `sipi project status`는 프로젝트 번들의 저장 결과를 다시 실행하기 전까지 `stale`
+  (`engine-changed`)로 보여 줍니다. 설치된 엔진이 바뀌면 언제나 그렇습니다. 저장한
+  record는 그대로 열립니다(`sipi project show --run`).
 - **웹 계산기.** 작업 화면 묶음이 착지했습니다(sipi#108, sipi#111). 임피던스 계산기는
   그림이 있는 단면 라이브러리와 도면을 중심으로 동작합니다. 도면에서 계산 형상을 바로
   열고, 대화형 계산은 메시 점 수와 진행 상황을 보여 주며 취소할 수 있습니다. 채널·아이·전원
   작업 화면은 주요 입력 옆에 모델 선로, 신호 레벨, 평면 배치를 보여 주고, PDN 목표 위반은
   주파수별로 나열하며 해당 그래프로 연결합니다. 자세한 내용은 [CHANGELOG](../CHANGELOG.md)
   항목에 있습니다.
-- **76개 템플릿에 미치는 영향.** 출시 커밋이 아직 없으므로 2026-12-18에 Linux 네이티브
+- **76개 템플릿에 미치는 영향.** 출시 커밋이 생기기 전인 2026-12-18에 Linux 네이티브
   (Python 3.13, NumPy 2.5.4, SciPy 1.18.1, Shapely 2.2.0)에서 호스팅 계산기의 엔진(sipi
   `fb722a3`, openphysics `3948357`)과 main `17ff688`(openphysics `668d7a5`)을 비교했습니다.
+  `engine-ref.txt`를 바꾸는 변경에서 출시 커밋으로 다시 잽니다.
   템플릿마다 카탈로그 시작값으로 엔진의 workbench 어댑터를 통해 `catalog-analyze`를
   돌렸습니다. 76개 템플릿 모두 두 엔진에서 계산되며, 비트 단위로 같은 선로 결과는 없습니다.
   템플릿별 임피던스·유효 유전율·지연의 가장 큰 상대 변화는 최대 9.19e-5(`grounded_coplanar`
@@ -233,17 +269,19 @@ license·copying·notice 파일이 `notices.txt`에 들어가는지를 확인합
   `tools/web_cost/measure.py`의 일반 시작 폭 0.1 mm로는 두 엔진 모두
   `cutout_reference_microstrip`을 거부하므로, 위 수치는 이 템플릿에 카탈로그 자체 시작값
   (cutout 0.6 mm, 평면 1 mm, 평면 두께 0.018 mm)을 썼습니다.
-- **재배포 검토.** 스테이징한 번들이 아니라 고정 입력으로 비교했습니다. main `17ff688`의
-  브라우저 번들은 호스팅 계산기의 엔진 `fb722a3`과 제3자 런타임이 같고
-  (`workbench/packaging/browser.py`의 고정값 불변: Pyodide 0.29.5 아카이브와 lock,
-  NumPy 2.2.5, SciPy 1.14.1, GEOS 3.12.1을 담은 Shapely 2.0.7, array-api-compat 1.16.0),
-  보충 고지는 libf2c, GEOS의 Ryu 귀속 표시, NumPy·SciPy 구성 요소 목록까지 바이트 단위로
-  같습니다. 두 커밋 사이에 패키징에서 바뀐 것은 정적 사이트 아이콘(1차 SVG)과 Windows 빌드
-  도구(setuptools 84.1.0, wheel 0.46.2, pytest 9.0.3)뿐입니다. 두 커밋의 `browser.py` 모두
-  `redistribution_review: incomplete; internal validation only`를 쓰고, 호스팅 번들의
-  manifest에는 2026-12-04 내부 검토가 기록되어 있습니다. 그 내부 검토로 0.0.3의 검토를 마친
-  것으로 볼지, 법무 검토가 필요한지는 유지보수자가 정합니다
-  ([질문](#유지보수자에게-묻는-질문)). 그때까지 이 필드는 `incomplete`로 둡니다.
+- **재배포 검토.** 법무 검토가 아닌 내부 검토이며 2027-01-01에 했습니다. main `7462ee10`과
+  openphysics `51fa5e89`로 스테이징한 브라우저 번들을 호스팅 번들(runtime manifest
+  `3d816eed`, 2026-12-04 내부 검토)과 파일 하나하나 비교했습니다. Pyodide 0.29.5 런타임과
+  그 라이선스, 네이티브 파일 132개를 담은 NumPy 2.2.5·SciPy 1.14.1·Shapely 2.0.7 wheel,
+  array-api-compat 1.16.0, 보충 고지 23개가 같으므로 그 Shapely wheel에 대해 검토한 GEOS
+  소스 아카이브가 그대로 적용됩니다. SIPI·galerkin·Meshine wheel은 네이티브 파일이 없는
+  순수 Python이고, galerkin의 NOTICE에는 PyAMG(MIT, 선택 설치 `amg`이며 번들에 없음)와
+  FMI 3.0.2 함수 형식(BSD-2-Clause)이 더해졌습니다. `browser.py`는 스테이징한 번들이 이
+  입력들의 기록된 digest와 같을 때만 이 검토 문구를 쓰고
+  (`workbench/packaging/redistribution_review.py`), 다른 번들에는
+  `incomplete; internal validation only`를 씁니다. 법무 검토가 필요한지는 여전히
+  유지보수자가 정합니다([질문](#유지보수자에게-묻는-질문)). Windows 실행 파일의 검토는
+  끝나지 않았습니다.
 - **브라우저의 점 한도.** 브라우저의 대화형 임피던스 계산·선폭 찾기·공차 분석이 다시
   300,000점 메시 한도를 지킵니다(sipi#124). `coupled_coated_unbacked_coplanar`나
   `coupled_layered_grounded_coplanar`의 찾기에서 세분 확인이 한도에 걸리면 더 성긴 메시로
@@ -258,7 +296,7 @@ license·copying·notice 파일이 `notices.txt`에 들어가는지를 확인합
   설치본 wheel 시험이 확인).
 - 버전은 PEP 440 `MAJOR.MINOR.PATCH`, 사전 출시는 `aN`·`bN`·`rcN`. 주 버전이 0인
   동안 기본 동작 변경, 공개 이름 제거, 저장 문서 거절이 있는 출시는 MINOR를,
-  나머지는 PATCH를 올립니다. 0.0.3은 이 규칙의 기록된 예외입니다([0.0.3 버전](#003-버전-초안)).
+  나머지는 PATCH를 올립니다. 0.0.3은 이 규칙의 기록된 예외입니다([0.0.3 버전](#003-버전-출시-준비)).
 - 저장 JSON 스키마 버전(예: `sipi.template-section/2`)은 패키지 버전과 따로 움직이며
   문서 계약이 바뀔 때만 바뀝니다.
 - 출시 사이에는 다음 계획 버전을 유지합니다. 개발 빌드는 버전이 아니라 커밋과 wheel
