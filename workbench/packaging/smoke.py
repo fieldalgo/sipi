@@ -20,6 +20,13 @@ from urllib.request import Request, urlopen
 from urllib.parse import urlsplit
 
 STARTUP_URL = re.compile(r'(http://127\.0\.0\.1:\d+)/#token=([\w-]+)')
+# The documented reasons a compiled program gives for having no IBIS-AMI runs
+# (sipi.ibis_ami_eye for a compiled program, workbench/desktop/main.py for a build
+# without the AMI module). The regular-Python hint must never appear here.
+AMI_REASONS = ('AMI models run only from a regular Python installation (the sipi command line or sipi gui); '
+               'this compiled program cannot start a separate Python interpreter',
+               'This program does not include IBIS-AMI support; AMI models run only in sipi gui from a '
+               'regular Python installation.')
 
 
 @contextmanager
@@ -83,6 +90,32 @@ def verify_recording(result, bundle, build, execution):
         dict(component='sipi-frozen-runtime', version='1', kind='runtime',
              sha256=hashlib.sha256(result['runtime_manifest_text'].encode('utf-8')).hexdigest())]
     return dict(independently_checked_files=len(actual), unpacked_executable=manifest['executable'])
+
+
+def check_ami_refused(exe, directory, env, report, timeout=180):
+    """--allow-native-code must exit non-zero with the refusal, before serving anything.
+
+    On timeout only the process started here (and on Windows its own process tree) is stopped.
+    """
+    started = time.monotonic()
+    process = subprocess.Popen([str(exe), '--no-browser', '--allow-native-code'], cwd=directory,
+        env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace')
+    try:
+        output, _ = process.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        if sys.platform == 'win32':
+            subprocess.run(['taskkill', '/PID', str(process.pid), '/T', '/F'], capture_output=True, timeout=20)
+        else:
+            process.kill()
+        output, _ = process.communicate(timeout=20)
+        report['ami_refusal'] = dict(timed_out=True, output=output[-4096:])
+        raise RuntimeError(f'--allow-native-code did not exit within {timeout} seconds.')
+    safe = re.sub(r'#token=[\w-]+', '#token=[redacted]', output)
+    report['ami_refusal'] = dict(returncode=process.returncode, seconds=time.monotonic() - started,
+                                 output=safe[-4096:])
+    assert process.returncode != 0, process.returncode
+    assert not STARTUP_URL.search(output), 'The candidate served the UI with --allow-native-code.'
+    assert any('--allow-native-code refused: ' + reason in output for reason in AMI_REASONS), safe[-4096:]
 
 
 def capture_output(stream, ready, report):
@@ -248,6 +281,10 @@ def exercise(source, report):
             assert b'GEOS' in request('/notices.txt')
             assert b'Input JSON' in request('/saved.html')
             report['build'] = json.loads(request('/build-info.json'))
+            report['phase'] = 'IBIS-AMI off'
+            report['ami_status'] = json.loads(request('/api/ami'))
+            assert report['ami_status'] == dict(enabled=False, reason=report['ami_status'].get('reason')), report['ami_status']
+            assert report['ami_status']['reason'] in AMI_REASONS, report['ami_status']
             report['phase'] = 'oversized request response'
             report['rejected_request'] = check_rejected_request(url, token)
             assert json.loads(request('/api/job'))['status'] == 'idle'
@@ -377,6 +414,8 @@ def exercise(source, report):
             request('/api/shutdown', {})
             process.wait(timeout=20)
             assert process.returncode == 0, process.returncode
+            report['phase'] = 'IBIS-AMI refusal'
+            check_ami_refused(exe, directory, env, report)
             report['phase'] = 'temporary file cleanup'
             report['temporary_entries_after_exit'] = [str(path.relative_to(temp)) for path in temp.rglob('*')]
             assert not report['temporary_entries_after_exit'], report['temporary_entries_after_exit']
