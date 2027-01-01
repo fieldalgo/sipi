@@ -5,7 +5,7 @@
 SIPI has three release paths that share one engine and one set of JSON documents:
 the `sipi` distribution on PyPI (Python package and `sipi` command), the static
 browser bundle at `sipi.fieldalgo.com`, and the installation-free Windows
-x64 executable. **0.0.3 is the next planned SIPI product version** ([draft](#version-003-draft)); 0.0.2 was never published. This page records the readiness evidence,
+x64 executable. **0.0.3 is the next planned SIPI product version** ([release preparation](#version-003-release-preparation)); 0.0.2 was never published. This page records the readiness evidence,
 remaining work, and steps a maintainer follows. Package publication, tag/release
 creation, calculation-app hosting and DNS changes below remain explicit maintainer
 actions. The separate [documentation publication workflow](documentation.md#publication-pages-and-the-product-website)
@@ -29,7 +29,7 @@ an account or a third party.
 | Metadata | Done | PEP 639 `License-Expression: Apache-2.0`, `License-File` LICENSE and NOTICE, `Requires-Python >=3.12`, classifiers, `sipi` entry point, keywords, Documentation and Changelog URLs. `twine check --strict` passes for the sdist and the wheel. |
 | PyPI description | Done | README links are absolute, so they resolve on PyPI (`tools/check_release.py` refuses relative links). |
 | License and NOTICE | Done | Byte-identical LICENSE and NOTICE in the wheel (`dist-info/licenses/`) and at the sdist root; the wheel's `sipi/_workbench/ui/notices.txt` carries LICENSE, NOTICE and `workbench/PYTHON_NOTICES.md`. |
-| Wheel contents | Done | Pure `py3-none-any`, only `sipi/` and its `dist-info`: 365 files under `sipi/` (46 of them the local workbench; main `17ff688`), no tests and no bytecode. |
+| Wheel contents | Done | Pure `py3-none-any`, only `sipi/` and its `dist-info`: 383 files under `sipi/` (54 of them the local workbench; the 0.0.3 release commit), no tests and no bytecode. |
 | sdist contents | Done | `src/sipi`, the workbench files the wheel copies, 5 reference-data files under `tests/sipi/reference_data`, build files, LICENSE, NOTICE, README; no `.github`, `.validation` or `.git`. |
 | Installed check | Done | `tests/wheel/test_sipi_wheel.py` passes in a fresh environment outside the checkout with the wheel and engine wheels built from the pinned commit; `tools/check_installed.py` runs the full installed suite in Validate. |
 | Release rules | Done | `tools/check_release.py` (tests in `tools/tests/test_check_release.py`). |
@@ -53,7 +53,7 @@ an account or a third party.
 | Engine reference | Fixable now | The default SIPI packaging commit is recorded in [engine-ref.txt](../workbench/packaging/engine-ref.txt). For a release it must name the release commit, whose `dependencies.json` selects the engine. |
 | Manifest trust | Fixable now | The manifest is trusted as served from the same origin. Pinning its SHA-256 in the page, or serving it immutable next to versioned assets, would let the page detect a changed manifest. |
 | CI build | Fixable now | No workflow stages the browser bundle; the node/Chromium browser checks in `workbench/README.md` run locally. |
-| Release status | External | The manifest says `local validation candidate` and `redistribution_review: incomplete`. Completing the redistribution review of the Pyodide runtime (MPL-2.0) and the native libraries in its packages, including GEOS (LGPL-2.1), is a maintainer/legal decision; the facts and options are in the [redistribution review packet](#redistribution-review-packet-browser-bundle). |
+| Release status | External | The manifest says `local validation candidate`. `redistribution_review` carries the internal review text (not a legal review) only for a bundle with the reviewed digest, and `incomplete; internal validation only` otherwise ([Version 0.0.3](#version-003-release-preparation)). Completing the redistribution review of the Pyodide runtime (MPL-2.0) and the native libraries in its packages, including GEOS (LGPL-2.1), is a maintainer/legal decision; the facts and options are in the [redistribution review packet](#redistribution-review-packet-browser-bundle). |
 | Hosting | Available | Open the [hosted calculator](https://sipi.fieldalgo.com/calculator/?lang=en#/impedance/catalog). The [build report](https://sipi.fieldalgo.com/calculator/build-report.json) identifies the deployed app, engine commit and Pyodide runtime. |
 
 ### Windows single executable
@@ -63,7 +63,7 @@ an account or a third party.
 | Build | Done | `workbench/packaging/windows.py`: Nuitka onefile with CPython 3.13.17, Visual Studio 2022, build tools pinned in `requirements-windows.txt`, first-party wheels audited byte for byte before freezing, inventory and compilation report kept. |
 | Smoke | Done | `workbench/packaging/smoke.py` measures startup, a calculation, oversized-request rejection, exit and cleanup of the actual executable. |
 | CI | Fixable now | `workbench-candidate.yml` builds and smokes on `windows-2022` and uploads reports only (no executable), and has a manual dispatch. It builds the commit in `engine-ref.txt` and asserts that this commit's `dependencies.json` pins the openphysics commit of the dispatched commit. `engine-ref.txt` names `b91ef33` (pin `e7526cd`) while main pins `668d7a5`, so a dispatch on main fails until `engine-ref.txt` names a current commit. |
-| Version resource | Done | The file and product version come from the frozen sipi wheel instead of a fixed string: a `0.0.2` wheel gives `0.0.2.0`. |
+| Version resource | Done | The file and product version come from the frozen sipi wheel instead of a fixed string: a `0.0.3` wheel gives `0.0.3.0`. |
 | Notices | Done | CPython, Nuitka's zstd, runtime wheel notices and supplemental notices go into `ui/notices.txt` inside the executable. |
 | Reproducibility | Fixable now | Two builds have not been compared. Record the executable hash of the build that is signed; byte-reproducible executables are not claimed. |
 | Engine reference | Fixable now | Same [engine-ref.txt](../workbench/packaging/engine-ref.txt) as the browser bundle. |
@@ -74,7 +74,9 @@ an account or a third party.
 
 This section collects facts for the redistribution review of the browser bundle.
 It is not legal advice, draws no legal conclusion and does not mark the review
-complete: `redistribution_review` stays `incomplete` until the maintainers decide.
+complete: apart from the internal review text that `browser.py` writes for the
+reviewed digest ([Version 0.0.3](#version-003-release-preparation)), `redistribution_review`
+stays `incomplete` until the maintainers decide.
 The decisions needed are listed in [Questions for the maintainers](#questions-for-the-maintainers).
 
 **Measured bundle.** `workbench/packaging/browser.py` run with Pyodide 0.29.5,
@@ -205,11 +207,13 @@ every license, copying and notice file inside a staged wheel reaches `notices.tx
 5. Who records the review as complete, and where (the `redistribution_review`
    field is copied unchanged into `THIRD-PARTY.json` and `build-report.json`)?
 
-## Version 0.0.3 (draft)
+## Version 0.0.3 (release preparation)
 
-This section is a draft for the next release; nothing in it has been released. The
-version in `pyproject.toml` and `sipi.__version__` is still `0.0.2`, there is no tag
-and nothing is published.
+This section prepares the 0.0.3 release; nothing in it has been released. The
+release commit sets `pyproject.toml` and `sipi.__version__` to `0.0.3` and the
+CHANGELOG heading to `## 0.0.3 - 2027-01-01`. There is no tag and no GitHub
+Release, and nothing is published on PyPI, as an executable or on the website
+by that commit.
 
 - **Version number.** The maintainers chose 0.0.3 on 2026-12-14. The changes since
   0.0.2 include changed defaults (template box rule v2, `sipi.template-section/2`
@@ -220,13 +224,49 @@ and nothing is published.
   GitHub Release), and the name 0.0.2 was used only for the hosted calculator and
   the packaging baseline.
 - **Order.** The web calculator is updated first. Publishing galerkin and meshine on
-  PyPI is deferred, and with it the PyPI release of SIPI, because the `sipi` wheel
-  needs published engine versions ([Engine requirement](#engine-requirement)). The
+  PyPI is deferred, and with it the PyPI release of SIPI, which waits for published
+  galerkin and meshine versions because the `sipi` wheel needs them ([Engine requirement](#engine-requirement)). The
   Windows executable waits for code signing.
-- **In the release commit.** Set the version to 0.0.3 in `pyproject.toml` and
-  `sipi.__version__`, rename `## Unreleased` in the CHANGELOG to
-  `## 0.0.3 - YYYY-MM-DD`, and point `workbench/packaging/engine-ref.txt` at the
-  release commit (it names `b91ef33`, which is not on main).
+- **In the release commit.** The version is 0.0.3 in `pyproject.toml` and
+  `sipi.__version__`, and the strings that must equal it follow: the browser
+  recorder's expected SIPI wheel version, the Windows smoke test and the recording
+  test constants (galerkin and meshine stay 0.0.2). The CHANGELOG's
+  `## Unreleased` becomes `## 0.0.3 - 2027-01-01` with a new empty `## Unreleased`
+  above it. `workbench/packaging/engine-ref.txt` can name the release commit only
+  after that commit exists, so a follow-up change points it there (it names
+  `b91ef33`, which is not on main, until then).
+- **Wheel.** Built from the release commit: pure `py3-none-any`, 390 entries, 383
+  files under `sipi/` (54 of them the local workbench), no tests and no bytecode.
+- **New in 0.0.3.** Four additions, all experimental, with these limits:
+  - *COM estimate* as the saved document `sipi.com-estimate/1` and a panel of the
+    web app's eye module ([COM estimate](packages/sipi/com_estimate.md#saved-document-and-the-web-app)).
+    It is an estimate checked against one reference implementation on synthetic
+    channels: COM within 0.1 dB in 8 of 12 comparisons, and all 4 misses were 0.5 m
+    channels. No pass or fail is shown, and `com_estimate` is not exported from `sipi`.
+  - *Multilayer DC voltage drop* as `sipi.ir-drop/2`, with vias and return layers, in
+    `sipi run` and the web app's DC voltage drop panel
+    ([guide](power-plane-drop.md#several-layers-joined-by-vias)). DC only; the
+    spreading resistance around a via contact is a high estimate (2.24 and 1.31
+    times an independent 3D model in two checks).
+  - *Aggressor transmitter jitter* in `sipi.eye/1`: `edge_jitter` for the edge-jitter
+    eye and `timing_jitter` for the statistical eye ([aggressor jitter](packages/sipi/eye_document.md#aggressor-jitter)).
+    Each lane's jitter is independent (no common clock); the bit eye and peak
+    distortion carry none; per-transition aggressor jitter in the statistical eye
+    is not modelled; the edge-jitter eye is one draw, so compare seeds.
+  - *IBIS-AMI models*: `sipi ami-eye` and `sipi gui --allow-native-code --ami-ibs`
+    run a model's `AMI_Init` in a separate process from a regular Python
+    installation ([IBIS buffer data](packages/sipi/ibis.md#eye-with-ami-models-sipi-ami-eye-regular-python-installation),
+    [local workbench](packages/sipi/local_ui.md#ibis-ami-models-experimental-regular-python-installation)).
+    **The model's native code runs with your user's rights; the separate process
+    is not a sandbox.** `--allow-native-code` is needed on every launch; the browser
+    calculator and the Windows executable refuse AMI runs. `AMI_GetWave` is never
+    called, and libraries a model loads itself are not hashed.
+- **Upgrading.** Receipts and records saved by 0.0.2 development builds open in
+  0.0.3: receipts are reported consistent, and records attach to projects in
+  the workbench and in the browser. `sipi project status` shows the saved results of
+  a project bundle as `stale` (`engine-changed`) until they are run again, as it does
+  after any change of the installed engine; the saved records still open
+  (`sipi project show --run`).
 - **Web calculator.** The workspace stack has landed (sipi#108, sipi#111). The
   impedance calculator is built around its illustrated cross-section library and
   drawing: the resolved section opens from the drawing, and interactive jobs show
@@ -235,8 +275,9 @@ and nothing is published.
   primary inputs, and PDN target violations are listed by frequency with a link to
   their graph. The [CHANGELOG](../CHANGELOG.md) entries give the details.
 - **Effect on the 76 templates.** Measured on 2026-12-18, natively on Linux
-  (Python 3.13, NumPy 2.5.4, SciPy 1.18.1, Shapely 2.2.0), because there is no
-  release commit yet: the hosted calculator's engine (sipi `fb722a3`, openphysics
+  (Python 3.13, NumPy 2.5.4, SciPy 1.18.1, Shapely 2.2.0), before the release
+  commit existed; it is repeated against the release commit with the
+  `engine-ref.txt` change: the hosted calculator's engine (sipi `fb722a3`, openphysics
   `3948357`) against main `17ff688` (openphysics `668d7a5`). Each template ran
   `catalog-analyze` through the engine's workbench adapter with the catalog's
   starting values. All 76 templates calculate with both engines; no line result is
@@ -249,21 +290,21 @@ and nothing is published.
   widths of `tools/web_cost/measure.py`, both engines refuse
   `cutout_reference_microstrip`; the numbers above use the catalog's own starting
   values for it (cutout 0.6 mm, plane 1 mm, plane thickness 0.018 mm).
-- **Redistribution review.** Compared from the pinned inputs, not from a staged
-  bundle: the browser bundle of main `17ff688` has the same third-party runtime as
-  the hosted calculator's engine `fb722a3` (unchanged pins in
-  `workbench/packaging/browser.py`: Pyodide 0.29.5 archive and lock, NumPy 2.2.5,
-  SciPy 1.14.1, Shapely 2.0.7 with GEOS 3.12.1, array-api-compat 1.16.0), and
-  byte-identical supplemental notices, including libf2c, GEOS's Ryu attribution and
-  the NumPy and SciPy component lists. Between the two commits the packaging
-  changed only the static site's icon (a first-party SVG) and the Windows build
-  tools (setuptools 84.1.0, wheel 0.46.2, pytest 9.0.3). `browser.py` on both
-  commits writes `redistribution_review: incomplete; internal validation only`;
-  the hosted bundle's manifest records an internal review dated 2026-12-04.
-  Whether that internal review completes the review for 0.0.3, or a legal review
-  is needed, is the maintainers' decision
-  ([questions](#questions-for-the-maintainers)); until then the field stays
-  `incomplete`.
+- **Redistribution review.** An internal review, not a legal review, on
+  2027-01-01: the browser bundle staged from main `7462ee10` with openphysics
+  `51fa5e89` was compared file by file with the hosted bundle (runtime manifest
+  `3d816eed`, reviewed internally on 2026-12-04). The Pyodide 0.29.5 runtime and
+  its licenses, the NumPy 2.2.5, SciPy 1.14.1 and Shapely 2.0.7 wheels with their
+  132 native files, array-api-compat 1.16.0 and the 23 supplemental notices are
+  identical, so the GEOS source archive reviewed for that Shapely wheel still
+  applies. The SIPI, galerkin and Meshine wheels are pure Python with no native
+  files; galerkin's NOTICE adds PyAMG (MIT; the optional `amg` extra, not bundled)
+  and the FMI 3.0.2 function types (BSD-2-Clause). `browser.py` writes this review
+  text only when a staged bundle has the recorded digest of these inputs
+  (`workbench/packaging/redistribution_review.py`); any other bundle keeps
+  `incomplete; internal validation only`. Whether a legal review is needed remains
+  the maintainers' decision ([questions](#questions-for-the-maintainers)); the
+  Windows executable's review is incomplete.
 - **Point limit in the browser.** Interactive impedance calculations, width searches
   and tolerance studies in the browser keep the 300,000-point mesh limit again
   (sipi#124). A search of `coupled_coated_unbacked_coplanar` or
@@ -281,7 +322,7 @@ and nothing is published.
 - Versions follow PEP 440 `MAJOR.MINOR.PATCH`, with `aN`, `bN` or `rcN` for
   pre-releases. While the major version is 0, a release with a changed default,
   a removed public name or a refused saved document raises MINOR; other releases
-  raise PATCH. 0.0.3 is a recorded exception to this rule ([Version 0.0.3](#version-003-draft)).
+  raise PATCH. 0.0.3 is a recorded exception to this rule ([Version 0.0.3](#version-003-release-preparation)).
 - Saved JSON schema versions (for example `sipi.template-section/2`) are independent
   of the package version and change only with the document contract.
 - Between releases the version stays at the next planned release. Development
