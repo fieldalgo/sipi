@@ -93,7 +93,10 @@ worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'`.
 ## 제3자 파일
 
 `THIRD-PARTY.json`은 번들된 모든 엔진 파일과 출처·해시, Pyodide 패키지, 고지 파일을 적는다.
-`browser.py`가 기록한 `redistribution_review`를 그대로 복사하며, 이 빌드는 제3자 파일을
-검토 완료로 표시하지 않는다. 공개 호스팅은 그 검토를 기다린다.
+`browser.py`가 기록한 `redistribution_review`를 그대로 복사하며, 이 빌드가 스스로 제3자 파일을
+검토 완료로 표시하지는 않는다. `browser.py`는 준비한 제3자 파일, 네이티브 파일 목록, 보충 고지,
+자사 NOTICE 본문이 `packaging/redistribution_review.py`에 기록한 digest와 같을 때만 내부 검토
+문구(법률 검토 아님)를 쓰고, 다른 번들에는 `incomplete; internal validation only`를 쓴다.
+manifest의 `redistribution_review_digest`는 그 번들에서 나온 digest다.
 
 아직 없는 것: 오프라인 Service Worker, Firefox·Safari·휴대폰 실측, 배포.

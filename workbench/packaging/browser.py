@@ -13,6 +13,7 @@ from urllib.request import urlopen
 import zipfile
 
 from notice_inventory import require_bundled_lists, supplemental_notices
+from redistribution_review import review_for
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = '0.29.5'
@@ -172,7 +173,7 @@ def main():
     require_bundled_lists(components, manifest['packages'])
     notices.extend(extra_notices)
     manifest['supplemental_components'] = components
-    manifest['redistribution_review'] = 'incomplete; internal validation only'
+    manifest['redistribution_review'], manifest['redistribution_review_digest'] = review_for(manifest, output)
     for name in ('engine.py', 'artifacts.py', 'recording.py', 'browser_recording.py'):
         put(name, (ROOT / 'workbench/desktop'/name).read_bytes(), 'first-party adapter')
     put('notices.txt', '\n'.join(notices).encode('utf-8'), 'collected upstream notices')

@@ -106,7 +106,12 @@ policy in `headers.json`, which also allows the Worker's own `blob:` scripts.
 `THIRD-PARTY.json` lists every bundled engine file with its source and hash,
 the Pyodide packages and the notices file. It copies the
 `redistribution_review` recorded by `browser.py` unchanged; this build never
-marks third-party files as reviewed. Public hosting waits for that review.
+marks third-party files as reviewed itself. `browser.py` writes the internal
+review text (not a legal review) only when the staged third-party files, native
+file lists, supplemental notices and first-party NOTICE texts match the digest
+recorded in `packaging/redistribution_review.py`; any other bundle gets
+`incomplete; internal validation only`. The manifest's
+`redistribution_review_digest` is the digest that bundle gave.
 
 Not included yet: an offline Service Worker, measurements in Firefox, Safari and
 on phones, and any deployment.
