@@ -280,20 +280,24 @@ by that commit.
   workspaces show the model line, signaling levels and plane layout beside the
   primary inputs, and PDN target violations are listed by frequency with a link to
   their graph. The [CHANGELOG](../CHANGELOG.md) entries give the details.
-- **Effect on the 76 templates.** Measured on 2026-12-18, natively on Linux
-  (Python 3.13, NumPy 2.5.4, SciPy 1.18.1, Shapely 2.2.0), before the release
-  commit existed; it is repeated against the release commit with the
-  `engine-ref.txt` change: the hosted calculator's engine (sipi `fb722a3`, openphysics
-  `3948357`) against main `17ff688` (openphysics `668d7a5`). Each template ran
+- **Effect on the 76 templates.** Measured on 2027-01-01, natively on Linux
+  (Python 3.13, NumPy 2.5.4, SciPy 1.18.1, Shapely 2.2.0): the hosted calculator's
+  engine (sipi `fb722a3`, openphysics `3948357`, from the live build report)
+  against the release commit `524a466` (openphysics `51fa5e8`). Each template ran
   `catalog-analyze` through the engine's workbench adapter with the catalog's
-  starting values. All 76 templates calculate with both engines; no line result is
-  bit-identical. The largest relative change of an impedance, effective
-  permittivity or delay per template is at most 9.19e-5 (`grounded_coplanar` z0),
-  median 8.9e-6; 34 templates change by more than 1e-5, none by more than 1e-4.
-  No acceptance criterion was registered before the measurement, so these numbers
-  are reported, not judged. The hosted calculator runs in Pyodide (WebAssembly),
-  which this native measurement does not cover. With the generic 0.1 mm starting
-  widths of `tools/web_cost/measure.py`, both engines refuse
+  starting values, as on 2026-12-18. All 76 templates calculate with both engines;
+  no line result is bit-identical. The largest relative change of an impedance,
+  effective permittivity or delay per template is at most 9.821879344318972e-5
+  (`grounded_coplanar` z0: 57.03410197695361 Ω hosted, 57.028500156272315 Ω in
+  `524a466`), median 8.92e-6; 33 templates change by more than 1e-5, none by more
+  than 1e-4. The same run on main `7462ee1`, whose solver sources, workbench adapter
+  and engine pin differ from `524a466` only in the version strings, gave
+  bit-identical results for all 76 templates. The 2026-12-18 measurement against
+  main `17ff688` (openphysics `668d7a5`) gave at most 9.19e-5 and 34 templates above
+  1e-5. No acceptance criterion was registered before the measurement, so these
+  numbers are reported, not judged. The hosted calculator runs in Pyodide
+  (WebAssembly), which this native measurement does not cover. With the generic
+  0.1 mm starting widths of `tools/web_cost/measure.py`, both engines refuse
   `cutout_reference_microstrip`; the numbers above use the catalog's own starting
   values for it (cutout 0.6 mm, plane 1 mm, plane thickness 0.018 mm).
 - **Redistribution review.** An internal review, not a legal review, on
