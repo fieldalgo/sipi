@@ -51,7 +51,7 @@ Pages를 배포할 수 있습니다. 위의 세 제품 배포판을 출시하는
 | 엔진 참조 | 지금 고칠 수 있음 | 기본 SIPI 패키징 커밋은 [engine-ref.txt](../workbench/packaging/engine-ref.txt)에 기록되어 있습니다. 출시 때는 출시 커밋을 가리켜야 하고, 그 커밋의 `dependencies.json`이 엔진을 정합니다. |
 | manifest 신뢰 | 지금 고칠 수 있음 | manifest는 같은 출처에서 왔다는 것만으로 믿습니다. 페이지에 SHA-256을 고정하거나 버전 경로의 불변 파일로 두면 바뀐 manifest를 알아챌 수 있습니다. |
 | CI 빌드 | 지금 고칠 수 있음 | 브라우저 번들을 만드는 워크플로가 없습니다. `workbench/README.md`의 node/Chromium 브라우저 검사는 로컬에서 돌립니다. |
-| 출시 상태 | 외부 | manifest가 `local validation candidate`입니다. `redistribution_review`에는 검토한 digest의 번들에만 내부 검토 문구(법무 검토 아님)가, 다른 번들에는 `incomplete; internal validation only`가 들어갑니다([0.0.3 버전](#003-버전-출시-준비)). Pyodide 런타임(MPL-2.0)과 그 패키지의 네이티브 라이브러리(GEOS LGPL-2.1 포함) 재배포 검토 완료는 유지보수자·법무 결정입니다. 사실과 선택지는 [재배포 검토 자료](#재배포-검토-자료-브라우저-번들)에 있습니다. |
+| 출시 상태 | 외부 | manifest가 `local validation candidate`입니다. `redistribution_review`에는 검토한 digest의 번들에만 내부 검토 문구(법무 검토 아님)가, 다른 번들에는 `incomplete; internal validation only`가 들어갑니다([0.0.3 버전](#003-버전-출시-준비)). 유지보수자는 2027-01-01에 Pyodide 런타임(MPL-2.0)과 그 패키지의 네이티브 라이브러리(GEOS LGPL-2.1 포함)에 대한 그 내부 검토를 별도 법무 검토 없이 0.0.3 브라우저 번들에 쓰기로 정했습니다. 법적 확인은 아닙니다. 사실과 선택지는 [재배포 검토 자료](#재배포-검토-자료-브라우저-번들)에 있습니다. |
 | 호스팅 | 사용 가능 | [웹 계산기](https://sipi.fieldalgo.com/calculator/?lang=ko#/impedance/catalog)를 열 수 있습니다. [빌드 보고서](https://sipi.fieldalgo.com/calculator/build-report.json)에 배포된 앱, 엔진 커밋과 Pyodide 런타임이 기록되어 있습니다. |
 
 ### Windows 단일 실행 파일
@@ -71,9 +71,9 @@ Pages를 배포할 수 있습니다. 위의 세 제품 배포판을 출시하는
 ## 재배포 검토 자료 (브라우저 번들)
 
 이 절은 브라우저 번들의 재배포 검토를 위한 사실을 모읍니다. 법률 자문이 아니며 법률
-결론을 내리지 않고, 검토를 완료로 표시하지도 않습니다. `browser.py`가 검토한 digest에
-쓰는 내부 검토 문구([0.0.3 버전](#003-버전-출시-준비))를 빼면, 유지보수자가 정할 때까지
-`redistribution_review`는 `incomplete`로 둡니다. 정할 사항은
+결론을 내리지 않습니다. 유지보수자는 2027-01-01에 별도 법무 검토 없이 내부 검토를 0.0.3
+브라우저 번들에 쓰기로 정했습니다. `browser.py`는 검토한 digest에 그 문구를 쓰고
+([0.0.3 버전](#003-버전-출시-준비)), 다른 번들의 `redistribution_review`는 `incomplete`로 둡니다. 정할 사항은
 [유지보수자에게 묻는 질문](#유지보수자에게-묻는-질문)에 있습니다.
 
 **측정한 번들.** Pyodide 0.29.5, `engine-ref.txt` sipi `bcff695`와 그 공유 커밋
@@ -222,16 +222,20 @@ license·copying·notice 파일이 `notices.txt`에 들어가는지를 확인합
   `b91ef33`을 가리킴).
 - **Wheel.** 출시 커밋에서 빌드: 순수 `py3-none-any`, 항목 390개, `sipi/` 아래 파일
   383개(그중 54개가 로컬 작업 화면), 시험과 바이트코드 없음.
-- **0.0.3에 새로 들어간 것.** 네 가지이며 모두 실험 기능이고 한계는 다음과 같습니다.
+- **최근 추가된 것.** 최근 네 가지이며 모두 실험 기능이고 한계는 다음과 같습니다. 0.0.2 이후의
+  모든 변경은 [CHANGELOG](../CHANGELOG.md)에 있습니다.
   - *COM 추정*: 저장 문서 `sipi.com-estimate/1`과 웹 앱 아이 모듈의 화면
     ([COM 추정](locales/ko/pages/packages/sipi/com_estimate.md#저장-문서와-웹-앱)).
     기준 구현 하나와 합성 채널로만 대조한 추정치입니다. COM은 비교 12건 중 8건에서
-    0.1 dB 안이고, 맞지 않은 4건은 모두 0.5 m 채널입니다. 합격·불합격은 보이지 않으며
+    0.1 dB 안이고, 맞지 않은 4건은 모두 0.5 m 채널입니다. 손실이 더 큰 5건은 기준 도구가
+    결과를 내지 않아 대조하지 못했고, COM이 맞는 경우에도 고른 등화 설정은 기준과 다를 수
+    있습니다. 합격·불합격은 보이지 않으며
     `com_estimate`는 `sipi`에서 내보내지 않습니다.
   - *여러 층 DC 전압 강하*: 비아와 귀환 층을 담는 `sipi.ir-drop/2`를 `sipi run`과 웹 앱의
     DC 전압 강하 화면에서 씁니다([안내](power-plane-drop.ko.md#비아로-이은-여러-층)).
     DC만 다루며, 비아 접촉부 주변의 퍼짐 저항은 높게 잡은 추정치입니다(두 확인에서 독립
-    3D 모델의 2.24배와 1.31배).
+    3D 모델의 2.24배와 1.31배). 같은 비아를 대칭으로 놓아도 메시에 따라 전류를 약 1e-5까지만
+    똑같이 나눕니다([검증](locales/ko/pages/packages/sipi/plane_stack.md)).
   - *공격자 송신 지터*: `sipi.eye/1`에서 에지 지터 아이에는 `edge_jitter`, 통계 아이에는
     `timing_jitter`를 씁니다([공격자 지터](locales/ko/pages/packages/sipi/eye_document.md#공격자-지터)).
     각 레인의 지터는 서로 독립이며(공통 클록 없음), 비트 아이와 최대 왜곡에는 지터가
@@ -279,9 +283,9 @@ license·copying·notice 파일이 `notices.txt`에 들어가는지를 확인합
   FMI 3.0.2 함수 형식(BSD-2-Clause)이 더해졌습니다. `browser.py`는 스테이징한 번들이 이
   입력들의 기록된 digest와 같을 때만 이 검토 문구를 쓰고
   (`workbench/packaging/redistribution_review.py`), 다른 번들에는
-  `incomplete; internal validation only`를 씁니다. 법무 검토가 필요한지는 여전히
-  유지보수자가 정합니다([질문](#유지보수자에게-묻는-질문)). Windows 실행 파일의 검토는
-  끝나지 않았습니다.
+  `incomplete; internal validation only`를 씁니다. 유지보수자는 2027-01-01에 별도 법무
+  검토 없이 이 내부 검토를 0.0.3 브라우저 번들에 쓰기로 정했습니다. 법적 확인은
+  아닙니다. Windows 실행 파일의 검토는 끝나지 않았습니다.
 - **브라우저의 점 한도.** 브라우저의 대화형 임피던스 계산·선폭 찾기·공차 분석이 다시
   300,000점 메시 한도를 지킵니다(sipi#124). `coupled_coated_unbacked_coplanar`나
   `coupled_layered_grounded_coplanar`의 찾기에서 세분 확인이 한도에 걸리면 더 성긴 메시로

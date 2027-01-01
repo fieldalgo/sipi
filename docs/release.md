@@ -53,7 +53,7 @@ an account or a third party.
 | Engine reference | Fixable now | The default SIPI packaging commit is recorded in [engine-ref.txt](../workbench/packaging/engine-ref.txt). For a release it must name the release commit, whose `dependencies.json` selects the engine. |
 | Manifest trust | Fixable now | The manifest is trusted as served from the same origin. Pinning its SHA-256 in the page, or serving it immutable next to versioned assets, would let the page detect a changed manifest. |
 | CI build | Fixable now | No workflow stages the browser bundle; the node/Chromium browser checks in `workbench/README.md` run locally. |
-| Release status | External | The manifest says `local validation candidate`. `redistribution_review` carries the internal review text (not a legal review) only for a bundle with the reviewed digest, and `incomplete; internal validation only` otherwise ([Version 0.0.3](#version-003-release-preparation)). Completing the redistribution review of the Pyodide runtime (MPL-2.0) and the native libraries in its packages, including GEOS (LGPL-2.1), is a maintainer/legal decision; the facts and options are in the [redistribution review packet](#redistribution-review-packet-browser-bundle). |
+| Release status | External | The manifest says `local validation candidate`. `redistribution_review` carries the internal review text (not a legal review) only for a bundle with the reviewed digest, and `incomplete; internal validation only` otherwise ([Version 0.0.3](#version-003-release-preparation)). The maintainers decided on 2027-01-01 to use that internal review of the Pyodide runtime (MPL-2.0) and the native libraries in its packages, including GEOS (LGPL-2.1), for the 0.0.3 browser bundle without a separate legal review; it is not a legal clearance. The facts and options are in the [redistribution review packet](#redistribution-review-packet-browser-bundle). |
 | Hosting | Available | Open the [hosted calculator](https://sipi.fieldalgo.com/calculator/?lang=en#/impedance/catalog). The [build report](https://sipi.fieldalgo.com/calculator/build-report.json) identifies the deployed app, engine commit and Pyodide runtime. |
 
 ### Windows single executable
@@ -73,10 +73,11 @@ an account or a third party.
 ## Redistribution review packet (browser bundle)
 
 This section collects facts for the redistribution review of the browser bundle.
-It is not legal advice, draws no legal conclusion and does not mark the review
-complete: apart from the internal review text that `browser.py` writes for the
-reviewed digest ([Version 0.0.3](#version-003-release-preparation)), `redistribution_review`
-stays `incomplete` until the maintainers decide.
+It is not legal advice and draws no legal conclusion. The maintainers decided on
+2027-01-01 to use the internal review for the 0.0.3 browser bundle without a
+separate legal review: `browser.py` writes its text for the reviewed digest
+([Version 0.0.3](#version-003-release-preparation)), and `redistribution_review`
+stays `incomplete` for any other bundle.
 The decisions needed are listed in [Questions for the maintainers](#questions-for-the-maintainers).
 
 **Measured bundle.** `workbench/packaging/browser.py` run with Pyodide 0.29.5,
@@ -237,17 +238,22 @@ by that commit.
   `b91ef33`, which is not on main, until then).
 - **Wheel.** Built from the release commit: pure `py3-none-any`, 390 entries, 383
   files under `sipi/` (54 of them the local workbench), no tests and no bytecode.
-- **New in 0.0.3.** Four additions, all experimental, with these limits:
+- **Latest additions.** The latest four, all experimental, with these limits; the
+  [CHANGELOG](../CHANGELOG.md) lists every change since 0.0.2:
   - *COM estimate* as the saved document `sipi.com-estimate/1` and a panel of the
     web app's eye module ([COM estimate](packages/sipi/com_estimate.md#saved-document-and-the-web-app)).
     It is an estimate checked against one reference implementation on synthetic
     channels: COM within 0.1 dB in 8 of 12 comparisons, and all 4 misses were 0.5 m
-    channels. No pass or fail is shown, and `com_estimate` is not exported from `sipi`.
+    channels. On 5 higher-loss cases the reference gave no result, so those are
+    unchecked, and even where COM agrees the chosen equalizer can differ from the
+    reference's. No pass or fail is shown, and `com_estimate` is not exported from `sipi`.
   - *Multilayer DC voltage drop* as `sipi.ir-drop/2`, with vias and return layers, in
     `sipi run` and the web app's DC voltage drop panel
     ([guide](power-plane-drop.md#several-layers-joined-by-vias)). DC only; the
     spreading resistance around a via contact is a high estimate (2.24 and 1.31
-    times an independent 3D model in two checks).
+    times an independent 3D model in two checks), and identical vias placed
+    symmetrically share the current only to about 1e-5, depending on the mesh
+    ([validation](packages/sipi/plane_stack.md)).
   - *Aggressor transmitter jitter* in `sipi.eye/1`: `edge_jitter` for the edge-jitter
     eye and `timing_jitter` for the statistical eye ([aggressor jitter](packages/sipi/eye_document.md#aggressor-jitter)).
     Each lane's jitter is independent (no common clock); the bit eye and peak
@@ -302,9 +308,10 @@ by that commit.
   and the FMI 3.0.2 function types (BSD-2-Clause). `browser.py` writes this review
   text only when a staged bundle has the recorded digest of these inputs
   (`workbench/packaging/redistribution_review.py`); any other bundle keeps
-  `incomplete; internal validation only`. Whether a legal review is needed remains
-  the maintainers' decision ([questions](#questions-for-the-maintainers)); the
-  Windows executable's review is incomplete.
+  `incomplete; internal validation only`. The maintainers decided on 2027-01-01 to
+  use this internal review for the 0.0.3 browser bundle without a separate legal
+  review; it is not a legal clearance. The Windows executable's review is
+  incomplete.
 - **Point limit in the browser.** Interactive impedance calculations, width searches
   and tolerance studies in the browser keep the 300,000-point mesh limit again
   (sipi#124). A search of `coupled_coated_unbacked_coplanar` or
