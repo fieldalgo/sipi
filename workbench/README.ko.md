@@ -626,13 +626,15 @@ Saved analysis 기록을 사용하세요. 이 표는 네트워크 곡선·공차
 
 topic 전용 `workbench-candidate.yml`은 정확한 자체 wheel 설치·adapter 검증·설치 파일
 대조 후 CPython 3.13.17/Nuitka 2.8.10/설치된 Visual Studio 2022로 빌드합니다.
-보고서·고지만 업로드하고 EXE·제3자 런타임 바이너리는 업로드하지 않습니다.
+같은 준비와 wheel로 서로 독립된 작업 두 개를 돌립니다: `tests`는 adapter 검증(제한 150분),
+`build`는 EXE 빌드·스모크(제한 240분)이며, 어느 하나라도 실패하면 워크플로가 실패합니다.
+각 작업은 자기 보고서·고지만 업로드하고 EXE·제3자 런타임 바이너리는 업로드하지 않습니다.
 독립 및 SciPy 내부의 NumPy 호환 계층은 FFT·선형대수 모듈을 동적으로 불러옵니다.
 고정 빌드는 이 4개 모듈을 명시적으로 포함하고 설치본 동작과 완료된 컴파일 보고서의
 실제 포함 여부를 검사합니다. 포함 검사만으로 EXE 실행을 통과했다고 판단하지 않습니다.
-adapter 검증은 별도의 [시험 전용 고정 목록](packaging/requirements-windows-test.txt)에서
+`tests` 작업은 별도의 [시험 전용 고정 목록](packaging/requirements-windows-test.txt)에서
 `scikit-fem==12.0.2`를 설치합니다. BSD-3-Clause인 이 독립 비교 도구는 시험에서만
-사용하며 앱 의존성이나 EXE에 포함하도록 지정한 항목이 아닙니다. 바이너리 wheel만
+사용하며 앱 의존성이나 EXE에 포함하도록 지정한 항목이 아니므로 `build` 작업은 설치하지 않습니다. 바이너리 wheel만
 설치하고 의존성을 다시 선택하지 않아 검토된 런타임 고정값을 유지합니다.
 adapter 단계는 `OPENPHYSICS_REQUIRE_CROSSCHECK=1`을 지정하므로 도구가 없으면
 독립 에너지·수렴 비교를 건너뛰지 않고 실패합니다. 비교를 건너뛴 이전 빌드 성공은

@@ -725,15 +725,18 @@ alone is not a mesh/domain convergence certificate or an accuracy measurement.
 The topic-only `workbench-candidate.yml` workflow builds exact first-party
 wheels, checks adapter behavior, audits installed payloads and invokes Nuitka
 2.8.10 with CPython 3.13.17 and the installed Visual Studio 2022 compiler. It
-uploads reports and notices only, never the EXE or third-party runtime binaries.
+runs two independent jobs with the same setup and wheels: `tests` runs the adapter
+checks (150-minute limit) and `build` builds and smokes the EXE (240-minute
+limit); the workflow fails if either fails. Each job uploads its own reports and
+notices only, never the EXE or third-party runtime binaries.
 Both the standalone and SciPy-vendored NumPy compatibility namespaces load
 FFT/linear-algebra modules dynamically. The pinned build explicitly includes
 those four modules, exercises the installed sources and requires them in the
 completed compiler report. This inclusion check does not replace EXE execution.
-The adapter checks install `scikit-fem==12.0.2` from the separate
+The `tests` job installs `scikit-fem==12.0.2` from the separate
 [test-only pins](packaging/requirements-windows-test.txt). This BSD-3-Clause
 reference is used only by tests; it is not an application dependency or a
-requested EXE payload. Installation uses a binary wheel without dependency
+requested EXE payload, so the `build` job does not install it. Installation uses a binary wheel without dependency
 resolution, preserving the reviewed runtime pins. The adapter step sets
 `OPENPHYSICS_REQUIRE_CROSSCHECK=1`: a missing reference fails the checks instead
 of skipping the independent energy and convergence comparisons. An earlier
