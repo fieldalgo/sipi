@@ -60,7 +60,7 @@ Pages를 배포할 수 있습니다. 위의 세 제품 배포판을 출시하는
 | --- | --- | --- |
 | 빌드 | 됨 | `workbench/packaging/windows.py`: CPython 3.13.17, Visual Studio 2022, `requirements-windows.txt`로 고정한 빌드 도구의 Nuitka onefile. 동결 전에 1차 wheel을 바이트 단위로 감사하고 inventory와 컴파일 보고서를 남깁니다. |
 | 스모크 | 됨 | `workbench/packaging/smoke.py`가 실제 실행 파일의 시작, 계산, 과대 요청 거절, 종료, 정리를 잽니다. |
-| CI | 지금 고칠 수 있음 | `workbench-candidate.yml`이 `windows-2022`에서 빌드·스모크하고 보고서만 올리며(실행 파일 없음), 수동 실행도 있습니다. 이 워크플로는 `engine-ref.txt`의 커밋을 빌드하고, 그 커밋의 `dependencies.json`이 실행한 커밋의 openphysics 커밋을 고정하는지 확인합니다. `engine-ref.txt`는 0.0.3 출시 커밋 `524a466`을 가리키고 그 고정 `51fa5e8`은 main의 고정과 같으므로, main에서 실행하면 이 확인을 통과합니다. 나중에 고정이 바뀌면 `engine-ref.txt`가 새 고정의 커밋을 가리킬 때까지 실패합니다. `524a466`으로 후보를 아직 실행하지 않았습니다. |
+| CI | 지금 고칠 수 있음 | `workbench-candidate.yml`은 `windows-2022`에서 서로 독립된 작업 두 개를 돌립니다: `tests`(독립 비교 도구를 쓴 Windows adapter 수락 시험, 제한 150분)와 `build`(실행 파일 빌드·스모크, 제한 240분). 각 작업은 자기 보고서만 올리고(실행 파일 없음), 수동 실행도 있습니다. 이 워크플로는 `engine-ref.txt`의 커밋을 빌드하고, 그 커밋의 `dependencies.json`이 실행한 커밋의 openphysics 커밋을 고정하는지 확인합니다. `engine-ref.txt`는 0.0.3 출시 커밋 `524a466`을 가리키고 그 고정 `51fa5e8`은 main의 고정과 같으므로, main에서 실행하면 이 확인을 통과합니다. 나중에 고정이 바뀌면 `engine-ref.txt`가 새 고정의 커밋을 가리킬 때까지 실패합니다. 빌드와 시험이 제한 150분의 한 작업이던 때 main `593fca2`(엔진 `524a466`)에서 실행한 run 53090487439는 adapter 시험 2,068개를 통과했고, 빌드는 C 컴파일 중 작업 제한에 걸려 취소되었습니다. 그래서 실행 파일과 스모크 결과는 아직 없습니다. |
 | 버전 리소스 | 됨 | 파일·제품 버전을 고정 문자열 대신 동결하는 sipi wheel에서 가져옵니다. `0.0.3` wheel은 `0.0.3.0`이 됩니다. |
 | 고지 | 됨 | CPython, Nuitka의 zstd, 런타임 wheel 고지와 보충 고지가 실행 파일 안 `ui/notices.txt`에 들어갑니다. |
 | 재현성 | 지금 고칠 수 있음 | 두 빌드를 비교한 적이 없습니다. 서명한 빌드의 실행 파일 해시를 기록하며, 바이트 재현성은 주장하지 않습니다. |
