@@ -5,7 +5,7 @@
 SIPI has three release paths that share one engine and one set of JSON documents:
 the `sipi` distribution on PyPI (Python package and `sipi` command), the static
 browser bundle at `sipi.fieldalgo.com`, and the installation-free Windows
-x64 executable. **0.0.3 is the next planned SIPI product version** ([release preparation](#version-003-release-preparation)); 0.0.2 was never published. This page records the readiness evidence,
+x64 executable. **0.0.3 is the next planned SIPI product version** ([release preparation](#version-003-release-preparation)); this repository never published a 0.0.2, but a `sipi` 0.0.2 built elsewhere is on PyPI ([Project name](#pypi-distribution-sipi)). This page records the readiness evidence,
 remaining work, and steps a maintainer follows. Package publication, tag/release
 creation, calculation-app hosting and DNS changes below remain explicit maintainer
 actions. The separate [documentation publication workflow](documentation.md#publication-pages-and-the-product-website)
@@ -25,7 +25,7 @@ an account or a third party.
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Project name | Done | `sipi`, `galerkin` and `meshine` are reserved on PyPI by FieldAlgo with 0.0.1 placeholders. The current requirement `>=0.0.2` excludes those placeholders. |
+| Project name | External | `sipi`, `galerkin` and `meshine` were reserved on PyPI with 0.0.1 placeholders. On 2026-12-31 (06:45 UTC) 0.0.2 of all three was uploaded from the OpenPhysics repository (tag `v0.0.2` = openphysics `c664cda3`). That `sipi` 0.0.2 is OpenPhysics's `packages/sipi` copy, not this repository: 21 modules, no `sipi` command, `galerkin==0.0.2`. OpenPhysics requires `sipi>=0.0.2,<0.1`, so a `sipi` 0.0.3 published from this repository would also be installed by new OpenPhysics installations: two repositories now publish under one project name, and which one publishes `sipi` is a maintainer decision (checked on PyPI, 2027-01-02). |
 | Metadata | Done | PEP 639 `License-Expression: Apache-2.0`, `License-File` LICENSE and NOTICE, `Requires-Python >=3.12`, classifiers, `sipi` entry point, keywords, Documentation and Changelog URLs. `twine check --strict` passes for the sdist and the wheel. |
 | PyPI description | Done | README links are absolute, so they resolve on PyPI (`tools/check_release.py` refuses relative links). |
 | License and NOTICE | Done | Byte-identical LICENSE and NOTICE in the wheel (`dist-info/licenses/`) and at the sdist root; the wheel's `sipi/_workbench/ui/notices.txt` carries LICENSE, NOTICE and `workbench/PYTHON_NOTICES.md`. |
@@ -37,10 +37,10 @@ an account or a third party.
 | Wheel reproducibility | Done | Two builds with the same `SOURCE_DATE_EPOCH` gave the same wheel SHA-256. |
 | sdist reproducibility | Fixable now | Two sdists of the same tree differ (archive timestamps). Record the sdist hash that is uploaded; byte-reproducible sdists are not claimed. |
 | Python versions | Fixable now | Validate runs CPython 3.12 only, so only 3.12 is declared. Add a 3.13 classifier after Validate runs 3.13. |
-| Engine requirement | External | The wheel still says `galerkin>=0.0.2,<0.2` and `meshine>=0.0.2,<0.2`, matching development wheels built from the pinned commit. A release needs published engine versions; see [Engine requirement](#engine-requirement). Publishing galerkin and meshine on PyPI is deferred (decided 2026-12-14), so the PyPI release of SIPI waits for it. |
-| Published-engine regression | External | After the engine is published, the full regression must pass against the published wheels on Linux, macOS and Windows. |
+| Engine requirement | External | The wheel says `galerkin>=0.0.2,<0.2` and `meshine>=0.0.2,<0.2`. The published galerkin and meshine 0.0.2 (2026-12-31) satisfy it, but they were built from openphysics `c664cda3`, which descends from the pin `51fa5e89` with 489 commits in `packages/galerkin` and `packages/meshine` between them. SIPI is tested against the pin only, and `dependencies.json` records no verified published versions; see [Engine requirement](#engine-requirement). |
+| Published-engine regression | External | The full regression against the published galerkin and meshine 0.0.2 wheels has not been run on Linux, macOS or Windows. |
 | Publishing | External | PyPI trusted publisher for `fieldalgo/sipi` and `release.yml`, a `pypi` GitHub environment with required reviewers, a reviewed commit pin of the publishing action, and the maintainer account with two-factor authentication. |
-| Authorship and placeholder | External | The author/maintainer shown on PyPI (`pyproject.toml` says Yongha Kim; the reserved placeholder says FieldAlgo), and what happens to the 0.0.1 placeholder (keep or yank). |
+| Authorship and placeholder | External | The 0.0.2 releases of all three show Yongha Kim as author, as `pyproject.toml` does; the 0.0.1 placeholders' descriptions name FieldAlgo. What happens to the 0.0.1 placeholders (keep or yank) is open. |
 
 ### Static browser bundle
 
@@ -220,14 +220,16 @@ by that commit.
   0.0.2 include changed defaults (template box rule v2, `sipi.template-section/2`
   for new saved sections, `ground_modes` chosen from the section), which under the
   rule in [Versions and the changelog](#versions-and-the-changelog) would raise
-  MINOR. 0.0.3 is a recorded exception for this early stage: 0.0.2 was never
-  published (PyPI holds only the 0.0.1 placeholders and the repository has no tag or
-  GitHub Release), and the name 0.0.2 was used only for the hosted calculator and
-  the packaging baseline.
-- **Order.** The web calculator is updated first. Publishing galerkin and meshine on
-  PyPI is deferred, and with it the PyPI release of SIPI, which waits for published
-  galerkin and meshine versions because the `sipi` wheel needs them ([Engine requirement](#engine-requirement)). The
-  Windows executable waits for code signing.
+  MINOR. 0.0.3 is a recorded exception for this early stage: this repository never
+  published a 0.0.2 (it has no tag or GitHub Release for it), and here the name 0.0.2
+  was used only for the hosted calculator and the packaging baseline. After that
+  choice, on 2026-12-31, the OpenPhysics repository published its own `sipi` 0.0.2
+  on PyPI ([Project name](#pypi-distribution-sipi)).
+- **Order.** The web calculator is updated first. The PyPI release of SIPI is not
+  scheduled: galerkin and meshine 0.0.2 are published, but SIPI 0.0.3 has not been
+  regression-tested against them ([Engine requirement](#engine-requirement)), and which
+  repository publishes `sipi` is undecided ([Project name](#pypi-distribution-sipi)).
+  The Windows executable waits for code signing.
 - **In the release commit.** The version is 0.0.3 in `pyproject.toml` and
   `sipi.__version__`, and the strings that must equal it follow: the browser
   recorder's expected SIPI wheel version, the Windows smoke test and the recording

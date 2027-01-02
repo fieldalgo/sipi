@@ -4,7 +4,7 @@
 
 SIPI의 출시 경로는 세 가지이며 같은 엔진과 같은 JSON 문서를 씁니다: PyPI의 `sipi`
 배포판(파이썬 패키지와 `sipi` 명령), `sipi.fieldalgo.com`용 정적 브라우저 번들,
-설치 없는 Windows x64 실행 파일입니다. **다음 SIPI 제품 출시 버전은 0.0.3입니다**([출시 준비](#003-버전-출시-준비)). 0.0.2는 게시되지 않았습니다.
+설치 없는 Windows x64 실행 파일입니다. **다음 SIPI 제품 출시 버전은 0.0.3입니다**([출시 준비](#003-버전-출시-준비)). 이 저장소는 0.0.2를 게시하지 않았지만, 다른 곳에서 만든 `sipi` 0.0.2가 PyPI에 있습니다([프로젝트 이름](#pypi-배포판-sipi)).
 이 문서는 준비 상태의 근거, 남은 작업과
 유지보수자가 따를 절차를 적습니다. 아래의 패키지 게시,
 태그·릴리스 생성, 계산 앱 호스팅과 DNS 변경은 유지보수자가 직접 진행합니다.
@@ -23,7 +23,7 @@ Pages를 배포할 수 있습니다. 위의 세 제품 배포판을 출시하는
 
 | 항목 | 상태 | 내용 |
 | --- | --- | --- |
-| 프로젝트 이름 | 됨 | `sipi`, `galerkin`, `meshine`은 FieldAlgo가 PyPI에 0.0.1 자리표시 릴리스로 확보해 두었습니다. 현재 요구 범위 `>=0.0.2`는 그 자리표시를 제외합니다. |
+| 프로젝트 이름 | 외부 | `sipi`, `galerkin`, `meshine`은 PyPI에 0.0.1 자리표시 릴리스로 확보해 두었습니다. 2026-12-31(06:45 UTC)에 세 패키지의 0.0.2가 OpenPhysics 저장소(태그 `v0.0.2` = openphysics `c664cda3`)에서 올라갔습니다. 그 `sipi` 0.0.2는 이 저장소가 아니라 OpenPhysics의 `packages/sipi` 사본입니다: 모듈 21개, `sipi` 명령 없음, `galerkin==0.0.2`. OpenPhysics는 `sipi>=0.0.2,<0.1`을 요구하므로, 이 저장소에서 `sipi` 0.0.3을 게시하면 새 OpenPhysics 설치에도 들어갑니다. 이제 두 저장소가 한 프로젝트 이름으로 게시하며, 어느 쪽이 `sipi`를 게시할지는 유지보수자가 정합니다(PyPI에서 확인, 2027-01-02). |
 | 메타데이터 | 됨 | PEP 639 `License-Expression: Apache-2.0`, `License-File` LICENSE·NOTICE, `Requires-Python >=3.12`, 분류자, `sipi` 진입점, 키워드, Documentation·Changelog URL. sdist와 wheel 모두 `twine check --strict` 통과. |
 | PyPI 설명 | 됨 | README 링크를 절대 주소로 바꿔 PyPI에서도 열립니다(`tools/check_release.py`가 상대 링크를 거절). |
 | 라이선스·NOTICE | 됨 | wheel(`dist-info/licenses/`)과 sdist 최상위에 바이트 단위로 같은 LICENSE·NOTICE. wheel의 `sipi/_workbench/ui/notices.txt`에 LICENSE, NOTICE, `workbench/PYTHON_NOTICES.md`가 들어 있습니다. |
@@ -35,10 +35,10 @@ Pages를 배포할 수 있습니다. 위의 세 제품 배포판을 출시하는
 | wheel 재현성 | 됨 | 같은 `SOURCE_DATE_EPOCH`로 두 번 빌드한 wheel의 SHA-256이 같았습니다. |
 | sdist 재현성 | 지금 고칠 수 있음 | 같은 트리의 sdist 두 개가 다릅니다(아카이브 시각). 올리는 sdist의 해시를 기록하며, 바이트 재현성은 주장하지 않습니다. |
 | 파이썬 버전 | 지금 고칠 수 있음 | Validate는 CPython 3.12만 실행하므로 3.12만 표기합니다. Validate가 3.13을 돌린 뒤 3.13 분류자를 더합니다. |
-| 엔진 요구 | 외부 | wheel은 아직 `galerkin>=0.0.2,<0.2`, `meshine>=0.0.2,<0.2`로, 고정 커밋으로 만든 개발 wheel에 맞춰져 있습니다. 출시에는 게시된 엔진 버전이 필요합니다. [엔진 요구](#엔진-요구) 참고. galerkin·meshine의 PyPI 게시는 미뤘으므로(2026-12-14 결정) SIPI의 PyPI 출시도 그때까지 기다립니다. |
-| 게시 엔진 회귀 | 외부 | 엔진 게시 후 Linux·macOS·Windows에서 게시 wheel로 전체 회귀가 통과해야 합니다. |
+| 엔진 요구 | 외부 | wheel은 `galerkin>=0.0.2,<0.2`, `meshine>=0.0.2,<0.2`를 요구합니다. 게시된 galerkin·meshine 0.0.2(2026-12-31)는 이를 만족하지만, 고정 커밋 `51fa5e89`의 후손인 openphysics `c664cda3`에서 만들었고 둘 사이에 `packages/galerkin`·`packages/meshine` 커밋이 489개 있습니다. SIPI는 고정 커밋으로만 시험했고 `dependencies.json`에는 검증한 게시 버전이 없습니다. [엔진 요구](#엔진-요구) 참고. |
+| 게시 엔진 회귀 | 외부 | 게시된 galerkin·meshine 0.0.2 wheel로 Linux·macOS·Windows 전체 회귀를 아직 돌리지 않았습니다. |
 | 게시 | 외부 | `fieldalgo/sipi`·`release.yml`용 PyPI trusted publisher, 필수 검토자가 있는 GitHub `pypi` 환경, 검토한 게시 액션의 커밋 고정, 2단계 인증을 켠 유지보수자 계정. |
-| 저자와 자리표시 | 외부 | PyPI에 표시할 저자·유지보수자(`pyproject.toml`은 Yongha Kim, 확보용 자리표시는 FieldAlgo), 0.0.1 자리표시 처리(유지 또는 yank). |
+| 저자와 자리표시 | 외부 | 세 패키지의 0.0.2는 `pyproject.toml`과 같이 저자를 Yongha Kim으로 보입니다. 0.0.1 자리표시의 설명은 FieldAlgo를 적습니다. 0.0.1 자리표시 처리(유지 또는 yank)는 정하지 않았습니다. |
 
 ### 정적 브라우저 번들
 
@@ -207,12 +207,14 @@ license·copying·notice 파일이 `notices.txt`에 들어가는지를 확인합
 - **버전 번호.** 유지보수자가 2026-12-14에 0.0.3으로 정했습니다. 0.0.2 이후 변경에는
   기본값 변경(템플릿 상자 규칙 v2, 새 저장 단면의 `sipi.template-section/2`, 단면에서
   정하는 `ground_modes`)이 있어 [버전과 변경기록](#버전과-변경기록)의 규칙대로라면
-  MINOR를 올려야 합니다. 0.0.3은 초기 단계에 대해 기록한 예외입니다. 0.0.2는 게시되지
-  않았고(PyPI에는 0.0.1 자리표시만 있으며 저장소에 태그나 GitHub Release가 없음),
-  0.0.2라는 이름은 호스팅 계산기와 패키징 기준선에만 쓰였습니다.
-- **순서.** 웹 계산기를 먼저 갱신합니다. galerkin·meshine의 PyPI 게시를 미뤘고, `sipi`
-  wheel에는 게시된 엔진 버전이 필요하므로([엔진 요구](#엔진-요구)) SIPI의 PyPI 출시도
-  galerkin·meshine 버전이 게시될 때까지 기다립니다. Windows 실행 파일은 코드 서명을 기다립니다.
+  MINOR를 올려야 합니다. 0.0.3은 초기 단계에 대해 기록한 예외입니다. 이 저장소는 0.0.2를
+  게시하지 않았고(그 태그나 GitHub Release가 없음), 여기서 0.0.2라는 이름은 호스팅 계산기와
+  패키징 기준선에만 쓰였습니다. 그렇게 정한 뒤 2026-12-31에 OpenPhysics 저장소가 자기 `sipi`
+  0.0.2를 PyPI에 게시했습니다([프로젝트 이름](#pypi-배포판-sipi)).
+- **순서.** 웹 계산기를 먼저 갱신합니다. SIPI의 PyPI 출시는 일정이 없습니다. galerkin·meshine
+  0.0.2는 게시됐지만 SIPI 0.0.3을 그것으로 회귀 시험하지 않았고([엔진 요구](#엔진-요구)), 어느
+  저장소가 `sipi`를 게시할지 정하지 않았습니다([프로젝트 이름](#pypi-배포판-sipi)).
+  Windows 실행 파일은 코드 서명을 기다립니다.
 - **출시 커밋에서 할 일.** `pyproject.toml`과 `sipi.__version__`의 버전을 0.0.3으로
   바꾸고, 그 값과 같아야 하는 문자열도 따라 바꿉니다: 브라우저 기록기가 기대하는 SIPI
   wheel 버전, Windows 스모크 시험, 기록 시험의 상수입니다(galerkin·meshine은 0.0.2
