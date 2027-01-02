@@ -5,6 +5,9 @@ New entries go under `## Unreleased`, in English and Korean; a release renames i
 
 ## Unreleased
 
+- Split the Windows workbench candidate workflow into two independent jobs on `windows-2022`: `tests` runs the adapter acceptance with the independent reference (150-minute limit) and `build` builds and smokes the executable (240-minute limit). Each uploads its own reports, still without the executable, and the test-only reference is not installed in `build`. Run 53090487439, with both in one 150-minute job, passed the 2,068 adapter tests but was cancelled during the executable's C compile. [Windows candidate verification](workbench/README.md#windows-candidate-verification).
+  Windows workbench 후보 워크플로를 `windows-2022`의 독립 작업 두 개로 나눕니다: `tests`는 독립 비교 도구로 adapter 수락 시험을 돌리고(제한 150분), `build`는 실행 파일을 빌드하고 스모크합니다(제한 240분). 각 작업은 자기 보고서를 올리고 실행 파일은 여전히 올리지 않으며, 시험 전용 비교 도구는 `build`에 설치하지 않습니다. 두 일을 제한 150분의 한 작업에서 돌린 run 53090487439는 adapter 시험 2,068개를 통과했지만 실행 파일의 C 컴파일 중 취소되었습니다. [Windows 후보 검증](workbench/README.ko.md#windows-후보-검증).
+
 - Point the browser and Windows workbench candidates at the 0.0.3 release commit `524a466` (shared packages `51fa5e8`, the same pin as main) instead of `b91ef33` (shared `e7526cd`), which is not on main. A staging of `524a466` without `--allow-engine-ref` is no longer marked as a development staging and carries the internal redistribution review. [Version 0.0.3](docs/release.md#version-003-release-preparation).
   브라우저·Windows workbench 후보가 main에 없는 `b91ef33`(공유 패키지 `e7526cd`) 대신 0.0.3 출시 커밋 `524a466`(공유 패키지 `51fa5e8`, main과 같은 고정)을 가리키게 합니다. `--allow-engine-ref` 없이 `524a466`을 스테이징하면 더 이상 개발 스테이징으로 표시되지 않고 내부 재배포 검토 문구가 들어갑니다. [0.0.3 버전](docs/release.ko.md#003-버전-출시-준비).
 
